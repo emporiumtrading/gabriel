@@ -149,7 +149,7 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     cookie,_,_=connect(server)
     path='/cases/'+str(case['id'])+'/hermes'
     code,html,_=call(server,path,cookie=cookie)
-    assert code==200 and 'Hermes investigation supervisor' in html and 'Check readiness' in html and 'qualification pending' in html
+    assert code==200 and 'Gabriel investigation supervisor' in html and 'Check readiness' in html and 'qualification pending' in html
     fields=dict(csrf=csrf(html),request_id=str(uuid4()),input_evidence_id=str(holder['id']),model=hermes.DEFAULT_MODEL,
         specialist_model=hermes.DEFAULT_MODEL,key_scope='personal',selected_leases='local',operation='preflight')
     code,html,_=call(server,path,fields,cookie=cookie)
