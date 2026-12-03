@@ -38,6 +38,8 @@ form{padding:22px;background:var(--surface);border:1px solid var(--line);border-
 @media print{body{background:white;color:black}.sidebar,.topbar,.skip-link,form{display:none}.shell{display:block}main{padding:0;max-width:none}.page-heading,.table-scroll,th,td,pre,.content>section{background:white;color:black;box-shadow:none;border-color:#999}a{color:black}.footer{color:#444}}
 '''
 STYLE_HASH=base64.b64encode(sha256(STYLE.encode()).digest()).decode()
+CLAIM_SCRIPT="document.getElementById('paste-ticket').addEventListener('click',async()=>{const field=document.querySelector('input[name=ticket]'),status=document.getElementById('paste-status');try{field.value=await navigator.clipboard.readText();field.focus();status.textContent=field.value?'Ticket pasted. Select Connect.':'Clipboard is empty.';}catch{status.textContent='Clipboard access was blocked. Paste the ticket into the field manually.';}});"
+CLAIM_SCRIPT_HASH=base64.b64encode(sha256(CLAIM_SCRIPT.encode()).digest()).decode()
 ID=r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
 
@@ -142,7 +144,7 @@ class Workbench:
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
         description=descriptions.get(title,'Review the record, inspect its sources and document the next step.')
-        return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div></body></html>').encode()
+        return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '')+'</body></html>').encode()
 
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
@@ -178,10 +180,15 @@ class Workbench:
             if environ.get('HTTP_ORIGIN')!=self.target: raise AccessDenied('workbench_origin_required')
             fields=self._fields(environ)
         if path=='/claim':
-            if self._claimed or time.monotonic()-self._started>60: raise AccessDenied('workbench_claim_unavailable')
+            if self._claimed: raise AccessDenied('workbench_claim_unavailable')
+            if time.monotonic()-self._started>60:
+                return '403 Forbidden',self._page('Access ticket expired','<p>This ticket expired before it was claimed. Run the Gabriel <code>open</code> command to issue a fresh ticket, then connect promptly.</p>'),[]
             if method=='GET':
-                return '200 OK',self._page('Connect to your workbench','<p>Enter the short-lived access ticket from your authenticated Gabriel operator.</p>'+self._form('/claim','Connect','<label>Access ticket<input name="ticket" type="password" autocomplete="off" required></label>')),[]
-            if set(fields)!={'csrf','ticket'} or not hmac.compare_digest(ticket_hash(fields['ticket']),self._ticket): raise AccessDenied('workbench_ticket_denied')
+                body='<p>Enter the short-lived access ticket from your authenticated Gabriel operator. Gabriel copies it to your clipboard when available; use the paste button to fill this field without placing the ticket in a URL.</p>'
+                body+=self._form('/claim','Connect','<label>Access ticket<input name="ticket" type="password" autocomplete="off" required></label><button type="button" id="paste-ticket">Paste ticket</button><p id="paste-status" aria-live="polite"></p>')
+                return '200 OK',self._page('Connect to your workbench',body),[]
+            if set(fields)!={'csrf','ticket'} or not hmac.compare_digest(ticket_hash(fields['ticket']),self._ticket):
+                return '403 Forbidden',self._page('Ticket not accepted','<p>The ticket may be mistyped or expired. Run the Gabriel <code>open</code> command for a fresh ticket and connect promptly.</p>'),[]
             self._audit('workbench.claimed')
             self._cookie='gwu1_'+secrets.token_urlsafe(32)
             self._claimed=True
@@ -734,7 +741,7 @@ class Workbench:
 
     def __call__(self,environ,start_response):
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
-        headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
+        headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'
         body=self._page('Access unavailable','<p>Check your access, scope and ticket expiry with your Gabriel operator.</p>')
         try:
