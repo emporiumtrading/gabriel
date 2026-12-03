@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import webbrowser
 from uuid import uuid4
 
 from gabriel_identity_prepare import prepare as database_secrets
@@ -425,6 +426,8 @@ def validate_backup_files(directory):
 
 
 def password(args):
+    prompt=('Create your Gabriel owner password (minimum 16 characters): '
+        if args.command=='initialize' else 'Enter your Gabriel owner password: ')
     if args.password_file:
         path=Path(args.password_file)
         fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -434,7 +437,7 @@ def password(args):
             raw=stream.read(1025)
         if len(raw)>1024: raise ValueError('password_limit')
         return raw.decode().removesuffix('\n')
-    return getpass.getpass('Your Gabriel owner password: ')
+    return getpass.getpass(prompt)
 
 
 def main():
