@@ -163,8 +163,8 @@ class Workbench:
         raw=environ.get('HTTP_COOKIE','')
         if len(raw)>2048: raise AccessDenied('workbench_session_required')
         cookies=[part.strip().split('=',1)[1] for part in raw.split(';') if part.strip().startswith(COOKIE+'=')]
-        if (not self._cookie or len(cookies)!=1 or not hmac.compare_digest(cookies[0],self._cookie)
-                or time.monotonic()-self._started>600): raise AccessDenied('workbench_session_required')
+        if not self._cookie or len(cookies)!=1 or not hmac.compare_digest(cookies[0],self._cookie):
+            raise AccessDenied('workbench_session_required')
         return self.service.whoami(self._token)
 
     def _route(self,environ):
@@ -192,7 +192,7 @@ class Workbench:
             self._audit('workbench.claimed')
             self._cookie='gwu1_'+secrets.token_urlsafe(32)
             self._claimed=True
-            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=600')]
+            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict')]
         principal=self._authenticate(environ)
         if path in {'/members','/members/create'}:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
@@ -770,7 +770,7 @@ class Workbench:
                 headers.append((key,value))
         except AccessDenied as exc:
             if str(exc)=='workbench_session_required':
-                body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>Gabriel may still be running in Docker. The browser session has its own short lifetime and can also be replaced when a new access ticket is opened.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
+                body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>This session is tied to the current Gabriel workbench process. It ends if you disconnect, open a new workbench session, restart the workbench container, or close the browser session.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
             else:
                 body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Return to Cases and open a case assigned to your account, or ask an administrator to review your access.</p>')
         except IdentityUnavailable:
