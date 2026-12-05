@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 27847)
-Total output lines: 933
-
 """Server-rendered analyst workbench bound to one operator's live Gabriel session."""
 import base64
 from hashlib import sha256
@@ -346,7 +343,239 @@ class Workbench:
                 else:
                     required={'csrf','request_id','input_evidence_id','model','specialist_model','key_scope','selected_leases','operation','question'}
                     provider_fields={'provider','specialist_provider'}
-  …7847 tokens truncated…    body+='<section><h2>'+e(row['topic'])+'</h2><p data-memory-status="'+e(row['status'])+'">'+e(labels[row['status']])+'</p><p>'+e(row['id'])+' · '+e(row['scope'])+' · '+e(row['sensitivity'])+' · Expires '+e(row['expires_at'])+'</p><p><a href="/cases/'+e(row['case_id'])+'/evidence/'+e(row['evidence_id'])+'">Review source evidence</a></p>'
+                    if set(fields)-{'approved'} not in {required,required|provider_fields}:raise AccessDenied('invalid_hermes_form')
+                    leases=[] if fields['selected_leases']=='local' else fields['selected_leases'].split(',')
+                    options=dict(model=fields['model'],provider=fields.get('provider','openrouter'),specialist_model=fields['specialist_model'],specialist_provider=fields.get('specialist_provider','openrouter'),key_scope=fields['key_scope'],lease_ids=leases)
+                    if fields['operation']=='preflight':
+                        result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
+                        body+='<h2>Investigation readiness</h2>'+table(['Check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])
+                        body+='<p>'+('Ready for the approved scope.' if result['ready'] else 'Investigation is blocked until every required check passes.')+' No inference was performed by this preflight.</p>'
+                    elif fields['operation']=='start' and fields.get('approved')=='yes':
+                        try:
+                            result=hermes.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],approved=True,analyst_question=fields['question'],background=True,**options)
+                        except AccessDenied as error:
+                            if str(error)!='hermes_preflight_blocked':raise
+                            result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
+                            body+='<h2>Gabriel is not ready to answer yet</h2>'+table(['Readiness check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])+'<p>Your question was not sent to a model. Resolve the blocked checks, then submit again.</p>'
+                    else:raise AccessDenied('hermes_ai_export_consent_required')
+                body+='<p id="hermes-result">'+e(result.get('state','Stopped.' if result.get('stopped') else 'Preflight complete.'))+'</p>'
+                if result.get('run_id') and result.get('state')=='hermes_investigation_queued':body+='<p class="notice">Gabriel is working on this case in the background. <a href="'+base+'/activity">Open live activity</a> to follow the supervisor and specialist statuses; this case session remains active while the container runs.</p>'
+                elif result.get('state')=='hermes_worker_capacity_reached':body+='<p class="notice">Gabriel could not start another background run because the local workspace is at its safe two-run limit. This request is saved for review; return to the case activity page after an active run finishes.</p>'
+                for label,key in [('Gabriel assignment plan','plan_answer_evidence_id'),('Gabriel analyst report','report_answer_evidence_id')]:
+                    if result.get(key):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(result[key])+'">'+label+' — requires review</a></p>'
+                for row in result.get('agents',[]):
+                    body+='<h2>'+e(row['role'].replace('_',' '))+'</h2><p>'+e(row['result']['state'].replace('_',' '))+'</p>'
+                    for step in row['result'].get('steps',[]):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(step['answer_evidence_id'])+'">Review specialist answer, round '+e(step['round'])+'</a></p>'
+            elif method!='GET':raise AccessDenied('workbench_route_denied')
+            body+='<p>Preflight verifies signed-in case access, stored source bytes, current selected-tab reads, the required Gabriel supervisor runtime, tool versions, key availability, spending limits and exact model qualification. Fresh text does not prove complete dashboard visibility. Unsupported or inaccessible dashboards remain blocked.</p>'
+            body+='<p>The whole investigation shares a six-call limit and one spending allowance. Unfinished work remains visible when a limit is reached. Stop prevents further work; an already sent request may still incur a charge.</p>'
+            sources=source_health(self.service,self._token,case_id)['sources']
+            owned=[]
+            with connection(self.service._dsn) as conn:
+                p=self.service._human(conn,self._token)
+                owned=[str(r['id']) for r in conn.execute("SELECT id FROM gabriel_identity.browser_leases WHERE organization_id=%s AND case_id=%s AND issued_by=%s AND state='active' ORDER BY id LIMIT 9",(p.organization_id,identifier(case_id),p.user_id)).fetchall()]
+            if sources:body+=table(['Selected browser session','Connection','Visibility'],[(e(x['id']),e(x['health'].replace('_',' ')),e(x['page_visibility'])) for x in sources])
+            if snapshot['case']['state']=='open':
+                inputs=''.join('<option value="'+e(r['id'])+'">'+e(r['id'])+'</option>' for r in snapshot['evidence'] if r['state']=='ready' and r['storage_state']=='active')
+                if inputs:
+                    tab_options='<option value="local">Local typed evidence only</option>'+''.join('<option value="'+e(v)+'">Selected session '+e(str(i+1))+'</option>' for i,v in enumerate(owned))
+                    if 2<=len(owned)<=8:tab_options+='<option value="'+e(','.join(owned))+'">All '+e(len(owned))+' selected sessions in this case</option>'
+                    common='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed evidence with source links<select name="input_evidence_id">'+inputs+'</select></label><label>Investigation scope<select name="selected_leases">'+tab_options+'</select></label><label>Gabriel model<select name="model"><option>'+e(hermes.DEFAULT_MODEL)+'</option></select></label><label>Gabriel provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Specialist model<select name="specialist_model">'+''.join('<option'+(' selected' if m==hermes.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in hermes.model_routes.ROUTES)+'</select></label><label>Specialist provider<select name="specialist_provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
+                    chat_fields=common+'<label>Your question for Gabriel<textarea name="question" maxlength="1024" required placeholder="What does the selected evidence show? What should I review next?"></textarea></label>'
+                    body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
+                    body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')
+            for record in reversed(hermes.history(self.service,self._token,case_id)):
+                body+='<section><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
+                if record.get('report_answer_evidence_id'):
+                    body+=hermes_chat_answer(self.service,self._token,case_id,record['report_answer_evidence_id'])
+                    body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
+                else:body+='<p>Gabriel has not saved a final report for this turn. Follow its state in <a href="'+base+'/activity">Live activity</a>.</p>'
+                body+='</section>'
+            return '200 OK',self._page('Chat with Gabriel',body,principal),[]
+        agent_path=re.fullmatch('/cases/('+ID+')/agents(?:/('+ID+')/(resume|stop))?',path)
+        if agent_path:
+            from gabriel.identity import specialist_agents as agents
+            from gabriel.identity.specialist_contracts import ROLES
+            case_id,job_id,operation=agent_path.groups()
+            if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
+            base='/cases/'+case_id+'/agents'
+            body='<p>Each specialist is a designated AI agent with a role-specific prompt, source-linked results and an allowlist of local read tools. Agents may investigate within three reasoning rounds; response actions remain separate.</p>'
+            if method=='POST':
+                if self._provider_vault is None:raise AccessDenied('provider_vault_not_configured')
+                if job_id:
+                    if set(fields)!={'csrf'}:raise AccessDenied('invalid_agent_form')
+                    result=agents.stop(self.service,self._token,job_id) if operation=='stop' else agents.resume(self.service,self._provider_vault,self._token,job_id)
+                else:
+                    base_fields={'csrf','request_id','role','input_evidence_id','model','key_scope','approved'}
+                    if set(fields) not in (base_fields,base_fields|{'provider'}) or fields['approved']!='yes':raise AccessDenied('specialist_ai_export_consent_required')
+                    provider=fields.get('provider','openrouter')
+                    result=agents.orchestrate(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],model=fields['model'],provider=provider,key_scope=fields['key_scope'],approved=True) if fields['role']=='all' else agents.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['role'],fields['input_evidence_id'],model=fields['model'],provider=provider,key_scope=fields['key_scope'],approved=True)
+                body+='<p id="agent-result">'+e(result.get('state','stopped'))+'</p>'
+                for step in result.get('steps',[]):
+                    body+='<p>Round '+e(step['round'])+' · '+e(step['disposition'])+' · <a href="/cases/'+case_id+'/evidence/'+e(step['answer_evidence_id'])+'">Review unreviewed AI answer</a></p>'
+            elif method!='GET':raise AccessDenied('workbench_route_denied')
+            # Do not lock/read the case before dispatching a slow specialist
+            # request.  The specialist operation performs its own case/job
+            # authorization; taking the case snapshot first could delay the
+            # provider boundary and make Stop compete with startup I/O.
+            snapshot=self.service.get_case(self._token,case_id)
+            statuses=[agents.readiness(role) for role in ROLES]
+            body+=table(['Agent','AI configuration','Local read tools'],[(e(x['role'].replace('_',' ')),e(x['qualification'].replace('_',' ')),e(', '.join(x['tools']))) for x in statuses])
+            body+='<p>Packaged open-source tools and their skills are available for local evidence analysis without an AI key. Parser availability is checked on use. Tool failures and unsupported formats remain explicit; missing tools are never silently installed.</p>'
+            if snapshot['case']['state']=='open':
+                options=''.join('<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>' for row in snapshot['evidence'] if row['state']=='ready' and row['storage_state']=='active')
+                if options:
+                    catalog={row['name']:row for status in statuses for row in status['tool_manifest']}
+                    body+=table(['Tool','Open-source license','Usage skill'],[(e(n.replace('_',' ')),e(row['license']),e(row['description'])) for n,row in catalog.items()])
+                    choices=''.join('<option value="'+role+'/'+name+'">'+e(role.replace('_',' ')+' / '+name.replace('_',' '))+'</option>' for role in ROLES for name in agents.TOOLS[role])
+                    body+=self._form('/cases/'+case_id+'/tools','Run local investigation tool','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Specialist and tool<select name="role_tool">'+choices+'</select></label><label>Typed evidence<select name="input_evidence_id">'+options+'</select></label><label><input type="checkbox" name="approved" value="yes" required>Analyze the linked source artifacts and, for memory review, eligible reviewed case or organization references. No model call is made by this local tool.</label>')
+                    body+=self._form(base,'Start specialist agent','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Specialist<select name="role"><option value="all">Gabriel: relevant specialists</option>'+''.join('<option value="'+role+'">'+e(role.replace('_',' '))+'</option>' for role in ROLES)+'</select></label><label>Typed evidence<select name="input_evidence_id">'+options+'</select></label><label>Model<select name="model">'+''.join('<option value="'+e(m)+'"'+(' selected' if m==agents.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in agents.model_routes.ROUTES)+'</select></label><label>Provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label><label><input type="checkbox" name="approved" value="yes" required>I approve sending minimized current typed facts, local tool summaries and eligible reviewed typed historical references to this model for this investigation. Free-text and performance-test memory are excluded.</label>')
+            for record in agents.history(self.service,self._token,case_id):
+                body+='<section><h2>'+e(record['role'].replace('_',' '))+'</h2><p>'+e(record['created_at'])+'</p>'+self._form(base+'/'+record['id']+'/resume','Inspect or resume agent','')+self._form(base+'/'+record['id']+'/stop','Stop agent','')+'</section>'
+            return '200 OK',self._page('Specialist AI agents',body,principal),[]
+        if path in {'/providers','/providers/save','/providers/revoke'}:
+            if principal.role not in {'owner','admin'}: raise AccessDenied('provider_admin_required')
+            if self._provider_vault is None:
+                if method!='GET' or path!='/providers': raise AccessDenied('provider_vault_not_configured')
+                return '200 OK',self._page('Your AI keys','<p class="notice">Private key storage must be configured on this Gabriel host before adding your own provider keys. No shared development key is available.</p>',principal),[]
+            from gabriel.identity.provider_onboarding import CustomerProviders
+            providers=CustomerProviders(self._provider_vault)
+            if method=='POST':
+                expected={'csrf','provider','api_key'} if path=='/providers/save' else {'csrf','provider'}
+                if path=='/providers' or set(fields)!=expected or fields['provider'] not in {'openrouter','deepinfra','nvidia'}:
+                    raise AccessDenied('invalid_provider_form')
+                if path=='/providers/save': providers.configure(self._token,fields['provider'],fields['api_key'])
+                else: self._provider_vault.revoke(self._token,fields['provider'])
+                return '303 See Other',b'',[('Location','/providers')]
+            if method!='GET' or path!='/providers': raise AccessDenied('workbench_route_denied')
+            rows=providers.status(self._token)
+            body='<p>Use your organization’s own provider accounts. Gabriel has no shared API key and does not top up accounts automatically.</p>'
+            body+='<p>OpenRouter setup requires at least $18 account credit and $18 remaining on a dedicated inference key capped at $18 per month. After setup, normal usage may reduce the balance; daily and investigation limits still apply.</p>'
+            body+='<p class="notice">Adding a key does not enable an unqualified model. NVIDIA validation and production routing remain pending. DeepInfra account validation does not provide an independent balance attestation; Gabriel still enforces its own spending ceilings.</p>'
+            body+=table(['Provider','Setup status','Last checked'],[(e(r['provider']),e(r['status'].replace('_',' ')),e(r['checked_at'] or 'Not checked')) for r in rows])
+            for provider,label in [('openrouter','OpenRouter'),('deepinfra','DeepInfra'),('nvidia','NVIDIA')]:
+                body+='<h2>'+label+'</h2>'+self._form('/providers/save','Save your '+label+' key',
+                    '<input type="hidden" name="provider" value="'+provider+'"><label>Your '+label+' API key<input type="password" name="api_key" autocomplete="off" spellcheck="false" maxlength="512" required></label>')
+                body+=self._form('/providers/revoke','Remove '+label+' key','<input type="hidden" name="provider" value="'+provider+'">')
+            return '200 OK',self._page('Your AI keys',body,principal),[]
+        if path in {'/spending','/spending/limits'}:
+            budget=ModelBudgetService(self.service._dsn)
+            if method=='POST' and path=='/spending/limits':
+                if set(fields)!={'csrf','month','day','investigation','enabled'} or fields['enabled'] not in {'yes','no'}:
+                    raise AccessDenied('invalid_spending_form')
+                budget.configure(self._token,enabled=fields['enabled']=='yes',
+                    month_microusd=budget_amount(fields['month']),day_microusd=budget_amount(fields['day']),
+                    investigation_microusd=budget_amount(fields['investigation']))
+                return '303 See Other',b'',[('Location','/spending')]
+            if method!='GET' or path!='/spending': raise AccessDenied('workbench_route_denied')
+            result=budget.status(self._token)
+            policy,used=result['limits'],result['usage']
+            body='<p class="notice">Models are not active. These controls manage local cost reservations; provider billing has not been independently verified.</p>'
+            body+='<p id="spending-state">New reservations '+('allowed' if policy['enabled'] else 'paused')+'</p>'
+            body+=table(['Budget','Used or reserved','Limit'],[(e('Month (UTC)'),e('$'+dollars(used['month_used'])),e('$'+dollars(policy['month_microusd']))),
+                (e('Day (UTC)'),e('$'+dollars(used['day_used'])),e('$'+dollars(policy['day_microusd']))),
+                (e('Per investigation'),e('Varies by investigation'),e('$'+dollars(policy['investigation_microusd'])))])
+            body+='<p id="spending-held">Unresolved reservations: '+e(used['held_slots'])+' of 2. Unknown costs remain reserved until reconciled.</p>'
+            body+='<p>The monthly dispatch allowance is at most $18 within your $20 envelope. Other applications using the same provider account are outside this ledger. Automatic top-up is disabled.</p>'
+            if principal.role in {'owner','admin'}:
+                form=''
+                for name,label,key,maximum in [('month','Monthly allowance (USD)','month_microusd','18'),('day','Daily allowance (USD)','day_microusd','0.50'),('investigation','Per-investigation allowance (USD)','investigation_microusd','0.05')]:
+                    form+='<label>'+label+'<input type="number" name="'+name+'" min="0.000001" max="'+maximum+'" step="0.000001" value="'+dollars(policy[key])+'" required></label>'
+                form+='<label>New reservations<select name="enabled"><option value="yes"'+(' selected' if policy['enabled'] else '')+'>Allow within limits</option><option value="no"'+(' selected' if not policy['enabled'] else '')+'>Pause</option></select></label>'
+                body+=self._form('/spending/limits','Save spending controls',form)
+            else:
+                body+='<p>Ask your owner or administrator to change spending controls.</p>'
+            return '200 OK',self._page('AI spending',body,principal),[]
+        if method=='GET' and path=='/sources':
+            result=source_health(self.service,self._token)
+            body='<p class="notice">Partial coverage. A recent heartbeat does not establish current page visibility or uninterrupted monitoring. Sources are sampled individually.</p>'
+            body+=table(['Browser','Health','Last heartbeat','Captured','Last capture','Scheduled permission','Expires','Case'],[(e(row['browser']),e(row['health']),e(row['last_seen'] or 'Never recorded'),e(row['captured_observations']),e(row['last_capture'] or 'None'),e('Approved; activity unverified' if row['scheduled_permission'] else 'Not approved'),e(row['expires_at']),'<a href="/cases/'+e(row['case_id'])+'">'+e(row['case_id'])+'</a>') for row in result['sources']]) if result['sources'] else '<p>No browser sessions recorded.</p>'
+            body+='<p>Showing up to 32 most recent sessions.'+(' Older sessions are omitted.' if result['truncated'] else '')+'</p>'
+            return '200 OK',self._page('Browser health and coverage',body,principal),[]
+        if method=='GET' and path=='/audit':
+            result=audit_history(self.service,self._token)
+            body=table(['Server time','Event','Actor','Target'],[(e(row['created_at']),e(row['event']),e(row['actor_id'] or ''),e(row['target_id'] or '')) for row in result['events']])
+            body+='<p>Showing up to 200 most recent tenant events.'+(' Older events are omitted.' if result['truncated'] else '')+'</p>'
+            return '200 OK',self._page('Audit activity',body,principal),[]
+        if method=='POST' and path=='/disconnect' and set(fields)=={'csrf'}:
+            self._cookie=None
+            self._create=None
+            self._audit('workbench.disconnected')
+            return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
+        if method=='GET' and path in {'/','/cases'}:
+            rows=self.service.list_cases(self._token)
+            body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed. Gabriel only reviews sources you explicitly select for a case.</p>'
+            if not rows:
+                body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident, then connect the browser session and evidence you want Gabriel to review.</p><ol><li>Create a case and state the investigation question.</li><li>Connect the approved browser session or add case evidence.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                else:body+='<p>Ask an analyst or administrator to create and assign a case to you.</p>'
+                body+='</section><div class="empty-state"><span class="empty-mark" aria-hidden="true">◇</span><h2>Your case workspace is ready</h2><p id="empty">No cases yet.</p><p>Case notes, evidence, specialist reviews and Gabriel’s supervisor stay together in the case record.</p></div>'
+            else:
+                body+='<section class="start-here"><p class="eyebrow">CASE WORKSPACE</p><h2>Open a case to continue with Gabriel.</h2><p>Each case has its own evidence, specialist reviews, readiness checks and investigation history. Open a case to see its Gabriel controls.</p>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                body+='</section>'
+                body+=table(['Case','State','Created'],[(f'<a href="/cases/{e(row["id"])}">{e(row["title"])}</a>',e(row['state']),e(row['created_at'])) for row in rows])
+            body+='<p class="muted">Showing up to 100 most recently created cases.</p>'
+            return '200 OK',self._page('Investigations',body,principal),[]
+        if path=='/cases/new' and method=='GET':
+            if principal.role=='viewer': raise AccessDenied('operation_not_permitted')
+            self._create=secrets.token_urlsafe(32)
+            body=self._form('/cases','Create case','<input type="hidden" name="nonce" value="'+self._create+'"><label>Case title<input name="title" maxlength="160" required></label><label>Purpose<select name="purpose"><option value="investigation">Investigation</option><option value="performance_test">Performance test — learning disabled</option></select></label>')
+            return '200 OK',self._page('New investigation',body,principal),[]
+        if path=='/cases' and method=='POST':
+            if set(fields)-{'purpose'}!={'csrf','nonce','title'} or not self._create or not hmac.compare_digest(fields['nonce'],self._create): raise AccessDenied('fresh_case_form_required')
+            self._create=None
+            case=self.service.create_case(self._token,fields['title'],purpose=fields.get('purpose','investigation'))
+            return '303 See Other',b'',[('Location','/cases/'+str(case['id']))]
+        action=re.fullmatch('/cases/('+ID+')/(assign|question|answer)',path)
+        if method=='POST' and action:
+            case_id,operation=action.groups()
+            if operation=='assign' and set(fields)=={'csrf','request_id','assigned_to'}:
+                self.service.assign_case(self._token,case_id,fields['request_id'],fields['assigned_to'] or None)
+            elif operation=='question' and set(fields)=={'csrf','request_id','question'}:
+                self.service.add_question(self._token,case_id,fields['request_id'],fields['question'])
+            elif operation=='answer' and set(fields)=={'csrf','question_id','evidence_id','answer'}:
+                self.service.answer_question(self._token,case_id,fields['question_id'],fields['evidence_id'],fields['answer'])
+            else: raise AccessDenied('invalid_case_workflow_form')
+            return '303 See Other',b'',[('Location','/cases/'+case_id)]
+        memory=re.fullmatch('/cases/('+ID+')/memory(?:/(propose|review|forget|reset))?',path)
+        if memory:
+            case_id,operation=memory.groups()
+            path='/cases/'+case_id+'/memory'
+            case=self.service.get_case(self._token,case_id)
+            if case['case']['purpose']=='performance_test':
+                if method!='GET' or operation:raise AccessDenied('performance_test_memory_excluded')
+                return '200 OK',self._page('Performance test — learning disabled',
+                    '<p class="notice">This case is for performance testing. Learning proposals and reference reuse are disabled. Evidence and investigation results remain available for performance review. No model training is performed.</p>',principal),[]
+            history=self.service.list_memory(self._token,case_id)
+            if method=='POST':
+                if operation=='propose' and set(fields)=={'csrf','request_id','evidence_id','kind','scope','topic','supersedes'}:
+                    self.service.propose_memory(self._token,case_id,fields['evidence_id'],fields['request_id'],fields['kind'],fields['scope'],fields['topic'],supersedes=fields['supersedes'] or None)
+                elif operation in {'review','forget'}:
+                    if fields.get('memory_id') not in {row['id'] for row in history['records']}: raise AccessDenied('memory_not_on_page')
+                    if operation=='review' and set(fields)=={'csrf','memory_id','decision','expected_digest','acknowledged'}:
+                        self.service.review_memory(self._token,fields['memory_id'],fields['decision'],fields['expected_digest'],fields['acknowledged']=='yes')
+                    elif operation=='forget' and set(fields)=={'csrf','memory_id'}:
+                        self.service.forget_memory(self._token,fields['memory_id'])
+                    else: raise AccessDenied('invalid_memory_form')
+                elif operation=='reset' and set(fields)=={'csrf','epoch'}:
+                    self.service.reset_memory(self._token,int(fields['epoch']))
+                else: raise AccessDenied('invalid_memory_form')
+                return '303 See Other',b'',[('Location',path)]
+            if method!='GET' or operation: raise AccessDenied('workbench_route_denied')
+            writable=principal.role!='viewer' and case['case']['state']=='open'
+            body='<p class="notice">Browser investigations automatically propose candidate passages here. Only explicitly approved references are reused in later browser review context, with up to eight references per review. This is reviewed learning, not model training. Reviewed reference data grants no authority and does not establish source truth. Forget and reset remove future retrieval; encrypted source evidence and historical review context remain under case retention and legal holds.</p>'
+            if writable:
+                options=''.join('<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>' for row in case['evidence'] if row['state']=='ready' and row['storage_state']=='active' and row['byte_length']<=4096)
+                if options:
+                    scopes='<option value="case">This case</option>'+('<option value="organization">Organization</option>' if principal.role in {'owner','admin'} else '')
+                    body+=self._form(path+'/propose','Propose reference','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Source evidence<select name="evidence_id">'+options+'</select></label><label>Kind<select name="kind"><option value="fact">Fact</option><option value="preference">Preference</option></select></label><label>Scope<select name="scope">'+scopes+'</select></label><label>Topic identifier<input name="topic" pattern="[a-z][a-z0-9_.-]{0,63}" required></label><label>Correct a prior record (optional UUID)<input name="supersedes"></label><p>Internal classification; expires 24 hours after proposal. Review is a separate step.</p>')
+            for row in history['records']:
+                labels={'proposed':'Needs review','eligible_pending_content_check':'Reviewed; source content will be verified before use',
+                    'forgotten':'Excluded from retrieval','reset':'Excluded by organization reset','superseded':'Superseded by a proposed correction',
+                    'expired':'Expired','rejected':'Rejected','authority_unavailable':'Excluded: contributor or reviewer access changed',
+                    'source_unavailable':'Excluded: source evidence is unavailable','performance_test_excluded':'Excluded: performance test data'}
+                body+='<section><h2>'+e(row['topic'])+'</h2><p data-memory-status="'+e(row['status'])+'">'+e(labels[row['status']])+'</p><p>'+e(row['id'])+' · '+e(row['scope'])+' · '+e(row['sensitivity'])+' · Expires '+e(row['expires_at'])+'</p><p><a href="/cases/'+e(row['case_id'])+'/evidence/'+e(row['evidence_id'])+'">Review source evidence</a></p>'
                 if writable and row['status']=='proposed' and (row['scope']=='case' or principal.role in {'owner','admin'}):
                     body+=self._form(path+'/review','Record review','<input type="hidden" name="memory_id" value="'+e(row['id'])+'"><input type="hidden" name="expected_digest" value="'+e(row['source_digest'])+'"><label>Decision<select name="decision"><option value="approved">Approve as reference data</option><option value="rejected">Reject</option></select></label><label><input type="checkbox" name="acknowledged" value="yes" required>I reviewed this source and decision; approval is not proof of source truth.</label>')
                 if principal.role!='viewer' and row['status'] not in {'forgotten','reset'} and (row['scope']=='case' or principal.role in {'owner','admin'}):
