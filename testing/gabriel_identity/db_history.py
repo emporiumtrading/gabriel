@@ -289,6 +289,10 @@ def remove_v31(conn):
 def remove_v32(conn):
     if not conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=32').fetchone():
         return
+    # Drop v32-only DeepInfra records that cannot be represented by the v31 schema.
+    conn.execute("DELETE FROM gabriel_identity.model_price_quotes WHERE provider='deepinfra'")
+    conn.execute("DELETE FROM gabriel_identity.provider_onboarding_checks WHERE provider='deepinfra'")
+    conn.execute("DELETE FROM gabriel_identity.personal_provider_secrets WHERE provider='deepinfra'")
     # Restore the v31 provider constraints before deleting the migration row.
     # This is intentionally the inverse of schema_v32.sql, not a shortcut that
     # leaves a database which only appears to have an older migration history.
