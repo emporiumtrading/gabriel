@@ -13,9 +13,9 @@ the exact-source Docker gate; no synthetic test counts as a real-console pass.
 | Alert triage | Open high/critical alert review with benign alternative | Event-based attack correlation, model reasoning and operational prioritization |
 | Incident scoping | Supplied distinct entity-key count and event interval | Validated identity resolution, cross-console correlations and affected scope |
 | Threat intelligence | Reported matches checked against supplied validity times | Vetted current attributable intelligence enrichment and contextual evaluation |
-| Threat hunting | Activity-category review and a hypothesis for an existing search | Versioned hunt playbooks, search selection/execution and evidence-driven iterations |
-| DFIR evidence | Reported integrity/custody discrepancies | Admitted collection workflows, actual tool integrations and forensic timelines |
-| Detection engineering | Expected versus observed test outcomes; misses and unexpected matches | Versioned rule drafting/translation, independent test cohorts and review |
+| Threat hunting | Activity-category review, pentest/novel-process hypotheses and a hypothesis for an existing search | Versioned hunt playbooks, search selection/execution and evidence-driven iterations |
+| DFIR evidence | Reported integrity/custody discrepancies plus malware, memory and exploit-like artifact triage | Admitted collection workflows, actual tool integrations and forensic timelines |
+| Detection engineering | Expected versus observed test outcomes, misses, unexpected matches and novel-behavior rule-gap review | Versioned rule drafting/translation, independent test cohorts and review |
 | Exposure/vulnerability | Reported severity, reachability and mitigation review | Validated exposure/asset ownership and supported integration semantics |
 | Identity/access | Authorization review for privilege/MFA changes; reported authentication-failure counts | Credential abuse, session correlation and attack-specific investigations |
 | Cloud/container/supply chain | Reported cloud/workload/component finding and authorization review | Actual baseline comparison, provenance tools and deployment correlation |
@@ -53,19 +53,42 @@ python -m gabriel.identity.case_cli specialist-run \
 The UUID request is bound to actor, case, role and input. Concurrent repetitions
 return one immutable record. Viewer access is historical summary only; current
 write authority and an open case are required for execution. Both new and old
-records share the 128-run case limit. The coordinator remains its earlier fixed
-two-step local plan; full specialist scheduling/disagreement handling is open.
+records share the 128-run case limit. The twelve-role coordinator now schedules every role against the same approved evidence set; the collaboration receipt preserves disagreement and handoffs without collapsing them into a vote.
+
+## Cross-specialist detective synthesis
+
+A twelve-role plan now has an explicit collaboration receipt after all roles
+complete. It preserves each role's bounded counts, urgency, uncertainty and
+contradictions; reports missing roles; records disagreements instead of voting
+them away; and publishes a deterministic handoff map. For example, telemetry
+health informs scoping and hunting, hunting informs DFIR and detection
+engineering, identity informs scoping and response, and recovery feeds response
+and future detection work. The receipt is a coordination artifact, not a new
+authority layer: every underlying specialist run remains separately reviewable,
+source authenticity remains unverified, and response execution remains disabled.
+
 
 ## Live attack detection is a separate required acceptance boundary
 
 The owner explicitly requires evidence-based recognition of brute force,
 credential/password misuse, worm propagation, ransomware, lateral movement and
-possible rootkits as Gabriel investigates approved pages/tabs. The current
-metadata/typed-fact kernels do not fulfill that requirement. Finish actual
-browser adapters, deduplication/entity/event correlation, attack-pattern and
-hunt evaluation, bounded ongoing observation, urgent presentation and timestamped
-latency measurements. Test multiple attack scales, benign lookalikes, partial
-pages, stale/late events, source loss and hostile page instructions.
+possible rootkits as Gabriel investigates approved pages/tabs. The bounded
+attack-pattern kernel now also recognizes an authorized assessment sequence
+(reconnaissance plus vulnerability probing plus an exploit/payload assertion)
+and a source-reported novel-process chain with two or more exploit-like
+behaviors. These are candidate findings only: they remain unqualified,
+source-authenticity is unverified, and no payload or response action is run.
+
+This does not prove a zero-day exists. A novel-process finding means that a
+source reported an unusual process and that the supplied evidence correlated it
+with behaviors such as memory execution, privilege change, secret access,
+persistence, control tampering or network activity. New releases, sensor faults,
+approved testing and benign automation can look identical. Finish actual browser
+and console adapters, deduplication/entity/event correlation, independent
+evaluation, bounded ongoing observation, urgent presentation and timestamped
+latency measurements before describing this as live detection. Test multiple
+attack scales, benign lookalikes, partial pages, stale/late events, source loss
+and hostile page instructions.
 
 Measure event time, console availability time, approved capture time, assessment
 time and analyst presentation time separately. Publish observed latency and
