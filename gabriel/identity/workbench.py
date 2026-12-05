@@ -802,6 +802,8 @@ class Workbench:
             for key,value in extra:
                 headers=[(k,v) for k,v in headers if k.lower()!=key.lower()]
                 headers.append((key,value))
+        except AccessDenied as exc:
+            if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':headers.append(('X-Gabriel-Test-Denial',str(exc)))
         except IdentityUnavailable:
             status='503 Service Unavailable'
             body=self._page('Temporarily unavailable','<p>The request could not be confirmed. Review the case queue before retrying a change.</p>')
