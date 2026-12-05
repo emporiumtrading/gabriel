@@ -770,7 +770,8 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.evaluate(session,"document.querySelector('form[action=\"/disconnect\"]').requestSubmit();true")
             loaded("document.title==='Disconnected · Gabriel'")
             cdp.send('Page.navigate',{'url':target+'/cases'},session)
-            loaded("document.title==='Access unavailable · Gabriel'")
+            loaded("document.title==='Reconnect to Gabriel · Gabriel'")
+            assert 'This browser session is no longer active' in cdp.evaluate(session,'document.body.innerText')
             logfile.flush()
             assert human not in (root/'workbench.log').read_text() and ticket not in (root/'workbench.log').read_text()
         finally:
