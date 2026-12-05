@@ -178,7 +178,7 @@ class Workbench:
             raise AccessDenied('invalid_workbench_form')
         raw=environ['wsgi.input'].read(int(length))
         if len(raw)!=int(length): raise AccessDenied('invalid_workbench_form')
-        pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',max_num_fields=8)
+        pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',max_num_fields=16)
         if len(dict(pairs))!=len(pairs): raise AccessDenied('duplicate_form_field')
         fields=dict(pairs)
         if not hmac.compare_digest(fields.get('csrf',''),self._csrf): raise AccessDenied('csrf_required')
@@ -876,6 +876,7 @@ class Workbench:
                 headers=[(k,v) for k,v in headers if k.lower()!=key.lower()]
                 headers.append((key,value))
         except (AccessDenied,AuthenticationDenied,InvalidIdentityInput) as exc:
+            if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':headers.append(('X-Gabriel-Test-Denial',str(exc)))
             if str(exc)=='workbench_session_required':
                 body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>This session is tied to the current Gabriel workbench process. It ends if you disconnect, open a new workbench session, restart the workbench container, or close the browser session.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
             else:
