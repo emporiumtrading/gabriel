@@ -171,4 +171,3 @@ def test_missing_sources_remain_explicit_even_when_no_candidate_matches():
     result=investigate(doc,ids['case'])
     assert doc==before and result['missing_sources']==['kernel','boot'] and result['coverage']=='partial'
     assert not result['findings'] and not result['quality_qualified']
-

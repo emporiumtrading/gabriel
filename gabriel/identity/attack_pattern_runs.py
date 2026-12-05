@@ -161,4 +161,3 @@ def history(service,token,case_id):
         rows=conn.execute('SELECT id,created_at FROM gabriel_identity.attack_pattern_runs WHERE organization_id=%s AND case_id=%s ORDER BY created_at DESC,id DESC LIMIT 33',
             (p.organization_id,case['id'])).fetchall()
         return dict(runs=[dict(id=str(row['id']),created_at=iso(row['created_at'])) for row in rows[:32]],truncated=len(rows)>32,limit=32)
-

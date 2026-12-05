@@ -51,5 +51,3 @@ Gabriel's supervised investigation flow is required by the product design. At th
 ### Proposed response and analyst approval
 
 ![Proposed response and analyst approval — illustrative design](preview-response.png)
-
-

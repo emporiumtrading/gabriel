@@ -202,4 +202,3 @@ def investigate(document,case_id):
                      'Only supplied typed events are examined; collection, normalization and current visibility are unverified.',
                      'No console observation, model invocation, page navigation or response execution occurs in this kernel.',
                      'Novelty is a source-reported signal; this result cannot establish a zero-day, exploitability, attribution or compromise.'])
-

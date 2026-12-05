@@ -54,4 +54,3 @@ real-console compatibility, human usefulness or detection-quality acceptance.
 
 The [assigned-section browser executor](GABRIEL_BROWSER_INVESTIGATION_EXECUTOR.md)
 defines the required autonomous navigation journey and the Playwright boundary.
-

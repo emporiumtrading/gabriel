@@ -135,4 +135,3 @@ The mobile photos show review continuity, not autonomous response from a phone.
 ## Evidence and limitations
 
 The image checksums and capture provenance are maintained in the adjacent [screen manifest](screenshots/manifest.json) and [action manifest](actions/manifest.json). No customer telemetry, provider credentials, or paid model calls were used for these captures. Refer to the repository README and security documentation for the current qualification and operational status.
-

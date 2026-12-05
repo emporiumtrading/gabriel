@@ -106,4 +106,3 @@ coordinated database/evidence restore. Test-only historical reconstruction delet
 new generated reviews to reproduce the actual older schema; it is never an
 operator rollback procedure. Configurable full metadata/backup erasure remains
 an open product lifecycle requirement.
-

@@ -237,8 +237,10 @@ def main() -> int:
 
     for path, code, out in failures:
         print(f"\n==== FAIL {path} (exit {code}) ====")
-        lines = [ln for ln in out.splitlines() if ("FAILED" in ln or "ERROR" in ln)]
-        print("\n".join(lines[-8:]) if lines else out.splitlines()[-8:])
+        # Keep the traceback and pytest's assertion diff in CI logs.  Reporting
+        # only FAILED node IDs made integration-gate failures impossible to
+        # diagnose without reproducing the entire container setup locally.
+        print("\n".join(out.splitlines()[-80:]))
 
     # A file that collects nothing reads as a pass. It is a signal, not a
     # result: a script-style test with no `def test_` exits 5 and the gate has
