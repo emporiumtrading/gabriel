@@ -292,8 +292,13 @@ def start(service,vault,token,case_id,request_id,input_evidence_id,*,model=DEFAU
             (p.organization_id,identifier(root['id']),input_evidence_id,model,provider,specialist_model,specialist_provider,key_scope,[identifier(v) for v in checked['selected_leases']],analyst_question))
         meta=conn.execute('SELECT * FROM gabriel_identity.hermes_runs WHERE organization_id=%s AND run_id=%s',
             (p.organization_id,identifier(root['id']))).fetchone()
-        if (str(meta['input_evidence_id']),meta['model'],meta['provider'],meta['specialist_model'],meta['specialist_provider'],meta['key_scope'],list(map(str,meta['selected_leases'])),meta['analyst_question'])!=(str(input_evidence_id),model,provider,specialist_model,specialist_provider,key_scope,list(map(str,checked['selected_leases'])),analyst_question):
-            raise AccessDenied('hermes_request_conflict')
+        expected_question=meta['analyst_question'] if analyst_question is None else analyst_question
+        saved=(str(meta['input_evidence_id']),meta['model'],meta['provider'],meta['specialist_model'],meta['specialist_provider'],meta['key_scope'],sorted(map(str,meta['selected_leases'])),meta['analyst_question'])
+        requested=(str(input_evidence_id),model,provider,specialist_model,specialist_provider,key_scope,sorted(map(str,checked['selected_leases'])),expected_question)
+        if saved!=requested:
+            fields=('input_evidence_id','model','provider','specialist_model','specialist_provider','key_scope','selected_leases','analyst_question')
+            conflicts=','.join(name for name,old,new in zip(fields,saved,requested) if old!=new)
+            raise AccessDenied('hermes_request_conflict:'+conflicts)
         _audit(conn,'hermes.started',p,identifier(root['id']))
     if background:
         if not BACKGROUND_SLOTS.acquire(blocking=False):

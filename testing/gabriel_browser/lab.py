@@ -31,7 +31,7 @@ from gabriel.identity.browser_navigation import BrowserNavigationService
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceKeys,LocalEvidenceStore
-from gabriel.identity.service import IdentityUnavailable,migrate,provision_organization
+from gabriel.identity.service import migrate,provision_organization
 from gabriel.identity.workbench import prepare_workbench
 from gabriel.identity.model_budget import ModelBudgetService
 from testing.gabriel_identity.tls_lab import certificates
@@ -53,8 +53,7 @@ def mark(value):
 def wait_for(check,seconds=15):
     until=time.monotonic()+seconds
     while time.monotonic()<until:
-        try: result=check()
-        except IdentityUnavailable: result=None
+        result=check()
         if result: return result
         time.sleep(0.05)
     raise AssertionError('lab_condition_timeout')
@@ -306,8 +305,7 @@ def navigation_journey(cdp,family,service,human,tls,root,env,console_target,cons
                         click(cdp,popup,'stop')
                     wait_for(lambda:navigation.get_browser_lease(human,enrollment['lease_id'])['state']=='disconnected',20)
                     observations=navigation.list_browser_observations(human,enrollment['lease_id'])['observations']
-                    expected_observations=0 if scenario=='stop' else 1
-                    assert len(observations)==expected_observations, (scenario,len(observations),expected_observations)
+                    assert len(observations)==(0 if scenario=='stop' else 1)
                     if scenario=='stop': assert ('GET','/threats') not in CONSOLE_REQUESTS[request_start:]
                     checks.append('tour_'+scenario+'_stops_capture_and_further_moves')
                 assert all(method=='GET' and path!='/configuration' for method,path in CONSOLE_REQUESTS[request_start:])
