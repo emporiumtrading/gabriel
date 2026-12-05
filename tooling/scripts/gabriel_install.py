@@ -12,7 +12,6 @@ import stat
 import subprocess
 import sys
 import tarfile
-import webbrowser
 from uuid import uuid4
 
 from gabriel_identity_prepare import prepare as database_secrets
@@ -426,8 +425,6 @@ def validate_backup_files(directory):
 
 
 def password(args):
-    prompt=('Create your Gabriel owner password (minimum 16 characters): '
-        if args.command=='initialize' else 'Enter your Gabriel owner password: ')
     if args.password_file:
         path=Path(args.password_file)
         fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -437,31 +434,7 @@ def password(args):
             raw=stream.read(1025)
         if len(raw)>1024: raise ValueError('password_limit')
         return raw.decode().removesuffix('\n')
-    return getpass.getpass(prompt)
-
-
-def launch_workbench(result):
-    endpoint=result.get('endpoint') if isinstance(result,dict) else None
-    if not isinstance(endpoint,str) or not endpoint.startswith('https://localhost:'):
-        return
-    match=re.search(r'gwt1_[A-Za-z0-9_-]{43}',json.dumps(result))
-    if match:
-        ticket=match.group(0)
-        if sys.platform=='darwin': commands=[['pbcopy']]
-        elif os.name=='nt': commands=[['clip.exe']]
-        else: commands=[['wl-copy'],['xclip','-selection','clipboard'],['xsel','--clipboard','--input']]
-        for command in commands:
-            try:
-                subprocess.run(command,input=ticket.encode(),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,timeout=3)
-                print('Access ticket copied. Use “Paste ticket” in the Gabriel browser page.',file=sys.stderr)
-                break
-            except (OSError,subprocess.SubprocessError):
-                continue
-    print('Opening the Gabriel workbench in your browser…',file=sys.stderr)
-    try:
-        webbrowser.open(endpoint)
-    except (OSError,webbrowser.Error):
-        print('Open the displayed local workbench endpoint in your browser.',file=sys.stderr)
+    return getpass.getpass('Your Gabriel owner password: ')
 
 
 def main():
@@ -498,9 +471,7 @@ def main():
                     result=dict(network=installation.check_network(),production_admitted=False)
                 elif args.command=='open':
                     installation.require_database_tls()
-                    secret=password(args)
-                    print('Starting Gabriel workbench; this can take a few minutes…',file=sys.stderr)
-                    result=installation.open(secret,ai_egress=args.ai_egress,username=args.username)
+                    result=installation.open(password(args),ai_egress=args.ai_egress,username=args.username)
                 elif args.command=='status':
                     raw=installation.compose('ps','--all','--format','json').decode().strip()
                     rows=json.loads(raw) if raw.startswith('[') else [json.loads(line) for line in raw.splitlines()]
@@ -512,7 +483,6 @@ def main():
                 elif args.command=='renew-toolbus-tls': result=installation.renew_toolbus_tls()
                 else: result=installation.restore(external(args.backup),external(args.keys_from))
         print(json.dumps({'status':'ok','result':result}))
-        if args.command=='open': launch_workbench(result)
         return 0
     except InstallationDatabaseTlsRequired as exc:
         print(json.dumps({'status':'denied','code':str(exc),'guidance':'Rebuild the installation with a current image or prepare a fresh lab.'}))

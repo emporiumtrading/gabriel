@@ -2,13 +2,9 @@
 
 # Gabriel — The Defender
 
-**When the alerts stack up and the evidence is scattered, Gabriel helps your team find the signal.**
+Gabriel is a defensive investigation workbench for security analysts. It brings cases, encrypted evidence, browser observations, specialist assessments and reviewed organizational knowledge into one workspace.
 
-Gabriel is an AI-assisted blue-team investigation workbench built for security analysts—especially lean teams that need more hands on the investigation without losing human control. It brings cases, encrypted evidence, browser observations and coordinated specialist assessments into one workspace, helping analysts connect the dots, understand what changed and decide what to do next.
-
-Gabriel supports the analyst; the analyst stays in command. Its detection and investigation workflows are designed to surface evidence-backed leads for human review, not to execute exploit payloads or launch autonomous offensive actions.
-
-The interface uses Gabriel's own halo and winged-shield emblem, midnight-blue surfaces, pearl text and warm gold accents. Product graphics are maintained in [the Gabriel brand directory](docs/assets/gabriel/), with a described [photo gallery](docs/assets/gabriel/PHOTO_GALLERY.md) covering the workbench and investigation workflow.
+The interface uses Gabriel's own halo and winged-shield emblem, midnight-blue surfaces, pearl text and warm gold accents. Product graphics are maintained in [the Gabriel brand directory](docs/assets/gabriel/).
 
 ## Inside Gabriel
 
@@ -16,7 +12,7 @@ The interface uses Gabriel's own halo and winged-shield emblem, midnight-blue su
 
 [View six actual desktop and mobile screens](docs/assets/gabriel/screenshots/README.md). Captured with generated demo data; displayed features and limitations reflect the tested source.
 
-[Explore investigation tools, analyst actions and Gabriel's supervised workflow concepts](docs/assets/gabriel/actions/README.md). Includes five actual generated-data screens and three clearly labeled design previews.
+[Explore investigation tools, analyst actions and the Hermes workflow concepts](docs/assets/gabriel/actions/README.md). Includes five actual generated-data screens and three clearly labeled design previews.
 
 ## Start here
 
@@ -29,7 +25,6 @@ The interface uses Gabriel's own halo and winged-shield emblem, midnight-blue su
 - [Understand specialist assessments](docs/readmes/README.GABRIEL_SPECIALISTS.md)
 - [Review browser investigation, learning and AI status](docs/readmes/GABRIEL_BROWSER_CAPABILITY_STATUS.md)
 - [Review implementation and acceptance status](docs/readmes/GABRIEL_REQUIREMENT_STATUS.md)
-- [Review pentest and novel-behavior detection](docs/readmes/GABRIEL_PENTEST_DETECTION.md)
 
 ## What is available
 
@@ -40,8 +35,6 @@ The interface uses Gabriel's own halo and winged-shield emblem, midnight-blue su
 | Browser companion | Up to eight paired tabs, popup-closed scheduled review, same-origin read-only discovery, changed-content capture, Pause and Stop |
 | Specialists | Twelve designated AI-agent roles with bounded read-tool loops and personal analyst keys; exact model activation awaits qualification. Local-rule reviews remain available. |
 | AI triage connection | Budgeted browser-to-model application bridge, minimized candidate signals and encrypted answers; production activation awaits qualification |
-| Pentest and novel-behavior detection | Evidence-bound candidate correlations for authorized assessment sequences and novel exploit-like behavior; results remain unqualified hypotheses and never execute payloads |
-| Cross-specialist investigation | All twelve roles can run against one bounded evidence set and produce a linked synthesis with handoffs, disagreements and visibility gaps preserved |
 | Organizational knowledge | Automatic browser proposals, human review, approved-reference context in later reviews, expiry and forgetting controls |
 | Operations | Owner enrollment, role-scoped access, audit history, spending controls and tested backup/restore paths |
 
