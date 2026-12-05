@@ -102,10 +102,10 @@ def test_hermes_plans_delegates_two_independent_agents_reports_and_replays(tenan
 
 
 def test_case_chat_and_activity_render_saved_supervisor_and_specialist_state(tenant,cases,case,evidence,supervision,server):
+    cookie,_,_=connect(server)
     _,holder=intake(tenant,cases,case,evidence,'identity',dict(event='mfa_disabled',authorized='no'))
     question='Which identity evidence supports this alert?'
     result=begin(cases,case,holder,supervision,question=question)
-    cookie,_,_=connect(server)
     base='/cases/'+str(case['id'])+'/gabriel'
     code,chat,_=call(server,base,cookie=cookie)
     assert code==200 and question in chat and 'Gabriel’s case-scoped response' in chat
