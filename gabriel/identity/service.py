@@ -183,8 +183,14 @@ class IdentityService:
               ON (m.organization_id,m.user_id)=(u.organization_id,u.id)
             WHERE s.token_digest=%s AND s.organization_id=u.organization_id AND s.user_id=u.id
               AND s.audience=%s AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()
+              AND s.expires_at<=clock_timestamp()+interval '55 minutes'
               AND u.active AND m.active RETURNING s.token_digest''',(_digest(token),AUDIENCE)).fetchone()
-        if not refreshed:raise AuthenticationDenied('invalid_session')
+        if not refreshed:
+            # Avoid rewriting the same session row on every page/API request.
+            # Revalidate after the conditional touch so a concurrent logout or
+            # membership revocation still denies this request.
+            row=conn.execute(query,parameters).fetchone()
+            if not row:raise AuthenticationDenied('invalid_session')
         return Principal(**row)
 
     def _admin(self, conn, token):
