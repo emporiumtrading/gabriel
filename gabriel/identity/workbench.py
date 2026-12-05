@@ -21,7 +21,7 @@ from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceKeys,LocalEvidenceStore
 from gabriel.identity.model_budget import ModelBudgetService
-from gabriel.identity.service import AccessDenied,IdentityError,IdentityUnavailable,_audit,connection,identifier
+from gabriel.identity.service import AccessDenied,AuthenticationDenied,IdentityError,IdentityUnavailable,InvalidIdentityInput,_audit,connection,identifier
 
 COOKIE='__Host-gabriel_workbench'
 STYLE='''
@@ -875,7 +875,7 @@ class Workbench:
             for key,value in extra:
                 headers=[(k,v) for k,v in headers if k.lower()!=key.lower()]
                 headers.append((key,value))
-        except AccessDenied as exc:
+        except (AccessDenied,AuthenticationDenied,InvalidIdentityInput) as exc:
             if str(exc)=='workbench_session_required':
                 body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>This session is tied to the current Gabriel workbench process. It ends if you disconnect, open a new workbench session, restart the workbench container, or close the browser session.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
             else:
@@ -927,7 +927,7 @@ def serve_workbench(configuration,certificate,key,bind='127.0.0.1:8444'):
     class Application(BaseApplication):
         def load_config(self):
             for name,value in dict(bind=bind,workers=1,threads=4,certfile=certificate,keyfile=key,accesslog=None,errorlog='-',
-                    forwarded_allow_ips='',secure_scheme_headers={},timeout=30,limit_request_line=2048,limit_request_fields=32,limit_request_field_size=4096).items():
+                    forwarded_allow_ips='',secure_scheme_headers={},timeout=120,limit_request_line=2048,limit_request_fields=32,limit_request_field_size=4096).items():
                 self.cfg.set(name,value)
         def load(self): return load_workbench(configuration)
     Application().run()

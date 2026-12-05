@@ -292,7 +292,7 @@ def start(service,vault,token,case_id,request_id,input_evidence_id,*,model=DEFAU
             (p.organization_id,identifier(root['id']),input_evidence_id,model,provider,specialist_model,specialist_provider,key_scope,[identifier(v) for v in checked['selected_leases']],analyst_question))
         meta=conn.execute('SELECT * FROM gabriel_identity.hermes_runs WHERE organization_id=%s AND run_id=%s',
             (p.organization_id,identifier(root['id']))).fetchone()
-        if (meta['input_evidence_id'],meta['model'],meta['provider'],meta['specialist_model'],meta['specialist_provider'],meta['key_scope'],list(map(str,meta['selected_leases'])),meta['analyst_question'])!=(input_evidence_id,model,provider,specialist_model,specialist_provider,key_scope,checked['selected_leases'],analyst_question):
+        if (str(meta['input_evidence_id']),meta['model'],meta['provider'],meta['specialist_model'],meta['specialist_provider'],meta['key_scope'],list(map(str,meta['selected_leases'])),meta['analyst_question'])!=(str(input_evidence_id),model,provider,specialist_model,specialist_provider,key_scope,list(map(str,checked['selected_leases'])),analyst_question):
             raise AccessDenied('hermes_request_conflict')
         _audit(conn,'hermes.started',p,identifier(root['id']))
     if background:
