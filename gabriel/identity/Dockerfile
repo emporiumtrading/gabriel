@@ -57,6 +57,7 @@ ENTRYPOINT ["python", "-m", "gabriel.identity.cli"]
 
 FROM runtime AS test
 USER 0:0
+RUN apk add --no-cache openssl
 RUN pip install --no-cache-dir pytest==8.3.5 pytest-cov==6.0.0 pytest-asyncio==0.25.3
 ENV PYTHONPATH=/app:/repo
 WORKDIR /repo
