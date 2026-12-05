@@ -129,7 +129,7 @@ def open_workbench(payload):
     except Exception:
         app.logout(grant.token)
         raise
-    return {'ticket':read_document(directory/'claim.json',private=True)['ticket'],'session_seconds':600}
+    return {'ticket':read_document(directory/'claim.json',private=True)['ticket'],'session_lifetime':'workbench_process'}
 
 
 def health():

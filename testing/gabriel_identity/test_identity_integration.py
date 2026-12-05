@@ -1,6 +1,7 @@
 """Authorized disposable PostgreSQL fixtures; never mock persistence or authorization."""
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import timedelta
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -63,7 +64,7 @@ def test_accounts_hashes_sessions_and_migration_persist(tenant):
         digest = conn.execute('SELECT token_digest FROM gabriel_identity.sessions WHERE organization_id=%s', (tenant.org,)).fetchone()['token_digest']
         assert digest == sha256(tenant.token.encode()).hexdigest()
         assert digest != tenant.token
-        assert conn.execute('SELECT count(*) AS n FROM gabriel_identity.migrations').fetchone()['n'] == 34
+        assert conn.execute('SELECT count(*) AS n FROM gabriel_identity.migrations').fetchone()['n'] == 35
     assert IdentityService(tenant.db.app).whoami(tenant.token).organization_id == tenant.org
 
 
@@ -173,6 +174,18 @@ def test_logout_and_expired_sessions_denied(tenant):
             expires_at=clock_timestamp()-interval '1 hour' WHERE token_digest=%s''', (sha256(token.encode()).hexdigest(),))
     with pytest.raises(AuthenticationDenied):
         tenant.service.whoami(token)
+
+
+def test_active_session_expiry_slides_forward(tenant):
+    token=tenant.service.login(tenant.org,'owner',tenant.password).token
+    digest=sha256(token.encode()).hexdigest()
+    with owner_connection(tenant.db) as conn:
+        conn.execute("UPDATE gabriel_identity.sessions SET expires_at=clock_timestamp()+interval '5 minutes' WHERE token_digest=%s",(digest,))
+        before=conn.execute('SELECT expires_at FROM gabriel_identity.sessions WHERE token_digest=%s',(digest,)).fetchone()['expires_at']
+    tenant.service.whoami(token)
+    with owner_connection(tenant.db) as conn:
+        after=conn.execute('SELECT expires_at FROM gabriel_identity.sessions WHERE token_digest=%s',(digest,)).fetchone()['expires_at']
+    assert after>before+timedelta(minutes=50)
 
 
 def test_login_budget_shared_across_service_instances(tenant):
