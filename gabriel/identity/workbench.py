@@ -343,7 +343,8 @@ class Workbench:
                 else:
                     required={'csrf','request_id','input_evidence_id','model','specialist_model','key_scope','selected_leases','operation','question'}
                     provider_fields={'provider','specialist_provider'}
-                    if set(fields)-{'approved'} not in {required,required|provider_fields}:raise AccessDenied('invalid_hermes_form')
+                    submitted=set(fields)-{'approved'}
+                    if submitted!=required and submitted!=required|provider_fields:raise AccessDenied('invalid_hermes_form')
                     leases=[] if fields['selected_leases']=='local' else fields['selected_leases'].split(',')
                     options=dict(model=fields['model'],provider=fields.get('provider','openrouter'),specialist_model=fields['specialist_model'],specialist_provider=fields.get('specialist_provider','openrouter'),key_scope=fields['key_scope'],lease_ids=leases)
                     if fields['operation']=='preflight':
