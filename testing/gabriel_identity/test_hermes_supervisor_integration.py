@@ -1,6 +1,7 @@
 """Real Hermes SDK/service, PostgreSQL, keys and specialist loops; no paid calls."""
 import json
 import os
+from threading import Event
 from uuid import uuid4
 
 import pytest
@@ -46,8 +47,8 @@ def supervision(setup,monkeypatch):
     return setup
 
 
-def begin(cases,case,holder,supervision,request=None):
-    return hermes.start(cases,supervision['vault'],supervision['token'],case['id'],request or uuid4(),holder['id'],approved=True)
+def begin(cases,case,holder,supervision,request=None,question=None,background=False):
+    return hermes.start(cases,supervision['vault'],supervision['token'],case['id'],request or uuid4(),holder['id'],approved=True,analyst_question=question,background=background)
 
 
 def test_native_runtime_preserves_exact_request_and_response_without_credentials():
@@ -69,12 +70,14 @@ def test_preflight_rejects_unqualified_supervisor_before_any_inference(tenant,ca
 
 def test_hermes_plans_delegates_two_independent_agents_reports_and_replays(tenant,cases,case,evidence,supervision):
     doc,holder=intake(tenant,cases,case,evidence,'identity',dict(event='mfa_disabled',authorized='no'))
-    request=uuid4();result=begin(cases,case,holder,supervision,request)
+    request=uuid4();question='Which identity evidence supports the alert, and what remains uncertain?'
+    result=begin(cases,case,holder,supervision,request,question)
     assert result['state']=='hermes_completed_requires_review' and result['required']
     assert result['delegated_roles']==['incident_scoping','identity_access'] and len(result['agents'])==2
     assert len(supervision['posts'])==6 and all(x['result']['state']=='completed_requires_review' for x in result['agents'])
     packets=[json.loads(p['messages'][1]['content']) for p in supervision['posts']]
     assert packets[0]['stage']=='plan' and packets[-1]['stage']=='report'
+    assert packets[-1]['analyst_question']==question and 'analyst_question' not in packets[0]
     assert [p['role'] for p in packets if 'role' in p]==['incident_scoping','incident_scoping','identity_access','identity_access']
     assert [x['role'] for x in packets[-1]['specialist_progress']]==result['delegated_roles']
     assert all(x['state']=='completed_requires_review' and x['assessment']==dict(disposition='abstain',references=['o1'],provenance='unreviewed_model_assessment',independent_corroboration=False) for x in packets[-1]['specialist_progress'])
@@ -86,10 +89,42 @@ def test_hermes_plans_delegates_two_independent_agents_reports_and_replays(tenan
         assert len(jobs)==2 and {str(j['supervisor_run_id']) for j in jobs}=={result['run_id']}
         reservations=conn.execute('SELECT DISTINCT investigation_id FROM gabriel_identity.model_reservations WHERE organization_id=%s',(p.organization_id,)).fetchall()
         assert len(reservations)==1
+    history=hermes.history(cases,supervision['token'],case['id'])
+    turn=next(row for row in history if row['id']==result['run_id'])
+    assert turn['question']==question and turn['state']=='completed'
+    assert turn['report_answer_evidence_id']==result['report_answer_evidence_id']
+    assert turn['activity']['delegated_roles']==result['delegated_roles']
+    assert {row['state'] for row in turn['activity']['specialists']}=={'completed_requires_review'}
     assert begin(cases,case,holder,supervision,request)['state']=='hermes_completed_requires_review'
     assert len(supervision['posts'])==6
     for key in ['plan_answer_evidence_id','report_answer_evidence_id']:
         assert json.loads(cases.read_evidence(supervision['token'],result[key]).reveal())['result']['decision']['disposition']=='abstain'
+
+
+def test_case_chat_and_activity_render_saved_supervisor_and_specialist_state(tenant,cases,case,evidence,supervision,server):
+    cookie,_,_=connect(server)
+    _,holder=intake(tenant,cases,case,evidence,'identity',dict(event='mfa_disabled',authorized='no'))
+    question='Which identity evidence supports this alert?'
+    result=begin(cases,case,holder,supervision,question=question)
+    base='/cases/'+str(case['id'])+'/gabriel'
+    code,chat,_=call(server,base,cookie=cookie)
+    assert code==200 and question in chat and 'Gabriel’s case-scoped response' in chat
+    code,activity,_=call(server,base+'/activity',cookie=cookie)
+    assert code==200 and 'http-equiv="refresh"' in activity
+    assert 'incident scoping' in activity and 'identity access' in activity
+    assert 'completed requires review' in activity and 'Not assigned for this evidence scope' in activity
+    assert result['report_answer_evidence_id'] in chat and result['run_id'] in activity
+
+
+def test_background_investigation_returns_before_supervisor_finishes(tenant,cases,case,evidence,supervision,monkeypatch):
+    _,holder=intake(tenant,cases,case,evidence,'identity',dict(event='mfa_disabled',authorized='no'))
+    started=Event()
+    monkeypatch.setattr(hermes,'resume',lambda *args:started.set())
+    result=begin(cases,case,holder,supervision,background=True)
+    assert result['state']=='hermes_investigation_queued'
+    assert started.wait(timeout=2)
+    row=next(item for item in hermes.history(cases,supervision['token'],case['id']) if item['id']==result['run_id'])
+    assert row['question'] is None and row['state']=='queued'
 
 
 def test_shared_call_cap_stops_extra_specialist_work_and_reports_partial_state(tenant,cases,case,evidence,supervision):
@@ -149,14 +184,17 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     cookie,_,_=connect(server)
     path='/cases/'+str(case['id'])+'/hermes'
     code,html,_=call(server,path,cookie=cookie)
-    assert code==200 and 'Gabriel investigation supervisor' in html and 'Check readiness' in html and 'qualification pending' in html
+    assert code==200 and 'Chat with Gabriel' in html and 'Check chat readiness' in html and 'qualification pending' in html
+    assert 'Live activity' in html and 'Your question for Gabriel' in html
     fields=dict(csrf=csrf(html),request_id=str(uuid4()),input_evidence_id=str(holder['id']),model=hermes.DEFAULT_MODEL,
-        specialist_model=hermes.DEFAULT_MODEL,key_scope='personal',selected_leases='local',operation='preflight')
+        specialist_model=hermes.DEFAULT_MODEL,key_scope='personal',selected_leases='local',operation='preflight',question='What does this record establish?')
     code,html,response_headers=call(server,path,fields,cookie=cookie)
-    assert code==200, f"preflight denied: {response_headers.get('X-Gabriel-Test-Denial',response_headers.get('X-Gabriel-Test-Error','no denial detail')+' '+response_headers.get('X-Gabriel-Test-Location',''))}"
+    assert code==200, f"preflight failed: {code} {response_headers.get('X-Gabriel-Test-Denial',response_headers.get('X-Gabriel-Test-Error','no diagnostic')+' '+response_headers.get('X-Gabriel-Test-Location',''))}"
     assert 'Investigation is blocked' in html and 'No inference was performed' in html
     fields['csrf']='incorrect'
     assert call(server,path,fields,cookie=cookie)[0]==403
+    code,html,headers=call(server,'/cases/'+str(case['id'])+'/gabriel/activity',cookie=cookie)
+    assert code==200 and 'No Gabriel activity yet' in html and 'http-equiv="refresh"' in html
 
 
 def tab_sources(tenant,cases,case,supervision,*,count=2,visibility='visible_text_only',capture=True):

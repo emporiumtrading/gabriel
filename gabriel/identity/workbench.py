@@ -21,7 +21,7 @@ from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceKeys,LocalEvidenceStore
 from gabriel.identity.model_budget import ModelBudgetService
-from gabriel.identity.service import AccessDenied,IdentityError,IdentityUnavailable,_audit,connection,identifier
+from gabriel.identity.service import AccessDenied,AuthenticationDenied,IdentityError,IdentityUnavailable,InvalidIdentityInput,_audit,connection,identifier
 
 COOKIE='__Host-gabriel_workbench'
 STYLE='''
@@ -29,7 +29,7 @@ STYLE='''
 *{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:radial-gradient(ellipse at 95% 0,#75613d30,transparent 52%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--blue);text-underline-offset:4px;overflow-wrap:anywhere}a:hover{color:var(--accent)}button,input,select,textarea{font:inherit}button,a,input,select,textarea{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:4px}.skip-link{position:fixed;top:8px;left:12px;transform:translateY(-180%);z-index:100;background:var(--accent);color:#292011;padding:10px 18px;border-radius:8px}.skip-link:focus{transform:none}
 .shell{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:32px 20px;background:#0c1521eF;display:flex;flex-direction:column;gap:30px}.brand{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none}.brand-mark{display:grid;place-items:center;width:54px;height:54px;flex-shrink:0;color:var(--accent)}.brand-mark svg{width:100%;height:100%;filter:drop-shadow(0 0 12px #e7c88a20)}.brand-name{display:block;font-size:21px;letter-spacing:2.5px;font-weight:650}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;text-transform:uppercase}.nav-label,.eyebrow{color:var(--accent);font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:2px}.sidebar nav{display:grid;gap:7px;margin-top:12px}.sidebar nav a{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid transparent;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:550}.nav-icon{display:grid;place-items:center;width:24px;font-size:17px;color:var(--accent)}.sidebar nav a:hover{background:var(--raised);color:var(--text)}.sidebar nav a[aria-current=page]{background:#e7c88a12;border-color:#e7c88a45;color:var(--accent)}.team-card{margin-top:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}.team-card p{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin:8px 0}.team-card form{padding:0;border:0;background:none;margin:14px 0 0;box-shadow:none}.team-card button{width:100%;background:transparent;color:#ffd0cf;border-color:#815356;font-size:12px;padding:9px}.team-card button:hover{background:#41252d}
 .workspace{min-width:0}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 38px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.workspace-label{letter-spacing:1.3px;text-transform:uppercase;font-size:10px;font-weight:700}.mode-tag{border:1px solid #60765b;color:#d0e0bd;background:#b5d5930b;padding:5px 10px;border-radius:30px;font-size:11px}main{width:100%;max-width:1440px;margin:auto;padding:38px;min-width:0}.page-heading{position:relative;isolation:isolate;overflow:hidden;margin-bottom:30px;padding:30px;border:1px solid #e7c88a30;border-radius:18px;background:radial-gradient(ellipse at 100% 0,#b2935524,transparent 65%),linear-gradient(120deg,#172333,#101a28)}.page-heading:after{content:"";position:absolute;z-index:-1;right:-65px;top:-165px;width:350px;height:350px;border:1px solid #e7c88a1c;border-radius:50%;box-shadow:0 0 0 28px #e7c88a05,0 0 0 58px #e7c88a04;pointer-events:none}h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:clamp(27px,3vw,40px);line-height:1.2;font-weight:650;letter-spacing:-1px;margin:10px 0 12px;overflow-wrap:anywhere}.page-heading p{color:var(--muted);max-width:720px;margin:0}h2{font-size:19px;line-height:1.4;letter-spacing:-.3px;margin:34px 0 16px;display:flex;align-items:center;gap:12px}h2:before{content:"";height:18px;width:3px;flex-shrink:0;border-radius:3px;background:var(--accent)}h3{font-size:16px;margin:0 0 14px}p{overflow-wrap:anywhere}small,.muted{color:var(--muted)}.content>p:first-child{color:var(--muted)}.notice{padding:17px 20px;border:1px solid #a2814b66;border-left:3px solid var(--gold);border-radius:0 12px 12px 0;background:#f3ca8708;color:#eed7b5;margin:20px 0}.content>section{padding:24px;background:linear-gradient(145deg,#162333,#101b29);border:1px solid var(--line);border-radius:var(--radius);margin:18px 0}.content>section h2:first-child{margin-top:0}
-form{padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:20px 0;box-shadow:0 8px 25px #00000015}label{display:block;color:var(--muted);font-size:13px;font-weight:550;margin:0 0 18px;overflow-wrap:anywhere}input:not([type=hidden]):not([type=checkbox]),select,textarea{display:block;width:100%;max-width:660px;margin-top:8px;padding:12px 14px;border:1px solid #42566d;border-radius:9px;background:#0a1421;color:var(--text);min-height:46px}input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle;margin-right:9px}select{white-space:normal}textarea{resize:vertical;min-height:110px}button{padding:11px 19px;border:1px solid #e7c88a;border-radius:9px;background:linear-gradient(135deg,#f5dfb1,#d2af6c);color:#292011;font-weight:700;cursor:pointer;min-height:44px;max-width:100%;white-space:normal}button:hover{background:#fff0d1;box-shadow:0 3px 18px #e7c88a20}button:disabled{opacity:.55;cursor:not-allowed}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:22px;background:#080f19;border:1px solid var(--line);border-radius:12px;font:13px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace}code{overflow-wrap:anywhere;font-size:.9em}.table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:var(--radius);margin:20px 0;background:var(--surface)}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{text-align:left;padding:16px 18px;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}th{background:#1b2a3b;color:#c1d2e5;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}td{font-size:13px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#e7c88a05}td a{font-weight:550}caption{text-align:left;padding:16px}.empty-state{padding:48px 25px;text-align:center;border:1px dashed #496176;border-radius:var(--radius);background:linear-gradient(145deg,#132331,#101a28)}.empty-state h2{display:block;margin:10px 0}.empty-state h2:before{display:none}.empty-state p{color:var(--muted);max-width:450px;margin:12px auto}.empty-mark{display:inline-grid;place-items:center;font-size:25px;color:var(--accent);width:58px;height:58px;background:#e7c88a12;border:1px solid #e7c88a50;border-radius:16px}.case-state{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted)}.case-links{display:flex;flex-wrap:wrap;gap:9px;align-items:center;color:transparent;font-size:0}.case-links a{font-size:12px;text-decoration:none;padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--blue)}.case-links a:hover{border-color:var(--accent);color:var(--accent)}.footer{padding:25px 0;color:var(--muted);font-size:11px;letter-spacing:.3px;border-top:1px solid var(--line);margin-top:38px}.auth-shell .sidebar{height:auto;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#a4874520,transparent 65%),#0c1521}.guardian-art{margin:auto 0;color:var(--accent);text-align:center}.guardian-art svg{width:100%;max-width:200px;opacity:.75}.guardian-art p{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);line-height:2.4}.auth-shell .workspace{display:flex;flex-direction:column;justify-content:center}.auth-shell main{max-width:850px}.auth-shell .topbar{display:none}
+form{padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:20px 0;box-shadow:0 8px 25px #00000015}label{display:block;color:var(--muted);font-size:13px;font-weight:550;margin:0 0 18px;overflow-wrap:anywhere}input:not([type=hidden]):not([type=checkbox]),select,textarea{display:block;width:100%;max-width:660px;margin-top:8px;padding:12px 14px;border:1px solid #42566d;border-radius:9px;background:#0a1421;color:var(--text);min-height:46px}input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle;margin-right:9px}select{white-space:normal}textarea{resize:vertical;min-height:110px}button{padding:11px 19px;border:1px solid #e7c88a;border-radius:9px;background:linear-gradient(135deg,#f5dfb1,#d2af6c);color:#292011;font-weight:700;cursor:pointer;min-height:44px;max-width:100%;white-space:normal}button:hover{background:#fff0d1;box-shadow:0 3px 18px #e7c88a20}button:disabled{opacity:.55;cursor:not-allowed}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:22px;background:#080f19;border:1px solid var(--line);border-radius:12px;font:13px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace}code{overflow-wrap:anywhere;font-size:.9em}.table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:var(--radius);margin:20px 0;background:var(--surface)}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{text-align:left;padding:16px 18px;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}th{background:#1b2a3b;color:#c1d2e5;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}td{font-size:13px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#e7c88a05}td a{font-weight:550}caption{text-align:left;padding:16px}.empty-state{padding:48px 25px;text-align:center;border:1px dashed #496176;border-radius:var(--radius);background:linear-gradient(145deg,#132331,#101a28)}.empty-state h2{display:block;margin:10px 0}.empty-state h2:before{display:none}.empty-state p{color:var(--muted);max-width:450px;margin:12px auto}.empty-mark{display:inline-grid;place-items:center;font-size:25px;color:var(--accent);width:58px;height:58px;background:#e7c88a12;border:1px solid #e7c88a50;border-radius:16px}.case-state{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted)}.case-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:20px 0 26px}.case-links a{display:flex;flex-direction:column;gap:5px;min-height:88px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#162333,#101b29);color:var(--text);text-decoration:none}.case-links a:hover,.case-links a:focus-visible{border-color:var(--accent);outline-color:var(--accent)}.case-links strong{font-size:14px;color:var(--accent)}.case-links span{font-size:12px;color:var(--muted);line-height:1.5}.start-here{padding:24px;background:linear-gradient(145deg,#162333,#101b29);border:1px solid var(--line);border-radius:var(--radius);margin:20px 0}.start-here h2{margin:0 0 8px}.start-here ol{padding-left:22px;color:var(--muted)}.start-here li{padding:4px 0}.start-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.start-actions a{display:inline-block;padding:10px 15px;border:1px solid var(--line);border-radius:9px;text-decoration:none}.start-actions .primary{background:var(--gold);color:#241d10;border-color:var(--gold);font-weight:700}.session-help{max-width:620px;margin:24px auto;padding:25px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,#162333,#101b29)}.session-help code{overflow-wrap:anywhere}.footer{padding:25px 0;color:var(--muted);font-size:11px;letter-spacing:.3px;border-top:1px solid var(--line);margin-top:38px}.auth-shell .sidebar{height:auto;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#a4874520,transparent 65%),#0c1521}.guardian-art{margin:auto 0;color:var(--accent);text-align:center}.guardian-art svg{width:100%;max-width:200px;opacity:.75}.guardian-art p{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);line-height:2.4}.auth-shell .workspace{display:flex;flex-direction:column;justify-content:center}.auth-shell main{max-width:850px}.auth-shell .topbar{display:none}
 @media(min-width:1500px){main{padding:48px 58px}.topbar{padding-left:58px;padding-right:58px}}
 @media(max-width:900px){.shell{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding:26px 14px}.topbar{padding:18px 24px}main{padding:28px 24px}.brand-name{font-size:18px}}
 @media(max-width:640px){.shell{display:block}.sidebar{position:relative;height:auto;gap:18px;padding:20px;border-right:0;border-bottom:1px solid var(--line)}.sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.sidebar nav a{padding:10px;font-size:12px}.nav-label{display:none}.team-card{margin-top:0;padding:12px}.team-card p{margin:4px 0}.team-card form{margin-top:10px}.team-card button{width:auto}.topbar{padding:15px 20px;flex-wrap:wrap}main{padding:26px 20px}.page-heading{margin-bottom:22px}th,td{padding:12px 9px;font-size:12px}th{font-size:10px;letter-spacing:.3px}.table-scroll table{min-width:420px}form,.content>section{padding:18px}h1{letter-spacing:-.6px}.auth-shell .sidebar{padding:24px 20px}.guardian-art{display:none}.auth-shell main{padding-top:38px}.mode-tag{font-size:10px}}
@@ -84,6 +84,27 @@ def table(columns,rows):
         '<tr>'+''.join('<td>'+value+'</td>' for value in row)+'</tr>' for row in rows)+'</tbody></table></div>'
 
 
+def hermes_chat_answer(service,token,case_id,evidence_id):
+    from gabriel.identity.model_protocol import decode
+    answer=decode(service.read_evidence(token,evidence_id).reveal())
+    decision=answer.get('result',{}).get('decision',{})
+    claims=decision.get('claims',[])
+    if not isinstance(claims,list) or not claims:return '<p>Gabriel returned no supported claim. Review the saved report and its limitations.</p>'
+    body='<div class="notice"><strong>Gabriel’s case-scoped response</strong></div>'
+    lineage=answer.get('local_manifest',{}).get('lineage',{})
+    for claim in claims:
+        body+='<p>'+e(claim.get('statement',''))+'</p>'
+        refs=claim.get('references',[])
+        links=[]
+        for ref in refs:
+            source=lineage.get(ref,{}).get('evidence_id')
+            if source:links.append('<a href="/cases/'+case_id+'/evidence/'+e(source)+'">Review cited evidence</a>')
+        if links:body+='<p>'+ ' · '.join(links)+'</p>'
+    uncertainty=decision.get('uncertainty',[])
+    if uncertainty:body+='<p><strong>Limits:</strong> '+e('; '.join(uncertainty))+'</p>'
+    return body
+
+
 class Workbench:
     def __init__(self,service,token,configuration,*,provider_vault=None):
         if not isinstance(service,CaseService): raise ValueError('case_service_required')
@@ -115,6 +136,8 @@ class Workbench:
     def _page(self,title,body,principal=None):
         descriptions={
             'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
+            'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
+            'Gabriel live activity':'See the supervisor stage and the saved state of every specialist role for this case.',
             'New investigation':'Start with a clear question. Build the evidence trail as your investigation develops.',
             'Connect to your workbench':'Your private workspace for evidence-led investigation.',
             'Browser health and coverage':'Understand which sources are connected and where visibility is limited.',
@@ -146,7 +169,7 @@ class Workbench:
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
         description=descriptions.get(title,'Review the record, inspect its sources and document the next step.')
-        return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '')+'</body></html>').encode()
+        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+('<meta http-equiv="refresh" content="5">' if title=='Gabriel live activity' else '')+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '')+'</body></html>').encode()
 
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
@@ -155,7 +178,7 @@ class Workbench:
             raise AccessDenied('invalid_workbench_form')
         raw=environ['wsgi.input'].read(int(length))
         if len(raw)!=int(length): raise AccessDenied('invalid_workbench_form')
-        pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',max_num_fields=8)
+        pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',max_num_fields=16)
         if len(dict(pairs))!=len(pairs): raise AccessDenied('duplicate_form_field')
         fields=dict(pairs)
         if not hmac.compare_digest(fields.get('csrf',''),self._csrf): raise AccessDenied('csrf_required')
@@ -165,8 +188,8 @@ class Workbench:
         raw=environ.get('HTTP_COOKIE','')
         if len(raw)>2048: raise AccessDenied('workbench_session_required')
         cookies=[part.strip().split('=',1)[1] for part in raw.split(';') if part.strip().startswith(COOKIE+'=')]
-        if (not self._cookie or len(cookies)!=1 or not hmac.compare_digest(cookies[0],self._cookie)
-                or time.monotonic()-self._started>600): raise AccessDenied('workbench_session_required')
+        if not self._cookie or len(cookies)!=1 or not hmac.compare_digest(cookies[0],self._cookie):
+            raise AccessDenied('workbench_session_required')
         return self.service.whoami(self._token)
 
     def _route(self,environ):
@@ -194,7 +217,7 @@ class Workbench:
             self._audit('workbench.claimed')
             self._cookie='gwu1_'+secrets.token_urlsafe(32)
             self._claimed=True
-            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=600')]
+            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict')]
         principal=self._authenticate(environ)
         if path in {'/members','/members/create'}:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
@@ -274,6 +297,33 @@ class Workbench:
             result=inspect(self.service,self._token,case_id,fields['input_evidence_id'],parts[0],parts[1],fields['request_id'])
             body='<p>Local tool report saved. No model call was made. Review tool status, coverage and limits before drawing conclusions.</p><p><a href="/cases/'+case_id+'/evidence/'+e(result['report_evidence_id'])+'">Review encrypted tool report</a> · <a href="/cases/'+case_id+'/agents">Back to specialists and tools</a></p>'
             return '200 OK',self._page('Investigation tool report',body,principal),[]
+        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity',path)
+        if activity_path:
+            from gabriel.identity import hermes_supervisor as hermes
+            from gabriel.identity.specialist_contracts import ROLES
+            case_id=activity_path.group(1)
+            if method!='GET' or principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
+            self.service.get_case(self._token,case_id)
+            base='/cases/'+case_id+'/gabriel'
+            body='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'"><strong>Chat with Gabriel</strong><span>Ask about this case and review Gabriel’s evidence-linked answer.</span></a><a href="'+base+'/activity" aria-current="page"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
+            records=hermes.history(self.service,self._token,case_id)
+            active_states={'queued','planning','delegating','reporting'}
+            body+='<p class="notice">This feed reads saved run state. Gabriel delegates only specialists relevant to the selected evidence; roles marked “Not assigned” were not dispatched. The page refreshes every five seconds while you review.</p>'
+            if not records:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start with a question in Chat with Gabriel. The activity feed will show delegated specialists and their saved run states.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'
+            for record in records:
+                activity=record.get('activity') or {}
+                delegated=set(activity.get('delegated_roles',[]))
+                specialist_states={item.get('role'):item.get('state') for item in activity.get('specialists',[]) if isinstance(item,dict)}
+                body+='<section><h2>'+e(record.get('question') or 'Gabriel investigation')+'</h2><p>Started by '+e(record['username'])+' · State: '+e(record['state'].replace('_',' '))+' · Run '+e(record['id'])+' · Updated '+e(record['updated_at'])+'</p>'
+                rows=[]
+                for role in ROLES:
+                    state=specialist_states.get(role,'Not assigned for this evidence scope' if role not in delegated else 'Selected')
+                    rows.append((e(role.replace('_',' ')),e(str(state).replace('_',' '))))
+                body+=table(['Specialist','Run state'],rows)
+                if record.get('report_answer_evidence_id'):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review Gabriel’s saved report</a></p>'
+                if record['requested_by']==str(principal.user_id) and record['state'] in active_states:body+=self._form(base+'/'+record['id']+'/stop','Stop this investigation')
+                body+='</section>'
+            return '200 OK',self._page('Gabriel live activity',body,principal),[]
         hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop))?',path)
         if hermes_path:
             from gabriel.identity import hermes_supervisor as hermes
@@ -282,6 +332,7 @@ class Workbench:
             snapshot=self.service.get_case(self._token,case_id)
             base='/cases/'+case_id+'/gabriel'
             body='<p>Gabriel’s investigation supervisor checks readiness, assigns relevant specialists and reports their progress. Each specialist has its own context and tools. Response actions require a separate analyst decision.</p>'
+            body+='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'" aria-current="page"><strong>Chat with Gabriel</strong><span>Ask a question about this case and receive an evidence-linked response.</span></a><a href="'+base+'/activity"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
             state=hermes.readiness()
             body+='<p>Supervisor model: '+e(state['model'])+' · '+e(state['qualification'].replace('_',' '))+'</p>'
             if method=='POST':
@@ -290,7 +341,7 @@ class Workbench:
                     if set(fields)!={'csrf'}:raise AccessDenied('invalid_hermes_form')
                     result=hermes.stop(self.service,self._token,run_id) if operation=='stop' else hermes.resume(self.service,self._provider_vault,self._token,run_id)
                 else:
-                    required={'csrf','request_id','input_evidence_id','model','specialist_model','key_scope','selected_leases','operation'}
+                    required={'csrf','request_id','input_evidence_id','model','specialist_model','key_scope','selected_leases','operation','question'}
                     provider_fields={'provider','specialist_provider'}
                     submitted=set(fields)-{'approved'}
                     if submitted!=required and submitted!=required|provider_fields:raise AccessDenied('invalid_hermes_form')
@@ -301,9 +352,16 @@ class Workbench:
                         body+='<h2>Investigation readiness</h2>'+table(['Check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])
                         body+='<p>'+('Ready for the approved scope.' if result['ready'] else 'Investigation is blocked until every required check passes.')+' No inference was performed by this preflight.</p>'
                     elif fields['operation']=='start' and fields.get('approved')=='yes':
-                        result=hermes.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],approved=True,**options)
+                        try:
+                            result=hermes.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],approved=True,analyst_question=fields['question'],background=True,**options)
+                        except AccessDenied as error:
+                            if str(error)!='hermes_preflight_blocked':raise
+                            result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
+                            body+='<h2>Gabriel is not ready to answer yet</h2>'+table(['Readiness check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])+'<p>Your question was not sent to a model. Resolve the blocked checks, then submit again.</p>'
                     else:raise AccessDenied('hermes_ai_export_consent_required')
                 body+='<p id="hermes-result">'+e(result.get('state','Stopped.' if result.get('stopped') else 'Preflight complete.'))+'</p>'
+                if result.get('run_id') and result.get('state')=='hermes_investigation_queued':body+='<p class="notice">Gabriel is working on this case in the background. <a href="'+base+'/activity">Open live activity</a> to follow the supervisor and specialist statuses; this case session remains active while the container runs.</p>'
+                elif result.get('state')=='hermes_worker_capacity_reached':body+='<p class="notice">Gabriel could not start another background run because the local workspace is at its safe two-run limit. This request is saved for review; return to the case activity page after an active run finishes.</p>'
                 for label,key in [('Gabriel assignment plan','plan_answer_evidence_id'),('Gabriel analyst report','report_answer_evidence_id')]:
                     if result.get(key):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(result[key])+'">'+label+' — requires review</a></p>'
                 for row in result.get('agents',[]):
@@ -324,11 +382,17 @@ class Workbench:
                     tab_options='<option value="local">Local typed evidence only</option>'+''.join('<option value="'+e(v)+'">Selected session '+e(str(i+1))+'</option>' for i,v in enumerate(owned))
                     if 2<=len(owned)<=8:tab_options+='<option value="'+e(','.join(owned))+'">All '+e(len(owned))+' selected sessions in this case</option>'
                     common='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed evidence with source links<select name="input_evidence_id">'+inputs+'</select></label><label>Investigation scope<select name="selected_leases">'+tab_options+'</select></label><label>Gabriel model<select name="model"><option>'+e(hermes.DEFAULT_MODEL)+'</option></select></label><label>Gabriel provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Specialist model<select name="specialist_model">'+''.join('<option'+(' selected' if m==hermes.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in hermes.model_routes.ROUTES)+'</select></label><label>Specialist provider<select name="specialist_provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
-                    body+=self._form(base,'Check readiness',common+'<input type="hidden" name="operation" value="preflight">')
-                    body+=self._form(base,'Start Gabriel investigation',common+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending the displayed minimized scope and eligible reviewed typed historical references to Gabriel and the relevant specialists through my selected key and spending limits. Free-text and performance-test memory are excluded.</label>')
-            for record in hermes.history(self.service,self._token,case_id):
-                body+='<section><h2>Gabriel investigation</h2><p>'+e(record['created_at'])+'</p>'+self._form(base+'/'+record['id']+'/resume','Inspect or resume investigation','')+self._form(base+'/'+record['id']+'/stop','Stop investigation','')+'</section>'
-            return '200 OK',self._page('Gabriel investigation supervisor',body,principal),[]
+                    chat_fields=common+'<label>Your question for Gabriel<textarea name="question" maxlength="1024" required placeholder="What does the selected evidence show? What should I review next?"></textarea></label>'
+                    body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
+                    body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')
+            for record in reversed(hermes.history(self.service,self._token,case_id)):
+                body+='<section><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
+                if record.get('report_answer_evidence_id'):
+                    body+=hermes_chat_answer(self.service,self._token,case_id,record['report_answer_evidence_id'])
+                    body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
+                else:body+='<p>Gabriel has not saved a final report for this turn. Follow its state in <a href="'+base+'/activity">Live activity</a>.</p>'
+                body+='</section>'
+            return '200 OK',self._page('Chat with Gabriel',body,principal),[]
         agent_path=re.fullmatch('/cases/('+ID+')/agents(?:/('+ID+')/(resume|stop))?',path)
         if agent_path:
             from gabriel.identity import specialist_agents as agents
@@ -366,7 +430,7 @@ class Workbench:
                     body+=table(['Tool','Open-source license','Usage skill'],[(e(n.replace('_',' ')),e(row['license']),e(row['description'])) for n,row in catalog.items()])
                     choices=''.join('<option value="'+role+'/'+name+'">'+e(role.replace('_',' ')+' / '+name.replace('_',' '))+'</option>' for role in ROLES for name in agents.TOOLS[role])
                     body+=self._form('/cases/'+case_id+'/tools','Run local investigation tool','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Specialist and tool<select name="role_tool">'+choices+'</select></label><label>Typed evidence<select name="input_evidence_id">'+options+'</select></label><label><input type="checkbox" name="approved" value="yes" required>Analyze the linked source artifacts and, for memory review, eligible reviewed case or organization references. No model call is made by this local tool.</label>')
-                    body+=self._form(base,'Start specialist agent','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Specialist<select name="role"><option value="all">Gabriel: relevant specialists</option>'+''.join('<option value="'+role+'">'+e(role.replace('_',' '))+'</option>' for role in ROLES)+'</select></label><label>Typed evidence<select name="input_evidence_id">'+options+'</select></label><label>Model<select name="model">'+''.join('<option value="'+e(m)+'"'+(' selected' if m==agents.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in agents.model_routes.ROUTES)+'</select></label><label>Provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label><label><input type="checkbox" name="approved" value="yes" required>I approve sending minimized current typed facts, local tool summaries and eligible reviewed typed historical references to Gabriel and relevant specialists through my selected provider. Free-text and performance-test memory are excluded.</label>')
+                    body+=self._form(base,'Start specialist agent','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Specialist<select name="role"><option value="all">Gabriel: relevant specialists</option>'+''.join('<option value="'+role+'">'+e(role.replace('_',' '))+'</option>' for role in ROLES)+'</select></label><label>Typed evidence<select name="input_evidence_id">'+options+'</select></label><label>Model<select name="model">'+''.join('<option value="'+e(m)+'"'+(' selected' if m==agents.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in agents.model_routes.ROUTES)+'</select></label><label>Provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label><label><input type="checkbox" name="approved" value="yes" required>I approve sending minimized current typed facts, local tool summaries and eligible reviewed typed historical references to this model for this investigation. Free-text and performance-test memory are excluded.</label>')
             for record in agents.history(self.service,self._token,case_id):
                 body+='<section><h2>'+e(record['role'].replace('_',' '))+'</h2><p>'+e(record['created_at'])+'</p>'+self._form(base+'/'+record['id']+'/resume','Inspect or resume agent','')+self._form(base+'/'+record['id']+'/stop','Stop agent','')+'</section>'
             return '200 OK',self._page('Specialist AI agents',body,principal),[]
@@ -441,8 +505,17 @@ class Workbench:
             return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
         if method=='GET' and path in {'/','/cases'}:
             rows=self.service.list_cases(self._token)
-            body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed.</p>'
-            body+=table(['Case','State','Created'],[(f'<a href="/cases/{e(row["id"])}">{e(row["title"])}</a>',e(row['state']),e(row['created_at'])) for row in rows]) if rows else '<div class="empty-state"><span class="empty-mark" aria-hidden="true">◇</span><h2>Your investigation workspace</h2><p id="empty">No cases yet.</p><p>Cases bring evidence, questions and review history together in one place.</p></div>'
+            body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed. Gabriel only reviews sources you explicitly select for a case.</p>'
+            if not rows:
+                body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident, then connect the browser session and evidence you want Gabriel to review.</p><ol><li>Create a case and state the investigation question.</li><li>Connect the approved browser session or add case evidence.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                else:body+='<p>Ask an analyst or administrator to create and assign a case to you.</p>'
+                body+='</section><div class="empty-state"><span class="empty-mark" aria-hidden="true">◇</span><h2>Your case workspace is ready</h2><p id="empty">No cases yet.</p><p>Case notes, evidence, specialist reviews and Gabriel’s supervisor stay together in the case record.</p></div>'
+            else:
+                body+='<section class="start-here"><p class="eyebrow">CASE WORKSPACE</p><h2>Open a case to continue with Gabriel.</h2><p>Each case has its own evidence, specialist reviews, readiness checks and investigation history. Open a case to see its Gabriel controls.</p>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                body+='</section>'
+                body+=table(['Case','State','Created'],[(f'<a href="/cases/{e(row["id"])}">{e(row["title"])}</a>',e(row['state']),e(row['created_at'])) for row in rows])
             body+='<p class="muted">Showing up to 100 most recently created cases.</p>'
             return '200 OK',self._page('Investigations',body,principal),[]
         if path=='/cases/new' and method=='GET':
@@ -748,9 +821,9 @@ class Workbench:
         if report:
             return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-case-'+case_id+'.json"')]
         snapshot=result['snapshot']
-        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p><p class="case-links"><a href="'+path+'/report">Download metadata report</a> · <a href="'+path+'/relationships">Explore provenance</a> · <a href="'+path+'/coordinator">Local investigation plan</a> · <a href="'+path+'/specialists">Specialist assessments</a> · <a href="'+path+'/gabriel">Gabriel supervisor</a> · <a href="'+path+'/agents">Specialist AI agents</a> · <a href="'+path+'/memory">Memory review</a></p>'
+        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p><p class="case-links"><a href="'+path+'/report">Download metadata report</a> · <a href="'+path+'/relationships">Explore provenance</a> · <a href="'+path+'/coordinator">Local investigation plan</a> · <a href="'+path+'/specialists">Specialist assessments</a> · <a href="'+path+'/gabriel">Chat with Gabriel</a> · <a href="'+path+'/agents">Specialist AI agents</a> · <a href="'+path+'/memory">Memory review</a></p>'
         if snapshot['case']['purpose']=='performance_test':body+='<p class="notice">Performance test: learning disabled. Results are evaluation evidence, not training data.</p>'
-        body+='<p class="case-links"><a href="'+path+'/attack-reviews">Attack pattern review</a> · <a href="'+path+'/environment">Environment and control profile</a></p>'
+        body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
         body+='<h2>Assignment</h2><p id="case-assignment">'+(e(current['assigned_to'])+(' · Active member' if current.get('assignee_active') else ' · Inactive or unassigned') if current and current['assigned_to'] else 'Unassigned')+'</p>'
@@ -803,19 +876,31 @@ class Workbench:
             for key,value in extra:
                 headers=[(k,v) for k,v in headers if k.lower()!=key.lower()]
                 headers.append((key,value))
-        except AccessDenied as exc:
+        except (AccessDenied,AuthenticationDenied,InvalidIdentityInput) as exc:
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':headers.append(('X-Gabriel-Test-Denial',str(exc)))
+            if str(exc)=='workbench_session_required':
+                body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>This session is tied to the current Gabriel workbench process. It ends if you disconnect, open a new workbench session, restart the workbench container, or close the browser session.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
+            else:
+                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Return to Cases and open a case assigned to your account, or ask an administrator to review your access.</p>')
         except IdentityUnavailable:
             status='503 Service Unavailable'
             body=self._page('Temporarily unavailable','<p>The request could not be confirmed. Review the case queue before retrying a change.</p>')
         except (IdentityError,ValueError,TypeError,KeyError,UnicodeError,OSError,RecursionError) as exc:
+            status='500 Internal Server Error'
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
                 import traceback
                 frame=traceback.extract_tb(exc.__traceback__)[-1]
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
-        except Exception:
+            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld. Refresh once; if the problem continues, inspect the local workbench container logs before retrying a case action.</p>')
+        except Exception as exc:
             status='500 Internal Server Error'
+            if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
+                import traceback
+                frame=traceback.extract_tb(exc.__traceback__)[-1]
+                headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
+                headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
+            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. Refresh once; if the problem continues, inspect the local workbench container logs before retrying a case action.</p>')
         start_response(status,headers+[('Content-Length',str(len(body)))])
         return [body]
 
@@ -854,7 +939,7 @@ def serve_workbench(configuration,certificate,key,bind='127.0.0.1:8444'):
     class Application(BaseApplication):
         def load_config(self):
             for name,value in dict(bind=bind,workers=1,threads=4,certfile=certificate,keyfile=key,accesslog=None,errorlog='-',
-                    forwarded_allow_ips='',secure_scheme_headers={},timeout=30,limit_request_line=2048,limit_request_fields=32,limit_request_field_size=4096).items():
+                    forwarded_allow_ips='',secure_scheme_headers={},timeout=120,limit_request_line=2048,limit_request_fields=32,limit_request_field_size=4096).items():
                 self.cfg.set(name,value)
         def load(self): return load_workbench(configuration)
     Application().run()

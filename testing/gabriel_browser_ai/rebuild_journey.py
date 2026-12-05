@@ -35,6 +35,16 @@ print(json.dumps({'case':str(case['id']),'evidence':str(value['id'])}))
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import connection
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==35
+ c.execute('ALTER TABLE gabriel_identity.hermes_runs DROP CONSTRAINT hermes_report_answer')
+ c.execute('ALTER TABLE gabriel_identity.hermes_runs DROP COLUMN analyst_question,DROP COLUMN state,DROP COLUMN activity,DROP COLUMN report_answer_evidence_id,DROP COLUMN updated_at')
+ c.execute('DELETE FROM gabriel_identity.migrations WHERE version=35')
+ c.execute('DROP TABLE gabriel_identity.mcp_connection_secrets,gabriel_identity.mcp_connections')
+ c.execute('DELETE FROM gabriel_identity.migrations WHERE version=34')
+ c.execute('ALTER TABLE gabriel_identity.hermes_runs DROP COLUMN provider,DROP COLUMN specialist_provider')
+ c.execute('ALTER TABLE gabriel_identity.specialist_agent_jobs DROP COLUMN provider')
+ c.execute('DELETE FROM gabriel_identity.migrations WHERE version=33')
+ c.execute('DELETE FROM gabriel_identity.migrations WHERE version=32')
  assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==31
  c.execute('DROP TRIGGER require_memory_case_purpose ON gabriel_identity.memory_records')
  c.execute('DROP FUNCTION gabriel_identity.require_memory_case_purpose()')
@@ -77,12 +87,12 @@ from gabriel.identity.service import connection
 s=service();token=read_document(active()/'human.json',private=True)['token']
 assert s.read_evidence(token,sys.argv[1]).reveal()==b'Generated retained encrypted rebuild evidence'
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==31
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==35
 print('PASS')
 """
         assert app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify,evidence['evidence']).strip()==b'PASS'
         assert app.operator('receipt')==owner
-        report=dict(status='PASS',schema_from=28,schema_to=31,image=image,owner_retained=True,
+        report=dict(status='PASS',schema_from=28,schema_to=35,image=image,owner_retained=True,
             original_keys_retained=True,encrypted_evidence_retained=True,old_cookie_denied=True,
             browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal; native Mac execution not established')
         (root/'rebuild-result.json').write_text(json.dumps(report,indent=2))
