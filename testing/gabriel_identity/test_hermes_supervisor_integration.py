@@ -188,8 +188,9 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     assert 'Live activity' in html and 'Your question for Gabriel' in html
     fields=dict(csrf=csrf(html),request_id=str(uuid4()),input_evidence_id=str(holder['id']),model=hermes.DEFAULT_MODEL,
         specialist_model=hermes.DEFAULT_MODEL,key_scope='personal',selected_leases='local',operation='preflight',question='What does this record establish?')
-    code,html,_=call(server,path,fields,cookie=cookie)
-    assert code==200 and 'Investigation is blocked' in html and 'No inference was performed' in html
+    code,html,response_headers=call(server,path,fields,cookie=cookie)
+    assert code==200, f"preflight failed: {code} {response_headers.get('X-Gabriel-Test-Error','no diagnostic')}"
+    assert 'Investigation is blocked' in html and 'No inference was performed' in html
     fields['csrf']='incorrect'
     assert call(server,path,fields,cookie=cookie)[0]==403
     code,html,headers=call(server,'/cases/'+str(case['id'])+'/gabriel/activity',cookie=cookie)

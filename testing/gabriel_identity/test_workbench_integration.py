@@ -51,6 +51,7 @@ def boot(tenant,cases,tmp_path,monkeypatch,request):
     write_document(provider_keys,dict(schema_version=1,generation=provider_ring.generation,active=provider_ring.active,
         keys={k:base64.b64encode(v).decode() for k,v in provider_ring._keys.items()}))
     monkeypatch.setenv('GABRIEL_PROVIDER_KEYRING_FILE',str(provider_keys))
+    monkeypatch.setenv('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS','1')
     return dict(directory=directory,port=port,target=target,ticket=read_document(directory/'claim.json',private=True)['ticket'],tls=certificates(tmp_path))
 
 
