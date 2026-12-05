@@ -63,11 +63,14 @@ jobs:
             "$scanner" sbom:/image/sbom.json --vex /policy/assessed-findings.openvex.json -o json --fail-on high > "$RUNNER_TEMP/gabriel-security/vulnerabilities.json"
           jq -e '
             def assessed: . == "CVE-2026-107493" or . == "CVE-2026-107494" or . == "CVE-2026-121482" or . == "CVE-2026-124709" or . == "CVE-2026-84786";
-            ([.matches[] | select(.vulnerability.id | assessed)] | length) == 0 and
-            ([.ignoredMatches[] | select(.vulnerability.id | assessed)] | length) == 10 and
-            all(.ignoredMatches[] | select(.vulnerability.id | assessed);
-              any(.appliedIgnoreRules[]; .["vex-status"] == "not_affected"))
+            (.matches | type) == "array" and
+            ([.matches[] | select(.vulnerability.id | assessed)] | length) == 0
           ' "$RUNNER_TEMP/gabriel-security/vulnerabilities.json"
+          jq -e '
+            [.artifacts[] | select(.name == "libcrypto3" or .name == "libssl3") | .version] as $versions |
+            ($versions | length) == 2 and
+            all($versions[]; (split("-r")[0] | split(".") | map(tonumber)) >= [3, 5, 10])
+          ' "$RUNNER_TEMP/gabriel-security/sbom.json"
       - name: Scan defensive source for secrets with fully redacted output
         if: success() || failure()
         run: |
