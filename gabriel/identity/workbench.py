@@ -808,7 +808,11 @@ class Workbench:
             status='503 Service Unavailable'
             body=self._page('Temporarily unavailable','<p>The request could not be confirmed. Review the case queue before retrying a change.</p>')
         except (IdentityError,ValueError,TypeError,KeyError,UnicodeError,OSError,RecursionError) as exc:
-            if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
+            if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
+                import traceback
+                frame=traceback.extract_tb(exc.__traceback__)[-1]
+                headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
+                headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
         except Exception:
             status='500 Internal Server Error'
         start_response(status,headers+[('Content-Length',str(len(body)))])
