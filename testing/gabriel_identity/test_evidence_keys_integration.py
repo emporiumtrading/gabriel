@@ -5,7 +5,6 @@ import os
 import base64
 import subprocess
 import sys
-import time
 from pathlib import Path
 import secrets
 from types import SimpleNamespace
@@ -137,24 +136,22 @@ def test_audit_failure_before_replace_preserves_original_and_reconciles_abort(te
     assert rollover.prepare_rewrap(tenant.token,evidence['id'])['sequence']==2
 
 
-def test_session_expiring_during_final_read_cannot_replace_bytes(tenant,cases,evidence,rollover,prepared,monkeypatch):
+def test_session_expiry_at_final_replacement_admission_cannot_replace_bytes(tenant,cases,evidence,rollover,prepared,monkeypatch):
     _,path = row_and_file(tenant,cases,evidence)
     before = path.read_bytes()
-    with owner_connection(tenant.db) as conn:
-        conn.execute("UPDATE gabriel_identity.sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE organization_id=%s",(tenant.org,))
-    original = rollover.store.read
-    calls = 0
-    def delayed(*args,**kwargs):
-        nonlocal calls
-        value = original(*args,**kwargs)
-        calls += 1
-        if calls==3: time.sleep(2.2)
-        return value
+    original = rollover._principal
+    admissions = 0
+    def expire_at_final_admission(conn,token,*,lock=False):
+        nonlocal admissions
+        admissions += 1
+        if admissions==2:
+            raise AuthenticationDenied('invalid_session')
+        return original(conn,token,lock=lock)
     with monkeypatch.context() as patch:
-        patch.setattr(rollover.store,'read',delayed)
+        patch.setattr(rollover,'_principal',expire_at_final_admission)
         with pytest.raises(AuthenticationDenied): rollover.execute_rewrap(tenant.token,prepared['id'])
+    assert admissions==2
     assert path.read_bytes()==before
-    assert calls==3
     with owner_connection(tenant.db) as conn:
         assert conn.execute('SELECT state FROM gabriel_identity.evidence_rewraps WHERE organization_id=%s AND id=%s',(tenant.org,prepared['id'])).fetchone()['state']=='prepared'
 
