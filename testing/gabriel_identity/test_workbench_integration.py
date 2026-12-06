@@ -23,6 +23,8 @@ from gabriel.identity.model_budget import ModelBudgetService
 from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence,CONTENT,audit_permission
 from testing.gabriel_identity.tls_lab import certificates
+from testing.gabriel_identity.test_browser_sessions_integration import context
+from testing.gabriel_identity.test_browser_observations_integration import payload
 
 pytestmark=pytest.mark.integration
 
@@ -585,3 +587,63 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     assert 'Organization key' not in html and 'My personal key' in html
     assert call(server,'/personal-providers/revoke',dict(csrf='wrong'),cookie=cookie)[0]==403
     assert call(server,'/personal-providers/revoke',dict(csrf=token),cookie=cookie)[0]==303
+
+
+def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case,server,context,payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    from testing.gabriel_identity.test_browser_observations_integration import CONTENT as OBSERVATION_TEXT
+
+    cookie,csrf_token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/connect-tab'
+    for entry in (case_path,case_path+'/gabriel'):
+        code,html,_=call(server,entry,cookie=cookie)
+        assert code==200 and 'href="'+path+'">Connect a browser tab' in html
+    fields={'csrf':csrf_token,'extension_id':ORIGIN.rsplit('/',1)[1]}
+    assert call(server,path+'/start',fields)[0]==403
+    assert call(server,path+'/start',dict(fields,csrf='bad'),cookie=cookie)[0]==403
+    code,html,headers=call(server,path+'/start',fields,cookie=cookie)
+    assert code==200 and headers['Cache-Control']=='no-store'
+    ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+    claim={'ticket':ticket,'context':context}
+    assert extension_call(server,'claim',claim)[0]==403
+    assert extension_call(server,'workbench-offer',claim,origin='https://example.invalid')[0]==403
+    assert extension_call(server,'workbench-offer',claim,host='proxy.invalid')[0]==403
+    assert extension_call(server,'workbench-offer',dict(claim,content=OBSERVATION_TEXT))[0]==403
+    assert extension_call(server,'workbench-offer',dict(claim,ticket='bad'))[0]==403
+    assert extension_call(server,'workbench-offer',claim)[0]==200
+    assert extension_call(server,'workbench-offer',claim)[0]==403
+    other_case=cases.create_case(tenant.token,'Case not approved for pairing')
+    assert call(server,'/cases/'+str(other_case['id'])+'/connect-tab/approve',
+        {'csrf':csrf_token,'observe':'yes'},cookie=cookie)[0]==403
+    assert call(server,path+'/approve',{'csrf':csrf_token},cookie=cookie)[0]==403
+    assert extension_call(server,'claim',claim)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Check the selected tab first' in html and ticket not in html
+    code,_,headers=call(server,path+'/approve',{'csrf':csrf_token,'observe':'yes'},cookie=cookie)
+    assert code==303 and headers['Location']==path
+    assert extension_call(server,'claim',dict(claim,context=dict(context,document_id=str(uuid4()))))[0]==403
+    code,response,headers=extension_call(server,'claim',claim)
+    assert code==200 and headers['Access-Control-Allow-Origin']==ORIGIN
+    assert response['result']['case_id']==str(case['id']) and response['result']['ai_review_enabled'] is False
+    assert response['result']['scheduled_review_enabled'] is False
+    assert tenant.token not in json.dumps(response) and cookie not in json.dumps(response)
+    peer=response['result']['token']
+    assert extension_call(server,'claim',claim)[0]==403
+    assert extension_call(server,'navigation-plan',{'context':context},peer)[0]==403
+    assert extension_call(server,'ai-review',{},peer)[0]==403
+    code,response,_=extension_call(server,'observe',payload,peer)
+    assert code==200 and response['result']['source_verified'] is False
+    assert cases.read_evidence(tenant.token,response['result']['evidence_id']).reveal()==OBSERVATION_TEXT.encode()
+    assert call(server,path+'/stop',{'csrf':csrf_token},cookie=cookie)[0]==303
+    assert extension_call(server,'observe',payload,peer)[0]==403
+    assert 'Generate a connection code' in call(server,path,cookie=cookie)[1]
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_open_workbench_pairing(tenant,cases,case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])
+    assert 'Connect a browser tab' not in call(server,path,cookie=cookie)[1]
+    assert call(server,path+'/connect-tab',cookie=cookie)[0]==403
+    assert call(server,path+'/connect-tab/start',{'csrf':csrf_token,'extension_id':'a'*32},cookie=cookie)[0]==403
