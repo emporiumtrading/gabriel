@@ -827,3 +827,62 @@ def test_review_inbox_never_shows_other_analysts_request(tenant,cases,case,evide
     assert code==(403 if request.node.callspec.params['boot']=='viewer' else 200)
     assert str(item['id']) not in html
     assert call(server,'/reviews/'+str(item['id']),cookie=cookie)[0]==403
+
+
+def test_team_access_changes_are_scoped_and_require_fresh_login(tenant,cases,server):
+    from gabriel.identity.service import AuthenticationDenied
+    cookie,csrf_token,_=connect(server)
+    password=secrets.token_urlsafe(24)
+    analyst=cases.create_member(tenant.token,'pilot-analyst',password,'analyst')
+    viewer=cases.create_member(tenant.token,'pilot-viewer',password,'viewer')
+    admin=cases.create_member(tenant.token,'pilot-admin',password,'admin')
+    old=cases.login(tenant.org,'pilot-analyst',password).token
+    org,foreign=provision_organization(tenant.db.owner,'Separate identity test fixture','foreign-owner',password)
+    foreign_token=cases.login(org,'foreign-owner',password).token
+    foreign_viewer=cases.create_member(foreign_token,'foreign-viewer',password,'viewer')
+    code,html,_=call(server,'/members',cookie=cookie)
+    assert code==200 and 'One active browser claim' in html and 'Disconnect alone does not sign out the CLI' in html
+    assert 'Disable pilot-analyst' in html and 'Disable pilot-viewer' in html
+    assert 'Disable pilot-admin' not in html and 'foreign-viewer' not in html
+    base='/members/'
+    fields=dict(csrf=csrf_token,access='disable',confirm='yes')
+    path=base+str(analyst)+'/access'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,csrf='wrong'),cookie=cookie)[0]==403
+    assert call(server,path,dict(csrf=csrf_token,access='disable'),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,role='owner'),cookie=cookie)[0]==403
+    for denied in (tenant.owner,admin,foreign,foreign_viewer):
+        assert call(server,base+str(denied)+'/access',fields,cookie=cookie)[0]==403
+    assert cases.whoami(old).role=='analyst'
+    code,_,headers=call(server,path,fields,cookie=cookie)
+    assert code==303 and headers['Location']=='/members'
+    assert 'Enable pilot-analyst' in call(server,'/members',cookie=cookie)[1]
+    with pytest.raises(AuthenticationDenied):
+        cases.whoami(old)
+    with pytest.raises(AuthenticationDenied):
+        cases.login(tenant.org,'pilot-analyst',password)
+    assert call(server,path,dict(fields,access='enable'),cookie=cookie)[0]==303
+    with pytest.raises(AuthenticationDenied):
+        cases.whoami(old)
+    assert cases.whoami(cases.login(tenant.org,'pilot-analyst',password).token).role=='analyst'
+    ep=base+str(viewer)+'/access'
+    assert call(server,ep,fields,cookie=cookie)[0]==303
+    with pytest.raises(AuthenticationDenied):
+        cases.login(tenant.org,'pilot-viewer',password)
+    assert cases.whoami(foreign_token).role=='owner'
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_local_team_roles_cannot_manage_accounts_and_revoked_claim_stops(tenant,cases,server):
+    cookie,csrf_token,_=connect(server)
+    path='/members'
+    role=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+    assert role['role'] in {'analyst','viewer'}
+    assert call(server,'/cases',cookie=cookie)[0]==200
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path+'/'+str(role['id'])+'/access',
+                dict(csrf=csrf_token,access='disable',confirm='yes'),cookie=cookie)[0]==403
+    cases.set_pilot_member_access(tenant.token,role['id'],False)
+    assert call(server,'/cases',cookie=cookie)[0]==403
+    cases.set_pilot_member_access(tenant.token,role['id'],True)
+    assert call(server,'/cases',cookie=cookie)[0]==403

@@ -412,16 +412,33 @@ class Workbench:
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
-        if path in {'/members','/members/create'}:
+        member_access=re.fullmatch('/members/('+ID+')/access',path)
+        if path in {'/members','/members/create'} or member_access:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
             if method=='POST':
-                if path!='/members/create' or set(fields)!={'csrf','username','password','role'} or fields['role'] not in {'analyst','viewer'}:raise AccessDenied('invalid_member_form')
-                self.service.create_member(self._token,fields['username'],fields['password'],fields['role'])
+                if member_access:
+                    if set(fields)!={'csrf','access','confirm'} or fields['access'] not in {'enable','disable'} or fields['confirm']!='yes':
+                        raise AccessDenied('invalid_member_form')
+                    self.service.set_pilot_member_access(self._token,member_access[1],fields['access']=='enable')
+                elif path=='/members/create' and set(fields)=={'csrf','username','password','role'} and fields['role'] in {'analyst','viewer'}:
+                    self.service.create_member(self._token,fields['username'],fields['password'],fields['role'])
+                else:
+                    raise AccessDenied('invalid_member_form')
                 return '303 See Other',b'',[('Location','/members')]
             if path!='/members' or method!='GET':raise AccessDenied('workbench_route_denied')
             rows=self.service.list_members(self._token)
-            body='<p>Each member signs in with their own account. Analysts manage only their own personal provider key; organization keys remain restricted to administrators.</p>'
-            body+=table(['Username','Role','Active'],[(e(row['username']),e(row['role']),e(row['active'])) for row in rows])
+            body='<p>Analysts investigate cases they are allowed to access and manage their own AI keys. Viewers can only review permitted case metadata. Organization keys and team access are restricted to owners and administrators.</p>'
+            body+='<p class="notice">One active browser claim per local workbench. To switch accounts, choose Disconnect workbench, end the current workbench process, sign in as the other account with the Gabriel identity CLI, and open a new workbench with that account’s fresh session. Disconnect alone does not sign out the CLI. This is not shared team sign-in.</p>'
+            body+='<p>Disabling an account ends its current Gabriel sessions and blocks sign-in; case records are kept. Enabling access again requires a fresh sign-in and does not restore old sessions.</p>'
+            member_rows=[]
+            for row in rows:
+                control='Not managed here'
+                if row['role'] in {'analyst','viewer'}:
+                    change='disable' if row['active'] else 'enable'
+                    control=self._form('/members/'+e(row['id'])+'/access',change.capitalize()+' '+row['username'],
+                        '<input type="hidden" name="access" value="'+change+'"><label><input type="checkbox" name="confirm" value="yes" required> Confirm '+change+' access for '+e(row['username'])+'</label>')
+                member_rows.append((e(row['username']),e(row['role']),'Active' if row['active'] else 'Disabled',control))
+            body+=table(['Username','Role','Status','Access'],member_rows)
             body+=self._form('/members/create','Add team member','<label>Username<input name="username" required maxlength="64"></label><label>Initial password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label><label>Role<select name="role"><option value="analyst">Analyst</option><option value="viewer">Viewer</option></select></label>')
             return '200 OK',self._page('Team members',body,principal),[]
         mcp_path=re.fullmatch('/mcp(?:/(register|refresh|revoke))?(?:/('+ID+'))?',path)
