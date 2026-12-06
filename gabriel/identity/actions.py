@@ -203,6 +203,46 @@ class ActionService(CaseService):
                 raise AccessDenied('action_not_terminable')
             self._decision(conn,p,row,state,state)
 
+    def pending_local_reviews(self,token):
+        """Scoped read-only close requests; no raw payloads or approval capabilities."""
+        with connection(self._dsn) as conn:
+            p=self._human(conn,token,content=True)
+            review_all=p.role in {'owner','admin'}
+            rows=conn.execute("""
+                SELECT ar.id,ar.case_id,c.title,ar.expires_at,
+                    ar.expires_at<=statement_timestamp() AS expired
+                FROM gabriel_identity.action_requests ar
+                JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(ar.organization_id,ar.case_id)
+                WHERE ar.organization_id=%s AND ar.operation='case.close'
+                    AND ar.state='pending_approval' AND c.state='open'
+                    AND (%s OR ar.requested_by=%s)
+                ORDER BY expired,ar.expires_at,ar.id LIMIT 51
+                """,(p.organization_id,review_all,p.user_id)).fetchall()
+        return dict(rows=[dict(id=str(r['id']),case_id=str(r['case_id']),title=r['title'],
+            expires_at=iso(r['expires_at']),expired=r['expired']) for r in rows[:50]],
+            truncated=len(rows)>50,review_all=review_all)
+
+    def read_pending_local_review(self,token,request_id):
+        """Recheck access and the recorded proposal before showing its evidence references."""
+        with connection(self._dsn) as conn:
+            p=self._human(conn,token,content=True)
+            row=self._request(conn,p,request_id)
+            if (row['operation']!='case.close' or row['state']!='pending_approval' or
+                    (p.role not in {'owner','admin'} and row['requested_by']!=p.user_id)):
+                raise AccessDenied('pending_review_not_accessible')
+            case=self._case(conn,p,row['case_id'],open_only=True)
+            try:
+                policy,_=self._context(conn,p,row)
+            except AccessDenied as exc:
+                status='Expired' if str(exc)=='action_expired' else 'Blocked: policy or requester changed'
+                separate=None
+            else:
+                status='Awaiting a human reviewer'
+                separate=policy['distinct_approver']
+            return dict(id=str(row['id']),case_id=str(case['id']),title=case['title'],
+                expires_at=iso(row['expires_at']),status=status,distinct_approver=separate,
+                rationale=row['payload']['rationale'],evidence_ids=[item['id'] for item in row['payload']['evidence']])
+
     def get_action(self,token,request_id):
         with connection(self._dsn) as conn:
             p = self._human(conn,token)

@@ -788,3 +788,42 @@ def test_operations_overview_hides_analyst_queue_from_viewers(case,server):
     assert 'href="/operations"' not in call(server,'/cases',cookie=cookie)[1]
     code,html,_=call(server,'/operations',cookie=cookie)
     assert code==403 and case['title'] not in html
+
+
+def test_review_inbox_displays_local_proposal_without_approving_it(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    cookie,token,_=connect(server)
+    assert call(server,'/reviews')[0]==403
+    assert 'No pending local case-closure requests' in call(server,'/reviews',cookie=cookie)[1]
+    actions.set_policy(tenant.token,distinct_approver=True)
+    item=actions.propose_close(tenant.token,case['id'],uuid4(),'Generated <review> rationale')
+    path='/reviews/'+str(item['id'])
+    assert path not in call(server,'/reviews',cookie=cookie)[1]
+    actions.submit(tenant.token,item['id'])
+    code,html,_=call(server,'/reviews',cookie=cookie)
+    assert code==200 and path in html and 'Pending; recheck in detail' in html
+    assert 'rationale' not in html
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Generated &lt;review&gt; rationale' in html
+    assert '/cases/'+str(case['id'])+'/evidence/'+str(evidence['id']) in html
+    assert 'A different owner or administrator' in html and CONTENT not in html
+    assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    assert actions.get_action(tenant.token,item['id'])['state']=='pending_approval'
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+    actions.set_policy(tenant.token,distinct_approver=False)
+    assert 'Blocked: policy or requester changed' in call(server,path,cookie=cookie)[1]
+
+
+@pytest.mark.parametrize('boot',['viewer','analyst'],indirect=True)
+def test_review_inbox_never_shows_other_analysts_request(tenant,cases,case,evidence,server,request):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token)
+    item=actions.propose_close(tenant.token,case['id'],uuid4(),'Do not display this request across analyst scopes')
+    actions.submit(tenant.token,item['id'])
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/reviews',cookie=cookie)
+    assert code==(403 if request.node.callspec.params['boot']=='viewer' else 200)
+    assert str(item['id']) not in html
+    assert call(server,'/reviews/'+str(item['id']),cookie=cookie)[0]==403

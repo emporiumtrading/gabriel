@@ -84,3 +84,7 @@ This candidate combines the following exact source reviews on the recorded defau
 ### WB-012 operations overview follow-up
 
 The read-only Operations page lists open cases, accountable owners, and the latest saved supervisor run for the organization. Browser freshness uses the last server-confirmed capture receipt, not browser liveness or a risk signal. Priority, exposure, and confidence stay separate and explicitly unknown until supported case-level inputs exist. Escalations and local approval decisions (WB-013) are not part of this change. The next check is hosted database and usability evidence on the exact branch, including empty, stale, and role-limited states.
+
+### WB-013 review inbox follow-up
+
+The workbench can now show pending local closure proposals to their analyst requester or the organization's owner and administrators. Detail shows the local-only scope, proposed next step, submitted evidence links, and reviewer role. Opening the inbox or a proposal does not approve or execute any action. Escalation routing, individual reviewer assignment, and in-workbench decision controls remain open.

@@ -267,6 +267,7 @@ class Workbench:
 
     def _page(self,title,body,principal=None):
         descriptions={
+            'Review inbox':'Inspect local case-closure requests and their evidence without executing them.',
             'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
             'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
             'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
@@ -289,11 +290,11 @@ class Workbench:
         navigation=''
         if principal:
             items=[('/cases','Cases','▦'),('/sources','Browser health','◎'),('/spending','AI spending','$')]
-            if principal.role!='viewer': items.extend([('/operations','Operations','☷'),('/cases/new','New case','+'),('/audit','Audit','≡')])
+            if principal.role!='viewer': items.extend([('/operations','Operations','☷'),('/reviews','Review inbox','✓'),('/cases/new','New case','+'),('/audit','Audit','≡')])
             if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
             if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
             if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Operations overview':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
+            active={'Review inbox':'/reviews','Operations overview':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
                 'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
@@ -703,6 +704,37 @@ class Workbench:
             self._create=None
             self._audit('workbench.disconnected')
             return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
+        review=re.fullmatch('/reviews(?:/('+ID+'))?',path)
+        if review:
+            if method!='GET': raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.actions import ActionService
+            actions=ActionService(self.service._dsn,self.service.store)
+            request_id=review.group(1)
+            body='<p class="notice">Read-only. These are proposals to close a case in Gabriel. Visiting this page does not approve, reject, close, or contact an external system.</p>'
+            if request_id:
+                item=actions.read_pending_local_review(self._token,request_id)
+                base='/cases/'+item['case_id']
+                body+='<p><a href="/reviews">Back to review inbox</a></p><h2>'+e(item['title'])+'</h2>'
+                body+='<p><strong>Proposed next step:</strong> close this Gabriel case.</p>'
+                body+='<p><strong>Scope:</strong> Gabriel local case only. <a href="'+base+'">Open case</a>.</p>'
+                reviewer=('A different owner or administrator' if item['distinct_approver'] is True else
+                          'Owner or administrator' if item['distinct_approver'] is False else 'Recheck policy')
+                body+='<p><strong>Reviewer:</strong> '+e(reviewer)+'. No individual assigned.</p>'
+                body+='<p><strong>Status:</strong> '+e(item['status'])+' · Expires '+e(item['expires_at'])+' (UTC).</p>'
+                body+='<h3>Requester’s rationale</h3><p>'+e(item['rationale'])+'</p><h3>Evidence at submission</h3><ul>'
+                body+=''.join('<li><a href="'+base+'/evidence/'+e(ref)+'">'+e(ref)+'</a></li>' for ref in item['evidence_ids'])+'</ul>'
+                body+='<p>Links identify evidence in the submitted proposal; this page does not verify the current evidence bytes or authorize a decision.</p>'
+            else:
+                inbox=actions.pending_local_reviews(self._token)
+                body+='<p>'+('Showing organization requests' if inbox['review_all'] else 'Showing requests you submitted')+'. Active entries appear before expired ones.</p>'
+                if not inbox['rows']: body+='<p>No pending local case-closure requests.</p>'
+                else:
+                    body+=table(['Case','Proposed next step','Recorded status','Expires (UTC)'],[
+                        ('<a href="/reviews/'+e(item['id'])+'">'+e(item['title'])+'</a>',
+                         'Close local case','Expired' if item['expired'] else 'Pending; recheck in detail',
+                         e(item['expires_at'])) for item in inbox['rows']])
+                if inbox['truncated']: body+='<p>Showing 50 entries. Additional requests are omitted.</p>'
+            return '200 OK',self._page('Review inbox',body,principal),[]
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
