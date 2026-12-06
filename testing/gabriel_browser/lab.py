@@ -784,7 +784,20 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.evaluate(popup,'document.getElementById("account").value="Generated integrated pair";document.getElementById("browser").value='+json.dumps(family))
             click(cdp,popup,'select')
             wait_for(lambda:cdp.evaluate(popup,'document.getElementById("context").value'))
-            assert cdp.evaluate(popup,'chrome.permissions.contains({origins:['+json.dumps(target+'/*')+']})')
+            mark(family+':workbench-browser-permission')
+            permission_check='chrome.permissions.contains({origins:['+json.dumps(target+'/*')+']})'
+            if not cdp.evaluate(popup,permission_check):
+                cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target))
+                click(cdp,popup,'permission')
+                # Exercise the native Allow prompt, as in the standalone gateway journey.
+                time.sleep(2)
+                subprocess.run(['xdotool','mousemove','807','256'],check=True,timeout=5)
+                time.sleep(0.5)
+                subprocess.run(['xdotool','click','1'],check=True,timeout=5)
+                time.sleep(0.25)
+                popup=native_popup(cdp,console_target,extension_origin)
+                wait_for(lambda:cdp.evaluate(popup,permission_check))
+            mark(family+':workbench-browser-offer')
             cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target)+
                 ';document.getElementById("ticket").value='+json.dumps(pair_code))
             click(cdp,popup,'workbench-offer')
