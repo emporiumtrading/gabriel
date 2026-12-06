@@ -833,6 +833,21 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert 'unusual sign-in' in observed and 'GENERATED_PASSWORD_MUST_NOT_LEAVE' not in observed
             assert not service.case_report(human,case_id)['snapshot']['browser_observations']
             cdp.evaluate(popup,'document.getElementById("approved").checked=true')
+            mark(family+':workbench-pause-resume')
+            click(cdp,popup,'pause')
+            wait_for(lambda:'Paused locally' in (text(cdp,popup,'message') or ''))
+            assert cdp.evaluate(popup,'!document.getElementById("preview-text").value && !document.getElementById("approved").checked')
+            click(cdp,popup,'preview')
+            wait_for(lambda:'Sharing is paused' in (text(cdp,popup,'message') or ''))
+            assert not service.case_report(human,case_id)['snapshot']['browser_observations']
+            click(cdp,popup,'resume')
+            wait_for(lambda:'Sharing resumed' in (text(cdp,popup,'message') or ''))
+            click(cdp,popup,'preview')
+            wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value') or None)
+            click(cdp,popup,'share')
+            wait_for(lambda:'Explicit sharing approval' in (text(cdp,popup,'message') or ''))
+            assert not service.case_report(human,case_id)['snapshot']['browser_observations']
+            cdp.evaluate(popup,'document.getElementById("approved").checked=true')
             click(cdp,popup,'share')
             wait_for(lambda:'receipt confirmed' in text(cdp,popup,'message'))
             captured=service.case_report(human,case_id)['snapshot']['browser_observations']
@@ -1010,7 +1025,7 @@ def run_browser(family,executable,output):
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','page_has_no_extension_channel','credential_log_exclusion'],
-                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','preapproval_no_upload','integrated_evidence_receipt','workbench_server_revocation'],
+                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','workbench_server_revocation'],
                 'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
         except Exception:
