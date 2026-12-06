@@ -700,14 +700,30 @@ class Workbench:
                     investigation_microusd=budget_amount(fields['investigation']))
                 return '303 See Other',b'',[('Location','/spending')]
             if method!='GET' or path!='/spending': raise AccessDenied('workbench_route_denied')
-            result=budget.status(self._token)
+            result=budget.status(self._token,include_unresolved=True)
             policy,used=result['limits'],result['usage']
-            body='<p class="notice">Models are not active. These controls manage local cost reservations; provider billing has not been independently verified.</p>'
+            from gabriel.identity.model_routes import PRODUCTION_CONFIGURATIONS
+            admission='Models are not active: no production configuration is admitted.' if not PRODUCTION_CONFIGURATIONS else 'Use the exact case preflight to confirm whether your selected configuration is admitted.'
+            body='<p class="notice">'+e(admission)+' This is Gabriel’s local ledger, not a verified provider bill.</p>'
+            body+='<h2>Check readiness before running AI</h2><p>A saved key, a passed key check and a listed candidate route are separate from model admission. Passing those checks does not confirm current provider balance or access to a particular model. Check exact model and budget eligibility using <strong>Check chat readiness</strong> in the case. That check does not run inference.</p>'
+            links=['<a href="/cases">Open a case</a>']
+            if principal.role!='viewer':links.append('<a href="/personal-providers">Check my AI key</a>')
+            if principal.role in {'owner','admin'}:links.append('<a href="/providers">Check organization AI keys</a>')
+            body+='<p>'+' · '.join(links)+'</p><h2>Local spending limits</h2>'
             body+='<p id="spending-state">New reservations '+('allowed' if policy['enabled'] else 'paused')+'</p>'
             body+=table(['Budget','Used or reserved','Limit'],[(e('Month (UTC)'),e('$'+dollars(used['month_used'])),e('$'+dollars(policy['month_microusd']))),
                 (e('Day (UTC)'),e('$'+dollars(used['day_used'])),e('$'+dollars(policy['day_microusd']))),
                 (e('Per investigation'),e('Varies by investigation'),e('$'+dollars(policy['investigation_microusd'])))])
-            body+='<p id="spending-held">Unresolved reservations: '+e(used['held_slots'])+' of 2. Unknown costs remain reserved until reconciled.</p>'
+            body+='<h2>Why costs may stay reserved</h2><p>A reservation sets aside the maximum estimated cost before dispatch. It is not a charge. Stopping an investigation releases only reservations that were never claimed for dispatch. A dispatch claim does not prove a provider received the request or billed it.</p>'
+            body+='<p id="spending-held">Unresolved reservations: '+e(used['held_slots'])+' of 2. Unknown costs stay reserved across day and month boundaries until reconciled. Pausing or raising a limit does not clear them.</p>'
+            if result.get('unresolved'):
+                body+=table(['Reservation','Case / investigation','Reserved amount','Recorded','Local state'],[
+                    (e(row['id']),'<a href="/cases/'+e(row['case_id'])+'">Open linked case</a><br><code>'+e(row['investigation_id'])+'</code>','$'+e(dollars(row['reserved_microusd'])),
+                     e(row['created_at']),'Dispatch claimed; charge unconfirmed' if row['dispatch_claimed'] else 'Reserved; dispatch not claimed')
+                    for row in result['unresolved']])
+                body+='<p>For an unclaimed reservation, review the linked case and stop the matching investigation if it is no longer needed. If it was started from the budget CLI, use that investigation ID there. For a claimed reservation, do not retry simply to clear it. Compare with provider records first; an authorized owner or administrator can then record the supported outcome with the budget CLI. This page cannot settle a charge.</p>'
+            elif used['held_slots']:
+                body+='<p>Ask your owner or administrator to inspect the unresolved reservations. Do not retry just to clear a hold.</p>'
             body+='<p>The monthly dispatch allowance is at most $18 within your $20 envelope. Other applications using the same provider account are outside this ledger. Automatic top-up is disabled.</p>'
             if principal.role in {'owner','admin'}:
                 form=''
