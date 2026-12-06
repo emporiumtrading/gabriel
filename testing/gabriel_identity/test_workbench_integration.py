@@ -618,3 +618,34 @@ def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,c
     for invalid in (path+'/unknown',path+'/ready/'+str(other['id']),path+'/all/'+str(uuid4())):
         assert call(server,invalid,cookie=cookie)[0]==403
     assert call(server,case_path+'/evidence/'+ordered[0],cookie=cookie)[0]==200
+
+
+@pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
+def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,case,server):
+    from hashlib import sha256
+    from gabriel.identity.evidence_store import canonical
+    private_label='internal source label not safe to share'
+    evidence=cases.acquire(tenant.token,case['id'],uuid4(),CONTENT,private_label,approved=True)
+    other=cases.create_case(tenant.token,'Unrelated case')
+    cases.acquire(tenant.token,other['id'],uuid4(),CONTENT,'Separate case',approved=True)
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    route=base+'/sanitized-report'
+    assert route in call(server,base,cookie=cookie)[1]
+    assert call(server,route)[0]==403
+    assert call(server,route,dict(csrf=token),cookie=cookie)[0]==403
+    code,raw,headers=call(server,route,cookie=cookie)
+    assert code==200 and headers['Content-Type']=='application/json'
+    assert headers['Content-Disposition']==f'attachment; filename="gabriel-sanitized-{case["id"]}.json"'
+    for withheld in (CONTENT,private_label,case['title'],str(other['id']),str(tenant.org),str(tenant.owner)):
+        assert withheld not in raw
+    report=json.loads(raw)
+    snapshot=report['snapshot']
+    assert report['digest']==sha256(canonical(snapshot)).hexdigest()
+    assert snapshot['purpose']=='sanitized-case-metadata-v1' and snapshot['case_id']==str(case['id'])
+    assert [item['id'] for item in snapshot['evidence']]==[str(evidence['id'])]
+    assert set(snapshot['evidence'][0])=={'id','state','storage_state','source_kind','collected_at',
+                                        'custody_chain','content_integrity'}
+    assert [event['sequence'] for event in snapshot['custody']]==[1,2]
+    assert all(event['evidence_id']==str(evidence['id']) and len(event['event_hash'])==64
+               for event in snapshot['custody'])
