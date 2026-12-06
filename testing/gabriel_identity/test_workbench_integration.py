@@ -109,6 +109,7 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
     cookie,token,_=connect(server)
     code,html,_=call(server,'/providers',cookie=cookie)
     assert code==200 and 'Your AI keys' in html and '$18 account credit' in html
+    assert all(text in html for text in ('Not added','No route configured','availability not checked here','No production configuration admitted'))
     member_code,member_html,_=call(server,'/members',cookie=cookie)
     assert member_code==200 and 'minlength="16"' in member_html
     assert 'type="password" name="api_key"' in html and 'no shared API key' in html
@@ -119,7 +120,8 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
     code,body,headers=call(server,'/providers/save',fields,cookie=cookie)
     assert code==303 and headers['Location']=='/providers' and value not in body+repr(headers)
     code,html,_=call(server,'/providers',cookie=cookie)
-    assert code==200 and 'validation pending' in html and value not in html
+    assert code==200 and 'Validation pending' in html and value not in html
+    assert re.search(r'<tr><td>NVIDIA</td><td>Saved</td><td>Validation pending</td><td>No route configured</td><td>Unavailable</td>',html)
     with owner_connection(tenant.db) as conn:
         row=conn.execute("SELECT * FROM gabriel_identity.provider_secrets WHERE organization_id=%s AND provider='nvidia'",(tenant.org,)).fetchone()
     assert row and value.encode() not in bytes(row['ciphertext'])
@@ -578,6 +580,7 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     cookie,token,_=connect(server)
     code,html,_=call(server,'/personal-providers',cookie=cookie)
     assert code==200 and 'Personal OpenRouter API key' in html
+    assert all(text in html for text in ('Not added','No production configuration admitted','spending limits'))
     assert 'type="password" name="api_key"' in html and 'No automatic fallback' in html
     assert call(server,'/providers',cookie=cookie)[0]==403
     code,html,_=call(server,'/cases/'+str(case['id'])+'/agents',cookie=cookie)
