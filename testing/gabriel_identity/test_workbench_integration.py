@@ -126,7 +126,9 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
         row=conn.execute("SELECT * FROM gabriel_identity.provider_secrets WHERE organization_id=%s AND provider='nvidia'",(tenant.org,)).fetchone()
     assert row and value.encode() not in bytes(row['ciphertext'])
     assert call(server,'/providers/revoke',dict(csrf=token,provider='nvidia'),cookie=cookie)[0]==303
-    assert 'revoked' in call(server,'/providers',cookie=cookie)[1]
+    code,html,_=call(server,'/providers',cookie=cookie)
+    assert code==200 and value not in html
+    assert '<td>NVIDIA</td><td>Removed</td><td>Revoked; not usable</td>' in html
 
 
 def test_twelve_role_selector_persists_typed_review_and_shows_uncertainty(tenant,cases,case,evidence,server):
