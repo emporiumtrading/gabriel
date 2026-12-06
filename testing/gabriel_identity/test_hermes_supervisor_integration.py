@@ -117,6 +117,9 @@ def test_case_chat_and_activity_render_saved_supervisor_and_specialist_state(ten
     assert 'incident scoping' in activity and 'identity access' in activity
     assert 'completed requires review' in activity and 'Not assigned for this evidence scope' in activity
     assert result['report_answer_evidence_id'] in chat and result['run_id'] in activity
+    code,overview,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and base+'/activity#run-'+result['run_id'] in overview
+    assert '>Completed</a>' in overview and question not in overview
 
 
 def test_background_investigation_returns_before_supervisor_finishes(tenant,cases,case,evidence,supervision,monkeypatch):

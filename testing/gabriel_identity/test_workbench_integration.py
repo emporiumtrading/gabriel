@@ -640,6 +640,9 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     code,response,_=extension_call(server,'observe',payload,peer)
     assert code==200 and response['result']['source_verified'] is False
     assert cases.read_evidence(tenant.token,response['result']['evidence_id']).reveal()==OBSERVATION_TEXT.encode()
+    code,overview,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'Recent saved capture' in overview
+    assert OBSERVATION_TEXT not in overview
     assert call(server,path+'/stop',{'csrf':csrf_token},cookie=cookie)[0]==303
     assert extension_call(server,'observe',payload,peer)[0]==403
     assert 'Generate a connection code' in call(server,path,cookie=cookie)[1]
@@ -755,3 +758,33 @@ def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,c
     assert [event['sequence'] for event in snapshot['custody']]==[1,2]
     assert all(event['evidence_id']==str(evidence['id']) and len(event['event_hash'])==64
                for event in snapshot['custody'])
+
+
+def test_operations_overview_is_read_only_with_distinct_case_signals(tenant,cases,server):
+    cookie,token,_=connect(server)
+    assert call(server,'/operations')[0]==403
+    assert call(server,'/operations',dict(csrf=token),cookie=cookie)[0]==403
+    code,html,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'No open cases' in html
+    case=cases.create_case(tenant.token,'Generated <operations> case',purpose='performance_test')
+    cases.assign_case(tenant.token,case['id'],uuid4(),tenant.owner)
+    password=secrets.token_urlsafe(24)
+    org,_=provision_organization(tenant.db.owner,'Generated foreign operations','owner',password)
+    foreign=cases.login(org,'owner',password).token
+    foreign_case=cases.create_case(foreign,'Generated foreign operations case')
+    code,html,headers=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'Operations overview' in html and headers['Cache-Control']=='no-store'
+    assert '<th scope="col">Priority</th><th scope="col">Exposure</th><th scope="col">Confidence</th>' in html
+    assert 'Generated &lt;operations&gt; case</a> (performance test)' in html
+    assert 'No run recorded' in html and 'No capture recorded' in html and 'Snapshot as of' in html
+    assert '<td>Not recorded</td><td>Not assessed</td><td>Not assessed</td>' in html
+    assert '<td>Unassigned</td>' not in html
+    assert foreign_case['title'] not in html and str(foreign_case['id']) not in html
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_operations_overview_hides_analyst_queue_from_viewers(case,server):
+    cookie,_,_=connect(server)
+    assert 'href="/operations"' not in call(server,'/cases',cookie=cookie)[1]
+    code,html,_=call(server,'/operations',cookie=cookie)
+    assert code==403 and case['title'] not in html

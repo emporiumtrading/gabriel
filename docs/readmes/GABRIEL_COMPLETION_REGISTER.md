@@ -80,3 +80,7 @@ This candidate combines the following exact source reviews on the recorded defau
 | [#142](https://github.com/emporiumtrading/gabriel/pull/142) | `61f444d3ff67e54eec5fad0c9e930e4cde252fdb` |
 | [#143](https://github.com/emporiumtrading/gabriel/pull/143) | `21356508a09e6375225484fd92b683997c721e05` |
 | [#144](https://github.com/emporiumtrading/gabriel/pull/144) | `a91a3f38bcef9c1b8392291d6a65278b00772af0` |
+
+### WB-012 operations overview follow-up
+
+The read-only Operations page lists open cases, accountable owners, and the latest saved supervisor run for the organization. Browser freshness uses the last server-confirmed capture receipt, not browser liveness or a risk signal. Priority, exposure, and confidence stay separate and explicitly unknown until supported case-level inputs exist. Escalations and local approval decisions (WB-013) are not part of this change. The next check is hosted database and usability evidence on the exact branch, including empty, stale, and role-limited states.

@@ -15,7 +15,7 @@ from urllib.parse import parse_qsl,urlsplit
 from uuid import uuid4
 
 from gabriel.identity.browser_gateway import endpoint
-from gabriel.identity.analyst_views import audit_history,source_health
+from gabriel.identity.analyst_views import audit_history,operations_overview,source_health
 from gabriel.identity.cases import CaseService
 from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
@@ -267,6 +267,7 @@ class Workbench:
 
     def _page(self,title,body,principal=None):
         descriptions={
+            'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
             'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
             'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
             'Gabriel live activity':'See the supervisor stage and the saved state of every specialist role for this case.',
@@ -288,11 +289,11 @@ class Workbench:
         navigation=''
         if principal:
             items=[('/cases','Cases','▦'),('/sources','Browser health','◎'),('/spending','AI spending','$')]
-            if principal.role!='viewer': items.extend([('/cases/new','New case','+'),('/audit','Audit','≡')])
+            if principal.role!='viewer': items.extend([('/operations','Operations','☷'),('/cases/new','New case','+'),('/audit','Audit','≡')])
             if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
             if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
             if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
+            active={'Operations overview':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
                 'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
@@ -702,6 +703,26 @@ class Workbench:
             self._create=None
             self._audit('workbench.disconnected')
             return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
+        if path=='/operations':
+            if method!='GET': raise AccessDenied('workbench_route_denied')
+            result=operations_overview(self.service,self._token)
+            body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure, and confidence are independent and cannot be inferred from a case, run, or source status.</p>'
+            body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
+            if not result['cases']:
+                body+='<p>No open cases. Closed cases remain in the case list.</p>'
+            else:
+                rows=[]
+                for row in result['cases']:
+                    base='/cases/'+row['id']
+                    state='<a href="'+base+'/gabriel/activity#run-'+e(row['run_id'])+'">'+e(row['run_state'])+'</a>' if row['run_id'] else e(row['run_state'])
+                    title='<a href="'+base+'">'+e(row['title'])+'</a>'
+                    if row['purpose']=='performance_test': title+=' (performance test)'
+                    rows.append((title,e(row['state'].title()),e(row['owner']),'Not recorded','Not assessed','Not assessed',state,
+                        e(row['tracked_at']),e(row['freshness']),e(row['last_capture'] or 'No receipt')))
+                body+=table(['Case','Case status','Owner','Priority','Exposure','Confidence','Latest supervisor run',
+                    'Last tracked update (UTC)','Browser source freshness','Last capture (UTC)'],rows)
+            if result['truncated']: body+='<p>Showing 100 open cases. Some older cases are omitted.</p>'
+            return '200 OK',self._page('Operations overview',body,principal),[]
         if method=='GET' and path in {'/','/cases'}:
             rows=self.service.list_cases(self._token)
             body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed. Gabriel only reviews sources you explicitly select for a case.</p>'
