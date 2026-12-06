@@ -585,3 +585,42 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     assert 'Organization key' not in html and 'My personal key' in html
     assert call(server,'/personal-providers/revoke',dict(csrf='wrong'),cookie=cookie)[0]==403
     assert call(server,'/personal-providers/revoke',dict(csrf=token),cookie=cookie)[0]==303
+
+
+def test_activity_refresh_is_opt_in_and_status_stays_case_scoped(tenant,case,server):
+    cookie,_,_=connect(server)
+    path='/cases/'+str(case['id'])+'/gabriel/activity'
+    code,body,headers=call(server,path,cookie=cookie)
+    assert code==200 and 'http-equiv="refresh"' not in body
+    assert 'id="live-updates" aria-pressed="false"' in body and 'Refresh activity' in body
+    assert "connect-src 'self'" in headers['Content-Security-Policy']
+    status=path+'/status'
+    assert call(server,status)[0]==403
+    assert call(server,status,cookie=cookie,headers={'Sec-Fetch-Site':'cross-site'})[0]==403
+    assert call(server,status,{},cookie=cookie)[0]==403
+    assert call(server,'/cases/'+str(uuid4())+'/gabriel/activity/status',cookie=cookie)[0]==403
+    code,body,headers=call(server,status,cookie=cookie)
+    assert code==200 and headers['Content-Type']=='application/json' and headers['Cache-Control']=='no-store'
+    data=json.loads(body)
+    assert list(data)==['checked_at','runs'] and data['runs']==[]
+    assert '+00:00' in data['checked_at'] and tenant.token not in body and cookie not in body
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_get_investigation_status(case,server):
+    cookie,_,_=connect(server)
+    path='/cases/'+str(case['id'])+'/gabriel/activity'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path+'/status',cookie=cookie)[0]==403
+
+
+def test_activity_status_exposes_only_saved_state_and_report_id():
+    from gabriel.identity.workbench import activity_status
+    record=dict(id=str(uuid4()),state='reporting',updated_at='2026-12-06T02:00:00+00:00',
+        report_answer_evidence_id=None,question='Do not export the question from this endpoint',
+        activity={'delegated_roles':['alert_triage','dfir_evidence'],
+                  'specialists':[{'role':'alert_triage','state':'running'},{'role':'dfir_evidence','state':'selected'}]})
+    result=activity_status(record,('alert_triage','dfir_evidence','recovery_learning'))
+    assert result['specialists']=={'alert_triage':'running','dfir_evidence':'Selected; no start recorded',
+        'recovery_learning':'Not assigned for this evidence scope'}
+    assert 'question' not in result and 'activity' not in result and result['report_evidence_id'] is None

@@ -40,6 +40,84 @@ form{padding:22px;background:var(--surface);border:1px solid var(--line);border-
 STYLE_HASH=base64.b64encode(sha256(STYLE.encode()).digest()).decode()
 CLAIM_SCRIPT="const field=document.querySelector('input[name=ticket]'),status=document.getElementById('paste-status');async function pasteTicket(){try{const value=await navigator.clipboard.readText();if(/^gwt1_[A-Za-z0-9_-]{43}$/.test(value)){field.value=value;field.focus();status.textContent='Ticket ready. Select Connect.';return true;}status.textContent=value?'Clipboard does not contain a Gabriel ticket.':'Clipboard is empty.';}catch{return false;}}document.getElementById('paste-ticket').addEventListener('click',async()=>{if(!await pasteTicket())status.textContent='Clipboard access was blocked. Paste the ticket into the field manually.';});pasteTicket().then(ok=>{if(!ok)status.textContent='If the field stays empty, select Paste ticket.';});"
 CLAIM_SCRIPT_HASH=base64.b64encode(sha256(CLAIM_SCRIPT.encode()).digest()).decode()
+ACTIVITY_SCRIPT=r"""
+const toggle = document.getElementById('live-updates');
+const status = document.getElementById('live-updates-status');
+const checked = document.getElementById('live-updates-checked');
+const results = document.getElementById('live-updates-results');
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const evidenceBase = location.pathname.replace(/\/gabriel\/activity$/, '/evidence/');
+let enabled = false;
+let timer;
+let request;
+function updateText(element, value) {
+    if (element && typeof value === 'string' && element.textContent !== value) element.textContent = value;
+}
+async function readStatus() {
+    if (!enabled || document.hidden || request) return;
+    const controller = new AbortController();
+    request = controller;
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch(location.pathname + '/status', {
+            signal: controller.signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+            headers: {'Accept': 'application/json'}
+        });
+        if (!response.ok || !response.headers.get('Content-Type')?.startsWith('application/json')) throw Error();
+        const snapshot = await response.json();
+        if (!enabled || document.hidden || controller.signal.aborted) return;
+        let changedList = snapshot.runs.length !== results.querySelectorAll('[data-run]').length;
+        for (const run of snapshot.runs) {
+            if (!uuid.test(run.id)) continue;
+            const card = document.getElementById('run-' + run.id);
+            if (!card) { changedList = true; continue; }
+            updateText(card.querySelector('[data-run-state]'), run.state);
+            updateText(card.querySelector('[data-run-time]'), run.updated_at);
+            for (const cell of card.querySelectorAll('[data-specialist]')) {
+                updateText(cell, run.specialists[cell.dataset.specialist]);
+            }
+            const link = card.querySelector('[data-saved-report]');
+            if (link && uuid.test(run.report_evidence_id)) {
+                const href = evidenceBase + run.report_evidence_id;
+                if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+                link.closest('p').hidden = false;
+            }
+        }
+        updateText(checked, 'Last checked: ' + new Date(snapshot.checked_at).toLocaleTimeString() +
+            (changedList ? '. Refresh the page to load new or removed runs.' : '.'));
+    } catch (error) {
+        if (!enabled || document.hidden || request !== controller) return;
+        setEnabled(false, 'Could not verify new status. Last saved results are still shown. Refresh or restart live updates.');
+    } finally {
+        clearTimeout(timeout);
+        if (request === controller) request = undefined;
+    }
+}
+function setEnabled(value, message) {
+    enabled = value;
+    toggle.setAttribute('aria-pressed', String(value));
+    updateText(status, message);
+    clearInterval(timer);
+    if (enabled) {
+        timer = setInterval(readStatus, 10000);
+        readStatus();
+    } else if (request) {
+        request.abort();
+        request = undefined;
+    }
+}
+toggle.hidden = false;
+toggle.addEventListener('click', () => setEnabled(!enabled, enabled ? 'Live updates paused.' : 'Live updates on for this tab.'));
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && request) {
+        request.abort();
+        request = undefined;
+    } else if (!document.hidden) readStatus();
+});
+"""
+ACTIVITY_SCRIPT_HASH=base64.b64encode(sha256(ACTIVITY_SCRIPT.encode()).digest()).decode()
+ACTIVE_RUN_STATES=frozenset({'queued','planning','delegating','reporting'})
+
 ID=r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
 
@@ -82,6 +160,24 @@ def budget_amount(value):
 def table(columns,rows):
     return '<div class="table-scroll" role="region" aria-label="'+e(' / '.join(columns))+'" tabindex="0"><table><thead><tr>'+''.join('<th scope="col">'+e(c)+'</th>' for c in columns)+'</tr></thead><tbody>'+''.join(
         '<tr>'+''.join('<td>'+value+'</td>' for value in row)+'</tr>' for row in rows)+'</tbody></table></div>'
+
+
+def activity_status(record,roles):
+    activity=record.get('activity') or {}
+    delegated=set(activity.get('delegated_roles',[]))
+    states={item.get('role'):item.get('state') for item in activity.get('specialists',[]) if isinstance(item,dict)}
+    labels={}
+    for role in roles:
+        state=states.get(role)
+        if state in {None,'selected'} and role in delegated:
+            label='Selected; no start recorded'
+        elif state is None:
+            label='Not assigned for this evidence scope'
+        else:
+            label=str(state).replace('_',' ')
+        labels[role]=label
+    return dict(id=record['id'],state=record['state'].replace('_',' '),updated_at=record['updated_at'],
+        specialists=labels,report_evidence_id=record.get('report_answer_evidence_id'))
 
 
 def hermes_chat_answer(service,token,case_id,evidence_id):
@@ -169,7 +265,7 @@ class Workbench:
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
         description=descriptions.get(title,'Review the record, inspect its sources and document the next step.')
-        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+('<meta http-equiv="refresh" content="5">' if title=='Gabriel live activity' else '')+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '')+'</body></html>').encode()
+        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '<script>'+ACTIVITY_SCRIPT+'</script>' if title=='Gabriel live activity' else '')+'</body></html>').encode()
 
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
@@ -297,33 +393,33 @@ class Workbench:
             result=inspect(self.service,self._token,case_id,fields['input_evidence_id'],parts[0],parts[1],fields['request_id'])
             body='<p>Local tool report saved. No model call was made. Review tool status, coverage and limits before drawing conclusions.</p><p><a href="/cases/'+case_id+'/evidence/'+e(result['report_evidence_id'])+'">Review encrypted tool report</a> · <a href="/cases/'+case_id+'/agents">Back to specialists and tools</a></p>'
             return '200 OK',self._page('Investigation tool report',body,principal),[]
-        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity',path)
+        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity(?:/(status))?',path)
         if activity_path:
             from gabriel.identity import hermes_supervisor as hermes
             from gabriel.identity.specialist_contracts import ROLES
-            case_id=activity_path.group(1)
+            case_id,operation=activity_path.groups()
             if method!='GET' or principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
-            self.service.get_case(self._token,case_id)
+            records=hermes.history(self.service,self._token,case_id)
+            states=[activity_status(record,ROLES) for record in records]
+            if operation=='status':
+                from datetime import datetime,timezone
+                data=json.dumps(dict(checked_at=datetime.now(timezone.utc).isoformat(),runs=states)).encode()
+                return '200 OK',data,[('Content-Type','application/json')]
             base='/cases/'+case_id+'/gabriel'
             body='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'"><strong>Chat with Gabriel</strong><span>Ask about this case and review Gabriel’s evidence-linked answer.</span></a><a href="'+base+'/activity" aria-current="page"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
-            records=hermes.history(self.service,self._token,case_id)
-            active_states={'queued','planning','delegating','reporting'}
-            body+='<p class="notice">This feed reads saved run state. Gabriel delegates only specialists relevant to the selected evidence; roles marked “Not assigned” were not dispatched. The page refreshes every five seconds while you review.</p>'
-            if not records:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start with a question in Chat with Gabriel. The activity feed will show delegated specialists and their saved run states.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'
-            for record in records:
-                activity=record.get('activity') or {}
-                delegated=set(activity.get('delegated_roles',[]))
-                specialist_states={item.get('role'):item.get('state') for item in activity.get('specialists',[]) if isinstance(item,dict)}
-                body+='<section><h2>'+e(record.get('question') or 'Gabriel investigation')+'</h2><p>Started by '+e(record['username'])+' · State: '+e(record['state'].replace('_',' '))+' · Run '+e(record['id'])+' · Updated '+e(record['updated_at'])+'</p>'
-                rows=[]
-                for role in ROLES:
-                    state=specialist_states.get(role,'Not assigned for this evidence scope' if role not in delegated else 'Selected')
-                    rows.append((e(role.replace('_',' ')),e(str(state).replace('_',' '))))
-                body+=table(['Specialist','Run state'],rows)
-                if record.get('report_answer_evidence_id'):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review Gabriel’s saved report</a></p>'
-                if record['requested_by']==str(principal.user_id) and record['state'] in active_states:body+=self._form(base+'/'+record['id']+'/stop','Stop this investigation')
+            body+='<p class="notice">This page shows saved run state. Live updates are off by default; turn them on to check this tab every 10 seconds without reloading it. Refresh the page to load newly started runs and their controls.</p>'
+            body+='<button type="button" id="live-updates" aria-pressed="false" hidden>Live updates</button><p id="live-updates-status" role="status">Live updates paused.</p><p id="live-updates-checked">This is the snapshot from when you opened the page.</p><p><a href="'+base+'/activity">Refresh activity</a></p><div id="live-updates-results">'
+            if not states:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start a question in Chat with Gabriel to see the saved run state here.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'
+            for record,state in zip(records,states):
+                run=e(state['id'])
+                body+='<section data-run id="run-'+run+'"><h2>'+e(record.get('question') or 'Gabriel investigation')+'</h2><p>Started by '+e(record['username'])+' · State: <span data-run-state>'+e(state['state'])+'</span> · Run '+run+' · Updated <time data-run-time>'+e(state['updated_at'])+'</time></p>'
+                body+=table(['Specialist','Run state'],[(e(role.replace('_',' ')),'<span data-specialist="'+e(role)+'">'+e(label)+'</span>') for role,label in state['specialists'].items()])
+                report=state['report_evidence_id']
+                body+='<p'+('' if report else ' hidden')+'><a data-saved-report'+(' href="/cases/'+case_id+'/evidence/'+e(report)+'"' if report else '')+'>Review Gabriel’s saved report</a></p>'
+                body+='<p><a href="'+base+'#run-'+run+'">Open this run in Chat with Gabriel</a></p>'
+                if record['requested_by']==str(principal.user_id) and record['state'] in ACTIVE_RUN_STATES:body+=self._form(base+'/'+run+'/stop','Stop this investigation')
                 body+='</section>'
-            return '200 OK',self._page('Gabriel live activity',body,principal),[]
+            return '200 OK',self._page('Gabriel live activity',body+'</div>',principal),[]
         hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop))?',path)
         if hermes_path:
             from gabriel.identity import hermes_supervisor as hermes
@@ -386,7 +482,8 @@ class Workbench:
                     body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
                     body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')
             for record in reversed(hermes.history(self.service,self._token,case_id)):
-                body+='<section><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
+                body+='<section id="run-'+e(record['id'])+'"><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
+                body+='<p><a href="'+base+'/activity#run-'+e(record['id'])+'">Open this run in Live activity</a></p>'
                 if record.get('report_answer_evidence_id'):
                     body+=hermes_chat_answer(self.service,self._token,case_id,record['report_answer_evidence_id'])
                     body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
@@ -858,7 +955,9 @@ class Workbench:
 
     def __call__(self,environ,start_response):
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
-        headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
+        live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity',environ.get('PATH_INFO','')))
+        extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
+        headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'"+extra_csp+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'
         body=self._page('Access unavailable','<p>Check your access, scope and ticket expiry with your Gabriel operator.</p>')
         try:
