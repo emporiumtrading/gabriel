@@ -15,6 +15,12 @@ Open the approved endpoint's `/claim` page and enter the ticket from the private
 
 Configuration, general session and plaintext ticket are private operator files. A new exclusive start marker prevents restarting a bootstrap to regain its ticket/cookie authority. Restart or expiry requires fresh preparation. One process supports one original operator/session and one browser claim, one worker and serialized bounded requests. A second engineer prepares a separate process/endpoint. Remote exposure, production SSO/MFA, managed multi-user availability and accepted deployment/retention policy remain later operational work.
 
+## Local pilot account management
+
+In **Team members**, an owner or administrator can create an analyst or viewer, disable one of those accounts, or re-enable it. These controls cannot change roles or manage an owner or administrator. A confirmed disable revokes the member’s current Gabriel sessions and issued service grants, blocks new sign-in and leaves saved case records in place. Re-enabling the membership requires fresh sign-in; it does not restore revoked sessions or grants. Reach the local administrator for password recovery using the [identity CLI](README.GABRIEL_IDENTITY.md).
+
+To switch accounts, disconnect the browser workbench and end its current process. Sign in as the other account using the identity CLI and prepare and claim a new workbench using that account’s session. Browser disconnect alone does not revoke the CLI session; use identity logout to revoke it. This is one workbench claim per process, not shared user switching or production team sign-in.
+
 ## Implemented controls and UAT inventory
 
 Human UAT is NOT_RUN. Matching-image network tests and generated-console native-browser checks must be recorded at their exact source before component verification is claimed.
@@ -42,4 +48,4 @@ Scope: partial GAB-003/005/006/007/022/025/026/038/040. Owner: implementation ag
 
 Each case exposes **Chat with Gabriel** and **Live activity**. A chat turn requires explicit provider-export consent and passes readiness checks before any model call. The supervised run is queued in the background; the activity page refreshes from persisted run state and lists all twelve specialist roles, identifying which were delegated and which were out of scope. Gabriel's supervisor is the orchestration layer, not a thirteenth specialist. Results remain unreviewed model assessments until an analyst reviews their cited evidence.
 
-Rollback removes the workbench module/launcher from the image, stops its processes and discards their scoped cookies/tickets. Existing cases/evidence remain accessible through the prior CLI. No external effect, vendor login or response operation is implemented. Full sign-in/team administration, prioritized operations, correlation/graph, control profile, proposal/memory/model screens, historical pagination/export, real console workflows, independent review and staging/post-release UAT remain open in the PRD.
+Rollback removes the workbench module/launcher from the image, stops its processes and discards their scoped cookies/tickets. Existing cases/evidence remain accessible through the prior CLI. No external effect, vendor login or response operation is implemented. Production sign-in and shared team administration, prioritized operations, correlation/graph, control profile, proposal/memory/model screens, historical pagination/export, real console workflows, independent review and staging/post-release UAT remain open in the PRD.

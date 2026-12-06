@@ -314,13 +314,29 @@ class IdentityService:
                     (principal.organization_id,)).fetchone()['n']
                 if count <= 1:
                     raise AccessDenied('last_owner_required')
-            _audit(conn, 'identity.membership_changed', principal, target['id'])
-            conn.execute('UPDATE gabriel_identity.memberships SET role=%s,active=%s WHERE organization_id=%s AND user_id=%s',
-                         (role, active, principal.organization_id, target['id']))
-            conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE organization_id=%s AND user_id=%s',
-                         (principal.organization_id, target['id']))
-            conn.execute('UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE organization_id=%s AND issued_by=%s',
-                         (principal.organization_id, target['id']))
+            self._apply_membership(conn, principal, target['id'], role, active)
+
+    def set_pilot_member_access(self, token, user_id, active):
+        """Change access without accepting a role from the local workbench."""
+        if type(active) is not bool:
+            raise InvalidIdentityInput('invalid_membership')
+        with connection(self._dsn) as conn:
+            principal = self._admin(conn, token)
+            target = self._target(conn, principal, user_id)
+            if target['role'] not in {'analyst', 'viewer'} or target['id'] == principal.user_id:
+                raise AccessDenied('operation_not_permitted')
+            if target['active'] != active:
+                self._apply_membership(conn, principal, target['id'], target['role'], active)
+
+    @staticmethod
+    def _apply_membership(conn, principal, user_id, role, active):
+        _audit(conn, 'identity.membership_changed', principal, user_id)
+        conn.execute('UPDATE gabriel_identity.memberships SET role=%s,active=%s WHERE organization_id=%s AND user_id=%s',
+                     (role, active, principal.organization_id, user_id))
+        conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE organization_id=%s AND user_id=%s',
+                     (principal.organization_id, user_id))
+        conn.execute('UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE organization_id=%s AND issued_by=%s',
+                     (principal.organization_id, user_id))
 
     def reset_password(self, token, user_id, secret):
         hashed = HASHER.hash(password(secret, creating=True))
