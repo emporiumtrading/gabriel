@@ -802,7 +802,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                 ';document.getElementById("ticket").value='+json.dumps(pair_code))
             click(cdp,popup,'workbench-offer')
             wait_for(lambda:'Selected tab sent without page text' in text(cdp,popup,'message'))
-            assert not service.case_report(human,case_id)['browser_observations']
+            assert not service.case_report(human,case_id)['snapshot']['browser_observations']
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.send('Page.navigate',{'url':target+pair_path},session)
             loaded('Boolean(document.querySelector("input[name=observe]"))')
@@ -817,11 +817,11 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             click(cdp,popup,'preview')
             observed=wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value'))
             assert 'unusual sign-in' in observed and 'GENERATED_PASSWORD_MUST_NOT_LEAVE' not in observed
-            assert not service.case_report(human,case_id)['browser_observations']
+            assert not service.case_report(human,case_id)['snapshot']['browser_observations']
             cdp.evaluate(popup,'document.getElementById("approved").checked=true')
             click(cdp,popup,'share')
             wait_for(lambda:'receipt confirmed' in text(cdp,popup,'message'))
-            captured=service.case_report(human,case_id)['browser_observations']
+            captured=service.case_report(human,case_id)['snapshot']['browser_observations']
             assert len(captured)==1 and captured[0]['state']=='captured'
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.evaluate(session,'document.querySelector("form[action$=stop]").requestSubmit();true')
@@ -831,7 +831,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             wait_for(lambda:'Gateway denied access' in text(cdp,popup,'message'))
             click(cdp,popup,'stop')
             wait_for(lambda:'Stopped locally' in text(cdp,popup,'message'))
-            assert len(service.case_report(human,case_id)['browser_observations'])==1
+            assert len(service.case_report(human,case_id)['snapshot']['browser_observations'])==1
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.send('Page.navigate',{'url':target+'/audit'},session)
             loaded("document.title==='Audit activity · Gabriel'")
