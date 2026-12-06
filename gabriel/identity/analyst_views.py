@@ -45,6 +45,27 @@ def source_health(service,token,case_id=None):
     return dict(sources=sources,truncated=len(rows)>32,limit=32,sampling='individual_live_checks',coverage='partial')
 
 
+def last_case_capture(service,token,case_id):
+    """Return only the newest durable receipt and its case-local evidence reference."""
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token)
+        if p.role=='viewer':
+            raise AccessDenied('browser_capture_role_required')
+        case=service._case(conn,p,case_id)
+        row=conn.execute("""SELECT r.created_at,r.evidence_id,r.mode
+            FROM gabriel_identity.browser_leases l
+            JOIN gabriel_identity.browser_observations o
+              ON (o.organization_id,o.lease_id)=(l.organization_id,l.id)
+            JOIN gabriel_identity.browser_observation_receipts r
+              ON (r.organization_id,r.observation_id,r.evidence_id)=(o.organization_id,o.id,o.evidence_id)
+            JOIN gabriel_identity.evidence_objects e
+              ON (e.organization_id,e.case_id,e.id)=(l.organization_id,l.case_id,r.evidence_id)
+            WHERE l.organization_id=%s AND l.case_id=%s AND o.state='captured'
+            ORDER BY r.created_at DESC,r.observation_id DESC LIMIT 1
+            """,(p.organization_id,case['id'])).fetchone()
+    return None if row is None else dict(created_at=iso(row['created_at']),evidence_id=str(row['evidence_id']),mode=row['mode'])
+
+
 CAPTURE_FRESHNESS_SECONDS = 15 * 60
 
 

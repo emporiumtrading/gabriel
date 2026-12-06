@@ -604,6 +604,7 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     for entry in (case_path,case_path+'/gabriel'):
         code,html,_=call(server,entry,cookie=cookie)
         assert code==200 and 'href="'+path+'">Connect a browser tab' in html
+    assert 'No confirmed capture is saved for this case' in call(server,path,cookie=cookie)[1]
     fields={'csrf':csrf_token,'extension_id':ORIGIN.rsplit('/',1)[1]}
     assert call(server,path+'/start',fields)[0]==403
     assert call(server,path+'/start',dict(fields,csrf='bad'),cookie=cookie)[0]==403
@@ -643,9 +644,31 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     code,overview,_=call(server,'/operations',cookie=cookie)
     assert code==200 and 'Recent saved capture' in overview
     assert OBSERVATION_TEXT not in overview
+    evidence_path=case_path+'/evidence/'+response['result']['evidence_id']
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Paired; visibility unconfirmed' in html
+    assert 'href="'+evidence_path+'"' in html and OBSERVATION_TEXT not in html
+    other_path='/cases/'+str(other_case['id'])+'/connect-tab'
+    code,html,_=call(server,other_path,cookie=cookie)
+    assert code==200 and 'No confirmed capture is saved for this case' in html
+    assert response['result']['evidence_id'] not in html
+    with owner_connection(tenant.db) as conn:
+        # Historical fixture only, consistent with the browser clock-fault tests.
+        conn.execute('ALTER TABLE gabriel_identity.browser_leases DISABLE TRIGGER require_browser_lease_transition')
+        conn.execute("""UPDATE gabriel_identity.browser_leases SET created_at=created_at-interval '60 seconds',
+            last_seen=last_seen-interval '60 seconds',expires_at=expires_at-interval '60 seconds'
+            WHERE organization_id=%s AND case_id=%s""",(tenant.org,case['id']))
+        conn.execute('ALTER TABLE gabriel_identity.browser_leases ENABLE TRIGGER require_browser_lease_transition')
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Stale; fresh pairing needed' in html
+    assert 'Stop or cancel this connection before generating a fresh code' in html and 'href="'+evidence_path+'"' in html
+    assert call(server,path+'/start',fields,cookie=cookie)[0]==403
     assert call(server,path+'/stop',{'csrf':csrf_token},cookie=cookie)[0]==303
     assert extension_call(server,'observe',payload,peer)[0]==403
-    assert 'Generate a connection code' in call(server,path,cookie=cookie)[1]
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Generate a connection code' in html
+    assert 'Last confirmed capture in this case' in html and 'href="'+evidence_path+'"' in html
+    assert ticket not in html and OBSERVATION_TEXT not in html
 
 
 @pytest.mark.parametrize('boot',['viewer'],indirect=True)
