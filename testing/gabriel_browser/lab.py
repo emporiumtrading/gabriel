@@ -675,7 +675,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             activity_url=target+'/cases/'+str(case['id'])+'/gabriel/activity'
             cdp.send('Page.navigate',{'url':activity_url},session)
             loaded('document.getElementById("live-updates")?.hidden===false')
-            cdp.evaluate(session,'const toggle=document.getElementById("live-updates");toggle.focus();toggle.click();true')
+            cdp.evaluate(session,'(() => { const control = document.getElementById("live-updates"); control.focus(); control.click(); return true; })()')
             loaded('document.getElementById("live-updates-checked").textContent.startsWith("Last checked:")')
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="true"')
             click(cdp,session,'live-updates')
