@@ -585,3 +585,36 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     assert 'Organization key' not in html and 'My personal key' in html
     assert call(server,'/personal-providers/revoke',dict(csrf='wrong'),cookie=cookie)[0]==403
     assert call(server,'/personal-providers/revoke',dict(csrf=token),cookie=cookie)[0]==303
+
+
+@pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
+def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,case,server):
+    private_label='private label should not appear in inventory'
+    for _ in range(21):
+        cases.acquire(tenant.token,case['id'],uuid4(),CONTENT,private_label,approved=True)
+    other_case=cases.create_case(tenant.token,'Unrelated case')
+    other=cases.acquire(tenant.token,other_case['id'],uuid4(),CONTENT,'Separate case',approved=True)
+    ordered=[str(row['id']) for row in reversed(cases.get_case(tenant.token,case['id'])['evidence'])]
+    cookie,token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/evidence-inventory'
+    code,html,_=call(server,case_path,cookie=cookie)
+    assert code==200 and path in html
+    assert call(server,path)[0]==403
+    assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    code,html,_=call(server,path+'/ready',cookie=cookie)
+    assert code==200 and 'Evidence inventory' in html
+    assert CONTENT not in html and private_label not in html and str(other['id']) not in html
+    hrefs=re.findall(r'/evidence/([0-9a-f-]{36})"',html)
+    assert hrefs==ordered[:20]
+    next_path=path+'/ready/'+ordered[19]
+    assert next_path in html
+    code,html,_=call(server,next_path,cookie=cookie)
+    assert code==200 and re.findall(r'/evidence/([0-9a-f-]{36})"',html)==ordered[20:]
+    assert 'Next evidence page' not in html
+    code,html,_=call(server,path+'/pending',cookie=cookie)
+    assert code==200
+    assert 'No evidence records on this page' in html
+    for invalid in (path+'/unknown',path+'/ready/'+str(other['id']),path+'/all/'+str(uuid4())):
+        assert call(server,invalid,cookie=cookie)[0]==403
+    assert call(server,case_path+'/evidence/'+ordered[0],cookie=cookie)[0]==200
