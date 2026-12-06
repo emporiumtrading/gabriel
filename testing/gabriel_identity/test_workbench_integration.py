@@ -909,3 +909,40 @@ def test_local_team_roles_cannot_manage_accounts_and_revoked_claim_stops(tenant,
     assert call(server,'/cases',cookie=cookie)[0]==403
     cases.set_pilot_member_access(tenant.token,role['id'],True)
     assert call(server,'/cases',cookie=cookie)[0]==403
+
+
+def spending_reservations(tenant,case):
+    service=ModelBudgetService(tenant.db.app)
+    quote=service.quote(tenant.token,'openrouter','google/gemini-2.5-flash-lite','a'*64,100000,400000)
+    job=service.begin(tenant.token,case['id'],uuid4())
+    rows=[service.reserve(tenant.token,job['id'],uuid4(),quote['id'],'b'*64) for _ in range(2)]
+    service.claim(tenant.token,rows[0]['id'])
+    return service,job,rows
+
+
+def test_spending_explains_actual_local_reservation_states(tenant,case,server):
+    budget,job,rows=spending_reservations(tenant,case)
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/spending',cookie=cookie)
+    assert code==200 and 'Unresolved reservations: 2 of 2' in html
+    assert 'Reserved; dispatch not claimed' in html and 'Dispatch claimed; charge unconfirmed' in html
+    assert 'Check chat readiness' in html and 'href="/providers"' in html
+    assert 'href="/cases/'+str(case['id'])+'"' in html and '$0.001400' in html
+    assert all(str(row['id']) in html for row in rows)
+    assert 'b'*64 not in html and tenant.token not in html
+    assert budget.status(tenant.token)['usage']['held_slots']==2
+    budget.stop(tenant.token,job['id'])
+    code,html,_=call(server,'/spending',cookie=cookie)
+    assert code==200 and 'Unresolved reservations: 1 of 2' in html
+    assert str(rows[0]['id']) in html and str(rows[1]['id']) not in html
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_spending_details_never_expose_reservation_ids_to_non_admins(tenant,case,server):
+    _,job,rows=spending_reservations(tenant,case)
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/spending',cookie=cookie)
+    assert code==200 and 'Unresolved reservations: 2 of 2' in html
+    assert 'Ask your owner or administrator to inspect' in html
+    assert all(str(row['id']) not in html for row in rows)
+    assert str(job['id']) not in html and 'href="/providers"' not in html
