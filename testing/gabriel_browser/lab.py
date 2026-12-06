@@ -610,7 +610,7 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
                 if any(t['targetId']==tab for t in cdp.targets()):cdp.send('Target.closeTarget',{'targetId':tab})
 
 
-def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected):
+def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):
     mark(family+':workbench-start')
     port=free_port()
     directory=root/'workbench'
@@ -769,13 +769,79 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.send('Page.navigate',{'url':target+'/audit'},session)
             loaded("document.title==='Audit activity · Gabriel'")
             assert 'evidence.accessed' in cdp.evaluate(session,'document.body.innerText')
+            mark(family+':workbench-integrated-browser-pairing')
+            case_id=str(created[0]['id'])
+            pair_path='/cases/'+case_id+'/connect-tab'
+            cdp.send('Page.navigate',{'url':target+'/cases/'+case_id},session)
+            loaded('Boolean(document.querySelector("a[href$=connect-tab]"))')
+            cdp.evaluate(session,'document.querySelector("a[href$=connect-tab]").click();true')
+            loaded('Boolean(document.querySelector("input[name=extension_id]"))')
+            extension_id=extension_origin.rsplit('/',1)[1]
+            cdp.evaluate(session,'document.querySelector("input[name=extension_id]").value='+json.dumps(extension_id)+
+                ';document.querySelector("form[action$=start]").requestSubmit();true')
+            pair_code=loaded('Array.from(document.querySelectorAll("main code")).map(x=>x.textContent).find(x=>x.startsWith("gbc1_"))')
+            popup=native_popup(cdp,console_target,extension_origin)
+            cdp.evaluate(popup,'document.getElementById("account").value="Generated integrated pair";document.getElementById("browser").value='+json.dumps(family))
+            click(cdp,popup,'select')
+            wait_for(lambda:cdp.evaluate(popup,'document.getElementById("context").value'))
+            mark(family+':workbench-browser-permission')
+            permission_check='chrome.permissions.contains({origins:['+json.dumps(target+'/*')+']})'
+            if not cdp.evaluate(popup,permission_check):
+                cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target))
+                click(cdp,popup,'permission')
+                # Exercise the native Allow prompt, as in the standalone gateway journey.
+                time.sleep(2)
+                subprocess.run(['xdotool','mousemove','807','256'],check=True,timeout=5)
+                time.sleep(0.5)
+                subprocess.run(['xdotool','click','1'],check=True,timeout=5)
+                time.sleep(0.25)
+                popup=native_popup(cdp,console_target,extension_origin)
+                wait_for(lambda:cdp.evaluate(popup,permission_check))
+            mark(family+':workbench-browser-offer')
+            cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target)+
+                ';document.getElementById("ticket").value='+json.dumps(pair_code))
+            click(cdp,popup,'workbench-offer')
+            wait_for(lambda:'Selected tab sent without page text' in text(cdp,popup,'message'))
+            assert not service.case_report(human,case_id)['snapshot']['browser_observations']
+            cdp.send('Target.activateTarget',{'targetId':tab})
+            cdp.send('Page.navigate',{'url':target+pair_path},session)
+            loaded('Boolean(document.querySelector("input[name=observe]"))')
+            cdp.evaluate(session,'document.querySelector("input[name=observe]").checked=true;document.querySelector("form[action$=approve]").requestSubmit();true')
+            loaded('document.body.innerText.includes("Waiting for extension")')
+            popup=native_popup(cdp,console_target,extension_origin)
+            cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target)+
+                ';document.getElementById("ticket").value='+json.dumps(pair_code))
+            click(cdp,popup,'pair')
+            wait_for(lambda:'Paired.' in text(cdp,popup,'message'))
+            assert case_id in text(cdp,popup,'scope')
+            click(cdp,popup,'preview')
+            observed=wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value'))
+            assert 'unusual sign-in' in observed and 'GENERATED_PASSWORD_MUST_NOT_LEAVE' not in observed
+            assert not service.case_report(human,case_id)['snapshot']['browser_observations']
+            cdp.evaluate(popup,'document.getElementById("approved").checked=true')
+            click(cdp,popup,'share')
+            wait_for(lambda:'receipt confirmed' in text(cdp,popup,'message'))
+            captured=service.case_report(human,case_id)['snapshot']['browser_observations']
+            assert len(captured)==1 and captured[0]['state']=='captured'
+            cdp.send('Target.activateTarget',{'targetId':tab})
+            cdp.evaluate(session,'document.querySelector("form[action$=stop]").requestSubmit();true')
+            loaded('Boolean(document.querySelector("input[name=extension_id]"))')
+            popup=native_popup(cdp,console_target,extension_origin)
+            click(cdp,popup,'status')
+            wait_for(lambda:'Gateway denied access' in text(cdp,popup,'message'))
+            click(cdp,popup,'stop')
+            wait_for(lambda:'Stopped locally' in text(cdp,popup,'message'))
+            assert len(service.case_report(human,case_id)['snapshot']['browser_observations'])==1
+            cdp.send('Target.activateTarget',{'targetId':tab})
+            cdp.send('Page.navigate',{'url':target+'/audit'},session)
+            loaded("document.title==='Audit activity · Gabriel'")
             cdp.evaluate(session,"document.querySelector('form[action=\"/disconnect\"]').requestSubmit();true")
             loaded("document.title==='Disconnected · Gabriel'")
             cdp.send('Page.navigate',{'url':target+'/cases'},session)
             loaded("document.title==='Reconnect to Gabriel · Gabriel'")
             assert 'This browser session is no longer active' in cdp.evaluate(session,'document.body.innerText')
             logfile.flush()
-            assert human not in (root/'workbench.log').read_text() and ticket not in (root/'workbench.log').read_text()
+            assert all(secret not in (root/'workbench.log').read_text() for secret in (human,ticket,pair_code))
         finally:
             process.terminate()
             try: process.wait(timeout=5)
@@ -914,7 +980,7 @@ def run_browser(family,executable,output):
             assert not cdp.evaluate(console,'Boolean(window.chrome?.runtime?.sendMessage)')
             log.flush(); gateway_log.flush()
             assert all(secret not in (root/'browser.log').read_text()+(root/'gateway.log').read_text() for secret in (human,peer,ticket))
-            workbench_journey(cdp,family,service,human,case,tls,root,env,output,preview)
+            workbench_journey(cdp,family,service,human,case,tls,root,env,output,preview,target,origin)
             gateway.terminate();gateway.wait(timeout=10);gateway=None
             navigation_checks=navigation_journey(cdp,family,service,human,tls,root,env,target,console,
                 'https://localhost:'+str(server.server_port),origin,gateway_port)
@@ -928,7 +994,7 @@ def run_browser(family,executable,output):
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','page_has_no_extension_channel','credential_log_exclusion'],
-                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial'],
+                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','preapproval_no_upload','integrated_evidence_receipt','workbench_server_revocation'],
                 'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
         except Exception:

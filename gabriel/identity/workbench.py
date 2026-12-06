@@ -17,6 +17,8 @@ from uuid import uuid4
 from gabriel.identity.browser_gateway import endpoint
 from gabriel.identity.analyst_views import audit_history,source_health
 from gabriel.identity.cases import CaseService
+from gabriel.identity.browser_observations import BrowserObservationService
+from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceKeys,LocalEvidenceStore
@@ -113,6 +115,7 @@ class Workbench:
             raise ValueError('same_backend_provider_vault_required')
         self._provider_vault=provider_vault
         self.target=endpoint(configuration['endpoint'])
+        self._browser_pairing=WorkbenchBrowser(BrowserObservationService(service._dsn,service.store),token,self.target)
         self._ticket=configuration['ticket_digest']
         if not isinstance(self._ticket,str) or not re.fullmatch('[a-f0-9]{64}',self._ticket): raise ValueError('invalid_ticket_digest')
         self._started=time.monotonic()
@@ -141,6 +144,7 @@ class Workbench:
             'New investigation':'Start with a clear question. Build the evidence trail as your investigation develops.',
             'Connect to your workbench':'Your private workspace for evidence-led investigation.',
             'Browser health and coverage':'Understand which sources are connected and where visibility is limited.',
+            'Connect a browser tab':'Attach only a browser tab you select, for a short read-only review.',
             'AI spending':'Review reservations, set allowances and keep costs within your control.',
             'Audit activity':'Trace recorded actions across your organization.',
             'Your AI keys':'Manage your organization’s private provider connections.',
@@ -192,6 +196,61 @@ class Workbench:
             raise AccessDenied('workbench_session_required')
         return self.service.whoami(self._token)
 
+    def _pair_tab(self,method,case_id,operation,fields,principal):
+        if principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
+            raise AccessDenied('workbench_browser_pairing_unavailable')
+        snapshot=self.service.get_case(self._token,case_id)
+        if snapshot['case']['state']!='open' and operation not in {None,'stop'}:
+            raise AccessDenied('open_case_required')
+        pairing=self._browser_pairing
+        path='/cases/'+case_id+'/connect-tab'
+        body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Select one tab for a short, read-only capture. A paired tab is not proof that Gabriel understands this console. Navigation, scheduled collection and AI sharing are off for this connection.</p>'
+        if method=='POST':
+            if operation=='start' and set(fields)=={'csrf','extension_id'}:
+                if pairing.case_id is not None:
+                    raise AccessDenied('stop_current_browser_pairing_first')
+                ticket=pairing.start(case_id,'chrome-extension://'+fields['extension_id'].strip())
+                body+='<h2>Connection code</h2><p>Keep this code private. It expires in three minutes. Copy it now: you will use it twice, and Gabriel will not display it again.</p><p><code>'+e(ticket)+'</code></p>'
+            elif operation=='approve' and set(fields)=={'csrf','observe'} and fields['observe']=='yes':
+                pairing.confirm(case_id)
+                return '303 See Other',b'',[('Location',path)]
+            elif operation=='stop' and set(fields)=={'csrf'} and pairing.case_id==case_id:
+                try:
+                    pairing.stop()
+                except IdentityError:
+                    return '503 Service Unavailable',self._page('Disconnect not confirmed',
+                        '<p>Stop sharing in the Gabriel extension now. The workbench could not confirm server revocation. Return to the connection page to retry or check expiry.</p><p><a href="'+path+'">Check connection</a></p>',principal),[]
+                return '303 See Other',b'',[('Location',path)]
+            else:
+                raise AccessDenied('invalid_workbench_browser_form')
+        elif operation:
+            raise AccessDenied('workbench_route_denied')
+        if pairing.case_id==case_id:
+            body+=self._form(path+'/stop','Stop or cancel this connection')
+            if pairing.gateway:
+                lease=pairing.service.get_browser_lease(self._token,pairing.gateway.lease_id)
+                state=('Disconnected' if lease['state']=='disconnected' else 'Expired or revoked' if not lease['authorization_current']
+                       else 'Waiting for extension' if lease['state']=='pending' else 'Paired; visibility unconfirmed' if lease['heartbeat_fresh']
+                       else 'Stale; fresh pairing needed')
+                body+='<h2>Connection status: '+e(state)+'</h2><p>Expires: '+e(lease['expires_at'])+'</p><p>Pending means the extension has not claimed this connection. Return to the selected tab, paste the same code in the Gabriel extension, and choose <strong>Pair</strong> within one minute of approval. For each capture, preview the visible text and approve sharing separately. Use the extension to Pause or Resume; Stop here revokes server access.</p>'
+            elif pairing.pending() and pairing.context is not None:
+                context=pairing.context
+                source=urlsplit(context['page_url'])
+                body+='<h2>Check the selected tab first</h2><p>Case: '+e(snapshot['case']['title'])+' · Browser: '+e(context['browser'])+' · Extension: '+e(context['extension_version'])+' · Site: '+e(source.netloc)+' · Page: '+e(source.path)+' · Account label: '+e(context['account_label'])+'</p><p>Gabriel can capture partial visible text in this tab only, for up to five minutes or eight captures. It cannot prove what the whole console shows. No text goes to an AI provider through this connection.</p>'
+                body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
+            elif pairing.pending():
+                body+='<h2>Waiting for the selected tab</h2><ol><li>Open the Gabriel extension on the console tab and use <strong>Select current page</strong>.</li><li>Enter this workbench address: <code>'+e(self.target)+'</code>. Allow access to this endpoint.</li><li>Paste the connection code and choose <strong>Send selected tab to workbench</strong>. No page text is sent in this step.</li><li>Return here to check the proposed source before approving it.</li></ol><p><a href="'+path+'">Check for the selected tab</a></p>'
+            else:
+                body+='<p class="notice">The request expired. Cancel it and create a new connection code.</p>'
+        elif pairing.case_id:
+            body+='<p>Another case has a connection or pending request. <a href="/cases/'+e(pairing.case_id)+'/connect-tab">Review or stop the other connection</a> before starting a new one.</p>'
+        elif snapshot['case']['state']!='open':
+            body+='<p>This case is closed. Start a new investigation to connect a browser tab.</p>'
+        else:
+            body+='<p>Install the Gabriel extension in Chrome or Brave. Copy its 32-letter extension ID from your browser’s Extensions page. Then generate a connection code for this case.</p>'
+            body+=self._form(path+'/start','Generate a connection code','<label>Gabriel extension ID<input name="extension_id" minlength="32" maxlength="32" pattern="[a-p]{32}" required autocomplete="off"></label>')
+        return '200 OK',self._page('Connect a browser tab',body,principal),[]
+
     def _route(self,environ):
         method,path=environ['REQUEST_METHOD'],environ['PATH_INFO']
         if (environ.get('wsgi.url_scheme')!='https' or environ.get('HTTP_HOST')!=urlsplit(self.target).netloc
@@ -219,6 +278,9 @@ class Workbench:
             self._claimed=True
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict')]
         principal=self._authenticate(environ)
+        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
+        if tab_connection:
+            return self._pair_tab(method,*tab_connection.groups(),fields,principal)
         if path in {'/members','/members/create'}:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
             if method=='POST':
@@ -332,6 +394,8 @@ class Workbench:
             snapshot=self.service.get_case(self._token,case_id)
             base='/cases/'+case_id+'/gabriel'
             body='<p>Gabriel’s investigation supervisor checks readiness, assigns relevant specialists and reports their progress. Each specialist has its own context and tools. Response actions require a separate analyst decision.</p>'
+            if self._browser_pairing.enabled and principal.role!='viewer':
+                body+='<p><a href="/cases/'+case_id+'/connect-tab">Connect a browser tab</a></p>'
             body+='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'" aria-current="page"><strong>Chat with Gabriel</strong><span>Ask a question about this case and receive an evidence-linked response.</span></a><a href="'+base+'/activity"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
             state=hermes.readiness()
             body+='<p>Supervisor model: '+e(state['model'])+' · '+e(state['qualification'].replace('_',' '))+'</p>'
@@ -499,6 +563,7 @@ class Workbench:
             body+='<p>Showing up to 200 most recent tenant events.'+(' Older events are omitted.' if result['truncated'] else '')+'</p>'
             return '200 OK',self._page('Audit activity',body,principal),[]
         if method=='POST' and path=='/disconnect' and set(fields)=={'csrf'}:
+            self._browser_pairing.stop()
             self._cookie=None
             self._create=None
             self._audit('workbench.disconnected')
@@ -507,13 +572,13 @@ class Workbench:
             rows=self.service.list_cases(self._token)
             body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed. Gabriel only reviews sources you explicitly select for a case.</p>'
             if not rows:
-                body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident, then connect the browser session and evidence you want Gabriel to review.</p><ol><li>Create a case and state the investigation question.</li><li>Connect the approved browser session or add case evidence.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
-                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident. Then use the case’s browser connection or review evidence already saved to it.</p><ol><li>Create a case and state the investigation question.</li><li>Choose Connect a browser tab from the case, or work with evidence already saved to it.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">View browser health</a></div>'
                 else:body+='<p>Ask an analyst or administrator to create and assign a case to you.</p>'
                 body+='</section><div class="empty-state"><span class="empty-mark" aria-hidden="true">◇</span><h2>Your case workspace is ready</h2><p id="empty">No cases yet.</p><p>Case notes, evidence, specialist reviews and Gabriel’s supervisor stay together in the case record.</p></div>'
             else:
                 body+='<section class="start-here"><p class="eyebrow">CASE WORKSPACE</p><h2>Open a case to continue with Gabriel.</h2><p>Each case has its own evidence, specialist reviews, readiness checks and investigation history. Open a case to see its Gabriel controls.</p>'
-                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">View browser health</a></div>'
                 body+='</section>'
                 body+=table(['Case','State','Created'],[(f'<a href="/cases/{e(row["id"])}">{e(row["title"])}</a>',e(row['state']),e(row['created_at'])) for row in rows])
             body+='<p class="muted">Showing up to 100 most recently created cases.</p>'
@@ -823,6 +888,8 @@ class Workbench:
         snapshot=result['snapshot']
         body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p><p class="case-links"><a href="'+path+'/report">Download metadata report</a> · <a href="'+path+'/relationships">Explore provenance</a> · <a href="'+path+'/coordinator">Local investigation plan</a> · <a href="'+path+'/specialists">Specialist assessments</a> · <a href="'+path+'/gabriel">Chat with Gabriel</a> · <a href="'+path+'/agents">Specialist AI agents</a> · <a href="'+path+'/memory">Memory review</a></p>'
         if snapshot['case']['purpose']=='performance_test':body+='<p class="notice">Performance test: learning disabled. Results are evaluation evidence, not training data.</p>'
+        if self._browser_pairing.enabled and principal.role!='viewer':
+            body+='<p><a href="'+path+'/connect-tab">Connect a browser tab</a></p>'
         body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
@@ -857,6 +924,18 @@ class Workbench:
         return '200 OK',self._page(snapshot['case']['title'],body,principal),[]
 
     def __call__(self,environ,start_response):
+        # Extension requests never receive a workbench session or bypass the existing gateway checks.
+        if environ.get('PATH_INFO','').startswith('/v1/browser/'):
+            with self._lock:
+                active=bool(self._cookie)
+                if active and environ['PATH_INFO']==OFFER:
+                    return self._browser_pairing.handle(environ,start_response)
+            if active:
+                # Capture must not hold the workbench lock needed by operator Stop.
+                # The durable lease is checked at admission, acquisition and receipt time.
+                return self._browser_pairing.handle(environ,start_response)
+            start_response('403 Forbidden',[('Cache-Control','no-store'),('Content-Length','0')])
+            return [b'']
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
         headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'
