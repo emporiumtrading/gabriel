@@ -267,7 +267,7 @@ class Workbench:
 
     def _page(self,title,body,principal=None):
         descriptions={
-            'Review inbox':'Inspect local case-closure requests and their evidence without executing them.',
+            'Review inbox':'Inspect local case-closure requests and record human decisions without executing them.',
             'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
             'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
             'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
@@ -753,11 +753,21 @@ class Workbench:
             return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
         review=re.fullmatch('/reviews(?:/('+ID+'))?',path)
         if review:
-            if method!='GET': raise AccessDenied('workbench_route_denied')
             from gabriel.identity.actions import ActionService
             actions=ActionService(self.service._dsn,self.service.store)
             request_id=review.group(1)
-            body='<p class="notice">Read-only. These are proposals to close a case in Gabriel. Visiting this page does not approve, reject, close, or contact an external system.</p>'
+            if method=='POST':
+                if (not request_id or principal.role not in {'owner','admin'} or set(fields)!={'csrf','digest','decision','confirm'}
+                        or fields['confirm']!='yes' or not re.fullmatch('[a-f0-9]{64}',fields['digest'])):
+                    raise AccessDenied('explicit_local_review_required')
+                result=actions.record_local_review(self._token,request_id,fields['digest'],fields['decision'])
+                body='<h2>Decision recorded: '+e(result['state'])+'</h2><p>This recorded a local decision only. No case closure or external action was performed.</p>'
+                if result['expires_at']:
+                    body+='<p>Approval expires at '+e(result['expires_at'])+' (UTC). Any later closure is a separate action that must pass its own checks.</p>'
+                body+='<p>Request '+e(result['request_id'])+' · <a href="/cases/'+e(result['case_id'])+'">Open case</a> · <a href="/reviews">Return to review inbox</a></p>'
+                return '200 OK',self._page('Review inbox',body,principal),[]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            body='<p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision. This workbench does not execute closures or contact external systems.</p>'
             if request_id:
                 item=actions.read_pending_local_review(self._token,request_id)
                 base='/cases/'+item['case_id']
@@ -770,7 +780,14 @@ class Workbench:
                 body+='<p><strong>Status:</strong> '+e(item['status'])+' · Expires '+e(item['expires_at'])+' (UTC).</p>'
                 body+='<h3>Requester’s rationale</h3><p>'+e(item['rationale'])+'</p><h3>Evidence at submission</h3><ul>'
                 body+=''.join('<li><a href="'+base+'/evidence/'+e(ref)+'">'+e(ref)+'</a></li>' for ref in item['evidence_ids'])+'</ul>'
-                body+='<p>Links identify evidence in the submitted proposal; this page does not verify the current evidence bytes or authorize a decision.</p>'
+                body+='<p>Links identify evidence in the submitted proposal. Viewing this page does not verify evidence bytes or authorize a decision.</p>'
+                if item['decision_digest']:
+                    hidden='<input type="hidden" name="digest" value="'+e(item['decision_digest'])+'">'
+                    choices=[]
+                    if item['may_approve']:choices.append(('approve','Approve this proposal'))
+                    choices.append(('reject','Reject this proposal'))
+                    for code,label in choices:
+                        body+=self._form(path,label,hidden+'<input type="hidden" name="decision" value="'+code+'"><label><input type="checkbox" name="confirm" value="yes" required> Record this decision on the displayed proposal only.</label>')
             else:
                 inbox=actions.pending_local_reviews(self._token)
                 body+='<p>'+('Showing organization requests' if inbox['review_all'] else 'Showing requests you submitted')+'. Active entries appear before expired ones.</p>'

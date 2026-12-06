@@ -831,6 +831,8 @@ def test_review_inbox_displays_local_proposal_without_approving_it(tenant,cases,
     assert code==200 and 'Generated &lt;review&gt; rationale' in html
     assert '/cases/'+str(case['id'])+'/evidence/'+str(evidence['id']) in html
     assert 'A different owner or administrator' in html and CONTENT not in html
+    assert 'Approve this proposal' not in html
+    assert call(server,path,dict(csrf=token,digest=item['digest'],decision='approve',confirm='yes'),cookie=cookie)[0]==403
     assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
     assert actions.get_action(tenant.token,item['id'])['state']=='pending_approval'
     assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
@@ -996,3 +998,58 @@ def test_viewer_cannot_compare_evidence(tenant,case,server):
     assert call(server,path+'/compare-evidence',cookie=cookie)[0]==403
     assert call(server,path+'/compare-evidence',dict(csrf=csrf_token,confirm='yes',
         local_evidence=str(uuid4()),other_case=str(uuid4()),other_evidence=str(uuid4())),cookie=cookie)[0]==403
+
+
+def test_review_inbox_records_exact_local_decisions_without_executing(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'review-requester',password,'analyst')
+    requester=cases.login(tenant.org,'review-requester',password).token
+    cookie,csrf_token,_=connect(server)
+    first=actions.propose_close(requester,case['id'],uuid4(),'Await exact review')
+    actions.submit(requester,first['id'])
+    path='/reviews/'+str(first['id'])
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Approve this proposal' in html and 'Reject this proposal' in html
+    form=dict(csrf=csrf_token,digest=first['digest'],decision='approve',confirm='yes')
+    assert call(server,path,dict(form,confirm=''),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,digest='f'*64),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,decision='execute'),cookie=cookie)[0]==403
+    code,html,_=call(server,path,form,cookie=cookie)
+    assert code==200 and 'Decision recorded: approved' in html and 'Approval expires' in html
+    assert 'No case closure or external action was performed' in html
+    assert call(server,path,form,cookie=cookie)[0]==403
+    state=actions.get_action(tenant.token,first['id'])
+    assert state['state']=='approved' and state['approval']['approved_by']==tenant.owner
+    assert state['execution'] is None and cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+    second=actions.propose_close(requester,case['id'],uuid4(),'Reject the outdated proposal')
+    actions.submit(requester,second['id'])
+    path='/reviews/'+str(second['id'])
+    cases.acquire(tenant.token,case['id'],uuid4(),'New generated evidence','later fixture',approved=True)
+    form=dict(csrf=csrf_token,digest=second['digest'],decision='approve',confirm='yes')
+    assert call(server,path,form,cookie=cookie)[0]==403
+    code,html,_=call(server,path,dict(form,decision='reject'),cookie=cookie)
+    assert code==200 and 'Decision recorded: rejected' in html
+    state=actions.get_action(tenant.token,second['id'])
+    assert state['state']=='rejected' and state['execution'] is None
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+
+
+@pytest.mark.parametrize('boot',['analyst'],indirect=True)
+def test_analyst_may_read_own_local_review_but_cannot_decide(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    # Use the exact account/session that the HTTPS workbench uses.
+    token=read_document(server['directory']/'human.json',private=True)['token']
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=False)
+    item=actions.propose_close(token,case['id'],uuid4(),'Analyst may inspect my proposal')
+    actions.submit(token,item['id'])
+    cookie,csrf_token,_=connect(server)
+    path='/reviews/'+str(item['id'])
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Analyst may inspect my proposal' in html
+    assert item['digest'] not in html and 'Reject this proposal' not in html
+    assert call(server,path,dict(csrf=csrf_token,digest=item['digest'],decision='reject',confirm='yes'),cookie=cookie)[0]==403
+    assert actions.get_action(tenant.token,item['id'])['state']=='pending_approval'
