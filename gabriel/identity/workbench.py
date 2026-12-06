@@ -17,6 +17,8 @@ from uuid import uuid4
 from gabriel.identity.browser_gateway import endpoint
 from gabriel.identity.analyst_views import audit_history,source_health
 from gabriel.identity.cases import CaseService
+from gabriel.identity.browser_observations import BrowserObservationService
+from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceKeys,LocalEvidenceStore
@@ -40,6 +42,84 @@ form{padding:22px;background:var(--surface);border:1px solid var(--line);border-
 STYLE_HASH=base64.b64encode(sha256(STYLE.encode()).digest()).decode()
 CLAIM_SCRIPT="const field=document.querySelector('input[name=ticket]'),status=document.getElementById('paste-status');async function pasteTicket(){try{const value=await navigator.clipboard.readText();if(/^gwt1_[A-Za-z0-9_-]{43}$/.test(value)){field.value=value;field.focus();status.textContent='Ticket ready. Select Connect.';return true;}status.textContent=value?'Clipboard does not contain a Gabriel ticket.':'Clipboard is empty.';}catch{return false;}}document.getElementById('paste-ticket').addEventListener('click',async()=>{if(!await pasteTicket())status.textContent='Clipboard access was blocked. Paste the ticket into the field manually.';});pasteTicket().then(ok=>{if(!ok)status.textContent='If the field stays empty, select Paste ticket.';});"
 CLAIM_SCRIPT_HASH=base64.b64encode(sha256(CLAIM_SCRIPT.encode()).digest()).decode()
+ACTIVITY_SCRIPT=r"""
+const toggle = document.getElementById('live-updates');
+const status = document.getElementById('live-updates-status');
+const checked = document.getElementById('live-updates-checked');
+const results = document.getElementById('live-updates-results');
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const evidenceBase = location.pathname.replace(/\/gabriel\/activity$/, '/evidence/');
+let enabled = false;
+let timer;
+let request;
+function updateText(element, value) {
+    if (element && typeof value === 'string' && element.textContent !== value) element.textContent = value;
+}
+async function readStatus() {
+    if (!enabled || document.hidden || request) return;
+    const controller = new AbortController();
+    request = controller;
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch(location.pathname + '/status', {
+            signal: controller.signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+            headers: {'Accept': 'application/json'}
+        });
+        if (!response.ok || !response.headers.get('Content-Type')?.startsWith('application/json')) throw Error();
+        const snapshot = await response.json();
+        if (!enabled || document.hidden || controller.signal.aborted) return;
+        let changedList = snapshot.runs.length !== results.querySelectorAll('[data-run]').length;
+        for (const run of snapshot.runs) {
+            if (!uuid.test(run.id)) continue;
+            const card = document.getElementById('run-' + run.id);
+            if (!card) { changedList = true; continue; }
+            updateText(card.querySelector('[data-run-state]'), run.state);
+            updateText(card.querySelector('[data-run-time]'), run.updated_at);
+            for (const cell of card.querySelectorAll('[data-specialist]')) {
+                updateText(cell, run.specialists[cell.dataset.specialist]);
+            }
+            const link = card.querySelector('[data-saved-report]');
+            if (link && uuid.test(run.report_evidence_id)) {
+                const href = evidenceBase + run.report_evidence_id;
+                if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+                link.closest('p').hidden = false;
+            }
+        }
+        updateText(checked, 'Last checked: ' + new Date(snapshot.checked_at).toLocaleTimeString() +
+            (changedList ? '. Refresh the page to load new or removed runs.' : '.'));
+    } catch (error) {
+        if (!enabled || document.hidden || request !== controller) return;
+        setEnabled(false, 'Could not verify new status. Last saved results are still shown. Refresh or restart live updates.');
+    } finally {
+        clearTimeout(timeout);
+        if (request === controller) request = undefined;
+    }
+}
+function setEnabled(value, message) {
+    enabled = value;
+    toggle.setAttribute('aria-pressed', String(value));
+    updateText(status, message);
+    clearInterval(timer);
+    if (enabled) {
+        timer = setInterval(readStatus, 10000);
+        readStatus();
+    } else if (request) {
+        request.abort();
+        request = undefined;
+    }
+}
+toggle.hidden = false;
+toggle.addEventListener('click', () => setEnabled(!enabled, enabled ? 'Live updates paused.' : 'Live updates on for this tab.'));
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && request) {
+        request.abort();
+        request = undefined;
+    } else if (!document.hidden) readStatus();
+});
+"""
+ACTIVITY_SCRIPT_HASH=base64.b64encode(sha256(ACTIVITY_SCRIPT.encode()).digest()).decode()
+ACTIVE_RUN_STATES=frozenset({'queued','planning','delegating','reporting'})
+
 ID=r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
 
@@ -68,6 +148,39 @@ def prepare_workbench(service,token,target,directory):
 def e(value): return escape(str(value),quote=True)
 
 
+def provider_readiness(rows, choices, *, personal=False):
+    from gabriel.identity import model_routes
+
+    readings = {row['provider']: row for row in rows}
+    checks = {
+        'not_saved': 'Not checked',
+        'revoked': 'Revoked; not usable',
+        'validation_pending': 'Validation pending',
+        'setup_required': 'Current key has not passed setup',
+        'funding_verified': 'Key and funding checked at setup',
+        'inference_verified': 'Key and account metadata checked; no model run',
+    }
+    candidates = {'openrouter': len(model_routes.ROUTES),
+                  'deepinfra': len(model_routes.DEEPINFRA_MODELS), 'nvidia': 0}
+    cells = []
+    for provider, label in choices:
+        row = readings.get(provider, {})
+        status = row.get('status', 'not_saved')
+        key = 'Not added' if status == 'not_saved' else 'Removed' if status == 'revoked' else 'Saved'
+        count = candidates[provider]
+        routes = f'{count} listed; availability not checked here' if count else 'No route configured'
+        admitted = ('No production configuration admitted' if not model_routes.PRODUCTION_CONFIGURATIONS
+                    else 'Exact case preflight required')
+        if not count:
+            admitted = 'Unavailable'
+        item = [label, key, checks.get(status, 'Validation not confirmed'), routes, admitted]
+        item += ([row.get('revision', 'Not applicable')] if personal
+                 else [row.get('checked_at') or 'Not checked'])
+        cells.append(tuple(e(value) for value in item))
+    return table(['Provider', 'Key', 'Key check', 'Candidate routes', 'Production model',
+                  'Revision' if personal else 'Last key check'], cells)
+
+
 def dollars(value):
     return str(value//1000000)+'.'+str(value%1000000).zfill(6)
 
@@ -82,6 +195,24 @@ def budget_amount(value):
 def table(columns,rows):
     return '<div class="table-scroll" role="region" aria-label="'+e(' / '.join(columns))+'" tabindex="0"><table><thead><tr>'+''.join('<th scope="col">'+e(c)+'</th>' for c in columns)+'</tr></thead><tbody>'+''.join(
         '<tr>'+''.join('<td>'+value+'</td>' for value in row)+'</tr>' for row in rows)+'</tbody></table></div>'
+
+
+def activity_status(record,roles):
+    activity=record.get('activity') or {}
+    delegated=set(activity.get('delegated_roles',[]))
+    states={item.get('role'):item.get('state') for item in activity.get('specialists',[]) if isinstance(item,dict)}
+    labels={}
+    for role in roles:
+        state=states.get(role)
+        if state in {None,'selected'} and role in delegated:
+            label='Selected; no start recorded'
+        elif state is None:
+            label='Not assigned for this evidence scope'
+        else:
+            label=str(state).replace('_',' ')
+        labels[role]=label
+    return dict(id=record['id'],state=record['state'].replace('_',' '),updated_at=record['updated_at'],
+        specialists=labels,report_evidence_id=record.get('report_answer_evidence_id'))
 
 
 def hermes_chat_answer(service,token,case_id,evidence_id):
@@ -113,6 +244,7 @@ class Workbench:
             raise ValueError('same_backend_provider_vault_required')
         self._provider_vault=provider_vault
         self.target=endpoint(configuration['endpoint'])
+        self._browser_pairing=WorkbenchBrowser(BrowserObservationService(service._dsn,service.store),token,self.target)
         self._ticket=configuration['ticket_digest']
         if not isinstance(self._ticket,str) or not re.fullmatch('[a-f0-9]{64}',self._ticket): raise ValueError('invalid_ticket_digest')
         self._started=time.monotonic()
@@ -141,6 +273,7 @@ class Workbench:
             'New investigation':'Start with a clear question. Build the evidence trail as your investigation develops.',
             'Connect to your workbench':'Your private workspace for evidence-led investigation.',
             'Browser health and coverage':'Understand which sources are connected and where visibility is limited.',
+            'Connect a browser tab':'Attach only a browser tab you select, for a short read-only review.',
             'AI spending':'Review reservations, set allowances and keep costs within your control.',
             'Audit activity':'Trace recorded actions across your organization.',
             'Your AI keys':'Manage your organization’s private provider connections.',
@@ -169,7 +302,7 @@ class Workbench:
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
         description=descriptions.get(title,'Review the record, inspect its sources and document the next step.')
-        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+('<meta http-equiv="refresh" content="5">' if title=='Gabriel live activity' else '')+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '')+'</body></html>').encode()
+        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '<script>'+ACTIVITY_SCRIPT+'</script>' if title=='Gabriel live activity' else '')+'</body></html>').encode()
 
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
@@ -191,6 +324,61 @@ class Workbench:
         if not self._cookie or len(cookies)!=1 or not hmac.compare_digest(cookies[0],self._cookie):
             raise AccessDenied('workbench_session_required')
         return self.service.whoami(self._token)
+
+    def _pair_tab(self,method,case_id,operation,fields,principal):
+        if principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
+            raise AccessDenied('workbench_browser_pairing_unavailable')
+        snapshot=self.service.get_case(self._token,case_id)
+        if snapshot['case']['state']!='open' and operation not in {None,'stop'}:
+            raise AccessDenied('open_case_required')
+        pairing=self._browser_pairing
+        path='/cases/'+case_id+'/connect-tab'
+        body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Select one tab for a short, read-only capture. A paired tab is not proof that Gabriel understands this console. Navigation, scheduled collection and AI sharing are off for this connection.</p>'
+        if method=='POST':
+            if operation=='start' and set(fields)=={'csrf','extension_id'}:
+                if pairing.case_id is not None:
+                    raise AccessDenied('stop_current_browser_pairing_first')
+                ticket=pairing.start(case_id,'chrome-extension://'+fields['extension_id'].strip())
+                body+='<h2>Connection code</h2><p>Keep this code private. It expires in three minutes. Copy it now: you will use it twice, and Gabriel will not display it again.</p><p><code>'+e(ticket)+'</code></p>'
+            elif operation=='approve' and set(fields)=={'csrf','observe'} and fields['observe']=='yes':
+                pairing.confirm(case_id)
+                return '303 See Other',b'',[('Location',path)]
+            elif operation=='stop' and set(fields)=={'csrf'} and pairing.case_id==case_id:
+                try:
+                    pairing.stop()
+                except IdentityError:
+                    return '503 Service Unavailable',self._page('Disconnect not confirmed',
+                        '<p>Stop sharing in the Gabriel extension now. The workbench could not confirm server revocation. Return to the connection page to retry or check expiry.</p><p><a href="'+path+'">Check connection</a></p>',principal),[]
+                return '303 See Other',b'',[('Location',path)]
+            else:
+                raise AccessDenied('invalid_workbench_browser_form')
+        elif operation:
+            raise AccessDenied('workbench_route_denied')
+        if pairing.case_id==case_id:
+            body+=self._form(path+'/stop','Stop or cancel this connection')
+            if pairing.gateway:
+                lease=pairing.service.get_browser_lease(self._token,pairing.gateway.lease_id)
+                state=('Disconnected' if lease['state']=='disconnected' else 'Expired or revoked' if not lease['authorization_current']
+                       else 'Waiting for extension' if lease['state']=='pending' else 'Paired; visibility unconfirmed' if lease['heartbeat_fresh']
+                       else 'Stale; fresh pairing needed')
+                body+='<h2>Connection status: '+e(state)+'</h2><p>Expires: '+e(lease['expires_at'])+'</p><p>Pending means the extension has not claimed this connection. Return to the selected tab, paste the same code in the Gabriel extension, and choose <strong>Pair</strong> within one minute of approval. For each capture, preview the visible text and approve sharing separately. Use the extension to Pause or Resume; Stop here revokes server access.</p>'
+            elif pairing.pending() and pairing.context is not None:
+                context=pairing.context
+                source=urlsplit(context['page_url'])
+                body+='<h2>Check the selected tab first</h2><p>Case: '+e(snapshot['case']['title'])+' · Browser: '+e(context['browser'])+' · Extension: '+e(context['extension_version'])+' · Site: '+e(source.netloc)+' · Page: '+e(source.path)+' · Account label: '+e(context['account_label'])+'</p><p>Gabriel can capture partial visible text in this tab only, for up to five minutes or eight captures. It cannot prove what the whole console shows. No text goes to an AI provider through this connection.</p>'
+                body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
+            elif pairing.pending():
+                body+='<h2>Waiting for the selected tab</h2><ol><li>Open the Gabriel extension on the console tab and use <strong>Select current page</strong>.</li><li>Enter this workbench address: <code>'+e(self.target)+'</code>. Allow access to this endpoint.</li><li>Paste the connection code and choose <strong>Send selected tab to workbench</strong>. No page text is sent in this step.</li><li>Return here to check the proposed source before approving it.</li></ol><p><a href="'+path+'">Check for the selected tab</a></p>'
+            else:
+                body+='<p class="notice">The request expired. Cancel it and create a new connection code.</p>'
+        elif pairing.case_id:
+            body+='<p>Another case has a connection or pending request. <a href="/cases/'+e(pairing.case_id)+'/connect-tab">Review or stop the other connection</a> before starting a new one.</p>'
+        elif snapshot['case']['state']!='open':
+            body+='<p>This case is closed. Start a new investigation to connect a browser tab.</p>'
+        else:
+            body+='<p>Install the Gabriel extension in Chrome or Brave. Copy its 32-letter extension ID from your browser’s Extensions page. Then generate a connection code for this case.</p>'
+            body+=self._form(path+'/start','Generate a connection code','<label>Gabriel extension ID<input name="extension_id" minlength="32" maxlength="32" pattern="[a-p]{32}" required autocomplete="off"></label>')
+        return '200 OK',self._page('Connect a browser tab',body,principal),[]
 
     def _route(self,environ):
         method,path=environ['REQUEST_METHOD'],environ['PATH_INFO']
@@ -219,6 +407,9 @@ class Workbench:
             self._claimed=True
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict')]
         principal=self._authenticate(environ)
+        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
+        if tab_connection:
+            return self._pair_tab(method,*tab_connection.groups(),fields,principal)
         if path in {'/members','/members/create'}:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
             if method=='POST':
@@ -281,8 +472,10 @@ class Workbench:
             rows=providers.status(self._token)
             body='<p>Your personal provider keys are encrypted in the database and can only be used by your own signed-in agent runs. Organization keys remain separate. No automatic fallback or shared development key is used.</p>'
             body+='<p>OpenRouter requires its dedicated $18/month funding check. DeepInfra validates the authenticated account-limit endpoint; its external balance is not independently attested by Gabriel. Organization spending limits still apply. Adding a key does not admit an unqualified model.</p>'
-            body+=table(['Provider','Status','Revision'],[(e(row['provider']),e(row['status']),e(row['revision'])) for row in rows])
-            for provider,label in [('openrouter','OpenRouter'),('deepinfra','DeepInfra')]:
+            choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'))
+            body+=provider_readiness(rows,choices,personal=True)
+            body+='<p>A saved key and a listed route do not make a case ready. Run preflight from case chat to check the exact route, model, permissions and spending limits.</p>'
+            for provider,label in choices:
                 body+=self._form('/personal-providers/save','Save and verify my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><label>Personal '+label+' API key<input type="password" name="api_key" autocomplete="off" maxlength="512" required></label>')
                 body+=self._form('/personal-providers/revoke','Revoke my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><p>Future dispatches using this key will be denied.</p>')
             return '200 OK',self._page('My AI key',body,principal),[]
@@ -297,33 +490,33 @@ class Workbench:
             result=inspect(self.service,self._token,case_id,fields['input_evidence_id'],parts[0],parts[1],fields['request_id'])
             body='<p>Local tool report saved. No model call was made. Review tool status, coverage and limits before drawing conclusions.</p><p><a href="/cases/'+case_id+'/evidence/'+e(result['report_evidence_id'])+'">Review encrypted tool report</a> · <a href="/cases/'+case_id+'/agents">Back to specialists and tools</a></p>'
             return '200 OK',self._page('Investigation tool report',body,principal),[]
-        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity',path)
+        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity(?:/(status))?',path)
         if activity_path:
             from gabriel.identity import hermes_supervisor as hermes
             from gabriel.identity.specialist_contracts import ROLES
-            case_id=activity_path.group(1)
+            case_id,operation=activity_path.groups()
             if method!='GET' or principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
-            self.service.get_case(self._token,case_id)
+            records=hermes.history(self.service,self._token,case_id)
+            states=[activity_status(record,ROLES) for record in records]
+            if operation=='status':
+                from datetime import datetime,timezone
+                data=json.dumps(dict(checked_at=datetime.now(timezone.utc).isoformat(),runs=states)).encode()
+                return '200 OK',data,[('Content-Type','application/json')]
             base='/cases/'+case_id+'/gabriel'
             body='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'"><strong>Chat with Gabriel</strong><span>Ask about this case and review Gabriel’s evidence-linked answer.</span></a><a href="'+base+'/activity" aria-current="page"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
-            records=hermes.history(self.service,self._token,case_id)
-            active_states={'queued','planning','delegating','reporting'}
-            body+='<p class="notice">This feed reads saved run state. Gabriel delegates only specialists relevant to the selected evidence; roles marked “Not assigned” were not dispatched. The page refreshes every five seconds while you review.</p>'
-            if not records:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start with a question in Chat with Gabriel. The activity feed will show delegated specialists and their saved run states.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'
-            for record in records:
-                activity=record.get('activity') or {}
-                delegated=set(activity.get('delegated_roles',[]))
-                specialist_states={item.get('role'):item.get('state') for item in activity.get('specialists',[]) if isinstance(item,dict)}
-                body+='<section><h2>'+e(record.get('question') or 'Gabriel investigation')+'</h2><p>Started by '+e(record['username'])+' · State: '+e(record['state'].replace('_',' '))+' · Run '+e(record['id'])+' · Updated '+e(record['updated_at'])+'</p>'
-                rows=[]
-                for role in ROLES:
-                    state=specialist_states.get(role,'Not assigned for this evidence scope' if role not in delegated else 'Selected')
-                    rows.append((e(role.replace('_',' ')),e(str(state).replace('_',' '))))
-                body+=table(['Specialist','Run state'],rows)
-                if record.get('report_answer_evidence_id'):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review Gabriel’s saved report</a></p>'
-                if record['requested_by']==str(principal.user_id) and record['state'] in active_states:body+=self._form(base+'/'+record['id']+'/stop','Stop this investigation')
+            body+='<p class="notice">This page shows saved run state. Live updates are off by default; turn them on to check this tab every 10 seconds without reloading it. Refresh the page to load newly started runs and their controls.</p>'
+            body+='<button type="button" id="live-updates" aria-pressed="false" hidden>Live updates</button><p id="live-updates-status" role="status">Live updates paused.</p><p id="live-updates-checked">This is the snapshot from when you opened the page.</p><p><a href="'+base+'/activity">Refresh activity</a></p><div id="live-updates-results">'
+            if not states:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start a question in Chat with Gabriel to see the saved run state here.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'
+            for record,state in zip(records,states):
+                run=e(state['id'])
+                body+='<section data-run id="run-'+run+'"><h2>'+e(record.get('question') or 'Gabriel investigation')+'</h2><p>Started by '+e(record['username'])+' · State: <span data-run-state>'+e(state['state'])+'</span> · Run '+run+' · Updated <time data-run-time>'+e(state['updated_at'])+'</time></p>'
+                body+=table(['Specialist','Run state'],[(e(role.replace('_',' ')),'<span data-specialist="'+e(role)+'">'+e(label)+'</span>') for role,label in state['specialists'].items()])
+                report=state['report_evidence_id']
+                body+='<p'+('' if report else ' hidden')+'><a data-saved-report'+(' href="/cases/'+case_id+'/evidence/'+e(report)+'"' if report else '')+'>Review Gabriel’s saved report</a></p>'
+                body+='<p><a href="'+base+'#run-'+run+'">Open this run in Chat with Gabriel</a></p>'
+                if record['requested_by']==str(principal.user_id) and record['state'] in ACTIVE_RUN_STATES:body+=self._form(base+'/'+run+'/stop','Stop this investigation')
                 body+='</section>'
-            return '200 OK',self._page('Gabriel live activity',body,principal),[]
+            return '200 OK',self._page('Gabriel live activity',body+'</div>',principal),[]
         hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop))?',path)
         if hermes_path:
             from gabriel.identity import hermes_supervisor as hermes
@@ -332,6 +525,8 @@ class Workbench:
             snapshot=self.service.get_case(self._token,case_id)
             base='/cases/'+case_id+'/gabriel'
             body='<p>Gabriel’s investigation supervisor checks readiness, assigns relevant specialists and reports their progress. Each specialist has its own context and tools. Response actions require a separate analyst decision.</p>'
+            if self._browser_pairing.enabled and principal.role!='viewer':
+                body+='<p><a href="/cases/'+case_id+'/connect-tab">Connect a browser tab</a></p>'
             body+='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'" aria-current="page"><strong>Chat with Gabriel</strong><span>Ask a question about this case and receive an evidence-linked response.</span></a><a href="'+base+'/activity"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
             state=hermes.readiness()
             body+='<p>Supervisor model: '+e(state['model'])+' · '+e(state['qualification'].replace('_',' '))+'</p>'
@@ -386,7 +581,8 @@ class Workbench:
                     body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
                     body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')
             for record in reversed(hermes.history(self.service,self._token,case_id)):
-                body+='<section><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
+                body+='<section id="run-'+e(record['id'])+'"><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
+                body+='<p><a href="'+base+'/activity#run-'+e(record['id'])+'">Open this run in Live activity</a></p>'
                 if record.get('report_answer_evidence_id'):
                     body+=hermes_chat_answer(self.service,self._token,case_id,record['report_answer_evidence_id'])
                     body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
@@ -453,8 +649,10 @@ class Workbench:
             body='<p>Use your organization’s own provider accounts. Gabriel has no shared API key and does not top up accounts automatically.</p>'
             body+='<p>OpenRouter setup requires at least $18 account credit and $18 remaining on a dedicated inference key capped at $18 per month. After setup, normal usage may reduce the balance; daily and investigation limits still apply.</p>'
             body+='<p class="notice">Adding a key does not enable an unqualified model. NVIDIA validation and production routing remain pending. DeepInfra account validation does not provide an independent balance attestation; Gabriel still enforces its own spending ceilings.</p>'
-            body+=table(['Provider','Setup status','Last checked'],[(e(r['provider']),e(r['status'].replace('_',' ')),e(r['checked_at'] or 'Not checked')) for r in rows])
-            for provider,label in [('openrouter','OpenRouter'),('deepinfra','DeepInfra'),('nvidia','NVIDIA')]:
+            choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'),('nvidia','NVIDIA'))
+            body+=provider_readiness(rows,choices)
+            body+='<p>Key checks describe the saved revision, not current availability or credit. Use <a href="/spending">AI spending</a> for local allowances and case-chat preflight to see what blocks a specific investigation.</p>'
+            for provider,label in choices:
                 body+='<h2>'+label+'</h2>'+self._form('/providers/save','Save your '+label+' key',
                     '<input type="hidden" name="provider" value="'+provider+'"><label>Your '+label+' API key<input type="password" name="api_key" autocomplete="off" spellcheck="false" maxlength="512" required></label>')
                 body+=self._form('/providers/revoke','Remove '+label+' key','<input type="hidden" name="provider" value="'+provider+'">')
@@ -499,6 +697,7 @@ class Workbench:
             body+='<p>Showing up to 200 most recent tenant events.'+(' Older events are omitted.' if result['truncated'] else '')+'</p>'
             return '200 OK',self._page('Audit activity',body,principal),[]
         if method=='POST' and path=='/disconnect' and set(fields)=={'csrf'}:
+            self._browser_pairing.stop()
             self._cookie=None
             self._create=None
             self._audit('workbench.disconnected')
@@ -507,13 +706,13 @@ class Workbench:
             rows=self.service.list_cases(self._token)
             body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed. Gabriel only reviews sources you explicitly select for a case.</p>'
             if not rows:
-                body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident, then connect the browser session and evidence you want Gabriel to review.</p><ol><li>Create a case and state the investigation question.</li><li>Connect the approved browser session or add case evidence.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
-                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident. Then use the case’s browser connection or review evidence already saved to it.</p><ol><li>Create a case and state the investigation question.</li><li>Choose Connect a browser tab from the case, or work with evidence already saved to it.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">View browser health</a></div>'
                 else:body+='<p>Ask an analyst or administrator to create and assign a case to you.</p>'
                 body+='</section><div class="empty-state"><span class="empty-mark" aria-hidden="true">◇</span><h2>Your case workspace is ready</h2><p id="empty">No cases yet.</p><p>Case notes, evidence, specialist reviews and Gabriel’s supervisor stay together in the case record.</p></div>'
             else:
                 body+='<section class="start-here"><p class="eyebrow">CASE WORKSPACE</p><h2>Open a case to continue with Gabriel.</h2><p>Each case has its own evidence, specialist reviews, readiness checks and investigation history. Open a case to see its Gabriel controls.</p>'
-                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">Check browser connections</a></div>'
+                if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">View browser health</a></div>'
                 body+='</section>'
                 body+=table(['Case','State','Created'],[(f'<a href="/cases/{e(row["id"])}">{e(row["title"])}</a>',e(row['state']),e(row['created_at'])) for row in rows])
             body+='<p class="muted">Showing up to 100 most recently created cases.</p>'
@@ -798,6 +997,39 @@ class Workbench:
             body+='<h2>Stored links</h2>'+table(['Relationship','From','To'],[(e(row['kind'].replace('_',' ')),e(row['source']),e(row['target'])) for row in graph['edges']])
             body+='<p>Projection checksum '+e(result['digest'])+'</p>'
             return '200 OK',self._page('Case provenance',body,principal),[]
+        portable=re.fullmatch('/cases/('+ID+')/sanitized-report',path)
+        if portable:
+            if method!='GET': raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.reports import sanitized_case_report
+            case_id=portable.group(1)
+            result=sanitized_case_report(self.service,self._token,case_id)
+            return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[
+                ('Content-Type','application/json'),
+                ('Content-Disposition','attachment; filename="gabriel-sanitized-'+case_id+'.json"')]
+        inventory=re.fullmatch('/cases/('+ID+')/evidence-inventory(?:/(all|ready|pending|quarantined)(?:/('+ID+'))?)?',path)
+        if inventory:
+            if method!='GET': raise AccessDenied('workbench_route_denied')
+            case_id,state,after=inventory.groups()
+            state=state or 'all'
+            base='/cases/'+case_id
+            catalog=base+'/evidence-inventory'
+            result=self.service.evidence_inventory(self._token,case_id,state=state,after=after)
+            body='<p class="notice">Metadata only. No evidence text or source labels are loaded here. Recorded times and storage status do not verify source authenticity or file integrity.</p>'
+            body+='<p><a href="'+base+'">Back to case</a></p><nav aria-label="Evidence status filters">'+ ' · '.join(
+                '<a href="'+catalog+'/'+item+'"'+(' aria-current="page"' if item==state else '')+'>'+item.title()+'</a>'
+                for item in ('all','ready','pending','quarantined'))+'</nav>'
+            if result['entries']:
+                body+=table(['Evidence ID','Stored source type','Record status','Storage status','Recorded at (UTC)'],[
+                    ('<a href="'+base+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_kind'].replace('_',' ')),
+                     e(row['state'].replace('_',' ')),e(row['storage'].replace('_',' ')),e(row['recorded_at']))
+                    for row in result['entries']])
+            else:
+                body+='<p>No evidence records on this page.</p>'
+            if after:
+                body+='<p><a href="'+catalog+'/'+state+'">Back to first page</a></p>'
+            if result['next_after']:
+                body+='<p><a href="'+catalog+'/'+state+'/'+e(result['next_after'])+'">Next evidence page</a></p>'
+            return '200 OK',self._page('Evidence inventory',body,principal),[]
         match=re.fullmatch('/cases/('+ID+')(?:/(report)|/evidence/('+ID+')(?:/(content))?)?',path)
         if not match: raise AccessDenied('workbench_route_denied')
         case_id,report,evidence_id,content=match.groups()
@@ -821,8 +1053,10 @@ class Workbench:
         if report:
             return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-case-'+case_id+'.json"')]
         snapshot=result['snapshot']
-        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p><p class="case-links"><a href="'+path+'/report">Download metadata report</a> · <a href="'+path+'/relationships">Explore provenance</a> · <a href="'+path+'/coordinator">Local investigation plan</a> · <a href="'+path+'/specialists">Specialist assessments</a> · <a href="'+path+'/gabriel">Chat with Gabriel</a> · <a href="'+path+'/agents">Specialist AI agents</a> · <a href="'+path+'/memory">Memory review</a></p>'
+        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p><p class="case-links"><a href="'+path+'/sanitized-report">Download sanitized case report</a> · <a href="'+path+'/report">Download detailed metadata (includes labels)</a> · <a href="'+path+'/relationships">Explore provenance</a> · <a href="'+path+'/coordinator">Local investigation plan</a> · <a href="'+path+'/specialists">Specialist assessments</a> · <a href="'+path+'/gabriel">Chat with Gabriel</a> · <a href="'+path+'/agents">Specialist AI agents</a> · <a href="'+path+'/memory">Memory review</a></p>'
         if snapshot['case']['purpose']=='performance_test':body+='<p class="notice">Performance test: learning disabled. Results are evaluation evidence, not training data.</p>'
+        if self._browser_pairing.enabled and principal.role!='viewer':
+            body+='<p><a href="'+path+'/connect-tab">Connect a browser tab</a></p>'
         body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
@@ -847,7 +1081,7 @@ class Workbench:
                 if options:
                     body+=self._form(path+'/answer','Record analyst answer','<input type="hidden" name="question_id" value="'+e(question['id'])+'"><label>Supporting evidence<select name="evidence_id" required>'+options+'</select></label><label>Analyst answer<input name="answer" maxlength="1024" required></label>')
             body+='</section>'
-        body+='<h2>Evidence</h2>'+table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
+        body+='<h2>Evidence</h2><p><a href="'+path+'/evidence-inventory">Browse and filter evidence records</a></p>'+table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
         text_reviews=[row for row in snapshot['evidence'] if row['source_label']=='Browser text candidate passages - unqualified']
         if text_reviews:
             body+='<h2>Browser candidate reviews</h2><p>These source-linked local reviews identify candidate passages, not confirmed incidents. Open a review to inspect its quoted evidence and limitations.</p>'+table(['Review evidence','Source','Storage'],[('<a href="'+path+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_label']),e(row['storage_state'])) for row in text_reviews])
@@ -857,8 +1091,22 @@ class Workbench:
         return '200 OK',self._page(snapshot['case']['title'],body,principal),[]
 
     def __call__(self,environ,start_response):
+        # Extension requests never receive a workbench session or bypass the existing gateway checks.
+        if environ.get('PATH_INFO','').startswith('/v1/browser/'):
+            with self._lock:
+                active=bool(self._cookie)
+                if active and environ['PATH_INFO']==OFFER:
+                    return self._browser_pairing.handle(environ,start_response)
+            if active:
+                # Capture must not hold the workbench lock needed by operator Stop.
+                # The durable lease is checked at admission, acquisition and receipt time.
+                return self._browser_pairing.handle(environ,start_response)
+            start_response('403 Forbidden',[('Cache-Control','no-store'),('Content-Length','0')])
+            return [b'']
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
-        headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
+        live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity',environ.get('PATH_INFO','')))
+        extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
+        headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'"+extra_csp+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'
         body=self._page('Access unavailable','<p>Check your access, scope and ticket expiry with your Gabriel operator.</p>')
         try:
