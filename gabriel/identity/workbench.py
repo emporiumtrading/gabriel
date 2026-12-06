@@ -68,6 +68,39 @@ def prepare_workbench(service,token,target,directory):
 def e(value): return escape(str(value),quote=True)
 
 
+def provider_readiness(rows, choices, *, personal=False):
+    from gabriel.identity import model_routes
+
+    readings = {row['provider']: row for row in rows}
+    checks = {
+        'not_saved': 'Not checked',
+        'revoked': 'Revoked; not usable',
+        'validation_pending': 'Validation pending',
+        'setup_required': 'Current key has not passed setup',
+        'funding_verified': 'Key and funding checked at setup',
+        'inference_verified': 'Key and account metadata checked; no model run',
+    }
+    candidates = {'openrouter': len(model_routes.ROUTES),
+                  'deepinfra': len(model_routes.DEEPINFRA_MODELS), 'nvidia': 0}
+    cells = []
+    for provider, label in choices:
+        row = readings.get(provider, {})
+        status = row.get('status', 'not_saved')
+        key = 'Not added' if status == 'not_saved' else 'Removed' if status == 'revoked' else 'Saved'
+        count = candidates[provider]
+        routes = f'{count} listed; availability not checked here' if count else 'No route configured'
+        admitted = ('No production configuration admitted' if not model_routes.PRODUCTION_CONFIGURATIONS
+                    else 'Exact case preflight required')
+        if not count:
+            admitted = 'Unavailable'
+        item = [label, key, checks.get(status, 'Validation not confirmed'), routes, admitted]
+        item += ([row.get('revision', 'Not applicable')] if personal
+                 else [row.get('checked_at') or 'Not checked'])
+        cells.append(tuple(e(value) for value in item))
+    return table(['Provider', 'Key', 'Key check', 'Candidate routes', 'Production model',
+                  'Revision' if personal else 'Last key check'], cells)
+
+
 def dollars(value):
     return str(value//1000000)+'.'+str(value%1000000).zfill(6)
 
@@ -281,8 +314,10 @@ class Workbench:
             rows=providers.status(self._token)
             body='<p>Your personal provider keys are encrypted in the database and can only be used by your own signed-in agent runs. Organization keys remain separate. No automatic fallback or shared development key is used.</p>'
             body+='<p>OpenRouter requires its dedicated $18/month funding check. DeepInfra validates the authenticated account-limit endpoint; its external balance is not independently attested by Gabriel. Organization spending limits still apply. Adding a key does not admit an unqualified model.</p>'
-            body+=table(['Provider','Status','Revision'],[(e(row['provider']),e(row['status']),e(row['revision'])) for row in rows])
-            for provider,label in [('openrouter','OpenRouter'),('deepinfra','DeepInfra')]:
+            choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'))
+            body+=provider_readiness(rows,choices,personal=True)
+            body+='<p>A saved key and a listed route do not make a case ready. Run preflight from case chat to check the exact route, model, permissions and spending limits.</p>'
+            for provider,label in choices:
                 body+=self._form('/personal-providers/save','Save and verify my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><label>Personal '+label+' API key<input type="password" name="api_key" autocomplete="off" maxlength="512" required></label>')
                 body+=self._form('/personal-providers/revoke','Revoke my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><p>Future dispatches using this key will be denied.</p>')
             return '200 OK',self._page('My AI key',body,principal),[]
@@ -453,8 +488,10 @@ class Workbench:
             body='<p>Use your organization’s own provider accounts. Gabriel has no shared API key and does not top up accounts automatically.</p>'
             body+='<p>OpenRouter setup requires at least $18 account credit and $18 remaining on a dedicated inference key capped at $18 per month. After setup, normal usage may reduce the balance; daily and investigation limits still apply.</p>'
             body+='<p class="notice">Adding a key does not enable an unqualified model. NVIDIA validation and production routing remain pending. DeepInfra account validation does not provide an independent balance attestation; Gabriel still enforces its own spending ceilings.</p>'
-            body+=table(['Provider','Setup status','Last checked'],[(e(r['provider']),e(r['status'].replace('_',' ')),e(r['checked_at'] or 'Not checked')) for r in rows])
-            for provider,label in [('openrouter','OpenRouter'),('deepinfra','DeepInfra'),('nvidia','NVIDIA')]:
+            choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'),('nvidia','NVIDIA'))
+            body+=provider_readiness(rows,choices)
+            body+='<p>Key checks describe the saved revision, not current availability or credit. Use <a href="/spending">AI spending</a> for local allowances and case-chat preflight to see what blocks a specific investigation.</p>'
+            for provider,label in choices:
                 body+='<h2>'+label+'</h2>'+self._form('/providers/save','Save your '+label+' key',
                     '<input type="hidden" name="provider" value="'+provider+'"><label>Your '+label+' API key<input type="password" name="api_key" autocomplete="off" spellcheck="false" maxlength="512" required></label>')
                 body+=self._form('/providers/revoke','Remove '+label+' key','<input type="hidden" name="provider" value="'+provider+'">')
