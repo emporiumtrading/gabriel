@@ -1084,6 +1084,31 @@ class Workbench:
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
             body+='<p>Profile checksum '+e(bundle['digest'])+'</p><p><a href="/cases/'+case_id+'">Back to case</a></p>'
             return '200 OK',self._page('Environment and control profile',body,principal),[]
+        comparison=re.fullmatch('/cases/('+ID+')/compare-evidence',path)
+        if comparison:
+            if principal.role not in {'owner','admin','analyst'}:
+                raise AccessDenied('operation_not_permitted')
+            case_id=comparison[1]
+            base='/cases/'+case_id
+            if method=='GET':self.service.get_case(self._token,case_id)
+            body='<p><a href="'+base+'">Return to this case</a> · <a href="'+base+'/evidence-inventory">Find this case’s evidence IDs</a></p>'
+            body+='<p>Compare two records you selected. A verified byte match identifies duplicate stored content, not the same person, event or incident. It is not independent corroboration. A difference does not rule out a relationship.</p>'
+            if method=='POST':
+                if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':
+                    raise AccessDenied('explicit_cross_case_comparison_required')
+                local,other_case,remote=(str(identifier(fields[key])) for key in ('local_evidence','other_case','other_evidence'))
+                status=self.service.compare_case_artifacts(self._token,case_id,local,other_case,remote)
+                labels={'same_bytes':'Verified match of stored bytes; incident relationship unverified',
+                    'different_bytes':'No byte match; incident relationship not assessed',
+                    'integrity_unavailable':'Could not verify both stored records; no comparison result'}
+                body+='<section aria-labelledby="comparison-result"><h2 id="comparison-result">'+e(labels[status])+'</h2>'
+                body+='<p><a href="'+base+'/evidence/'+local+'">Review evidence and custody in this case</a> · <a href="/cases/'+other_case+'/evidence/'+remote+'">Review evidence and custody in the other case</a></p>'
+                body+='<p>No relationship was saved. If the wrong records were selected, enter the correct IDs below and compare again.</p></section>'
+            field_html=''.join('<label>'+label+'<input name="'+name+'" minlength="36" maxlength="36" pattern="[A-Fa-f0-9-]{36}" required autocomplete="off"></label>'
+                for name,label in [('local_evidence','Evidence ID in this case'),('other_case','Other case ID'),('other_evidence','Evidence ID in the other case')])
+            field_html+='<label><input type="checkbox" name="confirm" value="yes" required> Compare these evidence records locally without sharing their contents.</label>'
+            body+=self._form(base+'/compare-evidence','Compare selected evidence',field_html)
+            return '200 OK',self._page('Compare case evidence',body,principal),[]
         projection=re.fullmatch('/cases/('+ID+')/(relationships|graph)',path)
         if projection:
             if method!='GET': raise AccessDenied('workbench_route_denied')
@@ -1157,6 +1182,8 @@ class Workbench:
         if snapshot['case']['purpose']=='performance_test':body+='<p class="notice">Performance test: learning disabled. Results are evaluation evidence, not training data.</p>'
         if self._browser_pairing.enabled and principal.role!='viewer':
             body+='<p><a href="'+path+'/connect-tab">Connect a browser tab</a></p>'
+        if principal.role!='viewer':
+            body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a></p>'
         body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']

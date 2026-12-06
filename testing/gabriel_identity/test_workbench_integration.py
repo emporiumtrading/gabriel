@@ -946,3 +946,53 @@ def test_spending_details_never_expose_reservation_ids_to_non_admins(tenant,case
     assert 'Ask your owner or administrator to inspect' in html
     assert all(str(row['id']) not in html for row in rows)
     assert str(job['id']) not in html and 'href="/providers"' not in html
+
+
+def test_cross_case_comparison_is_exact_scoped_and_content_private(tenant,cases,case,evidence,server):
+    from hashlib import sha256
+    from testing.gabriel_identity.test_cases_integration import intake,row_and_file
+    cookie,csrf_token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/compare-evidence'
+    assert 'Compare evidence across cases' in call(server,case_path,cookie=cookie)[1]
+    assert call(server,path,cookie=cookie)[0]==200
+    other=cases.create_case(tenant.token,'Other generated case')
+    equal=intake(tenant,cases,other)
+    different=cases.acquire(tenant.token,other['id'],uuid4(),'Different generated text','comparison fixture',approved=True)
+    org,_=provision_organization(tenant.db.owner,'Different tenant fixture','other-owner',tenant.password)
+    foreign_token=cases.login(org,'other-owner',tenant.password).token
+    foreign=cases.create_case(foreign_token,'Foreign case must not be disclosed')
+    form=dict(csrf=csrf_token,local_evidence=str(evidence['id']),other_case=str(other['id']),
+              other_evidence=str(equal['id']),confirm='yes')
+    assert call(server,path,form,cookie=None)[0]==403
+    assert call(server,path,dict(form,csrf='bad'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,confirm=''),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(case['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_evidence=str(evidence['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(foreign['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,local_evidence=str(equal['id']),other_evidence=str(different['id'])),cookie=cookie)[0]==403
+    code,html,headers=call(server,path,form,cookie=cookie)
+    assert code==200 and headers['Cache-Control']=='no-store'
+    assert 'Verified match of stored bytes; incident relationship unverified' in html
+    assert 'No relationship was saved' in html and 'not independent corroboration' in html
+    assert 'href="'+case_path+'/evidence/'+str(evidence['id'])+'"' in html
+    assert 'href="/cases/'+str(other['id'])+'/evidence/'+str(equal['id'])+'"' in html
+    assert CONTENT not in html and sha256(CONTENT.encode()).hexdigest() not in html
+    assert cases.custody(tenant.token,evidence['id'])[-1]['event']=='accessed'
+    code,html,_=call(server,path,dict(form,other_evidence=str(different['id'])),cookie=cookie)
+    assert code==200 and 'No byte match; incident relationship not assessed' in html
+    assert 'Different generated text' not in html
+    _,object_file=row_and_file(tenant,cases,equal)
+    object_file.unlink()
+    code,html,_=call(server,path,form,cookie=cookie)
+    assert code==200 and 'Could not verify both stored records; no comparison result' in html
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_compare_evidence(tenant,case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])
+    assert 'Compare evidence across cases' not in call(server,path,cookie=cookie)[1]
+    assert call(server,path+'/compare-evidence',cookie=cookie)[0]==403
+    assert call(server,path+'/compare-evidence',dict(csrf=csrf_token,confirm='yes',
+        local_evidence=str(uuid4()),other_case=str(uuid4()),other_evidence=str(uuid4())),cookie=cookie)[0]==403

@@ -436,6 +436,31 @@ class CaseService(IdentityService):
             result = EvidenceContent(metadata(row),value)
         return result
 
+    def compare_case_artifacts(self,token,case_id,evidence_id,other_case,other_evidence):
+        """Compare two explicitly chosen artifacts without exposing their contents or hashes."""
+        case_ids = (identifier(case_id),identifier(other_case))
+        evidence_ids = (identifier(evidence_id),identifier(other_evidence))
+        if case_ids[0]==case_ids[1] or evidence_ids[0]==evidence_ids[1]:
+            raise AccessDenied('distinct_case_artifacts_required')
+        with connection(self._dsn) as conn:
+            principal = self._human(conn,token,content=True)
+            # Deterministic lock order across opposite-direction comparisons.
+            for ref in sorted(case_ids):
+                self._case(conn,principal,ref)
+            evidence = {ref:self._evidence(conn,principal,ref) for ref in sorted(evidence_ids)}
+            rows = [evidence[ref] for ref in evidence_ids]
+            if any(row['case_id']!=expected for row,expected in zip(rows,case_ids)):
+                raise AccessDenied('case_artifact_not_accessible')
+            values = []
+            for row in rows:
+                _audit(conn,'evidence.cross_case_comparison',principal,row['id'])
+                try:
+                    values.append(self._verify(conn,row))
+                except EvidenceError:
+                    return 'integrity_unavailable'
+                self._custody(conn,principal,row,'accessed')
+            return 'same_bytes' if values[0]==values[1] else 'different_bytes'
+
     def custody(self,token,evidence_id):
         with connection(self._dsn) as conn:
             principal = self._human(conn,token)
