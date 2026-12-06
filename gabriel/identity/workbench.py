@@ -798,6 +798,30 @@ class Workbench:
             body+='<h2>Stored links</h2>'+table(['Relationship','From','To'],[(e(row['kind'].replace('_',' ')),e(row['source']),e(row['target'])) for row in graph['edges']])
             body+='<p>Projection checksum '+e(result['digest'])+'</p>'
             return '200 OK',self._page('Case provenance',body,principal),[]
+        inventory=re.fullmatch('/cases/('+ID+')/evidence-inventory(?:/(all|ready|pending|quarantined)(?:/('+ID+'))?)?',path)
+        if inventory:
+            if method!='GET': raise AccessDenied('workbench_route_denied')
+            case_id,state,after=inventory.groups()
+            state=state or 'all'
+            base='/cases/'+case_id
+            catalog=base+'/evidence-inventory'
+            result=self.service.evidence_inventory(self._token,case_id,state=state,after=after)
+            body='<p class="notice">Metadata only. No evidence text or source labels are loaded here. Recorded times and storage status do not verify source authenticity or file integrity.</p>'
+            body+='<p><a href="'+base+'">Back to case</a></p><nav aria-label="Evidence status filters">'+ ' · '.join(
+                '<a href="'+catalog+'/'+item+'"'+(' aria-current="page"' if item==state else '')+'>'+item.title()+'</a>'
+                for item in ('all','ready','pending','quarantined'))+'</nav>'
+            if result['entries']:
+                body+=table(['Evidence ID','Stored source type','Record status','Storage status','Recorded at (UTC)'],[
+                    ('<a href="'+base+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_kind'].replace('_',' ')),
+                     e(row['state'].replace('_',' ')),e(row['storage'].replace('_',' ')),e(row['recorded_at']))
+                    for row in result['entries']])
+            else:
+                body+='<p>No evidence records on this page.</p>'
+            if after:
+                body+='<p><a href="'+catalog+'/'+state+'">Back to first page</a></p>'
+            if result['next_after']:
+                body+='<p><a href="'+catalog+'/'+state+'/'+e(result['next_after'])+'">Next evidence page</a></p>'
+            return '200 OK',self._page('Evidence inventory',body,principal),[]
         match=re.fullmatch('/cases/('+ID+')(?:/(report)|/evidence/('+ID+')(?:/(content))?)?',path)
         if not match: raise AccessDenied('workbench_route_denied')
         case_id,report,evidence_id,content=match.groups()
@@ -847,7 +871,7 @@ class Workbench:
                 if options:
                     body+=self._form(path+'/answer','Record analyst answer','<input type="hidden" name="question_id" value="'+e(question['id'])+'"><label>Supporting evidence<select name="evidence_id" required>'+options+'</select></label><label>Analyst answer<input name="answer" maxlength="1024" required></label>')
             body+='</section>'
-        body+='<h2>Evidence</h2>'+table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
+        body+='<h2>Evidence</h2><p><a href="'+path+'/evidence-inventory">Browse and filter evidence records</a></p>'+table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
         text_reviews=[row for row in snapshot['evidence'] if row['source_label']=='Browser text candidate passages - unqualified']
         if text_reviews:
             body+='<h2>Browser candidate reviews</h2><p>These source-linked local reviews identify candidate passages, not confirmed incidents. Open a review to inspect its quoted evidence and limitations.</p>'+table(['Review evidence','Source','Storage'],[('<a href="'+path+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_label']),e(row['storage_state'])) for row in text_reviews])
