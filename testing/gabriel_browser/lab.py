@@ -840,6 +840,8 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.evaluate(session,'document.querySelector("form[action$=stop]").requestSubmit();true')
             loaded('Boolean(document.querySelector("input[name=extension_id]"))')
+            receipt_path='/cases/'+case_id+'/evidence/'+str(captured[0]['evidence_id'])
+            assert cdp.evaluate(session,'Boolean(document.querySelector('+json.dumps('a[href="'+receipt_path+'"]')+'))')
             popup=native_popup(cdp,console_target,extension_origin)
             click(cdp,popup,'status')
             wait_for(lambda:'Gateway denied access' in text(cdp,popup,'message'))

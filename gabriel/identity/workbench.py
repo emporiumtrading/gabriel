@@ -15,7 +15,7 @@ from urllib.parse import parse_qsl,urlsplit
 from uuid import uuid4
 
 from gabriel.identity.browser_gateway import endpoint
-from gabriel.identity.analyst_views import audit_history,operations_overview,source_health
+from gabriel.identity.analyst_views import audit_history,last_case_capture,operations_overview,source_health
 from gabriel.identity.cases import CaseService
 from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
@@ -363,7 +363,13 @@ class Workbench:
                 state=('Disconnected' if lease['state']=='disconnected' else 'Expired or revoked' if not lease['authorization_current']
                        else 'Waiting for extension' if lease['state']=='pending' else 'Paired; visibility unconfirmed' if lease['heartbeat_fresh']
                        else 'Stale; fresh pairing needed')
-                body+='<h2>Connection status: '+e(state)+'</h2><p>Expires: '+e(lease['expires_at'])+'</p><p>Pending means the extension has not claimed this connection. Return to the selected tab, paste the same code in the Gabriel extension, and choose <strong>Pair</strong> within one minute of approval. For each capture, preview the visible text and approve sharing separately. Use the extension to Pause or Resume; Stop here revokes server access.</p>'
+                body+='<h2>Connection status: '+e(state)+'</h2><p>Expires: '+e(lease['expires_at'])+'</p>'
+                if state=='Waiting for extension':
+                    body+='<p>Return to the selected tab, paste the same code in the Gabriel extension, and choose <strong>Pair</strong> within one minute of approval. If the code was lost, stop this connection and generate a fresh code.</p>'
+                elif state=='Paired; visibility unconfirmed':
+                    body+='<p>A recent heartbeat does not mean Gabriel can see the page. Keep the selected tab open, preview the visible text in the extension, and approve each share separately. Pause or resume in the extension; Stop here revokes server access.</p>'
+                else:
+                    body+='<p>Stop or cancel this connection before generating a fresh code. Reselect the current page and approve the new connection. Do not reuse the old code if the tab closed, navigated, lost permission, or went stale.</p>'
             elif pairing.pending() and pairing.context is not None:
                 context=pairing.context
                 source=urlsplit(context['page_url'])
@@ -380,6 +386,14 @@ class Workbench:
         else:
             body+='<p>Install the Gabriel extension in Chrome or Brave. Copy its 32-letter extension ID from your browser’s Extensions page. Then generate a connection code for this case.</p>'
             body+=self._form(path+'/start','Generate a connection code','<label>Gabriel extension ID<input name="extension_id" minlength="32" maxlength="32" pattern="[a-p]{32}" required autocomplete="off"></label>')
+        receipt=last_case_capture(self.service,self._token,case_id)
+        body+='<section aria-labelledby="capture-recovery"><h2 id="capture-recovery">Last confirmed capture in this case</h2>'
+        if receipt:
+            mode='Reconciled by an authorized engineer' if receipt['mode']=='engineer_reconciled' else 'Confirmed at capture'
+            body+='<p>'+e(mode)+' at <time datetime="'+e(receipt['created_at'])+'">'+e(receipt['created_at'])+'</time>. <a href="/cases/'+case_id+'/evidence/'+e(receipt['evidence_id'])+'">Inspect saved capture evidence and custody</a>.</p>'
+        else:
+            body+='<p>No confirmed capture is saved for this case.</p>'
+        body+='<p>If the extension did not show a receipt, refresh this page and inspect any saved record before sharing again. A missing receipt does not prove a capture failed. If you cannot confirm the result, stop sharing and ask your local Gabriel administrator to review it. A saved receipt does not confirm live or full-console visibility.</p></section>'
         return '200 OK',self._page('Connect a browser tab',body,principal),[]
 
     def _route(self,environ):
