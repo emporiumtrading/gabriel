@@ -22,6 +22,7 @@ from gabriel.identity.workbench import COOKIE,load_workbench,prepare_workbench
 from gabriel.identity.model_budget import ModelBudgetService
 from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence,CONTENT,audit_permission
+from testing.gabriel_identity.test_retention_integration import aged,retention
 from testing.gabriel_identity.tls_lab import certificates
 from testing.gabriel_identity.test_browser_sessions_integration import context
 from testing.gabriel_identity.test_browser_observations_integration import payload
@@ -1264,3 +1265,47 @@ def test_case_governance_requires_current_privileged_role(case,server):
     base='/cases/'+str(case['id'])
     assert '/governance' not in call(server,base,cookie=cookie)[1]
     assert call(server,base+'/governance',cookie=cookie)[0]==403
+
+
+def test_case_governance_and_evidence_view_follow_disposition_and_deny_reappearing_ciphertext(tenant,retention,aged,server):
+    from gabriel.identity.evidence_store import EvidenceError
+    from gabriel.identity.service import AccessDenied
+
+    cookie,token,_=connect(server)
+    case_id=aged.case['id']
+    evidence_id=aged.evidence['id']
+    governance=f'/cases/{case_id}/governance'
+    metadata=f'/cases/{case_id}/evidence/{evidence_id}'
+    fields=dict(csrf=token)
+    hold=retention.place_hold(tenant.token,case_id,'Generated fixture private hold reason')
+    assert 'Active holds: 1' in call(server,governance,cookie=cookie)[1]
+    with pytest.raises(AccessDenied,match='evidence_on_legal_hold'):
+        retention.propose_purge(tenant.token,evidence_id,uuid4(),'Blocked through the active hold')
+    retention.release_hold(aged.token,hold['id'],hold['digest'],'Generated fixture private release reason')
+    request=retention.propose_purge(tenant.token,evidence_id,uuid4(),'Generated fixture private disposition reason')
+    retention.approve_purge(aged.token,request['id'],request['digest'])
+    attempt=retention.prepare_purge(tenant.token,request['id'])
+    ciphertext=aged.path.read_bytes()
+    code,html,_=call(server,governance,cookie=cookie)
+    assert code==200 and 'Active holds: 0' in html and 'Released' in html
+    assert 'Prepared; removal not confirmed' in html and 'Primary disposition recorded' not in html
+    assert metadata in html and request['digest'] not in html and 'Generated fixture private' not in html
+    code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
+    assert code==409 and 'pending disposition' in html and CONTENT not in html
+    assert retention.execute_purge(tenant.token,attempt['id'])['outcome']=='removed' and not aged.path.exists()
+    code,html,_=call(server,governance,cookie=cookie)
+    assert code==200 and 'Primary disposition recorded' in html and 'removed' in html
+    assert 'does not prove other copies were removed' in html
+    code,html,_=call(server,metadata,cookie=cookie)
+    assert code==200 and 'Storage: purged' in html and 'Custody event' in html and 'View evidence content' not in html
+    assert call(server,metadata+'/content',cookie=cookie)[0]==403
+    code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
+    assert code==410 and 'recorded disposition' in html and CONTENT not in html
+    # Reintroduce only the encrypted bytes of this generated fixture, not an actual backup.
+    # The database tombstone must still prevent content access and flag the inconsistent store.
+    aged.path.write_bytes(ciphertext)
+    aged.path.chmod(0o600)
+    with pytest.raises(EvidenceError,match='purged_content_reappeared'):
+        retention.reconcile_purge(tenant.token,attempt['id'])
+    code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
+    assert code==410 and CONTENT not in html

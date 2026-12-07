@@ -21,7 +21,7 @@ from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
-from gabriel.identity.evidence_store import EvidenceKeys,LocalEvidenceStore
+from gabriel.identity.evidence_store import EvidenceError,EvidenceKeys,LocalEvidenceStore
 from gabriel.identity.model_budget import ModelBudgetService
 from gabriel.identity.service import AccessDenied,AuthenticationDenied,IdentityError,IdentityUnavailable,InvalidIdentityInput,_audit,connection,identifier
 
@@ -1305,7 +1305,17 @@ class Workbench:
             if not artifact: raise AccessDenied('case_evidence_not_accessible')
             if content:
                 if method!='POST' or set(fields)!={'csrf'}: raise AccessDenied('explicit_content_view_required')
-                bundle=self.service.read_evidence(self._token,evidence_id)
+                try:
+                    bundle=self.service.read_evidence(self._token,evidence_id)
+                except EvidenceError as exc:
+                    messages={
+                        'evidence_disposition_pending':('409 Conflict','The primary store has a pending disposition; content is blocked while it is unresolved.'),
+                        'evidence_purged':('410 Gone','The primary store has a recorded disposition; this workbench cannot show the content. This does not establish the status of backups or other copies.'),
+                    }
+                    if str(exc) not in messages:raise
+                    status,notice=messages[str(exc)]
+                    body='<p class="notice">'+e(notice)+'</p><p><a href="'+path.removesuffix('/content')+'">Return to evidence metadata and custody</a></p>'
+                    return status,self._page('Evidence content unavailable',body,principal),[]
                 body='<p class="notice">Stored content integrity verified on this read. Source authenticity remains unverified.</p><pre id="evidence-content">'+e(bundle.reveal().decode('utf-8'))+'</pre>'
             else:
                 if method!='GET': raise AccessDenied('workbench_route_denied')
