@@ -1233,3 +1233,34 @@ def test_candidate_associations_are_not_disclosed_to_non_admins(case,server):
     assert call(server,path,cookie=cookie)[0]==403
     assert call(server,path,dict(csrf=csrf_token,other_case=str(uuid4()),local_evidence=str(uuid4()),
         other_evidence=str(uuid4()),state='candidate',revision='0',rationale='Denied'),cookie=cookie)[0]==403
+
+
+def test_case_governance_uses_real_policy_and_hold_records_without_disclosing_reasons(tenant,cases,case,evidence,server):
+    from gabriel.identity.retention import RetentionService
+    retention=RetentionService(tenant.db.app,cases.store)
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    path=base+'/governance'
+    assert path in call(server,base,cookie=cookie)[1]
+    assert call(server,path)[0]==403
+    assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'No retention policy configured' in html and 'No holds recorded for this case' in html
+    retention.set_retention(tenant.token,30)
+    retention.set_retention(tenant.token,10)
+    hold=retention.place_hold(tenant.token,case['id'],'Private generated reason must not render')
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Configured: 10 days' in html and 'Historical floor: 30 days' in html
+    assert 'Active holds: 1' in html and str(hold['id']) in html
+    assert 'Private generated reason' not in html and hold['digest'] not in html and CONTENT not in html
+    other=cases.create_case(tenant.token,'Unaffected retention case')
+    code,html,_=call(server,'/cases/'+str(other['id'])+'/governance',cookie=cookie)
+    assert code==200 and 'Active holds: 0' in html and str(hold['id']) not in html
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_case_governance_requires_current_privileged_role(case,server):
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    assert '/governance' not in call(server,base,cookie=cookie)[1]
+    assert call(server,base+'/governance',cookie=cookie)[0]==403
