@@ -1092,3 +1092,19 @@ def test_workbench_finds_lost_confirmation_without_resending_after_stop(tenant,c
     assert found[0].endswith('/'+records[0]['evidence_id'])
     assert extension_call(server,'observe',payload,peer)[0]==403
     assert cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']==records
+
+
+def test_console_compatibility_reports_only_exact_historical_lab_evidence(tenant,server):
+    from gabriel.identity.console_compatibility import ADMITTED_ADAPTERS,LAB_RUN,LAB_SOURCE
+    cookie,csrf_token,_=connect(server)
+    code,html,_=call(server,'/sources',cookie=cookie)
+    assert code==200 and 'href="/console-compatibility"' in html
+    path='/console-compatibility'
+    assert call(server,path)[0]==403
+    assert call(server,path,dict(csrf=csrf_token),cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and not ADMITTED_ADAPTERS
+    assert 'No production console adapter is admitted' in html
+    assert all(value in html for value in ('Wazuh','v4.14.9','DFIR-IRIS','v2.4.24',LAB_SOURCE,str(LAB_RUN)))
+    assert 'Unlisted consoles and pages are unverified' in html and 'rollback and retest plan' in html
+    assert html.count('Lab example only; not admitted')==2
