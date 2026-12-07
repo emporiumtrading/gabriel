@@ -173,6 +173,26 @@ def native_popup(cdp,console_target,origin):
     return session
 
 
+def keyboard_press(cdp,session,key,code,keycode):
+    args={'key':key,'code':code,'windowsVirtualKeyCode':keycode,'nativeVirtualKeyCode':keycode}
+    cdp.send('Input.dispatchKeyEvent',dict(args,type='keyDown'),session)
+    cdp.send('Input.dispatchKeyEvent',dict(args,type='keyUp'),session)
+
+
+def tab_to(cdp,session,selector):
+    for _ in range(40):
+        if cdp.evaluate(session,'document.activeElement.matches('+json.dumps(selector)+')'):
+            return
+        keyboard_press(cdp,session,'Tab','Tab',9)
+    raise AssertionError('Control was not reached by keyboard: '+selector)
+
+
+def accessible_names(cdp,session,role):
+    return [node.get('name',{}).get('value','') for node in
+            cdp.send('Accessibility.getFullAXTree',session=session)['nodes']
+            if not node.get('ignored') and node.get('role',{}).get('value')==role]
+
+
 def click(cdp,popup,button):
     cdp.evaluate(popup,'document.getElementById('+json.dumps(button)+').click(); true')
 
@@ -820,7 +840,17 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.send('Page.navigate',{'url':target+pair_path},session)
             loaded('Boolean(document.querySelector("input[name=observe]"))')
-            cdp.evaluate(session,'document.querySelector("input[name=observe]").checked=true;document.querySelector("form[action$=approve]").requestSubmit();true')
+            mark(family+':workbench-keyboard-consent')
+            assert any('I approve this selected tab for read-only capture' in name for name in accessible_names(cdp,session,'checkbox'))
+            assert 'Approve read-only preview and sharing' in accessible_names(cdp,session,'button')
+            tab_to(cdp,session,'input[name=observe]')
+            assert not cdp.evaluate(session,'document.activeElement.checked')
+            keyboard_press(cdp,session,' ','Space',32)
+            assert cdp.evaluate(session,'document.activeElement.checked')
+            keyboard_press(cdp,session,'Tab','Tab',9)
+            assert cdp.evaluate(session,'document.activeElement.matches("form[action$=approve] button")')
+            # Space uses the button’s native activation, as it did for the checkbox.
+            keyboard_press(cdp,session,' ','Space',32)
             loaded('document.body.innerText.includes("Waiting for extension")')
             popup=native_popup(cdp,console_target,extension_origin)
             cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target)+
@@ -856,7 +886,9 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.evaluate(session,'document.querySelector("form[action$=stop]").requestSubmit();true')
             loaded('Boolean(document.querySelector("input[name=extension_id]"))')
             receipt_path='/cases/'+case_id+'/evidence/'+str(captured[0]['evidence_id'])
-            assert cdp.evaluate(session,'Boolean(document.querySelector('+json.dumps('a[href="'+receipt_path+'"]')+'))')
+            assert 'Last confirmed capture in this case' in accessible_names(cdp,session,'region')
+            assert 'Inspect saved capture evidence and custody' in accessible_names(cdp,session,'link')
+            tab_to(cdp,session,'a[href="'+receipt_path+'"]')
             popup=native_popup(cdp,console_target,extension_origin)
             click(cdp,popup,'status')
             wait_for(lambda:'Gateway denied access' in text(cdp,popup,'message'))
@@ -1025,7 +1057,7 @@ def run_browser(family,executable,output):
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','page_has_no_extension_channel','credential_log_exclusion'],
-                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','workbench_server_revocation'],
+                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','workbench_server_revocation'],
                 'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
         except Exception:
