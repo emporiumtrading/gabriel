@@ -87,8 +87,8 @@ def operations_overview(service,token):
               CASE WHEN m.active AND u.active AND m.role IN ('owner','admin','analyst')
                 THEN u.username END AS active_owner,
               run.id AS run_id,run.state AS run_state,run.updated_at AS run_time,
-              capture.last_capture,
-              GREATEST(c.created_at,a.created_at,run.updated_at,capture.last_capture) AS tracked_at,
+              capture.last_capture,triage.priority,triage.exposure,triage.confidence,
+              GREATEST(c.created_at,a.created_at,run.updated_at,capture.last_capture,triage.created_at) AS tracked_at,
               statement_timestamp() AS sampled_at
             FROM gabriel_identity.cases c
             LEFT JOIN LATERAL (
@@ -115,8 +115,14 @@ def operations_overview(service,token):
                 ON (r.organization_id,r.observation_id)=(o.organization_id,o.id)
               WHERE l.organization_id=c.organization_id AND l.case_id=c.id AND o.state='captured'
             ) capture ON true
+            LEFT JOIN LATERAL (
+              SELECT priority,exposure,confidence,created_at FROM gabriel_identity.case_triage
+              WHERE organization_id=c.organization_id AND case_id=c.id
+              ORDER BY revision DESC LIMIT 1
+            ) triage ON true
             WHERE c.organization_id=%s AND c.state='open'
-            ORDER BY tracked_at DESC,c.id LIMIT 101
+            ORDER BY CASE triage.priority WHEN 'urgent' THEN 0 WHEN 'elevated' THEN 1
+                WHEN 'routine' THEN 2 ELSE 3 END,tracked_at DESC,c.id LIMIT 101
             """,(p.organization_id,)).fetchall()
         checked_at=rows[0]['sampled_at'] if rows else conn.execute('SELECT statement_timestamp() AS t').fetchone()['t']
     cases=[]
@@ -129,6 +135,7 @@ def operations_overview(service,token):
             run_id=str(row['run_id']) if row['run_id'] else None,
             run_state='Needs review: stale run update' if stale_run else
                 state.replace('_',' ').title() if state else 'No run recorded',
+            priority=row['priority'],exposure=row['exposure'],confidence=row['confidence'],
             tracked_at=iso(row['tracked_at']),last_capture=iso(row['last_capture']),
             freshness=capture_freshness(row['last_capture'],checked_at)))
     return dict(cases=cases,checked_at=iso(checked_at),truncated=len(rows)>100)

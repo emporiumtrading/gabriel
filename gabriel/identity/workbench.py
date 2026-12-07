@@ -810,10 +810,40 @@ class Workbench:
                          e(item['expires_at'])) for item in inbox['rows']])
                 if inbox['truncated']: body+='<p>Showing 50 entries. Additional requests are omitted.</p>'
             return '200 OK',self._page('Review inbox',body,principal),[]
+        triage=re.fullmatch('/cases/('+ID+')/triage',path)
+        if triage:
+            from gabriel.identity.case_workflow import TRIAGE_CHOICES,record_triage,triage_state
+            case_id=triage[1]
+            if method=='POST':
+                if (set(fields)!={'csrf','revision','evidence_id','priority','exposure','confidence','rationale'}
+                        or not re.fullmatch('[0-9]{1,3}',fields['revision'])):
+                    raise AccessDenied('invalid_triage_form')
+                record_triage(self.service,self._token,case_id,int(fields['revision']),fields['evidence_id'],
+                    fields['priority'],fields['exposure'],fields['confidence'],fields['rationale'])
+                return '303 See Other',b'',[('Location',path)]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            latest,allowed=triage_state(self.service,self._token,case_id)
+            base='/cases/'+case_id
+            body='<p><a href="'+base+'">Return to case</a> · <a href="/operations">Operations overview</a></p>'
+            body+='<p class="notice">These are human judgments, not detected incidents or verified source facts. Priority is how soon to review; exposure is the estimated scope; confidence is how strong the current evidence is. Any field can remain unknown.</p>'
+            if latest:
+                body+='<h2>Latest recorded assessment</h2><p>Revision '+e(latest['revision'])+' · Recorded '+e(latest['created_at'])+'</p>'
+                body+=table(['Priority','Exposure','Confidence'],[tuple(e(latest[k].title()) for k in TRIAGE_CHOICES)])
+                body+='<p>'+e(latest['rationale'])+' · <a href="'+base+'/evidence/'+e(latest['evidence_id'])+'">Review cited evidence and custody</a></p>'
+            else:body+='<p>No triage assessment recorded.</p>'
+            if allowed:
+                form='<input type="hidden" name="revision" value="'+e(latest['revision'] if latest else 0)+'">'
+                for field,opts in TRIAGE_CHOICES.items():
+                    form+='<label>'+field.title()+'<select name="'+field+'">'+''.join(
+                        '<option value="'+v+'"'+(' selected' if latest and latest[field]==v else '')+'>'+v.title()+'</option>' for v in opts)+'</select></label>'
+                form+='<label>Evidence ID from this case<input name="evidence_id" maxlength="36" required></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
+                body+='<p><a href="'+base+'/evidence-inventory">Find an evidence ID</a></p>'+self._form(path,'Record triage assessment',form)
+            else:body+='<p>Only an owner, administrator or the assigned analyst can record triage on an open case.</p>'
+            return '200 OK',self._page('Case triage',body,principal),[]
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
-            body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure, and confidence are independent and cannot be inferred from a case, run, or source status.</p>'
+            body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
             if not result['cases']:
                 body+='<p>No open cases. Closed cases remain in the case list.</p>'
@@ -824,7 +854,9 @@ class Workbench:
                     state='<a href="'+base+'/gabriel/activity#run-'+e(row['run_id'])+'">'+e(row['run_state'])+'</a>' if row['run_id'] else e(row['run_state'])
                     title='<a href="'+base+'">'+e(row['title'])+'</a>'
                     if row['purpose']=='performance_test': title+=' (performance test)'
-                    rows.append((title,e(row['state'].title()),e(row['owner']),'Not recorded','Not assessed','Not assessed',state,
+                    priority='<a href="'+base+'/triage">'+e(row['priority'].title())+'</a>' if row['priority'] else 'Not recorded'
+                    rows.append((title,e(row['state'].title()),e(row['owner']),priority,
+                        e(row['exposure'].title()) if row['exposure'] else 'Not assessed',e(row['confidence'].title()) if row['confidence'] else 'Not assessed',state,
                         e(row['tracked_at']),e(row['freshness']),e(row['last_capture'] or 'No receipt')))
                 body+=table(['Case','Case status','Owner','Priority','Exposure','Confidence','Latest supervisor run',
                     'Last tracked update (UTC)','Browser source freshness','Last capture (UTC)'],rows)
@@ -1211,7 +1243,7 @@ class Workbench:
         if self._browser_pairing.enabled and principal.role!='viewer':
             body+='<p><a href="'+path+'/connect-tab">Connect a browser tab</a></p>'
         if principal.role!='viewer':
-            body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a></p>'
+            body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a> · <a href="'+path+'/triage">Review case triage</a></p>'
         body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
