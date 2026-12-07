@@ -762,11 +762,18 @@ class Workbench:
             self._create=None
             self._audit('workbench.disconnected')
             return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
-        review=re.fullmatch('/reviews(?:/('+ID+'))?',path)
+        review=re.fullmatch('/reviews(?:/('+ID+')(?:/(assign))?)?',path)
         if review:
             from gabriel.identity.actions import ActionService
             actions=ActionService(self.service._dsn,self.service.store)
-            request_id=review.group(1)
+            request_id,routing=review.groups()
+            if routing:
+                if (method!='POST' or principal.role not in {'owner','admin'}
+                        or set(fields)!={'csrf','digest','revision','reviewer_id'}
+                        or not re.fullmatch('[a-f0-9]{64}',fields['digest']) or not re.fullmatch('[0-9]{1,3}',fields['revision'])):
+                    raise AccessDenied('explicit_reviewer_assignment_required')
+                actions.assign_local_reviewer(self._token,request_id,fields['digest'],int(fields['revision']),fields['reviewer_id'])
+                return '303 See Other',b'',[('Location','/reviews/'+request_id)]
             if method=='POST':
                 if (not request_id or principal.role not in {'owner','admin'} or set(fields)!={'csrf','digest','decision','confirm'}
                         or fields['confirm']!='yes' or not re.fullmatch('[a-f0-9]{64}',fields['digest'])):
@@ -787,11 +794,20 @@ class Workbench:
                 body+='<p><strong>Scope:</strong> Gabriel local case only. <a href="'+base+'">Open case</a>.</p>'
                 reviewer=('A different owner or administrator' if item['distinct_approver'] is True else
                           'Owner or administrator' if item['distinct_approver'] is False else 'Recheck policy')
-                body+='<p><strong>Reviewer:</strong> '+e(reviewer)+'. No individual assigned.</p>'
+                body+='<p><strong>Reviewer:</strong> '+e(item['reviewer_name'] or reviewer)+('. Named for this local review.' if item['reviewer_name'] else '. No individual assigned.')+'</p>'
                 body+='<p><strong>Status:</strong> '+e(item['status'])+' · Expires '+e(item['expires_at'])+' (UTC).</p>'
                 body+='<h3>Requester’s rationale</h3><p>'+e(item['rationale'])+'</p><h3>Evidence at submission</h3><ul>'
                 body+=''.join('<li><a href="'+base+'/evidence/'+e(ref)+'">'+e(ref)+'</a></li>' for ref in item['evidence_ids'])+'</ul>'
                 body+='<p>Links identify evidence in the submitted proposal. Viewing this page does not verify evidence bytes or authorize a decision.</p>'
+                if item['assignment_digest'] and item['review_revision']<128:
+                    eligible=[row for row in self.service.list_members(self._token) if row['active'] and row['role'] in {'owner','admin'}
+                        and (not item['distinct_approver'] or str(row['id'])!=item['requester_id'])]
+                    if eligible:
+                        fields_html='<input type="hidden" name="digest" value="'+e(item['assignment_digest'])+'"><input type="hidden" name="revision" value="'+e(item['review_revision'])+'">'
+                        fields_html+='<label>Named reviewer<select name="reviewer_id" required><option value="">Select a reviewer</option>'+''.join(
+                            '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in eligible)+'</select></label>'
+                        body+=self._form(path+'/assign','Assign local reviewer',fields_html)
+                        body+='<p>Assignment only routes this review within Gabriel. It does not approve the proposal or send a notification.</p>'
                 if item['decision_digest']:
                     hidden='<input type="hidden" name="digest" value="'+e(item['decision_digest'])+'">'
                     choices=[]

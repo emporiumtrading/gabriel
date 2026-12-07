@@ -347,5 +347,7 @@ def remove_v35(conn):
 
 
 def remove_v36(conn):
+    conn.execute('DROP TABLE IF EXISTS gabriel_identity.action_review_assignments')
+    conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=37')
     conn.execute('DROP TABLE IF EXISTS gabriel_identity.case_triage')
     conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=36')
