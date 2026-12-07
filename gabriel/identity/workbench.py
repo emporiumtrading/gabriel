@@ -734,9 +734,20 @@ class Workbench:
             else:
                 body+='<p>Ask your owner or administrator to change spending controls.</p>'
             return '200 OK',self._page('AI spending',body,principal),[]
+        if path=='/console-compatibility':
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.console_compatibility import LAB_SOURCE,LAB_RUN,LAB_CANDIDATES,REGISTRY_VERSION,REVIEW_REQUIREMENTS
+            body='<p><a href="/sources">Return to Browser health</a></p><p class="notice">No production console adapter is admitted. A selected tab or a browser heartbeat does not establish vendor support, monitoring or permissions.</p>'
+            body+='<h2>Historical lab checks</h2><p>Registry version '+e(REGISTRY_VERSION)+' · Read-only generated fixtures on a hosted Linux runner. This evidence does not qualify any live console, customer data, production adapter or native Mac build.</p>'
+            body+=table(['Console example','Lab version','What the lab checked','Current status'],[
+                (e(name),e(version),e(notes),'Lab example only; not admitted') for name,version,notes in LAB_CANDIDATES])
+            body+='<p>Tested Gabriel source: <code>'+e(LAB_SOURCE)+'</code> · Hosted run '+e(LAB_RUN)+'.</p>'
+            body+='<h2>Before accepting another console</h2><ol>'+''.join('<li>'+e(item)+'</li>' for item in REVIEW_REQUIREMENTS)+'</ol>'
+            body+='<p>Unlisted consoles and pages are unverified. If a console changes or fails a check, stop any pairing and report the changed version, page and scope to the local administrator. Do not grant broader permissions as a workaround.</p>'
+            return '200 OK',self._page('Console compatibility',body,principal),[]
         if method=='GET' and path=='/sources':
             result=source_health(self.service,self._token)
-            body='<p class="notice">Partial coverage. A recent heartbeat does not establish current page visibility or uninterrupted monitoring. Sources are sampled individually.</p>'
+            body='<p><a href="/console-compatibility">Check console compatibility</a></p><p class="notice">Partial coverage. A recent heartbeat does not establish current page visibility or uninterrupted monitoring. Sources are sampled individually.</p>'
             body+=table(['Browser','Health','Last heartbeat','Captured','Last capture','Scheduled permission','Expires','Case'],[(e(row['browser']),e(row['health']),e(row['last_seen'] or 'Never recorded'),e(row['captured_observations']),e(row['last_capture'] or 'None'),e('Approved; activity unverified' if row['scheduled_permission'] else 'Not approved'),e(row['expires_at']),'<a href="/cases/'+e(row['case_id'])+'">'+e(row['case_id'])+'</a>') for row in result['sources']]) if result['sources'] else '<p>No browser sessions recorded.</p>'
             body+='<p>Showing up to 32 most recent sessions.'+(' Older sessions are omitted.' if result['truncated'] else '')+'</p>'
             return '200 OK',self._page('Browser health and coverage',body,principal),[]
