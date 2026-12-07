@@ -1108,3 +1108,51 @@ def test_console_compatibility_reports_only_exact_historical_lab_evidence(tenant
     assert all(value in html for value in ('Wazuh','v4.14.9','DFIR-IRIS','v2.4.24',LAB_SOURCE,str(LAB_RUN)))
     assert 'Unlisted consoles and pages are unverified' in html and 'rollback and retest plan' in html
     assert html.count('Lab example only; not admitted')==2
+
+
+def triage_fields(token,evidence,**changes):
+    return dict(dict(csrf=token,revision='0',evidence_id=str(evidence['id']),priority='urgent',
+                     exposure='limited',confidence='low',rationale='Generated analyst rationale'),**changes)
+
+
+def test_workbench_records_separate_case_triage_with_bound_evidence(tenant,cases,case,evidence,server):
+    from testing.gabriel_identity.test_cases_integration import intake
+    cookie,token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage'
+    other=cases.create_case(tenant.token,'Other generated case for evidence scope')
+    foreign_to_case=intake(tenant,cases,other)
+    fields=triage_fields(token,evidence)
+    assert 'No triage assessment recorded' in call(server,path,cookie=cookie)[1]
+    assert call(server,path,dict(fields,csrf='wrong'),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,evidence_id=str(foreign_to_case['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,priority='unbounded'),cookie=cookie)[0]==403
+    code,_,headers=call(server,path,fields,cookie=cookie)
+    assert code==303 and headers['Location']==path
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Revision 1' in html and 'Generated analyst rationale' in html and CONTENT not in html
+    ops=call(server,'/operations',cookie=cookie)[1]
+    assert '>Urgent</a></td><td>Limited</td><td>Low</td>' in ops
+    assert ops.index(case['title'])<ops.index(other['title'])
+    assert call(server,path,dict(fields,revision='1',priority='routine',confidence='unknown'),cookie=cookie)[0]==303
+    assert '>Routine</a></td><td>Limited</td><td>Unknown</td>' in call(server,'/operations',cookie=cookie)[1]
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute('''SELECT revision,priority FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s ORDER BY revision''',(tenant.org,case['id'])).fetchall()
+    assert [(r['revision'],r['priority']) for r in rows]==[(1,'urgent'),(2,'routine')]
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_case_triage_writer_requires_current_assignment_and_role(tenant,cases,case,evidence,server,request):
+    cookie,token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage'
+    fields=triage_fields(token,evidence)
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    if request.node.callspec.params['boot']=='viewer':
+        assert call(server,path,cookie=cookie)[0]==403
+    else:
+        analyst=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+        cases.assign_case(tenant.token,case['id'],uuid4(),analyst['id'])
+        assert call(server,path,fields,cookie=cookie)[0]==303
+        cases.assign_case(tenant.token,case['id'],uuid4(),None)
+        assert call(server,path,dict(fields,revision='1'),cookie=cookie)[0]==403

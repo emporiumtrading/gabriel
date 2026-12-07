@@ -115,3 +115,55 @@ def case_workflow(service,token,case_id):
                 answered_at=iso(row['answered_at']),source_verified=False) for row in questions] if p.role!='viewer' else [],
             questions_restricted=p.role=='viewer',
             knowledge_status='analyst_comments_not_validated_memory',assignment_grants_authority=False)
+
+
+TRIAGE_CHOICES = {
+    'priority': ('unknown','routine','elevated','urgent'),
+    'exposure': ('unknown','limited','broad'),
+    'confidence': ('unknown','low','medium','high'),
+}
+
+
+def triage_state(service,token,case_id):
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,content=True)
+        case=service._case(conn,p,case_id)
+        latest=conn.execute('''SELECT * FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s ORDER BY revision DESC LIMIT 1''',
+            (p.organization_id,case['id'])).fetchone()
+        return latest,case['state']=='open' and _may_triage(conn,p,case['id'])
+
+
+def _may_triage(conn,p,case_id):
+    if p.role in {'owner','admin'}:
+        return True
+    assigned=conn.execute('''SELECT assigned_to FROM gabriel_identity.case_assignments
+        WHERE organization_id=%s AND case_id=%s ORDER BY sequence DESC LIMIT 1''',
+        (p.organization_id,case_id)).fetchone()
+    return bool(assigned and assigned['assigned_to']==p.user_id and p.role=='analyst')
+
+
+def record_triage(service,token,case_id,revision,evidence_id,priority,exposure,confidence,rationale):
+    if type(revision) is not int or not 0<=revision<128:
+        raise InvalidIdentityInput('invalid_triage_revision')
+    selected=(priority,exposure,confidence)
+    if any(value not in allowed for value,allowed in zip(selected,TRIAGE_CHOICES.values())):
+        raise InvalidIdentityInput('invalid_triage_choice')
+    rationale=text(rationale,400)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True)
+        case=service._case(conn,p,case_id,open_only=True)
+        if not _may_triage(conn,p,case['id']):
+            raise AccessDenied('triage_not_permitted')
+        latest=conn.execute('''SELECT COALESCE(max(revision),0) AS revision FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s''',(p.organization_id,case['id'])).fetchone()['revision']
+        if latest!=revision:
+            raise AccessDenied('triage_record_changed')
+        evidence=service._evidence(conn,p,evidence_id)
+        if evidence['case_id']!=case['id'] or evidence['state']!='ready' or service._disposition(conn,evidence):
+            raise AccessDenied('triage_evidence_not_available')
+        conn.execute('''INSERT INTO gabriel_identity.case_triage
+            (organization_id,case_id,revision,assessed_by,evidence_id,priority,exposure,confidence,rationale)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)''',
+            (p.organization_id,case['id'],latest+1,p.user_id,evidence['id'],priority,exposure,confidence,rationale))
+        _audit(conn,'case.triage_recorded',p,case['id'])

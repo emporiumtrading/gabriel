@@ -35,7 +35,7 @@ print(json.dumps({'case':str(case['id']),'evidence':str(value['id'])}))
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import connection
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==35
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==36
  c.execute('ALTER TABLE gabriel_identity.hermes_runs DROP CONSTRAINT hermes_report_answer')
  c.execute('ALTER TABLE gabriel_identity.hermes_runs DROP COLUMN analyst_question,DROP COLUMN state,DROP COLUMN activity,DROP COLUMN report_answer_evidence_id,DROP COLUMN updated_at')
  c.execute('DELETE FROM gabriel_identity.migrations WHERE version=35')
@@ -87,7 +87,7 @@ from gabriel.identity.service import connection
 s=service();token=read_document(active()/'human.json',private=True)['token']
 assert s.read_evidence(token,sys.argv[1]).reveal()==b'Generated retained encrypted rebuild evidence'
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==35
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==36
 print('PASS')
 """
         assert app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify,evidence['evidence']).strip()==b'PASS'
