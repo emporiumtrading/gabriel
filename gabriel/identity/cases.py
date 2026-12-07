@@ -253,6 +253,40 @@ class CaseService(IdentityService):
         from gabriel.identity.case_graph import case_graph
         return case_graph(self,token,case_id)
 
+    def evidence_inventory(self,token,case_id,*,state='all',after=None):
+        """Read a bounded case inventory. Never fetch evidence bytes or key identifiers."""
+        if state not in ('all','ready','pending','quarantined'):
+            raise InvalidIdentityInput('invalid_inventory_state')
+        with connection(self._dsn) as conn:
+            principal = self._human(conn,token)
+            case = self._case(conn,principal,case_id)
+            scope = (principal.organization_id,case['id'])
+            clauses = ['organization_id=%s','case_id=%s']
+            params = list(scope)
+            if state!='all':
+                clauses.append('state=%s')
+                params.append(state)
+            if after is not None:
+                cursor = conn.execute(
+                    'SELECT observed_at,id FROM gabriel_identity.evidence_objects '
+                    'WHERE organization_id=%s AND case_id=%s AND id=%s',
+                    (*scope,identifier(after))).fetchone()
+                if not cursor:
+                    raise AccessDenied('inventory_cursor_not_accessible')
+                clauses.append('(observed_at,id)<(%s,%s)')
+                params.extend((cursor['observed_at'],cursor['id']))
+            rows = conn.execute(
+                'SELECT id,organization_id,observed_at,source_kind,state '
+                'FROM gabriel_identity.evidence_objects WHERE '+' AND '.join(clauses)
+                +' ORDER BY observed_at DESC,id DESC LIMIT 21',params).fetchall()
+            entries = []
+            for row in rows[:20]:
+                disposition = self._disposition(conn,row)
+                storage = 'active' if not disposition else 'purged' if disposition['state']=='completed' else 'disposition_pending'
+                entries.append(dict(id=str(row['id']),source_kind=row['source_kind'],state=row['state'],
+                    storage=storage,recorded_at=iso(row['observed_at'])))
+            return dict(entries=entries,next_after=entries[-1]['id'] if len(rows)>20 else None)
+
     def get_case(self,token,case_id):
         with connection(self._dsn) as conn:
             principal = self._human(conn,token)
@@ -401,6 +435,31 @@ class CaseService(IdentityService):
             _audit(conn,'evidence.accessed',principal,row['id'])
             result = EvidenceContent(metadata(row),value)
         return result
+
+    def compare_case_artifacts(self,token,case_id,evidence_id,other_case,other_evidence):
+        """Compare two explicitly chosen artifacts without exposing their contents or hashes."""
+        case_ids = (identifier(case_id),identifier(other_case))
+        evidence_ids = (identifier(evidence_id),identifier(other_evidence))
+        if case_ids[0]==case_ids[1] or evidence_ids[0]==evidence_ids[1]:
+            raise AccessDenied('distinct_case_artifacts_required')
+        with connection(self._dsn) as conn:
+            principal = self._human(conn,token,content=True)
+            # Deterministic lock order across opposite-direction comparisons.
+            for ref in sorted(case_ids):
+                self._case(conn,principal,ref)
+            evidence = {ref:self._evidence(conn,principal,ref) for ref in sorted(evidence_ids)}
+            rows = [evidence[ref] for ref in evidence_ids]
+            if any(row['case_id']!=expected for row,expected in zip(rows,case_ids)):
+                raise AccessDenied('case_artifact_not_accessible')
+            values = []
+            for row in rows:
+                _audit(conn,'evidence.cross_case_comparison',principal,row['id'])
+                try:
+                    values.append(self._verify(conn,row))
+                except EvidenceError:
+                    return 'integrity_unavailable'
+                self._custody(conn,principal,row,'accessed')
+            return 'same_bytes' if values[0]==values[1] else 'different_bytes'
 
     def custody(self,token,evidence_id):
         with connection(self._dsn) as conn:

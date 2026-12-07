@@ -176,21 +176,32 @@ class ActionService(CaseService):
             self._decision(conn,p,row,'submitted','pending_approval')
 
     def approve(self,token,request_id,expected_digest):
+        self.record_local_review(token,request_id,expected_digest,'approve')
+
+    def record_local_review(self,token,request_id,expected_digest,decision):
+        """Record a decision on this exact local proposal. This never executes it."""
+        if decision not in {'approve','reject'}:
+            raise InvalidIdentityInput('invalid_local_review_decision')
         with connection(self._dsn) as conn:
             p = self._admin(conn,token)
             row = self._request(conn,p,request_id)
-            policy,now = self._context(conn,p,row)
-            if row['state']!='pending_approval' or expected_digest!=row['digest']:
+            if row['operation']!='case.close' or row['state']!='pending_approval' or expected_digest!=row['digest']:
                 raise AccessDenied('action_not_approvable')
+            policy,now = self._context(conn,p,row)
+            case = self._case(conn,p,row['case_id'],open_only=True)
+            if decision=='reject':
+                self._decision(conn,p,row,'rejected','rejected')
+                return dict(case_id=str(case['id']),request_id=str(row['id']),state='rejected',expires_at=None)
             if policy['distinct_approver'] and row['requested_by']==p.user_id:
                 raise AccessDenied('action_self_approval_denied')
-            self._unchanged(conn,p,row,self._case(conn,p,row['case_id']))
+            self._unchanged(conn,p,row,case)
             policy,now = self._context(conn,p,row)
             expires = min(row['expires_at'],now+timedelta(seconds=policy['approval_ttl']))
-            conn.execute('''INSERT INTO gabriel_identity.action_approvals
-                (organization_id,request_id,approved_by,approver_session,digest,created_at,expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s)''',
+            conn.execute("""INSERT INTO gabriel_identity.action_approvals
+                (organization_id,request_id,approved_by,approver_session,digest,created_at,expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
                 (p.organization_id,row['id'],p.user_id,_digest(token),row['digest'],now,expires))
             self._decision(conn,p,row,'approved','approved')
+            return dict(case_id=str(case['id']),request_id=str(row['id']),state='approved',expires_at=iso(expires))
 
     def end(self,token,request_id,state):
         if state not in {'rejected','cancelled'}:
@@ -202,6 +213,49 @@ class ActionService(CaseService):
                     or row['state'] not in {'proposed','pending_approval','approved'}):
                 raise AccessDenied('action_not_terminable')
             self._decision(conn,p,row,state,state)
+
+    def pending_local_reviews(self,token):
+        """Scoped pending close requests; no raw payloads or decision tokens."""
+        with connection(self._dsn) as conn:
+            p=self._human(conn,token,content=True)
+            review_all=p.role in {'owner','admin'}
+            rows=conn.execute("""
+                SELECT ar.id,ar.case_id,c.title,ar.expires_at,
+                    ar.expires_at<=statement_timestamp() AS expired
+                FROM gabriel_identity.action_requests ar
+                JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(ar.organization_id,ar.case_id)
+                WHERE ar.organization_id=%s AND ar.operation='case.close'
+                    AND ar.state='pending_approval' AND c.state='open'
+                    AND (%s OR ar.requested_by=%s)
+                ORDER BY expired,ar.expires_at,ar.id LIMIT 51
+                """,(p.organization_id,review_all,p.user_id)).fetchall()
+        return dict(rows=[dict(id=str(r['id']),case_id=str(r['case_id']),title=r['title'],
+            expires_at=iso(r['expires_at']),expired=r['expired']) for r in rows[:50]],
+            truncated=len(rows)>50,review_all=review_all)
+
+    def read_pending_local_review(self,token,request_id):
+        """Recheck access and the recorded proposal before showing its evidence references."""
+        with connection(self._dsn) as conn:
+            p=self._human(conn,token,content=True)
+            row=self._request(conn,p,request_id)
+            if (row['operation']!='case.close' or row['state']!='pending_approval' or
+                    (p.role not in {'owner','admin'} and row['requested_by']!=p.user_id)):
+                raise AccessDenied('pending_review_not_accessible')
+            case=self._case(conn,p,row['case_id'],open_only=True)
+            try:
+                policy,_=self._context(conn,p,row)
+            except AccessDenied as exc:
+                status='Expired' if str(exc)=='action_expired' else 'Blocked: policy or requester changed'
+                separate=None
+            else:
+                status='Awaiting a human reviewer'
+                separate=policy['distinct_approver']
+            may_review = separate is not None and p.role in {'owner','admin'}
+            return dict(id=str(row['id']),case_id=str(case['id']),title=case['title'],
+                expires_at=iso(row['expires_at']),status=status,distinct_approver=separate,
+                decision_digest=row['digest'] if may_review else None,
+                may_approve=may_review and (not separate or row['requested_by']!=p.user_id),
+                rationale=row['payload']['rationale'],evidence_ids=[item['id'] for item in row['payload']['evidence']])
 
     def get_action(self,token,request_id):
         with connection(self._dsn) as conn:

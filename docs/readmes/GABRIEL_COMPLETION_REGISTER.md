@@ -1,0 +1,107 @@
+# Gabriel: What is done, what is missing, and how to prove it
+
+**Baseline:** December 6, 2026, default branch `372769608de39b19c29c513b469bf646b0804030`. This is a release checklist, not a declaration of production readiness. **Built** means code exists; **verified** names the environment and result; **accepted** requires the exact release build and its named reviewers.
+
+## Workbench completion list
+
+| Priority / PRD | What Gabriel still needs to do | Starting point and proof of completion |
+| --- | --- | --- |
+| P0 · WB-001/002 | Let an analyst connect a browser tab from a case, without opening Terminal or passing files around. | Chat and Browser health existed, but the Docker workbench did not start the standalone gateway. First deliver a one-tab guided flow integrated into the local workbench. Prove it in Chrome and Brave using the private Mac Docker install. |
+| P0 · WB-003/004/005 | Show exactly what will be shared, ask first, and keep it in the right case. | Existing leases protect tab, case and time limits in the standalone flow. Prove the new entry point rejects the wrong case, origin, replayed code, changed document and expired or revoked session. No page text before explicit preview approval; AI sharing is a separate decision. |
+| P0 · WB-006/007 | Show which specialists really worked, and link their results back to the evidence. | PR #138 merged persisted activity and case chat. Verify one case, one run, and matching report/evidence links through refresh, failures and resume. A visible screen does not prove live AI works. |
+| P0 · WB-008 | Make Pause, Resume and Stop predictable, even if a capture is in progress. | Packaged integrated Chrome and Brave lab now asserts Pause clears preview and consent; Resume requires a fresh preview and explicit approval before the first receipt; Stop preserves that receipt and revokes future access. The [packaged Chrome and Brave check](https://github.com/emporiumtrading/gabriel/actions/runs/47709189909) passed on PR #153. Real browser sleep, crash, network loss and simultaneous capture interruption must still be verified. |
+| P0 · WB-009/010 | Say what works, what is blocked, and what has never been tested. | Provider keys, budgets and status screens exist. Separate key present, key validated, routes available, exact model qualified/admitted, cost allowance, and ready. Say only “tab selected” or “read-only capture tested” unless a specific console version actually passed. |
+| P0 · WB-011 | Settle whether Gabriel has 12 or 13 specialists. | Twelve are implemented; the supervisor is not a specialist. Project history proposed a distinct Malware, Memory & Exploit Analysis role and the user said to proceed. That is a real historical requirement, not a shipped role. Reconcile overlap with DFIR, and deliver any distinct role as defensive analysis of approved telemetry and existing artifacts only. Version the roster and update the tests, evaluation set, budgets, and skill inventory before calling it shipped. |
+| P1 · WB-012/013 | Give analysts one place to see urgent work, ownership, escalations and approvals. | Cases and assignments exist. Add a queue with separate urgency, exposure, confidence and freshness. Exercise owner assignment and approval/denial; no external response from this release. |
+| P1 · WB-014 | Link related incidents without treating a possible match as a fact. | Access-checked comparison of two explicitly selected artifacts verifies stored bytes and cites each original custody record (13 hosted checks passed on PR #151). Entity resolution, durable candidate links, match-confidence judgments, and correction history remain open; byte equality is not an incident link. |
+| P1 · WB-015 | Make evidence and reports searchable, exportable and traceable. | Current reports are bounded. Add authorized filtering and pagination, documented omissions and sanitized exports with custody, timestamps and source identifiers. Prove no secrets or hidden tenant data leave by default. |
+| P1 · WB-016 | Explain provider readiness, blocked models, and reserved or held costs. | AI spending links role-appropriate key checks and explains exact case preflight. The local ledger distinguishes reserved from claimed/charge-unconfirmed costs, with owner/admin-only lookup and reconciliation guidance. 13 hosted checks passed on PR #150; provider billing and production admission remain independent gates. |
+| P1 · WB-017 | Explain what to do when tab visibility or capture confirmation is lost. | Pairing screen gives state-specific recovery instructions and links the newest durable case receipt without claiming live visibility. Stale-tab, cross-case, and post-Stop receipt assertions passed in the 13 hosted checks on PR #149. Hands-on keyboard, screen-reader, and interrupted-session recovery remain open. |
+| P1 · WB-018 | Let the local owner manage analyst and viewer access without confusion. | Local owner/admin can add, disable or re-enable only analyst/viewer pilot accounts. The team page explains switching, fresh sign-in and one claim per process; no shared sign-in is implied. HTTPS regression covers live claim revocation, blocked login, fresh sign-in and role/tenant/CSRF denial. 13 hosted checks passed on PR #148; hands-on acceptance pending. |
+| P2 · WB-019/020 | Support an actual team and give it control over its records. | Build concurrent tenant-scoped sessions, SSO/MFA and recovery, then audited reporting, retention, legal hold and deletion policies; test restore without silently restoring access or deleted content. |
+| P2 · WB-021 | Track which real security consoles and pages Gabriel supports. | Keep recognition vendor-neutral. Add a versioned compatibility lifecycle and read-only tests against authorized lab consoles and an unfamiliar console. Wazuh and DFIR-IRIS are examples, not dependencies. Record drift and unsupported pages; never infer access from a tab merely being open. |
+| Separate phase · WB-022 | Keep analyst-approved response proposals separate from any external action. | Continue local drafts and human review. No autonomous response, exploitation, or external write actions are part of this delivery. Do not treat chat approval as a change to a customer system. |
+
+## Wider project gaps carried forward from the original PRD and history
+
+1. **Get reliable evidence from a console:** prove selected-tab scope, privacy redaction, stale/partial visibility, bounded read-only navigation/search and recovery in independently chosen lab cases. Human signs in; the default path needs no vendor API. UI differences cannot be assumed to have the same meaning.
+2. **Qualify the AI, not just the account:** compare exact provider/model routes with disjoint independent test cases, benign lookalikes and partial visibility. Record privacy approval, price, budget exhaustion, cost holds, reviewer decisions and failure behavior. Keep unqualified routes and silent fallback off. OpenRouter/NVIDIA were requested historically; the newer DeepInfra routing support does not remove separate admission requirements.
+3. **Prove the specialists collaborate:** confirm source links, disagreements, abstentions, supervisor handoffs, and recovery rather than requiring made-up certainty. The current catalog records **240 role-bound local implementations and zero independently qualified for model use** across 12 specialist roles. Eleven earlier foundational tools are separate. Verify each tool’s required source data and outputs; a registered local implementation is not proof of live console coverage.
+4. **Detect reported activity without overclaiming:** novel and authorized-assessment indicators are evidence-linked hypotheses, not verified zero-day discoveries. Add safe replay of existing telemetry, negative lookalikes, independent scoring, and explicit blind spots. No exploit execution or development.
+5. **Treat hostile input as data:** convert outstanding elements of the draft hostile-evidence design into runtime and test evidence, including source integrity, handling embedded instructions, scoped tools, data minimization, separate privacy consent, and verified receipts.
+6. **Protect learning and investigation records:** verify approved, evidence-linked memory only; expiry, correction, revocation, deletion and isolation of performance tests from learning. Treat simulator work solely as evaluation. Record license/consent for any third-party material used.
+7. **Secure connectors, identity and transport:** only documented, read-only, per-role tools in the defensive build by default. Review tenant boundaries, complete inherited-tool exclusion, key custody, TLS, certificate renewal, dependency pinning, final-image scans, distribution and signed provenance.
+8. **Make installs and upgrades survivable:** exercise clean install, upgrade from a prior version, restart, backup with original keys, restore, and rollback. Time recovery and measure CPU, memory, disk and cost on the 18 GB Mac. Confirm Windows and Linux before advertising parity; Linux ARM is not macOS.
+9. **Make the UI match the release:** Gabriel is the user-facing name. Test error messages, accessibility, genuine screenshots, clear docs, and an operator runbook. Keep screenshots and Vercel demos separate from verified product behavior.
+10. **Keep release evidence in one place:** identify build/source/image, tester and environment; capture expected/observed outcomes for each requirement; distinguish component CI, integrated browser tests, independent review, and human UAT. No install retest request until the needed feature is in the build.
+
+## Order of work and non-negotiable gates
+
+1. **Single-tab local pilot:** case → explicit browser selection → scoped consent → one read-only evidence receipt → Stop. Verify all denied paths too. No live AI required for this proof.
+2. **Complete a supervised investigation:** evidence → specialist(s) → cited report → analyst review, with independent model and real-console evidence before enabling either.
+3. **Finish analyst workflow:** triage, approvals, cross-case links, export, team roles, accessibility and recovery, with no external actions.
+4. **Production:** independent security/privacy review, exact image and OS acceptance, documented operational owner and rollback, plus every advertised skill/console/model claim backed by results.
+
+## Sources and evidence tiers
+
+- December 5 workbench PRD, [original product PRD](PRD_GABRIEL_DEFENDER.md), [original requirement reconciliation](GABRIEL_REQUIREMENT_STATUS.md), and [release readiness](GABRIEL_PRODUCTION_READINESS.md).
+- [Case chat and activity PR #138](https://github.com/emporiumtrading/gabriel/pull/138) and its [private Docker CI](https://github.com/emporiumtrading/gabriel/actions/runs/47530981600) apply to the PR revision, not Mac UAT. [Hostile evidence PR #133](https://github.com/emporiumtrading/gabriel/pull/133) is an open design draft, not runtime completion.
+- [Skill ledger](GABRIEL_240_SKILL_DELIVERY_LEDGER.md), [private installer](GABRIEL_TEST_INSTALLATION.md), [browser guide](README.GABRIEL_BROWSER_CLIENT.md), and the project conversations about specialist coverage, production testing, and the December Mac installation.
+
+## First implementation candidate: local case pairing
+
+This branch adds a **Connect a browser tab** entry point on case and chat pages. The analyst selects the tab in the extension, sends only its scope to the private workbench using a short-lived code, approves the proposal, and claims the connection from the selected tab. The existing browser lease then permits individually approved, read-only captures. No standalone gateway process, copied JSON or terminal command is required for pairing after installation. This candidate supports one tab at a time. It does not enable background collection, navigation, AI sharing, or real-console compatibility by itself.
+
+### Hosted verification snapshot: December 6, 2026
+
+- **Exact pairing source:** `55941f547e3a10b8580a49a3d50903762353b146` in draft [PR #139](https://github.com/emporiumtrading/gabriel/pull/139). The [packaged Chrome and Brave TLS test](https://github.com/emporiumtrading/gabriel/actions/runs/47594837926) exercised case → selected tab and consent → approved read-only capture → server-confirmed receipt → case-side Stop. It confirmed no preapproval upload, one saved observation, and denial after revocation. The browser fixture used generated evidence.
+- The [private Docker workflow](https://github.com/emporiumtrading/gabriel/actions/runs/47594837945) passed on hosted Linux x86-64 and ARM64, and the [database identity suite](https://github.com/emporiumtrading/gabriel/actions/runs/47594838073) and [bounded-provider/ARM64 workflow](https://github.com/emporiumtrading/gabriel/actions/runs/47594837937) passed. These are not native Mac, independent model or real analyst acceptance.
+- Independently tracked changes: [#140 accessible activity](https://github.com/emporiumtrading/gabriel/pull/140) has a corrected test revision awaiting rerun; [#142 provider readiness](https://github.com/emporiumtrading/gabriel/pull/142) and [#143 case evidence browsing](https://github.com/emporiumtrading/gabriel/pull/143) passed their reported checks on separate draft heads; [#144 sanitized case export](https://github.com/emporiumtrading/gabriel/pull/144) stacks on #143 and is awaiting hosted checks. None is accepted as a combined release.
+
+### Native Apple Silicon Mac acceptance: not run
+
+Use the exact integrated release candidate, not the current default branch or an older image. Record source SHA, core image digest, extension build, macOS and Docker Desktop versions, browser family/version, date and tester. Start with a fresh private install and a generated two-tab fixture. Test Chrome and Brave separately:
+
+1. Open a case and pair only the chosen tab. Confirm the adjacent tab is untouched and that scope is visible before any page text is shared.
+2. Preview one generated item, decline once, then explicitly approve one capture. Verify exactly one receipt and its matching case evidence. Use no credentials or customer data in screenshots or notes.
+3. Stop in the case. Verify the extension cannot capture again using that session, the case still has exactly one receipt, and a new pairing requires fresh approval.
+4. Repeat after a browser restart and with a stale tab; record observed failure messages without bypassing certificate trust. Separately verify backup, restore and rollback for an upgrade candidate.
+
+Do not characterize a draft, passing hosted tests, or Linux ARM64 as the exact Mac release acceptance.
+
+## First integrated candidate (December 6)
+
+This candidate combines the following exact source reviews on the recorded default-branch baseline. The earlier hosted results apply only to their own revisions. Rerun the full packaged browser journey, database identity, and private Docker jobs here before considering this candidate for native Mac acceptance. No merge, tagging, deployment, provider admission, or external response is implied.
+
+| Review | Integrated source |
+| --- | --- |
+| [#139](https://github.com/emporiumtrading/gabriel/pull/139) | `0ea40795c5af831ee6f6610e1c6a1bdfcf9abaa1` |
+| [#140](https://github.com/emporiumtrading/gabriel/pull/140) | `8709a08c38fb183ba5b4f8de1cc1559f843e7146` |
+| [#141](https://github.com/emporiumtrading/gabriel/pull/141) | `9b322cda4444cc45caeb1f1f6ad7ecbdb1fe62fd` |
+| [#142](https://github.com/emporiumtrading/gabriel/pull/142) | `61f444d3ff67e54eec5fad0c9e930e4cde252fdb` |
+| [#143](https://github.com/emporiumtrading/gabriel/pull/143) | `21356508a09e6375225484fd92b683997c721e05` |
+| [#144](https://github.com/emporiumtrading/gabriel/pull/144) | `a91a3f38bcef9c1b8392291d6a65278b00772af0` |
+
+### WB-012 operations overview follow-up
+
+The read-only Operations page lists open cases, accountable owners, and the latest saved supervisor run for the organization. Browser freshness uses the last server-confirmed capture receipt, not browser liveness or a risk signal. Priority, exposure, and confidence stay separate and explicitly unknown until supported case-level inputs exist. Escalations and local approval decisions (WB-013) are not part of this change. All 13 hosted workflows passed on PR #146. Structured inputs and operator usability acceptance remain open.
+
+### WB-013 review inbox follow-up
+
+The workbench can now show pending local closure proposals to their analyst requester or the organization's owner and administrators. Detail shows the local-only scope, proposed next step, submitted evidence links, and reviewer role. Opening a proposal does not record a decision. An authorized owner/admin may explicitly record approval or rejection on the exact pending proposal. Approval revalidates the original policy, requester, custody and evidence; the workbench cannot execute a closure. All 13 hosted workflows passed on PR #152, including the [identity suite](https://github.com/emporiumtrading/gabriel/actions/runs/47696351066). Escalation routing and named reviewer assignment remain open.
+
+
+## Consolidated draft (December 7)
+
+This is a single draft against the recorded master baseline and contains the first integrated candidate plus the seven follow-up workbench changes and one browser verification change below. These links provide historical evidence for exact heads; a green check on a stacked predecessor is not evidence for the new consolidated commit.
+
+| Scope | Prior exact head and hosted evidence |
+| --- | --- |
+| Base pairing, activity, provider status, evidence inventory and sanitized export | [#145](https://github.com/emporiumtrading/gabriel/pull/145) `5a29555f374d8709c72b54f237c8df8d9dc87fcc`; 14 workflows including [packaged browsers](https://github.com/emporiumtrading/gabriel/actions/runs/47616171010), [private Docker](https://github.com/emporiumtrading/gabriel/actions/runs/47616170991) and [database identity](https://github.com/emporiumtrading/gabriel/actions/runs/47616171027). |
+| Operations overview and read-only review inbox | [#146](https://github.com/emporiumtrading/gabriel/pull/146) `d6784e43433167b807c35e4928cc1e5185c5c90e`; [#147](https://github.com/emporiumtrading/gabriel/pull/147) `75cf30442d08c44adb0bbe684d426e6394f54aea`; 13 workflows each. |
+| Local pilot accounts and receipt recovery | [#148](https://github.com/emporiumtrading/gabriel/pull/148) `c5e133abd67def075a765739ab95c33c6192279d`; [#149](https://github.com/emporiumtrading/gabriel/pull/149) `add59d7e398b06cd8c19695ab08593297ea93d5d`; 13 workflows each. |
+| AI cost guidance and evidence comparison | [#150](https://github.com/emporiumtrading/gabriel/pull/150) `ff39012d2b6c6aa9bf8f417c917c7ade4562e26f`; [#151](https://github.com/emporiumtrading/gabriel/pull/151) `ddde59f6b8cceb33acf0b203288176ad2a7ec870`; 13 workflows each. |
+| Explicit local approval or rejection, without execution | [#152](https://github.com/emporiumtrading/gabriel/pull/152) `57f3bdb78560a1c6ad66a35e4329565f5c7e2e12`; 13 workflows. |
+| Packaged Pause and Resume coverage | [#153](https://github.com/emporiumtrading/gabriel/pull/153) `8af63df8ced38e7e0f5730cfd56069e0c6d60453`; [one path-filtered browser workflow](https://github.com/emporiumtrading/gabriel/actions/runs/47709189909) passed on Chrome and Brave. |
+
+No merge or deployment is part of consolidation. Outstanding: the exact consolidated CI results, the native Mac and analyst acceptance above, independent model qualification, and the open engineering items in the register. No production model or third-party action is enabled by this draft.
