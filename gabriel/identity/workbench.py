@@ -1160,6 +1160,34 @@ class Workbench:
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
             body+='<p>Profile checksum '+e(bundle['digest'])+'</p><p><a href="/cases/'+case_id+'">Back to case</a></p>'
             return '200 OK',self._page('Environment and control profile',body,principal),[]
+        governance=re.fullmatch('/cases/('+ID+')/governance',path)
+        if governance:
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.retention import RetentionService
+            case_id=governance[1]
+            result=RetentionService(self.service._dsn,self.service.store).workbench_summary(self._token,case_id)
+            base='/cases/'+case_id
+            body='<p><a href="'+base+'">Return to case</a> · <a href="/audit">Review recorded audit activity</a></p>'
+            body+='<p class="notice">Read-only governance view. This page cannot change policy, release a hold, delete content, or verify backups. A completed primary-store disposition does not prove other copies were removed.</p><h2>Organization retention policy</h2>'
+            policy=result['policy']
+            if policy:
+                body+='<p>Policy revision '+e(policy['revision'])+' · Configured: '+e(policy['days'])+' days · Historical floor: '+e(policy['floor_days'])+' days.</p><p>Lowering the current setting does not shorten this historical floor. Meeting the floor alone does not authorize deletion.</p>'
+            else:body+='<p>No retention policy configured. Evidence disposition is not permitted without a policy.</p>'
+            body+='<h2>Case holds</h2><p>Active holds: '+e(result['active_holds'])+'. These records do not establish that every copy is available or preserved.</p>'
+            if result['holds']:
+                body+=table(['Hold ID','Recorded state','Recorded time (UTC)'],[(e(r['id']),e(r['state'].title()),e(r['created_at'])) for r in result['holds']])
+            else:body+='<p>No holds recorded for this case.</p>'
+            if result['holds_truncated']:body+='<p>Showing up to 20 hold records, active first.</p>'
+            states={'prepared':'Prepared; removal not confirmed','completed':'Primary disposition recorded','aborted':'Aborted'}
+            body+='<h2>Primary evidence disposition</h2>'
+            if result['dispositions']:
+                body+=table(['Evidence','Recorded state','Recorded outcome','Attempt created (UTC)'],[
+                    ('<a href="'+base+'/evidence/'+e(r['evidence_id'])+'">Inspect evidence metadata and custody</a>',
+                     e(states[r['state']]),e((r['outcome'] or 'Unconfirmed').replace('_',' ')),e(r['created_at']))
+                    for r in result['dispositions']])
+            else:body+='<p>No primary disposition attempts recorded for this case.</p>'
+            if result['dispositions_truncated']:body+='<p>Showing the latest 20 disposition attempts.</p>'
+            return '200 OK',self._page('Case data governance',body,principal),[]
         association=re.fullmatch('/cases/('+ID+')/case-associations',path)
         if association:
             from gabriel.identity.case_workflow import case_associations,record_case_association
@@ -1297,6 +1325,8 @@ class Workbench:
             body+='<p><a href="'+path+'/connect-tab">Connect a browser tab</a></p>'
         if principal.role!='viewer':
             body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a> · <a href="'+path+'/triage">Review case triage</a></p>'
+        if principal.role in {'owner','admin'}:
+            body+='<p><a href="'+path+'/governance">Review case data governance</a></p>'
         body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
