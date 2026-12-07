@@ -35,7 +35,9 @@ print(json.dumps({'case':str(case['id']),'evidence':str(value['id'])}))
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import connection
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==36
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==37
+ c.execute('DROP TABLE gabriel_identity.action_review_assignments')
+ c.execute('DELETE FROM gabriel_identity.migrations WHERE version=37')
  c.execute('DROP TABLE gabriel_identity.case_triage')
  c.execute('DELETE FROM gabriel_identity.migrations WHERE version=36')
  c.execute('ALTER TABLE gabriel_identity.hermes_runs DROP CONSTRAINT hermes_report_answer')
@@ -89,12 +91,12 @@ from gabriel.identity.service import connection
 s=service();token=read_document(active()/'human.json',private=True)['token']
 assert s.read_evidence(token,sys.argv[1]).reveal()==b'Generated retained encrypted rebuild evidence'
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==36
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==37
 print('PASS')
 """
         assert app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify,evidence['evidence']).strip()==b'PASS'
         assert app.operator('receipt')==owner
-        report=dict(status='PASS',schema_from=28,schema_to=36,image=image,owner_retained=True,
+        report=dict(status='PASS',schema_from=28,schema_to=37,image=image,owner_retained=True,
             original_keys_retained=True,encrypted_evidence_retained=True,old_cookie_denied=True,
             browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal; native Mac execution not established')
         (root/'rebuild-result.json').write_text(json.dumps(report,indent=2))

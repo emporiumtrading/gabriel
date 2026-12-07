@@ -1156,3 +1156,39 @@ def test_case_triage_writer_requires_current_assignment_and_role(tenant,cases,ca
         assert call(server,path,fields,cookie=cookie)[0]==303
         cases.assign_case(tenant.token,case['id'],uuid4(),None)
         assert call(server,path,dict(fields,revision='1'),cookie=cookie)[0]==403
+
+
+def test_local_review_named_assignment_is_exact_and_can_be_reassigned(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    from gabriel.identity.service import AccessDenied
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'reviewer-admin',password,'admin')
+    analyst=cases.create_member(tenant.token,'case-requester',password,'analyst')
+    requester=cases.login(tenant.org,'case-requester',password).token
+    item=actions.propose_close(requester,case['id'],uuid4(),'Route this pending human review')
+    actions.submit(requester,item['id'])
+    cookie,csrf_token,_=connect(server)
+    base='/reviews/'+str(item['id'])
+    route=dict(csrf=csrf_token,digest=item['digest'],revision='0',reviewer_id=str(reviewer))
+    assert call(server,base+'/assign',dict(route,reviewer_id=str(analyst)),cookie=cookie)[0]==403
+    assert call(server,base+'/assign',dict(route,digest='f'*64),cookie=cookie)[0]==403
+    assert call(server,base+'/assign',route,cookie=cookie)[0]==303
+    assert call(server,base+'/assign',route,cookie=cookie)[0]==403
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'reviewer-admin' in html and 'Approve this proposal' not in html
+    decision=dict(csrf=csrf_token,digest=item['digest'],decision='approve',confirm='yes')
+    assert call(server,base,decision,cookie=cookie)[0]==403
+    with pytest.raises(AccessDenied,match='assigned_reviewer_required'):
+        actions.end(tenant.token,item['id'],'rejected')
+    cases.set_membership(tenant.token,reviewer,'analyst',True)
+    assert 'Assigned reviewer unavailable' in call(server,base,cookie=cookie)[1]
+    assert call(server,base+'/assign',dict(route,revision='1',reviewer_id=str(tenant.owner)),cookie=cookie)[0]==303
+    assert call(server,base,decision,cookie=cookie)[0]==200
+    assert actions.get_action(tenant.token,item['id'])['execution'] is None
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute('''SELECT revision,reviewer_id FROM gabriel_identity.action_review_assignments
+            WHERE organization_id=%s AND request_id=%s ORDER BY revision''',(tenant.org,item['id'])).fetchall()
+    assert [(r['revision'],r['reviewer_id']) for r in rows]==[(1,reviewer),(2,tenant.owner)]
