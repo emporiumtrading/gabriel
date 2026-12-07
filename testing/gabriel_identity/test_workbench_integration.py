@@ -1095,6 +1095,65 @@ def test_workbench_finds_lost_confirmation_without_resending_after_stop(tenant,c
     assert cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']==records
 
 
+def test_workbench_stop_during_interrupted_tls_upload_requires_new_pairing(tenant,cases,case,server,context,payload):
+    """Drop a real loopback TLS upload while the operator revokes its pairing."""
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/connect-tab'
+
+    def offer():
+        code,html,_=call(server,path+'/start',
+            dict(csrf=csrf_token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+        assert code==200
+        ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        request=dict(ticket=ticket,context=context)
+        assert extension_call(server,'workbench-offer',request)[0]==200
+        return request
+
+    original=offer()
+    assert call(server,path+'/approve',dict(csrf=csrf_token,observe='yes'),cookie=cookie)[0]==303
+    code,answer,_=extension_call(server,'claim',original)
+    assert code==200
+    peer=answer['result']['token']
+    body=json.dumps(payload).encode()
+    tls=ssl.create_default_context(cafile=str(server['tls']['ca.pem']))
+    with socket.create_connection(('127.0.0.1',server['port']),timeout=8) as wire:
+        with tls.wrap_socket(wire,server_hostname='localhost') as upload:
+            head=('POST /v1/browser/observe HTTP/1.1\r\n'
+                f'Host: localhost:{server["port"]}\r\nOrigin: {ORIGIN}\r\n'
+                f'Authorization: Bearer {peer}\r\nContent-Type: application/json\r\n'
+                f'Content-Length: {len(body)}\r\nConnection: close\r\n\r\n')
+            upload.sendall(head.encode('ascii')+body[:-8])
+            upload.settimeout(0.2)
+            with pytest.raises(TimeoutError):
+                upload.recv(1)
+            # This separate operator request must not wait for the upload to finish.
+            assert call(server,path+'/stop',dict(csrf=csrf_token),cookie=cookie)[0]==303
+            upload.shutdown(socket.SHUT_RDWR)
+    assert extension_call(server,'observe',payload,peer)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'No confirmed capture is saved for this case' in html
+    assert cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']==[]
+
+    # A fresh claim must not inherit approval from the cancelled session.
+    replacement=offer()
+    assert replacement['ticket']!=original['ticket']
+    assert extension_call(server,'claim',replacement)[0]==403
+    assert call(server,path+'/approve',dict(csrf=csrf_token,observe='yes'),cookie=cookie)[0]==303
+    code,answer,_=extension_call(server,'claim',replacement)
+    assert code==200
+    fresh=answer['result']['token']
+    assert fresh!=peer
+    code,answer,_=extension_call(server,'observe',payload,fresh)
+    assert code==200
+    receipt=answer['result']['evidence_id']
+    assert call(server,path+'/stop',dict(csrf=csrf_token),cookie=cookie)[0]==303
+    assert extension_call(server,'observe',payload,fresh)[0]==403
+    records=cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']
+    assert len(records)==1 and records[0]['state']=='captured' and records[0]['evidence_id']==receipt
+
+
 def test_console_compatibility_reports_only_exact_historical_lab_evidence(tenant,server):
     from gabriel.identity.console_compatibility import ADMITTED_ADAPTERS,LAB_RUN,LAB_SOURCE
     cookie,csrf_token,_=connect(server)
