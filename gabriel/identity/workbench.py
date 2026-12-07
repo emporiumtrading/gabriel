@@ -1160,6 +1160,41 @@ class Workbench:
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
             body+='<p>Profile checksum '+e(bundle['digest'])+'</p><p><a href="/cases/'+case_id+'">Back to case</a></p>'
             return '200 OK',self._page('Environment and control profile',body,principal),[]
+        association=re.fullmatch('/cases/('+ID+')/case-associations',path)
+        if association:
+            from gabriel.identity.case_workflow import case_associations,record_case_association
+            case_id=association[1]
+            if method=='POST':
+                if (set(fields)!={'csrf','other_case','local_evidence','other_evidence','revision','state','rationale'}
+                        or not re.fullmatch('[0-9]{1,2}',fields['revision'])):
+                    raise AccessDenied('invalid_case_association_form')
+                record_case_association(self.service,self._token,case_id,fields['other_case'],fields['local_evidence'],
+                    fields['other_evidence'],int(fields['revision']),fields['state'],fields['rationale'])
+                return '303 See Other',b'',[('Location',path)]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            rows,truncated=case_associations(self.service,self._token,case_id)
+            body='<p><a href="/cases/'+case_id+'">Return to case</a> · <a href="/cases/'+case_id+'/compare-evidence">Compare stored evidence</a></p>'
+            body+='<p class="notice">These are human-recorded candidate links. They do not establish an entity match, shared incident, cause or independent corroboration. Gabriel neither scans other cases nor acts on these links.</p>'
+            def controls(revision,case='',local='',remote='',allow_withdraw=False):
+                values=[('other_case','Other case ID',case),('local_evidence','Evidence ID in this case',local),('other_evidence','Evidence ID in the other case',remote)]
+                form='<input type="hidden" name="revision" value="'+e(revision)+'">'
+                for key,label,value in values:
+                    form+='<label>'+label+'<input name="'+key+'" value="'+e(value)+'" '+('readonly ' if key=='other_case' and case else '')+'maxlength="36" required></label>'
+                form+='<label>Disposition<select name="state"><option value="candidate">Record candidate</option>'+('<option value="withdrawn">Withdraw the current candidate</option>' if allow_withdraw else '')+'</select></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
+                return self._form(path,'Save candidate link' if revision==0 else 'Record correction',form)
+            for row in rows:
+                first=str(row['case_a'])==case_id
+                other=str(row['case_b'] if first else row['case_a'])
+                local=str(row['evidence_a'] if first else row['evidence_b'])
+                remote=str(row['evidence_b'] if first else row['evidence_a'])
+                label='Candidate link; unverified' if row['state']=='candidate' else 'Withdrawn; no active candidate link'
+                body+='<section><h2>'+e(label)+'</h2><p>Revision '+e(row['revision'])+' · Recorded '+e(row['created_at'])+' · Reviewer '+e(row['reviewer_id'])+'</p>'
+                body+='<p>'+e(row['rationale'])+'</p><p><a href="/cases/'+case_id+'/evidence/'+local+'">This case’s evidence</a> · <a href="/cases/'+other+'/evidence/'+remote+'">Other case’s evidence</a></p>'
+                if row['revision']<64:body+=controls(row['revision'],other,local,remote,row['state']=='candidate')
+                body+='</section>'
+            if truncated:body+='<p>Showing the 20 most recently reviewed case pairs; older pairs are omitted.</p>'
+            body+='<h2>Record a new candidate link</h2>'+controls(0)
+            return '200 OK',self._page('Case association review',body,principal),[]
         comparison=re.fullmatch('/cases/('+ID+')/compare-evidence',path)
         if comparison:
             if principal.role not in {'owner','admin','analyst'}:
@@ -1168,6 +1203,8 @@ class Workbench:
             base='/cases/'+case_id
             if method=='GET':self.service.get_case(self._token,case_id)
             body='<p><a href="'+base+'">Return to this case</a> · <a href="'+base+'/evidence-inventory">Find this case’s evidence IDs</a></p>'
+            if principal.role in {'owner','admin'}:
+                body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a></p>'
             body+='<p>Compare two records you selected. A verified byte match identifies duplicate stored content, not the same person, event or incident. It is not independent corroboration. A difference does not rule out a relationship.</p>'
             if method=='POST':
                 if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':

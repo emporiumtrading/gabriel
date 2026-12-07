@@ -1192,3 +1192,44 @@ def test_local_review_named_assignment_is_exact_and_can_be_reassigned(tenant,cas
         rows=conn.execute('''SELECT revision,reviewer_id FROM gabriel_identity.action_review_assignments
             WHERE organization_id=%s AND request_id=%s ORDER BY revision''',(tenant.org,item['id'])).fetchall()
     assert [(r['revision'],r['reviewer_id']) for r in rows]==[(1,reviewer),(2,tenant.owner)]
+
+
+def test_candidate_case_link_is_scoped_reversible_and_never_asserts_match(tenant,cases,case,evidence,server):
+    from testing.gabriel_identity.test_cases_integration import intake
+    cookie,token,_=connect(server)
+    other=cases.create_case(tenant.token,'Generated candidate comparison case')
+    linked=intake(tenant,cases,other)
+    base='/cases/'+str(case['id'])
+    path=base+'/case-associations'
+    assert path in call(server,base+'/compare-evidence',cookie=cookie)[1]
+    form=dict(csrf=token,other_case=str(other['id']),local_evidence=str(evidence['id']),
+        other_evidence=str(linked['id']),state='candidate',revision='0',rationale='Generated candidate only')
+    assert call(server,path,dict(form,state='verified'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,csrf='invalid'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(uuid4())),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_evidence=str(evidence['id'])),cookie=cookie)[0]==403
+    assert call(server,path,form,cookie=cookie)[0]==303
+    assert call(server,path,form,cookie=cookie)[0]==403
+    reverse='/cases/'+str(other['id'])+'/case-associations'
+    code,html,_=call(server,reverse,cookie=cookie)
+    assert code==200 and 'Candidate link; unverified' in html and 'Generated candidate only' in html
+    assert CONTENT not in html and 'Revision 1' in html
+    assert base+'/evidence/'+str(evidence['id']) in html
+    assert call(server,reverse,dict(form,other_case=str(case['id']),local_evidence=str(linked['id']),
+        other_evidence=str(evidence['id']),revision='1',state='withdrawn',rationale='Generated correction'),cookie=cookie)[0]==303
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Withdrawn; no active candidate link' in html and 'Revision 2' in html
+    assert 'Candidate link; unverified' not in html and 'Generated correction' in html
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute('''SELECT revision,state FROM gabriel_identity.case_associations
+            WHERE organization_id=%s ORDER BY revision''',(tenant.org,)).fetchall()
+    assert [(r['revision'],r['state']) for r in rows]==[(1,'candidate'),(2,'withdrawn')]
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_candidate_associations_are_not_disclosed_to_non_admins(case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/case-associations'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path,dict(csrf=csrf_token,other_case=str(uuid4()),local_evidence=str(uuid4()),
+        other_evidence=str(uuid4()),state='candidate',revision='0',rationale='Denied'),cookie=cookie)[0]==403
