@@ -849,7 +849,8 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert cdp.evaluate(session,'document.activeElement.checked')
             keyboard_press(cdp,session,'Tab','Tab',9)
             assert cdp.evaluate(session,'document.activeElement.matches("form[action$=approve] button")')
-            keyboard_press(cdp,session,'Enter','Enter',13)
+            # Space uses the button’s native activation, as it did for the checkbox.
+            keyboard_press(cdp,session,' ','Space',32)
             loaded('document.body.innerText.includes("Waiting for extension")')
             popup=native_popup(cdp,console_target,extension_origin)
             cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(target)+
