@@ -1053,3 +1053,42 @@ def test_analyst_may_read_own_local_review_but_cannot_decide(tenant,cases,case,e
     assert item['digest'] not in html and 'Reject this proposal' not in html
     assert call(server,path,dict(csrf=csrf_token,digest=item['digest'],decision='reject',confirm='yes'),cookie=cookie)[0]==403
     assert actions.get_action(tenant.token,item['id'])['state']=='pending_approval'
+
+
+def test_workbench_finds_lost_confirmation_without_resending_after_stop(tenant,cases,case,server,context,payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    from testing.gabriel_identity.test_browser_observations_integration import CONTENT as OBSERVATION_TEXT
+
+    cookie,csrf_token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/connect-tab'
+    code,html,_=call(server,path+'/start',
+        dict(csrf=csrf_token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+    assert code==200
+    ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+    claim=dict(ticket=ticket,context=context)
+    assert extension_call(server,'workbench-offer',claim)[0]==200
+    assert call(server,path+'/approve',dict(csrf=csrf_token,observe='yes'),cookie=cookie)[0]==303
+    code,answer,_=extension_call(server,'claim',claim)
+    assert code==200
+    peer=answer['result']['token']
+    assert 'No confirmed capture is saved for this case' in call(server,path,cookie=cookie)[1]
+
+    # Simulate loss of the application acknowledgement after commit. The client deliberately
+    # discards the body and never reads the observation or evidence ID from this response.
+    code,body,_=extension_call(server,'observe',payload,peer,discard_response=True)
+    assert code==200 and body is None
+    assert call(server,path+'/stop',dict(csrf=csrf_token),cookie=cookie)[0]==303
+
+    # Refresh alone must find the durable record, without resending the original observation.
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Last confirmed capture in this case' in html
+    found=re.findall(r'href="('+case_path+r'/evidence/[a-f0-9-]{36})">Inspect saved capture evidence and custody',html)
+    assert len(found)==1
+    assert OBSERVATION_TEXT not in html and peer not in html and ticket not in html
+    assert call(server,found[0],cookie=cookie)[0]==200
+    records=cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']
+    assert len(records)==1 and records[0]['state']=='captured'
+    assert found[0].endswith('/'+records[0]['evidence_id'])
+    assert extension_call(server,'observe',payload,peer)[0]==403
+    assert cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']==records
