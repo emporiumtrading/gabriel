@@ -128,6 +128,30 @@ class RetentionService(ActionService):
                     'history_truncated':{'holds':holds_total>len(holds),'dispositions':attempts_total>len(attempts)},
                     'history_counts':{'holds':holds_total,'dispositions':attempts_total}}
 
+    def workbench_organization_attention(self,token):
+        """Read-only organization queue of cases with an active hold or prepared disposition."""
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            rows=conn.execute("""WITH active_holds AS (
+                SELECT case_id,count(*) AS n,max(created_at) AS latest
+                FROM gabriel_identity.legal_holds
+                WHERE organization_id=%(org)s AND state='active' GROUP BY case_id
+            ), prepared AS (
+                SELECT e.case_id,count(*) AS n,max(a.created_at) AS latest
+                FROM gabriel_identity.purge_attempts a
+                JOIN gabriel_identity.evidence_objects e ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
+                WHERE a.organization_id=%(org)s AND a.state='prepared' GROUP BY e.case_id
+            )
+            SELECT c.id,c.title,c.state,COALESCE(h.n,0) AS holds,COALESCE(d.n,0) AS prepared,
+                GREATEST(h.latest,d.latest) AS latest
+            FROM gabriel_identity.cases c
+            LEFT JOIN active_holds h ON h.case_id=c.id
+            LEFT JOIN prepared d ON d.case_id=c.id
+            WHERE c.organization_id=%(org)s AND (h.case_id IS NOT NULL OR d.case_id IS NOT NULL)
+            ORDER BY (d.case_id IS NOT NULL) DESC,latest DESC,c.id LIMIT 31
+            """,dict(org=p.organization_id)).fetchall()
+            return dict(rows=rows[:30],truncated=len(rows)>30)
+
     def workbench_summary(self,token,case_id):
         """Metadata-only view for privileged case retention review."""
         with connection(self._dsn) as conn:

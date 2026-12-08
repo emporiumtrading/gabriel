@@ -133,4 +133,8 @@ The generated browser lab now exercises a real Chrome and Brave process relaunch
 
 ### Local review attention flags
 
-Pending closure reviews now surface a server-timed five-minute expiration warning and flag the newest assigned reviewer if unavailable. The inbox prioritizes active flagged rows without changing eligibility, sending notice, recording a decision, or performing a closure. These are refresh-time signals, not a background escalation log or workflow for escalating a finding. The scoped integration fixture covers reordering, no reviewer identity in the list, and no proposal execution. Hosted results are pending.
+Pending closure reviews now surface a server-timed five-minute expiration warning and flag the newest assigned reviewer if unavailable. The inbox prioritizes active flagged rows without changing eligibility, sending notice, recording a decision, or performing a closure. These are refresh-time signals, not a background escalation log or workflow for escalating a finding. The scoped integration fixture covers reordering, no reviewer identity in the list, and no proposal execution. The corrected PR #167 head passed all 13 triggered workflows, including [database identity and checked AMD64 export](https://github.com/emporiumtrading/gabriel/actions/runs/48017776009).
+
+### Organization governance attention view
+
+Owners and administrators can find up to 30 cases with an active hold or an unresolved prepared primary-store disposition, with precise counts per case and links to the scoped case metadata. The view does not reveal reasons, record IDs, evidence bytes, digests, or other tenants. It cannot change a hold, execute a disposition, or attest to backups or secondary copies. Hosted verification is pending. Concurrent SSO/MFA and genuine backup/recovery acceptance remain open.

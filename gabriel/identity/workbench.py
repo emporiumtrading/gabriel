@@ -862,10 +862,25 @@ class Workbench:
                 body+='<p><a href="'+base+'/evidence-inventory">Find an evidence ID</a></p>'+self._form(path,'Record triage assessment',form)
             else:body+='<p>Only an owner, administrator or the assigned analyst can record triage on an open case.</p>'
             return '200 OK',self._page('Case triage',body,principal),[]
+        if path=='/data-governance':
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.retention import RetentionService
+            result=RetentionService(self.service._dsn,self.service.store).workbench_organization_attention(self._token)
+            body='<p><a href="/operations">Back to operations</a> · <a href="/data-governance">Refresh organization governance</a></p>'
+            body+='<p class="notice">This owner and administrator view is read-only. It shows active holds and primary-store dispositions awaiting an outcome. A prepared disposition is not removal. This view does not establish the status of backups or other copies.</p>'
+            if result['rows']:
+                body+=table(['Case governance','Case state','Active holds','Prepared dispositions','Latest recorded attention item (UTC)'],[
+                    ('<a href="/cases/'+e(r['id'])+'/governance">'+e(r['title'])+'</a>',
+                     e(r['state'].title()),e(r['holds']),e(r['prepared']),e(r['latest'])) for r in result['rows']])
+            else:body+='<p>No active holds or prepared dispositions are recorded for this organization.</p>'
+            if result['truncated']:body+='<p>Showing 30 cases. Other cases needing governance review are omitted.</p>'
+            return '200 OK',self._page('Organization data governance',body,principal),[]
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
+            if principal.role in {'owner','admin'}:
+                body+='<p><a href="/data-governance">Review organization data governance</a></p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
             if not result['cases']:
                 body+='<p>No open cases. Closed cases remain in the case list.</p>'
