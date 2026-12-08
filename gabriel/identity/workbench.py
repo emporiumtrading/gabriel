@@ -817,13 +817,19 @@ class Workbench:
                         body+=self._form(path,label,hidden+'<input type="hidden" name="decision" value="'+code+'"><label><input type="checkbox" name="confirm" value="yes" required> Record this decision on the displayed proposal only.</label>')
             else:
                 inbox=actions.pending_local_reviews(self._token)
-                body+='<p>'+('Showing organization requests' if inbox['review_all'] else 'Showing requests you submitted')+'. Active entries appear before expired ones.</p>'
+                body+='<p>'+('Showing organization requests' if inbox['review_all'] else 'Showing requests you submitted')+'. Reviews that need attention appear first; expired entries appear last.</p>'
+                body+='<p>Requests expiring within five minutes or assigned to an unavailable reviewer are flagged here. The flags update when you refresh and do not alert anyone, change routing, or record a decision.</p>'
                 if not inbox['rows']: body+='<p>No pending local case-closure requests.</p>'
                 else:
-                    body+=table(['Case','Proposed next step','Recorded status','Expires (UTC)'],[
+                    def attention(item):
+                        flags=[]
+                        if item['reviewer_unavailable']:flags.append('Assigned reviewer unavailable')
+                        if item['expiring_soon']:flags.append('Expires within five minutes')
+                        return '; '.join(flags) or 'None flagged'
+                    body+=table(['Case','Proposed next step','Recorded status','Review attention','Expires (UTC)'],[
                         ('<a href="/reviews/'+e(item['id'])+'">'+e(item['title'])+'</a>',
                          'Close local case','Expired' if item['expired'] else 'Pending; recheck in detail',
-                         e(item['expires_at'])) for item in inbox['rows']])
+                         e(attention(item)),e(item['expires_at'])) for item in inbox['rows']])
                 if inbox['truncated']: body+='<p>Showing 50 entries. Additional requests are omitted.</p>'
             return '200 OK',self._page('Review inbox',body,principal),[]
         triage=re.fullmatch('/cases/('+ID+')/triage',path)

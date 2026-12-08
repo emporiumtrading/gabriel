@@ -1368,3 +1368,37 @@ def test_case_governance_and_evidence_view_follow_disposition_and_deny_reappeari
         retention.reconcile_purge(tenant.token,attempt['id'])
     code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
     assert code==410 and CONTENT not in html
+
+
+def test_local_review_inbox_surfaces_time_and_reviewer_availability_without_mutation(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    from testing.gabriel_identity.test_cases_integration import intake
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'deadline-reviewer',password,'admin')
+    other=cases.create_case(tenant.token,'Generated review without short deadline')
+    intake(tenant,cases,other)
+    soon=actions.propose_close(tenant.token,case['id'],uuid4(),'Time-sensitive generated local review',ttl=240)
+    normal=actions.propose_close(tenant.token,other['id'],uuid4(),'Routine generated local review',ttl=900)
+    for item in (soon,normal):
+        actions.submit(tenant.token,item['id'])
+    actions.assign_local_reviewer(tenant.token,normal['id'],normal['digest'],0,reviewer)
+    cookie,_,_=connect(server)
+    def read():
+        code,html,_=call(server,'/reviews',cookie=cookie)
+        assert code==200
+        return html
+    initial=read()
+    assert initial.index(str(soon['id']))<initial.index(str(normal['id']))
+    assert 'Expires within five minutes' in initial and 'Assigned reviewer unavailable' not in initial
+    assert soon['digest'] not in initial and normal['digest'] not in initial and 'deadline-reviewer' not in initial
+    with owner_connection(tenant.db) as db:
+        db.execute('UPDATE gabriel_identity.memberships SET active=FALSE WHERE organization_id=%s AND user_id=%s',
+            (tenant.org,reviewer))
+    updated=read()
+    assert 'Assigned reviewer unavailable' in updated and 'Expires within five minutes' in updated
+    assert updated.index(str(normal['id']))<updated.index(str(soon['id']))
+    for item in (soon,normal):
+        saved=actions.get_action(tenant.token,item['id'])
+        assert saved['state']=='pending_approval' and saved['execution'] is None
