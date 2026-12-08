@@ -1211,25 +1211,27 @@ class Workbench:
             return '200 OK',self._page('Case data governance',body,principal),[]
         association=re.fullmatch('/cases/('+ID+')/case-associations',path)
         if association:
-            from gabriel.identity.case_workflow import case_associations,record_case_association
+            from gabriel.identity.case_workflow import CASE_ASSOCIATION_CONFIDENCE,case_associations,record_case_association
             case_id=association[1]
             if method=='POST':
-                if (set(fields)!={'csrf','other_case','local_evidence','other_evidence','revision','state','rationale'}
+                if (set(fields)!={'csrf','other_case','local_evidence','other_evidence','revision','state','rationale','review_confidence'}
                         or not re.fullmatch('[0-9]{1,2}',fields['revision'])):
                     raise AccessDenied('invalid_case_association_form')
                 record_case_association(self.service,self._token,case_id,fields['other_case'],fields['local_evidence'],
-                    fields['other_evidence'],int(fields['revision']),fields['state'],fields['rationale'])
+                    fields['other_evidence'],int(fields['revision']),fields['state'],fields['rationale'],fields['review_confidence'])
                 return '303 See Other',b'',[('Location',path)]
             if method!='GET':raise AccessDenied('workbench_route_denied')
             rows,truncated=case_associations(self.service,self._token,case_id)
             body='<p><a href="/cases/'+case_id+'">Return to case</a> · <a href="/cases/'+case_id+'/compare-evidence">Compare stored evidence</a></p>'
-            body+='<p class="notice">These are human-recorded candidate links. They do not establish an entity match, shared incident, cause or independent corroboration. Gabriel neither scans other cases nor acts on these links.</p>'
+            body+='<p class="notice">These are human-recorded candidate links. They do not establish an entity match, shared incident, cause or independent corroboration. Confidence is the reviewer’s judgment about the possible association, not a probability, confirmed relationship or signal to act. Gabriel neither scans other cases nor acts on these links.</p>'
             def controls(revision,case='',local='',remote='',allow_withdraw=False):
                 values=[('other_case','Other case ID',case),('local_evidence','Evidence ID in this case',local),('other_evidence','Evidence ID in the other case',remote)]
                 form='<input type="hidden" name="revision" value="'+e(revision)+'">'
                 for key,label,value in values:
                     form+='<label>'+label+'<input name="'+key+'" value="'+e(value)+'" '+('readonly ' if key=='other_case' and case else '')+'maxlength="36" required></label>'
-                form+='<label>Disposition<select name="state"><option value="candidate">Record candidate</option>'+('<option value="withdrawn">Withdraw the current candidate</option>' if allow_withdraw else '')+'</select></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
+                form+='<label>Disposition<select name="state"><option value="candidate">Record candidate</option>'+('<option value="withdrawn">Withdraw the current candidate</option>' if allow_withdraw else '')+'</select></label>'
+                options=''.join('<option value="'+value+'">'+value.title()+'</option>' for value in CASE_ASSOCIATION_CONFIDENCE)
+                form+='<label>Reviewer confidence in this candidate<select name="review_confidence">'+options+'</select></label><p>Leave confidence Unassessed when withdrawing a candidate.</p><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
                 return self._form(path,'Save candidate link' if revision==0 else 'Record correction',form)
             for row in rows:
                 first=str(row['case_a'])==case_id
@@ -1238,6 +1240,7 @@ class Workbench:
                 remote=str(row['evidence_b'] if first else row['evidence_a'])
                 label='Candidate link; unverified' if row['state']=='candidate' else 'Withdrawn; no active candidate link'
                 body+='<section><h2>'+e(label)+'</h2><p>Revision '+e(row['revision'])+' · Recorded '+e(row['created_at'])+' · Reviewer '+e(row['reviewer_id'])+'</p>'
+                if row['state']=='candidate':body+='<p>Reviewer confidence: '+e(row['review_confidence'].title())+'</p>'
                 body+='<p>'+e(row['rationale'])+'</p><p><a href="/cases/'+case_id+'/evidence/'+local+'">This case’s evidence</a> · <a href="/cases/'+other+'/evidence/'+remote+'">Other case’s evidence</a></p>'
                 if row['revision']<64:body+=controls(row['revision'],other,local,remote,row['state']=='candidate')
                 body+='</section>'
