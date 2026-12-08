@@ -5,6 +5,7 @@ from hashlib import sha256
 from datetime import datetime,timedelta,timezone
 from html import escape
 import http.client
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json
 import os
 import re
@@ -108,6 +109,62 @@ class ConsoleServer(ThreadingMixIn,WSGIServer):
         client,address=super().get_request()
         client.settimeout(5)
         return client,address
+
+
+class WorkbenchRelay(ThreadingHTTPServer):
+    """Generated local lab relay. Only the first committed observation response is cut."""
+    daemon_threads=True
+    block_on_close=False
+
+    def __init__(self,tls,upstream_port):
+        self.upstream_port=upstream_port
+        self.upstream_tls=ssl.create_default_context(cafile=str(tls['ca.pem']))
+        self.observe_posts=0
+        self.dropped_commit_response=False
+        super().__init__(('127.0.0.1',0),WorkbenchRelayHandler)
+        context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(str(tls['server.pem']),str(tls['server.key']))
+        self.socket=context.wrap_socket(self.socket,server_side=True)
+
+
+class WorkbenchRelayHandler(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+
+    def relay(self):
+        size=int(self.headers.get('Content-Length','0'))
+        if not 0<=size<=131072 or self.headers.get('Transfer-Encoding'):
+            self.send_error(400)
+            return
+        body=self.rfile.read(size) if size else None
+        headers={key:value for key,value in self.headers.items() if key.lower() not in {'connection','transfer-encoding','accept-encoding'}}
+        headers['Connection']='close'
+        upload=self.command=='POST' and self.path=='/v1/browser/observe'
+        if upload:
+            self.server.observe_posts+=1
+        upstream=http.client.HTTPSConnection('localhost',self.server.upstream_port,context=self.server.upstream_tls,timeout=12)
+        try:
+            upstream.request(self.command,self.path,body=body,headers=headers)
+            reply=upstream.getresponse()
+            data=reply.read()
+            cut=upload and self.server.observe_posts==1 and reply.status==200 and json.loads(data)['status']=='ok'
+            self.send_response_only(reply.status)
+            for key,value in reply.getheaders():
+                if key.lower() not in {'connection','transfer-encoding','content-length'}:
+                    self.send_header(key,value)
+            self.send_header('Content-Length',str(len(data)))
+            self.send_header('Connection','close')
+            self.end_headers()
+            if cut:
+                self.server.dropped_commit_response=True
+                self.wfile.write(data[:1])
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_RDWR)
+            else:
+                self.wfile.write(data)
+        finally:
+            upstream.close()
+
+    do_GET=do_POST=do_OPTIONS=relay
 
 
 def console_app(environ,start_response):
@@ -633,9 +690,11 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
 def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):
     mark(family+':workbench-start')
     port=free_port()
+    relay=WorkbenchRelay(tls,port)
+    relay_thread=Thread(target=relay.serve_forever,daemon=True)
     directory=root/'workbench'
-    prepare_workbench(service,human,'https://localhost:'+str(port),directory)
-    target='https://localhost:'+str(port)
+    target='https://localhost:'+str(relay.server_port)
+    prepare_workbench(service,human,target,directory)
     ticket=read_document(directory/'claim.json',private=True)['ticket']
     with open(root/'workbench.log','w+') as logfile:
         process=subprocess.Popen([sys.executable,'-m','gabriel.identity.workbench_cli','serve','--configuration',str(directory/'workbench.json'),
@@ -646,6 +705,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                     with socket.create_connection(('127.0.0.1',port),timeout=0.2): return True
                 except OSError: return False
             wait_for(ready,12)
+            relay_thread.start()
             mark(family+':workbench-claim-page')
             tab=cdp.send('Target.createTarget',{'url':target+'/claim'})['targetId']
             session=cdp.attach(tab)
@@ -877,11 +937,23 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             click(cdp,popup,'share')
             wait_for(lambda:'Explicit sharing approval' in (text(cdp,popup,'message') or ''))
             assert not service.case_report(human,case_id)['snapshot']['browser_observations']
+            mark(family+':workbench-post-commit-transport-loss')
             cdp.evaluate(popup,'document.getElementById("approved").checked=true')
             click(cdp,popup,'share')
-            wait_for(lambda:'receipt confirmed' in text(cdp,popup,'message'))
+            wait_for(lambda:'Capture outcome is unconfirmed. Inspect receipts before retrying.' in text(cdp,popup,'message'))
+            assert relay.dropped_commit_response and relay.observe_posts==1
+            assert cdp.evaluate(popup,'!document.getElementById("preview-text").value && !document.getElementById("approved").checked')
             captured=service.case_report(human,case_id)['snapshot']['browser_observations']
             assert len(captured)==1 and captured[0]['state']=='captured'
+            click(cdp,popup,'preview')
+            wait_for(lambda:'Previous capture outcome is unconfirmed.' in text(cdp,popup,'message'))
+            assert relay.observe_posts==1
+            click(cdp,popup,'receipts')
+            wait_for(lambda:'Receipts checked. 1 captured observations.' in text(cdp,popup,'message'))
+            assert service.case_report(human,case_id)['snapshot']['browser_observations']==captured and relay.observe_posts==1
+            click(cdp,popup,'preview')
+            wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value') or None)
+            assert not cdp.evaluate(popup,'document.getElementById("approved").checked')
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.evaluate(session,'document.querySelector("form[action$=stop]").requestSubmit();true')
             loaded('Boolean(document.querySelector("input[name=extension_id]"))')
@@ -894,7 +966,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             wait_for(lambda:'Gateway denied access' in text(cdp,popup,'message'))
             click(cdp,popup,'stop')
             wait_for(lambda:'Stopped locally' in text(cdp,popup,'message'))
-            assert len(service.case_report(human,case_id)['snapshot']['browser_observations'])==1
+            assert service.case_report(human,case_id)['snapshot']['browser_observations']==captured and relay.observe_posts==1
             cdp.send('Target.activateTarget',{'targetId':tab})
             cdp.send('Page.navigate',{'url':target+'/audit'},session)
             loaded("document.title==='Audit activity · Gabriel'")
@@ -906,6 +978,9 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             logfile.flush()
             assert all(secret not in (root/'workbench.log').read_text() for secret in (human,ticket,pair_code))
         finally:
+            if relay_thread.is_alive():
+                relay.shutdown()
+            relay.server_close()
             process.terminate()
             try: process.wait(timeout=5)
             except subprocess.TimeoutExpired:
@@ -1112,7 +1187,7 @@ def run_browser(family,executable,output):
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','browser_process_relaunch_clears_selection_pairing_preview_and_consent','page_has_no_extension_channel','credential_log_exclusion'],
-                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','workbench_server_revocation'],
+                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','committed_capture_tls_response_truncated','receipt_reconciliation_without_resending','fresh_consent_after_reconciliation','workbench_server_revocation'],
                 'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
         except Exception:

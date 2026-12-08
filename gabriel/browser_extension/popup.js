@@ -72,7 +72,12 @@ byId("select").onclick = () => run("select", {browser: field("browser"), account
 byId("workbench-offer").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("offer", {endpoint: field("endpoint"), ticket}); };
 byId("pair").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("pair", {endpoint: field("endpoint"), ticket}); };
 byId("preview").onclick = () => run("preview");
-byId("share").onclick = () => run("share", {content: field("preview-text"), observed_at: observedAt, approved: byId("approved").checked});
+byId("share").onclick = () => {
+  const attempt = {content: field("preview-text"), observed_at: observedAt, approved: byId("approved").checked};
+  // Consume this approval before the request; a lost response must not leave it checked.
+  if (attempt.approved) { byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null; }
+  return run("share", attempt);
+};
 for (const operation of ["status", "receipts", "pause", "resume", "stop"]) byId(operation).onclick = () => run(operation);
 byId("channels").onchange = () => {
   byId("preview-text").value = ""; byId("ticket").value = ""; observedAt = null; byId("approved").checked = false;
