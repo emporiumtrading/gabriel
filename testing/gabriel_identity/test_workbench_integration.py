@@ -1372,6 +1372,7 @@ def test_case_governance_and_evidence_view_follow_disposition_and_deny_reappeari
 
 def test_local_review_inbox_surfaces_time_and_reviewer_availability_without_mutation(tenant,cases,case,evidence,server):
     from gabriel.identity.actions import ActionService
+    from testing.gabriel_identity.test_cases_integration import intake
     actions=ActionService(tenant.db.app,cases.store)
     actions.set_policy(tenant.token,distinct_approver=True)
     password=secrets.token_urlsafe(24)
