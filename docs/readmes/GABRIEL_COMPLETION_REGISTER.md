@@ -124,3 +124,9 @@ Before acceptance, record the exact consolidated source and image digests, nativ
 ## Current master-based review candidate (December 8)
 
 Carries the complete PR #164 runtime and tests plus a CI-only budget change and these evidence notes. PR #163 passed 15 of 16 hosted workflows at `d914ec5ec03193d7ef5b8d7de717efbeaeab439f`. Its database retry passed the identity and defensive runtime gates, then was cancelled at the old 40-minute job limit during foundation verification. Do not count that as a completed release packet. PR #164 at `69a4634a89e854364357826b2a4862917e587f1f` passed all five path-triggered workflows; its database run passed foundation and exported the AMD64 candidate. This draft raises the single database job budget to 55 minutes so the existing checks and same-job image export have room for runner variance. It does not remove, reduce, or bypass checks. Fresh master-based results and independent acceptance remain required.
+
+### Packaged browser process relaunch
+
+The prior master-based draft PR #165 at `d28dc8b3f5322fdcb794518e27d124df1200925c` passed all 16 hosted workflows. The [packaged browsers](https://github.com/emporiumtrading/gabriel/actions/runs/47968806586) and [database verification and checked AMD64 export](https://github.com/emporiumtrading/gabriel/actions/runs/47968806655) apply to that commit only.
+
+The generated browser lab now exercises a real Chrome and Brave process relaunch using the same profile after pairing a selected tab and previewing an unsubmitted capture. It checks that selection, pairing, preview, and consent do not resume and that no content was captured. The test separately revokes the old server lease; it does not infer revocation from process exit. Hosted results are pending. This is not a browser crash, sleep, native Mac, or operator acceptance test.
