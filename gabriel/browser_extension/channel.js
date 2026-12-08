@@ -56,9 +56,11 @@ async function request(session, operation, body) {
     const raw = await response.text();
     if (raw.length > 1500000) throw new Error("Gateway response exceeded its limit.");
     const value = JSON.parse(raw);
-    if (!response.ok || value.status !== "ok") throw new Error(operation === "observe" ? "Capture outcome is unconfirmed. Inspect receipts before retrying." :
-      ["events-review", "specialists-review", "text-review", "ai-review"].includes(operation) ? "Review outcome is unconfirmed. Inspect case reviews before retrying." : "Gateway denied access. Check scope, expiry and human session.");
+    if (!response.ok || value.status !== "ok") throw new Error(["events-review", "specialists-review", "text-review", "ai-review"].includes(operation) ? "Review outcome is unconfirmed. Inspect case reviews before retrying." : "Gateway denied access. Check scope, expiry and human session.");
     return value.result;
+  } catch (error) {
+    if (operation === "observe") throw new Error("Capture outcome is unconfirmed. Inspect receipts before retrying.");
+    throw error;
   } finally { clearTimeout(timer); inflight.delete(controller); }
 }
 
