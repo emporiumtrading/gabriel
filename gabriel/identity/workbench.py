@@ -16,7 +16,7 @@ from uuid import uuid4
 
 from gabriel.identity.browser_gateway import endpoint
 from gabriel.identity.analyst_views import audit_history,last_case_capture,operations_overview,source_health
-from gabriel.identity.cases import CaseService
+from gabriel.identity.cases import CaseService,iso
 from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
 from gabriel.identity.checkpoints import read_document,write_document
@@ -267,7 +267,8 @@ class Workbench:
 
     def _page(self,title,body,principal=None):
         descriptions={
-            'Review inbox':'Inspect local case-closure requests and record human decisions without executing them.',
+            'Review inbox':'Inspect closure proposals and find evidence-linked escalations.',
+            'Finding escalations':'Review local finding handoffs without taking action in other systems.',
             'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
             'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
             'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
@@ -294,7 +295,7 @@ class Workbench:
             if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
             if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
             if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Review inbox':'/reviews','Operations overview':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
+            active={'Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
                 'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
@@ -785,7 +786,7 @@ class Workbench:
                 body+='<p>Request '+e(result['request_id'])+' · <a href="/cases/'+e(result['case_id'])+'">Open case</a> · <a href="/reviews">Return to review inbox</a></p>'
                 return '200 OK',self._page('Review inbox',body,principal),[]
             if method!='GET':raise AccessDenied('workbench_route_denied')
-            body='<p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision. This workbench does not execute closures or contact external systems.</p>'
+            body='<p><a href="/escalations">Review finding escalations</a></p><p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision. This workbench does not execute closures or contact external systems.</p>'
             if request_id:
                 item=actions.read_pending_local_review(self._token,request_id)
                 base='/cases/'+item['case_id']
@@ -832,9 +833,56 @@ class Workbench:
                          e(attention(item)),e(item['expires_at'])) for item in inbox['rows']])
                 if inbox['truncated']: body+='<p>Showing 50 entries. Additional requests are omitted.</p>'
             return '200 OK',self._page('Review inbox',body,principal),[]
+        escalation=re.fullmatch('/escalations(?:/('+ID+'))?',path)
+        if escalation:
+            from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation
+            item_id=escalation[1]
+            if method=='POST':
+                if not item_id or set(fields)!={'csrf','decision','rationale','confirm'} or fields['confirm']!='yes':
+                    raise AccessDenied('explicit_escalation_decision_required')
+                decide_finding_escalation(self.service,self._token,item_id,fields['decision'],fields['rationale'])
+                return '303 See Other',b'',[('Location',path)]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            body='<p><a href="/reviews">Back to review inbox</a></p><p class="notice">Escalations are local requests for human review. Acknowledgment is not confirmation of an incident or authority to act. Gabriel does not notify anyone, close cases, or execute proposed steps here.</p>'
+            if item_id:
+                item=read_finding_escalation(self.service,self._token,item_id)
+                base='/cases/'+e(item['case_id'])
+                body+='<h2>'+e(item['title'])+'</h2><p><strong>Scope:</strong> one Gabriel case · <a href="'+base+'">Open case</a> · '+e(item['case_state'].title())+'</p>'
+                body+='<p><strong>Accountable reviewer:</strong> '+e(item['reviewer_name'])+(' (currently unavailable)' if not item['reviewer_eligible'] else '')+'</p>'
+                body+='<p><strong>Proposed next step:</strong> '+e(item['next_step'])+'</p><p><strong>Escalation rationale:</strong> '+e(item['rationale'])+'</p>'
+                body+='<h3>Human assessment at submission</h3><p>Revision '+e(item['triage_revision'])+' · Priority '+e(item['priority'])+' · Exposure '+e(item['exposure'])+' · Confidence '+e(item['confidence'])+'</p>'
+                body+='<p>'+e(item['triage_rationale'])+' · <a href="'+base+'/evidence/'+e(item['evidence_id'])+'">Review cited evidence and custody</a></p>'
+                body+='<p><strong>Review state:</strong> '+e(item['decision'].title() if item['decision'] else 'Pending')+'</p>'
+                if item['decision']:
+                    body+='<p>'+e(item['decision_rationale'])+' · Recorded '+e(iso(item['decided_at']))+' (UTC)</p>'
+                if item['may_decide']:
+                    body+=self._form(path,'Record local review',
+                        '<label>Decision<select name="decision"><option value="acknowledged">Acknowledge receipt</option><option value="declined">Decline review</option></select></label>'
+                        '<label>Rationale<textarea name="rationale" required maxlength="400"></textarea></label>'
+                        '<label><input type="checkbox" name="confirm" value="yes" required> Record this review only; do not execute the suggested step.</label>')
+            else:
+                rows,truncated=finding_escalations(self.service,self._token)
+                body+=table(['Case','Accountable reviewer','Review state','Submitted (UTC)'],[
+                    ('<a href="/escalations/'+e(row['id'])+'">'+e(row['title'])+'</a>',e(row['reviewer_name']),
+                     e(row['decision'].title() if row['decision'] else 'Pending'),e(iso(row['created_at']))) for row in rows]) if rows else '<p>No finding escalations are visible to this account.</p>'
+                if truncated:body+='<p>Showing 50 escalations, with pending requests first.</p>'
+            return '200 OK',self._page('Finding escalations',body,principal),[]
+        escalation_submit=re.fullmatch('/cases/('+ID+')/triage/escalate',path)
+        if escalation_submit:
+            from gabriel.identity.case_workflow import submit_finding_escalation
+            if (method!='POST' or set(fields)!={'csrf','revision','reviewer_id','rationale','next_step','confirm'}
+                    or fields['confirm']!='yes' or not re.fullmatch('[0-9]{1,3}',fields['revision'])):
+                raise AccessDenied('explicit_finding_escalation_required')
+            try:
+                item_id=submit_finding_escalation(self.service,self._token,escalation_submit[1],int(fields['revision']),
+                    fields['reviewer_id'],fields['rationale'],fields['next_step'])
+            except EvidenceError:
+                return '409 Conflict',self._page('Escalation not recorded',
+                    '<p>The cited evidence could not be verified in the current primary store. Return to the case and review the source and its custody.</p>',principal),[]
+            return '303 See Other',b'',[('Location','/escalations/'+item_id)]
         triage=re.fullmatch('/cases/('+ID+')/triage',path)
         if triage:
-            from gabriel.identity.case_workflow import TRIAGE_CHOICES,record_triage,triage_state
+            from gabriel.identity.case_workflow import TRIAGE_CHOICES,escalation_reviewers,record_triage,triage_state
             case_id=triage[1]
             if method=='POST':
                 if (set(fields)!={'csrf','revision','evidence_id','priority','exposure','confidence','rationale'}
@@ -861,6 +909,16 @@ class Workbench:
                 form+='<label>Evidence ID from this case<input name="evidence_id" maxlength="36" required></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
                 body+='<p><a href="'+base+'/evidence-inventory">Find an evidence ID</a></p>'+self._form(path,'Record triage assessment',form)
             else:body+='<p>Only an owner, administrator or the assigned analyst can record triage on an open case.</p>'
+            if latest and allowed:
+                reviewers=escalation_reviewers(self.service,self._token,case_id)
+                if reviewers:
+                    form='<input type="hidden" name="revision" value="'+e(latest['revision'])+'">'
+                    form+='<label>Accountable reviewer<select name="reviewer_id" required><option value="">Select another reviewer</option>'+''.join(
+                        '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in reviewers)+'</select></label>'
+                    form+='<label>Escalation rationale<textarea name="rationale" maxlength="400" required></textarea></label><label>Proposed next step<textarea name="next_step" maxlength="300" required></textarea></label>'
+                    form+='<label><input type="checkbox" name="confirm" value="yes" required> Record this local handoff; do not execute the proposed step.</label>'
+                    body+='<h2>Escalate the latest assessment</h2>'+self._form(path+'/escalate','Record local escalation',form)
+                else:body+='<p>A different active owner or administrator is required to review an escalation.</p>'
             return '200 OK',self._page('Case triage',body,principal),[]
         if path=='/data-governance':
             if method!='GET':raise AccessDenied('workbench_route_denied')
@@ -879,6 +937,7 @@ class Workbench:
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
+            body+='<p><a href="/escalations">Review finding escalations</a></p>'
             if principal.role in {'owner','admin'}:
                 body+='<p><a href="/data-governance">Review organization data governance</a></p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
