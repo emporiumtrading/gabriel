@@ -37,7 +37,7 @@ def boot(tenant,cases,tmp_path,monkeypatch,request):
     directory=tmp_path/'workbench'
     target='https://localhost:'+str(port)
     token=tenant.token
-    if getattr(request,'param','owner') in {'viewer','analyst'}:
+    if getattr(request,'param','owner') in {'viewer','analyst','admin'}:
         password=secrets.token_urlsafe(24)
         cases.create_member(token,'workbench-viewer',password,getattr(request,'param'))
         token=cases.login(tenant.org,'workbench-viewer',password).token
@@ -1459,7 +1459,106 @@ def test_existing_case_association_migrates_without_inferred_confidence(tenant,c
     assert len(before)==1
     with owner_connection(tenant.db) as conn:
         conn.execute('ALTER TABLE gabriel_identity.case_associations DROP COLUMN review_confidence')
-        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=39')
+        conn.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalations')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40)')
     migrate(tenant.db.owner)
     after,_=case_associations(cases,tenant.token,case['id'])
     assert after==before and after[0]['review_confidence']=='unassessed'
+
+
+def test_finding_escalation_is_bound_auditable_and_never_executes(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation
+    from gabriel.identity.service import AccessDenied
+
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'escalation-reviewer',password,'admin')
+    outsider=cases.create_member(tenant.token,'unrelated-analyst',password,'analyst')
+    foreign_org,foreign_owner=provision_organization(tenant.db.owner,'Foreign escalation fixture','foreign-owner',password)
+    reviewer_token=cases.login(tenant.org,'escalation-reviewer',password).token
+    outsider_token=cases.login(tenant.org,'unrelated-analyst',password).token
+    foreign_token=cases.login(foreign_org,'foreign-owner',password).token
+    cookie,csrf_token,_=connect(server)
+    base='/cases/'+str(case['id'])+'/triage'
+    assert call(server,base,triage_fields(csrf_token,evidence),cookie=cookie)[0]==303
+    assert 'Accountable reviewer' in call(server,base,cookie=cookie)[1]
+    fields=dict(csrf=csrf_token,revision='1',reviewer_id=str(reviewer),rationale='Generated handoff, verify the scope',
+                next_step='Review another approved source <locally>',confirm='yes')
+    for change in ({'confirm':'no'},{'revision':'2'},{'reviewer_id':str(outsider)},{'reviewer_id':str(foreign_owner)}):
+        assert call(server,base+'/escalate',dict(fields,**change),cookie=cookie)[0]==403
+    code,_,headers=call(server,base+'/escalate',fields,cookie=cookie)
+    assert code==303 and headers['Location'].startswith('/escalations/')
+    path=headers['Location']; item_id=path.rsplit('/',1)[-1]
+    assert call(server,base+'/escalate',fields,cookie=cookie)[2]['Location']==path
+    assert call(server,base+'/escalate',dict(fields,next_step='Different proposal'),cookie=cookie)[0]==403
+    assert path in call(server,'/escalations',cookie=cookie)[1]
+    assert 'Review finding escalations' in call(server,'/reviews',cookie=cookie)[1]
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Revision 1' in html and 'Generated analyst rationale' in html
+    assert 'Review another approved source &lt;locally&gt;' in html and str(evidence['id']) in html
+    assert 'escalation-reviewer' in html and CONTENT not in html and 'Record local review' not in html
+    assert call(server,path,dict(csrf=csrf_token,decision='acknowledged',rationale='Attempted override',confirm='yes'),cookie=cookie)[0]==403
+    for token in (outsider_token,foreign_token):
+        assert finding_escalations(cases,token)==([],False)
+        with pytest.raises(AccessDenied,match='escalation_not_accessible'):
+            read_finding_escalation(cases,token,item_id)
+    assert read_finding_escalation(cases,reviewer_token,item_id)['may_decide']
+    assert call(server,base,triage_fields(csrf_token,evidence,revision='1',priority='routine'),cookie=cookie)[0]==303
+    decide_finding_escalation(cases,reviewer_token,item_id,'acknowledged','Review received; further verification needed')
+    with pytest.raises(AccessDenied,match='escalation_decision_not_permitted'):
+        decide_finding_escalation(cases,reviewer_token,item_id,'declined','Do not overwrite the record')
+    html=call(server,path,cookie=cookie)[1]
+    assert 'Acknowledged' in html and 'further verification needed' in html and 'Revision 1' in html and 'Priority urgent' in html
+    with owner_connection(tenant.db) as conn:
+        events=conn.execute("""SELECT event FROM gabriel_identity.audit_events
+            WHERE organization_id=%s AND target_id=%s ORDER BY created_at""",(tenant.org,item_id)).fetchall()
+        assert [row['event'] for row in events]==['case.finding_escalated','case.escalation_acknowledged']
+        row=conn.execute("""SELECT state FROM gabriel_identity.cases WHERE organization_id=%s AND id=%s""",
+            (tenant.org,case['id'])).fetchone()
+        assert row['state']=='open'
+        assert not conn.execute("""SELECT 1 FROM gabriel_identity.action_requests
+            WHERE organization_id=%s""",(tenant.org,)).fetchone()
+        for table_name in ('finding_escalations','finding_escalation_decisions'):
+            assert not conn.execute("SELECT has_table_privilege('gabriel_identity_app',%s,'UPDATE,DELETE,TRUNCATE') AS editable",
+                ('gabriel_identity.'+table_name,)).fetchone()['editable']
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_escalation_intake_rechecks_role_and_assignment(tenant,cases,case,evidence,server,request):
+    from gabriel.identity.case_workflow import record_triage
+
+    reviewer=cases.whoami(tenant.token).user_id
+    member=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+    record_triage(cases,tenant.token,case['id'],0,evidence['id'],'elevated','limited','low','Generated source assessment')
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage/escalate'
+    fields=dict(csrf=csrf_token,revision='1',reviewer_id=str(reviewer),rationale='Please review the evidence',
+                next_step='Inspect the linked source',confirm='yes')
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    if request.node.callspec.params['boot']=='viewer':
+        assert call(server,'/escalations',cookie=cookie)[0]==403
+    else:
+        cases.assign_case(tenant.token,case['id'],uuid4(),member['id'])
+        code,_,headers=call(server,path,fields,cookie=cookie)
+        assert code==303 and headers['Location'] in call(server,'/escalations',cookie=cookie)[1]
+        cases.assign_case(tenant.token,case['id'],uuid4(),None)
+        assert call(server,path,fields,cookie=cookie)[0]==403
+
+
+@pytest.mark.parametrize('boot',['admin'],indirect=True)
+def test_named_reviewer_can_decline_exact_escalation_in_workbench(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import record_triage,submit_finding_escalation
+
+    reviewer=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+    record_triage(cases,tenant.token,case['id'],0,evidence['id'],'elevated','limited','low','Generated source assessment')
+    item_id=submit_finding_escalation(cases,tenant.token,case['id'],1,reviewer['id'],'Request a second set of eyes',
+        'Compare the evidence with another scoped source')
+    cookie,csrf_token,_=connect(server)
+    path='/escalations/'+item_id
+    assert 'Record local review' in call(server,path,cookie=cookie)[1]
+    fields=dict(csrf=csrf_token,decision='declined',rationale='Evidence is insufficient for the requested review',confirm='yes')
+    assert call(server,path,dict(fields,csrf='wrong'),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,decision='execute'),cookie=cookie)[0]==403
+    assert call(server,path,fields,cookie=cookie)[0]==303
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    html=call(server,path,cookie=cookie)[1]
+    assert 'Declined' in html and 'Evidence is insufficient' in html and 'Record local review' not in html
