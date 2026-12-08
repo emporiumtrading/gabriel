@@ -169,13 +169,16 @@ def record_triage(service,token,case_id,revision,evidence_id,priority,exposure,c
         _audit(conn,'case.triage_recorded',p,case['id'])
 
 
+CASE_ASSOCIATION_CONFIDENCE=('unassessed','low','moderate','high')
+
+
 def case_associations(service,token,case_id):
     with connection(service._dsn) as conn:
         p=service._admin(conn,token)
         case=service._case(conn,p,case_id)
         rows=conn.execute("""SELECT x.* FROM (
               SELECT DISTINCT ON (case_a,case_b) case_a,case_b,evidence_a,evidence_b,
-                revision,state,rationale,created_at,reviewer_id
+                revision,state,rationale,created_at,reviewer_id,review_confidence
               FROM gabriel_identity.case_associations
               WHERE organization_id=%s AND (case_a=%s OR case_b=%s)
               ORDER BY case_a,case_b,revision DESC
@@ -184,8 +187,10 @@ def case_associations(service,token,case_id):
         return rows[:20],len(rows)>20
 
 
-def record_case_association(service,token,case_id,other_case_id,local_evidence,other_evidence,revision,state,rationale):
-    if type(revision) is not int or not 0<=revision<64 or state not in ('candidate','withdrawn'):
+def record_case_association(service,token,case_id,other_case_id,local_evidence,other_evidence,revision,state,rationale,review_confidence='unassessed'):
+    if (type(revision) is not int or not 0<=revision<64 or state not in ('candidate','withdrawn')
+            or review_confidence not in CASE_ASSOCIATION_CONFIDENCE
+            or state=='withdrawn' and review_confidence!='unassessed'):
         raise InvalidIdentityInput('invalid_case_association')
     ids=(identifier(case_id),identifier(other_case_id))
     refs=(identifier(local_evidence),identifier(other_evidence))
@@ -213,8 +218,8 @@ def record_case_association(service,token,case_id,other_case_id,local_evidence,o
                 if item['case_id']!=case_ref or item['state']!='ready' or service._disposition(conn,item):
                     raise AccessDenied('case_association_evidence_not_available')
         conn.execute("""INSERT INTO gabriel_identity.case_associations
-            (organization_id,case_a,case_b,revision,evidence_a,evidence_b,reviewer_id,state,rationale)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (p.organization_id,case_a,case_b,revision+1,evidence_a,evidence_b,p.user_id,state,rationale))
+            (organization_id,case_a,case_b,revision,evidence_a,evidence_b,reviewer_id,state,rationale,review_confidence)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (p.organization_id,case_a,case_b,revision+1,evidence_a,evidence_b,p.user_id,state,rationale,review_confidence))
         _audit(conn,'case.association_'+state,p,case_a)
         _audit(conn,'case.association_'+state,p,case_b)

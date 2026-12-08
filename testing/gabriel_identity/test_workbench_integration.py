@@ -1263,8 +1263,9 @@ def test_candidate_case_link_is_scoped_reversible_and_never_asserts_match(tenant
     path=base+'/case-associations'
     assert path in call(server,base+'/compare-evidence',cookie=cookie)[1]
     form=dict(csrf=token,other_case=str(other['id']),local_evidence=str(evidence['id']),
-        other_evidence=str(linked['id']),state='candidate',revision='0',rationale='Generated candidate only')
+        other_evidence=str(linked['id']),state='candidate',revision='0',rationale='Generated candidate only',review_confidence='low')
     assert call(server,path,dict(form,state='verified'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,review_confidence='verified'),cookie=cookie)[0]==403
     assert call(server,path,dict(form,csrf='invalid'),cookie=cookie)[0]==403
     assert call(server,path,dict(form,other_case=str(uuid4())),cookie=cookie)[0]==403
     assert call(server,path,dict(form,other_evidence=str(evidence['id'])),cookie=cookie)[0]==403
@@ -1273,17 +1274,22 @@ def test_candidate_case_link_is_scoped_reversible_and_never_asserts_match(tenant
     reverse='/cases/'+str(other['id'])+'/case-associations'
     code,html,_=call(server,reverse,cookie=cookie)
     assert code==200 and 'Candidate link; unverified' in html and 'Generated candidate only' in html
-    assert CONTENT not in html and 'Revision 1' in html
+    assert CONTENT not in html and 'Revision 1' in html and 'Reviewer confidence: Low' in html
     assert base+'/evidence/'+str(evidence['id']) in html
-    assert call(server,reverse,dict(form,other_case=str(case['id']),local_evidence=str(linked['id']),
-        other_evidence=str(evidence['id']),revision='1',state='withdrawn',rationale='Generated correction'),cookie=cookie)[0]==303
+    reverse_form=dict(form,other_case=str(case['id']),local_evidence=str(linked['id']),other_evidence=str(evidence['id']))
+    assert call(server,reverse,dict(reverse_form,revision='1',review_confidence='high',rationale='Generated reconsideration'),cookie=cookie)[0]==303
+    revised=call(server,path,cookie=cookie)[1]
+    assert 'Reviewer confidence: High' in revised and 'Candidate link; unverified' in revised
+    withdrawal=dict(reverse_form,revision='2',state='withdrawn',rationale='Generated correction')
+    assert call(server,reverse,withdrawal,cookie=cookie)[0]==403
+    assert call(server,reverse,dict(withdrawal,review_confidence='unassessed'),cookie=cookie)[0]==303
     code,html,_=call(server,path,cookie=cookie)
-    assert code==200 and 'Withdrawn; no active candidate link' in html and 'Revision 2' in html
-    assert 'Candidate link; unverified' not in html and 'Generated correction' in html
+    assert code==200 and 'Withdrawn; no active candidate link' in html and 'Revision 3' in html
+    assert 'Candidate link; unverified' not in html and 'Reviewer confidence:' not in html and 'Generated correction' in html
     with owner_connection(tenant.db) as conn:
-        rows=conn.execute('''SELECT revision,state FROM gabriel_identity.case_associations
+        rows=conn.execute('''SELECT revision,state,review_confidence FROM gabriel_identity.case_associations
             WHERE organization_id=%s ORDER BY revision''',(tenant.org,)).fetchall()
-    assert [(r['revision'],r['state']) for r in rows]==[(1,'candidate'),(2,'withdrawn')]
+    assert [(r['revision'],r['state'],r['review_confidence']) for r in rows]==[(1,'candidate','low'),(2,'candidate','high'),(3,'withdrawn','unassessed')]
 
 
 @pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
@@ -1292,7 +1298,7 @@ def test_candidate_associations_are_not_disclosed_to_non_admins(case,server):
     path='/cases/'+str(case['id'])+'/case-associations'
     assert call(server,path,cookie=cookie)[0]==403
     assert call(server,path,dict(csrf=csrf_token,other_case=str(uuid4()),local_evidence=str(uuid4()),
-        other_evidence=str(uuid4()),state='candidate',revision='0',rationale='Denied'),cookie=cookie)[0]==403
+        other_evidence=str(uuid4()),state='candidate',revision='0',rationale='Denied',review_confidence='unassessed'),cookie=cookie)[0]==403
 
 
 def test_case_governance_uses_real_policy_and_hold_records_without_disclosing_reasons(tenant,cases,case,evidence,server):
@@ -1438,3 +1444,22 @@ def test_org_governance_queue_requires_current_privileged_role(server):
     cookie,_,_=connect(server)
     assert '/data-governance' not in call(server,'/operations',cookie=cookie)[1]
     assert call(server,'/data-governance',cookie=cookie)[0]==403
+
+
+def test_existing_case_association_migrates_without_inferred_confidence(tenant,cases,case,evidence):
+    from gabriel.identity.case_workflow import case_associations,record_case_association
+    from gabriel.identity.service import migrate
+    from testing.gabriel_identity.test_cases_integration import intake
+
+    other=cases.create_case(tenant.token,'Generated pre-confidence candidate')
+    linked=intake(tenant,cases,other)
+    rationale='Preserve a historical candidate without implying a judgment'
+    record_case_association(cases,tenant.token,case['id'],other['id'],evidence['id'],linked['id'],0,'candidate',rationale)
+    before,_=case_associations(cases,tenant.token,case['id'])
+    assert len(before)==1
+    with owner_connection(tenant.db) as conn:
+        conn.execute('ALTER TABLE gabriel_identity.case_associations DROP COLUMN review_confidence')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=39')
+    migrate(tenant.db.owner)
+    after,_=case_associations(cases,tenant.token,case['id'])
+    assert after==before and after[0]['review_confidence']=='unassessed'
