@@ -128,6 +128,34 @@ class RetentionService(ActionService):
                     'history_truncated':{'holds':holds_total>len(holds),'dispositions':attempts_total>len(attempts)},
                     'history_counts':{'holds':holds_total,'dispositions':attempts_total}}
 
+    def workbench_summary(self,token,case_id):
+        """Metadata-only view for privileged case retention review."""
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            case=self._case(conn,p,case_id)
+            try:
+                policy=self._retention(conn,p)
+            except AccessDenied as exc:
+                if str(exc)!='retention_policy_required':
+                    raise
+                policy=None
+            holds=conn.execute("""SELECT id,state,created_at FROM gabriel_identity.legal_holds
+                WHERE organization_id=%s AND case_id=%s
+                ORDER BY (state='active') DESC,created_at DESC,id LIMIT 21""",
+                (p.organization_id,case['id'])).fetchall()
+            attempts=conn.execute("""SELECT a.evidence_id,a.state,a.outcome,a.created_at
+                FROM gabriel_identity.purge_attempts a JOIN gabriel_identity.evidence_objects e
+                  ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
+                WHERE e.organization_id=%s AND e.case_id=%s
+                ORDER BY a.created_at DESC,a.id LIMIT 21""",
+                (p.organization_id,case['id'])).fetchall()
+            active=conn.execute("""SELECT count(*) AS n FROM gabriel_identity.legal_holds
+                WHERE organization_id=%s AND case_id=%s AND state='active'""",
+                (p.organization_id,case['id'])).fetchone()['n']
+            return dict(policy=None if not policy else {k:policy[k] for k in ('revision','days','floor_days')},
+                active_holds=active,holds=holds[:20],dispositions=attempts[:20],
+                holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20)
+
     def _snapshot_purge(self,conn,p,row,*,allow_prepared=False,enroll=False):
         case = self._case(conn,p,row['case_id'])
         if case['state']!='closed':
