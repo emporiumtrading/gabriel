@@ -930,10 +930,12 @@ def run_browser(family,executable,output):
         port=free_port()
         profile=root/'profile'
         log=open(root/'browser.log','w+')
-        process=subprocess.Popen([executable,'--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking',
-            '--disable-sync','--disable-default-apps','--disable-extensions-except='+str(SOURCE),'--load-extension='+str(SOURCE),
-            '--user-data-dir='+str(profile),'--remote-debugging-address=127.0.0.1','--remote-debugging-port='+str(port),
-            '--window-size=1280,900','about:blank'],stdout=log,stderr=log)
+        def launch(debug_port):
+            return subprocess.Popen([executable,'--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking',
+                '--disable-sync','--disable-default-apps','--disable-extensions-except='+str(SOURCE),'--load-extension='+str(SOURCE),
+                '--user-data-dir='+str(profile),'--remote-debugging-address=127.0.0.1','--remote-debugging-port='+str(debug_port),
+                '--window-size=1280,900','about:blank'],stdout=log,stderr=log)
+        process=launch(port)
         gateway=None
         cdp=None
         try:
@@ -1050,13 +1052,66 @@ def run_browser(family,executable,output):
             discovery_checks=discovery_journey(cdp,family,service,human,tls,root,env,'https://localhost:'+str(server.server_port),origin,gateway_port,output)
             ai_protocol_checks=ai_journey(cdp,family,service,human,tls,root,'https://localhost:'+str(server.server_port),origin,gateway_port)
             monitoring_checks=monitoring_journey(cdp,family,service,human,tls,root,env,'https://localhost:'+str(server.server_port),origin,gateway_port,output)
+            mark(family+':browser-process-relaunch')
+            # Use an untouched case and an actual selected page with a confirmed lease.
+            restart_case=service.create_case(human,'Generated relaunch case')
+            restart_task=service.create_browser_task(human,'Generated relaunch task',300,8)
+            restart_tab=cdp.send('Target.createTarget',{'url':'https://localhost:'+str(server.server_port)+'/security'})['targetId']
+            restart_session=cdp.attach(restart_tab)
+            wait_for(lambda:cdp.evaluate(restart_session,'document.title')=='Generated Gabriel Lab Console')
+            for item in cdp.targets():
+                if item.get('url')==origin+'/popup.html':cdp.send('Target.closeTarget',{'targetId':item['targetId']})
+            popup=native_popup(cdp,restart_tab,origin)
+            cdp.evaluate(popup,'document.getElementById("account").value="Generated relaunch fixture";document.getElementById("browser").value='+json.dumps(family))
+            click(cdp,popup,'select')
+            restart_scope=json.loads(wait_for(lambda:cdp.evaluate(popup,'document.getElementById("context").value')))
+            restart_bootstrap=root/'relaunch-gateway'
+            restart_lease=prepare(service,human,restart_task['id'],restart_case['id'],restart_scope,endpoint,origin,restart_bootstrap,share_observations=True)
+            with open(root/'relaunch-gateway.log','w+') as restart_log:
+                gateway=subprocess.Popen([sys.executable,'-m','gabriel.identity.gateway_cli','serve','--configuration',str(restart_bootstrap/'gateway.json'),
+                    '--certificate',str(tls['server.pem']),'--key',str(tls['server.key']),'--bind','127.0.0.1:'+str(gateway_port)],
+                    env=env,stdout=restart_log,stderr=restart_log)
+                wait_for(ready,12)
+                restart_ticket=read_document(restart_bootstrap/'claim.json',private=True)['ticket']
+                cdp.evaluate(popup,'document.getElementById("endpoint").value='+json.dumps(endpoint)+';document.getElementById("ticket").value='+json.dumps(restart_ticket))
+                click(cdp,popup,'pair')
+                wait_for(lambda:'Paired.' in text(cdp,popup,'message'))
+                click(cdp,popup,'preview')
+                assert 'unusual sign-in' in wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value'))
+                cdp.evaluate(popup,'document.getElementById("approved").checked=true')
+                assert not service.list_browser_observations(human,restart_lease['lease_id'])['observations']
+                before_pid=process.pid
+                cdp.close(); cdp=None
+                process.terminate(); process.wait(timeout=12)
+                port=free_port()
+                process=launch(port)
+                assert process.pid!=before_pid
+                cdp=CDP(port)
+                restarted=cdp.send('Target.createTarget',{'url':restart_scope['page_url']})['targetId']
+                session=cdp.attach(restarted)
+                wait_for(lambda:cdp.evaluate(session,'document.title')=='Generated Gabriel Lab Console')
+                popup=native_popup(cdp,restarted,origin)
+                assert text(cdp,popup,'scope')=='No paired organization, case or task.'
+                assert cdp.evaluate(popup,'!document.getElementById("approved").checked && !document.getElementById("preview-text").value && !document.getElementById("context").value')
+                click(cdp,popup,'preview')
+                wait_for(lambda:'Select a page first' in text(cdp,popup,'message'))
+                click(cdp,popup,'share')
+                wait_for(lambda:'Select a page first' in text(cdp,popup,'message'))
+                assert not service.list_browser_observations(human,restart_lease['lease_id'])['observations']
+                # Relaunch removes local authority; server revocation is an explicit separate step.
+                service.revoke_browser_lease(human,restart_lease['lease_id'])
+                assert service.get_browser_lease(human,restart_lease['lease_id'])['state']=='disconnected'
+                restart_log.flush()
+                restart_peer=read_document(restart_bootstrap/'peer.json',private=True)['token']
+                assert all(secret not in (root/'relaunch-gateway.log').read_text() for secret in (human,restart_ticket,restart_peer))
+                gateway.terminate(); gateway.wait(timeout=10); gateway=None
             executable_version=subprocess.run([executable,'--version'],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
             assert ('1.97.59' if family=='brave' else '155.0.8059.84') in executable_version
             report={'status':'PASS','browser_family':family,'browser_product':version,'executable_version':executable_version,'binary_sha256':sha256(Path(executable).read_bytes()).hexdigest(),
                 'extension_version':'0.4.0','extension_origin':origin,'ai_protocol_checks':ai_protocol_checks,'discovery_checks':discovery_checks,'monitoring_checks':monitoring_checks,'navigation_checks':navigation_checks,'checks':['native_action','always_visible_stop','real_document_binding','endpoint_permission',
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
-                'encrypted_receipt','exact_bytes','stop_disconnect','page_has_no_extension_channel','credential_log_exclusion'],
+                'encrypted_receipt','exact_bytes','stop_disconnect','browser_process_relaunch_clears_selection_pairing_preview_and_consent','page_has_no_extension_channel','credential_log_exclusion'],
                 'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','workbench_server_revocation'],
                 'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
@@ -1074,7 +1129,8 @@ def run_browser(family,executable,output):
             if cdp: cdp.close()
             if gateway:
                 gateway.terminate(); gateway.wait(timeout=10)
-            process.terminate(); process.wait(timeout=10)
+            if process.poll() is None:
+                process.terminate(); process.wait(timeout=10)
             server.shutdown(); server.server_close()
             log.close()
 
