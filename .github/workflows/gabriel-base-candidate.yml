@@ -20,11 +20,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Pin the evaluated minimal base to its actual registry digest
+      - name: Pull the explicitly selected multi-architecture minimal base
         run: |
           mkdir -m 700 "$RUNNER_TEMP/gabriel-base"
-          docker pull python:3.11-alpine
-          base=$(docker image inspect python:3.11-alpine --format '{{index .RepoDigests 0}}')
+          # Alpine 3.24.4 candidate used by both architectures on PR #165.
+          # An upstream tag change cannot silently change this acceptance input.
+          base=python@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+          docker pull "$base"
           printf '%s\n' "$base" > "$RUNNER_TEMP/gabriel-base/base-image.txt"
           printf 'GABRIEL_IDENTITY_BASE=%s\n' "$base" >> "$GITHUB_ENV"
       - name: Build the exact non-root candidate image
