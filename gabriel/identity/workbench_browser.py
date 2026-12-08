@@ -1,0 +1,119 @@
+"""Single-tab browser pairing for the private loopback workbench."""
+import hmac
+import json
+import re
+import secrets
+import time
+from urllib.parse import urlsplit
+
+from gabriel.identity.browser_gateway import BrowserGateway, extension_origin, ticket_digest
+from gabriel.identity.browser_sessions import approved_context
+from gabriel.identity.checkpoints import _unique
+from gabriel.identity.service import AccessDenied, IdentityError, IdentityUnavailable
+
+OFFER = '/v1/browser/workbench-offer'
+LOCAL_OPERATIONS = frozenset({'claim', 'heartbeat', 'observe', 'status', 'receipts', 'disconnect'})
+
+
+class WorkbenchBrowser:
+    def __init__(self, service, token, target):
+        self.service, self._token, self.target = service, token, target
+        self.enabled = urlsplit(target).hostname in {'localhost', '127.0.0.1'}
+        self.case_id = self.origin = self.context = self.gateway = self._digest = None
+        self._deadline = 0
+        self._offer_attempts = 0
+
+    def start(self, case_id, origin):
+        if not self.enabled:
+            raise AccessDenied('pairing_only_on_private_loopback')
+        try:
+            origin = extension_origin(origin)
+        except ValueError:
+            raise AccessDenied('invalid_gabriel_extension_id') from None
+        self.stop()
+        ticket = 'gbc1_' + secrets.token_urlsafe(32)
+        self.case_id, self.origin, self._digest = case_id, origin, ticket_digest(ticket)
+        self._offer_attempts = 0
+        self._deadline = time.monotonic() + 180
+        return ticket
+
+    def pending(self):
+        return self._digest is not None and time.monotonic() < self._deadline
+
+    def confirm(self, case_id):
+        if self.case_id != case_id or not self.pending() or self.context is None or self.gateway:
+            raise AccessDenied('fresh_browser_offer_required')
+        # These are ordinary auditable browser-task and case-bound lease operations.
+        task = self.service.create_browser_task(self._token, 'Workbench browser capture', ttl_seconds=300, max_steps=8)
+        lease = self.service.issue_browser_lease(self._token, task['id'], case_id, self.context, share_observations=True)
+        self.gateway = BrowserGateway(self.service, self._token, lease.token, {
+            'endpoint': self.target, 'extension_origin': self.origin, 'context': self.context,
+            'ticket_digest': self._digest, 'lease_id': str(lease.id), 'expires_at': str(lease.expires_at)
+        })
+        self._digest = None
+
+    def stop(self):
+        if self.gateway:
+            # Retain state if revocation fails so the analyst can retry. Never report success on uncertainty.
+            self.service.revoke_browser_lease(self._token, self.gateway.lease_id)
+        self.clear()
+
+    def clear(self):
+        self.case_id = self.origin = self.context = self.gateway = self._digest = None
+        self._deadline = 0
+
+    def handle(self, environ, start_response):
+        path = environ.get('PATH_INFO', '')
+        gateway, configured_origin = self.gateway, self.origin
+        request_origin = environ.get('HTTP_ORIGIN', '')
+        headers = [('Content-Type', 'application/json'), ('Cache-Control', 'no-store'),
+                   ('X-Content-Type-Options', 'nosniff'), ('Referrer-Policy', 'no-referrer'), ('Vary', 'Origin')]
+        accepted_origin = self.enabled and configured_origin and request_origin == configured_origin
+        if accepted_origin:
+            headers += [('Access-Control-Allow-Origin', request_origin), ('Access-Control-Allow-Headers', 'Content-Type'),
+                        ('Access-Control-Allow-Methods', 'POST, OPTIONS')]
+        status, result = '403 Forbidden', {'status': 'denied'}
+        try:
+            if (not accepted_origin or environ.get('wsgi.url_scheme') != 'https'
+                    or environ.get('HTTP_HOST') != urlsplit(self.target).netloc
+                    or environ.get('QUERY_STRING') or environ.get('HTTP_COOKIE')
+                    or environ.get('HTTP_FORWARDED') or any(k.startswith('HTTP_X_FORWARDED_') for k in environ)
+                    or environ.get('HTTP_CONTENT_ENCODING') or environ.get('HTTP_TRANSFER_ENCODING')):
+                raise AccessDenied('workbench_browser_boundary_denied')
+            if path != OFFER:
+                op = path.removeprefix('/v1/browser/')
+                if op not in LOCAL_OPERATIONS or not gateway:
+                    raise AccessDenied('workbench_browser_pairing_required')
+                return gateway(environ, start_response)
+            if not self.pending() or self.context is not None or self.gateway:
+                raise AccessDenied('workbench_browser_offer_closed')
+            method = environ.get('REQUEST_METHOD')
+            if method == 'OPTIONS':
+                if (environ.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD') != 'POST'
+                        or environ.get('HTTP_ACCESS_CONTROL_REQUEST_HEADERS', '').strip().lower() not in {'', 'content-type'}):
+                    raise AccessDenied('invalid_browser_offer_preflight')
+                status, result = '200 OK', {'status': 'preflight'}
+            else:
+                length = environ.get('CONTENT_LENGTH', '')
+                if (method != 'POST' or environ.get('CONTENT_TYPE') != 'application/json'
+                        or not re.fullmatch(r'[0-9]{1,4}', length) or not 2 <= int(length) <= 4096):
+                    raise AccessDenied('invalid_browser_offer')
+                self._offer_attempts += 1
+                if self._offer_attempts > 20:
+                    raise AccessDenied('browser_offer_request_budget')
+                raw = environ['wsgi.input'].read(int(length))
+                if len(raw) != int(length):
+                    raise AccessDenied('incomplete_browser_offer')
+                body = json.loads(raw, object_pairs_hook=_unique)
+                if (not isinstance(body, dict) or set(body) != {'ticket', 'context'}
+                        or not hmac.compare_digest(ticket_digest(body['ticket']), self._digest)):
+                    raise AccessDenied('invalid_browser_offer')
+                self.context = approved_context(body['context'])
+                status, result = '200 OK', {'status': 'ok', 'result': {'offered': True}}
+        except IdentityUnavailable:
+            status = '503 Service Unavailable'
+        except (IdentityError, ValueError, TypeError, KeyError, OSError, UnicodeError, RecursionError):
+            pass
+        data = json.dumps(result).encode()
+        start_response(status, headers + [('Content-Length', str(len(data)))])
+        return [data]
