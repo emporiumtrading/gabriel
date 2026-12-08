@@ -262,16 +262,28 @@ class ActionService(CaseService):
             review_all=p.role in {'owner','admin'}
             rows=conn.execute("""
                 SELECT ar.id,ar.case_id,c.title,ar.expires_at,
-                    ar.expires_at<=statement_timestamp() AS expired
+                    ar.expires_at<=statement_timestamp() AS expired,
+                    ar.expires_at<=statement_timestamp()+INTERVAL '5 minutes' AS within_window,
+                    COALESCE(NOT route.available,FALSE) AS reviewer_unavailable
                 FROM gabriel_identity.action_requests ar
                 JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(ar.organization_id,ar.case_id)
+                LEFT JOIN LATERAL (
+                    SELECT (u.active AND m.active AND m.role IN ('owner','admin')) AS available
+                    FROM gabriel_identity.action_review_assignments a
+                    JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(a.organization_id,a.reviewer_id)
+                    JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(a.organization_id,a.reviewer_id)
+                    WHERE a.organization_id=ar.organization_id AND a.request_id=ar.id
+                    ORDER BY a.revision DESC LIMIT 1
+                ) route ON TRUE
                 WHERE ar.organization_id=%s AND ar.operation='case.close'
                     AND ar.state='pending_approval' AND c.state='open'
                     AND (%s OR ar.requested_by=%s)
-                ORDER BY expired,ar.expires_at,ar.id LIMIT 51
+                ORDER BY expired,reviewer_unavailable DESC,within_window DESC,ar.expires_at,ar.id LIMIT 51
                 """,(p.organization_id,review_all,p.user_id)).fetchall()
         return dict(rows=[dict(id=str(r['id']),case_id=str(r['case_id']),title=r['title'],
-            expires_at=iso(r['expires_at']),expired=r['expired']) for r in rows[:50]],
+            expires_at=iso(r['expires_at']),expired=r['expired'],
+            expiring_soon=not r['expired'] and r['within_window'],
+            reviewer_unavailable=not r['expired'] and r['reviewer_unavailable']) for r in rows[:50]],
             truncated=len(rows)>50,review_all=review_all)
 
     def read_pending_local_review(self,token,request_id):
