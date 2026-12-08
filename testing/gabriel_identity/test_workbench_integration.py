@@ -1402,3 +1402,39 @@ def test_local_review_inbox_surfaces_time_and_reviewer_availability_without_muta
     for item in (soon,normal):
         saved=actions.get_action(tenant.token,item['id'])
         assert saved['state']=='pending_approval' and saved['execution'] is None
+
+
+def test_org_governance_queue_separates_holds_and_prepared_dispositions_by_tenant(tenant,retention,aged,server):
+    cookie,token,_=connect(server)
+    path='/data-governance'
+    assert path in call(server,'/operations',cookie=cookie)[1]
+    assert call(server,path)[0]==403 and call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    assert 'No active holds or prepared dispositions' in call(server,path,cookie=cookie)[1]
+    held=retention.create_case(tenant.token,'Generated case on hold')
+    hold=retention.place_hold(tenant.token,held['id'],'Generated private governance reason')
+    request=retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Generated private pending rationale')
+    retention.approve_purge(aged.token,request['id'],request['digest'])
+    attempt=retention.prepare_purge(tenant.token,request['id'])
+    password=secrets.token_urlsafe(24)
+    foreign_org,_=provision_organization(tenant.db.owner,'Other generated governance tenant','owner',password)
+    foreign=retention.login(foreign_org,'owner',password).token
+    other=retention.create_case(foreign,'Other tenant generated hold')
+    retention.place_hold(foreign,other['id'],'Generated foreign hold reason')
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200
+    held_link=f'/cases/{held["id"]}/governance'
+    pending_link=f'/cases/{aged.case["id"]}/governance'
+    assert html.index(pending_link)<html.index(held_link)
+    assert ('href="'+held_link+'">'+held['title']+'</a></td><td>Open</td><td>1</td><td>0</td>') in html
+    assert ('href="'+pending_link+'">'+aged.case['title']+'</a></td><td>Closed</td><td>0</td><td>1</td>') in html
+    assert all(value not in html for value in ('Other tenant generated hold',str(other['id']),str(hold['id']),str(attempt['id']),
+        'Generated private',request['digest'],CONTENT))
+    assert aged.path.exists()
+    assert retention.get_purge(tenant.token,request['id'])['attempt']['state']=='prepared'
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_org_governance_queue_requires_current_privileged_role(server):
+    cookie,_,_=connect(server)
+    assert '/data-governance' not in call(server,'/operations',cookie=cookie)[1]
+    assert call(server,'/data-governance',cookie=cookie)[0]==403
