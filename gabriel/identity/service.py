@@ -18,7 +18,7 @@ ROLES = frozenset({'owner', 'admin', 'analyst', 'viewer'})
 HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
 DUMMY_HASH = HASHER.hash(secrets.token_urlsafe(32))
 AUDIENCE = 'gabriel-identity-v1'
-MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'))
+MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'), (36, 'schema_v36.sql'), (37, 'schema_v37.sql'), (38, 'schema_v38.sql'))
 
 
 class IdentityError(Exception):
@@ -314,13 +314,29 @@ class IdentityService:
                     (principal.organization_id,)).fetchone()['n']
                 if count <= 1:
                     raise AccessDenied('last_owner_required')
-            _audit(conn, 'identity.membership_changed', principal, target['id'])
-            conn.execute('UPDATE gabriel_identity.memberships SET role=%s,active=%s WHERE organization_id=%s AND user_id=%s',
-                         (role, active, principal.organization_id, target['id']))
-            conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE organization_id=%s AND user_id=%s',
-                         (principal.organization_id, target['id']))
-            conn.execute('UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE organization_id=%s AND issued_by=%s',
-                         (principal.organization_id, target['id']))
+            self._apply_membership(conn, principal, target['id'], role, active)
+
+    def set_pilot_member_access(self, token, user_id, active):
+        """Change access without accepting a role from the local workbench."""
+        if type(active) is not bool:
+            raise InvalidIdentityInput('invalid_membership')
+        with connection(self._dsn) as conn:
+            principal = self._admin(conn, token)
+            target = self._target(conn, principal, user_id)
+            if target['role'] not in {'analyst', 'viewer'} or target['id'] == principal.user_id:
+                raise AccessDenied('operation_not_permitted')
+            if target['active'] != active:
+                self._apply_membership(conn, principal, target['id'], target['role'], active)
+
+    @staticmethod
+    def _apply_membership(conn, principal, user_id, role, active):
+        _audit(conn, 'identity.membership_changed', principal, user_id)
+        conn.execute('UPDATE gabriel_identity.memberships SET role=%s,active=%s WHERE organization_id=%s AND user_id=%s',
+                     (role, active, principal.organization_id, user_id))
+        conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE organization_id=%s AND user_id=%s',
+                     (principal.organization_id, user_id))
+        conn.execute('UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE organization_id=%s AND issued_by=%s',
+                     (principal.organization_id, user_id))
 
     def reset_password(self, token, user_id, secret):
         hashed = HASHER.hash(password(secret, creating=True))
