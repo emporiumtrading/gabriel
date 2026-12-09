@@ -1460,7 +1460,7 @@ def test_existing_case_association_migrates_without_inferred_confidence(tenant,c
     with owner_connection(tenant.db) as conn:
         conn.execute('ALTER TABLE gabriel_identity.case_associations DROP COLUMN review_confidence')
         conn.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalations')
-        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40)')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40,41)')
     migrate(tenant.db.owner)
     after,_=case_associations(cases,tenant.token,case['id'])
     assert after==before and after[0]['review_confidence']=='unassessed'
@@ -1627,3 +1627,62 @@ def test_reported_indicator_comparison_requires_privileged_role(case,server):
     assert call(server,path,cookie=cookie)[0]==403
     assert call(server,path,dict(csrf=csrf_token,local_evidence=str(uuid4()),other_case=str(uuid4()),
                                other_evidence=str(uuid4()),confirm='yes'),cookie=cookie)[0]==403
+
+
+def test_escalation_review_targets_flag_attention_without_reassigning(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import decide_finding_escalation,record_triage,submit_finding_escalation
+    from testing.gabriel_identity.test_cases_integration import intake
+
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'target-escalation-admin',password,'admin')
+    reviewer_token=cases.login(tenant.org,'target-escalation-admin',password).token
+    unavailable=cases.create_member(tenant.token,'unavailable-escalation-admin',password,'admin')
+    waiting=cases.create_case(tenant.token,'Generated untimed unavailable case')
+    ordinary=cases.create_case(tenant.token,'Generated unflagged case')
+    for current,source in ((case,evidence),(waiting,intake(tenant,cases,waiting)),(ordinary,intake(tenant,cases,ordinary))):
+        record_triage(cases,tenant.token,current['id'],0,source['id'],'elevated','limited','low','Generated source review')
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage/escalate'
+    fields=dict(csrf=csrf_token,revision='1',reviewer_id=str(reviewer),rationale='Generated timed handoff',
+                next_step='Review local records',confirm='yes',review_minutes='15')
+    assert call(server,path,dict(fields,review_minutes='999999'),cookie=cookie)[0]==403
+    result=call(server,path,fields,cookie=cookie)
+    assert result[0]==303
+    timed=result[2]['Location']; item_id=timed.rsplit('/',1)[-1]
+    assert call(server,path,fields,cookie=cookie)[2]['Location']==timed
+    assert call(server,path,dict(fields,review_minutes='60'),cookie=cookie)[0]==403
+    assert 'Overdue' not in call(server,timed,cookie=cookie)[1]
+    second=submit_finding_escalation(cases,tenant.token,waiting['id'],1,unavailable,'Generated untimed handoff','Review local records')
+    third=submit_finding_escalation(cases,tenant.token,ordinary['id'],1,reviewer,'Generated normal handoff','Review scoped records')
+    cases.set_membership(tenant.token,unavailable,'analyst',True)
+    with owner_connection(tenant.db) as conn:
+        conn.execute("""UPDATE gabriel_identity.finding_escalations SET created_at=statement_timestamp()-interval '20 minutes'
+            WHERE organization_id=%s AND id=%s""",(tenant.org,item_id))
+    code,html,_=call(server,'/escalations',cookie=cookie)
+    assert code==200 and '>Overdue<' in html and '>Reviewer unavailable<' in html
+    assert html.index(timed)<html.index('/escalations/'+second)<html.index('/escalations/'+third)
+    assert '>None selected<' in html and 'do not notify anyone' in html
+    assert 'target-escalation-admin' in call(server,timed,cookie=cookie)[1]
+    decide_finding_escalation(cases,reviewer_token,item_id,'acknowledged','Reviewed after the target')
+    detail=call(server,timed,cookie=cookie)[1]
+    assert 'Acknowledged' in detail and 'Overdue' not in detail
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute("""SELECT review_minutes,reviewer_id FROM gabriel_identity.finding_escalations
+            WHERE organization_id=%s AND id=%s""",(tenant.org,item_id)).fetchall()
+        assert rows==[dict(review_minutes=15,reviewer_id=reviewer)]
+        assert not conn.execute('SELECT 1 FROM gabriel_identity.action_requests WHERE organization_id=%s',(tenant.org,)).fetchone()
+
+
+def test_v40_finding_escalation_migrates_without_implied_review_target(tenant,cases,case,evidence):
+    from gabriel.identity.case_workflow import read_finding_escalation,record_triage,submit_finding_escalation
+    from gabriel.identity.service import migrate
+
+    reviewer=cases.create_member(tenant.token,'historical-escalation-admin',secrets.token_urlsafe(24),'admin')
+    record_triage(cases,tenant.token,case['id'],0,evidence['id'],'routine','limited','low','Generated older triage')
+    item_id=submit_finding_escalation(cases,tenant.token,case['id'],1,reviewer,'Untimed historical handoff','Review source')
+    with owner_connection(tenant.db) as conn:
+        conn.execute('ALTER TABLE gabriel_identity.finding_escalations DROP COLUMN review_minutes')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=41')
+    migrate(tenant.db.owner)
+    row=read_finding_escalation(cases,tenant.token,item_id)
+    assert row['reviewer_id']==reviewer and row['review_due_at'] is None and row['overdue'] is False

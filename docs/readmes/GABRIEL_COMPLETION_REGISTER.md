@@ -214,3 +214,9 @@ The prior corrected #174 head `8e5de4af95fd58497cac75a1bd170ecc0205ec53` passed 
 The first #175 matrix found a generated test manifest using an unsupported analysis label. The strict parser correctly refused it, so the test never reached its intended no-match assertion. The fixture now uses the existing file-metadata label and checks its schema before submitting the HTTPS comparison. Runtime admission, denied-input behavior, and source verification were not relaxed.
 
 The next #175 run reached and passed comparison, deduplication and provenance assertions, but its final generated corruption fixture could not write the read-only object. The fixture now flips one ciphertext byte and restores the object's original mode before requesting verification. Production evidence access and storage permissions are unchanged.
+
+### WB-013 optional escalation review targets
+
+The operator may now choose an elapsed review target when recording a finding escalation. The inbox prioritizes overdue and unavailable-reviewer requests, using server time and membership on each refresh. A target is not an SLA, notification, reassignment, expiry, permission, or external action. A named eligible reviewer can still decide after the target. The original request and outcome remain immutable, and the historical migration does not infer any target.
+
+The preceding corrected #175 head `2743c49f27abc11127eb3f08d69fe941f255d7fe` passed all 13 path-triggered workflows, including [database and authenticated HTTPS provenance](https://github.com/emporiumtrading/gabriel/actions/runs/48261085009) and [packaged Chrome and Brave](https://github.com/emporiumtrading/gabriel/actions/runs/48261085425). That evidence does not attest to the new review-target change.

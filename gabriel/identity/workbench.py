@@ -853,6 +853,8 @@ class Workbench:
                 body+='<h3>Human assessment at submission</h3><p>Revision '+e(item['triage_revision'])+' · Priority '+e(item['priority'])+' · Exposure '+e(item['exposure'])+' · Confidence '+e(item['confidence'])+'</p>'
                 body+='<p>'+e(item['triage_rationale'])+' · <a href="'+base+'/evidence/'+e(item['evidence_id'])+'">Review cited evidence and custody</a></p>'
                 body+='<p><strong>Review state:</strong> '+e(item['decision'].title() if item['decision'] else 'Pending')+'</p>'
+                due=iso(item['review_due_at'])
+                body+='<p><strong>Review target (UTC):</strong> '+e(due or 'None selected')+(' · Overdue' if item['overdue'] else '')+'</p>'
                 if item['decision']:
                     body+='<p>'+e(item['decision_rationale'])+' · Recorded '+e(iso(item['decided_at']))+' (UTC)</p>'
                 if item['may_decide']:
@@ -862,27 +864,37 @@ class Workbench:
                         '<label><input type="checkbox" name="confirm" value="yes" required> Record this review only; do not execute the suggested step.</label>')
             else:
                 rows,truncated=finding_escalations(self.service,self._token)
-                body+=table(['Case','Accountable reviewer','Review state','Submitted (UTC)'],[
+                body+='<p>Overdue and unavailable-reviewer flags update when you reload. They do not notify anyone, reassign a reviewer, or change who can decide.</p>'
+                def attention(row):
+                    flags=[]
+                    if row['overdue']:flags.append('Overdue')
+                    if row['reviewer_unavailable']:flags.append('Reviewer unavailable')
+                    return '; '.join(flags) or 'None flagged'
+                body+=table(['Case','Accountable reviewer','Review state','Attention','Target (UTC)','Submitted (UTC)'],[
                     ('<a href="/escalations/'+e(row['id'])+'">'+e(row['title'])+'</a>',e(row['reviewer_name']),
-                     e(row['decision'].title() if row['decision'] else 'Pending'),e(iso(row['created_at']))) for row in rows]) if rows else '<p>No finding escalations are visible to this account.</p>'
-                if truncated:body+='<p>Showing 50 escalations, with pending requests first.</p>'
+                     e(row['decision'].title() if row['decision'] else 'Pending'),e(attention(row)),
+                     e(iso(row['review_due_at']) or 'None selected'),e(iso(row['created_at']))) for row in rows]) if rows else '<p>No finding escalations are visible to this account.</p>'
+                if truncated:body+='<p>Showing 50 escalations, with requests needing attention first.</p>'
             return '200 OK',self._page('Finding escalations',body,principal),[]
         escalation_submit=re.fullmatch('/cases/('+ID+')/triage/escalate',path)
         if escalation_submit:
-            from gabriel.identity.case_workflow import submit_finding_escalation
-            if (method!='POST' or set(fields)!={'csrf','revision','reviewer_id','rationale','next_step','confirm'}
-                    or fields['confirm']!='yes' or not re.fullmatch('[0-9]{1,3}',fields['revision'])):
+            from gabriel.identity.case_workflow import ESCALATION_WINDOWS,submit_finding_escalation
+            required={'csrf','revision','reviewer_id','rationale','next_step','confirm'}
+            window=fields.get('review_minutes','')
+            if (method!='POST' or (set(fields)-{'review_minutes'})!=required or fields['confirm']!='yes'
+                    or window not in {'',*(str(value) for value,_ in ESCALATION_WINDOWS)}
+                    or not re.fullmatch('[0-9]{1,3}',fields['revision'])):
                 raise AccessDenied('explicit_finding_escalation_required')
             try:
                 item_id=submit_finding_escalation(self.service,self._token,escalation_submit[1],int(fields['revision']),
-                    fields['reviewer_id'],fields['rationale'],fields['next_step'])
+                    fields['reviewer_id'],fields['rationale'],fields['next_step'],review_minutes=int(window) if window else None)
             except EvidenceError:
                 return '409 Conflict',self._page('Escalation not recorded',
                     '<p>The cited evidence could not be verified in the current primary store. Return to the case and review the source and its custody.</p>',principal),[]
             return '303 See Other',b'',[('Location','/escalations/'+item_id)]
         triage=re.fullmatch('/cases/('+ID+')/triage',path)
         if triage:
-            from gabriel.identity.case_workflow import TRIAGE_CHOICES,escalation_reviewers,record_triage,triage_state
+            from gabriel.identity.case_workflow import ESCALATION_WINDOWS,TRIAGE_CHOICES,escalation_reviewers,record_triage,triage_state
             case_id=triage[1]
             if method=='POST':
                 if (set(fields)!={'csrf','revision','evidence_id','priority','exposure','confidence','rationale'}
@@ -916,6 +928,8 @@ class Workbench:
                     form+='<label>Accountable reviewer<select name="reviewer_id" required><option value="">Select another reviewer</option>'+''.join(
                         '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in reviewers)+'</select></label>'
                     form+='<label>Escalation rationale<textarea name="rationale" maxlength="400" required></textarea></label><label>Proposed next step<textarea name="next_step" maxlength="300" required></textarea></label>'
+                    form+='<label>Optional review target<select name="review_minutes"><option value="">No target</option>'+''.join(
+                        '<option value="'+str(value)+'">'+e(label)+'</option>' for value,label in ESCALATION_WINDOWS)+'</select></label>'
                     form+='<label><input type="checkbox" name="confirm" value="yes" required> Record this local handoff; do not execute the proposed step.</label>'
                     body+='<h2>Escalate the latest assessment</h2>'+self._form(path+'/escalate','Record local escalation',form)
                 else:body+='<p>A different active owner or administrator is required to review an escalation.</p>'
