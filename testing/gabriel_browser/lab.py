@@ -359,7 +359,7 @@ def navigation_journey(cdp,family,service,human,tls,root,env,console_target,cons
                         assert set(review['result']['findings'][0]['references'])=={'evidence/'+str(item['evidence_id']) for item in observations}
                         assert len(navigation.list_attack_reviews(human,case['id'])['runs'])==2
                         suites=[section['specialists'] for section in tour['sections']]
-                        assert all(suite['specialist_count']==12 and suite['abstained_count']==6 for suite in suites)
+                        assert all(suite['specialist_count']==13 and suite['abstained_count']==7 for suite in suites)
                         assert suites[-1]['unique_event_count']==10
                         assert not suites[-1]['quality_qualified'] and not suites[-1]['external_actions_authorized']
                         assert len(navigation.list_specialist_runs(human,case['id'])['runs'])==24
@@ -367,10 +367,10 @@ def navigation_journey(cdp,family,service,human,tls,root,env,console_target,cons
                         assert 'counts total: 10' in specialist['result']['observations'][0]['statement']
                         assert len(specialist['packet']['references'])==4
                         wait_for(lambda:'1 suspected pattern requires analyst review' in (text(cdp,popup,'message') or ''))
-                        wait_for(lambda:'12 local specialist reviews recorded; 6 abstained' in (text(cdp,popup,'message') or ''))
+                        wait_for(lambda:'13 local specialist reviews recorded; 7 abstained' in (text(cdp,popup,'message') or ''))
                         checks.extend(['typed_rows_after_plan_consent','cross_section_auth_correlation','evidence_bound_candidate_review',
                             'server_capture_to_review_interval','no_model_or_response_authority','visible_candidate_notice',
-                            'automatic_twelve_specialist_reviews','specialist_source_bound_authentication_counts','visible_specialist_abstention'])
+                            'automatic_thirteen_specialist_reviews','specialist_source_bound_authentication_counts','visible_specialist_abstention'])
                     click(cdp,popup,'status')
                     wait_for(lambda:'heartbeat confirmed' in (text(cdp,popup,'message') or ''))
                     click(cdp,popup,'stop')
