@@ -1608,7 +1608,14 @@ def test_reported_cross_case_indicator_comparison_cites_sources_but_never_verifi
         assert not conn.execute('SELECT 1 FROM gabriel_identity.case_associations WHERE organization_id=%s',(tenant.org,)).fetchone()
 
     _,file_path=row_and_file(tenant,cases,second_source)
-    file_path.write_bytes(b'Generated corrupted stored source')
+    original=file_path.read_bytes()
+    original_mode=file_path.stat().st_mode & 0o777
+    # Corrupt only the synthetic object, then restore its normal read-only mode.
+    file_path.chmod(original_mode | 0o200)
+    try:
+        file_path.write_bytes(original[:-1]+bytes([original[-1] ^ 1]))
+    finally:
+        file_path.chmod(original_mode)
     code,html,_=call(server,path,form,cookie=cookie)
     assert code==200 and 'Source verification unavailable' in html and 'Distinct reported matches' not in html
 
