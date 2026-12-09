@@ -30,6 +30,7 @@ CASES = [
     ('cloud_supply_chain', 'cloud', {'finding':'unsigned_component','state':'present','authorized':'no'}, 'authorization: 1', 'urgent_review'),
     ('response_remediation', 'response_check', {'check':'target_binding','passed':'yes'}, 'incomplete or contradictory', 'review'),
     ('recovery_learning', 'recovery', {'check':'restore','result':'fail','baseline':'current'}, 'failures: 1', 'urgent_review'),
+    ('malware_memory_exploit', 'forensic_artifact', {'analysis':'examine_malware_artifacts','artifact_digest':'a'*64,'artifact_kind':'malware','state':'present','integrity':'mismatch','custody':'gap','record_count':1,'clock_state':'unknown','authorized':'unknown'}, 'integrity or custody discrepancies: 1', 'urgent_review'),
 ]
 
 

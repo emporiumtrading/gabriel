@@ -1,9 +1,9 @@
 # Gabriel — Specialist Skill Expansion and Implementation Specification
-**Status:** 240 bounded implementations integrated as `implemented_unqualified`; Docker qualification and production admission remain pending.
+**Status:** 241 bounded implementations integrated as `implemented_unqualified`; the thirteenth role has one integrated tool and 19 explicit unimplemented slots; Docker qualification and production admission remain pending.
 **Updated:** 16 November 2026
 
 ## 1. Purpose
-This document defines and records the 20 role-bound catalog skills for each of Gabriel's twelve specialists (240 total). The bounded deterministic implementations are integrated into Gabriel's existing runtime skill system; this is not a second agent framework. The existing specialist tools and packaged usage skills described in [investigation tools](GABRIEL_INVESTIGATION_TOOLS.md) remain authoritative. Hermes remains the required supervisor for autonomous orchestration.
+This document defines and records the 20 role-bound catalog skills for each of Gabriel's thirteen specialists (260 total). The bounded deterministic implementations are integrated into Gabriel's existing runtime skill system; this is not a second agent framework. The existing specialist tools and packaged usage skills described in [investigation tools](GABRIEL_INVESTIGATION_TOOLS.md) remain authoritative. Hermes remains the required supervisor for autonomous orchestration.
 
 The ledger state `implemented_unqualified` records executable code, strict schemas, role binding and tests without claiming production quality. Do not activate or production-admit the catalog as a batch. Exact-head Docker checks, independent evaluation and reviewed configuration admission remain mandatory; external actions remain disabled.
 
@@ -347,6 +347,30 @@ The 20 skills below each have bounded, role-bound implementations. They remain u
 20. Incident closure evidence validation
 
 **Role-specific acceptance:** distinguish backup job success from restore validation, retain RPO/RTO measurement provenance, test recovery dependencies and require human approval for lessons entering trusted organizational memory. Never convert unreviewed model output into approved memory or close an incident solely from an agent assertion.
+
+### 4.13 Malware, Memory and Exploit Analysis Specialist
+1. Malware and memory artifact metadata review — implemented unqualified as `review_malware_memory_artifacts`.
+2. Memory dump integrity assertion review — not implemented.
+3. Malware artifact custody review — not implemented.
+4. Memory artifact custody review — not implemented.
+5. Reported malware indicator review — not implemented.
+6. Memory artifact scope review — not implemented.
+7. Binary analysis coverage gap review — not implemented.
+8. Memory analysis coverage gap review — not implemented.
+9. Malware timeline assertion review — not implemented.
+10. Memory timeline assertion review — not implemented.
+11. Malware tool provenance review — not implemented.
+12. Memory tool provenance review — not implemented.
+13. Reported persistence indicator review — not implemented.
+14. Reported injection indicator review — not implemented.
+15. Exploit claim provenance review — not implemented.
+16. Authorized assessment context review — not implemented.
+17. Malware benign lookalike review — not implemented.
+18. Memory artifact benign lookalike review — not implemented.
+19. Malware and memory source gap review — not implemented.
+20. Malware and memory review reconciliation — not implemented.
+
+**Role-specific acceptance:** inspect supplied metadata and source-linked assertions only. Never execute malware, exploit code or memory-resident instructions; binary and memory analysis requires separately authorized isolated tooling and its own qualification.
 
 ## 5. Shared services required across skills
 These are shared platform services, not additional specialist roles:

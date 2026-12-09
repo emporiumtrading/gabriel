@@ -1138,7 +1138,7 @@ class Workbench:
                 if controllable and case['state']=='open' and run['status']=='pending_local_steps':
                     body+=self._form(path+'/'+run_id+'/next','Run next local step','<input type="hidden" name="sequence" value="'+str(run['completed_steps']+1)+'">')
                     if run['input_evidence_id']:
-                        body+=self._form(path+'/'+run_id+'/run','Run remaining specialist reviews','<p>Runs up to twelve local reviews. Access, Stop and evidence scope are checked between reviews.</p>')
+                        body+=self._form(path+'/'+run_id+'/run','Run remaining specialist reviews','<p>Runs up to thirteen local reviews. Access, Stop and evidence scope are checked between reviews.</p>')
                 if run['input_evidence_id']:
                     body+='<p>Typed facts artifact <a href="/cases/'+case_id+'/evidence/'+e(run['input_evidence_id'])+'">'+e(run['input_evidence_id'])+'</a></p>'
                 if run['input_evidence_id'] and run['status']=='local_plan_complete':
@@ -1162,7 +1162,7 @@ class Workbench:
                     evidence=self.service.get_case(self._token,case_id)['evidence']
                     options=''.join('<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>' for row in evidence if row['state']=='ready' and row['storage_state']=='active')
                     if options:
-                        body+=self._form(path+'/new','Create twelve-specialist plan','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed facts artifact<select name="input_evidence_id" required>'+options+'</select></label><p>Select an approved specialist-facts-v1 artifact with source evidence in this case. Unsupported formats are rejected.</p>')
+                        body+=self._form(path+'/new','Create thirteen-specialist plan','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed facts artifact<select name="input_evidence_id" required>'+options+'</select></label><p>Select an approved specialist-facts-v1 artifact with source evidence in this case. Unsupported formats are rejected.</p>')
                 history=self.service.list_coordinator_runs(self._token,case_id)
                 body+=table(['Created','Status','Progress'],[('<a href="'+path+'/'+e(row['id'])+'">'+e(row['created_at'])+'</a>',e(labels[row['status']]),e(str(row['completed_steps'])+' of '+str(row['max_steps']))) for row in history['runs']]) if history['runs'] else '<p>No local plans recorded.</p>'
                 body+='<p>Showing up to 32 most recent plans.'+(' Older plans are omitted.' if history['truncated'] else '')+'</p>'

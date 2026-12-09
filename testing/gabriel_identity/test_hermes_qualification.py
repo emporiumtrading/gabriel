@@ -77,7 +77,7 @@ def test_both_current_stages_are_required_and_report_cannot_request_actions():
 def test_snapshot_contains_all_fourteen_bound_configurations_without_activation():
     snapshot=qualification.configuration_snapshot()
     assert snapshot['network_calls']==0 and not snapshot['production_admission']
-    assert set(snapshot['supervisor'])=={'plan','report'} and len(snapshot['specialists'])==12
+    assert set(snapshot['supervisor'])=={'plan','report'} and len(snapshot['specialists'])==13
     rows=list(snapshot['supervisor'].values())+list(snapshot['specialists'].values())
     assert len({r['runtime_configuration_digest'] for r in rows})==14
     assert all(digest(r['runtime'])==r['runtime_configuration_digest'] for r in rows)

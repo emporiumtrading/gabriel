@@ -134,7 +134,7 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
     assert '<td>NVIDIA</td><td>Removed</td><td>Revoked; not usable</td>' in html
 
 
-def test_twelve_role_selector_persists_typed_review_and_shows_uncertainty(tenant,cases,case,evidence,server):
+def test_thirteen_role_selector_persists_typed_review_and_shows_uncertainty(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_specialist_analysis_integration import intake
     _,holder=intake(tenant,cases,case,evidence)
     cookie,token,_=connect(server)
@@ -211,12 +211,12 @@ def test_environment_profile_requires_explicit_content_view_and_separates_assess
     assert 'Reported event paths' in html and str(evidence['id']) in html
 
 
-def test_twelve_specialist_plan_form_runs_all_roles_and_replay_is_stable(tenant,cases,case,evidence,server):
+def test_thirteen_specialist_plan_form_runs_all_roles_and_replay_is_stable(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_specialist_analysis_integration import intake
     _,typed=intake(tenant,cases,case,evidence)
     cookie,token,_=connect(server)
     path='/cases/'+str(case['id'])+'/coordinator'
-    assert 'Create twelve-specialist plan' in call(server,path,cookie=cookie)[1]
+    assert 'Create thirteen-specialist plan' in call(server,path,cookie=cookie)[1]
     code,_,headers=call(server,path+'/new',dict(csrf=token,request_id=str(uuid4()),input_evidence_id=str(typed['id'])),cookie=cookie)
     assert code==303
     detail=headers['Location'];run_id=detail.rsplit('/',1)[1]
@@ -224,11 +224,11 @@ def test_twelve_specialist_plan_form_runs_all_roles_and_replay_is_stable(tenant,
     assert cases.get_coordinator(tenant.token,run_id)['completed_steps']==0
     assert call(server,detail+'/run',dict(csrf=token),cookie=cookie)[0]==303
     html=call(server,detail,cookie=cookie)[1]
-    assert '12 of 12 local steps complete' in html and 'Review specialist assessment' in html
+    assert '13 of 13 local steps complete' in html and 'Review specialist assessment' in html
     assert 'Run remaining specialist reviews' not in html and 'confidence is unqualified' in html
-    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==12
+    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==13
     assert call(server,detail+'/run',dict(csrf=token),cookie=cookie)[0]==303
-    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==12
+    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==13
 
 
 def test_local_plan_forms_persist_steps_replay_receipts_and_stop(tenant,cases,case,evidence,server):

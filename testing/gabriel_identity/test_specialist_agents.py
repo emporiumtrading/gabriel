@@ -10,9 +10,9 @@ from gabriel.identity.specialist_qualification import evaluate_agents,evaluation
 from testing.gabriel_identity.test_specialist_analysis import CASES,document
 
 
-def test_twelve_role_specific_prompts_and_configuration_bindings():
-    assert len({agents.prompt(role) for role in agents.ROLES})==12
-    assert len({agents.digest(agents.configuration(role)) for role in agents.ROLES})==12
+def test_thirteen_role_specific_prompts_and_configuration_bindings():
+    assert len({agents.prompt(role) for role in agents.ROLES})==13
+    assert len({agents.digest(agents.configuration(role)) for role in agents.ROLES})==13
     for role in agents.ROLES:
         row=agents.readiness(role)
         assert row['ai_capable'] and not row['model_enabled'] and row['qualification']=='qualification_pending'
@@ -25,12 +25,17 @@ def test_role_projection_retains_typed_semantics_without_private_identifiers(rol
     projected=agents.project(source,role,uuid4(),[])
     wire=agents.canonical(projected['packet']).decode()
     for private in [source['case_id'],source['facts'][0]['id'],source['facts'][0]['evidence_id'],source['facts'][0]['entity_id']]:assert private not in wire
-    assert projected['packet']['observations'][0]['data']==data and source==before
+    projected_data=projected['packet']['observations'][0]['data']
+    if kind=='forensic_artifact':
+        assert projected_data['opaque_identifiers_supplied']==1 and 'artifact_digest' not in projected_data
+    else:
+        assert projected_data==data
+    assert source==before
     assert projected['local_manifest']['lineage']['o1']['evidence_id']==source['facts'][0]['evidence_id']
 
 
 def test_qualification_requires_all_roles_and_current_config():
-    with pytest.raises(InvalidIdentityInput,match='all_twelve'):evaluate_agents({})
+    with pytest.raises(InvalidIdentityInput,match='all_registered'):evaluate_agents({})
     submitted={r:dict(model=agents.DEFAULT_MODEL,runtime_configuration_digest='0'*64,corpus={},runs=[],reviews=[]) for r in agents.ROLES}
     with pytest.raises(InvalidIdentityInput,match='stale_agent'):evaluate_agents(submitted)
 
@@ -53,5 +58,5 @@ def test_per_role_qualification_rejects_full_size_simulated_model_evidence():
         submitted[role]=dict(model=agents.DEFAULT_MODEL,runtime_configuration_digest=agents.digest(agents.configuration(role)),corpus=data,runs=runs,reviews=reviews)
     report=evaluate_agents(submitted)
     assert report['automated_gate']=='fail' and not report['production_admission']
-    assert len(report['roles'])==12 and all(row['completed']==20 for row in report['roles'].values())
+    assert len(report['roles'])==13 and all(row['completed']==20 for row in report['roles'].values())
     assert all(any(f['reason']=='fixture_is_not_model_evidence' for f in row['failures']) for row in report['roles'].values())
