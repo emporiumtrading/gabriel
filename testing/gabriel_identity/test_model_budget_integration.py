@@ -1,5 +1,6 @@
 """Real PostgreSQL budget admission, concurrency and unknown-cost accounting."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 import secrets
@@ -12,6 +13,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from gabriel.identity import model_budget
 from gabriel.identity.model_budget import ModelBudgetService
 from gabriel.identity.service import (AccessDenied, AuthenticationDenied, IdentityUnavailable,
     InvalidIdentityInput, migrate, provision_organization)
@@ -179,6 +181,35 @@ def test_unknown_charge_carries_over_utc_month_boundary(tenant,budget,job,quote)
     assert budget.status(tenant.token)['usage']==dict(month_used=1400,day_used=1400,held_slots=1)
     budget.settle(tenant.token,row['id'],700,'c'*64)
     assert budget.status(tenant.token)['usage']==dict(month_used=700,day_used=700,held_slots=0)
+
+
+def test_settled_rounds_use_utc_day_and_reconciliation_month(tenant,budget,job,quote,monkeypatch):
+    def utc(value):
+        return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
+
+    # Keep the actual database accounting query, but anchor a generated month-end.
+    windows=[
+        (400,'2024-01-31T23:59:50','2024-01-31T23:59:51'),
+        (700,'2024-02-01T00:00:01','2024-02-01T00:00:02'),
+        (900,'2024-01-31T23:59:59','2024-02-01T00:00:03'),
+    ]
+    for i,(amount,reserved,settled) in enumerate(windows):
+        row=reserve(tenant,budget,job,quote)
+        budget.claim(tenant.token,row['id'])
+        budget.settle(tenant.token,row['id'],amount,sha256(str(i).encode()).hexdigest())
+        with owner_connection(tenant.db) as conn:
+            conn.execute('UPDATE gabriel_identity.model_reservations SET created_at=%s WHERE organization_id=%s AND id=%s',
+                (utc(reserved),tenant.org,row['id']))
+            conn.execute('UPDATE gabriel_identity.model_settlements SET created_at=%s WHERE organization_id=%s AND reservation_id=%s',
+                (utc(settled),tenant.org,row['id']))
+
+    for sampled,day_used,month_used in [
+            ('2024-02-01T00:00:04',1600,1600),
+            ('2024-02-02T00:00:00',0,1600),
+            ('2024-03-01T00:00:00',0,0)]:
+        monkeypatch.setattr(model_budget,'now',lambda conn: utc(sampled))
+        status=budget.status(tenant.token)
+        assert status['usage']==dict(month_used=month_used,day_used=day_used,held_slots=0)
 
 
 def test_viewer_denied_mutations_and_revocation_is_immediate(tenant,budget,job,quote):
