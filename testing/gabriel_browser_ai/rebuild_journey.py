@@ -35,9 +35,9 @@ print(json.dumps({'case':str(case['id']),'evidence':str(value['id'])}))
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import connection
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==41
- c.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalations')
- c.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (40,41)')
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==42
+ c.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalation_assignments,gabriel_identity.finding_escalations')
+ c.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (40,41,42)')
  c.execute('DROP TABLE gabriel_identity.case_associations')
  c.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (38,39)')
  c.execute('DROP TABLE gabriel_identity.action_review_assignments')
@@ -95,16 +95,16 @@ from gabriel.identity.service import connection
 s=service();token=read_document(active()/'human.json',private=True)['token']
 assert s.read_evidence(token,sys.argv[1]).reveal()==b'Generated retained encrypted rebuild evidence'
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==41
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==42
 print('PASS')
 """
         assert app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify,evidence['evidence']).strip()==b'PASS'
         assert app.operator('receipt')==owner
-        report=dict(status='PASS',schema_from=28,schema_to=41,image=image,owner_retained=True,
+        report=dict(status='PASS',schema_from=28,schema_to=42,image=image,owner_retained=True,
             original_keys_retained=True,encrypted_evidence_retained=True,old_cookie_denied=True,
             browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal; native Mac execution not established')
         (root/'rebuild-result.json').write_text(json.dumps(report,indent=2))
-        print('PASS: existing project rebuilt; schema 28 to 31; owner, keys and encrypted evidence retained; old cookie denied')
+        print('PASS: existing project rebuilt; schema 28 to 42; owner, keys and encrypted evidence retained; old cookie denied')
     finally:
         if app:
             try:app.compose('down','--volumes','--remove-orphans')

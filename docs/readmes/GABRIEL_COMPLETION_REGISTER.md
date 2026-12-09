@@ -224,3 +224,7 @@ The preceding corrected #175 head `2743c49f27abc11127eb3f08d69fe941f255d7fe` pas
 ### WB-020 generated restore governance rehearsal
 
 The private installer CI journey now checks that a backup cannot be restored with unrelated generated keys, that a modified dump is rejected before service startup, and that a successfully restored project cannot be overwritten with a second restore. The distinct target must preserve the evidence custody chain, deny the pre-backup cookie, retain the historical retention floor and active hold coverage, and refuse an attempt by the hold creator to release it. The CI artifact records these outcomes without secrets, evidence identifiers or hashes. This is a generated-fixture Linux Docker rehearsal, not native operator or backup-policy acceptance.
+
+### WB-013 replace an unavailable escalation reviewer
+
+An owner or administrator can record a reason and choose a distinct active owner or administrator to replace an unavailable reviewer on a pending escalation. The original assignment, replacements, evidence binding, and review target remain visible; submitting an old form cannot transfer or record a review against the new assignment. An acknowledgment or decline cannot be reopened by replacement. No notifications, automatic routing, authority over external systems, or case resolution are implied.
