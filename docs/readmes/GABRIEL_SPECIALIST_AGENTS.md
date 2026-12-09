@@ -1,6 +1,6 @@
 # Gabriel specialist AI agents
 
-Gabriel has twelve designated agent roles. Each has a distinct mission/prompt, model configuration identity, permitted local read tools and a durable investigation job. Roles may share the same hosted model; they retain separate reasoning contexts and evidence links. Agreement between agents is not independent corroboration.
+Gabriel has thirteen designated agent roles. Each has a distinct mission/prompt, model configuration identity, permitted local read tools and a durable investigation job. Roles may share the same hosted model; they retain separate reasoning contexts and evidence links. Agreement between agents is not independent corroboration.
 
 The implemented agent runtime is separate from the existing deterministic specialist reviews. The required Hermes AI supervisor selects relevant roles from the supplied typed facts after preflight; see [Hermes supervision, its own model, selected-tab checks and shared budgets](GABRIEL_HERMES.md). Each agent can reason, request an allowed local read, inspect its result and reason again, for at most three model rounds. Final answers are encrypted, source-linked, unreviewed evidence. Unknown claimed provider outcomes never automatically resend. Repeated tool requests, missing scope, Stop, credential revocation and exhausted budgets stop the loop.
 
@@ -18,6 +18,7 @@ The implemented agent runtime is separate from the existing deterministic specia
 | Cloud and supply chain | Configuration and component findings |
 | Response and remediation | Dependency and recovery-readiness analysis |
 | Recovery and learning | Recovery checks and reviewed lessons |
+| Malware, memory and exploit analysis | Bounded integrity, custody, and metadata review of approved malware and memory artifacts |
 
 The role-bound catalog includes source integrity, local rule review, supplied timelines, reviewed-memory availability, YARA file-pattern analysis, offline dpkt packet analysis, normalized JSONL correlation, typed-fact correlation, exposure prioritization and installed-tool inspection. Packaged usage skills are loaded into the model context and bound to its configuration hash. Analysts can also run local tools and review encrypted reports without an AI key. See [tool assignments, licenses, formats and isolation](GABRIEL_INVESTIGATION_TOOLS.md).
 

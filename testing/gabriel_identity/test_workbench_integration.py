@@ -1457,7 +1457,9 @@ def test_existing_case_association_migrates_without_inferred_confidence(tenant,c
     record_case_association(cases,tenant.token,case['id'],other['id'],evidence['id'],linked['id'],0,'candidate',rationale)
     before,_=case_associations(cases,tenant.token,case['id'])
     assert len(before)==1
+    from testing.gabriel_identity.db_history import remove_v43
     with owner_connection(tenant.db) as conn:
+        remove_v43(conn)
         conn.execute('ALTER TABLE gabriel_identity.case_associations DROP COLUMN review_confidence')
         conn.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalation_assignments,gabriel_identity.finding_escalations')
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40,41,42)')
@@ -1683,7 +1685,9 @@ def test_v40_finding_escalation_migrates_without_implied_review_target(tenant,ca
     item_id=submit_finding_escalation(cases,tenant.token,case['id'],1,reviewer,'Untimed historical handoff','Review source')
     reviewer_token=cases.login(tenant.org,'historical-escalation-admin',password).token
     decide_finding_escalation(cases,reviewer_token,item_id,'declined','Original historical decision')
+    from testing.gabriel_identity.db_history import remove_v43
     with owner_connection(tenant.db) as conn:
+        remove_v43(conn)
         conn.execute('ALTER TABLE gabriel_identity.finding_escalation_decisions DROP COLUMN assignment_revision')
         conn.execute('DROP TABLE gabriel_identity.finding_escalation_assignments')
         conn.execute('''ALTER TABLE gabriel_identity.finding_escalation_decisions ADD CONSTRAINT historical_initial_reviewer_fk

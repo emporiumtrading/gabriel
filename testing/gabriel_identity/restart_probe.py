@@ -585,7 +585,7 @@ elif sys.argv[1] in {'after','restored'}:
         assert run['role']==role and run['result_digest']==expected['digest']
         assert run['result']['attack_status']=='unknown' and not run['result']['external_actions_authorized']
         assert run['packet']['fact_count']==12 and not run['grants_authority']
-    print('PASS: all twelve source-bound local specialist reviews survived recovery without external execution')
+    print('PASS: all thirteen source-bound local specialist reviews survived recovery without external execution')
     progress=cases.get_coordinator(saved['token'],saved['specialist_plan_id'])
     assert progress['completed_steps']==4 and progress['steps'][:4]==saved['specialist_plan_steps']
     completed=cases.complete_coordinator(saved['token'],saved['specialist_plan_id'])

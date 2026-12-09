@@ -1,4 +1,4 @@
-"""Generated lab evidence to all twelve existing local rule kernels; no model or action dispatch."""
+"""Generated lab evidence to all thirteen existing local rule kernels; no model or action dispatch."""
 from hashlib import sha256
 from datetime import datetime, timezone
 import html
@@ -44,7 +44,7 @@ def main():
     document,_=project(security,uid('observation'))
     validate_document(document,document['case_id'])
     results={role:analyze(role,document,'evidence/'+eid) for role in ROLES}
-    assert len(results)==12 and all(r['confidence']=='unqualified' and not r['external_actions_authorized'] for r in results.values())
+    assert len(results)==13 and all(r['confidence']=='unqualified' and not r['external_actions_authorized'] for r in results.values())
     report=dict(version='generated-console-specialist-demo-v1',production_ready=False,model_enabled=False,
         source_browser_sha256=digest,observed_event_count=12,synthetic_replay=True,attack_review=attack,security_events=security,
         duplicate_inflation_control_verified=True,

@@ -81,8 +81,8 @@ def main():
             gabriel_scoped_browser_capture=False)
         (root/'persisted-demo.json').write_text(json.dumps(result,sort_keys=True)+'\n')
         page=root/'presentation.html'
-        page.write_text(page.read_text().replace('</table>','</table><h2>Persistence check: passed</h2><p>Generated case, encrypted evidence and all twelve specialist receipts survived a physical PostgreSQL restart. Repeating the same requests returned the same receipts without duplicate runs.</p>').replace('Database persistence and Gabriel’s scoped browser integration remain separate acceptance gates.','The generated case persistence check passed. Gabriel’s scoped browser integration remains a separate acceptance gate.'))
-        print('PASS: decrypted evidence and all twelve replayable receipts survived physical PostgreSQL restart')
+        page.write_text(page.read_text().replace('</table>','</table><h2>Persistence check: passed</h2><p>Generated case, encrypted evidence and all thirteen specialist receipts survived a physical PostgreSQL restart. Repeating the same requests returned the same receipts without duplicate runs.</p>').replace('Database persistence and Gabriel’s scoped browser integration remain separate acceptance gates.','The generated case persistence check passed. Gabriel’s scoped browser integration remains a separate acceptance gate.'))
+        print('PASS: decrypted evidence and all thirteen replayable receipts survived physical PostgreSQL restart')
 
 
 if __name__=='__main__': main()
