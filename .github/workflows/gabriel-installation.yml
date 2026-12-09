@@ -49,6 +49,7 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/gabriel-installation-evidence/source-sha.txt"
           docker image inspect gabriel-installation-check --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-installation-evidence/image-id.txt"
           cp "$RUNNER_TEMP/gabriel-installation-journey/browser-ai-readiness.json" "$RUNNER_TEMP/gabriel-installation-evidence/browser-ai-readiness.json"
+          cp "$RUNNER_TEMP/gabriel-installation-journey/restore-verification.json" "$RUNNER_TEMP/gabriel-installation-evidence/restore-verification.json"
           cp "$RUNNER_TEMP/gabriel-installation-journey/installation-network.json" "$RUNNER_TEMP/gabriel-installation-evidence/installation-network.json"
           cp "$RUNNER_TEMP/gabriel-blocked-network-journey/network-failure-result.json" "$RUNNER_TEMP/gabriel-installation-evidence/network-failure-result.json"
           printf '%s\n' 'PASS: generated-data local Docker installation, verified PostgreSQL TLS and plaintext denial, and fresh-project restore; production and native OS acceptance pending' > "$RUNNER_TEMP/gabriel-installation-evidence/result.txt"
