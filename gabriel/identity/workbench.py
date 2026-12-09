@@ -835,12 +835,21 @@ class Workbench:
             return '200 OK',self._page('Review inbox',body,principal),[]
         escalation=re.fullmatch('/escalations(?:/('+ID+'))?',path)
         if escalation:
-            from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation
+            from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation,reassign_finding_reviewer
             item_id=escalation[1]
             if method=='POST':
-                if not item_id or set(fields)!={'csrf','decision','rationale','confirm'} or fields['confirm']!='yes':
+                if not item_id or fields.get('confirm')!='yes':
                     raise AccessDenied('explicit_escalation_decision_required')
-                decide_finding_escalation(self.service,self._token,item_id,fields['decision'],fields['rationale'])
+                revision=fields.get('assignment_revision','1')
+                if not re.fullmatch('[1-9][0-9]?',revision):
+                    raise InvalidIdentityInput('invalid_escalation_assignment_revision')
+                keys=set(fields)-{'assignment_revision'}
+                if keys=={'csrf','decision','rationale','confirm'}:
+                    decide_finding_escalation(self.service,self._token,item_id,fields['decision'],fields['rationale'],expected_revision=int(revision))
+                elif keys=={'csrf','replacement','rationale','confirm'} and 'assignment_revision' in fields:
+                    reassign_finding_reviewer(self.service,self._token,item_id,int(revision),fields['replacement'],fields['rationale'])
+                else:
+                    raise AccessDenied('explicit_escalation_decision_required')
                 return '303 See Other',b'',[('Location',path)]
             if method!='GET':raise AccessDenied('workbench_route_denied')
             body='<p><a href="/reviews">Back to review inbox</a></p><p class="notice">Escalations are local requests for human review. Acknowledgment is not confirmation of an incident or authority to act. Gabriel does not notify anyone, close cases, or execute proposed steps here.</p>'
@@ -857,8 +866,20 @@ class Workbench:
                 body+='<p><strong>Review target (UTC):</strong> '+e(due or 'None selected')+(' · Overdue' if item['overdue'] else '')+'</p>'
                 if item['decision']:
                     body+='<p>'+e(item['decision_rationale'])+' · Recorded '+e(iso(item['decided_at']))+' (UTC)</p>'
+                if item['reassignments']:
+                    body+='<h3>Reviewer changes</h3><p>Original reviewer: '+e(item['original_reviewer_name'])+'</p>'+table(['Replacement','Recorded by','Reason','Recorded (UTC)'],
+                        [(e(r['reviewer_name']),e(r['recorded_by']),e(r['rationale']),e(iso(r['created_at']))) for r in item['reassignments']])
+                revision_field='<input type="hidden" name="assignment_revision" value="'+e(item['assignment_revision'])+'">'
+                if item['may_reassign']:
+                    if item['replacement_reviewers']:
+                        options=''.join('<option value="'+e(r['id'])+'">'+e(r['username'])+'</option>' for r in item['replacement_reviewers'])
+                        body+=self._form(path,'Record reviewer replacement',revision_field+
+                            '<label>Replacement reviewer<select name="replacement">'+options+'</select></label>'
+                            '<label>Rationale<textarea name="rationale" required maxlength="400"></textarea></label>'
+                            '<label><input type="checkbox" name="confirm" value="yes" required> Replace the unavailable reviewer without changing the review target.</label>')
+                    else:body+='<p>No eligible replacement is available. The reviewer cannot be you or the original requester.</p>'
                 if item['may_decide']:
-                    body+=self._form(path,'Record local review',
+                    body+=self._form(path,'Record local review',revision_field+
                         '<label>Decision<select name="decision"><option value="acknowledged">Acknowledge receipt</option><option value="declined">Decline review</option></select></label>'
                         '<label>Rationale<textarea name="rationale" required maxlength="400"></textarea></label>'
                         '<label><input type="checkbox" name="confirm" value="yes" required> Record this review only; do not execute the suggested step.</label>')

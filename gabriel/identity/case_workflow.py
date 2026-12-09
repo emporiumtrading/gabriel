@@ -277,14 +277,28 @@ def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,
             (organization_id,id,case_id,triage_revision,requester_id,reviewer_id,rationale,next_step,review_minutes)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (p.organization_id,item_id,case['id'],triage_revision,p.user_id,reviewer_id,rationale,next_step,review_minutes))
+        conn.execute("""INSERT INTO gabriel_identity.finding_escalation_assignments
+            (organization_id,escalation_id,revision,reviewer_id,recorded_by,created_at)
+            SELECT organization_id,id,1,reviewer_id,requester_id,created_at FROM gabriel_identity.finding_escalations
+            WHERE organization_id=%s AND id=%s""",(p.organization_id,item_id))
         _audit(conn,'case.finding_escalated',p,item_id)
         return str(item_id)
+
+
+# Both views resolve the same append-only revision, not the original reviewer.
+CURRENT_ASSIGNMENT = """
+            JOIN LATERAL (
+                SELECT revision,reviewer_id FROM gabriel_identity.finding_escalation_assignments
+                WHERE organization_id=f.organization_id AND escalation_id=f.id
+                ORDER BY revision DESC LIMIT 1
+            ) assignment ON true
+"""
 
 
 def finding_escalations(service,token):
     with connection(service._dsn) as conn:
         p=service._human(conn,token,content=True)
-        rows=conn.execute("""SELECT queue.*,
+        rows=conn.execute(f"""SELECT queue.*,
                 (queue.decision IS NULL AND COALESCE(queue.review_due_at<=statement_timestamp(),false)) AS overdue,
                 (queue.decision IS NULL AND NOT queue.reviewer_eligible) AS reviewer_unavailable
             FROM (SELECT f.id,c.title,reviewer.username AS reviewer_name,f.created_at,d.decision,
@@ -292,8 +306,9 @@ def finding_escalations(service,token):
                 f.created_at+f.review_minutes*interval '1 minute' AS review_due_at
               FROM gabriel_identity.finding_escalations f JOIN gabriel_identity.cases c
                 ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
-              JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,f.reviewer_id)
-              JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,f.reviewer_id)
+              {CURRENT_ASSIGNMENT}
+              JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,assignment.reviewer_id)
+              JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
               LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
               WHERE f.organization_id=%s AND (%s OR f.requester_id=%s)) queue
             ORDER BY overdue DESC,reviewer_unavailable DESC,(queue.decision IS NOT NULL),queue.created_at DESC,queue.id LIMIT 51""",
@@ -302,7 +317,9 @@ def finding_escalations(service,token):
 
 
 def _finding_escalation(conn,p,item_id):
-    row=conn.execute("""SELECT f.*,c.title,c.state AS case_state,t.evidence_id,t.priority,t.exposure,t.confidence,
+    row=conn.execute(f"""SELECT f.*,c.title,c.state AS case_state,t.evidence_id,t.priority,t.exposure,t.confidence,
+              assignment.revision AS assignment_revision,assignment.reviewer_id AS effective_reviewer_id,
+              original.username AS original_reviewer_name,
               t.rationale AS triage_rationale,reviewer.username AS reviewer_name,(m.active AND reviewer.active
                 AND m.role IN ('owner','admin')) AS reviewer_eligible,
               d.decision,d.rationale AS decision_rationale,d.created_at AS decided_at,
@@ -311,36 +328,89 @@ def _finding_escalation(conn,p,item_id):
             FROM gabriel_identity.finding_escalations f
             JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
             JOIN gabriel_identity.case_triage t ON (t.organization_id,t.case_id,t.revision)=(f.organization_id,f.case_id,f.triage_revision)
-            JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,f.reviewer_id)
-            JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,f.reviewer_id)
+            {CURRENT_ASSIGNMENT}
+            JOIN gabriel_identity.users original ON (original.organization_id,original.id)=(f.organization_id,f.reviewer_id)
+            JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,assignment.reviewer_id)
+            JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
             LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
             WHERE f.organization_id=%s AND f.id=%s AND (%s OR f.requester_id=%s)""",
             (p.organization_id,item_id,p.role in {'owner','admin'},p.user_id)).fetchone()
     if not row:
         raise AccessDenied('escalation_not_accessible')
-    row['may_decide']=p.role in {'owner','admin'} and row['reviewer_id']==p.user_id and row['reviewer_eligible'] and not row['decision']
+    row['may_decide']=p.role in {'owner','admin'} and row['effective_reviewer_id']==p.user_id and row['reviewer_eligible'] and not row['decision']
+    row['may_reassign']=(p.role in {'owner','admin'} and not row['reviewer_eligible'] and not row['decision']
+        and row['assignment_revision']<32)
     return row
+
+
+def _replacement_reviewers(conn,p,row):
+    return conn.execute("""SELECT u.id,u.username FROM gabriel_identity.memberships m
+        JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+        WHERE m.organization_id=%s AND m.user_id NOT IN (%s,%s,%s)
+          AND m.active AND u.active AND m.role IN ('owner','admin')
+        ORDER BY u.username LIMIT 50""",
+        (p.organization_id,p.user_id,row['requester_id'],row['effective_reviewer_id'])).fetchall()
 
 
 def read_finding_escalation(service,token,item_id):
     with connection(service._dsn) as conn:
         p=service._human(conn,token,content=True)
-        return _finding_escalation(conn,p,identifier(item_id))
+        row=_finding_escalation(conn,p,identifier(item_id))
+        row['replacement_reviewers']=_replacement_reviewers(conn,p,row) if row['may_reassign'] else []
+        row['reassignments']=conn.execute("""SELECT a.revision,reviewer.username AS reviewer_name,
+            actor.username AS recorded_by,a.rationale,a.created_at FROM gabriel_identity.finding_escalation_assignments a
+            JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(a.organization_id,a.reviewer_id)
+            JOIN gabriel_identity.users actor ON (actor.organization_id,actor.id)=(a.organization_id,a.recorded_by)
+            WHERE a.organization_id=%s AND a.escalation_id=%s AND a.revision>1 ORDER BY a.revision""",
+            (p.organization_id,row['id'])).fetchall()
+        return row
 
 
-def decide_finding_escalation(service,token,item_id,decision,rationale):
+def _assignment_revision(value):
+    if type(value) is not int or not 1<=value<=32:
+        raise InvalidIdentityInput('invalid_escalation_assignment_revision')
+    return value
+
+
+def reassign_finding_reviewer(service,token,item_id,expected_revision,reviewer_id,rationale):
+    item_id,reviewer_id,rationale=identifier(item_id),identifier(reviewer_id),text(rationale,400)
+    expected_revision=_assignment_revision(expected_revision)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True)
+        if p.role not in {'owner','admin'}:
+            raise AccessDenied('escalation_reassignment_not_permitted')
+        # _human holds the organization lock shared with membership changes and other reviews.
+        row=_finding_escalation(conn,p,item_id)
+        if not row['may_reassign'] or expected_revision!=row['assignment_revision']:
+            raise AccessDenied('escalation_reassignment_not_permitted')
+        if reviewer_id in (p.user_id,row['requester_id'],row['effective_reviewer_id']):
+            raise AccessDenied('escalation_reviewer_not_eligible')
+        replacement=conn.execute("""SELECT 1 FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            WHERE m.organization_id=%s AND m.user_id=%s AND m.active AND u.active AND m.role IN ('owner','admin')""",
+            (p.organization_id,reviewer_id)).fetchone()
+        if not replacement:
+            raise AccessDenied('escalation_reviewer_not_eligible')
+        conn.execute("""INSERT INTO gabriel_identity.finding_escalation_assignments
+            (organization_id,escalation_id,revision,reviewer_id,recorded_by,rationale)
+            VALUES (%s,%s,%s,%s,%s,%s)""",(p.organization_id,item_id,expected_revision+1,reviewer_id,p.user_id,rationale))
+        _audit(conn,'case.escalation_reviewer_reassigned',p,item_id)
+
+
+def decide_finding_escalation(service,token,item_id,decision,rationale,*,expected_revision=1):
     if decision not in ('acknowledged','declined'):
         raise InvalidIdentityInput('invalid_escalation_decision')
     item_id,rationale=identifier(item_id),text(rationale,400)
+    expected_revision=_assignment_revision(expected_revision)
     with connection(service._dsn) as conn:
         p=service._human(conn,token,write=True)
         row=_finding_escalation(conn,p,item_id)
-        if not row['may_decide']:
+        if not row['may_decide'] or expected_revision!=row['assignment_revision']:
             raise AccessDenied('escalation_decision_not_permitted')
         result=conn.execute("""INSERT INTO gabriel_identity.finding_escalation_decisions
-            (organization_id,escalation_id,reviewer_id,decision,rationale) VALUES (%s,%s,%s,%s,%s)
+            (organization_id,escalation_id,reviewer_id,decision,rationale,assignment_revision) VALUES (%s,%s,%s,%s,%s,%s)
             ON CONFLICT (organization_id,escalation_id) DO NOTHING RETURNING escalation_id""",
-            (p.organization_id,item_id,p.user_id,decision,rationale)).fetchone()
+            (p.organization_id,item_id,p.user_id,decision,rationale,expected_revision)).fetchone()
         if not result:
             raise AccessDenied('escalation_already_decided')
         _audit(conn,'case.escalation_'+decision,p,item_id)

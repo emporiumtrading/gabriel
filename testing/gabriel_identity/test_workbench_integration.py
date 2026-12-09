@@ -1459,8 +1459,8 @@ def test_existing_case_association_migrates_without_inferred_confidence(tenant,c
     assert len(before)==1
     with owner_connection(tenant.db) as conn:
         conn.execute('ALTER TABLE gabriel_identity.case_associations DROP COLUMN review_confidence')
-        conn.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalations')
-        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40,41)')
+        conn.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalation_assignments,gabriel_identity.finding_escalations')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40,41,42)')
     migrate(tenant.db.owner)
     after,_=case_associations(cases,tenant.token,case['id'])
     assert after==before and after[0]['review_confidence']=='unassessed'
@@ -1517,7 +1517,7 @@ def test_finding_escalation_is_bound_auditable_and_never_executes(tenant,cases,c
         assert row['state']=='open'
         assert not conn.execute("""SELECT 1 FROM gabriel_identity.action_requests
             WHERE organization_id=%s""",(tenant.org,)).fetchone()
-        for table_name in ('finding_escalations','finding_escalation_decisions'):
+        for table_name in ('finding_escalations','finding_escalation_decisions','finding_escalation_assignments'):
             assert not conn.execute("SELECT has_table_privilege('gabriel_identity_app',%s,'UPDATE,DELETE,TRUNCATE') AS editable",
                 ('gabriel_identity.'+table_name,)).fetchone()['editable']
 
@@ -1674,15 +1674,85 @@ def test_escalation_review_targets_flag_attention_without_reassigning(tenant,cas
 
 
 def test_v40_finding_escalation_migrates_without_implied_review_target(tenant,cases,case,evidence):
-    from gabriel.identity.case_workflow import read_finding_escalation,record_triage,submit_finding_escalation
+    from gabriel.identity.case_workflow import decide_finding_escalation,read_finding_escalation,record_triage,submit_finding_escalation
     from gabriel.identity.service import migrate
 
-    reviewer=cases.create_member(tenant.token,'historical-escalation-admin',secrets.token_urlsafe(24),'admin')
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'historical-escalation-admin',password,'admin')
     record_triage(cases,tenant.token,case['id'],0,evidence['id'],'routine','limited','low','Generated older triage')
     item_id=submit_finding_escalation(cases,tenant.token,case['id'],1,reviewer,'Untimed historical handoff','Review source')
+    reviewer_token=cases.login(tenant.org,'historical-escalation-admin',password).token
+    decide_finding_escalation(cases,reviewer_token,item_id,'declined','Original historical decision')
     with owner_connection(tenant.db) as conn:
+        conn.execute('ALTER TABLE gabriel_identity.finding_escalation_decisions DROP COLUMN assignment_revision')
+        conn.execute('DROP TABLE gabriel_identity.finding_escalation_assignments')
+        conn.execute('''ALTER TABLE gabriel_identity.finding_escalation_decisions ADD CONSTRAINT historical_initial_reviewer_fk
+            FOREIGN KEY (organization_id,escalation_id,reviewer_id)
+            REFERENCES gabriel_identity.finding_escalations(organization_id,id,reviewer_id)''')
         conn.execute('ALTER TABLE gabriel_identity.finding_escalations DROP COLUMN review_minutes')
-        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=41')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (41,42)')
     migrate(tenant.db.owner)
     row=read_finding_escalation(cases,tenant.token,item_id)
-    assert row['reviewer_id']==reviewer and row['review_due_at'] is None and row['overdue'] is False
+    assert row['reviewer_id']==reviewer and row['effective_reviewer_id']==reviewer and row['assignment_revision']==1
+    assert row['review_due_at'] is None and row['overdue'] is False and not row['reassignments']
+    assert row['decision']=='declined' and row['decision_rationale']=='Original historical decision'
+
+
+def test_unavailable_escalation_reviewer_replacement_is_explicit_scoped_and_append_only(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import (decide_finding_escalation,read_finding_escalation,
+        reassign_finding_reviewer,record_triage,submit_finding_escalation)
+    from gabriel.identity.service import AccessDenied
+
+    password=secrets.token_urlsafe(24)
+    original=cases.create_member(tenant.token,'original-reviewer',password,'admin')
+    replacement=cases.create_member(tenant.token,'replacement-reviewer',password,'admin')
+    other=cases.create_member(tenant.token,'unappointed-reviewer',password,'admin')
+    cases.create_member(tenant.token,'analyst-for-handoff',password,'analyst')
+    replacement_token=cases.login(tenant.org,'replacement-reviewer',password).token
+    other_token=cases.login(tenant.org,'unappointed-reviewer',password).token
+    analyst_token=cases.login(tenant.org,'analyst-for-handoff',password).token
+    foreign_org,foreign=provision_organization(tenant.db.owner,'Foreign replacement fixture','foreign-owner',password)
+    foreign_token=cases.login(foreign_org,'foreign-owner',password).token
+    record_triage(cases,tenant.token,case['id'],0,evidence['id'],'elevated','limited','low','Generated source-bound assessment')
+    item_id=submit_finding_escalation(cases,tenant.token,case['id'],1,original,'Handoff fixture','Review the cited source',review_minutes=60)
+    initial=read_finding_escalation(cases,tenant.token,item_id)
+    cookie,csrf_token,_=connect(server)
+    path='/escalations/'+item_id
+    fields=dict(csrf=csrf_token,assignment_revision='1',replacement=str(replacement),rationale='Prior reviewer unavailable',confirm='yes')
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    assert 'Record reviewer replacement' not in call(server,path,cookie=cookie)[1]
+    cases.set_membership(tenant.token,original,'analyst',True)
+    assert 'Record reviewer replacement' in call(server,path,cookie=cookie)[1]
+    for override in (dict(confirm='no'),dict(assignment_revision='2'),dict(replacement=str(foreign)),
+                     dict(replacement=str(cases.whoami(tenant.token).user_id))):
+        assert call(server,path,dict(fields,**override),cookie=cookie)[0]==403
+    for unauthorized in (analyst_token,foreign_token):
+        with pytest.raises(AccessDenied):
+            reassign_finding_reviewer(cases,unauthorized,item_id,1,replacement,'Generated denied attempt')
+    assert call(server,path,fields,cookie=cookie)[0]==303
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Original reviewer: original-reviewer' in html and 'replacement-reviewer' in html
+    assert 'Prior reviewer unavailable' in html and 'Record local review' not in html
+    updated=read_finding_escalation(cases,replacement_token,item_id)
+    assert updated['review_due_at']==initial['review_due_at'] and updated['assignment_revision']==2
+    assert updated['evidence_id']==initial['evidence_id'] and updated['effective_reviewer_id']==replacement
+    cases.set_membership(tenant.token,original,'admin',True)
+    original_token=cases.login(tenant.org,'original-reviewer',password).token
+    for token,revision in ((original_token,2),(replacement_token,1),(other_token,2)):
+        with pytest.raises(AccessDenied,match='escalation_decision_not_permitted'):
+            decide_finding_escalation(cases,token,item_id,'acknowledged','Generated denied decision',expected_revision=revision)
+    decide_finding_escalation(cases,replacement_token,item_id,'acknowledged','Generated replacement decision',expected_revision=2)
+    cases.set_membership(tenant.token,replacement,'analyst',True)
+    assert call(server,path,dict(fields,assignment_revision='2',replacement=str(other)),cookie=cookie)[0]==403
+    assert 'Acknowledged' in call(server,path,cookie=cookie)[1]
+    with owner_connection(tenant.db) as conn:
+        assert conn.execute("""SELECT revision,reviewer_id FROM gabriel_identity.finding_escalation_assignments
+            WHERE organization_id=%s AND escalation_id=%s ORDER BY revision""",(tenant.org,item_id)).fetchall()==[
+                dict(revision=1,reviewer_id=original),dict(revision=2,reviewer_id=replacement)]
+        assert conn.execute("""SELECT assignment_revision,reviewer_id FROM gabriel_identity.finding_escalation_decisions
+            WHERE organization_id=%s AND escalation_id=%s""",(tenant.org,item_id)).fetchone()==dict(assignment_revision=2,reviewer_id=replacement)
+        assert conn.execute("""SELECT count(*) AS n FROM gabriel_identity.audit_events
+            WHERE organization_id=%s AND target_id=%s AND event='case.escalation_reviewer_reassigned'""",
+            (tenant.org,item_id)).fetchone()['n']==1
+        assert not conn.execute('SELECT 1 FROM gabriel_identity.action_requests WHERE organization_id=%s',(tenant.org,)).fetchone()

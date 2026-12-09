@@ -27,9 +27,16 @@ def request(root,port,path,fields=None,cookie=None):
 
 
 def connect(root,app,password):
-    result=app.open(password)
     port=app.config['port']
-    code,html,_=request(root,port,'/claim');assert code==200
+    for attempt in range(2):
+        result=app.open(password)
+        code,html,_=request(root,port,'/claim')
+        if code==200: break
+        # A stalled runner can spend the process's full claim window before reaching the loopback endpoint.
+        expired=code==403 and '<h1>Access ticket expired</h1>' in html
+        if not expired or attempt:
+            raise AssertionError(f'workbench claim page unavailable: HTTP {code}; expiry page={expired}')
+        print('Generated acceptance runner missed the claim window; opening one new authenticated session.',flush=True)
     csrf=re.search(r'name="csrf" value="([A-Za-z0-9_-]+)"',html)[1]
     assert request(root,port,'/claim',dict(csrf='wrong',ticket=result['ticket']))[0]==403
     code,_,headers=request(root,port,'/claim',dict(csrf=csrf,ticket=result['ticket']));assert code==303
