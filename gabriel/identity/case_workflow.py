@@ -237,9 +237,14 @@ def escalation_reviewers(service,token,case_id):
             ORDER BY u.username LIMIT 50""",(p.organization_id,p.user_id)).fetchall()
 
 
-def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,rationale,next_step):
+ESCALATION_WINDOWS=((15,'15 minutes'),(60,'1 hour'),(240,'4 hours'),(1440,'24 hours'))
+
+
+def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,rationale,next_step,*,review_minutes=None):
     if type(triage_revision) is not int or not 1<=triage_revision<=128:
         raise InvalidIdentityInput('invalid_triage_revision')
+    if review_minutes is not None and (type(review_minutes) is not int or review_minutes not in dict(ESCALATION_WINDOWS)):
+        raise InvalidIdentityInput('invalid_escalation_review_window')
     reviewer_id,rationale,next_step=identifier(reviewer_id),text(rationale,400),text(next_step,300)
     with connection(service._dsn) as conn:
         p=service._human(conn,token,write=True)
@@ -257,20 +262,21 @@ def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,
             (p.organization_id,case['id'])).fetchone()
         if not latest or latest['revision']!=triage_revision:
             raise AccessDenied('triage_record_changed')
-        previous=conn.execute("""SELECT id,reviewer_id,requester_id,rationale,next_step FROM gabriel_identity.finding_escalations
+        previous=conn.execute("""SELECT id,reviewer_id,requester_id,rationale,next_step,review_minutes FROM gabriel_identity.finding_escalations
             WHERE organization_id=%s AND case_id=%s AND triage_revision=%s""",
             (p.organization_id,case['id'],triage_revision)).fetchone()
         if previous:
-            if (previous['reviewer_id'],previous['requester_id'],previous['rationale'],previous['next_step'])!=(reviewer_id,p.user_id,rationale,next_step):
+            if tuple(previous[k] for k in ('reviewer_id','requester_id','rationale','next_step','review_minutes'))!=(
+                    reviewer_id,p.user_id,rationale,next_step,review_minutes):
                 raise AccessDenied('triage_already_escalated')
             return str(previous['id'])
         source=service._evidence(conn,p,latest['evidence_id'])
         service._verify(conn,source)
         item_id=uuid4()
         conn.execute("""INSERT INTO gabriel_identity.finding_escalations
-            (organization_id,id,case_id,triage_revision,requester_id,reviewer_id,rationale,next_step)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (p.organization_id,item_id,case['id'],triage_revision,p.user_id,reviewer_id,rationale,next_step))
+            (organization_id,id,case_id,triage_revision,requester_id,reviewer_id,rationale,next_step,review_minutes)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (p.organization_id,item_id,case['id'],triage_revision,p.user_id,reviewer_id,rationale,next_step,review_minutes))
         _audit(conn,'case.finding_escalated',p,item_id)
         return str(item_id)
 
@@ -278,13 +284,19 @@ def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,
 def finding_escalations(service,token):
     with connection(service._dsn) as conn:
         p=service._human(conn,token,content=True)
-        rows=conn.execute("""SELECT f.id,c.title,reviewer.username AS reviewer_name,f.created_at,d.decision
-            FROM gabriel_identity.finding_escalations f JOIN gabriel_identity.cases c
-              ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
-            JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,f.reviewer_id)
-            LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
-            WHERE f.organization_id=%s AND (%s OR f.requester_id=%s)
-            ORDER BY (d.decision IS NOT NULL),f.created_at DESC,f.id LIMIT 51""",
+        rows=conn.execute("""SELECT queue.*,
+                (queue.decision IS NULL AND COALESCE(queue.review_due_at<=statement_timestamp(),false)) AS overdue,
+                (queue.decision IS NULL AND NOT queue.reviewer_eligible) AS reviewer_unavailable
+            FROM (SELECT f.id,c.title,reviewer.username AS reviewer_name,f.created_at,d.decision,
+                (m.active AND reviewer.active AND m.role IN ('owner','admin')) AS reviewer_eligible,
+                f.created_at+f.review_minutes*interval '1 minute' AS review_due_at
+              FROM gabriel_identity.finding_escalations f JOIN gabriel_identity.cases c
+                ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+              JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,f.reviewer_id)
+              JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,f.reviewer_id)
+              LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
+              WHERE f.organization_id=%s AND (%s OR f.requester_id=%s)) queue
+            ORDER BY overdue DESC,reviewer_unavailable DESC,(queue.decision IS NOT NULL),queue.created_at DESC,queue.id LIMIT 51""",
             (p.organization_id,p.role in {'owner','admin'},p.user_id)).fetchall()
         return rows[:50],len(rows)>50
 
@@ -293,7 +305,9 @@ def _finding_escalation(conn,p,item_id):
     row=conn.execute("""SELECT f.*,c.title,c.state AS case_state,t.evidence_id,t.priority,t.exposure,t.confidence,
               t.rationale AS triage_rationale,reviewer.username AS reviewer_name,(m.active AND reviewer.active
                 AND m.role IN ('owner','admin')) AS reviewer_eligible,
-              d.decision,d.rationale AS decision_rationale,d.created_at AS decided_at
+              d.decision,d.rationale AS decision_rationale,d.created_at AS decided_at,
+              f.created_at+f.review_minutes*interval '1 minute' AS review_due_at,
+              (d.decision IS NULL AND COALESCE(f.created_at+f.review_minutes*interval '1 minute'<=statement_timestamp(),false)) AS overdue
             FROM gabriel_identity.finding_escalations f
             JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
             JOIN gabriel_identity.case_triage t ON (t.organization_id,t.case_id,t.revision)=(f.organization_id,f.case_id,f.triage_revision)
