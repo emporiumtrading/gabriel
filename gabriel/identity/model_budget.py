@@ -103,15 +103,28 @@ def public(row):
 
 
 class ModelBudgetService(IdentityService):
-    def status(self, token):
+    def status(self, token, *, include_unresolved=False):
         with connection(self._dsn) as conn:
             principal = self._principal(conn,token,lock=True)
             at = now(conn)
-            return dict(limits=limits(conn,principal.organization_id),
-                        usage=usage(conn,principal.organization_id,at),
-                        sampled_at=at, timezone='UTC', unit='microUSD',
-                        transport_enabled=False, model_admitted=False,
-                        settlement_provenance='operator_reports_or_reserved_upper_bounds_not_verified_billing')
+            result = dict(limits=limits(conn,principal.organization_id),
+                          usage=usage(conn,principal.organization_id,at),
+                          sampled_at=at, timezone='UTC', unit='microUSD',
+                          transport_enabled=False, model_admitted=False,
+                          settlement_provenance='operator_reports_or_reserved_upper_bounds_not_verified_billing')
+            if include_unresolved and principal.role in {'owner','admin'}:
+                result['unresolved'] = conn.execute('''SELECT r.id,r.created_at,r.reserved_microusd,i.case_id,i.id AS investigation_id,
+                    (d.id IS NOT NULL) AS dispatch_claimed
+                    FROM gabriel_identity.model_reservations r
+                    JOIN gabriel_identity.model_investigations i
+                      ON (i.organization_id,i.id)=(r.organization_id,r.investigation_id)
+                    LEFT JOIN gabriel_identity.model_dispatch_claims d
+                      ON (d.organization_id,d.reservation_id)=(r.organization_id,r.id)
+                    WHERE r.organization_id=%s AND NOT EXISTS (
+                        SELECT 1 FROM gabriel_identity.model_settlements s
+                        WHERE (s.organization_id,s.reservation_id)=(r.organization_id,r.id))
+                    ORDER BY r.created_at DESC,r.id DESC LIMIT 2''',(principal.organization_id,)).fetchall()
+            return result
 
     def configure(self, token, *, enabled=True, month_microusd=18000000,
                   day_microusd=500000, investigation_microusd=50000):
