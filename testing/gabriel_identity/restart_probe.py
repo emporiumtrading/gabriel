@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import secrets
 import sys
+from time import monotonic, sleep
 from types import SimpleNamespace
 from uuid import uuid4
 from psycopg.conninfo import make_conninfo
@@ -481,12 +482,18 @@ elif sys.argv[1] in {'after','restored'}:
     else: raise AssertionError('navigation Stop failed after recovery')
     print('PASS: navigation receipt replay and unresolved move survived recovery without dispatch, rewind or evidence capture; Stop remained terminal')
     if sys.argv[1]=='restored':
-        # A restored image is not a live browser. Age only the generated lease, without waiting on runner speed.
-        restored_owner=make_conninfo(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),dbname='gabriel_vault_restore')
-        with connection(restored_owner,runtime=False) as conn:
-            for lease_id in (saved['observation_lease'],saved['browser_lease']):
-                assert conn.execute("UPDATE gabriel_identity.browser_leases SET last_seen=clock_timestamp()-interval '46 seconds' WHERE id=%s RETURNING id",
-                    (lease_id,)).fetchone()
+        # Wait for both generated leases to age through the normal database clock.
+        # Preserve the restored rows and keep the production authorization checks enabled.
+        restored_leases = (
+            (observations, saved['observation_token'], saved['observation_lease']),
+            (browsers, saved['token'], saved['browser_lease']),
+        )
+        deadline = monotonic() + 50
+        while any(service.get_browser_lease(human, lease_id)['heartbeat_fresh']
+                  for service, human, lease_id in restored_leases):
+            if monotonic() >= deadline:
+                raise AssertionError('restored browser heartbeats did not become stale')
+            sleep(0.5)
 
     def check_recovered_heartbeat(service,human,peer,lease_id):
         before=service.get_browser_lease(human,lease_id)
