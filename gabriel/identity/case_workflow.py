@@ -330,3 +330,78 @@ def decide_finding_escalation(service,token,item_id,decision,rationale):
         if not result:
             raise AccessDenied('escalation_already_decided')
         _audit(conn,'case.escalation_'+decision,p,item_id)
+
+
+def compare_reported_artifact_indicators(service,token,case_id,input_id,other_case,other_input):
+    """Compare two selected reports, without joining identities or returning raw indicators."""
+    from gabriel.identity.evidence_store import EvidenceError
+    from gabriel.identity.model_protocol import decode
+    from gabriel.identity.specialist_analysis import validate_document
+
+    cases=(identifier(case_id),identifier(other_case))
+    manifests=(identifier(input_id),identifier(other_input))
+    if cases[0]==cases[1] or manifests[0]==manifests[1]:
+        raise AccessDenied('distinct_case_artifacts_required')
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        for ref in sorted(cases):
+            if service._case(conn,p,ref)['purpose']!='investigation':
+                raise AccessDenied('investigation_case_required')
+        selected={ref:service._evidence(conn,p,ref) for ref in sorted(manifests)}
+        if any(selected[ref]['case_id']!=c for c,ref in zip(cases,manifests)):
+            raise AccessDenied('case_artifact_not_accessible')
+        reports=[]
+        required={}
+        for c,ref in zip(cases,manifests):
+            _audit(conn,'evidence.cross_case_indicator_comparison',p,ref)
+            try:
+                raw=service._verify(conn,selected[ref])
+            except EvidenceError:
+                return ('unavailable',[])
+            service._custody(conn,p,selected[ref],'accessed')
+            if len(raw)>65536:
+                return ('unsupported',[])
+            try:
+                parsed=decode(raw)
+                validate_document(parsed,c)
+            except (InvalidIdentityInput,ValueError,RecursionError):
+                return ('unsupported',[])
+            keys={}
+            for fact in parsed['facts']:
+                if fact['type']!='forensic_artifact':
+                    continue
+                data=fact['data']
+                if data['state']!='present' or data['integrity']=='mismatch':
+                    continue
+                src=identifier(fact['evidence_id'])
+                binding=(c,fact['evidence_digest'])
+                if (src in manifests or (src in required and required[src]!=binding)):
+                    return ('unavailable',[])
+                required[src]=binding
+                keys.setdefault((data['artifact_kind'],data['artifact_digest']),set()).add(str(src))
+            reports.append(keys)
+        if not all(reports):
+            return ('unsupported',[])
+        if len(required)>8:
+            return ('unsupported',[])
+        for src,(c,digest) in sorted(required.items()):
+            row=service._evidence(conn,p,src)
+            if row['case_id']!=c or row['digest']!=digest:
+                return ('unavailable',[])
+            _audit(conn,'evidence.cross_case_indicator_source_checked',p,src)
+            try:
+                service._verify(conn,row)
+            except EvidenceError:
+                return ('unavailable',[])
+            service._custody(conn,p,row,'accessed')
+        common=reports[0].keys() & reports[1].keys()
+        if not common:
+            return ('none',[])
+        # Group results by kind so repeated facts cannot inflate the apparent number of sources.
+        matches={}
+        for key in sorted(common):
+            item=matches.setdefault(key[0],dict(kind=key[0],count=0,local=set(),other=set()))
+            item['count']+=1
+            item['local'].update(reports[0][key])
+            item['other'].update(reports[1][key])
+        return ('candidate',[dict(v,local=sorted(v['local']),other=sorted(v['other'])) for v in matches.values()])

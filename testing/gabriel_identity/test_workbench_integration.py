@@ -1562,3 +1562,58 @@ def test_named_reviewer_can_decline_exact_escalation_in_workbench(tenant,cases,c
     assert call(server,path,fields,cookie=cookie)[0]==403
     html=call(server,path,cookie=cookie)[1]
     assert 'Declined' in html and 'Evidence is insufficient' in html and 'Record local review' not in html
+
+
+def test_reported_cross_case_indicator_comparison_cites_sources_but_never_verifies_identity(tenant,cases,case,evidence,server):
+    from testing.gabriel_identity.test_cases_integration import intake,row_and_file
+    from testing.gabriel_identity.test_specialist_analysis_integration import intake as typed_intake
+
+    other=cases.create_case(tenant.token,'Generated artifact indicator second case')
+    second_source=intake(tenant,cases,other)
+    data=dict(analysis='analyze_file_metadata',artifact_digest='a'*64,artifact_kind='file_metadata',
+        state='present',integrity='unknown',custody='complete',record_count=1,clock_state='unknown',authorized='unknown')
+    _,first=typed_intake(tenant,cases,case,evidence,'forensic_artifact',data)
+    raw,second=typed_intake(tenant,cases,other,second_source,'forensic_artifact',data)
+    raw['facts'].append(dict(raw['facts'][0],id=str(uuid4())))
+    duplicated=cases.acquire(tenant.token,other['id'],uuid4(),json.dumps(raw),'Generated repeated reported assertion',approved=True)
+    _,different=typed_intake(tenant,cases,other,second_source,'forensic_artifact',dict(data,artifact_digest='b'*64))
+    raw['facts'][0]['evidence_id']=str(evidence['id'])
+    raw['facts'][0]['evidence_digest']=evidence['digest']
+    wrong_source=cases.acquire(tenant.token,other['id'],uuid4(),json.dumps(raw),'Generated invalid source assertion',approved=True)
+    cookie,csrf_token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    dest='/cases/'+str(other['id'])
+    path=base+'/compare-indicators'
+    assert path in call(server,base+'/compare-evidence',cookie=cookie)[1]
+    form=dict(csrf=csrf_token,local_evidence=str(first['id']),other_case=str(other['id']),
+              other_evidence=str(second['id']),confirm='yes')
+    assert call(server,path,dict(form,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(uuid4())),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_evidence=str(first['id'])),cookie=cookie)[0]==403
+    assert 'Insufficient supported reports' in call(server,path,dict(form,other_evidence=str(second_source['id'])),cookie=cookie)[1]
+    assert 'No matching reported indicators' in call(server,path,dict(form,other_evidence=str(different['id'])),cookie=cookie)[1]
+    assert 'Source verification unavailable' in call(server,path,dict(form,other_evidence=str(wrong_source['id'])),cookie=cookie)[1]
+    code,html,_=call(server,path,dict(form,other_evidence=str(duplicated['id'])),cookie=cookie)
+    assert code==200 and 'Candidate reported indicator match; identity not verified.' in html
+    assert 'File Metadata</td><td>1</td>' in html and base+'/evidence/'+str(evidence['id']) in html
+    assert dest+'/evidence/'+str(second_source['id']) in html
+    assert data['artifact_digest'] not in html and CONTENT not in html
+    with owner_connection(tenant.db) as conn:
+        audit=conn.execute("""SELECT DISTINCT target_id FROM gabriel_identity.audit_events
+            WHERE organization_id=%s AND event='evidence.cross_case_indicator_source_checked'""",(tenant.org,)).fetchall()
+        assert {r['target_id'] for r in audit}=={evidence['id'],second_source['id']}
+        assert not conn.execute('SELECT 1 FROM gabriel_identity.case_associations WHERE organization_id=%s',(tenant.org,)).fetchone()
+
+    _,file_path=row_and_file(tenant,cases,second_source)
+    file_path.write_bytes(b'Generated corrupted stored source')
+    code,html,_=call(server,path,form,cookie=cookie)
+    assert code==200 and 'Source verification unavailable' in html and 'Distinct reported matches' not in html
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_reported_indicator_comparison_requires_privileged_role(case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/compare-indicators'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path,dict(csrf=csrf_token,local_evidence=str(uuid4()),other_case=str(uuid4()),
+                               other_evidence=str(uuid4()),confirm='yes'),cookie=cookie)[0]==403
