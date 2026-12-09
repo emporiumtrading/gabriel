@@ -1,7 +1,7 @@
 ALTER TABLE gabriel_identity.coordinator_runs DROP CONSTRAINT coordinator_plan_bounds;
 ALTER TABLE gabriel_identity.coordinator_runs ADD CONSTRAINT coordinator_plan_bounds CHECK (
     (plan_version='local-coordinator-v1' AND input_evidence_id IS NULL AND max_steps BETWEEN 1 AND 2) OR
-    (plan_version='local-specialist-coordinator-v2' AND input_evidence_id IS NOT NULL AND max_steps=13) OR
+    (plan_version='local-specialist-coordinator-v2' AND input_evidence_id IS NOT NULL AND max_steps BETWEEN 1 AND 13) OR
     (plan_version IN ('browser-ai-coordinator-v1','specialist-ai-coordinator-v1') AND input_evidence_id IS NOT NULL AND max_steps=1)
 );
 ALTER TABLE gabriel_identity.coordinator_steps DROP CONSTRAINT coordinator_operation_bounds;
