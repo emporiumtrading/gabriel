@@ -2660,9 +2660,9 @@
       "owner_specialist": "malware_memory_exploit",
       "catalog_index": 2,
       "name": "Memory dump integrity assertion review",
-      "implementation_status": "candidate_not_implemented",
+      "implementation_status": "implemented_unqualified",
       "qualification_status": "not_evaluated",
-      "accepted_implementation": null,
+      "accepted_implementation": "gabriel.identity.catalog_skills.evaluate:review_memory_dump_integrity",
       "evidence_contract": "case-bound typed source refs and digests required",
       "external_actions_allowed": false
     },

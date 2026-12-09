@@ -1,5 +1,5 @@
 # Gabriel — Specialist Skill Expansion and Implementation Specification
-**Status:** 241 bounded implementations integrated as `implemented_unqualified`; the thirteenth role has one integrated tool and 19 explicit unimplemented slots; Docker qualification and production admission remain pending.
+**Status:** 242 bounded implementations integrated as `implemented_unqualified`; the thirteenth role has two integrated tools and 18 explicit unimplemented slots; Docker qualification and production admission remain pending.
 **Updated:** 16 November 2026
 
 ## 1. Purpose
@@ -350,7 +350,7 @@ The 20 skills below each have bounded, role-bound implementations. They remain u
 
 ### 4.13 Malware, Memory and Exploit Analysis Specialist
 1. Malware and memory artifact metadata review — implemented unqualified as `review_malware_memory_artifacts`.
-2. Memory dump integrity assertion review — not implemented.
+2. Memory dump integrity assertion review — implemented unqualified as `review_memory_dump_integrity`.
 3. Malware artifact custody review — not implemented.
 4. Memory artifact custody review — not implemented.
 5. Reported malware indicator review — not implemented.

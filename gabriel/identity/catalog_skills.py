@@ -52,6 +52,7 @@ SKILLS={
     'analyze_response_dependencies':'response_remediation',
     'review_incident_closure_evidence':'recovery_learning',
     'review_malware_memory_artifacts':'malware_memory_exploit',
+    'review_memory_dump_integrity':'malware_memory_exploit',
 }
 
 
@@ -98,6 +99,25 @@ def evaluate(name, document, *, verified_refs=None):
             sample_executed=False, exploit_executed=False, memory_instructions_executed=False,
             source_authenticity='unverified', coverage_complete=False, confidence='unqualified',
             external_actions_authorized=False, model_used=False, requires_analyst_review=True)
+    if name == 'review_memory_dump_integrity':
+        validate_document(document, document.get('case_id'))
+        for fact in document['facts']:
+            if fact['type'] == 'forensic_artifact':
+                catalog_dfir_artifacts.validate_fact(fact)
+        selected = [f for f in document['facts'] if f['type'] == 'forensic_artifact'
+                    and f['data']['artifact_kind'] == 'memory_dump'
+                    and f['data']['analysis'] == 'coordinate_memory_dump_analysis']
+        scoped = dict(document, facts=selected)
+        result = catalog_dfir_artifacts.evaluate('coordinate_memory_dump_analysis', scoped,
+                                                  verified_refs=verified_refs)
+        return dict(version='memory-dump-integrity-review-v1', skill=name,
+            role=SKILLS[name], status=result['status'], supplied_fact_count=len(selected),
+            reported_integrity_mismatch_count=result['status_counts'].get('reported_integrity_mismatch', 0),
+            integrity_or_custody_findings=result['findings'],
+            omitted_finding_count=result['omitted_finding_count'],
+            artifact_bytes_inspected=False, source_authenticity='unverified',
+            coverage_complete=False, confidence='unqualified', external_actions_authorized=False,
+            model_used=False, requires_analyst_review=True)
     if name == 'review_vulnerability_sla':
         return review_vulnerability_sla(document)
     if name == 'normalize_incident_timeline':
