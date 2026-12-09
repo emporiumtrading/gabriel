@@ -348,6 +348,34 @@ def remove_v35(conn):
 
 def remove_v43(conn):
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=43').fetchone():
+        unsupported_runs = """SELECT organization_id,id FROM gabriel_identity.coordinator_runs
+            WHERE plan_version='local-specialist-coordinator-v2' AND max_steps=13"""
+        conn.execute(f'''DELETE FROM gabriel_identity.model_answer_receipts r
+            USING gabriel_identity.model_answer_intents i
+            WHERE (r.organization_id,r.case_id,r.reservation_id)=(i.organization_id,i.case_id,i.reservation_id)
+            AND (i.organization_id,i.coordinator_run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.model_answer_intents i
+            WHERE (i.organization_id,i.coordinator_run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.specialist_agent_jobs j
+            USING gabriel_identity.hermes_runs h
+            WHERE (j.organization_id,j.supervisor_run_id)=(h.organization_id,h.run_id)
+            AND (h.organization_id,h.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.hermes_runs h
+            WHERE (h.organization_id,h.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_results r
+            USING gabriel_identity.coordinator_claims c
+            WHERE (r.organization_id,r.run_id,r.sequence)=(c.organization_id,c.run_id,c.sequence)
+            AND (c.organization_id,c.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_claims c
+            WHERE (c.organization_id,c.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_stops s
+            WHERE (s.organization_id,s.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_sources s
+            WHERE (s.organization_id,s.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_steps s
+            WHERE (s.organization_id,s.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_runs r
+            WHERE (r.organization_id,r.id) IN ({unsupported_runs})''')
         conn.execute('ALTER TABLE gabriel_identity.coordinator_runs DROP CONSTRAINT coordinator_plan_bounds')
         conn.execute("ALTER TABLE gabriel_identity.coordinator_runs ADD CONSTRAINT coordinator_plan_bounds CHECK ((plan_version='local-coordinator-v1' AND input_evidence_id IS NULL AND max_steps BETWEEN 1 AND 2) OR (plan_version='local-specialist-coordinator-v2' AND input_evidence_id IS NOT NULL AND max_steps=12) OR (plan_version='browser-ai-coordinator-v1' AND input_evidence_id IS NOT NULL AND max_steps=1))")
         conn.execute('ALTER TABLE gabriel_identity.coordinator_steps DROP CONSTRAINT coordinator_operation_bounds')
