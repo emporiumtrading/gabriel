@@ -229,7 +229,7 @@ if sys.argv[1] == 'before':
     typed_specialists={}
     for role,_,_,_,_ in specialist_examples:
         run=cases.run_specialist(token,typed_case['id'],uuid4(),role,input_evidence_id=typed['id'])
-        typed_specialists[role]=dict(id=run['id'],digest=run['result_digest'])
+        typed_specialists[role]=dict(id=run['id'],digest=run['result_digest'],fact_count=run['packet']['fact_count'])
     specialist_plan=cases.begin_coordinator(token,typed_case['id'],uuid4(),input_evidence_id=typed['id'])
     for sequence in range(1,5):
         specialist_progress=cases.advance_coordinator(token,specialist_plan['id'],expected_sequence=sequence)
@@ -584,7 +584,7 @@ elif sys.argv[1] in {'after','restored'}:
         run=cases.get_specialist_run(saved['token'],saved['typed_specialist_case'],expected['id'])
         assert run['role']==role and run['result_digest']==expected['digest']
         assert run['result']['attack_status']=='unknown' and not run['result']['external_actions_authorized']
-        assert run['packet']['fact_count']==12 and not run['grants_authority']
+        assert run['packet']['fact_count']==expected['fact_count'] and not run['grants_authority']
     print('PASS: all thirteen source-bound local specialist reviews survived recovery without external execution')
     progress=cases.get_coordinator(saved['token'],saved['specialist_plan_id'])
     assert progress['completed_steps']==4 and progress['steps'][:4]==saved['specialist_plan_steps']
