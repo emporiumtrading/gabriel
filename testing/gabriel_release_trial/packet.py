@@ -23,6 +23,9 @@ SAMPLES={
     'cloud_supply_chain':('cloud',dict(finding='unsigned_component',state='present',authorized='no')),
     'response_remediation':('response_check',dict(check='recovery',passed='no')),
     'recovery_learning':('recovery',dict(check='restore',result='fail',baseline='stale')),
+    'malware_memory_exploit':('forensic_artifact',dict(analysis='coordinate_memory_dump_analysis',
+        artifact_digest='a'*64,artifact_kind='memory_dump',state='present',integrity='match',
+        custody='gap',record_count=1,clock_state='unknown',authorized='unknown')),
 }
 
 
@@ -72,8 +75,8 @@ def export():
     return dict(version='gabriel-proposed-release-compatibility-v1',requests=requests,configurations=configurations,
         request_set_sha256=digest(requests),request_count=len(requests),configuration_count=len(configurations),
         destination='https://openrouter.ai/api/v1/chat/completions',model=agents.DEFAULT_MODEL,provider='Cerebras',
-        authorization='not_approved_for_dispatch',maximum_proposed_calls=26,
-        per_request_reservation_usd='0.006304',maximum_proposed_reservation_usd=str(Decimal('0.006304')*26),
+        authorization='not_approved_for_dispatch',maximum_proposed_calls=28,
+        per_request_reservation_usd='0.006304',maximum_proposed_reservation_usd=str(Decimal('0.006304')*28),
         live_calls_made=0,network_calls=0,production_admission=False,quality_qualified=False,
         scope='One response per exact listed body; no tool follow-up, retry, fallback, top-up or additional requests. A later explicitly authorized runner must recheck funding, route/privacy, exact configuration/body hashes and durable no-resend accounting.',
         limitations=['This export performs no native SDK request preparation or provider inference.',
