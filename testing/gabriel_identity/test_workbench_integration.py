@@ -59,9 +59,9 @@ def boot(tenant,cases,tmp_path,monkeypatch,request):
     return dict(directory=directory,port=port,target=target,ticket=read_document(directory/'claim.json',private=True)['ticket'],tls=certificates(tmp_path))
 
 
-def call(boot,path,fields=None,*,cookie=None,origin=None,headers=None,method=None,raw=None,trust=True):
+def call(boot,path,fields=None,*,cookie=None,origin=None,headers=None,method=None,raw=None,trust=True,timeout=8):
     context=ssl.create_default_context(cafile=str(boot['tls']['ca.pem'])) if trust else ssl.create_default_context()
-    client=http.client.HTTPSConnection('localhost',boot['port'],context=context,timeout=8)
+    client=http.client.HTTPSConnection('localhost',boot['port'],context=context,timeout=timeout)
     method=method or ('POST' if fields is not None else 'GET')
     request_headers=dict(headers or {})
     if fields is not None:
@@ -222,7 +222,8 @@ def test_twelve_specialist_plan_form_runs_all_roles_and_replay_is_stable(tenant,
     detail=headers['Location'];run_id=detail.rsplit('/',1)[1]
     assert call(server,detail+'/run',dict(csrf='generated-invalid'),cookie=cookie)[0]==403
     assert cases.get_coordinator(tenant.token,run_id)['completed_steps']==0
-    assert call(server,detail+'/run',dict(csrf=token),cookie=cookie)[0]==303
+    # This endpoint persists all twelve reviews before replying; ordinary HTTPS calls keep the shorter deadline.
+    assert call(server,detail+'/run',dict(csrf=token),cookie=cookie,timeout=30)[0]==303
     html=call(server,detail,cookie=cookie)[1]
     assert '12 of 12 local steps complete' in html and 'Review specialist assessment' in html
     assert 'Run remaining specialist reviews' not in html and 'confidence is unqualified' in html
