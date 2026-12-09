@@ -1565,18 +1565,21 @@ def test_named_reviewer_can_decline_exact_escalation_in_workbench(tenant,cases,c
 
 
 def test_reported_cross_case_indicator_comparison_cites_sources_but_never_verifies_identity(tenant,cases,case,evidence,server):
+    from gabriel.identity.specialist_analysis import validate_document
     from testing.gabriel_identity.test_cases_integration import intake,row_and_file
     from testing.gabriel_identity.test_specialist_analysis_integration import intake as typed_intake
 
     other=cases.create_case(tenant.token,'Generated artifact indicator second case')
     second_source=intake(tenant,cases,other)
-    data=dict(analysis='analyze_file_metadata',artifact_digest='a'*64,artifact_kind='file_metadata',
+    data=dict(analysis='examine_file_metadata',artifact_digest='a'*64,artifact_kind='file_metadata',
         state='present',integrity='unknown',custody='complete',record_count=1,clock_state='unknown',authorized='unknown')
-    _,first=typed_intake(tenant,cases,case,evidence,'forensic_artifact',data)
+    initial,first=typed_intake(tenant,cases,case,evidence,'forensic_artifact',data)
+    validate_document(initial,case['id'])
     raw,second=typed_intake(tenant,cases,other,second_source,'forensic_artifact',data)
     raw['facts'].append(dict(raw['facts'][0],id=str(uuid4())))
     duplicated=cases.acquire(tenant.token,other['id'],uuid4(),json.dumps(raw),'Generated repeated reported assertion',approved=True)
-    _,different=typed_intake(tenant,cases,other,second_source,'forensic_artifact',dict(data,artifact_digest='b'*64))
+    other_report,different=typed_intake(tenant,cases,other,second_source,'forensic_artifact',dict(data,artifact_digest='b'*64))
+    validate_document(other_report,other['id'])
     raw['facts'][0]['evidence_id']=str(evidence['id'])
     raw['facts'][0]['evidence_digest']=evidence['digest']
     wrong_source=cases.acquire(tenant.token,other['id'],uuid4(),json.dumps(raw),'Generated invalid source assertion',approved=True)
