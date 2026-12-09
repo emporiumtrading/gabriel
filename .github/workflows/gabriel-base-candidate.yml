@@ -1,7 +1,7 @@
 name: Gabriel minimal base acceptance
 on:
   pull_request:
-    paths: ['gabriel/identity/Dockerfile', 'gabriel/security/**', 'compose.gabriel-identity.yml', 'tooling/scripts/gabriel_identity_check.sh', 'tooling/scripts/gabriel_image_scan.sh', 'tooling/scripts/gabriel_toolbus_prepare.py', '.github/workflows/gabriel-base-candidate.yml']
+    paths: ['gabriel/identity/Dockerfile', 'gabriel/security/**', 'compose.gabriel-identity.yml', 'tooling/scripts/gabriel_identity_check.sh', 'tooling/scripts/gabriel_image_scan.sh', 'tooling/scripts/gabriel_toolbus_prepare.py', 'testing/gabriel_identity/restart_probe.py', 'testing/gabriel_identity/installation_journey.py', '.github/workflows/gabriel-base-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,7 +42,9 @@ jobs:
         run: bash tooling/scripts/gabriel_identity_check.sh "$RUNNER_TEMP/gabriel-base/identity"
       - name: Exact candidate installation, HTTPS and fresh-project restore
         if: (success() || failure()) && steps.build.outcome == 'success'
-        run: python3 testing/gabriel_identity/installation_journey.py "$RUNNER_TEMP/gabriel-base-installation" "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")"
+        run: |
+          python3 testing/gabriel_identity/installation_journey.py "$RUNNER_TEMP/gabriel-base-installation" "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")"
+          cp "$RUNNER_TEMP/gabriel-base-installation/restore-verification.json" "$RUNNER_TEMP/gabriel-base/restore-verification.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
