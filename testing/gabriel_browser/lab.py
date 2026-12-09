@@ -362,7 +362,7 @@ def navigation_journey(cdp,family,service,human,tls,root,env,console_target,cons
                         assert all(suite['specialist_count']==13 and suite['abstained_count']==7 for suite in suites)
                         assert suites[-1]['unique_event_count']==10
                         assert not suites[-1]['quality_qualified'] and not suites[-1]['external_actions_authorized']
-                        assert len(navigation.list_specialist_runs(human,case['id'])['runs'])==24
+                        assert len(navigation.list_specialist_runs(human,case['id'])['runs'])==26
                         specialist=navigation.get_specialist_run(human,case['id'],suites[-1]['specialists']['identity_access']['id'])
                         assert 'counts total: 10' in specialist['result']['observations'][0]['statement']
                         assert len(specialist['packet']['references'])==4

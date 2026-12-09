@@ -46,7 +46,7 @@ def test_two_snapshots_publish_thirteen_roles_with_real_source_links_and_abstent
         assert run['packet']['input_evidence_id']==two['facts_evidence_id']
         assert run['result']['confidence']=='unqualified' and not run['grants_authority']
     assert browser.review_browser_specialists(tenant.token,grant.token,context,first['observation_id'])==one
-    assert len(rows(tenant,'specialist_runs'))==24 and len(rows(tenant,'browser_specialist_suites'))==2
+    assert len(rows(tenant,'specialist_runs'))==26 and len(rows(tenant,'browser_specialist_suites'))==2
     assert document['events'][0]['actor_id'] not in json.dumps(rows(tenant,'browser_specialist_suites'),default=str)
 
 

@@ -446,7 +446,7 @@ elif sys.argv[1] in {'after','restored'}:
     assert len(navigation.list_attack_reviews(saved['observation_token'],saved['pipeline_case_id'])['runs'])==2
     suite=navigation.review_browser_specialists(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
     assert suite==saved['pipeline_specialists'] and suite['specialist_count']==13 and suite['unique_event_count']==10
-    assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==24
+    assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==26
     profile=navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)
     assert profile==saved['pipeline_profile'] and profile['profile']['source_bytes_checked']
     assert len(profile['profile']['assets'])==2 and len(profile['profile']['identities'])==1
