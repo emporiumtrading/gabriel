@@ -22,7 +22,10 @@ from gabriel.identity.workbench import COOKIE,load_workbench,prepare_workbench
 from gabriel.identity.model_budget import ModelBudgetService
 from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence,CONTENT,audit_permission
+from testing.gabriel_identity.test_retention_integration import aged,retention
 from testing.gabriel_identity.tls_lab import certificates
+from testing.gabriel_identity.test_browser_sessions_integration import context
+from testing.gabriel_identity.test_browser_observations_integration import payload
 
 pytestmark=pytest.mark.integration
 
@@ -34,7 +37,7 @@ def boot(tenant,cases,tmp_path,monkeypatch,request):
     directory=tmp_path/'workbench'
     target='https://localhost:'+str(port)
     token=tenant.token
-    if getattr(request,'param','owner') in {'viewer','analyst'}:
+    if getattr(request,'param','owner') in {'viewer','analyst','admin'}:
         password=secrets.token_urlsafe(24)
         cases.create_member(token,'workbench-viewer',password,getattr(request,'param'))
         token=cases.login(tenant.org,'workbench-viewer',password).token
@@ -109,6 +112,7 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
     cookie,token,_=connect(server)
     code,html,_=call(server,'/providers',cookie=cookie)
     assert code==200 and 'Your AI keys' in html and '$18 account credit' in html
+    assert all(text in html for text in ('Not added','No route configured','availability not checked here','No production configuration admitted'))
     member_code,member_html,_=call(server,'/members',cookie=cookie)
     assert member_code==200 and 'minlength="16"' in member_html
     assert 'type="password" name="api_key"' in html and 'no shared API key' in html
@@ -119,12 +123,15 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
     code,body,headers=call(server,'/providers/save',fields,cookie=cookie)
     assert code==303 and headers['Location']=='/providers' and value not in body+repr(headers)
     code,html,_=call(server,'/providers',cookie=cookie)
-    assert code==200 and 'validation pending' in html and value not in html
+    assert code==200 and 'Validation pending' in html and value not in html
+    assert re.search(r'<tr><td>NVIDIA</td><td>Saved</td><td>Validation pending</td><td>No route configured</td><td>Unavailable</td>',html)
     with owner_connection(tenant.db) as conn:
         row=conn.execute("SELECT * FROM gabriel_identity.provider_secrets WHERE organization_id=%s AND provider='nvidia'",(tenant.org,)).fetchone()
     assert row and value.encode() not in bytes(row['ciphertext'])
     assert call(server,'/providers/revoke',dict(csrf=token,provider='nvidia'),cookie=cookie)[0]==303
-    assert 'revoked' in call(server,'/providers',cookie=cookie)[1]
+    code,html,_=call(server,'/providers',cookie=cookie)
+    assert code==200 and value not in html
+    assert '<td>NVIDIA</td><td>Removed</td><td>Revoked; not usable</td>' in html
 
 
 def test_twelve_role_selector_persists_typed_review_and_shows_uncertainty(tenant,cases,case,evidence,server):
@@ -578,6 +585,7 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     cookie,token,_=connect(server)
     code,html,_=call(server,'/personal-providers',cookie=cookie)
     assert code==200 and 'Personal OpenRouter API key' in html
+    assert all(text in html for text in ('Not added','No production configuration admitted','spending limits'))
     assert 'type="password" name="api_key"' in html and 'No automatic fallback' in html
     assert call(server,'/providers',cookie=cookie)[0]==403
     code,html,_=call(server,'/cases/'+str(case['id'])+'/agents',cookie=cookie)
@@ -585,3 +593,972 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     assert 'Organization key' not in html and 'My personal key' in html
     assert call(server,'/personal-providers/revoke',dict(csrf='wrong'),cookie=cookie)[0]==403
     assert call(server,'/personal-providers/revoke',dict(csrf=token),cookie=cookie)[0]==303
+
+
+def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case,server,context,payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    from testing.gabriel_identity.test_browser_observations_integration import CONTENT as OBSERVATION_TEXT
+
+    cookie,csrf_token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/connect-tab'
+    for entry in (case_path,case_path+'/gabriel'):
+        code,html,_=call(server,entry,cookie=cookie)
+        assert code==200 and 'href="'+path+'">Connect a browser tab' in html
+    assert 'No confirmed capture is saved for this case' in call(server,path,cookie=cookie)[1]
+    fields={'csrf':csrf_token,'extension_id':ORIGIN.rsplit('/',1)[1]}
+    assert call(server,path+'/start',fields)[0]==403
+    assert call(server,path+'/start',dict(fields,csrf='bad'),cookie=cookie)[0]==403
+    code,html,headers=call(server,path+'/start',fields,cookie=cookie)
+    assert code==200 and headers['Cache-Control']=='no-store'
+    ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+    claim={'ticket':ticket,'context':context}
+    assert extension_call(server,'claim',claim)[0]==403
+    assert extension_call(server,'workbench-offer',claim,origin='https://example.invalid')[0]==403
+    assert extension_call(server,'workbench-offer',claim,host='proxy.invalid')[0]==403
+    assert extension_call(server,'workbench-offer',dict(claim,content=OBSERVATION_TEXT))[0]==403
+    assert extension_call(server,'workbench-offer',dict(claim,ticket='bad'))[0]==403
+    assert extension_call(server,'workbench-offer',claim)[0]==200
+    assert extension_call(server,'workbench-offer',claim)[0]==403
+    other_case=cases.create_case(tenant.token,'Case not approved for pairing')
+    assert call(server,'/cases/'+str(other_case['id'])+'/connect-tab/approve',
+        {'csrf':csrf_token,'observe':'yes'},cookie=cookie)[0]==403
+    assert call(server,path+'/approve',{'csrf':csrf_token},cookie=cookie)[0]==403
+    assert extension_call(server,'claim',claim)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Check the selected tab first' in html and ticket not in html
+    code,_,headers=call(server,path+'/approve',{'csrf':csrf_token,'observe':'yes'},cookie=cookie)
+    assert code==303 and headers['Location']==path
+    assert extension_call(server,'claim',dict(claim,context=dict(context,document_id=str(uuid4()))))[0]==403
+    code,response,headers=extension_call(server,'claim',claim)
+    assert code==200 and headers['Access-Control-Allow-Origin']==ORIGIN
+    assert response['result']['case_id']==str(case['id']) and response['result']['ai_review_enabled'] is False
+    assert response['result']['scheduled_review_enabled'] is False
+    assert tenant.token not in json.dumps(response) and cookie not in json.dumps(response)
+    peer=response['result']['token']
+    assert extension_call(server,'claim',claim)[0]==403
+    assert extension_call(server,'navigation-plan',{'context':context},peer)[0]==403
+    assert extension_call(server,'ai-review',{},peer)[0]==403
+    code,response,_=extension_call(server,'observe',payload,peer)
+    assert code==200 and response['result']['source_verified'] is False
+    assert cases.read_evidence(tenant.token,response['result']['evidence_id']).reveal()==OBSERVATION_TEXT.encode()
+    code,overview,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'Recent saved capture' in overview
+    assert OBSERVATION_TEXT not in overview
+    evidence_path=case_path+'/evidence/'+response['result']['evidence_id']
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Paired; visibility unconfirmed' in html
+    assert 'href="'+evidence_path+'"' in html and OBSERVATION_TEXT not in html
+    other_path='/cases/'+str(other_case['id'])+'/connect-tab'
+    code,html,_=call(server,other_path,cookie=cookie)
+    assert code==200 and 'No confirmed capture is saved for this case' in html
+    assert response['result']['evidence_id'] not in html
+    with owner_connection(tenant.db) as conn:
+        # Historical fixture only, consistent with the browser clock-fault tests.
+        conn.execute('ALTER TABLE gabriel_identity.browser_leases DISABLE TRIGGER require_browser_lease_transition')
+        conn.execute("""UPDATE gabriel_identity.browser_leases SET created_at=created_at-interval '60 seconds',
+            last_seen=last_seen-interval '60 seconds',expires_at=expires_at-interval '60 seconds'
+            WHERE organization_id=%s AND case_id=%s""",(tenant.org,case['id']))
+        conn.execute('ALTER TABLE gabriel_identity.browser_leases ENABLE TRIGGER require_browser_lease_transition')
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Stale; fresh pairing needed' in html
+    assert 'Stop or cancel this connection before generating a fresh code' in html and 'href="'+evidence_path+'"' in html
+    assert call(server,path+'/start',fields,cookie=cookie)[0]==403
+    assert call(server,path+'/stop',{'csrf':csrf_token},cookie=cookie)[0]==303
+    assert extension_call(server,'observe',payload,peer)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Generate a connection code' in html
+    assert 'Last confirmed capture in this case' in html and 'href="'+evidence_path+'"' in html
+    assert ticket not in html and OBSERVATION_TEXT not in html
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_open_workbench_pairing(tenant,cases,case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])
+    assert 'Connect a browser tab' not in call(server,path,cookie=cookie)[1]
+    assert call(server,path+'/connect-tab',cookie=cookie)[0]==403
+    assert call(server,path+'/connect-tab/start',{'csrf':csrf_token,'extension_id':'a'*32},cookie=cookie)[0]==403
+
+
+def test_activity_refresh_is_opt_in_and_status_stays_case_scoped(tenant,case,server):
+    cookie,_,_=connect(server)
+    path='/cases/'+str(case['id'])+'/gabriel/activity'
+    code,body,headers=call(server,path,cookie=cookie)
+    assert code==200 and 'http-equiv="refresh"' not in body
+    assert 'id="live-updates" aria-pressed="false"' in body and 'Refresh activity' in body
+    assert "connect-src 'self'" in headers['Content-Security-Policy']
+    status=path+'/status'
+    assert call(server,status)[0]==403
+    assert call(server,status,cookie=cookie,headers={'Sec-Fetch-Site':'cross-site'})[0]==403
+    assert call(server,status,{},cookie=cookie)[0]==403
+    assert call(server,'/cases/'+str(uuid4())+'/gabriel/activity/status',cookie=cookie)[0]==403
+    code,body,headers=call(server,status,cookie=cookie)
+    assert code==200 and headers['Content-Type']=='application/json' and headers['Cache-Control']=='no-store'
+    data=json.loads(body)
+    assert list(data)==['checked_at','runs'] and data['runs']==[]
+    assert '+00:00' in data['checked_at'] and tenant.token not in body and cookie not in body
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_get_investigation_status(case,server):
+    cookie,_,_=connect(server)
+    path='/cases/'+str(case['id'])+'/gabriel/activity'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path+'/status',cookie=cookie)[0]==403
+
+
+def test_activity_status_exposes_only_saved_state_and_report_id():
+    from gabriel.identity.workbench import activity_status
+    record=dict(id=str(uuid4()),state='reporting',updated_at='2026-12-06T02:00:00+00:00',
+        report_answer_evidence_id=None,question='Do not export the question from this endpoint',
+        activity={'delegated_roles':['alert_triage','dfir_evidence'],
+                  'specialists':[{'role':'alert_triage','state':'running'},{'role':'dfir_evidence','state':'selected'}]})
+    result=activity_status(record,('alert_triage','dfir_evidence','recovery_learning'))
+    assert result['specialists']=={'alert_triage':'running','dfir_evidence':'Selected; no start recorded',
+        'recovery_learning':'Not assigned for this evidence scope'}
+    assert 'question' not in result and 'activity' not in result and result['report_evidence_id'] is None
+
+
+@pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
+def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,case,server):
+    private_label='private label should not appear in inventory'
+    for _ in range(21):
+        cases.acquire(tenant.token,case['id'],uuid4(),CONTENT,private_label,approved=True)
+    other_case=cases.create_case(tenant.token,'Unrelated case')
+    other=cases.acquire(tenant.token,other_case['id'],uuid4(),CONTENT,'Separate case',approved=True)
+    ordered=[str(row['id']) for row in reversed(cases.get_case(tenant.token,case['id'])['evidence'])]
+    cookie,token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/evidence-inventory'
+    code,html,_=call(server,case_path,cookie=cookie)
+    assert code==200 and path in html
+    assert call(server,path)[0]==403
+    assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    code,html,_=call(server,path+'/ready',cookie=cookie)
+    assert code==200 and 'Evidence inventory' in html
+    assert CONTENT not in html and private_label not in html and str(other['id']) not in html
+    hrefs=re.findall(r'/evidence/([0-9a-f-]{36})"',html)
+    assert hrefs==ordered[:20]
+    next_path=path+'/ready/'+ordered[19]
+    assert next_path in html
+    code,html,_=call(server,next_path,cookie=cookie)
+    assert code==200 and re.findall(r'/evidence/([0-9a-f-]{36})"',html)==ordered[20:]
+    assert 'Next evidence page' not in html
+    code,html,_=call(server,path+'/pending',cookie=cookie)
+    assert code==200
+    assert 'No evidence records on this page' in html
+    for invalid in (path+'/unknown',path+'/ready/'+str(other['id']),path+'/all/'+str(uuid4())):
+        assert call(server,invalid,cookie=cookie)[0]==403
+    assert call(server,case_path+'/evidence/'+ordered[0],cookie=cookie)[0]==200
+
+
+@pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
+def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,case,server):
+    from hashlib import sha256
+    from gabriel.identity.evidence_store import canonical
+    private_label='internal source label not safe to share'
+    evidence=cases.acquire(tenant.token,case['id'],uuid4(),CONTENT,private_label,approved=True)
+    other=cases.create_case(tenant.token,'Unrelated case')
+    cases.acquire(tenant.token,other['id'],uuid4(),CONTENT,'Separate case',approved=True)
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    route=base+'/sanitized-report'
+    assert route in call(server,base,cookie=cookie)[1]
+    assert call(server,route)[0]==403
+    assert call(server,route,dict(csrf=token),cookie=cookie)[0]==403
+    code,raw,headers=call(server,route,cookie=cookie)
+    assert code==200 and headers['Content-Type']=='application/json'
+    assert headers['Content-Disposition']==f'attachment; filename="gabriel-sanitized-{case["id"]}.json"'
+    for withheld in (CONTENT,private_label,case['title'],str(other['id']),str(tenant.org),str(tenant.owner)):
+        assert withheld not in raw
+    report=json.loads(raw)
+    snapshot=report['snapshot']
+    assert report['digest']==sha256(canonical(snapshot)).hexdigest()
+    assert snapshot['purpose']=='sanitized-case-metadata-v1' and snapshot['case_id']==str(case['id'])
+    assert [item['id'] for item in snapshot['evidence']]==[str(evidence['id'])]
+    assert set(snapshot['evidence'][0])=={'id','state','storage_state','source_kind','collected_at',
+                                        'custody_chain','content_integrity'}
+    assert [event['sequence'] for event in snapshot['custody']]==[1,2]
+    assert all(event['evidence_id']==str(evidence['id']) and len(event['event_hash'])==64
+               for event in snapshot['custody'])
+
+
+def test_operations_overview_is_read_only_with_distinct_case_signals(tenant,cases,server):
+    cookie,token,_=connect(server)
+    assert call(server,'/operations')[0]==403
+    assert call(server,'/operations',dict(csrf=token),cookie=cookie)[0]==403
+    code,html,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'No open cases' in html
+    case=cases.create_case(tenant.token,'Generated <operations> case',purpose='performance_test')
+    cases.assign_case(tenant.token,case['id'],uuid4(),tenant.owner)
+    password=secrets.token_urlsafe(24)
+    org,_=provision_organization(tenant.db.owner,'Generated foreign operations','owner',password)
+    foreign=cases.login(org,'owner',password).token
+    foreign_case=cases.create_case(foreign,'Generated foreign operations case')
+    code,html,headers=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'Operations overview' in html and headers['Cache-Control']=='no-store'
+    assert '<th scope="col">Priority</th><th scope="col">Exposure</th><th scope="col">Confidence</th>' in html
+    assert 'Generated &lt;operations&gt; case</a> (performance test)' in html
+    assert 'No run recorded' in html and 'No capture recorded' in html and 'Snapshot as of' in html
+    assert '<td>Not recorded</td><td>Not assessed</td><td>Not assessed</td>' in html
+    assert '<td>Unassigned</td>' not in html
+    assert foreign_case['title'] not in html and str(foreign_case['id']) not in html
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_operations_overview_hides_analyst_queue_from_viewers(case,server):
+    cookie,_,_=connect(server)
+    assert 'href="/operations"' not in call(server,'/cases',cookie=cookie)[1]
+    code,html,_=call(server,'/operations',cookie=cookie)
+    assert code==403 and case['title'] not in html
+
+
+def test_review_inbox_displays_local_proposal_without_approving_it(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    cookie,token,_=connect(server)
+    assert call(server,'/reviews')[0]==403
+    assert 'No pending local case-closure requests' in call(server,'/reviews',cookie=cookie)[1]
+    actions.set_policy(tenant.token,distinct_approver=True)
+    item=actions.propose_close(tenant.token,case['id'],uuid4(),'Generated <review> rationale')
+    path='/reviews/'+str(item['id'])
+    assert path not in call(server,'/reviews',cookie=cookie)[1]
+    actions.submit(tenant.token,item['id'])
+    code,html,_=call(server,'/reviews',cookie=cookie)
+    assert code==200 and path in html and 'Pending; recheck in detail' in html
+    assert 'rationale' not in html
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Generated &lt;review&gt; rationale' in html
+    assert '/cases/'+str(case['id'])+'/evidence/'+str(evidence['id']) in html
+    assert 'A different owner or administrator' in html and CONTENT not in html
+    assert 'Approve this proposal' not in html
+    assert call(server,path,dict(csrf=token,digest=item['digest'],decision='approve',confirm='yes'),cookie=cookie)[0]==403
+    assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    assert actions.get_action(tenant.token,item['id'])['state']=='pending_approval'
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+    actions.set_policy(tenant.token,distinct_approver=False)
+    assert 'Blocked: policy or requester changed' in call(server,path,cookie=cookie)[1]
+
+
+@pytest.mark.parametrize('boot',['viewer','analyst'],indirect=True)
+def test_review_inbox_never_shows_other_analysts_request(tenant,cases,case,evidence,server,request):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token)
+    item=actions.propose_close(tenant.token,case['id'],uuid4(),'Do not display this request across analyst scopes')
+    actions.submit(tenant.token,item['id'])
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/reviews',cookie=cookie)
+    assert code==(403 if request.node.callspec.params['boot']=='viewer' else 200)
+    assert str(item['id']) not in html
+    assert call(server,'/reviews/'+str(item['id']),cookie=cookie)[0]==403
+
+
+def test_team_access_changes_are_scoped_and_require_fresh_login(tenant,cases,server):
+    from gabriel.identity.service import AuthenticationDenied
+    cookie,csrf_token,_=connect(server)
+    password=secrets.token_urlsafe(24)
+    analyst=cases.create_member(tenant.token,'pilot-analyst',password,'analyst')
+    viewer=cases.create_member(tenant.token,'pilot-viewer',password,'viewer')
+    admin=cases.create_member(tenant.token,'pilot-admin',password,'admin')
+    old=cases.login(tenant.org,'pilot-analyst',password).token
+    org,foreign=provision_organization(tenant.db.owner,'Separate identity test fixture','foreign-owner',password)
+    foreign_token=cases.login(org,'foreign-owner',password).token
+    foreign_viewer=cases.create_member(foreign_token,'foreign-viewer',password,'viewer')
+    code,html,_=call(server,'/members',cookie=cookie)
+    assert code==200 and 'One active browser claim' in html and 'Disconnect alone does not sign out the CLI' in html
+    assert 'Disable pilot-analyst' in html and 'Disable pilot-viewer' in html
+    assert 'Disable pilot-admin' not in html and 'foreign-viewer' not in html
+    base='/members/'
+    fields=dict(csrf=csrf_token,access='disable',confirm='yes')
+    path=base+str(analyst)+'/access'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,csrf='wrong'),cookie=cookie)[0]==403
+    assert call(server,path,dict(csrf=csrf_token,access='disable'),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,role='owner'),cookie=cookie)[0]==403
+    for denied in (tenant.owner,admin,foreign,foreign_viewer):
+        assert call(server,base+str(denied)+'/access',fields,cookie=cookie)[0]==403
+    assert cases.whoami(old).role=='analyst'
+    code,_,headers=call(server,path,fields,cookie=cookie)
+    assert code==303 and headers['Location']=='/members'
+    assert 'Enable pilot-analyst' in call(server,'/members',cookie=cookie)[1]
+    with pytest.raises(AuthenticationDenied):
+        cases.whoami(old)
+    with pytest.raises(AuthenticationDenied):
+        cases.login(tenant.org,'pilot-analyst',password)
+    assert call(server,path,dict(fields,access='enable'),cookie=cookie)[0]==303
+    with pytest.raises(AuthenticationDenied):
+        cases.whoami(old)
+    assert cases.whoami(cases.login(tenant.org,'pilot-analyst',password).token).role=='analyst'
+    ep=base+str(viewer)+'/access'
+    assert call(server,ep,fields,cookie=cookie)[0]==303
+    with pytest.raises(AuthenticationDenied):
+        cases.login(tenant.org,'pilot-viewer',password)
+    assert cases.whoami(foreign_token).role=='owner'
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_local_team_roles_cannot_manage_accounts_and_revoked_claim_stops(tenant,cases,server):
+    cookie,csrf_token,_=connect(server)
+    path='/members'
+    role=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+    assert role['role'] in {'analyst','viewer'}
+    assert call(server,'/cases',cookie=cookie)[0]==200
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path+'/'+str(role['id'])+'/access',
+                dict(csrf=csrf_token,access='disable',confirm='yes'),cookie=cookie)[0]==403
+    cases.set_pilot_member_access(tenant.token,role['id'],False)
+    assert call(server,'/cases',cookie=cookie)[0]==403
+    cases.set_pilot_member_access(tenant.token,role['id'],True)
+    assert call(server,'/cases',cookie=cookie)[0]==403
+
+
+def spending_reservations(tenant,case):
+    service=ModelBudgetService(tenant.db.app)
+    quote=service.quote(tenant.token,'openrouter','google/gemini-2.5-flash-lite','a'*64,100000,400000)
+    job=service.begin(tenant.token,case['id'],uuid4())
+    rows=[service.reserve(tenant.token,job['id'],uuid4(),quote['id'],'b'*64) for _ in range(2)]
+    service.claim(tenant.token,rows[0]['id'])
+    return service,job,rows
+
+
+def test_spending_explains_actual_local_reservation_states(tenant,case,server):
+    budget,job,rows=spending_reservations(tenant,case)
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/spending',cookie=cookie)
+    assert code==200 and 'Unresolved reservations: 2 of 2' in html
+    assert 'Reserved; dispatch not claimed' in html and 'Dispatch claimed; charge unconfirmed' in html
+    assert 'Check chat readiness' in html and 'href="/providers"' in html
+    assert 'href="/cases/'+str(case['id'])+'"' in html and '$0.001400' in html
+    assert all(str(row['id']) in html for row in rows)
+    assert 'b'*64 not in html and tenant.token not in html
+    assert budget.status(tenant.token)['usage']['held_slots']==2
+    budget.stop(tenant.token,job['id'])
+    code,html,_=call(server,'/spending',cookie=cookie)
+    assert code==200 and 'Unresolved reservations: 1 of 2' in html
+    assert str(rows[0]['id']) in html and str(rows[1]['id']) not in html
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_spending_details_never_expose_reservation_ids_to_non_admins(tenant,case,server):
+    _,job,rows=spending_reservations(tenant,case)
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/spending',cookie=cookie)
+    assert code==200 and 'Unresolved reservations: 2 of 2' in html
+    assert 'Ask your owner or administrator to inspect' in html
+    assert all(str(row['id']) not in html for row in rows)
+    assert str(job['id']) not in html and 'href="/providers"' not in html
+
+
+def test_cross_case_comparison_is_exact_scoped_and_content_private(tenant,cases,case,evidence,server):
+    from hashlib import sha256
+    from testing.gabriel_identity.test_cases_integration import intake,row_and_file
+    cookie,csrf_token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/compare-evidence'
+    assert 'Compare evidence across cases' in call(server,case_path,cookie=cookie)[1]
+    assert call(server,path,cookie=cookie)[0]==200
+    other=cases.create_case(tenant.token,'Other generated case')
+    equal=intake(tenant,cases,other)
+    different=cases.acquire(tenant.token,other['id'],uuid4(),'Different generated text','comparison fixture',approved=True)
+    org,_=provision_organization(tenant.db.owner,'Different tenant fixture','other-owner',tenant.password)
+    foreign_token=cases.login(org,'other-owner',tenant.password).token
+    foreign=cases.create_case(foreign_token,'Foreign case must not be disclosed')
+    form=dict(csrf=csrf_token,local_evidence=str(evidence['id']),other_case=str(other['id']),
+              other_evidence=str(equal['id']),confirm='yes')
+    assert call(server,path,form,cookie=None)[0]==403
+    assert call(server,path,dict(form,csrf='bad'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,confirm=''),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(case['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_evidence=str(evidence['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(foreign['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,local_evidence=str(equal['id']),other_evidence=str(different['id'])),cookie=cookie)[0]==403
+    code,html,headers=call(server,path,form,cookie=cookie)
+    assert code==200 and headers['Cache-Control']=='no-store'
+    assert 'Verified match of stored bytes; incident relationship unverified' in html
+    assert 'No relationship was saved' in html and 'not independent corroboration' in html
+    assert 'href="'+case_path+'/evidence/'+str(evidence['id'])+'"' in html
+    assert 'href="/cases/'+str(other['id'])+'/evidence/'+str(equal['id'])+'"' in html
+    assert CONTENT not in html and sha256(CONTENT.encode()).hexdigest() not in html
+    assert cases.custody(tenant.token,evidence['id'])[-1]['event']=='accessed'
+    code,html,_=call(server,path,dict(form,other_evidence=str(different['id'])),cookie=cookie)
+    assert code==200 and 'No byte match; incident relationship not assessed' in html
+    assert 'Different generated text' not in html
+    _,object_file=row_and_file(tenant,cases,equal)
+    object_file.unlink()
+    code,html,_=call(server,path,form,cookie=cookie)
+    assert code==200 and 'Could not verify both stored records; no comparison result' in html
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_compare_evidence(tenant,case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])
+    assert 'Compare evidence across cases' not in call(server,path,cookie=cookie)[1]
+    assert call(server,path+'/compare-evidence',cookie=cookie)[0]==403
+    assert call(server,path+'/compare-evidence',dict(csrf=csrf_token,confirm='yes',
+        local_evidence=str(uuid4()),other_case=str(uuid4()),other_evidence=str(uuid4())),cookie=cookie)[0]==403
+
+
+def test_review_inbox_records_exact_local_decisions_without_executing(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'review-requester',password,'analyst')
+    requester=cases.login(tenant.org,'review-requester',password).token
+    cookie,csrf_token,_=connect(server)
+    first=actions.propose_close(requester,case['id'],uuid4(),'Await exact review')
+    actions.submit(requester,first['id'])
+    path='/reviews/'+str(first['id'])
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Approve this proposal' in html and 'Reject this proposal' in html
+    form=dict(csrf=csrf_token,digest=first['digest'],decision='approve',confirm='yes')
+    assert call(server,path,dict(form,confirm=''),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,digest='f'*64),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,decision='execute'),cookie=cookie)[0]==403
+    code,html,_=call(server,path,form,cookie=cookie)
+    assert code==200 and 'Decision recorded: approved' in html and 'Approval expires' in html
+    assert 'No case closure or external action was performed' in html
+    assert call(server,path,form,cookie=cookie)[0]==403
+    state=actions.get_action(tenant.token,first['id'])
+    assert state['state']=='approved' and state['approval']['approved_by']==tenant.owner
+    assert state['execution'] is None and cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+    second=actions.propose_close(requester,case['id'],uuid4(),'Reject the outdated proposal')
+    actions.submit(requester,second['id'])
+    path='/reviews/'+str(second['id'])
+    cases.acquire(tenant.token,case['id'],uuid4(),'New generated evidence','later fixture',approved=True)
+    form=dict(csrf=csrf_token,digest=second['digest'],decision='approve',confirm='yes')
+    assert call(server,path,form,cookie=cookie)[0]==403
+    code,html,_=call(server,path,dict(form,decision='reject'),cookie=cookie)
+    assert code==200 and 'Decision recorded: rejected' in html
+    state=actions.get_action(tenant.token,second['id'])
+    assert state['state']=='rejected' and state['execution'] is None
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+
+
+@pytest.mark.parametrize('boot',['analyst'],indirect=True)
+def test_analyst_may_read_own_local_review_but_cannot_decide(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    # Use the exact account/session that the HTTPS workbench uses.
+    token=read_document(server['directory']/'human.json',private=True)['token']
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=False)
+    item=actions.propose_close(token,case['id'],uuid4(),'Analyst may inspect my proposal')
+    actions.submit(token,item['id'])
+    cookie,csrf_token,_=connect(server)
+    path='/reviews/'+str(item['id'])
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Analyst may inspect my proposal' in html
+    assert item['digest'] not in html and 'Reject this proposal' not in html
+    assert call(server,path,dict(csrf=csrf_token,digest=item['digest'],decision='reject',confirm='yes'),cookie=cookie)[0]==403
+    assert actions.get_action(tenant.token,item['id'])['state']=='pending_approval'
+
+
+def test_workbench_finds_lost_confirmation_without_resending_after_stop(tenant,cases,case,server,context,payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    from testing.gabriel_identity.test_browser_observations_integration import CONTENT as OBSERVATION_TEXT
+
+    cookie,csrf_token,_=connect(server)
+    case_path='/cases/'+str(case['id'])
+    path=case_path+'/connect-tab'
+    code,html,_=call(server,path+'/start',
+        dict(csrf=csrf_token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+    assert code==200
+    ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+    claim=dict(ticket=ticket,context=context)
+    assert extension_call(server,'workbench-offer',claim)[0]==200
+    assert call(server,path+'/approve',dict(csrf=csrf_token,observe='yes'),cookie=cookie)[0]==303
+    code,answer,_=extension_call(server,'claim',claim)
+    assert code==200
+    peer=answer['result']['token']
+    assert 'No confirmed capture is saved for this case' in call(server,path,cookie=cookie)[1]
+
+    # Simulate loss of the application acknowledgement after commit. The client deliberately
+    # discards the body and never reads the observation or evidence ID from this response.
+    code,body,_=extension_call(server,'observe',payload,peer,discard_response=True)
+    assert code==200 and body is None
+    assert call(server,path+'/stop',dict(csrf=csrf_token),cookie=cookie)[0]==303
+
+    # Refresh alone must find the durable record, without resending the original observation.
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Last confirmed capture in this case' in html
+    found=re.findall(r'href="('+case_path+r'/evidence/[a-f0-9-]{36})">Inspect saved capture evidence and custody',html)
+    assert len(found)==1
+    assert OBSERVATION_TEXT not in html and peer not in html and ticket not in html
+    assert call(server,found[0],cookie=cookie)[0]==200
+    records=cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']
+    assert len(records)==1 and records[0]['state']=='captured'
+    assert found[0].endswith('/'+records[0]['evidence_id'])
+    assert extension_call(server,'observe',payload,peer)[0]==403
+    assert cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']==records
+
+
+def test_workbench_stop_during_interrupted_tls_upload_requires_new_pairing(tenant,cases,case,server,context,payload):
+    """Drop a real loopback TLS upload while the operator revokes its pairing."""
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/connect-tab'
+
+    def offer():
+        code,html,_=call(server,path+'/start',
+            dict(csrf=csrf_token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+        assert code==200
+        ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        request=dict(ticket=ticket,context=context)
+        assert extension_call(server,'workbench-offer',request)[0]==200
+        return request
+
+    original=offer()
+    assert call(server,path+'/approve',dict(csrf=csrf_token,observe='yes'),cookie=cookie)[0]==303
+    code,answer,_=extension_call(server,'claim',original)
+    assert code==200
+    peer=answer['result']['token']
+    body=json.dumps(payload).encode()
+    tls=ssl.create_default_context(cafile=str(server['tls']['ca.pem']))
+    with socket.create_connection(('127.0.0.1',server['port']),timeout=8) as wire:
+        with tls.wrap_socket(wire,server_hostname='localhost') as upload:
+            head=('POST /v1/browser/observe HTTP/1.1\r\n'
+                f'Host: localhost:{server["port"]}\r\nOrigin: {ORIGIN}\r\n'
+                f'Authorization: Bearer {peer}\r\nContent-Type: application/json\r\n'
+                f'Content-Length: {len(body)}\r\nConnection: close\r\n\r\n')
+            upload.sendall(head.encode('ascii')+body[:-8])
+            upload.settimeout(0.2)
+            with pytest.raises(TimeoutError):
+                upload.recv(1)
+            # This separate operator request must not wait for the upload to finish.
+            assert call(server,path+'/stop',dict(csrf=csrf_token),cookie=cookie)[0]==303
+            upload.shutdown(socket.SHUT_RDWR)
+    assert extension_call(server,'observe',payload,peer)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'No confirmed capture is saved for this case' in html
+    assert cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']==[]
+
+    # A fresh claim must not inherit approval from the cancelled session.
+    replacement=offer()
+    assert replacement['ticket']!=original['ticket']
+    assert extension_call(server,'claim',replacement)[0]==403
+    assert call(server,path+'/approve',dict(csrf=csrf_token,observe='yes'),cookie=cookie)[0]==303
+    code,answer,_=extension_call(server,'claim',replacement)
+    assert code==200
+    fresh=answer['result']['token']
+    assert fresh!=peer
+    code,answer,_=extension_call(server,'observe',payload,fresh)
+    assert code==200
+    receipt=answer['result']['evidence_id']
+    assert call(server,path+'/stop',dict(csrf=csrf_token),cookie=cookie)[0]==303
+    assert extension_call(server,'observe',payload,fresh)[0]==403
+    records=cases.case_report(tenant.token,case['id'])['snapshot']['browser_observations']
+    assert len(records)==1 and records[0]['state']=='captured' and records[0]['evidence_id']==receipt
+
+
+def test_console_compatibility_reports_only_exact_historical_lab_evidence(tenant,server):
+    from gabriel.identity.console_compatibility import ADMITTED_ADAPTERS,LAB_RUN,LAB_SOURCE
+    cookie,csrf_token,_=connect(server)
+    code,html,_=call(server,'/sources',cookie=cookie)
+    assert code==200 and 'href="/console-compatibility"' in html
+    path='/console-compatibility'
+    assert call(server,path)[0]==403
+    assert call(server,path,dict(csrf=csrf_token),cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and not ADMITTED_ADAPTERS
+    assert 'No production console adapter is admitted' in html
+    assert all(value in html for value in ('Wazuh','v4.14.9','DFIR-IRIS','v2.4.24',LAB_SOURCE,str(LAB_RUN)))
+    assert 'Unlisted consoles and pages are unverified' in html and 'rollback and retest plan' in html
+    assert html.count('Lab example only; not admitted')==2
+
+
+def triage_fields(token,evidence,**changes):
+    return dict(dict(csrf=token,revision='0',evidence_id=str(evidence['id']),priority='urgent',
+                     exposure='limited',confidence='low',rationale='Generated analyst rationale'),**changes)
+
+
+def test_workbench_records_separate_case_triage_with_bound_evidence(tenant,cases,case,evidence,server):
+    from testing.gabriel_identity.test_cases_integration import intake
+    cookie,token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage'
+    other=cases.create_case(tenant.token,'Other generated case for evidence scope')
+    foreign_to_case=intake(tenant,cases,other)
+    fields=triage_fields(token,evidence)
+    assert 'No triage assessment recorded' in call(server,path,cookie=cookie)[1]
+    assert call(server,path,dict(fields,csrf='wrong'),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,evidence_id=str(foreign_to_case['id'])),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,priority='unbounded'),cookie=cookie)[0]==403
+    code,_,headers=call(server,path,fields,cookie=cookie)
+    assert code==303 and headers['Location']==path
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Revision 1' in html and 'Generated analyst rationale' in html and CONTENT not in html
+    ops=call(server,'/operations',cookie=cookie)[1]
+    assert '>Urgent</a></td><td>Limited</td><td>Low</td>' in ops
+    assert ops.index(case['title'])<ops.index(other['title'])
+    assert call(server,path,dict(fields,revision='1',priority='routine',confidence='unknown'),cookie=cookie)[0]==303
+    assert '>Routine</a></td><td>Limited</td><td>Unknown</td>' in call(server,'/operations',cookie=cookie)[1]
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute('''SELECT revision,priority FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s ORDER BY revision''',(tenant.org,case['id'])).fetchall()
+    assert [(r['revision'],r['priority']) for r in rows]==[(1,'urgent'),(2,'routine')]
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_case_triage_writer_requires_current_assignment_and_role(tenant,cases,case,evidence,server,request):
+    cookie,token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage'
+    fields=triage_fields(token,evidence)
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    if request.node.callspec.params['boot']=='viewer':
+        assert call(server,path,cookie=cookie)[0]==403
+    else:
+        analyst=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+        cases.assign_case(tenant.token,case['id'],uuid4(),analyst['id'])
+        assert call(server,path,fields,cookie=cookie)[0]==303
+        cases.assign_case(tenant.token,case['id'],uuid4(),None)
+        assert call(server,path,dict(fields,revision='1'),cookie=cookie)[0]==403
+
+
+def test_local_review_named_assignment_is_exact_and_can_be_reassigned(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    from gabriel.identity.service import AccessDenied
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'reviewer-admin',password,'admin')
+    analyst=cases.create_member(tenant.token,'case-requester',password,'analyst')
+    requester=cases.login(tenant.org,'case-requester',password).token
+    item=actions.propose_close(requester,case['id'],uuid4(),'Route this pending human review')
+    actions.submit(requester,item['id'])
+    cookie,csrf_token,_=connect(server)
+    base='/reviews/'+str(item['id'])
+    route=dict(csrf=csrf_token,digest=item['digest'],revision='0',reviewer_id=str(reviewer))
+    assert call(server,base+'/assign',dict(route,reviewer_id=str(analyst)),cookie=cookie)[0]==403
+    assert call(server,base+'/assign',dict(route,digest='f'*64),cookie=cookie)[0]==403
+    assert call(server,base+'/assign',route,cookie=cookie)[0]==303
+    assert call(server,base+'/assign',route,cookie=cookie)[0]==403
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'reviewer-admin' in html and 'Approve this proposal' not in html
+    decision=dict(csrf=csrf_token,digest=item['digest'],decision='approve',confirm='yes')
+    assert call(server,base,decision,cookie=cookie)[0]==403
+    with pytest.raises(AccessDenied,match='assigned_reviewer_required'):
+        actions.end(tenant.token,item['id'],'rejected')
+    cases.set_membership(tenant.token,reviewer,'analyst',True)
+    assert 'Assigned reviewer unavailable' in call(server,base,cookie=cookie)[1]
+    assert call(server,base+'/assign',dict(route,revision='1',reviewer_id=str(tenant.owner)),cookie=cookie)[0]==303
+    assert call(server,base,decision,cookie=cookie)[0]==200
+    assert actions.get_action(tenant.token,item['id'])['execution'] is None
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute('''SELECT revision,reviewer_id FROM gabriel_identity.action_review_assignments
+            WHERE organization_id=%s AND request_id=%s ORDER BY revision''',(tenant.org,item['id'])).fetchall()
+    assert [(r['revision'],r['reviewer_id']) for r in rows]==[(1,reviewer),(2,tenant.owner)]
+
+
+def test_candidate_case_link_is_scoped_reversible_and_never_asserts_match(tenant,cases,case,evidence,server):
+    from testing.gabriel_identity.test_cases_integration import intake
+    cookie,token,_=connect(server)
+    other=cases.create_case(tenant.token,'Generated candidate comparison case')
+    linked=intake(tenant,cases,other)
+    base='/cases/'+str(case['id'])
+    path=base+'/case-associations'
+    assert path in call(server,base+'/compare-evidence',cookie=cookie)[1]
+    form=dict(csrf=token,other_case=str(other['id']),local_evidence=str(evidence['id']),
+        other_evidence=str(linked['id']),state='candidate',revision='0',rationale='Generated candidate only',review_confidence='low')
+    assert call(server,path,dict(form,state='verified'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,review_confidence='verified'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,csrf='invalid'),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_case=str(uuid4())),cookie=cookie)[0]==403
+    assert call(server,path,dict(form,other_evidence=str(evidence['id'])),cookie=cookie)[0]==403
+    assert call(server,path,form,cookie=cookie)[0]==303
+    assert call(server,path,form,cookie=cookie)[0]==403
+    reverse='/cases/'+str(other['id'])+'/case-associations'
+    code,html,_=call(server,reverse,cookie=cookie)
+    assert code==200 and 'Candidate link; unverified' in html and 'Generated candidate only' in html
+    assert CONTENT not in html and 'Revision 1' in html and 'Reviewer confidence: Low' in html
+    assert base+'/evidence/'+str(evidence['id']) in html
+    reverse_form=dict(form,other_case=str(case['id']),local_evidence=str(linked['id']),other_evidence=str(evidence['id']))
+    assert call(server,reverse,dict(reverse_form,revision='1',review_confidence='high',rationale='Generated reconsideration'),cookie=cookie)[0]==303
+    revised=call(server,path,cookie=cookie)[1]
+    assert 'Reviewer confidence: High' in revised and 'Candidate link; unverified' in revised
+    withdrawal=dict(reverse_form,revision='2',state='withdrawn',rationale='Generated correction')
+    assert call(server,reverse,withdrawal,cookie=cookie)[0]==403
+    assert call(server,reverse,dict(withdrawal,review_confidence='unassessed'),cookie=cookie)[0]==303
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Withdrawn; no active candidate link' in html and 'Revision 3' in html
+    assert 'Candidate link; unverified' not in html and 'Reviewer confidence:' not in html and 'Generated correction' in html
+    with owner_connection(tenant.db) as conn:
+        rows=conn.execute('''SELECT revision,state,review_confidence FROM gabriel_identity.case_associations
+            WHERE organization_id=%s ORDER BY revision''',(tenant.org,)).fetchall()
+    assert [(r['revision'],r['state'],r['review_confidence']) for r in rows]==[(1,'candidate','low'),(2,'candidate','high'),(3,'withdrawn','unassessed')]
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_candidate_associations_are_not_disclosed_to_non_admins(case,server):
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/case-associations'
+    assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path,dict(csrf=csrf_token,other_case=str(uuid4()),local_evidence=str(uuid4()),
+        other_evidence=str(uuid4()),state='candidate',revision='0',rationale='Denied',review_confidence='unassessed'),cookie=cookie)[0]==403
+
+
+def test_case_governance_uses_real_policy_and_hold_records_without_disclosing_reasons(tenant,cases,case,evidence,server):
+    from gabriel.identity.retention import RetentionService
+    retention=RetentionService(tenant.db.app,cases.store)
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    path=base+'/governance'
+    assert path in call(server,base,cookie=cookie)[1]
+    assert call(server,path)[0]==403
+    assert call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'No retention policy configured' in html and 'No holds recorded for this case' in html
+    retention.set_retention(tenant.token,30)
+    retention.set_retention(tenant.token,10)
+    hold=retention.place_hold(tenant.token,case['id'],'Private generated reason must not render')
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Configured: 10 days' in html and 'Historical floor: 30 days' in html
+    assert 'Active holds: 1' in html and str(hold['id']) in html
+    assert 'Private generated reason' not in html and hold['digest'] not in html and CONTENT not in html
+    other=cases.create_case(tenant.token,'Unaffected retention case')
+    code,html,_=call(server,'/cases/'+str(other['id'])+'/governance',cookie=cookie)
+    assert code==200 and 'Active holds: 0' in html and str(hold['id']) not in html
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_case_governance_requires_current_privileged_role(case,server):
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    assert '/governance' not in call(server,base,cookie=cookie)[1]
+    assert call(server,base+'/governance',cookie=cookie)[0]==403
+
+
+def test_case_governance_and_evidence_view_follow_disposition_and_deny_reappearing_ciphertext(tenant,retention,aged,server):
+    from gabriel.identity.evidence_store import EvidenceError
+    from gabriel.identity.service import AccessDenied
+
+    cookie,token,_=connect(server)
+    case_id=aged.case['id']
+    evidence_id=aged.evidence['id']
+    governance=f'/cases/{case_id}/governance'
+    metadata=f'/cases/{case_id}/evidence/{evidence_id}'
+    fields=dict(csrf=token)
+    hold=retention.place_hold(tenant.token,case_id,'Generated fixture private hold reason')
+    assert 'Active holds: 1' in call(server,governance,cookie=cookie)[1]
+    with pytest.raises(AccessDenied,match='evidence_on_legal_hold'):
+        retention.propose_purge(tenant.token,evidence_id,uuid4(),'Blocked through the active hold')
+    retention.release_hold(aged.token,hold['id'],hold['digest'],'Generated fixture private release reason')
+    request=retention.propose_purge(tenant.token,evidence_id,uuid4(),'Generated fixture private disposition reason')
+    retention.approve_purge(aged.token,request['id'],request['digest'])
+    attempt=retention.prepare_purge(tenant.token,request['id'])
+    ciphertext=aged.path.read_bytes()
+    code,html,_=call(server,governance,cookie=cookie)
+    assert code==200 and 'Active holds: 0' in html and 'Released' in html
+    assert 'Prepared; removal not confirmed' in html and 'Primary disposition recorded' not in html
+    assert metadata in html and request['digest'] not in html and 'Generated fixture private' not in html
+    code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
+    assert code==409 and 'pending disposition' in html and CONTENT not in html
+    assert retention.execute_purge(tenant.token,attempt['id'])['outcome']=='removed' and not aged.path.exists()
+    code,html,_=call(server,governance,cookie=cookie)
+    assert code==200 and 'Primary disposition recorded' in html and 'removed' in html
+    assert 'does not prove other copies were removed' in html
+    code,html,_=call(server,metadata,cookie=cookie)
+    assert code==200 and 'Storage: purged' in html and 'Custody event' in html and 'View evidence content' not in html
+    assert call(server,metadata+'/content',cookie=cookie)[0]==403
+    code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
+    assert code==410 and 'recorded disposition' in html and CONTENT not in html
+    # Reintroduce only the encrypted bytes of this generated fixture, not an actual backup.
+    # The database tombstone must still prevent content access and flag the inconsistent store.
+    aged.path.write_bytes(ciphertext)
+    aged.path.chmod(0o600)
+    with pytest.raises(EvidenceError,match='purged_content_reappeared'):
+        retention.reconcile_purge(tenant.token,attempt['id'])
+    code,html,_=call(server,metadata+'/content',fields,cookie=cookie)
+    assert code==410 and CONTENT not in html
+
+
+def test_local_review_inbox_surfaces_time_and_reviewer_availability_without_mutation(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    from testing.gabriel_identity.test_cases_integration import intake
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'deadline-reviewer',password,'admin')
+    other=cases.create_case(tenant.token,'Generated review without short deadline')
+    intake(tenant,cases,other)
+    soon=actions.propose_close(tenant.token,case['id'],uuid4(),'Time-sensitive generated local review',ttl=240)
+    normal=actions.propose_close(tenant.token,other['id'],uuid4(),'Routine generated local review',ttl=900)
+    for item in (soon,normal):
+        actions.submit(tenant.token,item['id'])
+    actions.assign_local_reviewer(tenant.token,normal['id'],normal['digest'],0,reviewer)
+    cookie,_,_=connect(server)
+    def read():
+        code,html,_=call(server,'/reviews',cookie=cookie)
+        assert code==200
+        return html
+    initial=read()
+    assert initial.index(str(soon['id']))<initial.index(str(normal['id']))
+    assert 'Expires within five minutes' in initial and 'Assigned reviewer unavailable' not in initial
+    assert soon['digest'] not in initial and normal['digest'] not in initial and 'deadline-reviewer' not in initial
+    with owner_connection(tenant.db) as db:
+        db.execute('UPDATE gabriel_identity.memberships SET active=FALSE WHERE organization_id=%s AND user_id=%s',
+            (tenant.org,reviewer))
+    updated=read()
+    assert 'Assigned reviewer unavailable' in updated and 'Expires within five minutes' in updated
+    assert updated.index(str(normal['id']))<updated.index(str(soon['id']))
+    for item in (soon,normal):
+        saved=actions.get_action(tenant.token,item['id'])
+        assert saved['state']=='pending_approval' and saved['execution'] is None
+
+
+def test_org_governance_queue_separates_holds_and_prepared_dispositions_by_tenant(tenant,retention,aged,server):
+    cookie,token,_=connect(server)
+    path='/data-governance'
+    assert path in call(server,'/operations',cookie=cookie)[1]
+    assert call(server,path)[0]==403 and call(server,path,dict(csrf=token),cookie=cookie)[0]==403
+    assert 'No active holds or prepared dispositions' in call(server,path,cookie=cookie)[1]
+    held=retention.create_case(tenant.token,'Generated case on hold')
+    hold=retention.place_hold(tenant.token,held['id'],'Generated private governance reason')
+    request=retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Generated private pending rationale')
+    retention.approve_purge(aged.token,request['id'],request['digest'])
+    attempt=retention.prepare_purge(tenant.token,request['id'])
+    password=secrets.token_urlsafe(24)
+    foreign_org,_=provision_organization(tenant.db.owner,'Other generated governance tenant','owner',password)
+    foreign=retention.login(foreign_org,'owner',password).token
+    other=retention.create_case(foreign,'Other tenant generated hold')
+    retention.place_hold(foreign,other['id'],'Generated foreign hold reason')
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200
+    held_link=f'/cases/{held["id"]}/governance'
+    pending_link=f'/cases/{aged.case["id"]}/governance'
+    assert html.index(pending_link)<html.index(held_link)
+    assert ('href="'+held_link+'">'+held['title']+'</a></td><td>Open</td><td>1</td><td>0</td>') in html
+    assert ('href="'+pending_link+'">'+aged.case['title']+'</a></td><td>Closed</td><td>0</td><td>1</td>') in html
+    assert all(value not in html for value in ('Other tenant generated hold',str(other['id']),str(hold['id']),str(attempt['id']),
+        'Generated private',request['digest'],CONTENT))
+    assert aged.path.exists()
+    assert retention.get_purge(tenant.token,request['id'])['attempt']['state']=='prepared'
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_org_governance_queue_requires_current_privileged_role(server):
+    cookie,_,_=connect(server)
+    assert '/data-governance' not in call(server,'/operations',cookie=cookie)[1]
+    assert call(server,'/data-governance',cookie=cookie)[0]==403
+
+
+def test_existing_case_association_migrates_without_inferred_confidence(tenant,cases,case,evidence):
+    from gabriel.identity.case_workflow import case_associations,record_case_association
+    from gabriel.identity.service import migrate
+    from testing.gabriel_identity.test_cases_integration import intake
+
+    other=cases.create_case(tenant.token,'Generated pre-confidence candidate')
+    linked=intake(tenant,cases,other)
+    rationale='Preserve a historical candidate without implying a judgment'
+    record_case_association(cases,tenant.token,case['id'],other['id'],evidence['id'],linked['id'],0,'candidate',rationale)
+    before,_=case_associations(cases,tenant.token,case['id'])
+    assert len(before)==1
+    with owner_connection(tenant.db) as conn:
+        conn.execute('ALTER TABLE gabriel_identity.case_associations DROP COLUMN review_confidence')
+        conn.execute('DROP TABLE gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalations')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (39,40)')
+    migrate(tenant.db.owner)
+    after,_=case_associations(cases,tenant.token,case['id'])
+    assert after==before and after[0]['review_confidence']=='unassessed'
+
+
+def test_finding_escalation_is_bound_auditable_and_never_executes(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation
+    from gabriel.identity.service import AccessDenied
+
+    password=secrets.token_urlsafe(24)
+    reviewer=cases.create_member(tenant.token,'escalation-reviewer',password,'admin')
+    outsider=cases.create_member(tenant.token,'unrelated-analyst',password,'analyst')
+    foreign_org,foreign_owner=provision_organization(tenant.db.owner,'Foreign escalation fixture','foreign-owner',password)
+    reviewer_token=cases.login(tenant.org,'escalation-reviewer',password).token
+    outsider_token=cases.login(tenant.org,'unrelated-analyst',password).token
+    foreign_token=cases.login(foreign_org,'foreign-owner',password).token
+    cookie,csrf_token,_=connect(server)
+    base='/cases/'+str(case['id'])+'/triage'
+    assert call(server,base,triage_fields(csrf_token,evidence),cookie=cookie)[0]==303
+    assert 'Accountable reviewer' in call(server,base,cookie=cookie)[1]
+    fields=dict(csrf=csrf_token,revision='1',reviewer_id=str(reviewer),rationale='Generated handoff, verify the scope',
+                next_step='Review another approved source <locally>',confirm='yes')
+    for change in ({'confirm':'no'},{'revision':'2'},{'reviewer_id':str(outsider)},{'reviewer_id':str(foreign_owner)}):
+        assert call(server,base+'/escalate',dict(fields,**change),cookie=cookie)[0]==403
+    code,_,headers=call(server,base+'/escalate',fields,cookie=cookie)
+    assert code==303 and headers['Location'].startswith('/escalations/')
+    path=headers['Location']; item_id=path.rsplit('/',1)[-1]
+    assert call(server,base+'/escalate',fields,cookie=cookie)[2]['Location']==path
+    assert call(server,base+'/escalate',dict(fields,next_step='Different proposal'),cookie=cookie)[0]==403
+    assert path in call(server,'/escalations',cookie=cookie)[1]
+    assert 'Review finding escalations' in call(server,'/reviews',cookie=cookie)[1]
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Revision 1' in html and 'Generated analyst rationale' in html
+    assert 'Review another approved source &lt;locally&gt;' in html and str(evidence['id']) in html
+    assert 'escalation-reviewer' in html and CONTENT not in html and 'Record local review' not in html
+    assert call(server,path,dict(csrf=csrf_token,decision='acknowledged',rationale='Attempted override',confirm='yes'),cookie=cookie)[0]==403
+    for token in (outsider_token,foreign_token):
+        assert finding_escalations(cases,token)==([],False)
+        with pytest.raises(AccessDenied,match='escalation_not_accessible'):
+            read_finding_escalation(cases,token,item_id)
+    assert read_finding_escalation(cases,reviewer_token,item_id)['may_decide']
+    assert call(server,base,triage_fields(csrf_token,evidence,revision='1',priority='routine'),cookie=cookie)[0]==303
+    decide_finding_escalation(cases,reviewer_token,item_id,'acknowledged','Review received; further verification needed')
+    with pytest.raises(AccessDenied,match='escalation_decision_not_permitted'):
+        decide_finding_escalation(cases,reviewer_token,item_id,'declined','Do not overwrite the record')
+    html=call(server,path,cookie=cookie)[1]
+    assert 'Acknowledged' in html and 'further verification needed' in html and 'Revision 1' in html and 'Priority urgent' in html
+    with owner_connection(tenant.db) as conn:
+        events=conn.execute("""SELECT event FROM gabriel_identity.audit_events
+            WHERE organization_id=%s AND target_id=%s ORDER BY created_at""",(tenant.org,item_id)).fetchall()
+        assert [row['event'] for row in events]==['case.finding_escalated','case.escalation_acknowledged']
+        row=conn.execute("""SELECT state FROM gabriel_identity.cases WHERE organization_id=%s AND id=%s""",
+            (tenant.org,case['id'])).fetchone()
+        assert row['state']=='open'
+        assert not conn.execute("""SELECT 1 FROM gabriel_identity.action_requests
+            WHERE organization_id=%s""",(tenant.org,)).fetchone()
+        for table_name in ('finding_escalations','finding_escalation_decisions'):
+            assert not conn.execute("SELECT has_table_privilege('gabriel_identity_app',%s,'UPDATE,DELETE,TRUNCATE') AS editable",
+                ('gabriel_identity.'+table_name,)).fetchone()['editable']
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_escalation_intake_rechecks_role_and_assignment(tenant,cases,case,evidence,server,request):
+    from gabriel.identity.case_workflow import record_triage
+
+    reviewer=cases.whoami(tenant.token).user_id
+    member=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+    record_triage(cases,tenant.token,case['id'],0,evidence['id'],'elevated','limited','low','Generated source assessment')
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/triage/escalate'
+    fields=dict(csrf=csrf_token,revision='1',reviewer_id=str(reviewer),rationale='Please review the evidence',
+                next_step='Inspect the linked source',confirm='yes')
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    if request.node.callspec.params['boot']=='viewer':
+        assert call(server,'/escalations',cookie=cookie)[0]==403
+    else:
+        cases.assign_case(tenant.token,case['id'],uuid4(),member['id'])
+        code,_,headers=call(server,path,fields,cookie=cookie)
+        assert code==303 and headers['Location'] in call(server,'/escalations',cookie=cookie)[1]
+        cases.assign_case(tenant.token,case['id'],uuid4(),None)
+        assert call(server,path,fields,cookie=cookie)[0]==403
+
+
+@pytest.mark.parametrize('boot',['admin'],indirect=True)
+def test_named_reviewer_can_decline_exact_escalation_in_workbench(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import record_triage,submit_finding_escalation
+
+    reviewer=next(row for row in cases.list_members(tenant.token) if row['username']=='workbench-viewer')
+    record_triage(cases,tenant.token,case['id'],0,evidence['id'],'elevated','limited','low','Generated source assessment')
+    item_id=submit_finding_escalation(cases,tenant.token,case['id'],1,reviewer['id'],'Request a second set of eyes',
+        'Compare the evidence with another scoped source')
+    cookie,csrf_token,_=connect(server)
+    path='/escalations/'+item_id
+    assert 'Record local review' in call(server,path,cookie=cookie)[1]
+    fields=dict(csrf=csrf_token,decision='declined',rationale='Evidence is insufficient for the requested review',confirm='yes')
+    assert call(server,path,dict(fields,csrf='wrong'),cookie=cookie)[0]==403
+    assert call(server,path,dict(fields,decision='execute'),cookie=cookie)[0]==403
+    assert call(server,path,fields,cookie=cookie)[0]==303
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    html=call(server,path,cookie=cookie)[1]
+    assert 'Declined' in html and 'Evidence is insufficient' in html and 'Record local review' not in html

@@ -110,10 +110,16 @@ def test_case_chat_and_activity_render_saved_supervisor_and_specialist_state(ten
     code,chat,_=call(server,base,cookie=cookie)
     assert code==200 and question in chat and 'Gabriel’s case-scoped response' in chat
     code,activity,_=call(server,base+'/activity',cookie=cookie)
-    assert code==200 and 'http-equiv="refresh"' in activity
+    assert code==200
+    assert 'http-equiv="refresh"' not in activity
+    assert 'id="live-updates" aria-pressed="false"' in activity
+    assert 'Live updates paused.' in activity and 'Refresh activity' in activity
     assert 'incident scoping' in activity and 'identity access' in activity
     assert 'completed requires review' in activity and 'Not assigned for this evidence scope' in activity
     assert result['report_answer_evidence_id'] in chat and result['run_id'] in activity
+    code,overview,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and base+'/activity#run-'+result['run_id'] in overview
+    assert '>Completed</a>' in overview and question not in overview
 
 
 def test_background_investigation_returns_before_supervisor_finishes(tenant,cases,case,evidence,supervision,monkeypatch):
@@ -194,7 +200,10 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     fields['csrf']='incorrect'
     assert call(server,path,fields,cookie=cookie)[0]==403
     code,html,headers=call(server,'/cases/'+str(case['id'])+'/gabriel/activity',cookie=cookie)
-    assert code==200 and 'No Gabriel activity yet' in html and 'http-equiv="refresh"' in html
+    assert code==200 and 'No Gabriel activity yet' in html
+    assert 'http-equiv="refresh"' not in html
+    assert 'id="live-updates" aria-pressed="false"' in html
+    assert 'Live updates paused.' in html and 'Refresh activity' in html
 
 
 def tab_sources(tenant,cases,case,supervision,*,count=2,visibility='visible_text_only',capture=True):
