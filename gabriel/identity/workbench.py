@@ -1315,7 +1315,7 @@ class Workbench:
             if method=='GET':self.service.get_case(self._token,case_id)
             body='<p><a href="'+base+'">Return to this case</a> · <a href="'+base+'/evidence-inventory">Find this case’s evidence IDs</a></p>'
             if principal.role in {'owner','admin'}:
-                body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a></p>'
+                body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a> · <a href="'+base+'/compare-indicators">Compare reported artifact indicators</a></p>'
             body+='<p>Compare two records you selected. A verified byte match identifies duplicate stored content, not the same person, event or incident. It is not independent corroboration. A difference does not rule out a relationship.</p>'
             if method=='POST':
                 if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':
@@ -1333,6 +1333,41 @@ class Workbench:
             field_html+='<label><input type="checkbox" name="confirm" value="yes" required> Compare these evidence records locally without sharing their contents.</label>'
             body+=self._form(base+'/compare-evidence','Compare selected evidence',field_html)
             return '200 OK',self._page('Compare case evidence',body,principal),[]
+        indicators=re.fullmatch('/cases/('+ID+')/compare-indicators',path)
+        if indicators:
+            from gabriel.identity.case_workflow import compare_reported_artifact_indicators
+            if principal.role not in {'owner','admin'}:
+                raise AccessDenied('operation_not_permitted')
+            case_id=indicators[1]
+            if method=='GET':self.service.get_case(self._token,case_id)
+            base='/cases/'+case_id
+            body='<p><a href="'+base+'/compare-evidence">Back to stored evidence comparison</a></p>'
+            body+='<p class="notice">Compare two explicitly selected specialist fact reports. Gabriel compares reported forensic artifact digests of the same kind, then checks the cited local source records. A candidate is not verified artifact identity, independent corroboration, or proof of a shared incident. No relationship is saved.</p>'
+            if method=='POST':
+                if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':
+                    raise AccessDenied('explicit_cross_case_comparison_required')
+                local,other,remote=(str(identifier(fields[k])) for k in ('local_evidence','other_case','other_evidence'))
+                state,rows=compare_reported_artifact_indicators(self.service,self._token,case_id,local,other,remote)
+                result={'unavailable':'Source verification unavailable; no result.',
+                    'unsupported':'Insufficient supported reports or too many source records; no result.',
+                    'none':'No matching reported indicators in the selected reports.',
+                    'candidate':'Candidate reported indicator match; identity not verified.'}
+                body+='<h2>'+e(result[state])+'</h2>'
+                if rows or state=='none':
+                    body+='<p><a href="'+base+'/evidence/'+local+'">First fact report</a> · <a href="/cases/'+other+'/evidence/'+remote+'">Second fact report</a></p>'
+                if rows:
+                    def refs(case_path,ids):
+                        return ' · '.join('<a href="'+case_path+'/evidence/'+e(ref)+'">Source '+str(i)+'</a>' for i,ref in enumerate(ids,1))
+                    body+=table(['Artifact kind','Distinct reported matches','First case receipts','Second case receipts'],[
+                        (e(x['kind'].replace('_',' ').title()),e(x['count']),refs(base,x['local']),refs('/cases/'+other,x['other'])) for x in rows])
+            elif method!='GET':
+                raise AccessDenied('workbench_route_denied')
+            field_html=''.join('<label>'+label+'<input name="'+name+'" minlength="36" maxlength="36" pattern="[A-Fa-f0-9-]{36}" required autocomplete="off"></label>'
+                for name,label in [('local_evidence','Fact report evidence ID in this case'),('other_case','Other case ID'),
+                                   ('other_evidence','Fact report evidence ID in the other case')])
+            field_html+='<label><input type="checkbox" name="confirm" value="yes" required> Compare these two reports and verify their cited local records.</label>'
+            body+=self._form(path,'Compare reported indicators',field_html)
+            return '200 OK',self._page('Compare reported indicators',body,principal),[]
         projection=re.fullmatch('/cases/('+ID+')/(relationships|graph)',path)
         if projection:
             if method!='GET': raise AccessDenied('workbench_route_denied')
