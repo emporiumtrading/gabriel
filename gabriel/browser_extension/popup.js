@@ -28,6 +28,7 @@ async function run(operation, extra = {}) {
     if (revision !== requestGeneration) return;
     if (!value?.ok) throw new Error(value?.error || "Connection lost. Nothing is confirmed.");
     const result = value.result;
+    if (result.workbench_endpoint && !field("endpoint")) byId("endpoint").value = result.workbench_endpoint;
     if (operation === "state" && !result.stored_pairing) byId("scope").textContent = "No paired organization, case or task.";
     if (result.channels) {
       const select = byId("channels");
@@ -62,15 +63,21 @@ async function run(operation, extra = {}) {
     if (result.plan) byId("navigation-sections").textContent = result.plan.destinations.join(" → ") + "; expires " + result.plan.expires_at;
     if (["stop","select"].includes(operation)) byId("navigation-sections").textContent = "";
     if (operation === "share" || operation === "stop") { byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null; }
-    byId("message").textContent = result.message || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Give this context to your Gabriel operator.");
+    byId("message").textContent = result.message || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Send it to your workbench, or use the standalone operator flow.");
     byId("result").textContent = result.receipt ? "Observation " + result.receipt.observation_id + "; evidence " + result.receipt.evidence_id : result.expires_at ? "Pairing expires: " + result.expires_at + (result.organization_id ? "; Organization " + result.organization_id + "; Case " + result.case_id + "; Task " + result.task_id : "") : "";
   } catch (error) { if (revision === requestGeneration) byId("message").textContent = error.message; }
   finally { foregroundRequests--; }
 }
 byId("select").onclick = () => run("select", {browser: field("browser"), account: field("account")});
+byId("workbench-offer").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("offer", {endpoint: field("endpoint"), ticket}); };
 byId("pair").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("pair", {endpoint: field("endpoint"), ticket}); };
 byId("preview").onclick = () => run("preview");
-byId("share").onclick = () => run("share", {content: field("preview-text"), observed_at: observedAt, approved: byId("approved").checked});
+byId("share").onclick = () => {
+  const attempt = {content: field("preview-text"), observed_at: observedAt, approved: byId("approved").checked};
+  // Consume this approval before the request; a lost response must not leave it checked.
+  if (attempt.approved) { byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null; }
+  return run("share", attempt);
+};
 for (const operation of ["status", "receipts", "pause", "resume", "stop"]) byId(operation).onclick = () => run(operation);
 byId("channels").onchange = () => {
   byId("preview-text").value = ""; byId("ticket").value = ""; observedAt = null; byId("approved").checked = false;

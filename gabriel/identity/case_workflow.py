@@ -115,3 +115,377 @@ def case_workflow(service,token,case_id):
                 answered_at=iso(row['answered_at']),source_verified=False) for row in questions] if p.role!='viewer' else [],
             questions_restricted=p.role=='viewer',
             knowledge_status='analyst_comments_not_validated_memory',assignment_grants_authority=False)
+
+
+TRIAGE_CHOICES = {
+    'priority': ('unknown','routine','elevated','urgent'),
+    'exposure': ('unknown','limited','broad'),
+    'confidence': ('unknown','low','medium','high'),
+}
+
+
+def triage_state(service,token,case_id):
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,content=True)
+        case=service._case(conn,p,case_id)
+        latest=conn.execute('''SELECT * FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s ORDER BY revision DESC LIMIT 1''',
+            (p.organization_id,case['id'])).fetchone()
+        return latest,case['state']=='open' and _may_triage(conn,p,case['id'])
+
+
+def _may_triage(conn,p,case_id):
+    if p.role in {'owner','admin'}:
+        return True
+    assigned=conn.execute('''SELECT assigned_to FROM gabriel_identity.case_assignments
+        WHERE organization_id=%s AND case_id=%s ORDER BY sequence DESC LIMIT 1''',
+        (p.organization_id,case_id)).fetchone()
+    return bool(assigned and assigned['assigned_to']==p.user_id and p.role=='analyst')
+
+
+def record_triage(service,token,case_id,revision,evidence_id,priority,exposure,confidence,rationale):
+    if type(revision) is not int or not 0<=revision<128:
+        raise InvalidIdentityInput('invalid_triage_revision')
+    selected=(priority,exposure,confidence)
+    if any(value not in allowed for value,allowed in zip(selected,TRIAGE_CHOICES.values())):
+        raise InvalidIdentityInput('invalid_triage_choice')
+    rationale=text(rationale,400)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True)
+        case=service._case(conn,p,case_id,open_only=True)
+        if not _may_triage(conn,p,case['id']):
+            raise AccessDenied('triage_not_permitted')
+        latest=conn.execute('''SELECT COALESCE(max(revision),0) AS revision FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s''',(p.organization_id,case['id'])).fetchone()['revision']
+        if latest!=revision:
+            raise AccessDenied('triage_record_changed')
+        evidence=service._evidence(conn,p,evidence_id)
+        if evidence['case_id']!=case['id'] or evidence['state']!='ready' or service._disposition(conn,evidence):
+            raise AccessDenied('triage_evidence_not_available')
+        conn.execute('''INSERT INTO gabriel_identity.case_triage
+            (organization_id,case_id,revision,assessed_by,evidence_id,priority,exposure,confidence,rationale)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)''',
+            (p.organization_id,case['id'],latest+1,p.user_id,evidence['id'],priority,exposure,confidence,rationale))
+        _audit(conn,'case.triage_recorded',p,case['id'])
+
+
+CASE_ASSOCIATION_CONFIDENCE=('unassessed','low','moderate','high')
+
+
+def case_associations(service,token,case_id):
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        case=service._case(conn,p,case_id)
+        rows=conn.execute("""SELECT x.* FROM (
+              SELECT DISTINCT ON (case_a,case_b) case_a,case_b,evidence_a,evidence_b,
+                revision,state,rationale,created_at,reviewer_id,review_confidence
+              FROM gabriel_identity.case_associations
+              WHERE organization_id=%s AND (case_a=%s OR case_b=%s)
+              ORDER BY case_a,case_b,revision DESC
+            ) x ORDER BY created_at DESC,case_a,case_b LIMIT 21""",
+            (p.organization_id,case['id'],case['id'])).fetchall()
+        return rows[:20],len(rows)>20
+
+
+def record_case_association(service,token,case_id,other_case_id,local_evidence,other_evidence,revision,state,rationale,review_confidence='unassessed'):
+    if (type(revision) is not int or not 0<=revision<64 or state not in ('candidate','withdrawn')
+            or review_confidence not in CASE_ASSOCIATION_CONFIDENCE
+            or state=='withdrawn' and review_confidence!='unassessed'):
+        raise InvalidIdentityInput('invalid_case_association')
+    ids=(identifier(case_id),identifier(other_case_id))
+    refs=(identifier(local_evidence),identifier(other_evidence))
+    if ids[0]==ids[1] or refs[0]==refs[1]:
+        raise AccessDenied('distinct_case_artifacts_required')
+    rationale=text(rationale,400)
+    case_a,case_b=sorted(ids)
+    evidence_a,evidence_b=refs if ids[0]==case_a else refs[::-1]
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        for ref in (case_a,case_b):
+            service._case(conn,p,ref)
+        prior=conn.execute("""SELECT revision,state,evidence_a,evidence_b FROM gabriel_identity.case_associations
+            WHERE organization_id=%s AND case_a=%s AND case_b=%s ORDER BY revision DESC LIMIT 1""",
+            (p.organization_id,case_a,case_b)).fetchone()
+        if revision!=(prior['revision'] if prior else 0):
+            raise AccessDenied('case_association_changed')
+        if state=='withdrawn':
+            if not prior or prior['state']!='candidate' or (evidence_a,evidence_b)!=(prior['evidence_a'],prior['evidence_b']):
+                raise AccessDenied('case_association_not_withdrawable')
+        else:
+            checked={ref:service._evidence(conn,p,ref) for ref in sorted(refs)}
+            for case_ref,evidence_ref in ((case_a,evidence_a),(case_b,evidence_b)):
+                item=checked[evidence_ref]
+                if item['case_id']!=case_ref or item['state']!='ready' or service._disposition(conn,item):
+                    raise AccessDenied('case_association_evidence_not_available')
+        conn.execute("""INSERT INTO gabriel_identity.case_associations
+            (organization_id,case_a,case_b,revision,evidence_a,evidence_b,reviewer_id,state,rationale,review_confidence)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (p.organization_id,case_a,case_b,revision+1,evidence_a,evidence_b,p.user_id,state,rationale,review_confidence))
+        _audit(conn,'case.association_'+state,p,case_a)
+        _audit(conn,'case.association_'+state,p,case_b)
+
+
+def escalation_reviewers(service,token,case_id):
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,content=True)
+        case=service._case(conn,p,case_id)
+        if case['state']!='open' or not _may_triage(conn,p,case['id']):
+            return []
+        return conn.execute("""SELECT u.id,u.username FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            WHERE m.organization_id=%s AND m.user_id<>%s AND m.active AND u.active AND m.role IN ('owner','admin')
+            ORDER BY u.username LIMIT 50""",(p.organization_id,p.user_id)).fetchall()
+
+
+ESCALATION_WINDOWS=((15,'15 minutes'),(60,'1 hour'),(240,'4 hours'),(1440,'24 hours'))
+
+
+def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,rationale,next_step,*,review_minutes=None):
+    if type(triage_revision) is not int or not 1<=triage_revision<=128:
+        raise InvalidIdentityInput('invalid_triage_revision')
+    if review_minutes is not None and (type(review_minutes) is not int or review_minutes not in dict(ESCALATION_WINDOWS)):
+        raise InvalidIdentityInput('invalid_escalation_review_window')
+    reviewer_id,rationale,next_step=identifier(reviewer_id),text(rationale,400),text(next_step,300)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True)
+        case=service._case(conn,p,case_id,open_only=True)
+        if not _may_triage(conn,p,case['id']) or reviewer_id==p.user_id:
+            raise AccessDenied('escalation_not_permitted')
+        reviewer=conn.execute("""SELECT 1 FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            WHERE m.organization_id=%s AND m.user_id=%s AND m.active AND u.active AND m.role IN ('owner','admin')""",
+            (p.organization_id,reviewer_id)).fetchone()
+        if not reviewer:
+            raise AccessDenied('escalation_reviewer_not_eligible')
+        latest=conn.execute("""SELECT revision,evidence_id FROM gabriel_identity.case_triage
+            WHERE organization_id=%s AND case_id=%s ORDER BY revision DESC LIMIT 1""",
+            (p.organization_id,case['id'])).fetchone()
+        if not latest or latest['revision']!=triage_revision:
+            raise AccessDenied('triage_record_changed')
+        previous=conn.execute("""SELECT id,reviewer_id,requester_id,rationale,next_step,review_minutes FROM gabriel_identity.finding_escalations
+            WHERE organization_id=%s AND case_id=%s AND triage_revision=%s""",
+            (p.organization_id,case['id'],triage_revision)).fetchone()
+        if previous:
+            if tuple(previous[k] for k in ('reviewer_id','requester_id','rationale','next_step','review_minutes'))!=(
+                    reviewer_id,p.user_id,rationale,next_step,review_minutes):
+                raise AccessDenied('triage_already_escalated')
+            return str(previous['id'])
+        source=service._evidence(conn,p,latest['evidence_id'])
+        service._verify(conn,source)
+        item_id=uuid4()
+        conn.execute("""INSERT INTO gabriel_identity.finding_escalations
+            (organization_id,id,case_id,triage_revision,requester_id,reviewer_id,rationale,next_step,review_minutes)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (p.organization_id,item_id,case['id'],triage_revision,p.user_id,reviewer_id,rationale,next_step,review_minutes))
+        conn.execute("""INSERT INTO gabriel_identity.finding_escalation_assignments
+            (organization_id,escalation_id,revision,reviewer_id,recorded_by,created_at)
+            SELECT organization_id,id,1,reviewer_id,requester_id,created_at FROM gabriel_identity.finding_escalations
+            WHERE organization_id=%s AND id=%s""",(p.organization_id,item_id))
+        _audit(conn,'case.finding_escalated',p,item_id)
+        return str(item_id)
+
+
+# Both views resolve the same append-only revision, not the original reviewer.
+CURRENT_ASSIGNMENT = """
+            JOIN LATERAL (
+                SELECT revision,reviewer_id FROM gabriel_identity.finding_escalation_assignments
+                WHERE organization_id=f.organization_id AND escalation_id=f.id
+                ORDER BY revision DESC LIMIT 1
+            ) assignment ON true
+"""
+
+
+def finding_escalations(service,token):
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,content=True)
+        rows=conn.execute(f"""SELECT queue.*,
+                (queue.decision IS NULL AND COALESCE(queue.review_due_at<=statement_timestamp(),false)) AS overdue,
+                (queue.decision IS NULL AND NOT queue.reviewer_eligible) AS reviewer_unavailable
+            FROM (SELECT f.id,c.title,reviewer.username AS reviewer_name,f.created_at,d.decision,
+                (m.active AND reviewer.active AND m.role IN ('owner','admin')) AS reviewer_eligible,
+                f.created_at+f.review_minutes*interval '1 minute' AS review_due_at
+              FROM gabriel_identity.finding_escalations f JOIN gabriel_identity.cases c
+                ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+              {CURRENT_ASSIGNMENT}
+              JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,assignment.reviewer_id)
+              JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
+              LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
+              WHERE f.organization_id=%s AND (%s OR f.requester_id=%s)) queue
+            ORDER BY overdue DESC,reviewer_unavailable DESC,(queue.decision IS NOT NULL),queue.created_at DESC,queue.id LIMIT 51""",
+            (p.organization_id,p.role in {'owner','admin'},p.user_id)).fetchall()
+        return rows[:50],len(rows)>50
+
+
+def _finding_escalation(conn,p,item_id):
+    row=conn.execute(f"""SELECT f.*,c.title,c.state AS case_state,t.evidence_id,t.priority,t.exposure,t.confidence,
+              assignment.revision AS assignment_revision,assignment.reviewer_id AS effective_reviewer_id,
+              original.username AS original_reviewer_name,
+              t.rationale AS triage_rationale,reviewer.username AS reviewer_name,(m.active AND reviewer.active
+                AND m.role IN ('owner','admin')) AS reviewer_eligible,
+              d.decision,d.rationale AS decision_rationale,d.created_at AS decided_at,
+              f.created_at+f.review_minutes*interval '1 minute' AS review_due_at,
+              (d.decision IS NULL AND COALESCE(f.created_at+f.review_minutes*interval '1 minute'<=statement_timestamp(),false)) AS overdue
+            FROM gabriel_identity.finding_escalations f
+            JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+            JOIN gabriel_identity.case_triage t ON (t.organization_id,t.case_id,t.revision)=(f.organization_id,f.case_id,f.triage_revision)
+            {CURRENT_ASSIGNMENT}
+            JOIN gabriel_identity.users original ON (original.organization_id,original.id)=(f.organization_id,f.reviewer_id)
+            JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,assignment.reviewer_id)
+            JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
+            LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
+            WHERE f.organization_id=%s AND f.id=%s AND (%s OR f.requester_id=%s)""",
+            (p.organization_id,item_id,p.role in {'owner','admin'},p.user_id)).fetchone()
+    if not row:
+        raise AccessDenied('escalation_not_accessible')
+    row['may_decide']=p.role in {'owner','admin'} and row['effective_reviewer_id']==p.user_id and row['reviewer_eligible'] and not row['decision']
+    row['may_reassign']=(p.role in {'owner','admin'} and not row['reviewer_eligible'] and not row['decision']
+        and row['assignment_revision']<32)
+    return row
+
+
+def _replacement_reviewers(conn,p,row):
+    return conn.execute("""SELECT u.id,u.username FROM gabriel_identity.memberships m
+        JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+        WHERE m.organization_id=%s AND m.user_id NOT IN (%s,%s,%s)
+          AND m.active AND u.active AND m.role IN ('owner','admin')
+        ORDER BY u.username LIMIT 50""",
+        (p.organization_id,p.user_id,row['requester_id'],row['effective_reviewer_id'])).fetchall()
+
+
+def read_finding_escalation(service,token,item_id):
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,content=True)
+        row=_finding_escalation(conn,p,identifier(item_id))
+        row['replacement_reviewers']=_replacement_reviewers(conn,p,row) if row['may_reassign'] else []
+        row['reassignments']=conn.execute("""SELECT a.revision,reviewer.username AS reviewer_name,
+            actor.username AS recorded_by,a.rationale,a.created_at FROM gabriel_identity.finding_escalation_assignments a
+            JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(a.organization_id,a.reviewer_id)
+            JOIN gabriel_identity.users actor ON (actor.organization_id,actor.id)=(a.organization_id,a.recorded_by)
+            WHERE a.organization_id=%s AND a.escalation_id=%s AND a.revision>1 ORDER BY a.revision""",
+            (p.organization_id,row['id'])).fetchall()
+        return row
+
+
+def _assignment_revision(value):
+    if type(value) is not int or not 1<=value<=32:
+        raise InvalidIdentityInput('invalid_escalation_assignment_revision')
+    return value
+
+
+def reassign_finding_reviewer(service,token,item_id,expected_revision,reviewer_id,rationale):
+    item_id,reviewer_id,rationale=identifier(item_id),identifier(reviewer_id),text(rationale,400)
+    expected_revision=_assignment_revision(expected_revision)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True)
+        if p.role not in {'owner','admin'}:
+            raise AccessDenied('escalation_reassignment_not_permitted')
+        # _human holds the organization lock shared with membership changes and other reviews.
+        row=_finding_escalation(conn,p,item_id)
+        if not row['may_reassign'] or expected_revision!=row['assignment_revision']:
+            raise AccessDenied('escalation_reassignment_not_permitted')
+        if reviewer_id in (p.user_id,row['requester_id'],row['effective_reviewer_id']):
+            raise AccessDenied('escalation_reviewer_not_eligible')
+        replacement=conn.execute("""SELECT 1 FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            WHERE m.organization_id=%s AND m.user_id=%s AND m.active AND u.active AND m.role IN ('owner','admin')""",
+            (p.organization_id,reviewer_id)).fetchone()
+        if not replacement:
+            raise AccessDenied('escalation_reviewer_not_eligible')
+        conn.execute("""INSERT INTO gabriel_identity.finding_escalation_assignments
+            (organization_id,escalation_id,revision,reviewer_id,recorded_by,rationale)
+            VALUES (%s,%s,%s,%s,%s,%s)""",(p.organization_id,item_id,expected_revision+1,reviewer_id,p.user_id,rationale))
+        _audit(conn,'case.escalation_reviewer_reassigned',p,item_id)
+
+
+def decide_finding_escalation(service,token,item_id,decision,rationale,*,expected_revision=1):
+    if decision not in ('acknowledged','declined'):
+        raise InvalidIdentityInput('invalid_escalation_decision')
+    item_id,rationale=identifier(item_id),text(rationale,400)
+    expected_revision=_assignment_revision(expected_revision)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True)
+        row=_finding_escalation(conn,p,item_id)
+        if not row['may_decide'] or expected_revision!=row['assignment_revision']:
+            raise AccessDenied('escalation_decision_not_permitted')
+        result=conn.execute("""INSERT INTO gabriel_identity.finding_escalation_decisions
+            (organization_id,escalation_id,reviewer_id,decision,rationale,assignment_revision) VALUES (%s,%s,%s,%s,%s,%s)
+            ON CONFLICT (organization_id,escalation_id) DO NOTHING RETURNING escalation_id""",
+            (p.organization_id,item_id,p.user_id,decision,rationale,expected_revision)).fetchone()
+        if not result:
+            raise AccessDenied('escalation_already_decided')
+        _audit(conn,'case.escalation_'+decision,p,item_id)
+
+
+def compare_reported_artifact_indicators(service,token,case_id,input_id,other_case,other_input):
+    """Compare two selected reports, without joining identities or returning raw indicators."""
+    from gabriel.identity.evidence_store import EvidenceError
+    from gabriel.identity.model_protocol import decode
+    from gabriel.identity.specialist_analysis import validate_document
+
+    cases=(identifier(case_id),identifier(other_case))
+    manifests=(identifier(input_id),identifier(other_input))
+    if cases[0]==cases[1] or manifests[0]==manifests[1]:
+        raise AccessDenied('distinct_case_artifacts_required')
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        for ref in sorted(cases):
+            if service._case(conn,p,ref)['purpose']!='investigation':
+                raise AccessDenied('investigation_case_required')
+        selected={ref:service._evidence(conn,p,ref) for ref in sorted(manifests)}
+        if any(selected[ref]['case_id']!=c for c,ref in zip(cases,manifests)):
+            raise AccessDenied('case_artifact_not_accessible')
+        reports=[]
+        required={}
+        for c,ref in zip(cases,manifests):
+            _audit(conn,'evidence.cross_case_indicator_comparison',p,ref)
+            try:
+                raw=service._verify(conn,selected[ref])
+            except EvidenceError:
+                return ('unavailable',[])
+            service._custody(conn,p,selected[ref],'accessed')
+            if len(raw)>65536:
+                return ('unsupported',[])
+            try:
+                parsed=decode(raw)
+                validate_document(parsed,c)
+            except (InvalidIdentityInput,ValueError,RecursionError):
+                return ('unsupported',[])
+            keys={}
+            for fact in parsed['facts']:
+                if fact['type']!='forensic_artifact':
+                    continue
+                data=fact['data']
+                if data['state']!='present' or data['integrity']=='mismatch':
+                    continue
+                src=identifier(fact['evidence_id'])
+                binding=(c,fact['evidence_digest'])
+                if (src in manifests or (src in required and required[src]!=binding)):
+                    return ('unavailable',[])
+                required[src]=binding
+                keys.setdefault((data['artifact_kind'],data['artifact_digest']),set()).add(str(src))
+            reports.append(keys)
+        if not all(reports):
+            return ('unsupported',[])
+        if len(required)>8:
+            return ('unsupported',[])
+        for src,(c,digest) in sorted(required.items()):
+            row=service._evidence(conn,p,src)
+            if row['case_id']!=c or row['digest']!=digest:
+                return ('unavailable',[])
+            _audit(conn,'evidence.cross_case_indicator_source_checked',p,src)
+            try:
+                service._verify(conn,row)
+            except EvidenceError:
+                return ('unavailable',[])
+            service._custody(conn,p,row,'accessed')
+        common=reports[0].keys() & reports[1].keys()
+        if not common:
+            return ('none',[])
+        # Group results by kind so repeated facts cannot inflate the apparent number of sources.
+        matches={}
+        for key in sorted(common):
+            item=matches.setdefault(key[0],dict(kind=key[0],count=0,local=set(),other=set()))
+            item['count']+=1
+            item['local'].update(reports[0][key])
+            item['other'].update(reports[1][key])
+        return ('candidate',[dict(v,local=sorted(v['local']),other=sorted(v['other'])) for v in matches.values()])
