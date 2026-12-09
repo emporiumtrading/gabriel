@@ -346,7 +346,16 @@ def remove_v35(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=35')
 
 
+def remove_v44(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=44').fetchone():
+        conn.execute('ALTER TABLE gabriel_identity.specialist_runs DROP CONSTRAINT specialist_runs_engine_version_check')
+        conn.execute("DELETE FROM gabriel_identity.specialist_runs WHERE role='malware_memory_exploit'")
+        conn.execute("ALTER TABLE gabriel_identity.specialist_runs ADD CONSTRAINT specialist_runs_engine_version_check CHECK ((role='telemetry_health' AND engine_version='telemetry-health-v1') OR (engine_version='specialist-rules-v1' AND role IN ('telemetry_health','alert_triage','incident_scoping','threat_intelligence','threat_hunting','dfir_evidence','detection_engineering','exposure_vulnerability','identity_access','cloud_supply_chain','response_remediation','recovery_learning')))")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=44')
+
+
 def remove_v43(conn):
+    remove_v44(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=43').fetchone():
         unsupported_runs = """SELECT organization_id,id FROM gabriel_identity.coordinator_runs
             WHERE plan_version='local-specialist-coordinator-v2' AND max_steps=13"""
@@ -380,9 +389,6 @@ def remove_v43(conn):
         conn.execute("ALTER TABLE gabriel_identity.coordinator_runs ADD CONSTRAINT coordinator_plan_bounds CHECK ((plan_version='local-coordinator-v1' AND input_evidence_id IS NULL AND max_steps BETWEEN 1 AND 2) OR (plan_version='local-specialist-coordinator-v2' AND input_evidence_id IS NOT NULL AND max_steps=12) OR (plan_version='browser-ai-coordinator-v1' AND input_evidence_id IS NOT NULL AND max_steps=1))")
         conn.execute('ALTER TABLE gabriel_identity.coordinator_steps DROP CONSTRAINT coordinator_operation_bounds')
         conn.execute("ALTER TABLE gabriel_identity.coordinator_steps ADD CONSTRAINT coordinator_operation_bounds CHECK ((sequence=1 AND operation IN ('evidence_inventory','telemetry_health')) OR (sequence=2 AND operation IN ('telemetry_health','alert_triage')) OR (sequence BETWEEN 3 AND 12 AND operation IN ('incident_scoping','threat_intelligence','threat_hunting','dfir_evidence','detection_engineering','exposure_vulnerability','identity_access','cloud_supply_chain','response_remediation','recovery_learning')))")
-        conn.execute('ALTER TABLE gabriel_identity.specialist_runs DROP CONSTRAINT specialist_runs_engine_version_check')
-        conn.execute("DELETE FROM gabriel_identity.specialist_runs WHERE role='malware_memory_exploit'")
-        conn.execute("ALTER TABLE gabriel_identity.specialist_runs ADD CONSTRAINT specialist_runs_engine_version_check CHECK ((role='telemetry_health' AND engine_version='telemetry-health-v1') OR (engine_version='specialist-rules-v1' AND role IN ('telemetry_health','alert_triage','incident_scoping','threat_intelligence','threat_hunting','dfir_evidence','detection_engineering','exposure_vulnerability','identity_access','cloud_supply_chain','response_remediation','recovery_learning')))")
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=43')
 
 
