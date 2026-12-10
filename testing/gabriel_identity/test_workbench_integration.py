@@ -1865,9 +1865,9 @@ def test_audit_screen_searches_and_pages_within_tenant(tenant,cases,case,server)
 def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_identity_integration import owner_connection
 
+    _,holder=intake(tenant,cases,case,evidence)
     run_ids=[]
     for index in range(33):
-        _,holder=intake(tenant,cases,case,evidence)
         run=cases.begin_coordinator(tenant.token,case['id'],uuid4(),input_evidence_id=holder['id'])
         run_id=run['id']
         run_ids.append(str(run_id))
@@ -1878,7 +1878,7 @@ def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,ev
                 VALUES (%s,%s,%s,'test-model','test-model','personal','{}','openrouter','openrouter',
                     'Generated test question','completed',
                     '{"stage":"completed","delegated_roles":[],"specialists":[]}')""",
-                (tenant.org,run_id,evidence['id']))
+                (tenant.org,run_id,holder['id']))
     cookie,_,_=connect(server)
     base='/cases/'+str(case['id'])+'/gabriel/activity'
     status,html,_=call(server,base,cookie=cookie)
