@@ -245,3 +245,8 @@ The ownership snapshot distinguishes open investigations with no assigned person
 ### WB-019 local sign-in visibility
 
 Owners and administrators can inspect enabled accounts and valid local sign-in sessions by role. Accounts and sessions are distinct counts; multiple sessions do not establish multiple active workbenches. Expired and revoked sessions are excluded, and disabling and re-enabling a member does not restore prior sessions. Counts omit member identity and credentials. This is not shared sign-in, MFA, real-time presence, or production multi-user acceptance.
+
+
+### WB-020 finding review backlog
+
+The organization case report includes current totals for pending local escalations, overdue recorded targets and unavailable current reviewers. The same read-only snapshot excludes performance-test cases and other organizations. Totals omit records, names, and explanations and are separate from the period selected for case activity. An overdue target is not proof of missed service levels, and the report cannot move, decide or execute an escalation.
