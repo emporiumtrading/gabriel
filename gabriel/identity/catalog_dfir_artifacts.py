@@ -38,6 +38,7 @@ SKILL_KINDS = {
     "track_legal_hold_preservation": "legal_hold",
 }
 SKILLS = {name: "dfir_evidence" for name in SKILL_KINDS}
+SKILLS["review_reported_malware_indicators"] = "malware_memory_exploit"
 SCHEMAS = {
     "forensic_artifact": {
         "analysis": frozenset(SKILLS),
@@ -50,12 +51,25 @@ SCHEMAS = {
         "clock_state": {"verified", "unverified", "conflicting", "unknown"},
         "authorized": YES_NO,
     },
+    "malware_indicator_assertion": {
+        "indicator_kind": {"sha256", "domain", "ipv4", "ipv6", "url", "file_path", "mutex", "registry_key"},
+        "indicator_digest": "digest",
+        "match_state": {"matched", "not_matched", "unknown"},
+        "validity": {"current", "expired", "unknown"},
+        "source_digest": "digest",
+    },
 }
-ROLE_TYPES = {"dfir_evidence": {"forensic_artifact"}}
+ROLE_TYPES = {
+    "dfir_evidence": {"forensic_artifact"},
+    "malware_memory_exploit": {"malware_indicator_assertion"},
+}
 
 
 def validate_fact(fact):
     from gabriel.identity.specialist_analysis import require
+    if fact["type"] == "malware_indicator_assertion":
+        require(fact["entity_id"] is not None, "malware_indicator_entity_alias_required")
+        return
     require(fact["entity_id"] is not None, "forensic_artifact_entity_alias_required")
     data = fact["data"]
     require(data["artifact_kind"] == SKILL_KINDS[data["analysis"]], "forensic_artifact_kind_mismatch")
@@ -71,6 +85,52 @@ def evaluate(name, document, *, verified_refs=None):
     if name not in SKILLS:
         raise ValueError("unknown_dfir_artifact_skill")
     validate_document(document, document.get("case_id") if type(document) is dict else None)
+    if name == "review_reported_malware_indicators":
+        rows = [(fact, f"o{index}") for index, fact in enumerate(document["facts"], 1)
+                if fact["type"] == "malware_indicator_assertion"]
+        for fact, _ in rows:
+            validate_fact(fact)
+        grouped = defaultdict(list)
+        for fact, ref in rows:
+            data = fact["data"]
+            grouped[(fact["entity_id"], data["indicator_digest"])].append((fact, ref))
+        findings = []
+        for reports in grouped.values():
+            states = {fact["data"]["match_state"] for fact, _ in reports}
+            validity = {fact["data"]["validity"] for fact, _ in reports}
+            if "matched" in states and "not_matched" in states:
+                status = "conflicting_reported_match_states"
+            elif "matched" in states and "expired" in validity:
+                status = "reported_match_with_expired_indicator"
+            elif "unknown" in states or "unknown" in validity:
+                status = "reported_match_or_validity_unknown"
+            elif "matched" in states:
+                status = "reported_match_unverified"
+            else:
+                status = "reported_no_match_unverified"
+            findings.append({"status": status, "references": [ref for _, ref in reports[:3]]})
+        findings.sort(key=lambda row: (row["status"] == "reported_no_match_unverified", row["references"]))
+        counts = Counter(row["status"] for row in findings)
+        return {
+            "version": "malware-indicator-assertion-review-v1",
+            "skill": name,
+            "role": "malware_memory_exploit",
+            "status": "review_required" if rows else "no_reported_malware_indicator_assertions",
+            "supplied_fact_count": len(rows),
+            "reported_indicator_count": len(grouped),
+            "status_counts": dict(sorted(counts.items())),
+            "findings": findings[:MAX_FINDINGS],
+            "omitted_finding_count": max(0, len(findings) - MAX_FINDINGS),
+            "indicator_values_returned": False,
+            "source_authenticity": "unverified",
+            "indicator_reputation_verified": False,
+            "threat_attribution": "unknown",
+            "confidence": "unqualified",
+            "external_actions_authorized": False,
+            "external_action_performed": False,
+            "model_used": False,
+            "requires_analyst_review": True,
+        }
     for fact in document["facts"]:
         if fact["type"] == "forensic_artifact":
             validate_fact(fact)
