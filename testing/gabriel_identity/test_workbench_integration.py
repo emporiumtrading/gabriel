@@ -1757,3 +1757,52 @@ def test_unavailable_escalation_reviewer_replacement_is_explicit_scoped_and_appe
             WHERE organization_id=%s AND target_id=%s AND event='case.escalation_reviewer_reassigned'""",
             (tenant.org,item_id)).fetchone()['n']==1
         assert not conn.execute('SELECT 1 FROM gabriel_identity.action_requests WHERE organization_id=%s',(tenant.org,)).fetchone()
+
+
+def test_organization_report_counts_scoped_investigations_and_separates_window_from_snapshot(tenant,retention,aged,server):
+    from gabriel.identity.service import InvalidIdentityInput
+
+    cookie,csrf_token,_=connect(server)
+    seven='/operations/report/7';thirty='/operations/report/30'
+    assert seven in call(server,'/operations',cookie=cookie)[1]
+    assert call(server,seven)[0]==403 and call(server,seven,dict(csrf=csrf_token),cookie=cookie)[0]==403
+    with pytest.raises(InvalidIdentityInput,match='invalid_organization_report_window'):
+        retention.workbench_organization_report(tenant.token,14)
+    older=retention.create_case(tenant.token,'Older generated investigation')
+    recent=retention.create_case(tenant.token,'Recent generated investigation')
+    retention.create_case(tenant.token,'Generated performance-only case',purpose='performance_test')
+    with owner_connection(tenant.db) as conn:
+        conn.execute("UPDATE gabriel_identity.cases SET created_at=clock_timestamp()-interval '8 days' WHERE organization_id=%s AND id=%s",
+                     (tenant.org,older['id']))
+    for reason in ('Generated hold one','Generated hold two'):
+        retention.place_hold(tenant.token,recent['id'],reason)
+    pending=retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Generated disposition request')
+    retention.approve_purge(aged.token,pending['id'],pending['digest'])
+    retention.prepare_purge(tenant.token,pending['id'])
+    password=secrets.token_urlsafe(24)
+    org,_=provision_organization(tenant.db.owner,'External generated organization','other-owner',password)
+    other_token=retention.login(org,'other-owner',password).token
+    other=retention.create_case(other_token,'Foreign generated investigation')
+    retention.place_hold(other_token,other['id'],'Do not include foreign hold')
+    foreign=retention.workbench_organization_report(other_token,7)
+    assert foreign['open_now']==1 and foreign['closed_now']==0 and foreign['cases_with_pending_disposition']==0
+    found=retention.workbench_organization_report(tenant.token,7)
+    assert (found['end_at']-found['start_at']).total_seconds()==7*86400
+    assert found['open_now']==2 and found['closed_now']==1 and found['cases_on_hold']==1
+    assert found['cases_with_pending_disposition']==1 and found['closed_in_window']==1
+    assert retention.workbench_organization_report(tenant.token,30)['opened_in_window']==found['opened_in_window']+1
+    code,html,_=call(server,seven,cookie=cookie)
+    assert code==200 and 'Rolling 7 days' in html and 'Current snapshot' in html
+    assert '>With active holds</td><td>1<' in html and '>With prepared dispositions</td><td>1<' in html
+    assert not any(x in html for x in (recent['title'],older['title'],other['title'],str(recent['id']),str(other['id']),pending['digest']))
+    assert '>Opened in period</td><td>'+str(found['opened_in_window'])+'<' in html
+    code,html,_=call(server,thirty,cookie=cookie)
+    assert code==200 and 'Rolling 30 days' in html and 'end excluded' in html
+    assert '>Opened in period</td><td>'+str(found['opened_in_window']+1)+'<' in html
+
+
+@pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
+def test_organization_report_does_not_grant_access_to_analyst_or_viewer(server):
+    cookie,_,_=connect(server)
+    assert '/operations/report/7' not in call(server,'/operations',cookie=cookie)[1]
+    assert all(call(server,path,cookie=cookie)[0]==403 for path in ('/operations/report/7','/operations/report/30'))

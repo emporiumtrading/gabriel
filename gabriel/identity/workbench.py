@@ -270,6 +270,7 @@ class Workbench:
             'Review inbox':'Inspect closure proposals and find evidence-linked escalations.',
             'Finding escalations':'Review local finding handoffs without taking action in other systems.',
             'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
+            'Organization case report':'See saved investigation totals and current governance counts.',
             'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
             'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
             'Gabriel live activity':'See the supervisor stage and the saved state of every specialist role for this case.',
@@ -295,7 +296,7 @@ class Workbench:
             if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
             if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
             if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
+            active={'Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Organization case report':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
                 'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
@@ -955,6 +956,22 @@ class Workbench:
                     body+='<h2>Escalate the latest assessment</h2>'+self._form(path+'/escalate','Record local escalation',form)
                 else:body+='<p>A different active owner or administrator is required to review an escalation.</p>'
             return '200 OK',self._page('Case triage',body,principal),[]
+        if path in {'/operations/report/7','/operations/report/30'}:
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.retention import RetentionService
+            result=RetentionService(self.service._dsn,self.service.store).workbench_organization_report(self._token,int(path.rsplit('/',1)[1]))
+            def report_link(days):
+                current=' aria-current="page"' if result['days']==days else ''
+                return '<a href="/operations/report/'+str(days)+'"'+current+'>'+str(days)+' days</a>'
+            body='<p><a href="/operations">Back to operations</a> · <a href="/data-governance">Review organization data governance</a></p>'
+            body+='<nav aria-label="Reporting period">'+report_link(7)+' · '+report_link(30)+'</nav>'
+            body+='<p class="notice">Read-only counts from your organization’s saved investigation cases. Performance-test cases are excluded. These counts do not measure verified incidents, analyst performance, service levels, or the status of backups.</p>'
+            body+='<h2>Case activity</h2><p>Rolling '+e(result['days'])+' days: <time datetime="'+e(iso(result['start_at']))+'">'+e(iso(result['start_at']))+'</time> through <time datetime="'+e(iso(result['end_at']))+'">'+e(iso(result['end_at']))+'</time> (UTC; end excluded).</p>'
+            body+=table(['Measure','Cases'],[('Opened in period',e(result['opened_in_window'])),('Closed in period',e(result['closed_in_window']))])
+            body+='<h2>Current snapshot</h2><p>Independent of the selected period. A case can appear in more than one row. A prepared disposition is not removal.</p>'
+            body+=table(['Measure','Cases'],[('Open now',e(result['open_now'])),('Closed now',e(result['closed_now'])),
+                  ('With active holds',e(result['cases_on_hold'])),('With prepared dispositions',e(result['cases_with_pending_disposition']))])
+            return '200 OK',self._page('Organization case report',body,principal),[]
         if path=='/data-governance':
             if method!='GET':raise AccessDenied('workbench_route_denied')
             from gabriel.identity.retention import RetentionService
@@ -974,7 +991,7 @@ class Workbench:
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
             body+='<p><a href="/escalations">Review finding escalations</a></p>'
             if principal.role in {'owner','admin'}:
-                body+='<p><a href="/data-governance">Review organization data governance</a></p>'
+                body+='<p><a href="/data-governance">Review organization data governance</a> · <a href="/operations/report/7">Open organization case report</a></p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
             if not result['cases']:
                 body+='<p>No open cases. Closed cases remain in the case list.</p>'

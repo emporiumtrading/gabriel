@@ -234,3 +234,7 @@ The first reviewer-replacement draft passed the PostgreSQL, HTTPS workbench, pac
 The first follow-up fixture tried to backdate the restored heartbeat. PostgreSQL correctly rejected the non-monotonic update. The corrected fixture waits for those generated leases to cross the real heartbeat threshold, verifies they are still otherwise authorized, and never changes the stored timestamp or bypasses the transition guard. The separate install and claim checks passed on both minimal-base architectures on that first follow-up.
 
 On the first master-based cumulative run, 15 of 16 workflows passed. The ARM64 learning-isolation job hit the test client's eight-second socket limit while waiting for a single POST to persist twelve local reviews. Only that generated-fixture request now gets a 30-second client deadline. The actual number of results, replay checks, ordinary request deadline, server settings and admission rules are unchanged.
+
+### WB-020 organization case report
+
+Owners and administrators can read a 7- or 30-day organization case report in Operations. Rolling UTC counts of new and closed investigations are separate from the current open, closed, active-hold, and prepared-disposition totals. Each governance row counts cases, not events; cases can appear in multiple rows. Performance-test cases and other organizations are excluded. The report does not reveal case or evidence details, infer incident truth or service levels, sign off on backup policy, or enable reporting outside the workbench.

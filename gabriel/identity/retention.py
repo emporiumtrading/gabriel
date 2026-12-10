@@ -128,6 +128,36 @@ class RetentionService(ActionService):
                     'history_truncated':{'holds':holds_total>len(holds),'dispositions':attempts_total>len(attempts)},
                     'history_counts':{'holds':holds_total,'dispositions':attempts_total}}
 
+    def workbench_organization_report(self,token,days):
+        """Return organization-level counts without returning case or evidence records."""
+        if type(days) is not int or days not in (7,30):
+            raise InvalidIdentityInput('invalid_organization_report_window')
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            row=conn.execute("""WITH report_window AS (
+                SELECT statement_timestamp() AS end_at,
+                    statement_timestamp()-make_interval(hours=>%s) AS start_at
+            ), totals AS (
+                SELECT count(*) FILTER (WHERE c.state='open') AS open_now,
+                    count(*) FILTER (WHERE c.state='closed') AS closed_now,
+                    count(*) FILTER (WHERE c.created_at>=w.start_at AND c.created_at<w.end_at) AS opened_in_window,
+                    count(*) FILTER (WHERE c.closed_at>=w.start_at AND c.closed_at<w.end_at) AS closed_in_window,
+                    count(*) FILTER (WHERE EXISTS (
+                        SELECT 1 FROM gabriel_identity.legal_holds h
+                        WHERE h.organization_id=c.organization_id AND h.case_id=c.id AND h.state='active'
+                    )) AS cases_on_hold,
+                    count(*) FILTER (WHERE EXISTS (
+                        SELECT 1 FROM gabriel_identity.purge_attempts a JOIN gabriel_identity.evidence_objects e
+                            ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
+                        WHERE a.organization_id=c.organization_id AND e.case_id=c.id AND a.state='prepared'
+                    )) AS cases_with_pending_disposition
+                FROM gabriel_identity.cases c CROSS JOIN report_window w
+                WHERE c.organization_id=%s AND c.purpose='investigation'
+            )
+            SELECT w.start_at,w.end_at,t.* FROM report_window w CROSS JOIN totals t
+            """,(days*24,p.organization_id)).fetchone()
+            return dict(row,days=days)
+
     def workbench_organization_attention(self,token):
         """Read-only organization queue of cases with an active hold or prepared disposition."""
         with connection(self._dsn) as conn:
