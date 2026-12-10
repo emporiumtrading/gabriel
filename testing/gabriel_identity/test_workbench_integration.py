@@ -1439,16 +1439,14 @@ def test_local_review_inbox_surfaces_time_and_reviewer_availability_without_muta
         assert saved['state']=='pending_approval' and saved['execution'] is None
 
 
-def test_owner_sets_audited_org_retention_policy_from_governance(tenant,server):
-    from gabriel.identity.retention import RetentionService
-
+def test_owner_sets_audited_org_retention_policy_from_governance(tenant,retention,server):
     cookie,token,_=connect(server)
     code,html,_=call(server,'/data-governance',cookie=cookie)
     assert code==200 and 'No retention policy configured' in html
     assert 'Set organization retention policy' in html
     code,_,headers=call(server,'/data-governance/retention',dict(csrf=token,days='30'),cookie=cookie)
     assert code==303 and headers['Location']=='/data-governance'
-    policy=RetentionService(tenant.db.app,None).get_retention(token)
+    policy=retention.get_retention(token)
     assert policy['revision']==1 and policy['days']==30 and policy['floor_days']==30
 
 
