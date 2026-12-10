@@ -971,6 +971,9 @@ class Workbench:
             body+='<h2>Current snapshot</h2><p>Independent of the selected period. A case can appear in more than one row. A prepared disposition is not removal.</p>'
             body+=table(['Measure','Cases'],[('Open now',e(result['open_now'])),('Closed now',e(result['closed_now'])),
                   ('With active holds',e(result['cases_on_hold'])),('With prepared dispositions',e(result['cases_with_pending_disposition']))])
+            body+='<h2>Open case ownership</h2><p>Uses only the latest recorded assignment. Unavailable means the assigned member can no longer act in that role. This report does not reassign cases.</p>'
+            body+=table(['Measure','Cases'],[('Open with no assignee',e(result['open_unassigned'])),
+                  ('Open with an unavailable assignee',e(result['open_assignee_unavailable']))])
             return '200 OK',self._page('Organization case report',body,principal),[]
         if path=='/data-governance':
             if method!='GET':raise AccessDenied('workbench_route_denied')

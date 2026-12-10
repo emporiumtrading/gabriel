@@ -1806,3 +1806,31 @@ def test_organization_report_does_not_grant_access_to_analyst_or_viewer(server):
     cookie,_,_=connect(server)
     assert '/operations/report/7' not in call(server,'/operations',cookie=cookie)[1]
     assert all(call(server,path,cookie=cookie)[0]==403 for path in ('/operations/report/7','/operations/report/30'))
+
+
+def test_organization_report_counts_current_open_case_ownership_only(tenant,retention,aged,server):
+    old=retention.create_case(tenant.token,'Generated cleared ownership')
+    recent=retention.create_case(tenant.token,'Generated unavailable ownership')
+    assigned=retention.create_case(tenant.token,'Generated active ownership')
+    retention.create_case(tenant.token,'Generated unassigned performance case',purpose='performance_test')
+    member=retention.create_member(tenant.token,'report-analyst',secrets.token_urlsafe(24),'analyst')
+    retention.assign_case(tenant.token,old['id'],uuid4(),tenant.owner)
+    retention.assign_case(tenant.token,old['id'],uuid4(),None)
+    retention.assign_case(tenant.token,recent['id'],uuid4(),member)
+    retention.assign_case(tenant.token,assigned['id'],uuid4(),tenant.owner)
+    for days in (7,30):
+        initial=retention.workbench_organization_report(tenant.token,days)
+        assert initial['open_unassigned']==1 and initial['open_assignee_unavailable']==0
+    retention.set_membership(tenant.token,member,'analyst',False)
+    cookie,_,_=connect(server)
+    for days in (7,30):
+        result=retention.workbench_organization_report(tenant.token,days)
+        assert result['open_now']==3 and result['closed_now']==1
+        assert result['open_unassigned']==1 and result['open_assignee_unavailable']==1
+        code,html,_=call(server,f'/operations/report/{days}',cookie=cookie)
+        assert code==200 and 'Open case ownership' in html
+        assert '>Open with no assignee</td><td>1<' in html
+        assert '>Open with an unavailable assignee</td><td>1<' in html
+        assert not any(value in html for value in (old['title'],recent['title'],assigned['title'],'report-analyst',str(member)))
+    retention.set_membership(tenant.token,member,'analyst',True)
+    assert retention.workbench_organization_report(tenant.token,7)['open_assignee_unavailable']==0

@@ -140,6 +140,10 @@ class RetentionService(ActionService):
             ), totals AS (
                 SELECT count(*) FILTER (WHERE c.state='open') AS open_now,
                     count(*) FILTER (WHERE c.state='closed') AS closed_now,
+                    count(*) FILTER (WHERE c.state='open' AND assignment.assigned_to IS NULL) AS open_unassigned,
+                    count(*) FILTER (WHERE c.state='open' AND assignment.assigned_to IS NOT NULL
+                        AND NOT COALESCE(m.active AND u.active AND m.role IN ('owner','admin','analyst'),FALSE)
+                    ) AS open_assignee_unavailable,
                     count(*) FILTER (WHERE c.created_at>=w.start_at AND c.created_at<w.end_at) AS opened_in_window,
                     count(*) FILTER (WHERE c.closed_at>=w.start_at AND c.closed_at<w.end_at) AS closed_in_window,
                     count(*) FILTER (WHERE EXISTS (
@@ -152,6 +156,15 @@ class RetentionService(ActionService):
                         WHERE a.organization_id=c.organization_id AND e.case_id=c.id AND a.state='prepared'
                     )) AS cases_with_pending_disposition
                 FROM gabriel_identity.cases c CROSS JOIN report_window w
+                LEFT JOIN LATERAL (
+                    SELECT a.assigned_to FROM gabriel_identity.case_assignments a
+                    WHERE a.organization_id=c.organization_id AND a.case_id=c.id
+                    ORDER BY a.sequence DESC LIMIT 1
+                ) assignment ON c.state='open'
+                LEFT JOIN gabriel_identity.memberships m
+                    ON (m.organization_id,m.user_id)=(c.organization_id,assignment.assigned_to)
+                LEFT JOIN gabriel_identity.users u
+                    ON (u.organization_id,u.id)=(c.organization_id,assignment.assigned_to)
                 WHERE c.organization_id=%s AND c.purpose='investigation'
             )
             SELECT w.start_at,w.end_at,t.* FROM report_window w CROSS JOIN totals t
