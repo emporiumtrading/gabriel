@@ -1,7 +1,7 @@
 name: Gabriel proposed release compatibility packet
 on:
   pull_request:
-    paths: ['testing/gabriel_release_trial/**', 'gabriel/identity/**', '.github/workflows/gabriel-release-packet.yml', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
+    paths: ['testing/gabriel_release_trial/**', 'gabriel/identity/**', '.github/workflows/gabriel-release-packet.yml', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md']
 permissions:
   contents: read
 jobs:
