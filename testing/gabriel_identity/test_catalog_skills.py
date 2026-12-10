@@ -172,3 +172,53 @@ def test_memory_artifact_scope_reports_conflicts_without_claiming_coverage():
     item=next(row for row in investigation_tools.manifest('malware_memory_exploit') if row['name']==tool)
     assert len(item['skill_sha256'])==64 and len(item['implementation_sha256'])==64
     assert not specialist_agents.readiness('malware_memory_exploit')['model_enabled']
+
+
+def _malware_indicator_document(state="matched", validity="current"):
+    return document("malware_indicator_assertion", {
+        "indicator_kind": "sha256",
+        "indicator_digest": "b" * 64,
+        "match_state": state,
+        "validity": validity,
+        "source_digest": "c" * 64,
+    })
+
+
+def test_reported_malware_indicator_review_is_typed_bounded_and_role_bound():
+    d = _malware_indicator_document()
+    result = catalog_skills.evaluate("review_reported_malware_indicators", d)
+    assert result["status"] == "review_required"
+    assert result["reported_indicator_count"] == 1
+    assert result["status_counts"] == {"reported_match_unverified": 1}
+    assert result["indicator_values_returned"] is False
+    assert result["threat_attribution"] == "unknown"
+    assert result["confidence"] == "unqualified"
+    assert result["external_actions_authorized"] is False
+    assert result["model_used"] is False
+    assert result["requires_analyst_review"] is True
+    assert "review_reported_malware_indicators" in investigation_tools.TOOLS["malware_memory_exploit"]
+    assert "review_reported_malware_indicators" in grounded_skills.SKILL_NAMES
+    assert {"indicator_digest", "source_digest"} <= OPAQUE_FACT_FIELDS["malware_indicator_assertion"]
+
+
+def test_reported_malware_indicator_conflict_and_expiry_remain_unverified():
+    d = _malware_indicator_document()
+    other = deepcopy(d["facts"][0])
+    other["id"] = str(uuid4())
+    other["evidence_id"] = str(uuid4())
+    other["data"] = dict(other["data"], match_state="not_matched", validity="expired")
+    d["facts"].append(other)
+    result = catalog_skills.evaluate("review_reported_malware_indicators", d)
+    assert result["reported_indicator_count"] == 1
+    assert result["status_counts"] == {"conflicting_reported_match_states": 1}
+
+
+def test_reported_malware_indicator_rejects_untyped_or_cross_role_data():
+    d = _malware_indicator_document()
+    d["facts"][0]["data"]["indicator"] = "unredacted.example"
+    with pytest.raises(InvalidIdentityInput):
+        catalog_skills.evaluate("review_reported_malware_indicators", d)
+    d = _malware_indicator_document()
+    d["facts"][0]["entity_id"] = None
+    with pytest.raises(InvalidIdentityInput):
+        catalog_skills.evaluate("review_reported_malware_indicators", d)
