@@ -6,6 +6,7 @@ import pytest
 
 from gabriel.identity import catalog_skills, grounded_skills, investigation_tools, specialist_agents
 from gabriel.identity.service import InvalidIdentityInput
+from gabriel.identity.specialist_analysis import OPAQUE_FACT_FIELDS
 from testing.gabriel_identity.test_specialist_analysis import document
 
 
