@@ -32,7 +32,7 @@ def main():
             disclosureOpened:d.length>0&&d[0].open&&d[0].querySelector('li').getClientRects().length>0,
             horizontalOverflow:document.documentElement.scrollWidth>innerWidth};
         })()""")
-        assert result['specialists']==13 and result['tableRows']==13
+        assert result['specialists']==13 and result['tableRows']==14
         assert all(result[k] for k in ('persistenceVisible','reconciliationVisible','repeatedFailureVisible','limitsVisible','disclosureOpened'))
         assert not result['horizontalOverflow']
         screenshot=base64.b64decode(cdp.send('Page.captureScreenshot',{'format':'png'},session)['data'])

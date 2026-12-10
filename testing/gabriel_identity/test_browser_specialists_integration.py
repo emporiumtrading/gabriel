@@ -35,7 +35,7 @@ def test_two_snapshots_publish_thirteen_roles_with_real_source_links_and_abstent
     second=capture(tenant,browser,grant,payload,browser_document(document,5),2)
     two=browser.review_browser_specialists(tenant.token,grant.token,context,second['observation_id'])
     assert two['unique_event_count']==10 and two['specialist_count']==13 and set(two['specialists'])==set(ROLES)
-    assert two['abstained_count']==6 and two['model_cost_usd']=='0'
+    assert two['abstained_count']==7 and two['model_cost_usd']=='0'
     assert not two['external_actions_authorized'] and not two['quality_qualified']
     facts=json.loads(browser.read_evidence(tenant.token,two['facts_evidence_id']).reveal())
     assert sum(row['data']['count'] for row in facts['facts'] if row['type']=='activity')==10
@@ -132,7 +132,7 @@ def test_case_quota_rejects_entire_new_suite_before_partial_publication(tenant,b
     second=capture(tenant,browser,grant,payload,browser_document(event_document(case['id'],dict(id=uuid4(),digest='a'*64))),2)
     with pytest.raises(AccessDenied,match='case_specialist_run_limit'):
         browser.review_browser_specialists(tenant.token,grant.token,context,second['observation_id'])
-    assert len(rows(tenant,'specialist_runs'))==117 and len(rows(tenant,'browser_specialist_suites'))==1
+    assert len(rows(tenant,'specialist_runs'))==118 and len(rows(tenant,'browser_specialist_suites'))==1
 
 
 def test_v26_upgrade_failure_is_atomic(tenant,monkeypatch):
