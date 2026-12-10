@@ -378,7 +378,7 @@ def test_real_cli_intake_verify_export_and_close(tenant,cases,tmp_path):
     original = (keydir/'keyring.json').read_bytes()
     assert subprocess.run([sys.executable,'tooling/scripts/gabriel_evidence_keys.py',str(keydir)],capture_output=True,timeout=10).returncode!=0
     assert (keydir/'keyring.json').read_bytes()==original
-    root = tmp_path/'objects'
+    root = tmp_path/'cli-objects'
     root.mkdir(mode=0o700)
     intake_root = tmp_path/'intake'
     intake_root.mkdir()
@@ -505,7 +505,7 @@ def test_interrupted_v5_ddl_rolls_back_without_partial_schema(tenant,monkeypatch
 
 def test_evidence_inventory_search_is_literal_bounded_and_case_scoped(tenant,cases,case,evidence):
     found=cases.evidence_inventory(tenant.token,case['id'],search='approved artifact fixture')
-    assert [row['id'] for row in found['entries']]==[evidence['id']]
+    assert [str(row['id']) for row in found['entries']]==[str(evidence['id'])]
     assert cases.evidence_inventory(tenant.token,case['id'],search='%')['entries']==[]
     with pytest.raises(InvalidIdentityInput,match='invalid_inventory_search'):
         cases.evidence_inventory(tenant.token,case['id'],search='x'*81)

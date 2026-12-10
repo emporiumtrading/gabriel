@@ -128,7 +128,7 @@ class ResponseProposalService(CaseService):
                     and payload['rationale'] == rationale and payload['expected_effect'] == expected_effect
                     and payload['preconditions'] == preconditions and payload['dependencies'] == dependencies
                     and payload['rollback'] == rollback and payload['verification'] == verification
-                    and payload['ttl'] == ttl and [item['id'] for item in payload['evidence']] == evidence_ids)
+                    and payload['ttl'] == ttl and [identifier(item['id']) for item in payload['evidence']] == evidence_ids)
                 if not matches:
                     raise AccessDenied('response_proposal_request_conflict')
                 return self._view(conn, p, existing)
