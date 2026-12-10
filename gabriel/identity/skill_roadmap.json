@@ -1,8 +1,8 @@
 {
   "schema_version": "gabriel-skill-catalog-v1",
   "source_document": "docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md",
-  "catalog_total": 240,
-  "roles": 12,
+  "catalog_total": 260,
+  "roles": 13,
   "skills": [
     {
       "skill_id": "telemetry_health.01-log-source-integrity-verification",
@@ -2641,6 +2641,226 @@
       "implementation_status": "implemented_unqualified",
       "qualification_status": "not_evaluated",
       "accepted_implementation": "gabriel.identity.catalog_skills.evaluate:review_incident_closure_evidence",
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.01-artifact-metadata-review",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 1,
+      "name": "Malware and memory artifact metadata review",
+      "implementation_status": "implemented_unqualified",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": "gabriel.identity.catalog_skills.evaluate:review_malware_memory_artifacts",
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.02-memory-dump-integrity",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 2,
+      "name": "Memory dump integrity assertion review",
+      "implementation_status": "implemented_unqualified",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": "gabriel.identity.catalog_skills.evaluate:review_memory_dump_integrity",
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.03-malware-custody-review",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 3,
+      "name": "Malware artifact custody review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.04-memory-custody-review",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 4,
+      "name": "Memory artifact custody review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.05-reported-malware-indicators",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 5,
+      "name": "Reported malware indicator review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.06-memory-artifact-scope",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 6,
+      "name": "Memory artifact scope review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.07-binary-analysis-coverage",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 7,
+      "name": "Binary analysis coverage gap review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.08-memory-analysis-coverage",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 8,
+      "name": "Memory analysis coverage gap review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.09-malware-timeline-assertions",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 9,
+      "name": "Malware timeline assertion review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.10-memory-timeline-assertions",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 10,
+      "name": "Memory timeline assertion review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.11-malware-tool-provenance",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 11,
+      "name": "Malware tool provenance review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.12-memory-tool-provenance",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 12,
+      "name": "Memory tool provenance review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.13-reported-persistence-indicators",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 13,
+      "name": "Reported persistence indicator review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.14-reported-injection-indicators",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 14,
+      "name": "Reported injection indicator review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.15-exploit-claim-provenance",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 15,
+      "name": "Exploit claim provenance review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.16-exploit-authorization-context",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 16,
+      "name": "Authorized assessment context review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.17-malware-benign-lookalikes",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 17,
+      "name": "Malware benign lookalike review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.18-memory-benign-lookalikes",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 18,
+      "name": "Memory artifact benign lookalike review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.19-artifact-source-gaps",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 19,
+      "name": "Malware and memory source gap review",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
+      "evidence_contract": "case-bound typed source refs and digests required",
+      "external_actions_allowed": false
+    },
+    {
+      "skill_id": "malware_memory_exploit.20-artifact-review-reconciliation",
+      "owner_specialist": "malware_memory_exploit",
+      "catalog_index": 20,
+      "name": "Malware and memory review reconciliation",
+      "implementation_status": "candidate_not_implemented",
+      "qualification_status": "not_evaluated",
+      "accepted_implementation": null,
       "evidence_contract": "case-bound typed source refs and digests required",
       "external_actions_allowed": false
     }

@@ -46,6 +46,7 @@ EXTRA={
     'cloud_supply_chain':('scan_artifacts','correlate_events','review_cloud_change_assertions','assess_cloud_storage_exposure')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='cloud_supply_chain')+tuple(name for name,role in EXPOSURE_CLOUD_SKILLS.items() if role=='cloud_supply_chain'),
     'response_remediation':('assess_exposure','correlate_events','review_response_dependencies','analyze_response_dependencies')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='response_remediation')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='response_remediation'),
     'recovery_learning':('correlate_events','review_recovery_baselines','review_incident_closure_evidence','review_recovery_point','review_recovery_time')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='recovery_learning'),
+    'malware_memory_exploit':('review_malware_memory_artifacts','review_memory_dump_integrity','audit_provenance','scan_artifacts'),
 }
 TOOLS={r:('verify_sources','review_rules','review_memory')+(() if r=='recovery_learning' else ('inspect_timeline',))+('inspect_toolkit',)+EXTRA[r] for r in ROLES}
 CATALOG={
@@ -108,6 +109,8 @@ CATALOG={
     'review_privileged_access_changes':('Gabriel','MIT','Review reported privilege grants and MFA changes with uncertain authorization; no account mutation.'),
     'analyze_response_dependencies':('Gabriel','MIT','Check reported target binding, dependencies and recovery before proposing action; execution remains denied.'),
     'review_incident_closure_evidence':('Gabriel','MIT','Review reported restore, service and control checks; never independently certify recovery or close incidents.'),
+    'review_malware_memory_artifacts':('Gabriel','MIT','Summarize supplied malware and memory artifact metadata, integrity and custody assertions; never execute samples or inspect artifact bytes.'),
+    'review_memory_dump_integrity':('Gabriel','MIT','Review integrity and custody assertions for supplied memory dump metadata only; never inspect artifact bytes.'),
 }
 
 

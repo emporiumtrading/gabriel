@@ -310,7 +310,7 @@ No capability is labeled **accepted** until its exact-source evidence, environme
 ### Phase 2 — Truthful integrated investigation (P0/P1)
 
 - Unify Chat, Live activity, evidence, specialist state, and model readiness.
-- Resolve specialist roster discrepancy and publish the canonical twelve-role roster or approved revision.
+- Roster decision resolved in draft PR #180: canonical roster is thirteen, including a malware and memory artifact metadata specialist. Model admission remains separately gated by independent qualification.
 - Make no-model/no-egress and partial coverage states clear and testable.
 
 ### Phase 3 — Analyst operations (P1)
@@ -333,7 +333,7 @@ Each phase requires a separate acceptance decision; completion of one phase does
 | Browser support | Chrome/Brave generated Linux journeys have evidence; Mac consumer browser acceptance remains open | Record exact supported browser/version matrix |
 | Model admission | Production model configuration remains unadmitted | Independent evaluation and owner approval before egress |
 | Real-console adapters | Production adapter registry remains empty | Select pilot console(s), read-only scope, test environment, and owners |
-| Specialist count | Current workbench documentation says twelve roles; supervisor is an orchestration layer | Reconcile source history and approve canonical roster before UI implementation |
+| Specialist count | Canonical roster is thirteen roles; Gabriel supervisor remains orchestration, not a specialist | Implemented in draft PR #180; verify exact-head matrix, then retain independent model qualification and operator acceptance as open gates |
 | Production identity | Local test deployment is single-active-workbench | Set production user/session/concurrency model separately |
 | Data retention/export | Bounded current behavior; full retention and exports remain open | Define retention, audit, backup, and legal requirements |
 | Mac installation failure | Latest user run showed generic `prepare` denial; root cause not yet established | Capture sanitized diagnostics and fix before asking for another destructive reset |

@@ -30,6 +30,7 @@ CASES = [
     ('cloud_supply_chain', 'cloud', {'finding':'unsigned_component','state':'present','authorized':'no'}, 'authorization: 1', 'urgent_review'),
     ('response_remediation', 'response_check', {'check':'target_binding','passed':'yes'}, 'incomplete or contradictory', 'review'),
     ('recovery_learning', 'recovery', {'check':'restore','result':'fail','baseline':'current'}, 'failures: 1', 'urgent_review'),
+    ('malware_memory_exploit', 'forensic_artifact', {'analysis':'examine_malware_artifacts','artifact_digest':'a'*64,'artifact_kind':'malware','state':'present','integrity':'mismatch','custody':'gap','record_count':1,'clock_state':'unknown','authorized':'unknown'}, 'integrity or custody discrepancies: 1', 'urgent_review'),
 ]
 
 
@@ -50,6 +51,21 @@ def test_each_prd_role_has_distinct_source_linked_local_behavior(role,kind,data,
 
 def test_role_coverage_matches_exact_prd_registry():
     assert set(ROLE_TYPES)==set(ROLES)=={row[0] for row in CASES}
+
+
+def test_memory_dump_integrity_skill_reports_only_typed_assertions():
+    from gabriel.identity.catalog_skills import evaluate
+    doc=document('forensic_artifact',{'analysis':'coordinate_memory_dump_analysis',
+        'artifact_digest':'b'*64,'artifact_kind':'memory_dump','state':'present',
+        'integrity':'mismatch','custody':'gap','record_count':12,
+        'clock_state':'unknown','authorized':'unknown'})
+    result=evaluate('review_memory_dump_integrity',doc)
+    assert result['status']=='review_required'
+    assert result['reported_integrity_mismatch_count']==1
+    assert result['integrity_or_custody_findings'][0]['references']==['o1']
+    assert not result['artifact_bytes_inspected']
+    assert result['source_authenticity']=='unverified'
+    assert not result['external_actions_authorized'] and not result['model_used']
 
 
 @pytest.mark.parametrize('role', [r for r in ROLES if r!='telemetry_health'])
