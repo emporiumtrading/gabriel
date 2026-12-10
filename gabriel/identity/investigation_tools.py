@@ -46,7 +46,7 @@ EXTRA={
     'cloud_supply_chain':('scan_artifacts','correlate_events','review_cloud_change_assertions','assess_cloud_storage_exposure')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='cloud_supply_chain')+tuple(name for name,role in EXPOSURE_CLOUD_SKILLS.items() if role=='cloud_supply_chain'),
     'response_remediation':('assess_exposure','correlate_events','review_response_dependencies','analyze_response_dependencies')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='response_remediation')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='response_remediation'),
     'recovery_learning':('correlate_events','review_recovery_baselines','review_incident_closure_evidence','review_recovery_point','review_recovery_time')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='recovery_learning'),
-    'malware_memory_exploit':('review_malware_memory_artifacts','review_memory_dump_integrity','review_malware_artifact_custody','review_memory_artifact_custody','review_memory_artifact_scope','review_exploit_authorization_context','audit_provenance','scan_artifacts'),
+    'malware_memory_exploit':('review_malware_memory_artifacts','review_memory_dump_integrity','review_malware_artifact_custody','review_memory_artifact_custody','review_memory_artifact_scope','review_exploit_authorization_context','review_reported_malware_indicators','audit_provenance','scan_artifacts'),
 }
 TOOLS={r:('verify_sources','review_rules','review_memory')+(() if r=='recovery_learning' else ('inspect_timeline',))+('inspect_toolkit',)+EXTRA[r] for r in ROLES}
 CATALOG={
@@ -115,6 +115,7 @@ CATALOG={
     'review_memory_artifact_custody':('Gabriel','MIT','Review typed reported memory-dump custody assertions and conflicts only; do not verify source custody or inspect artifact bytes.'),
     'review_memory_artifact_scope':('Gabriel','MIT','Review reported memory artifact state and record counts only; process scope and coverage remain unverified.'),
     'review_exploit_authorization_context':('Gabriel','MIT','Review typed reported authorization assertions and conflicts only; do not treat them as permission or execute samples or exploits.'),
+    'review_reported_malware_indicators':('Gabriel','MIT','Review case-bound reported malware indicator match and validity assertions without exposing indicator values, verifying reputation, or attributing activity.'),
 }
 
 
