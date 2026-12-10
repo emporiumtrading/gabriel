@@ -1820,12 +1820,12 @@ def test_evidence_inventory_search_uses_case_scoped_metadata_and_cursor(tenant,c
     status,_,headers=call(server,path,fields,cookie=cookie)
     assert status==303 and '/search/' in headers['Location']
     status,html,_=call(server,headers['Location'],cookie=cookie)
-    assert status==200 and str(evidence['id']) in html and 'No evidence records match' not in html
+    assert status==200 and str(evidence['id']) not in html and 'No evidence records match' not in html
     assert 'approved artifact fixture' not in html and 'Next evidence page' in html
     next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next evidence page',html)[1]
     status,next_html,_=call(server,next_page,cookie=cookie)
     assert status==200 and 'Next evidence page' not in next_html and 'Back to first page' in next_html
-    assert evidence['id'] not in next_html
+    assert str(evidence['id']) in next_html
 
 
 def test_case_report_history_search_and_pagination_are_audited_metadata_only(tenant,cases,case,server):
@@ -1867,7 +1867,8 @@ def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,ev
 
     run_ids=[]
     for index in range(33):
-        run=cases.begin_coordinator(tenant.token,case['id'],uuid4(),input_evidence_id=evidence['id'])
+        _,holder=intake(tenant,cases,case,evidence)
+        run=cases.begin_coordinator(tenant.token,case['id'],uuid4(),input_evidence_id=holder['id'])
         run_id=run['id']
         run_ids.append(str(run_id))
         with owner_connection(tenant.db) as conn:
