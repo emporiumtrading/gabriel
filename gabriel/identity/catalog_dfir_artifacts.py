@@ -122,6 +122,8 @@ def evaluate(name, document, *, verified_refs=None):
             "findings": findings[:MAX_FINDINGS],
             "omitted_finding_count": max(0, len(findings) - MAX_FINDINGS),
             "indicator_values_returned": False,
+            "indicator_digest_returned": False,
+            "source_digest_returned": False,
             "source_authenticity": "unverified",
             "indicator_reputation_verified": False,
             "threat_attribution": "unknown",
