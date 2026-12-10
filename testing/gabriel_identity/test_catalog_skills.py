@@ -191,6 +191,8 @@ def test_reported_malware_indicator_review_is_typed_bounded_and_role_bound():
     assert result["reported_indicator_count"] == 1
     assert result["status_counts"] == {"reported_match_unverified": 1}
     assert result["indicator_values_returned"] is False
+    assert result["indicator_digest_returned"] is False
+    assert result["source_digest_returned"] is False
     assert result["threat_attribution"] == "unknown"
     assert result["confidence"] == "unqualified"
     assert result["external_actions_authorized"] is False
@@ -222,3 +224,13 @@ def test_reported_malware_indicator_rejects_untyped_or_cross_role_data():
     d["facts"][0]["entity_id"] = None
     with pytest.raises(InvalidIdentityInput):
         catalog_skills.evaluate("review_reported_malware_indicators", d)
+
+
+def test_reported_malware_indicator_expiry_is_visible_but_not_verified():
+    result = catalog_skills.evaluate(
+        "review_reported_malware_indicators",
+        _malware_indicator_document(validity="expired"),
+    )
+    assert result["status_counts"] == {"reported_match_with_expired_indicator": 1}
+    assert result["indicator_reputation_verified"] is False
+    assert result["threat_attribution"] == "unknown"
