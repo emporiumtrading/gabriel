@@ -130,13 +130,14 @@ class RetentionService(ActionService):
 
     def workbench_organization_report(self,token,days):
         """Return organization-level counts without returning case or evidence records."""
+        from gabriel.identity.case_workflow import CURRENT_ASSIGNMENT
         if type(days) is not int or days not in (7,30):
             raise InvalidIdentityInput('invalid_organization_report_window')
         with connection(self._dsn) as conn:
             p=self._admin(conn,token)
-            row=conn.execute("""WITH report_window AS (
+            row=conn.execute(f"""WITH report_window AS (
                 SELECT statement_timestamp() AS end_at,
-                    statement_timestamp()-make_interval(hours=>%s) AS start_at
+                    statement_timestamp()-make_interval(hours=>%(hours)s) AS start_at
             ), totals AS (
                 SELECT count(*) FILTER (WHERE c.state='open') AS open_now,
                     count(*) FILTER (WHERE c.state='closed') AS closed_now,
@@ -165,10 +166,24 @@ class RetentionService(ActionService):
                     ON (m.organization_id,m.user_id)=(c.organization_id,assignment.assigned_to)
                 LEFT JOIN gabriel_identity.users u
                     ON (u.organization_id,u.id)=(c.organization_id,assignment.assigned_to)
-                WHERE c.organization_id=%s AND c.purpose='investigation'
+                WHERE c.organization_id=%(org)s AND c.purpose='investigation'
+            ), backlog AS (
+                SELECT count(*) AS escalations_pending,
+                    count(*) FILTER (WHERE f.created_at+f.review_minutes*interval '1 minute'<=w.end_at) AS escalations_overdue,
+                    count(*) FILTER (WHERE NOT (m.active AND u.active AND m.role IN ('owner','admin'))) AS escalations_reviewer_unavailable
+                FROM gabriel_identity.finding_escalations f
+                JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+                {CURRENT_ASSIGNMENT}
+                JOIN gabriel_identity.memberships m
+                    ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
+                JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+                LEFT JOIN gabriel_identity.finding_escalation_decisions d
+                    ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
+                CROSS JOIN report_window w
+                WHERE f.organization_id=%(org)s AND c.purpose='investigation' AND d.escalation_id IS NULL
             )
-            SELECT w.start_at,w.end_at,t.* FROM report_window w CROSS JOIN totals t
-            """,(days*24,p.organization_id)).fetchone()
+            SELECT w.start_at,w.end_at,t.*,b.* FROM report_window w CROSS JOIN totals t CROSS JOIN backlog b
+            """,dict(hours=days*24,org=p.organization_id)).fetchone()
             return dict(row,days=days)
 
     def workbench_organization_attention(self,token):

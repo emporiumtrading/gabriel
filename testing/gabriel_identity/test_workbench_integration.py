@@ -1700,9 +1700,20 @@ def test_escalation_review_targets_flag_attention_without_reassigning(tenant,cas
     assert html.index(timed)<html.index('/escalations/'+second)<html.index('/escalations/'+third)
     assert '>None selected<' in html and 'do not notify anyone' in html
     assert 'target-escalation-admin' in call(server,timed,cookie=cookie)[1]
+    for days in (7,30):
+        code,report,_=call(server,f'/operations/report/{days}',cookie=cookie)
+        assert code==200 and 'Finding review backlog' in report
+        assert '>Pending review</td><td>3<' in report
+        assert '>Past a recorded target</td><td>1<' in report
+        assert '>With an unavailable reviewer</td><td>1<' in report
+        assert item_id not in report and waiting['title'] not in report and 'target-escalation-admin' not in report
     decide_finding_escalation(cases,reviewer_token,item_id,'acknowledged','Reviewed after the target')
     detail=call(server,timed,cookie=cookie)[1]
     assert 'Acknowledged' in detail and 'Overdue' not in detail
+    report=call(server,'/operations/report/7',cookie=cookie)[1]
+    assert '>Pending review</td><td>2<' in report
+    assert '>Past a recorded target</td><td>0<' in report
+    assert '>With an unavailable reviewer</td><td>1<' in report
     with owner_connection(tenant.db) as conn:
         rows=conn.execute("""SELECT review_minutes,reviewer_id FROM gabriel_identity.finding_escalations
             WHERE organization_id=%s AND id=%s""",(tenant.org,item_id)).fetchall()

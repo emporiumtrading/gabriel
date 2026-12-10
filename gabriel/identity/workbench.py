@@ -985,6 +985,10 @@ class Workbench:
             body+='<h2>Open case ownership</h2><p>Uses only the latest recorded assignment. Unavailable means the assigned member can no longer act in that role. This report does not reassign cases.</p>'
             body+=table(['Measure','Cases'],[('Open with no assignee',e(result['open_unassigned'])),
                   ('Open with an unavailable assignee',e(result['open_assignee_unavailable']))])
+            body+='<h2>Finding review backlog</h2><p>Current pending local escalations, independent of the reporting period. An escalation can be both overdue and assigned to an unavailable reviewer. A review target is not a service-level commitment. <a href="/escalations">Open finding escalations</a>.</p>'
+            body+=table(['Measure','Escalations'],[('Pending review',e(result['escalations_pending'])),
+                  ('Past a recorded target',e(result['escalations_overdue'])),
+                  ('With an unavailable reviewer',e(result['escalations_reviewer_unavailable']))])
             return '200 OK',self._page('Organization case report',body,principal),[]
         if path=='/data-governance':
             if method!='GET':raise AccessDenied('workbench_route_denied')
