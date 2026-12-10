@@ -339,7 +339,19 @@ def remove_v34(conn):
 
 
 def remove_v35(conn):
+    remove_v36(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=35').fetchone():
         conn.execute('ALTER TABLE gabriel_identity.hermes_runs DROP CONSTRAINT hermes_report_answer')
         conn.execute('ALTER TABLE gabriel_identity.hermes_runs DROP COLUMN analyst_question, DROP COLUMN state, DROP COLUMN activity, DROP COLUMN report_answer_evidence_id, DROP COLUMN updated_at')
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=35')
+
+
+def remove_v36(conn):
+    conn.execute('DROP TABLE IF EXISTS gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalation_assignments,gabriel_identity.finding_escalations')
+    conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (40,41,42)')
+    conn.execute('DROP TABLE IF EXISTS gabriel_identity.case_associations')
+    conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (38,39)')
+    conn.execute('DROP TABLE IF EXISTS gabriel_identity.action_review_assignments')
+    conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=37')
+    conn.execute('DROP TABLE IF EXISTS gabriel_identity.case_triage')
+    conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=36')

@@ -1,5 +1,6 @@
 """Real tenant/crypto/agent-loop tests; simulated responses never qualify a model."""
 from copy import deepcopy
+from datetime import timezone
 import json
 import secrets
 from uuid import uuid4
@@ -82,8 +83,25 @@ def test_every_specialist_reasons_uses_local_tool_and_persists_answer(tenant,cas
     replay=start(setup,cases,case,holder,role,request)
     assert all(s['historical'] for s in replay['steps']) and len(setup['posts'])==2
     from gabriel.identity.model_budget import ModelBudgetService
-    usage=ModelBudgetService(cases._dsn).status(setup['token'])['usage']
-    assert usage['held_slots']==0 and usage['day_used']==12608
+    status=ModelBudgetService(cases._dsn).status(setup['token'])
+    with connection(cases._dsn) as conn:
+        rows=conn.execute('''SELECT r.reserved_microusd,r.created_at AS reserved_at,
+                s.outcome,s.actual_microusd,s.created_at AS accounted_at
+            FROM gabriel_identity.model_reservations r
+            LEFT JOIN gabriel_identity.model_settlements s
+            ON (r.organization_id,r.id)=(s.organization_id,s.reservation_id)
+            WHERE r.organization_id=%s''',(tenant.org,)).fetchall()
+    # Both rounds cost exactly one reserved ceiling, but their UTC buckets can differ.
+    assert [(r['outcome'],r['reserved_microusd'],r['actual_microusd']) for r in rows]==[
+        ('completed_upper_bound',6304,6304),('completed_upper_bound',6304,6304)]
+    day=status['sampled_at'].astimezone(timezone.utc).date()
+    month=day.replace(day=1)
+
+    def bucket_total(start):
+        return sum(r['actual_microusd'] for r in rows if any(
+            r[field].astimezone(timezone.utc).date()>=start for field in ('reserved_at','accounted_at')))
+
+    assert status['usage']==dict(held_slots=0,day_used=bucket_total(day),month_used=bucket_total(month))
 
 
 def test_over_budget_followup_reports_scope_review_and_preserves_first_round(
