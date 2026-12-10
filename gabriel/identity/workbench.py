@@ -1067,12 +1067,34 @@ class Workbench:
                     body+='<h2>Escalate the latest assessment</h2>'+self._form(path+'/escalate','Record local escalation',form)
                 else:body+='<p>A different active owner or administrator is required to review an escalation.</p>'
             return '200 OK',self._page('Case triage',body,principal),[]
+        if path=='/data-governance/retention':
+            if method!='POST' or principal.role not in {'owner','admin'}:
+                raise AccessDenied('workbench_route_denied')
+            if set(fields)!={'csrf','days'} or not re.fullmatch('[0-9]{1,4}',fields['days']):
+                raise AccessDenied('invalid_retention_policy_form')
+            from gabriel.identity.retention import RetentionService
+            RetentionService(self.service._dsn,self.service.store).set_retention(self._token,int(fields['days']))
+            return '303 See Other',b'',[('Location','/data-governance')]
         if path=='/data-governance':
             if method!='GET':raise AccessDenied('workbench_route_denied')
             from gabriel.identity.retention import RetentionService
-            result=RetentionService(self.service._dsn,self.service.store).workbench_organization_attention(self._token)
+            retention=RetentionService(self.service._dsn,self.service.store)
+            result=retention.workbench_organization_attention(self._token)
+            try:
+                policy=retention.get_retention(self._token)
+            except AccessDenied as exc:
+                if str(exc)!='retention_policy_required':raise
+                policy=None
             body='<p><a href="/operations">Back to operations</a> · <a href="/data-governance">Refresh organization governance</a></p>'
-            body+='<p class="notice">This owner and administrator view is read-only. It shows active holds and primary-store dispositions awaiting an outcome. A prepared disposition is not removal. This view does not establish the status of backups or other copies.</p>'
+            body+='<p class="notice">Policy changes are audited. This view shows active holds and primary-store dispositions awaiting an outcome. A prepared disposition is not removal. This view does not establish the status of backups or other copies.</p>'
+            body+='<h2>Organization retention policy</h2>'
+            if policy:
+                body+='<p>Policy revision '+e(policy['revision'])+' · Configured: '+e(policy['days'])+' days · Historical floor: '+e(policy['floor_days'])+' days.</p><p>Lowering the current setting does not shorten this historical floor. Meeting the floor alone does not authorize deletion.</p>'
+            else:
+                body+='<p>No retention policy configured. Evidence disposition is not permitted without a policy.</p>'
+            if principal.role in {'owner','admin'}:
+                body+=self._form('/data-governance/retention','Set organization retention policy',
+                    '<label>Retention period (days)<input name="days" type="number" min="1" max="3650" step="1" value="'+e(policy['days'] if policy else '')+'" required></label><p>Changes create an audited revision. The longest configured period remains the historical minimum; legal holds and separate disposition approval still apply.</p>')
             if result['rows']:
                 body+=table(['Case governance','Case state','Active holds','Prepared dispositions','Latest recorded attention item (UTC)'],[
                     ('<a href="/cases/'+e(r['id'])+'/governance">'+e(r['title'])+'</a>',
