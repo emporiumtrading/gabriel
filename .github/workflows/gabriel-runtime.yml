@@ -19,6 +19,7 @@ on:
       - 'tooling/scripts/gabriel_runtime_check.sh'
       - 'testing/gabriel_runtime/**'
       - '.github/workflows/gabriel-runtime.yml'
+      - 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md'
       - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
       - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
       - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'

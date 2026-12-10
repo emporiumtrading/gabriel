@@ -33,6 +33,7 @@ on:
       - 'compose.gabriel-identity.yml'
       - 'gabriel.sh'
       - '.github/workflows/gabriel-identity.yml'
+      - 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md'
       - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
       - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
       - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'

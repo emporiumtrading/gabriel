@@ -12,6 +12,7 @@ on:
       - 'testing/gabriel_identity/installation_journey.py'
       - 'testing/gabriel_identity/installation_network_journey.py'
       - '.github/workflows/gabriel-installation.yml'
+      - 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md'
       - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
       - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
       - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'

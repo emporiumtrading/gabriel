@@ -1,7 +1,7 @@
 name: Gabriel minimal base acceptance
 on:
   pull_request:
-    paths: ['gabriel/identity/Dockerfile', 'gabriel/security/**', 'compose.gabriel-identity.yml', 'tooling/scripts/gabriel_identity_check.sh', 'tooling/scripts/gabriel_image_scan.sh', 'tooling/scripts/gabriel_toolbus_prepare.py', 'testing/gabriel_identity/restart_probe.py', 'testing/gabriel_identity/installation_journey.py', '.github/workflows/gabriel-base-candidate.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md']
+    paths: ['gabriel/identity/Dockerfile', 'gabriel/security/**', 'compose.gabriel-identity.yml', 'tooling/scripts/gabriel_identity_check.sh', 'tooling/scripts/gabriel_image_scan.sh', 'tooling/scripts/gabriel_toolbus_prepare.py', 'testing/gabriel_identity/restart_probe.py', 'testing/gabriel_identity/installation_journey.py', '.github/workflows/gabriel-base-candidate.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,7 +1,7 @@
 name: Gabriel specialist agents and personal keys
 on:
   pull_request:
-    paths: ['gabriel/identity/**', 'testing/gabriel_identity/test_specialist_agents*.py', 'testing/gabriel_identity/test_workbench_integration.py', '.github/workflows/gabriel-specialist-agents.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md']
+    paths: ['gabriel/identity/**', 'testing/gabriel_identity/test_specialist_agents*.py', 'testing/gabriel_identity/test_workbench_integration.py', '.github/workflows/gabriel-specialist-agents.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
 permissions:
   contents: read
 jobs:
