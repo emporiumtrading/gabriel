@@ -200,6 +200,7 @@ OPAQUE_FACT_FIELDS = {
     'intel_lifecycle': {'feed_id'},
     'scope_link': {'target_entity'},
     'forensic_artifact': {'artifact_digest'},
+    'malware_indicator_assertion': {'indicator_digest', 'source_digest'},
     'scope_relation_v2': {'target_entity'},
     'intelligence_assertion': {'assessment_id'},
     'hunt_observation': {'observation_id', 'correlation_id'},
