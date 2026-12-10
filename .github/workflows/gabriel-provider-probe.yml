@@ -13,6 +13,9 @@ on:
       - 'testing/gabriel_identity/test_provider_probe.py'
       - 'testing/gabriel_identity/test_model_input.py'
       - '.github/workflows/gabriel-provider-probe.yml'
+      - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
+      - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
+      - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'
   workflow_dispatch:
 permissions:
   contents: read

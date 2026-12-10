@@ -69,14 +69,14 @@ The following status is a working baseline from the repository’s workbench, br
 | Cases, case creation, case details | Implemented in the workbench | Preserve and improve navigation and empty/error states |
 | Evidence links, custody/timeline, metadata report | Implemented with bounded/partial semantics | Keep provenance and coverage limits visible |
 | Browser health | Implemented as status/history view | Do not present it as a tab-connection control |
-| Browser extension and gateway | Separate components; operator bootstrap is manual | Integrate pairing and lifecycle into the case workflow |
+| Browser extension and gateway | Separate components; case-scoped connection/code flow exists, but extension and gateway bootstrap remain manual | Complete integrated pairing/lifecycle and accept real Chrome/Brave tab journeys |
 | Case Chat and Live activity | Screens and persisted run state are implemented | Make readiness and run state truthful; verify end-to-end in supported browsers |
-| Specialist roster | Twelve specialist roles are currently described; supervisor is the orchestration layer | Display the approved roster and persisted work state; resolve the historical “13th specialist” discrepancy before changing the roster |
+| Specialist roster | Draft PR #180 defines the canonical thirteen specialist roles; supervisor remains the orchestration layer. Six malware/memory metadata skills are implemented unqualified across the stack. | Display persisted state for the approved roster; qualify each role/model/skill independently and complete exact-head acceptance |
 | Provider keys and spending controls | Basic screens and encrypted-key/budget mechanisms exist | A saved key must not be represented as model readiness or qualification |
 | Model inference | Exact production configuration remains unadmitted | Show a clear blocked state; make no provider request until qualification and admission pass |
 | Real-console adapters | Production adapter registry is not admitted | Report “not supported/verified” per console; do not imply vendor coverage |
-| Operations prioritization and escalation | Partial or absent | Add a scoped operations overview and approval queue |
-| Cross-case correlation | Limited provenance and case-level review exist | Define and validate cross-case entity correlation separately |
+| Operations prioritization and escalation | Operations overview, review inbox, triage/escalation, and planning-only response proposals exist with bounded semantics | Complete end-to-end acceptance for priorities, stale/empty states, evidence/reviewer attribution, and escalation outcomes |
+| Cross-case correlation | Case comparison and provenance-based candidate associations exist; current evidence does not establish causal linkage or universally verified entity identity | Validate verified-match, candidate-match, no-match, and tenant-isolation behavior across cases |
 | Mac/browser acceptance | Not established by Linux CI | Require operator UAT on the target Mac and exact image |
 
 ## 6. Product principles and safety boundaries
@@ -145,7 +145,7 @@ Priorities: **P0** required for an integrated analyst test; **P1** needed for a 
 | WB-008 | Add Pause, Resume, and Stop controls with clear authority state. | Pause blocks new capture; resume rechecks live scope and requires appropriate consent; Stop immediately clears local authority and requests server revocation; unconfirmed revocation is visible. |
 | WB-009 | Display model readiness separately from key presence. | Show exact blocked reason: no key, key not validated, provider route unavailable, model not qualified/admitted, budget limit, or ready. No model call occurs unless all required checks pass. |
 | WB-010 | Create a clear unsupported/not-verified state for real console integrations. | Workbench identifies supported/tested browser and adapter versions. It does not label a vendor “connected” because a page happened to be open. |
-| WB-011 | Verify the specialist roster and resolve the expected thirteenth role question. | Publish a canonical versioned roster. Confirm whether a distinct thirteenth specialist exists from product requirements/history; if not, state that the supervisor is orchestration, not a specialist. Do not silently add or omit roles. |
+| WB-011 | Publish the canonical versioned specialist roster. | Approved implementation candidate in draft PR #180 defines thirteen specialist roles, including Malware, Memory & Exploit Analysis; the supervisor remains an orchestration layer. Keep independent model-route qualification and operator acceptance separate. |
 
 ### P1 — Analyst operations and evidence review
 
@@ -310,7 +310,7 @@ No capability is labeled **accepted** until its exact-source evidence, environme
 ### Phase 2 — Truthful integrated investigation (P0/P1)
 
 - Unify Chat, Live activity, evidence, specialist state, and model readiness.
-- Roster decision resolved in draft PR #180: canonical roster is thirteen, including a malware and memory artifact metadata specialist. Model admission remains separately gated by independent qualification.
+- Roster decision resolved in draft PR #180: canonical roster is thirteen, including the Malware, Memory & Exploit Analysis specialist for approved case-bound artifact metadata. Model admission remains separately gated by independent route qualification.
 - Make no-model/no-egress and partial coverage states clear and testable.
 
 ### Phase 3 — Analyst operations (P1)
@@ -333,7 +333,7 @@ Each phase requires a separate acceptance decision; completion of one phase does
 | Browser support | Chrome/Brave generated Linux journeys have evidence; Mac consumer browser acceptance remains open | Record exact supported browser/version matrix |
 | Model admission | Production model configuration remains unadmitted | Independent evaluation and owner approval before egress |
 | Real-console adapters | Production adapter registry remains empty | Select pilot console(s), read-only scope, test environment, and owners |
-| Specialist count | Canonical roster is thirteen roles; Gabriel supervisor remains orchestration, not a specialist | Implemented in draft PR #180; verify exact-head matrix, then retain independent model qualification and operator acceptance as open gates |
+| Specialist count | Canonical roster is thirteen roles; Gabriel supervisor remains orchestration, not a specialist | Approved implementation candidate in stacked PR #180; verify full exact-head matrix, then retain independent model qualification and operator acceptance as open gates |
 | Production identity | Local test deployment is single-active-workbench | Set production user/session/concurrency model separately |
 | Data retention/export | Bounded current behavior; full retention and exports remain open | Define retention, audit, backup, and legal requirements |
 | Mac installation failure | Latest user run showed generic `prepare` denial; root cause not yet established | Capture sanitized diagnostics and fix before asking for another destructive reset |

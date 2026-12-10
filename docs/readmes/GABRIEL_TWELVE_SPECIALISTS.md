@@ -2,7 +2,7 @@
 
 This increment adds twelve deterministic local review kernels and a persisted
 typed-evidence path. Schema 20 expands the existing append-only specialist-run
-table; older telemetry records remain readable. The workbench offers all twelve
+table; older telemetry records remain readable. The workbench offers all thirteen
 roles when an evidence artifact is available. None is a qualified AI engine or
 an accepted live attack detector. Source/role/privacy/behavior tests are pending
 the exact-source Docker gate; no synthetic test counts as a real-console pass.
@@ -53,11 +53,11 @@ python -m gabriel.identity.case_cli specialist-run \
 The UUID request is bound to actor, case, role and input. Concurrent repetitions
 return one immutable record. Viewer access is historical summary only; current
 write authority and an open case are required for execution. Both new and old
-records share the 128-run case limit. The twelve-role coordinator now schedules every role against the same approved evidence set; the collaboration receipt preserves disagreement and handoffs without collapsing them into a vote.
+records share the 128-run case limit. The thirteen-role coordinator now schedules every role against the same approved evidence set; the collaboration receipt preserves disagreement and handoffs without collapsing them into a vote.
 
 ## Cross-specialist detective synthesis
 
-A twelve-role plan now has an explicit collaboration receipt after all roles
+A thirteen-role plan now has an explicit collaboration receipt after all roles
 complete. It preserves each role's bounded counts, urgency, uncertainty and
 contradictions; reports missing roles; records disagreements instead of voting
 them away; and publishes a deterministic handoff map. For example, telemetry

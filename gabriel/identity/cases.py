@@ -253,10 +253,14 @@ class CaseService(IdentityService):
         from gabriel.identity.case_graph import case_graph
         return case_graph(self,token,case_id)
 
-    def evidence_inventory(self,token,case_id,*,state='all',after=None):
+    def evidence_inventory(self,token,case_id,*,state='all',after=None,search=''):
         """Read a bounded case inventory. Never fetch evidence bytes or key identifiers."""
         if state not in ('all','ready','pending','quarantined'):
             raise InvalidIdentityInput('invalid_inventory_state')
+        if (type(search) is not str or len(search.strip())>80
+                or any(ord(char)<32 or ord(char)==127 for char in search)):
+            raise InvalidIdentityInput('invalid_inventory_search')
+        search=search.strip()
         with connection(self._dsn) as conn:
             principal = self._human(conn,token)
             case = self._case(conn,principal,case_id)
@@ -266,6 +270,9 @@ class CaseService(IdentityService):
             if state!='all':
                 clauses.append('state=%s')
                 params.append(state)
+            if search:
+                clauses.append('(strpos(lower(id::text),lower(%s))>0 OR strpos(lower(source_kind),lower(%s))>0 OR strpos(lower(source_label),lower(%s))>0)')
+                params.extend((search,search,search))
             if after is not None:
                 cursor = conn.execute(
                     'SELECT observed_at,id FROM gabriel_identity.evidence_objects '

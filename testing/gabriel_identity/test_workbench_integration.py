@@ -398,18 +398,23 @@ def test_https_case_report_custody_and_explicit_content_view(tenant,cases,case,e
     assert call(server,'/cases',cookie=cookie)[0]==403
 
 
-@pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
-def test_provenance_screen_and_download_use_actual_case_metadata(tenant,cases,case,evidence,server):
+@pytest.mark.parametrize('boot',['owner','viewer','analyst','admin'],indirect=True)
+def test_provenance_screen_and_download_use_actual_case_metadata(tenant,cases,case,evidence,server,request):
     cookie,token,_=connect(server)
     path='/cases/'+str(case['id'])
-    code,html,_=call(server,path+'/relationships',cookie=cookie)
-    assert code==200 and 'Case provenance' in html and 'contains evidence' in html
-    assert CONTENT not in html and tenant.token not in html
-    code,body,headers=call(server,path+'/graph',cookie=cookie)
-    graph=json.loads(body)['projection']
-    assert code==200 and headers['Content-Type']=='application/json'
-    assert {node['record_id'] for node in graph['nodes']}=={str(case['id']),str(evidence['id'])}
-    assert graph['assessment']=='not_performed' and CONTENT not in body
+    if request.node.callspec.params['boot']=='viewer':
+        assert call(server,path+'/relationships',cookie=cookie)[0]==403
+        code,body,_=call(server,path+'/graph',cookie=cookie)
+        assert code==403 and CONTENT not in body
+    else:
+        code,html,_=call(server,path+'/relationships',cookie=cookie)
+        assert code==200 and 'Case provenance' in html and 'contains evidence' in html
+        assert CONTENT not in html and tenant.token not in html
+        code,body,headers=call(server,path+'/graph',cookie=cookie)
+        graph=json.loads(body)['projection']
+        assert code==200 and headers['Content-Type']=='application/json'
+        assert {node['record_id'] for node in graph['nodes']}=={str(case['id']),str(evidence['id'])}
+        assert graph['assessment']=='not_performed' and CONTENT not in body
     assert call(server,path+'/graph',dict(csrf=token),cookie=cookie)[0]==403
     password=secrets.token_urlsafe(24)
     organization,_=provision_organization(tenant.db.owner,'Generated foreign graph owner','owner',password)
@@ -696,7 +701,7 @@ def test_activity_refresh_is_opt_in_and_status_stays_case_scoped(tenant,case,ser
     code,body,headers=call(server,status,cookie=cookie)
     assert code==200 and headers['Content-Type']=='application/json' and headers['Cache-Control']=='no-store'
     data=json.loads(body)
-    assert list(data)==['checked_at','runs'] and data['runs']==[]
+    assert list(data)==['checked_at','runs','next_after','truncated'] and data['runs']==[] and data['next_after'] is None and data['truncated'] is False
     assert '+00:00' in data['checked_at'] and tenant.token not in body and cookie not in body
 
 
@@ -740,7 +745,7 @@ def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,c
     assert CONTENT not in html and private_label not in html and str(other['id']) not in html
     hrefs=re.findall(r'/evidence/([0-9a-f-]{36})"',html)
     assert hrefs==ordered[:20]
-    next_path=path+'/ready/'+ordered[19]
+    next_path=path+'/ready/after/'+ordered[19]
     assert next_path in html
     code,html,_=call(server,next_path,cookie=cookie)
     assert code==200 and re.findall(r'/evidence/([0-9a-f-]{36})"',html)==ordered[20:]
@@ -754,7 +759,7 @@ def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,c
 
 
 @pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
-def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,case,server):
+def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,case,server,request):
     from hashlib import sha256
     from gabriel.identity.evidence_store import canonical
     private_label='internal source label not safe to share'
@@ -782,6 +787,20 @@ def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,c
     assert [event['sequence'] for event in snapshot['custody']]==[1,2]
     assert all(event['evidence_id']==str(evidence['id']) and len(event['event_hash'])==64
                for event in snapshot['custody'])
+    detail_route=base+'/report'
+    _,case_page,_=call(server,base,cookie=cookie)
+    if request.node.callspec.params['boot']=='viewer':
+        assert 'Download detailed metadata (includes labels)' not in case_page
+        code,denied,_=call(server,detail_route,cookie=cookie)
+        assert code==403 and private_label not in denied
+        code,denied,_=call(server,base+'/graph',cookie=cookie)
+        assert code==403 and private_label not in denied
+        code,denied,_=call(server,base+'/relationships',cookie=cookie)
+        assert code==403 and private_label not in denied
+    else:
+        assert 'Download detailed metadata (includes labels)' in case_page
+        code,detailed,_=call(server,detail_route,cookie=cookie)
+        assert code==200 and private_label in detailed
 
 
 def test_operations_overview_is_read_only_with_distinct_case_signals(tenant,cases,server):
@@ -1760,3 +1779,109 @@ def test_unavailable_escalation_reviewer_replacement_is_explicit_scoped_and_appe
             WHERE organization_id=%s AND target_id=%s AND event='case.escalation_reviewer_reassigned'""",
             (tenant.org,item_id)).fetchone()['n']==1
         assert not conn.execute('SELECT 1 FROM gabriel_identity.action_requests WHERE organization_id=%s',(tenant.org,)).fetchone()
+
+
+def test_case_response_proposal_workbench_requires_distinct_review_and_stays_plan_only(tenant,cases,case,evidence,server):
+    from gabriel.identity.response_proposals import ResponseProposalService
+
+    password=secrets.token_urlsafe(24)
+    analyst=cases.create_member(tenant.token,'response-plan-analyst',password,'analyst')
+    analyst_token=cases.login(tenant.org,'response-plan-analyst',password).token
+    proposals=ResponseProposalService(tenant.db.app,cases.store)
+    submitted=proposals.propose(analyst_token,case['id'],uuid4(),operation='contain_endpoint',
+        target_reference='endpoint-7',rationale='Isolate the suspected endpoint',
+        expected_effect='Stop suspected lateral movement',preconditions=['Owner confirms assignment'],
+        dependencies=['Endpoint isolation approval'],rollback='Release isolation and verify connectivity',
+        verification='Check heartbeat and timeline',evidence_ids=[evidence['id']])
+
+    cookie,_,_=connect(server)
+    status,html,_=call(server,'/cases/'+str(case['id']),cookie=cookie)
+    assert status==200 and '/cases/'+str(case['id'])+'/responses' in html
+    status,html,_=call(server,'/cases/'+str(case['id'])+'/responses/'+submitted['id'],cookie=cookie)
+    assert status==200 and 'External action authorized: no' in html and 'Execution: unavailable.' in html
+    fields=dict(csrf=csrf(html),digest=submitted['digest'],decision='accept_for_planning',rationale='Reviewed for planning only')
+    status,_,headers=call(server,'/cases/'+str(case['id'])+'/responses/'+submitted['id'],fields,cookie=cookie)
+    assert status==303 and headers['Location'].endswith('/'+submitted['id'])
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and 'accepted_for_planning' in html and 'Execution: unavailable.' in html
+    assert not {'dispatch','approve_and_execute','execute_proposal'} & set(ResponseProposalService.__dict__)
+
+
+def test_evidence_inventory_search_uses_case_scoped_metadata_and_cursor(tenant,cases,case,evidence,server):
+    for _ in range(20):
+        from testing.gabriel_identity.test_cases_integration import intake
+        intake(tenant,cases,case)
+    cookie,_,_=connect(server)
+    path='/cases/'+str(case['id'])+'/evidence-inventory/all'
+    status,html,_=call(server,path,cookie=cookie)
+    assert status==200 and 'Search evidence metadata' in html
+    assert 'approved artifact fixture' not in html
+    fields=dict(csrf=csrf(html),search='approved artifact fixture')
+    status,_,headers=call(server,path,fields,cookie=cookie)
+    assert status==303 and '/search/' in headers['Location']
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and evidence['id'] in html and 'No evidence records match' not in html
+    assert 'approved artifact fixture' not in html and 'Next evidence page' in html
+    next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next evidence page',html)[1]
+    status,next_html,_=call(server,next_page,cookie=cookie)
+    assert status==200 and 'Next evidence page' not in next_html and 'Back to first page' in next_html
+    assert evidence['id'] not in next_html
+
+
+def test_case_report_history_search_and_pagination_are_audited_metadata_only(tenant,cases,case,server):
+    for _ in range(21):
+        cases.case_report(tenant.token,case['id'])
+    cookie,_,_=connect(server)
+    path='/cases/'+str(case['id'])+'/report-history'
+    status,html,_=call(server,path,cookie=cookie)
+    assert status==200 and 'Search report history' in html
+    assert 'not immutable report copies' in html and 'Next report history page' in html
+    fields=dict(csrf=csrf(html),search=str(tenant.owner))
+    status,_,headers=call(server,path,fields,cookie=cookie)
+    assert status==303 and '/search/' in headers['Location']
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and str(tenant.owner) in html and 'Next report history page' in html
+    next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next report history page',html)[1]
+    status,next_html,_=call(server,next_page,cookie=cookie)
+    assert status==200 and 'Back to first page' in next_html
+
+
+def test_audit_screen_searches_and_pages_within_tenant(tenant,cases,case,server):
+    for _ in range(51):
+        cases.case_report(tenant.token,case['id'])
+    cookie,_,_=connect(server)
+    status,html,_=call(server,'/audit',cookie=cookie)
+    assert status==200 and 'Search audit activity' in html and 'Next audit page' in html
+    fields=dict(csrf=csrf(html),search='case.report_generated')
+    status,_,headers=call(server,'/audit',fields,cookie=cookie)
+    assert status==303 and '/search/' in headers['Location']
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and 'case.report_generated' in html and 'Next audit page' in html
+    next_page=re.search(r'href="(/audit/search/[^"]+/after/[^"]+)">Next audit page',html)[1]
+    status,next_html,_=call(server,next_page,cookie=cookie)
+    assert status==200 and 'Back to first page' in next_html
+
+
+def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,server,monkeypatch):
+    from gabriel.identity import hermes_supervisor
+
+    run_id,next_after=str(uuid4()),str(uuid4())
+    record=dict(id=run_id,requested_by=str(tenant.owner),username='analyst-1',model='test-model',state='completed',
+        updated_at='2026-12-09T00:00:00+00:00',activity={'delegated_roles':[],'specialists':[]},
+        report_answer_evidence_id=None,question='Generated test question')
+    monkeypatch.setattr(hermes_supervisor,'history_page',lambda service,token,case_id,**kw:
+        dict(runs=[record],next_after=next_after,truncated=True,limit=32,search=kw.get('search','')))
+    cookie,_,_=connect(server)
+    base='/cases/'+str(case['id'])+'/gabriel/activity'
+    status,html,_=call(server,base,cookie=cookie)
+    assert status==200 and 'Next run history page' in html and run_id in html
+    fields=dict(csrf=csrf(html),search='test-model')
+    status,_,headers=call(server,base,fields,cookie=cookie)
+    assert status==303 and '/search/' in headers['Location']
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and 'test-model' in html
+    next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next run history page',html)[1]
+    status,html,_=call(server,next_page,cookie=cookie)
+    assert status==200 and 'Back to first page' in html
+    status,payload,_=call(server,headers['Location']+'/status',cookie=cookie)
+    assert status==200 and json.loads(payload)['runs'][0]['id']==run_id

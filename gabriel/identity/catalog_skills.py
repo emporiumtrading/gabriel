@@ -53,6 +53,10 @@ SKILLS={
     'review_incident_closure_evidence':'recovery_learning',
     'review_malware_memory_artifacts':'malware_memory_exploit',
     'review_memory_dump_integrity':'malware_memory_exploit',
+    'review_malware_artifact_custody':'malware_memory_exploit',
+    'review_memory_artifact_custody':'malware_memory_exploit',
+    'review_memory_artifact_scope':'malware_memory_exploit',
+    'review_exploit_authorization_context':'malware_memory_exploit',
 }
 
 
@@ -118,6 +122,113 @@ def evaluate(name, document, *, verified_refs=None):
             artifact_bytes_inspected=False, source_authenticity='unverified',
             coverage_complete=False, confidence='unqualified', external_actions_authorized=False,
             model_used=False, requires_analyst_review=True)
+    if name in {'review_malware_artifact_custody','review_memory_artifact_custody'}:
+        validate_document(document, document.get('case_id'))
+        from gabriel.identity.catalog_dfir_artifacts import validate_fact
+        artifact_kind='malware' if name=='review_malware_artifact_custody' else 'memory_dump'
+        version='malware-artifact-custody-review-v1' if artifact_kind=='malware' else 'memory-artifact-custody-review-v1'
+        grouped={}
+        selected=[]
+        for index,fact in enumerate(document['facts'],1):
+            if fact['type']!='forensic_artifact':
+                continue
+            validate_fact(fact)
+            if fact['data']['artifact_kind']!=artifact_kind:
+                continue
+            ref='o'+str(index)
+            selected.append((fact,ref))
+            grouped.setdefault((fact['entity_id'],fact['data']['artifact_digest']),[]).append((fact,ref))
+        findings=[]
+        for rows in grouped.values():
+            assertions={fact['data']['custody'] for fact,_ in rows}
+            if 'complete' in assertions and 'gap' in assertions:
+                status='conflicting_custody_assertions'
+            elif 'gap' in assertions:
+                status='reported_custody_gap'
+            elif 'unknown' in assertions:
+                status='custody_assertion_unknown'
+            else:
+                status='reported_custody_complete_unverified'
+            findings.append(dict(status=status,references=[ref for _,ref in rows[:3]]))
+        findings.sort(key=lambda row:(row['status']=='reported_custody_complete_unverified',row['references']))
+        counts=Counter(row['status'] for row in findings)
+        return dict(version=version,skill=name,role=SKILLS[name],
+            status='review_required' if selected else 'no_applicable_role_facts',
+            supplied_fact_count=len(selected),reported_artifact_count=len(grouped),
+            status_counts=dict(sorted(counts.items())),findings=findings[:4],
+            omitted_finding_count=max(0,len(findings)-4),artifact_bytes_inspected=False,
+            source_authenticity='unverified',custody_independently_verified=False,
+            coverage_complete=False,confidence='unqualified',external_actions_authorized=False,
+            model_used=False,requires_analyst_review=True)
+    if name=='review_memory_artifact_scope':
+        validate_document(document,document.get('case_id'))
+        from gabriel.identity.catalog_dfir_artifacts import validate_fact
+        grouped={};selected=[]
+        for index,fact in enumerate(document['facts'],1):
+            if fact['type']!='forensic_artifact':continue
+            validate_fact(fact)
+            if fact['data']['artifact_kind']!='memory_dump':continue
+            ref='o'+str(index);selected.append((fact,ref))
+            grouped.setdefault((fact['entity_id'],fact['data']['artifact_digest']),[]).append((fact,ref))
+        findings=[]
+        for rows in grouped.values():
+            states={fact['data']['state'] for fact,_ in rows}
+            record_counts={fact['data']['record_count'] for fact,_ in rows}
+            if 'present' in states and 'absent' in states:
+                status='conflicting_artifact_state_assertions'
+            elif len(record_counts)>1:
+                status='conflicting_record_count_assertions'
+            elif 'partial' in states:
+                status='reported_partial_scope'
+            elif 'unknown' in states:
+                status='artifact_scope_unknown'
+            elif 'present' in states:
+                status='reported_artifact_present_scope_unverified'
+            else:
+                status='reported_artifact_absent_unverified'
+            findings.append(dict(status=status,references=[ref for _,ref in rows[:3]]))
+        findings.sort(key=lambda row:(row['status']=='reported_artifact_present_scope_unverified',row['references']))
+        counts=Counter(row['status'] for row in findings)
+        return dict(version='memory-artifact-scope-review-v1',skill=name,role=SKILLS[name],
+            status='review_required' if selected else 'no_memory_artifact_facts',
+            supplied_fact_count=len(selected),reported_artifact_count=len(grouped),
+            status_counts=dict(sorted(counts.items())),findings=findings[:4],
+            omitted_finding_count=max(0,len(findings)-4),scope_basis='reported_artifact_state_and_record_count_only',
+            process_scope_established=False,coverage_complete=False,artifact_bytes_inspected=False,
+            source_authenticity='unverified',confidence='unqualified',external_actions_authorized=False,
+            model_used=False,requires_analyst_review=True)
+    if name=='review_exploit_authorization_context':
+        validate_document(document,document.get('case_id'))
+        from gabriel.identity.catalog_dfir_artifacts import validate_fact
+        grouped={};selected=[]
+        for index,fact in enumerate(document['facts'],1):
+            if fact['type']!='forensic_artifact':continue
+            validate_fact(fact)
+            if fact['data']['artifact_kind'] not in {'malware','memory_dump'}:continue
+            ref='o'+str(index);selected.append((fact,ref))
+            grouped.setdefault((fact['entity_id'],fact['data']['artifact_digest']),[]).append((fact,ref))
+        findings=[]
+        for rows in grouped.values():
+            assertions={fact['data']['authorized'] for fact,_ in rows}
+            if 'yes' in assertions and 'no' in assertions:
+                status='conflicting_authorization_assertions'
+            elif 'no' in assertions:
+                status='reported_not_authorized'
+            elif 'unknown' in assertions:
+                status='authorization_assertion_unknown'
+            else:
+                status='reported_authorized_unverified'
+            findings.append(dict(status=status,references=[ref for _,ref in rows[:3]]))
+        findings.sort(key=lambda row:(row['status']=='reported_authorized_unverified',row['references']))
+        counts=Counter(row['status'] for row in findings)
+        return dict(version='exploit-authorization-context-review-v1',skill=name,role=SKILLS[name],
+            status='review_required' if selected else 'no_applicable_role_facts',
+            supplied_fact_count=len(selected),reported_artifact_count=len(grouped),
+            status_counts=dict(sorted(counts.items())),findings=findings[:4],
+            omitted_finding_count=max(0,len(findings)-4),source_authenticity='unverified',
+            authorization_independently_verified=False,artifact_bytes_inspected=False,
+            exploit_or_sample_executed=False,external_actions_authorized=False,
+            model_used=False,confidence='unqualified',requires_analyst_review=True)
     if name == 'review_vulnerability_sla':
         return review_vulnerability_sla(document)
     if name == 'normalize_incident_timeline':

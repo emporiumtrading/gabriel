@@ -55,6 +55,7 @@ def test_role_coverage_matches_exact_prd_registry():
 
 def test_memory_dump_integrity_skill_reports_only_typed_assertions():
     from gabriel.identity.catalog_skills import evaluate
+    from gabriel.identity.investigation_tools import native
     doc=document('forensic_artifact',{'analysis':'coordinate_memory_dump_analysis',
         'artifact_digest':'b'*64,'artifact_kind':'memory_dump','state':'present',
         'integrity':'mismatch','custody':'gap','record_count':12,
@@ -66,6 +67,8 @@ def test_memory_dump_integrity_skill_reports_only_typed_assertions():
     assert not result['artifact_bytes_inspected']
     assert result['source_authenticity']=='unverified'
     assert not result['external_actions_authorized'] and not result['model_used']
+    dispatched=native('review_memory_dump_integrity',doc,'malware_memory_exploit',1)
+    assert dispatched==result
 
 
 @pytest.mark.parametrize('role', [r for r in ROLES if r!='telemetry_health'])

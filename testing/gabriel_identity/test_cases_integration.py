@@ -364,7 +364,7 @@ def test_intake_path_confinement_and_bounds(tmp_path):
         approved_file(approved,root)
 
 
-def test_real_cli_intake_verify_export_and_close(tenant,tmp_path):
+def test_real_cli_intake_verify_export_and_close(tenant,cases,tmp_path):
     keydir = tmp_path/'evidence-keys'
     result = subprocess.run([sys.executable,'tooling/scripts/gabriel_evidence_keys.py',str(keydir)],capture_output=True,text=True,timeout=10)
     assert result.returncode==0 and not result.stderr
@@ -406,6 +406,19 @@ def test_real_cli_intake_verify_export_and_close(tenant,tmp_path):
     assert code==0 and reported['result']['snapshot']['case']['id']==case_id
     assert reported['result']['snapshot']['evidence'][0]['id']==evidence_id
     assert reported['result']['snapshot']['content_integrity']=='not_checked'
+    viewer_password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'cli-report-viewer',viewer_password,'viewer')
+    viewer_token=cases.login(tenant.org,'cli-report-viewer',viewer_password).token
+    viewer_token_file=tmp_path/'viewer-session'
+    viewer_token_file.write_text(viewer_token)
+    denied=subprocess.run([sys.executable,'-m','gabriel.identity.case_cli','report','--case-id',case_id,
+        '--token-file',str(viewer_token_file)],env=env,capture_output=True,text=True,timeout=10)
+    assert denied.returncode==1 and json.loads(denied.stdout)['code']=='detailed_report_role_required'
+    assert not denied.stderr and CONTENT not in denied.stdout and viewer_token not in denied.stdout
+    denied_graph=subprocess.run([sys.executable,'-m','gabriel.identity.case_cli','graph','--case-id',case_id,
+        '--token-file',str(viewer_token_file)],env=env,capture_output=True,text=True,timeout=10)
+    assert denied_graph.returncode==1 and json.loads(denied_graph.stdout)['code']=='detailed_report_role_required'
+    assert not denied_graph.stderr and CONTENT not in denied_graph.stdout and viewer_token not in denied_graph.stdout
     code,projected=cli('graph','--case-id',case_id)
     assert code==0 and projected['result']['projection']['case_id']==case_id
     assert {node['kind'] for node in projected['result']['projection']['nodes']}=={'case','evidence'}
@@ -488,3 +501,13 @@ def test_interrupted_v5_ddl_rolls_back_without_partial_schema(tenant,monkeypatch
         assert tenant.service.whoami(tenant.token).user_id==tenant.owner
     finally:
         migrate(tenant.db.owner)
+
+
+def test_evidence_inventory_search_is_literal_bounded_and_case_scoped(tenant,cases,case,evidence):
+    found=cases.evidence_inventory(tenant.token,case['id'],search='approved artifact fixture')
+    assert [row['id'] for row in found['entries']]==[evidence['id']]
+    assert cases.evidence_inventory(tenant.token,case['id'],search='%')['entries']==[]
+    with pytest.raises(InvalidIdentityInput,match='invalid_inventory_search'):
+        cases.evidence_inventory(tenant.token,case['id'],search='x'*81)
+    with pytest.raises(InvalidIdentityInput,match='invalid_inventory_search'):
+        cases.evidence_inventory(tenant.token,case['id'],search='one\ntwo')

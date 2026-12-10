@@ -1,6 +1,6 @@
 # Gabriel — Specialist Skill Expansion and Implementation Specification
-**Status:** 242 bounded implementations integrated as `implemented_unqualified`; the thirteenth role has two integrated tools and 18 explicit unimplemented slots; Docker qualification and production admission remain pending.
-**Updated:** 16 November 2026
+**Status:** 246 bounded implementations integrated as `implemented_unqualified`; the thirteenth role has six metadata-only catalog skills implemented and 14 explicit unimplemented slots. The malware and memory custody reviews report typed claims only, and the authorization-context review reports source assertions without granting permission; Docker qualification, independent evaluation and production admission remain pending.
+**Updated:** 9 December 2026
 
 ## 1. Purpose
 This document defines and records the 20 role-bound catalog skills for each of Gabriel's thirteen specialists (260 total). The bounded deterministic implementations are integrated into Gabriel's existing runtime skill system; this is not a second agent framework. The existing specialist tools and packaged usage skills described in [investigation tools](GABRIEL_INVESTIGATION_TOOLS.md) remain authoritative. Hermes remains the required supervisor for autonomous orchestration.
@@ -351,10 +351,10 @@ The 20 skills below each have bounded, role-bound implementations. They remain u
 ### 4.13 Malware, Memory and Exploit Analysis Specialist
 1. Malware and memory artifact metadata review — implemented unqualified as `review_malware_memory_artifacts`.
 2. Memory dump integrity assertion review — implemented unqualified as `review_memory_dump_integrity`.
-3. Malware artifact custody review — not implemented.
-4. Memory artifact custody review — not implemented.
+3. Malware artifact custody review — implemented unqualified as `review_malware_artifact_custody`.
+4. Memory artifact custody review — implemented unqualified as `review_memory_artifact_custody`.
 5. Reported malware indicator review — not implemented.
-6. Memory artifact scope review — not implemented.
+6. Memory artifact scope review — implemented unqualified as `review_memory_artifact_scope`; reports only typed state/count assertions and preserves the limits on process scope and completeness.
 7. Binary analysis coverage gap review — not implemented.
 8. Memory analysis coverage gap review — not implemented.
 9. Malware timeline assertion review — not implemented.
@@ -364,7 +364,7 @@ The 20 skills below each have bounded, role-bound implementations. They remain u
 13. Reported persistence indicator review — not implemented.
 14. Reported injection indicator review — not implemented.
 15. Exploit claim provenance review — not implemented.
-16. Authorized assessment context review — not implemented.
+16. Authorized assessment context review — implemented unqualified as `review_exploit_authorization_context`.
 17. Malware benign lookalike review — not implemented.
 18. Memory artifact benign lookalike review — not implemented.
 19. Malware and memory source gap review — not implemented.

@@ -9,6 +9,9 @@ MAX_EDGES=8192
 
 
 def case_graph(service,token,case_id):
+    with connection(service._dsn) as conn:
+        principal=service._human(conn,token)
+        if principal.role=='viewer':raise AccessDenied('detailed_report_role_required')
     source=service.case_report(token,case_id)
     snapshot=source['snapshot']
     organization,case=snapshot['organization_id'],snapshot['case']

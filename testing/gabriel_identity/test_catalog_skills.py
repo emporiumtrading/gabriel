@@ -102,3 +102,73 @@ def test_malicious_extra_fields_rejected_without_executing(role,name,kind,data,e
 def test_unsupported_names_rejected():
     with pytest.raises(ValueError,match='unknown_catalog_skill'):
         catalog_skills.evaluate('auto_isolate',document())
+
+
+@pytest.mark.parametrize('tool,analysis,artifact_kind',[('review_malware_artifact_custody','examine_malware_artifacts','malware'),
+    ('review_memory_artifact_custody','coordinate_memory_dump_analysis','memory_dump')])
+def test_artifact_custody_reviews_preserve_conflicts_without_verifying_source(tool,analysis,artifact_kind):
+    doc=document('forensic_artifact',dict(analysis=analysis,
+        artifact_digest='a'*64,artifact_kind=artifact_kind,state='present',integrity='match',
+        custody='gap',record_count=1,clock_state='unknown',authorized='unknown'))
+    repeated=dict(doc['facts'][0],id=str(uuid4()),data=dict(doc['facts'][0]['data'],custody='complete'))
+    doc['facts'].append(repeated)
+    result=catalog_skills.evaluate(tool,doc)
+    assert result['status']=='review_required' and result['reported_artifact_count']==1
+    assert result['status_counts']=={'conflicting_custody_assertions':1}
+    assert result['findings'][0]['references']==['o1','o2']
+    assert not result['artifact_bytes_inspected'] and not result['custody_independently_verified']
+    assert result['source_authenticity']=='unverified' and result['confidence']=='unqualified'
+    assert not result['external_actions_authorized'] and not result['model_used']
+    assert result['requires_analyst_review']
+    dispatched=investigation_tools.native(tool,doc,
+        'malware_memory_exploit',1)
+    assert dispatched==result
+    assert tool in investigation_tools.TOOLS['malware_memory_exploit']
+    assert tool not in investigation_tools.TOOLS['dfir_evidence']
+    item=next(row for row in investigation_tools.manifest('malware_memory_exploit')
+        if row['name']==tool)
+    assert len(item['implementation_sha256'])==64 and len(item['skill_sha256'])==64
+    assert not specialist_agents.readiness('malware_memory_exploit')['model_enabled']
+
+
+def test_exploit_authorization_review_does_not_treat_source_claims_as_permission():
+    doc=document('forensic_artifact',dict(analysis='examine_malware_artifacts',
+        artifact_digest='b'*64,artifact_kind='malware',state='present',integrity='unknown',
+        custody='unknown',record_count=1,clock_state='unknown',authorized='yes'))
+    repeated=dict(doc['facts'][0],id=str(uuid4()),data=dict(doc['facts'][0]['data'],authorized='no'))
+    doc['facts'].append(repeated)
+    tool='review_exploit_authorization_context'
+    result=catalog_skills.evaluate(tool,doc)
+    assert result['status_counts']=={'conflicting_authorization_assertions':1}
+    assert result['findings'][0]['references']==['o1','o2']
+    assert not result['authorization_independently_verified']
+    assert not result['exploit_or_sample_executed'] and not result['external_actions_authorized']
+    assert not result['artifact_bytes_inspected'] and result['source_authenticity']=='unverified'
+    dispatched=investigation_tools.native(tool,doc,'malware_memory_exploit',1)
+    assert dispatched==result
+    item=next(row for row in investigation_tools.manifest('malware_memory_exploit') if row['name']==tool)
+    assert len(item['skill_sha256'])==64 and len(item['implementation_sha256'])==64
+
+
+def test_memory_artifact_scope_reports_conflicts_without_claiming_coverage():
+    doc=document('forensic_artifact',dict(analysis='coordinate_memory_dump_analysis',
+        artifact_digest='c'*64,artifact_kind='memory_dump',state='partial',integrity='unknown',
+        custody='unknown',record_count=4,clock_state='unknown',authorized='unknown'))
+    repeated=dict(doc['facts'][0],id=str(uuid4()),data=dict(doc['facts'][0]['data'],record_count=7))
+    doc['facts'].append(repeated)
+    tool='review_memory_artifact_scope'
+    result=catalog_skills.evaluate(tool,doc)
+    assert result['status']=='review_required'
+    assert result['status_counts']=={'conflicting_record_count_assertions':1}
+    assert result['findings'][0]['references']==['o1','o2']
+    assert result['scope_basis']=='reported_artifact_state_and_record_count_only'
+    assert not result['process_scope_established'] and not result['coverage_complete']
+    assert not result['artifact_bytes_inspected'] and not result['external_actions_authorized']
+    assert result['source_authenticity']=='unverified' and result['confidence']=='unqualified'
+    dispatched=investigation_tools.native(tool,doc,'malware_memory_exploit',1)
+    assert dispatched==result
+    assert tool in investigation_tools.TOOLS['malware_memory_exploit']
+    assert tool not in investigation_tools.TOOLS['dfir_evidence']
+    item=next(row for row in investigation_tools.manifest('malware_memory_exploit') if row['name']==tool)
+    assert len(item['skill_sha256'])==64 and len(item['implementation_sha256'])==64
+    assert not specialist_agents.readiness('malware_memory_exploit')['model_enabled']

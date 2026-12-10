@@ -1,7 +1,7 @@
 name: Gabriel performance-test learning isolation
 on:
   pull_request:
-    paths: ['gabriel/identity/**', 'testing/gabriel_identity/**', '.github/workflows/gabriel-performance-cases.yml']
+    paths: ['gabriel/identity/**', 'testing/gabriel_identity/**', '.github/workflows/gabriel-performance-cases.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md']
 permissions:
   contents: read
 concurrency:
