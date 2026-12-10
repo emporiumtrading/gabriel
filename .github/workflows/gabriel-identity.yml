@@ -42,7 +42,8 @@ concurrency:
 jobs:
   identity:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # The gates share the built images with export; keep all of them within one bounded job.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

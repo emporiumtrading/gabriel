@@ -45,7 +45,7 @@ def bootstrap(tenant,browser,task,case,context,tmp_path,monkeypatch):
         port=port,tls=certificates(tmp_path))
 
 
-def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust=True):
+def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust=True,discard_response=False):
     context=ssl.create_default_context(cafile=str(boot['tls']['ca.pem'])) if trust else ssl.create_default_context()
     client=http.client.HTTPSConnection('localhost',boot['port'],context=context,timeout=8)
     headers={'Content-Type':'application/json','Origin':origin}
@@ -54,6 +54,8 @@ def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust
     try:
         client.request('POST','/v1/browser/'+operation,body=json.dumps(body).encode() if raw is None else raw,headers=headers)
         response=client.getresponse()
+        if discard_response:
+            return response.status,None,dict(response.getheaders())
         return response.status,json.loads(response.read()),dict(response.getheaders())
     finally: client.close()
 

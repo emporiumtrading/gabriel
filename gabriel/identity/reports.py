@@ -82,3 +82,23 @@ def case_report(service,token,case_id):
                 'No evidence bodies, credentials, object paths or encryption key identifiers are included.'])
         _audit(conn,'case.report_generated',principal,case['id'])
         return dict(snapshot=snapshot,digest=sha256(canonical(snapshot)).hexdigest(),digest_scope='canonical_snapshot_utf8')
+
+
+def sanitized_case_report(service,token,case_id):
+    """Allowlist the fields in a portable case record; audit using the existing report path."""
+    source = case_report(service,token,case_id)['snapshot']
+    evidence = [{key: record[key] for key in (
+        'id','state','storage_state','source_kind','collected_at','custody_chain','content_integrity')
+        } for record in source['evidence']]
+    timeline = [{key: event[key] for key in ('evidence_id','kind','time','time_basis','sequence','event_hash')}
+                for event in source['timeline'] if event['kind'].startswith('custody_')]
+    snapshot = dict(schema_version=1,purpose='sanitized-case-metadata-v1',report_id=source['report_id'],
+        case_id=source['case']['id'],generated_at=source['generated_at'],evidence=evidence,custody=timeline,
+        coverage='partial',limitations=[
+            'Record identifiers and timestamps can be sensitive; review before sharing.',
+            'Evidence contents, source labels, case titles, personal and organization identifiers, '
+            'browser and task metadata, content checksums, and storage internals are omitted.',
+            'Custody records do not authenticate sources or verify the stored evidence contents.',
+            'This is a bounded case snapshot, not an incident conclusion or signed attestation.'])
+    return dict(snapshot=snapshot,digest=sha256(canonical(snapshot)).hexdigest(),
+                digest_scope='canonical_snapshot_utf8')

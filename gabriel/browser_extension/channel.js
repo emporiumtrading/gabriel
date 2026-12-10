@@ -56,9 +56,11 @@ async function request(session, operation, body) {
     const raw = await response.text();
     if (raw.length > 1500000) throw new Error("Gateway response exceeded its limit.");
     const value = JSON.parse(raw);
-    if (!response.ok || value.status !== "ok") throw new Error(operation === "observe" ? "Capture outcome is unconfirmed. Inspect receipts before retrying." :
-      ["events-review", "specialists-review", "text-review", "ai-review"].includes(operation) ? "Review outcome is unconfirmed. Inspect case reviews before retrying." : "Gateway denied access. Check scope, expiry and human session.");
+    if (!response.ok || value.status !== "ok") throw new Error(["events-review", "specialists-review", "text-review", "ai-review"].includes(operation) ? "Review outcome is unconfirmed. Inspect case reviews before retrying." : "Gateway denied access. Check scope, expiry and human session.");
     return value.result;
+  } catch (error) {
+    if (operation === "observe") throw new Error("Capture outcome is unconfirmed. Inspect receipts before retrying.");
+    throw error;
   } finally { clearTimeout(timer); inflight.delete(controller); }
 }
 
@@ -80,12 +82,12 @@ async function stop() {
 }
 
 async function handle(message) {
-  if (!message || typeof message !== "object" || !["state","select","pair","preview","share","status","receipts","pause","resume","stop","navigation-plan","navigation-run","monitor-start","monitor-stop"].includes(message.operation)) throw new Error("Unsupported operation.");
+  if (!message || typeof message !== "object" || !["state","select","offer","pair","preview","share","status","receipts","pause","resume","stop","navigation-plan","navigation-run","monitor-start","monitor-stop"].includes(message.operation)) throw new Error("Unsupported operation.");
   if (message.operation === "stop") return stop();
   if (message.operation === "state") {
-    const {selected, session, paused, navigation, tour, monitoring} = await storage.get(["selected","session","paused","navigation","tour","monitoring"]);
+    const {selected, session, paused, navigation, tour, monitoring, workbench_endpoint} = await storage.get(["selected","session","paused","navigation","tour","monitoring","workbench_endpoint"]);
     return {context: selected, extension_origin: "chrome-extension://" + chrome.runtime.id, stored_pairing: !!session, paused: !!paused || !!navigation,
-      expires_at: session?.expires_at, organization_id: session?.organization_id, case_id: session?.case_id, task_id: session?.task_id,
+      workbench_endpoint, expires_at: session?.expires_at, organization_id: session?.organization_id, case_id: session?.case_id, task_id: session?.task_id,
       tour, monitoring: publicMonitoring(monitoring), message: navigation ? "Navigation outcome unresolved. Stop and pair again; no automatic repeat is permitted." : session ? "Stored pairing; check live scope before sharing." : "Disconnected. Nothing is shared."};
   }
   if (["pause","monitor-stop"].includes(message.operation)) {
@@ -118,6 +120,17 @@ async function handle(message) {
     }
     let {selected, session, pending, paused, navigation, reviewed_plan} = await storage.get(["selected","session","pending","paused","navigation","reviewed_plan"]);
     if (!selected) throw new Error("Select and approve a page first.");
+    if (message.operation === "offer") {
+      if (session) throw new Error("Stop this tab’s existing connection first.");
+      await current(selected);
+      const target = gatewayURL(message.endpoint);
+      if (!["localhost", "127.0.0.1"].includes(new URL(target).hostname)) throw new Error("Use the private local Gabriel workbench address.");
+      if (!await chrome.permissions.contains({origins: [target + "/*"]})) throw new Error("Allow the Gabriel endpoint first.");
+      if (!/^gbc1_[A-Za-z0-9_-]{43}$/.test(message.ticket)) throw new Error("Paste the connection code from your case.");
+      await request({endpoint: target}, "workbench-offer", {ticket: message.ticket, context: wireContext(selected)});
+      await persist({workbench_endpoint: target}, revision);
+      return {message: "Selected tab sent without page text. Approve it in the workbench, then return here and choose Pair."};
+    }
     if (message.operation === "pair") {
       await current(selected);
       const target = gatewayURL(message.endpoint);
