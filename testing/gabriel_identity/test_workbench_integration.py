@@ -1864,6 +1864,7 @@ def test_audit_screen_searches_and_pages_within_tenant(tenant,cases,case,server)
 
 def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_identity_integration import owner_connection
+    from testing.gabriel_identity.test_specialist_analysis_integration import intake
 
     _,holder=intake(tenant,cases,case,evidence)
     run_ids=[]
