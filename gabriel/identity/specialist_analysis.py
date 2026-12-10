@@ -201,6 +201,7 @@ OPAQUE_FACT_FIELDS = {
     'scope_link': {'target_entity'},
     'forensic_artifact': {'artifact_digest'},
     'malware_indicator_assertion': {'indicator_digest', 'source_digest'},
+    'binary_analysis_coverage': {'artifact_digest', 'tool_run_digest'},
     'scope_relation_v2': {'target_entity'},
     'intelligence_assertion': {'assessment_id'},
     'hunt_observation': {'observation_id', 'correlation_id'},
