@@ -310,6 +310,16 @@ def test_viewer_plan_history_has_no_controls_and_cannot_mutate(tenant,cases,case
     assert cases.get_coordinator(tenant.token,run['id'])['completed_steps']==0
 
 
+def test_case_request_denial_includes_contextual_recovery_guidance(tenant,cases,case,server):
+    cookie,token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/hermes'
+    code,html,_=call(server,path,dict(csrf=token),cookie=cookie)
+    assert code==403
+    assert 'Open this case’s Live activity' in html
+    assert 'do not retry' in html
+    assert '/cases/'+str(case['id'])+'/gabriel/activity' in html
+
+
 def test_changed_evidence_returns_recovery_guidance_without_completion(tenant,cases,case,server):
     run=cases.begin_coordinator(tenant.token,case['id'],uuid4())
     cases.acquire(tenant.token,case['id'],uuid4(),'Generated later evidence','Generated fixture',approved=True)

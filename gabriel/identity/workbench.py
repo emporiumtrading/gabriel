@@ -148,6 +148,23 @@ def prepare_workbench(service,token,target,directory):
 def e(value): return escape(str(value),quote=True)
 
 
+def recovery_guidance(path):
+    match=re.fullmatch(r'/cases/('+ID+r')/(connect-tab|agents|hermes|gabriel|tools)(?:/.*)?',path)
+    if match:
+        case_id,section=match.groups()
+        if section=='connect-tab':
+            return ('<section class="session-help"><h2>Recover this browser connection</h2>'
+                    '<p>Confirm the selected tab is still open and the account, page and source scope are correct. Stop a stale connection before generating a fresh code; never reuse a code after navigation, tab closure or lost permission.</p>'
+                    '<p>Inspect the last confirmed capture before sharing again. A missing receipt does not prove capture failed.</p>'
+                    '<p><a href="/cases/'+e(case_id)+'/connect-tab">Review this case connection</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+        return ('<section class="session-help"><h2>Check this case before retrying</h2>'
+                '<p>Open Live activity and inspect the run state and recorded receipts before resubmitting. If dispatch was claimed or the outcome is unclear, do not retry; check the provider record and ask an owner or administrator to reconcile the reservation.</p>'
+                '<p><a href="/cases/'+e(case_id)+'/gabriel/activity">Open this case’s Live activity</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    return ('<section class="session-help"><h2>Check access and status before retrying</h2>'
+            '<p>Return to your case list, confirm the case is assigned to your account, and inspect its saved evidence or run activity. If the outcome of a change is unclear, ask an owner or administrator before submitting it again.</p>'
+            '<p><a href="/cases">Return to cases</a> · <a href="/operations">Review the operations overview</a></p></section>')
+
+
 def provider_readiness(rows, choices, *, personal=False):
     from gabriel.identity import model_routes
 
@@ -1705,10 +1722,10 @@ class Workbench:
             if str(exc)=='workbench_session_required':
                 body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>This session is tied to the current Gabriel workbench process. It ends if you disconnect, open a new workbench session, restart the workbench container, or close the browser session.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
             else:
-                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Return to Cases and open a case assigned to your account, or ask an administrator to review your access.</p>')
+                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Review the recovery steps for this screen before continuing.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
         except IdentityUnavailable:
             status='503 Service Unavailable'
-            body=self._page('Temporarily unavailable','<p>The request could not be confirmed. Review the case queue before retrying a change.</p>')
+            body=self._page('Temporarily unavailable','<p>The request could not be confirmed.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
         except (IdentityError,ValueError,TypeError,KeyError,UnicodeError,OSError,RecursionError) as exc:
             status='500 Internal Server Error'
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
@@ -1716,7 +1733,7 @@ class Workbench:
                 frame=traceback.extract_tb(exc.__traceback__)[-1]
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
-            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld. Refresh once; if the problem continues, inspect the local workbench container logs before retrying a case action.</p>')
+            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
         except Exception as exc:
             status='500 Internal Server Error'
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
@@ -1724,7 +1741,7 @@ class Workbench:
                 frame=traceback.extract_tb(exc.__traceback__)[-1]
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
-            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. Refresh once; if the problem continues, inspect the local workbench container logs before retrying a case action.</p>')
+            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
         start_response(status,headers+[('Content-Length',str(len(body)))])
         return [body]
 
