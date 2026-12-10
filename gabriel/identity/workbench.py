@@ -428,6 +428,16 @@ class Workbench:
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
+        if path=='/members/sessions':
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            counts={row['role']:row for row in self.service.pilot_session_overview(self._token)}
+            body='<p><a href="/members">Back to team members</a></p>'
+            body+='<p class="notice">Local Gabriel sign-in only. Counts exclude expired and revoked sessions and do not show who is online, how many workbenches are open, or what browser tabs are connected. Shared sign-in (SSO) and multifactor authentication (MFA) are not available here.</p>'
+            body+=table(['Role','Enabled accounts','Accounts with valid sessions','Valid sessions'],[
+                (label,e(row.get('enabled_accounts',0)),e(row.get('accounts_with_sessions',0)),e(row.get('valid_sessions',0)))
+                for role,label in (('owner','Owner'),('admin','Administrator'),('analyst','Analyst'),('viewer','Viewer'))
+                for row in (counts.get(role,{}),)])
+            return '200 OK',self._page('Local sign-in overview',body,principal),[]
         member_access=re.fullmatch('/members/('+ID+')/access',path)
         if path in {'/members','/members/create'} or member_access:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
@@ -446,6 +456,7 @@ class Workbench:
             body='<p>Analysts investigate cases they are allowed to access and manage their own AI keys. Viewers can only review permitted case metadata. Organization keys and team access are restricted to owners and administrators.</p>'
             body+='<p class="notice">One active browser claim per local workbench. To switch accounts, choose Disconnect workbench, end the current workbench process, sign in as the other account with the Gabriel identity CLI, and open a new workbench with that account’s fresh session. Disconnect alone does not sign out the CLI. This is not shared team sign-in.</p>'
             body+='<p>Disabling an account ends its current Gabriel sessions and blocks sign-in; case records are kept. Enabling access again requires a fresh sign-in and does not restore old sessions.</p>'
+            body+='<p><a href="/members/sessions">View local sign-in totals</a></p>'
             member_rows=[]
             for row in rows:
                 control='Not managed here'
