@@ -27,9 +27,16 @@ def request(root,port,path,fields=None,cookie=None):
 
 
 def connect(root,app,password):
-    result=app.open(password)
     port=app.config['port']
-    code,html,_=request(root,port,'/claim');assert code==200
+    for attempt in range(2):
+        result=app.open(password)
+        code,html,_=request(root,port,'/claim')
+        if code==200: break
+        # A stalled runner can spend the process's full claim window before reaching the loopback endpoint.
+        expired=code==403 and '<h1>Access ticket expired</h1>' in html
+        if not expired or attempt:
+            raise AssertionError(f'workbench claim page unavailable: HTTP {code}; expiry page={expired}')
+        print('Generated acceptance runner missed the claim window; opening one new authenticated session.',flush=True)
     csrf=re.search(r'name="csrf" value="([A-Za-z0-9_-]+)"',html)[1]
     assert request(root,port,'/claim',dict(csrf='wrong',ticket=result['ticket']))[0]==403
     code,_,headers=request(root,port,'/claim',dict(csrf=csrf,ticket=result['ticket']));assert code==303
@@ -58,6 +65,15 @@ print('PASS')
 """
     output=app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',program)
     assert output.strip()==b'PASS'
+
+
+def restore_denied(app, backup, keys, expected):
+    try:
+        app.restore(backup,keys)
+    except ValueError as exc:
+        assert str(exc)==expected
+    else:
+        raise AssertionError('unsafe restore accepted: '+expected)
 
 
 def main():
@@ -146,10 +162,16 @@ def main():
 from uuid import uuid4
 from gabriel.identity.installation import active,service
 from gabriel.identity.checkpoints import read_document
+from gabriel.identity.retention import RetentionService
 app=service();token=read_document(active()/'human.json',private=True)['token']
 case=app.list_cases(token)[0]['id']
 row=app.acquire(token,case,uuid4(),'Generated installation recovery evidence.','generated installation fixture',approved=True)
-print(json.dumps({'case':str(case),'evidence':str(row['id'])}))
+retention=RetentionService(app._dsn,app.store)
+retention.set_retention(token,90)
+retention.set_retention(token,30)
+hold=retention.place_hold(token,case,'Generated recovery hold')
+chain=[event['event_hash'] for event in app.custody(token,row['id'])]
+print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id']),'chain':chain}))
 """
         raw=app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',evidence_script)
         evidence=json.loads(raw)
@@ -177,24 +199,64 @@ print(json.dumps({'case':str(case),'evidence':str(row['id'])}))
         assert set(p.name for p in backup.iterdir())=={'database.dump','evidence.tar.gz','backup.json'}
         target=directory/'restored';prepare(target,18445,image)
         restored=Installation(target);apps.append(restored)
-        restored.restore(backup,root)
+        restore_denied(restored,backup,target,'original_keys_required')
+        # Alter generated data without changing the manifest, then restore the fixture byte.
+        with (backup/'database.dump').open('r+b') as stream:
+            stream.seek(-1,os.SEEK_END);offset=stream.tell();original=stream.read(1)
+            stream.seek(offset);stream.write(bytes([original[0]^1]));stream.flush()
+            try:
+                restore_denied(restored,backup,root,'backup_digest_mismatch')
+            finally:
+                stream.seek(offset);stream.write(original)
+        assert not restored.compose('ps','--all','--quiet').strip()
+        assert restored.restore(backup,root)=={'restored':True,'requires_fresh_login':True,'production_admitted':False}
+        restore_denied(restored,backup,root,'fresh_restore_target_required')
         verify_database_tls(restored)
+        original_cookie=cookie
         cookie,csrf=connect(target,restored,secret)
+        assert request(target,18445,location,cookie=original_cookie)[0]==403
         assert 'Generated persistent installation case' in request(target,18445,'/cases',cookie=cookie)[1]
-        verify="""import json
+        code,html,_=request(target,18445,location+'/governance',cookie=cookie)
+        assert code==200 and 'Active holds: 1' in html and evidence['hold'] in html
+        assert 'Configured: 30 days' in html and 'Historical floor: 90 days' in html
+        verify="""import json,sys
 from gabriel.identity.installation import active,service
 from gabriel.identity.checkpoints import read_document
+from gabriel.identity.retention import RetentionService
+from gabriel.identity.service import AccessDenied
+expected=json.loads(sys.argv[1])
 app=service();token=read_document(active()/'human.json',private=True)['token']
-case=app.list_cases(token)[0]['id'];snapshot=app.get_case(token,case)
-row=snapshot['evidence'][0];assert app.read_evidence(token,row['id']).reveal()==b'Generated installation recovery evidence.'
-print('PASS: restored encrypted evidence decrypted using the original evidence key')
+chain=[event['event_hash'] for event in app.custody(token,expected['evidence'])]
+assert chain==expected['chain']
+verified=app.verify_case(token,expected['case'])
+assert verified['complete'] and [item['evidence_id'] for item in verified['evidence']]==[expected['evidence']]
+assert app.read_evidence(token,expected['evidence']).reveal()==b'Generated installation recovery evidence.'
+retention=RetentionService(app._dsn,app.store)
+governance=retention.governance(token,expected['case'])
+assert len(governance['holds'])==1
+hold=governance['holds'][0]
+assert str(hold['id'])==expected['hold'] and hold['state']=='active'
+assert hold['coverage']==[{'evidence_id':expected['evidence'],'content':'verified_present','disposition':None}]
+try:
+    retention.release_hold(token,hold['id'],hold['digest'],'Generated attempted self-release')
+except AccessDenied as exc:
+    assert str(exc)=='hold_release_not_permitted'
+else:
+    raise AssertionError('restored hold lost independent release requirement')
+print('PASS')
 """
-        output=restored.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify).decode()
-        assert output.startswith('PASS: restored encrypted evidence')
+        output=restored.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify,json.dumps(evidence))
+        assert output.strip()==b'PASS'
         assert restored.operator('receipt')==identity
         restored.stop();restored.start_db()
         cookie,_=connect(target,restored,secret)
         assert request(target,18445,'/cases',cookie=cookie)[0]==200
+        (directory/'restore-verification.json').write_text(json.dumps(dict(
+            scope='generated fixtures on hosted Linux Docker only',
+            distinct_project=True,original_keys_required=True,modified_backup_denied=True,
+            existing_target_denied=True,prior_cookie_denied=True,custody_chain_preserved=True,
+            active_hold_and_coverage_preserved=True,creator_hold_release_denied=True,historical_retention_floor_preserved=True,
+            native_operator_acceptance=False),indent=2)+'\n')
         print('PASS: browser AI module/readiness in rebuilt image; fresh installation; least-privilege loopback HTTPS; hashed owner identity; case and encrypted evidence persistence; old-cookie denial; quiesced backup; fresh-project restore with original keys; fresh login after Stop')
     except DockerOperationError as exc:
         diagnostic=((exc.stdout or b'')+b'\n'+(exc.stderr or b'')).decode(errors='replace')

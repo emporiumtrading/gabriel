@@ -128,6 +128,116 @@ class RetentionService(ActionService):
                     'history_truncated':{'holds':holds_total>len(holds),'dispositions':attempts_total>len(attempts)},
                     'history_counts':{'holds':holds_total,'dispositions':attempts_total}}
 
+    def workbench_organization_report(self,token,days):
+        """Return organization-level counts without returning case or evidence records."""
+        from gabriel.identity.case_workflow import CURRENT_ASSIGNMENT
+        if type(days) is not int or days not in (7,30):
+            raise InvalidIdentityInput('invalid_organization_report_window')
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            row=conn.execute(f"""WITH report_window AS (
+                SELECT statement_timestamp() AS end_at,
+                    statement_timestamp()-make_interval(hours=>%(hours)s) AS start_at
+            ), totals AS (
+                SELECT count(*) FILTER (WHERE c.state='open') AS open_now,
+                    count(*) FILTER (WHERE c.state='closed') AS closed_now,
+                    count(*) FILTER (WHERE c.state='open' AND assignment.assigned_to IS NULL) AS open_unassigned,
+                    count(*) FILTER (WHERE c.state='open' AND assignment.assigned_to IS NOT NULL
+                        AND NOT COALESCE(m.active AND u.active AND m.role IN ('owner','admin','analyst'),FALSE)
+                    ) AS open_assignee_unavailable,
+                    count(*) FILTER (WHERE c.created_at>=w.start_at AND c.created_at<w.end_at) AS opened_in_window,
+                    count(*) FILTER (WHERE c.closed_at>=w.start_at AND c.closed_at<w.end_at) AS closed_in_window,
+                    count(*) FILTER (WHERE EXISTS (
+                        SELECT 1 FROM gabriel_identity.legal_holds h
+                        WHERE h.organization_id=c.organization_id AND h.case_id=c.id AND h.state='active'
+                    )) AS cases_on_hold,
+                    count(*) FILTER (WHERE EXISTS (
+                        SELECT 1 FROM gabriel_identity.purge_attempts a JOIN gabriel_identity.evidence_objects e
+                            ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
+                        WHERE a.organization_id=c.organization_id AND e.case_id=c.id AND a.state='prepared'
+                    )) AS cases_with_pending_disposition
+                FROM gabriel_identity.cases c CROSS JOIN report_window w
+                LEFT JOIN LATERAL (
+                    SELECT a.assigned_to FROM gabriel_identity.case_assignments a
+                    WHERE a.organization_id=c.organization_id AND a.case_id=c.id
+                    ORDER BY a.sequence DESC LIMIT 1
+                ) assignment ON c.state='open'
+                LEFT JOIN gabriel_identity.memberships m
+                    ON (m.organization_id,m.user_id)=(c.organization_id,assignment.assigned_to)
+                LEFT JOIN gabriel_identity.users u
+                    ON (u.organization_id,u.id)=(c.organization_id,assignment.assigned_to)
+                WHERE c.organization_id=%(org)s AND c.purpose='investigation'
+            ), backlog AS (
+                SELECT count(*) AS escalations_pending,
+                    count(*) FILTER (WHERE f.created_at+f.review_minutes*interval '1 minute'<=w.end_at) AS escalations_overdue,
+                    count(*) FILTER (WHERE NOT (m.active AND u.active AND m.role IN ('owner','admin'))) AS escalations_reviewer_unavailable
+                FROM gabriel_identity.finding_escalations f
+                JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+                {CURRENT_ASSIGNMENT}
+                JOIN gabriel_identity.memberships m
+                    ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
+                JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+                LEFT JOIN gabriel_identity.finding_escalation_decisions d
+                    ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
+                CROSS JOIN report_window w
+                WHERE f.organization_id=%(org)s AND c.purpose='investigation' AND d.escalation_id IS NULL
+            )
+            SELECT w.start_at,w.end_at,t.*,b.* FROM report_window w CROSS JOIN totals t CROSS JOIN backlog b
+            """,dict(hours=days*24,org=p.organization_id)).fetchone()
+            return dict(row,days=days)
+
+    def workbench_organization_attention(self,token):
+        """Read-only organization queue of cases with an active hold or prepared disposition."""
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            rows=conn.execute("""WITH active_holds AS (
+                SELECT case_id,count(*) AS n,max(created_at) AS latest
+                FROM gabriel_identity.legal_holds
+                WHERE organization_id=%(org)s AND state='active' GROUP BY case_id
+            ), prepared AS (
+                SELECT e.case_id,count(*) AS n,max(a.created_at) AS latest
+                FROM gabriel_identity.purge_attempts a
+                JOIN gabriel_identity.evidence_objects e ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
+                WHERE a.organization_id=%(org)s AND a.state='prepared' GROUP BY e.case_id
+            )
+            SELECT c.id,c.title,c.state,COALESCE(h.n,0) AS holds,COALESCE(d.n,0) AS prepared,
+                GREATEST(h.latest,d.latest) AS latest
+            FROM gabriel_identity.cases c
+            LEFT JOIN active_holds h ON h.case_id=c.id
+            LEFT JOIN prepared d ON d.case_id=c.id
+            WHERE c.organization_id=%(org)s AND (h.case_id IS NOT NULL OR d.case_id IS NOT NULL)
+            ORDER BY (d.case_id IS NOT NULL) DESC,latest DESC,c.id LIMIT 31
+            """,dict(org=p.organization_id)).fetchall()
+            return dict(rows=rows[:30],truncated=len(rows)>30)
+
+    def workbench_summary(self,token,case_id):
+        """Metadata-only view for privileged case retention review."""
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            case=self._case(conn,p,case_id)
+            try:
+                policy=self._retention(conn,p)
+            except AccessDenied as exc:
+                if str(exc)!='retention_policy_required':
+                    raise
+                policy=None
+            holds=conn.execute("""SELECT id,state,created_at FROM gabriel_identity.legal_holds
+                WHERE organization_id=%s AND case_id=%s
+                ORDER BY (state='active') DESC,created_at DESC,id LIMIT 21""",
+                (p.organization_id,case['id'])).fetchall()
+            attempts=conn.execute("""SELECT a.evidence_id,a.state,a.outcome,a.created_at
+                FROM gabriel_identity.purge_attempts a JOIN gabriel_identity.evidence_objects e
+                  ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
+                WHERE e.organization_id=%s AND e.case_id=%s
+                ORDER BY a.created_at DESC,a.id LIMIT 21""",
+                (p.organization_id,case['id'])).fetchall()
+            active=conn.execute("""SELECT count(*) AS n FROM gabriel_identity.legal_holds
+                WHERE organization_id=%s AND case_id=%s AND state='active'""",
+                (p.organization_id,case['id'])).fetchone()['n']
+            return dict(policy=None if not policy else {k:policy[k] for k in ('revision','days','floor_days')},
+                active_holds=active,holds=holds[:20],dispositions=attempts[:20],
+                holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20)
+
     def _snapshot_purge(self,conn,p,row,*,allow_prepared=False,enroll=False):
         case = self._case(conn,p,row['case_id'])
         if case['state']!='closed':

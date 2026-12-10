@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import secrets
 import sys
+import time
 from types import SimpleNamespace
 from uuid import uuid4
 from psycopg.conninfo import make_conninfo
@@ -480,10 +481,52 @@ elif sys.argv[1] in {'after','restored'}:
     except AuthenticationDenied: pass
     else: raise AssertionError('navigation Stop failed after recovery')
     print('PASS: navigation receipt replay and unresolved move survived recovery without dispatch, rewind or evidence capture; Stop remained terminal')
-    observations.heartbeat_browser(saved['observation_peer'],saved['browser_context'])
-    replay = observations.observe_browser(saved['observation_token'],saved['observation_peer'],saved['observation_payload'])
-    assert json.loads(json.dumps(replay,default=str))==saved['observation_receipt']
+    if sys.argv[1]=='restored':
+        # Let these generated leases age naturally so the transition guard remains active.
+        deadline=time.monotonic()+50
+        while True:
+            copied=(observations.get_browser_lease(saved['observation_token'],saved['observation_lease']),
+                browsers.get_browser_lease(saved['token'],saved['browser_lease']))
+            assert all(lease['authorization_current'] for lease in copied), 'restored lease expired before heartbeat-gap check'
+            if not any(lease['heartbeat_fresh'] for lease in copied):
+                break
+            if time.monotonic()>=deadline:
+                raise AssertionError('generated restore never reached the stale-heartbeat boundary')
+            time.sleep(0.5)
+
+    def check_recovered_heartbeat(service,human,peer,lease_id):
+        before=service.get_browser_lease(human,lease_id)
+        try:
+            beat=service.heartbeat_browser(peer,saved['browser_context'])
+        except AccessDenied as exc:
+            assert str(exc)=='browser_heartbeat_gap_repair_required'
+            assert service.get_browser_lease(human,lease_id)['last_seen']==before['last_seen']
+            return False
+        assert sys.argv[1]!='restored', 'stale restored heartbeat unexpectedly admitted'
+        assert beat['page_content_received'] is False
+        return True
+
+    recent=check_recovered_heartbeat(observations,saved['observation_token'],saved['observation_peer'],saved['observation_lease'])
+    if recent:
+        try:
+            replay=observations.observe_browser(saved['observation_token'],saved['observation_peer'],saved['observation_payload'])
+        except AccessDenied as exc:
+            # A runner pause can still cross the window after the heartbeat succeeded.
+            assert str(exc)=='browser_heartbeat_gap_repair_required'
+            recent=False
+        else:
+            assert json.loads(json.dumps(replay,default=str))==saved['observation_receipt']
+    if not recent:
+        try:
+            observations.observe_browser(saved['observation_token'],saved['observation_peer'],saved['observation_payload'])
+        except AccessDenied as exc:
+            assert str(exc)=='browser_heartbeat_gap_repair_required'
+        else:
+            raise AssertionError('stale peer replayed observation after database recovery')
     observations.revoke_browser_lease(saved['observation_token'],saved['observation_lease'])
+    replay=observations.reconcile_browser_observation(saved['observation_token'],saved['observation_receipt']['observation_id'])
+    assert json.loads(json.dumps(replay,default=str))==saved['observation_receipt']
+    print('PASS: archived receipt preserved; '+('fresh peer replay admitted under its existing window' if recent else 'stale peer denied and receipt reconciled by the engineer'))
     recovered = observations.reconcile_browser_observation(saved['observation_token'],saved['pending_observation'])
     assert recovered['mode']=='engineer_reconciled'
     assert observations.read_evidence(saved['observation_token'],recovered['evidence_id']).reveal()==b'Generated interrupted browser recovery evidence'
@@ -494,7 +537,7 @@ elif sys.argv[1] in {'after','restored'}:
         pass
     else:
         raise AssertionError('revoked browser observation delegation survived recovery')
-    assert browsers.heartbeat_browser(saved['browser_token'],saved['browser_context'])['page_content_received'] is False
+    check_recovered_heartbeat(browsers,saved['token'],saved['browser_token'],saved['browser_lease'])
     assert browsers.get_browser_lease(saved['token'],saved['browser_lease'])['authorization_current']
     rotated_store = LocalEvidenceStore(cases.store.root,EvidenceKeys.from_file('/checkpoint/evidence-rotated-keys.json'))
     rekeys = EvidenceKeyService(app_dsn,rotated_store)
