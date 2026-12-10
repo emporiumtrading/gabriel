@@ -240,3 +240,8 @@ On the first master-based cumulative run, 15 of 16 workflows passed. The ARM64 l
 Owners and administrators can read a 7- or 30-day organization case report in Operations. Rolling UTC counts of new and closed investigations are separate from the current open, closed, active-hold, and prepared-disposition totals. Each governance row counts cases, not events; cases can appear in multiple rows. Performance-test cases and other organizations are excluded. The report does not reveal case or evidence details, infer incident truth or service levels, sign off on backup policy, or enable reporting outside the workbench.
 
 The ownership snapshot distinguishes open investigations with no assigned person from those whose latest assignee no longer has an active eligible account or membership. It returns only counts, not member identities; it does not change assignments, permissions or case state.
+
+
+### WB-019 local sign-in visibility
+
+Owners and administrators can inspect enabled accounts and valid local sign-in sessions by role. Accounts and sessions are distinct counts; multiple sessions do not establish multiple active workbenches. Expired and revoked sessions are excluded, and disabling and re-enabling a member does not restore prior sessions. Counts omit member identity and credentials. This is not shared sign-in, MFA, real-time presence, or production multi-user acceptance.

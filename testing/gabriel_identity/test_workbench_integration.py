@@ -899,6 +899,41 @@ def test_team_access_changes_are_scoped_and_require_fresh_login(tenant,cases,ser
     assert cases.whoami(foreign_token).role=='owner'
 
 
+@pytest.mark.parametrize('boot',['owner','admin'],indirect=True)
+def test_local_sign_in_overview_is_scoped_and_excludes_expired_and_revoked(tenant,cases,server):
+    password=secrets.token_urlsafe(24)
+    analyst=cases.create_member(tenant.token,'session-report-analyst',password,'analyst')
+    expired=cases.create_member(tenant.token,'session-report-expired',password,'viewer')
+    revoked=cases.create_member(tenant.token,'session-report-revoked',password,'viewer')
+    first=cases.login(tenant.org,'session-report-analyst',password).token
+    cases.login(tenant.org,'session-report-analyst',password)
+    cases.login(tenant.org,'session-report-expired',password)
+    revoked_token=cases.login(tenant.org,'session-report-revoked',password).token
+    with owner_connection(tenant.db) as conn:
+        conn.execute("""UPDATE gabriel_identity.sessions SET
+            created_at=clock_timestamp()-interval '2 hours', expires_at=clock_timestamp()-interval '1 hour'
+            WHERE organization_id=%s AND user_id=%s""",(tenant.org,expired))
+    cases.logout(revoked_token)
+    other_org,_=provision_organization(tenant.db.owner,'Separate sign-in fixture','foreign-owner',password)
+    other_token=cases.login(other_org,'foreign-owner',password).token
+    cases.create_member(other_token,'foreign-analyst',password,'analyst')
+    cases.login(other_org,'foreign-analyst',password)
+    cookie,csrf_token,_=connect(server)
+    path='/members/sessions'
+    assert path in call(server,'/members',cookie=cookie)[1]
+    assert call(server,path)[0]==403 and call(server,path,dict(csrf=csrf_token),cookie=cookie)[0]==403
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Local sign-in overview' in html
+    assert '>Analyst</td><td>1</td><td>1</td><td>2<' in html
+    assert '>Viewer</td><td>2</td><td>0</td><td>0<' in html
+    assert 'do not show who is online' in html and 'not available here' in html
+    assert not any(s in html for s in (first,str(analyst),str(revoked),'session-report-analyst','foreign-analyst'))
+    cases.set_pilot_member_access(tenant.token,analyst,False)
+    assert '>Analyst</td><td>0</td><td>0</td><td>0<' in call(server,path,cookie=cookie)[1]
+    cases.set_pilot_member_access(tenant.token,analyst,True)
+    assert '>Analyst</td><td>1</td><td>0</td><td>0<' in call(server,path,cookie=cookie)[1]
+
+
 @pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
 def test_local_team_roles_cannot_manage_accounts_and_revoked_claim_stops(tenant,cases,server):
     cookie,csrf_token,_=connect(server)
@@ -907,6 +942,7 @@ def test_local_team_roles_cannot_manage_accounts_and_revoked_claim_stops(tenant,
     assert role['role'] in {'analyst','viewer'}
     assert call(server,'/cases',cookie=cookie)[0]==200
     assert call(server,path,cookie=cookie)[0]==403
+    assert call(server,path+'/sessions',cookie=cookie)[0]==403
     assert call(server,path+'/'+str(role['id'])+'/access',
                 dict(csrf=csrf_token,access='disable',confirm='yes'),cookie=cookie)[0]==403
     cases.set_pilot_member_access(tenant.token,role['id'],False)
