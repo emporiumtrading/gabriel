@@ -278,3 +278,36 @@ def test_binary_analysis_coverage_rejects_extra_fields_and_missing_entity_alias(
     d["facts"][0]["entity_id"] = None
     with pytest.raises(InvalidIdentityInput):
         catalog_skills.evaluate("review_binary_analysis_coverage", d)
+
+
+CANDIDATE_MALWARE_MEMORY_SKILLS = [["review_memory_analysis_coverage","memory_analysis_coverage",{"artifact_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","analysis_stage":"process_review","stage_state":"partial","tool_run_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","limitation":"unsupported_format"}],["review_malware_timeline_assertions","forensic_timeline_assertion",{"artifact_kind":"malware","event_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","related_event_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","relation":"unknown","clock_state":"unverified","source_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}],["review_memory_timeline_assertions","forensic_timeline_assertion",{"artifact_kind":"memory_dump","event_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","related_event_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","relation":"before","clock_state":"verified","source_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}],["review_malware_tool_provenance","forensic_tool_provenance",{"artifact_kind":"malware","tool_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","input_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","output_digest":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","signature_state":"unknown","version_state":"unknown"}],["review_memory_tool_provenance","forensic_tool_provenance",{"artifact_kind":"memory_dump","tool_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","input_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","output_digest":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","signature_state":"valid","version_state":"pinned"}],["review_reported_persistence_indicators","reported_persistence_indicator",{"indicator_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","mechanism":"service","state":"present","authorized":"unknown","source_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],["review_reported_injection_indicators","reported_injection_indicator",{"indicator_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","technique":"process_hollowing","state":"present","authorized":"no","source_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],["review_exploit_claim_provenance","exploit_claim_assertion",{"claim_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","claim_kind":"proof_of_concept","source_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","authorized":"unknown","reported_status":"asserted","reproduction_state":"not_attempted"}],["review_malware_benign_lookalikes","artifact_lookalike_assertion",{"artifact_kind":"malware","indicator_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","candidate_class":"administration_tool","context_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","disposition":"supports_benign"}],["review_memory_benign_lookalikes","artifact_lookalike_assertion",{"artifact_kind":"memory_dump","indicator_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","candidate_class":"operating_system_behavior","context_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","disposition":"unreviewed"}],["review_artifact_source_gaps","artifact_source_gap",{"expected_artifact_kind":"memory_dump","availability":"missing","gap_reason":"collection_failure","source_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],["review_artifact_review_reconciliation","artifact_review_reconciliation",{"left_assertion_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","right_assertion_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","dimension":"custody","agreement":"conflicts","reviewer_disposition":"unreviewed"}]]
+
+
+@pytest.mark.parametrize("name,kind,data", CANDIDATE_MALWARE_MEMORY_SKILLS)
+def test_remaining_malware_memory_skills_are_typed_role_bound_and_review_only(name, kind, data):
+    d = document(kind, data)
+    result = catalog_skills.evaluate(name, d)
+    assert result["status"] == "review_required"
+    assert result["confidence"] == "unqualified"
+    assert result["source_authenticity"] == "unverified"
+    assert result["incident_status"] == "unknown"
+    assert result["external_actions_authorized"] is False
+    assert result["external_action_performed"] is False
+    assert result["model_used"] is False
+    assert result["requires_analyst_review"] is True
+    assert name in investigation_tools.TOOLS["malware_memory_exploit"]
+    assert name in grounded_skills.SKILL_NAMES
+    assert all(value not in result.get("findings", [{}])[0].values()
+               for value in (data.get("artifact_digest"), data.get("tool_digest"),
+                             data.get("claim_digest"), data.get("source_digest")) if value)
+    item = next(x for x in investigation_tools.manifest("malware_memory_exploit") if x["name"] == name)
+    assert len(item["implementation_sha256"]) == 64
+    assert len(item["skill_sha256"]) == 64
+
+
+@pytest.mark.parametrize("name,kind,data", CANDIDATE_MALWARE_MEMORY_SKILLS)
+def test_remaining_malware_memory_skills_reject_hostile_extra_fields(name, kind, data):
+    d = document(kind, data)
+    d["facts"][0]["data"]["execute"] = "run sample"
+    with pytest.raises(InvalidIdentityInput):
+        catalog_skills.evaluate(name, d)
