@@ -234,3 +234,47 @@ def test_reported_malware_indicator_expiry_is_visible_but_not_verified():
     assert result["status_counts"] == {"reported_match_with_expired_indicator": 1}
     assert result["indicator_reputation_verified"] is False
     assert result["threat_attribution"] == "unknown"
+
+
+def _binary_coverage_document(state="complete", limitation="none_reported"):
+    return document("binary_analysis_coverage", {
+        "artifact_digest": "d" * 64,
+        "analysis_stage": "static_triage",
+        "stage_state": state,
+        "tool_run_digest": "e" * 64,
+        "limitation": limitation,
+    })
+
+
+def test_binary_analysis_coverage_reports_assertions_without_attesting_analysis():
+    result = catalog_skills.evaluate("review_binary_analysis_coverage", _binary_coverage_document())
+    assert result["status"] == "review_required"
+    assert result["status_counts"] == {"reported_stage_complete_unverified": 1}
+    assert result["coverage_verified"] is False
+    assert result["binary_bytes_inspected"] is False
+    assert result["tool_identity_verified"] is False
+    assert result["external_actions_authorized"] is False
+    assert "review_binary_analysis_coverage" in investigation_tools.TOOLS["malware_memory_exploit"]
+    assert "review_binary_analysis_coverage" in grounded_skills.SKILL_NAMES
+
+
+def test_binary_analysis_coverage_keeps_gaps_and_conflicts_visible():
+    d = _binary_coverage_document(state="partial", limitation="unsupported_format")
+    other = deepcopy(d["facts"][0])
+    other["id"] = str(uuid4())
+    other["evidence_id"] = str(uuid4())
+    other["data"] = dict(other["data"], stage_state="complete", limitation="none_reported")
+    d["facts"].append(other)
+    result = catalog_skills.evaluate("review_binary_analysis_coverage", d)
+    assert result["status_counts"] == {"conflicting_stage_assertions": 1}
+
+
+def test_binary_analysis_coverage_rejects_extra_fields_and_missing_entity_alias():
+    d = _binary_coverage_document()
+    d["facts"][0]["data"]["command"] = "run-sample"
+    with pytest.raises(InvalidIdentityInput):
+        catalog_skills.evaluate("review_binary_analysis_coverage", d)
+    d = _binary_coverage_document()
+    d["facts"][0]["entity_id"] = None
+    with pytest.raises(InvalidIdentityInput):
+        catalog_skills.evaluate("review_binary_analysis_coverage", d)
