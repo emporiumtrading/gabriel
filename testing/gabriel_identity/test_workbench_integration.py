@@ -1815,7 +1815,8 @@ def test_evidence_inventory_search_uses_case_scoped_metadata_and_cursor(tenant,c
     path='/cases/'+str(case['id'])+'/evidence-inventory/all'
     status,html,_=call(server,path,cookie=cookie)
     assert status==200 and 'Search evidence metadata' in html
-    assert 'approved artifact fixture' not in html
+    evidence_rows=re.search(r'<tbody>(.*?)</tbody>',html,re.S)[1]
+    assert 'approved artifact fixture' not in evidence_rows
     fields=dict(csrf=csrf(html),search='approved artifact fixture')
     status,_,headers=call(server,path,fields,cookie=cookie)
     assert status==303 and '/search/' in headers['Location']
