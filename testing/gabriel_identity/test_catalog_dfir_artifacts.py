@@ -61,6 +61,9 @@ def packet(facts):
             "as_of": "2026-11-16T10:00:00Z", "facts": facts}
 
 
+DFIR_SKILLS = tuple(name for name, role in SKILLS.items() if role == "dfir_evidence")
+
+
 class CatalogDfirArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -77,8 +80,8 @@ class CatalogDfirArtifactTests(unittest.TestCase):
         specialist_analysis.ROLE_TYPES["dfir_evidence"].discard("forensic_artifact")
 
     def test_all_nineteen_dfir_kernels_are_role_bound_and_non_acting(self):
-        self.assertEqual(19, len(SKILLS))
-        for number, name in enumerate(SKILLS, 1):
+        self.assertEqual(19, len(DFIR_SKILLS))
+        for number, name in enumerate(DFIR_SKILLS, 1):
             with self.subTest(name=name):
                 result = evaluate(name, packet([fact(number, name)]))
                 self.assertEqual("dfir_evidence", result["role"])
@@ -108,7 +111,8 @@ class CatalogDfirArtifactTests(unittest.TestCase):
     def test_manifest_is_unqualified_and_non_acting(self):
         path = Path(catalog_dfir_artifacts.__file__).with_name("catalog_integration") / "dfir_scope.json"
         rows = [row for row in json.loads(path.read_text())["skills"] if row["role"] == "dfir_evidence"]
-        self.assertEqual(set(SKILLS), {row["implementation_name"] for row in rows})
+        self.assertEqual(set(DFIR_SKILLS), {row["implementation_name"] for row in rows})
+        self.assertEqual(19, len(rows))
         self.assertTrue(all(row["implementation_status"] == "implemented_unqualified" for row in rows))
         self.assertTrue(all(row["qualification_status"] == "not_evaluated" for row in rows))
         self.assertTrue(all(not row["external_actions_allowed"] for row in rows))
