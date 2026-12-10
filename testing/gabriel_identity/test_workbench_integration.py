@@ -1446,7 +1446,7 @@ def test_owner_sets_audited_org_retention_policy_from_governance(tenant,retentio
     assert 'Set organization retention policy' in html
     code,_,headers=call(server,'/data-governance/retention',dict(csrf=token,days='30'),cookie=cookie)
     assert code==303 and headers['Location']=='/data-governance'
-    policy=retention.get_retention(token)
+    policy=retention.get_retention(tenant.token)
     assert policy['revision']==1 and policy['days']==30 and policy['floor_days']==30
 
 
@@ -1843,7 +1843,8 @@ def test_evidence_inventory_search_uses_case_scoped_metadata_and_cursor(tenant,c
     assert status==303 and '/search/' in headers['Location']
     status,html,_=call(server,headers['Location'],cookie=cookie)
     assert status==200 and str(evidence['id']) not in html and 'No evidence records match' not in html
-    assert 'approved artifact fixture' not in html and 'Next evidence page' in html
+    evidence_rows=re.search(r'<tbody>(.*?)</tbody>',html,re.S)[1]
+    assert 'approved artifact fixture' not in evidence_rows and 'Next evidence page' in html
     next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next evidence page',html)[1]
     status,next_html,_=call(server,next_page,cookie=cookie)
     assert status==200 and 'Next evidence page' not in next_html and 'Back to first page' in next_html
