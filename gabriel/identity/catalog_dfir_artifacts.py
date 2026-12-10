@@ -39,6 +39,7 @@ SKILL_KINDS = {
 }
 SKILLS = {name: "dfir_evidence" for name in SKILL_KINDS}
 SKILLS["review_reported_malware_indicators"] = "malware_memory_exploit"
+SKILLS["review_binary_analysis_coverage"] = "malware_memory_exploit"
 SCHEMAS = {
     "forensic_artifact": {
         "analysis": frozenset(SKILLS),
@@ -58,16 +59,23 @@ SCHEMAS = {
         "validity": {"current", "expired", "unknown"},
         "source_digest": "digest",
     },
+    "binary_analysis_coverage": {
+        "artifact_digest": "digest",
+        "analysis_stage": {"static_triage", "format_metadata", "signature_review", "strings_review", "dependency_review", "behavioral_review"},
+        "stage_state": {"complete", "partial", "missing", "unknown"},
+        "tool_run_digest": "digest",
+        "limitation": {"none_reported", "access_denied", "unsupported_format", "resource_limit", "tool_error", "unknown"},
+    },
 }
 ROLE_TYPES = {
     "dfir_evidence": {"forensic_artifact"},
-    "malware_memory_exploit": {"malware_indicator_assertion"},
+    "malware_memory_exploit": {"malware_indicator_assertion", "binary_analysis_coverage"},
 }
 
 
 def validate_fact(fact):
     from gabriel.identity.specialist_analysis import require
-    if fact["type"] == "malware_indicator_assertion":
+    if fact["type"] in {"malware_indicator_assertion", "binary_analysis_coverage"}:
         require(fact["entity_id"] is not None, "malware_indicator_entity_alias_required")
         return
     require(fact["entity_id"] is not None, "forensic_artifact_entity_alias_required")
@@ -85,6 +93,53 @@ def evaluate(name, document, *, verified_refs=None):
     if name not in SKILLS:
         raise ValueError("unknown_dfir_artifact_skill")
     validate_document(document, document.get("case_id") if type(document) is dict else None)
+    if name == "review_binary_analysis_coverage":
+        rows = [(fact, f"o{index}") for index, fact in enumerate(document["facts"], 1)
+                if fact["type"] == "binary_analysis_coverage"]
+        for fact, _ in rows:
+            validate_fact(fact)
+        grouped = defaultdict(list)
+        for fact, ref in rows:
+            data = fact["data"]
+            grouped[(fact["entity_id"], data["artifact_digest"], data["analysis_stage"])].append((fact, ref))
+        findings = []
+        for reports in grouped.values():
+            states = {fact["data"]["stage_state"] for fact, _ in reports}
+            limits = {fact["data"]["limitation"] for fact, _ in reports}
+            if len(states) > 1:
+                status = "conflicting_stage_assertions"
+            elif "unknown" in states or "unknown" in limits:
+                status = "stage_or_limitation_unknown"
+            elif "partial" in states:
+                status = "reported_stage_partial"
+            elif "missing" in states:
+                status = "reported_stage_missing"
+            elif any(value not in {"none_reported"} for value in limits):
+                status = "reported_stage_limited"
+            else:
+                status = "reported_stage_complete_unverified"
+            findings.append({"status": status, "references": [ref for _, ref in reports[:3]]})
+        findings.sort(key=lambda row: (row["status"] == "reported_stage_complete_unverified", row["references"]))
+        counts = Counter(row["status"] for row in findings)
+        return {
+            "version": "binary-analysis-coverage-review-v1",
+            "skill": name,
+            "role": "malware_memory_exploit",
+            "status": "review_required" if rows else "no_binary_analysis_coverage_assertions",
+            "supplied_fact_count": len(rows),
+            "reported_artifact_stage_count": len(grouped),
+            "status_counts": dict(sorted(counts.items())),
+            "findings": findings[:MAX_FINDINGS],
+            "omitted_finding_count": max(0, len(findings) - MAX_FINDINGS),
+            "coverage_verified": False,
+            "binary_bytes_inspected": False,
+            "tool_identity_verified": False,
+            "confidence": "unqualified",
+            "external_actions_authorized": False,
+            "external_action_performed": False,
+            "model_used": False,
+            "requires_analyst_review": True,
+        }
     if name == "review_reported_malware_indicators":
         rows = [(fact, f"o{index}") for index, fact in enumerate(document["facts"], 1)
                 if fact["type"] == "malware_indicator_assertion"]
