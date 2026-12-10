@@ -250,3 +250,5 @@ Owners and administrators can inspect enabled accounts and valid local sign-in s
 ### WB-020 finding review backlog
 
 The organization case report includes current totals for pending local escalations, overdue recorded targets and unavailable current reviewers. The same read-only snapshot excludes performance-test cases and other organizations. Totals omit records, names, and explanations and are separate from the period selected for case activity. An overdue target is not proof of missed service levels, and the report cannot move, decide or execute an escalation.
+
+See the [proposed production sign-in acceptance plan](GABRIEL_PRODUCTION_SIGN_IN_ACCEPTANCE.md) for WB-019's remaining decisions and independent sign-off gates. No federation is configured.
