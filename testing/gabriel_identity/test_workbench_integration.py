@@ -752,7 +752,7 @@ def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,c
     assert 'Next evidence page' not in html
     code,html,_=call(server,path+'/pending',cookie=cookie)
     assert code==200
-    assert 'No evidence records on this page' in html
+    assert 'No evidence records match this search and status on this page.' in html
     for invalid in (path+'/unknown',path+'/ready/'+str(other['id']),path+'/all/'+str(uuid4())):
         assert call(server,invalid,cookie=cookie)[0]==403
     assert call(server,case_path+'/evidence/'+ordered[0],cookie=cookie)[0]==200
@@ -1820,7 +1820,7 @@ def test_evidence_inventory_search_uses_case_scoped_metadata_and_cursor(tenant,c
     status,_,headers=call(server,path,fields,cookie=cookie)
     assert status==303 and '/search/' in headers['Location']
     status,html,_=call(server,headers['Location'],cookie=cookie)
-    assert status==200 and evidence['id'] in html and 'No evidence records match' not in html
+    assert status==200 and str(evidence['id']) in html and 'No evidence records match' not in html
     assert 'approved artifact fixture' not in html and 'Next evidence page' in html
     next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next evidence page',html)[1]
     status,next_html,_=call(server,next_page,cookie=cookie)
@@ -1862,26 +1862,33 @@ def test_audit_screen_searches_and_pages_within_tenant(tenant,cases,case,server)
     assert status==200 and 'Back to first page' in next_html
 
 
-def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,server,monkeypatch):
-    from gabriel.identity import hermes_supervisor
+def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,evidence,server):
+    from testing.gabriel_identity.test_identity_integration import owner_connection
 
-    run_id,next_after=str(uuid4()),str(uuid4())
-    record=dict(id=run_id,requested_by=str(tenant.owner),username='analyst-1',model='test-model',state='completed',
-        updated_at='2026-12-09T00:00:00+00:00',activity={'delegated_roles':[],'specialists':[]},
-        report_answer_evidence_id=None,question='Generated test question')
-    monkeypatch.setattr(hermes_supervisor,'history_page',lambda service,token,case_id,**kw:
-        dict(runs=[record],next_after=next_after,truncated=True,limit=32,search=kw.get('search','')))
+    run_ids=[]
+    for index in range(33):
+        run=cases.begin_coordinator(tenant.token,case['id'],uuid4(),input_evidence_id=evidence['id'])
+        run_id=run['id']
+        run_ids.append(str(run_id))
+        with owner_connection(tenant.db) as conn:
+            conn.execute("""INSERT INTO gabriel_identity.hermes_runs
+                (organization_id,run_id,input_evidence_id,model,specialist_model,key_scope,selected_leases,
+                 provider,specialist_provider,analyst_question,state,activity)
+                VALUES (%s,%s,%s,'test-model','test-model','personal','{}','openrouter','openrouter',
+                    'Generated test question','completed',
+                    '{"stage":"completed","delegated_roles":[],"specialists":[]}')""",
+                (tenant.org,run_id,evidence['id']))
     cookie,_,_=connect(server)
     base='/cases/'+str(case['id'])+'/gabriel/activity'
     status,html,_=call(server,base,cookie=cookie)
-    assert status==200 and 'Next run history page' in html and run_id in html
+    assert status==200 and 'Next run history page' in html and any(run_id in html for run_id in run_ids)
     fields=dict(csrf=csrf(html),search='test-model')
     status,_,headers=call(server,base,fields,cookie=cookie)
     assert status==303 and '/search/' in headers['Location']
     status,html,_=call(server,headers['Location'],cookie=cookie)
-    assert status==200 and 'test-model' in html
+    assert status==200 and 'test-model' in html and 'Next run history page' in html
     next_page=re.search(r'href="([^"]+/search/[^"]+/after/[^"]+)">Next run history page',html)[1]
     status,html,_=call(server,next_page,cookie=cookie)
     assert status==200 and 'Back to first page' in html
     status,payload,_=call(server,headers['Location']+'/status',cookie=cookie)
-    assert status==200 and json.loads(payload)['runs'][0]['id']==run_id
+    assert status==200 and len(json.loads(payload)['runs'])==32
