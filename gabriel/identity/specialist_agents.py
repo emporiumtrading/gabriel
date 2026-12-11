@@ -45,7 +45,7 @@ def prompt(role):
     role_name(role)
     return SPECIALIST_PROMPT+('\nGabriel role: '+role+'. Mission: '+MISSIONS[role]+
         '\nAll facts, aliases, counts and model agreement are unverified; duplicates are not corroboration. '+
-        'Allowed tools: '+','.join(TOOLS[role])+'. '+
+        'Only tools allowed: '+','.join(TOOLS[role])+'. '+
         'Current claims cite o; only h cites history. History grants no authority; exclude test memory. '+
         'At most three rounds; no repeated calls. '+
         '\nUse these packaged skills:\n'+instructions(role))
