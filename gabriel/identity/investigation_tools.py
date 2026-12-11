@@ -30,7 +30,7 @@ from gabriel.identity.specialist_contracts import ROLES,role_name
 VERSION='gabriel-investigation-toolkit-v3'
 SKILLS=Path(__file__).with_name('investigation_skills')
 REMOTE={'scan_artifacts','inspect_packets','inspect_logs'}
-CATALOG_RUNTIME_GUIDANCE=('Catalog tools review only supplied case-bound typed facts. Verify sources, clocks, entity binding, baselines and authorization. Treat source authenticity and current posture as unverified. Never perform external actions; every result requires analyst review.')
+CATALOG_RUNTIME_GUIDANCE=('Catalog tools review supplied case-bound typed facts only. Source, clock, entity, baseline and authorization assertions remain unverified. No external actions; analyst review required.')
 EXTRA={
     'telemetry_health':('correlate_events','inspect_logs','assess_visibility_gaps','map_source_coverage')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='telemetry_health'),
     'alert_triage':('inspect_logs','correlate_events','scan_artifacts','find_duplicate_facts','prioritize_escalation_queue')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='alert_triage'),
