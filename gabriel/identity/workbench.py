@@ -262,6 +262,10 @@ def recovery_guidance(path):
         return ('<section class="session-help"><h2>Check source health and coverage</h2>'
                 '<p>Review the last heartbeat, capture receipts, scheduled permission, expiry and selected case. A recent heartbeat does not prove current page visibility, complete coverage or uninterrupted monitoring. If the tab or page changed, stop the old connection and create a fresh case-scoped connection; do not broaden browser permissions to clear a warning.</p>'
                 '<p><a href="/sources">Review browser health</a> · <a href="/console-compatibility">Review console compatibility</a></p></section>')
+    if path in {'/oidc/start','/oidc/callback'}:
+        return ('<section class="session-help"><h2>Check organization sign-in</h2>'
+                '<p>Return to sign in and start a fresh organization login. If it still fails, ask the installation owner to check the configured callback, MFA policy and the member’s linked issuer and subject. In OIDC-only mode, local passwords do not sign in to the workbench. Gabriel does not reveal identity-provider claims in an error page; do not reuse an expired callback or paste its code into support.</p>'
+                '<p><a href="/login">Return to sign in</a> · <a href="/audit">Review local audit activity</a></p></section>')
     if path=='/login':
         return ('<section class="session-help"><h2>Check your local sign-in details</h2>'
                 '<p>Confirm the organization ID and username with the installation owner. If the account is disabled or the password was reset, ask an owner or administrator to check Team members. Gabriel does not reveal which sign-in detail was incorrect.</p>'
