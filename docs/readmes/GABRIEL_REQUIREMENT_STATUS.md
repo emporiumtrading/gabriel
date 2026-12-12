@@ -87,7 +87,7 @@ Statuses below describe implementation evidence, not release acceptance. PR #181
 | Requirement | Current engineering state and remaining acceptance |
 | --- | --- |
 | WB-001 | Partial: case-scoped browser connection guidance and code flow exist; extension ID entry and operator bootstrap remain manual. Simplify the first-use path and verify on supported consumer Chrome/Brave. |
-| WB-002 | Open/partial: the browser extension, gateway and workbench flow exist as separate pieces. Pairing and local gateway lifecycle are not yet a normal integrated workbench flow. |
+| WB-002 | Partial: case-scoped pairing, extension offer validation, tab preview/approval, case-bound lease creation, and gateway routing are integrated through the localhost workbench. Manual extension installation/ID entry and process bootstrap remain; prove selection, interruption recovery, Stop/revocation and Chrome/Brave behavior in native operator UAT. |
 | WB-003 | Partial: backend tickets, leases and case/task scope are tested. Complete tab/document/account binding, associated-tab admission, replay/expiry/revocation and real-browser acceptance remain required. |
 | WB-004 | Partial: case, identity and model/provider preflight controls exist. Verify every required preflight field and fail-closed explanation in the full analyst journey. |
 | WB-005 | Partial: browser observation consent and AI sharing controls exist. Verify separately scoped, revocable, persisted consent and auditable withdrawal in the supported browser matrix. |
