@@ -2150,7 +2150,10 @@ class Workbench:
                 if path==OFFER and environ.get('REQUEST_METHOD')=='POST':
                     matching=[pairing for pairing in pairings if claim_body_valid and pairing.matches_offer(claim_ticket,origin)]
                 elif environ.get('REQUEST_METHOD')=='OPTIONS':
-                    matching=[pairing for pairing in pairings if pairing.origin==origin and (pairing.pending() or pairing.gateway)]
+                    if path==OFFER:
+                        matching=[pairing for pairing in pairings if pairing.origin==origin and pairing.pending()]
+                    else:
+                        matching=[pairing for pairing in pairings if pairing.origin==origin and pairing.gateway]
                 elif path=='/v1/browser/claim':
                     matching=[pairing for pairing in pairings if claim_body_valid and pairing.matches_claim(claim_ticket,origin)]
                 elif path==OFFER:
