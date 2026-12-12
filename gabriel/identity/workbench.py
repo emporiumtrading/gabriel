@@ -368,34 +368,63 @@ def hermes_preflight_summary(result):
         '. Estimated initial reservation: $'+e(dollars(spending['estimated_reservation_microusd']))+'; maximum paid calls: '+e(result['max_paid_calls'])+'.</p>'
         +'<p>AI sharing consent has not been granted by this preflight. Approval is required separately before dispatch. No inference was performed.</p>')
 
-def browser_capture_preflight_summary(service,provider_vault,token,principal,case,context,ticket_seconds):
+def browser_capture_preflight_summary(service,provider_vault,token,principal,case,context,ticket_seconds,
+                                      *,supervisor_provider='openrouter',specialist_model=None,
+                                      specialist_provider='openrouter',key_scope='personal'):
     from gabriel.identity import hermes_supervisor as hermes
+    from gabriel.identity import specialist_agents as agents
+    from gabriel.identity.specialist_contracts import ROLES
+    specialist_model=specialist_model or agents.DEFAULT_MODEL
+    if (supervisor_provider not in {'openrouter','deepinfra'} or specialist_provider not in {'openrouter','deepinfra'}
+            or specialist_model not in agents.model_routes.ROUTES or key_scope not in {'personal','organization'}):
+        raise AccessDenied('invalid_browser_route_preflight')
+    if key_scope=='organization' and principal.role not in {'owner','admin'}:
+        raise AccessDenied('organization_provider_admin_required')
     budget=ModelBudgetService(service._dsn).status(token,include_unresolved=True)
     limits,usage=budget['limits'],budget['usage']
-    route=hermes.readiness(model=hermes.DEFAULT_MODEL,provider='openrouter')
-    credential='not configured'
-    organization_credential='not available to this role'
+    supervisor=hermes.readiness(model=hermes.DEFAULT_MODEL,provider=supervisor_provider)
+    specialist_checks=[agents.readiness(role,specialist_model,specialist_provider) for role in ROLES]
+    configured='enabled' if limits['enabled'] else 'paused'
+    personal_rows=[]
+    organization_rows=[]
     if provider_vault is not None:
         from gabriel.identity.personal_providers import PersonalProviders
-        row=next((r for r in PersonalProviders(provider_vault).status(token) if r['provider']=='openrouter'),None)
-        credential='not saved' if row is None else row['status'].replace('_',' ')
+        personal_rows=PersonalProviders(provider_vault).status(token)
         if principal.role in {'owner','admin'}:
-            org=next((r for r in provider_vault.list_secrets(token) if r['provider']=='openrouter'),None)
-            organization_credential=('not saved' if org is None else
-                'revoked' if org['revoked_at'] else 'stored; provider availability not checked')
-    configured='enabled' if limits['enabled'] else 'paused'
-    qualification='qualified and admitted' if route['model_enabled'] else 'blocked: exact configuration is not production-admitted'
+            organization_rows=provider_vault.list_secrets(token)
+    def credential_status(provider):
+        if provider_vault is None:
+            return 'vault not configured'
+        if key_scope=='personal':
+            row=next((item for item in personal_rows if item['provider']==provider),None)
+            if row is None:return 'not saved'
+            return row['status'].replace('_',' ')
+        row=next((item for item in organization_rows if item['provider']==provider),None)
+        if row is None:return 'not saved'
+        return 'revoked' if row['revoked_at'] else 'stored; provider availability not checked'
+    supervisor_credential=credential_status(supervisor_provider)
+    specialist_credential=credential_status(specialist_provider)
+    route_admitted=supervisor['model_enabled'] and all(item['model_enabled'] for item in specialist_checks)
+    qualification='selected configurations admitted' if route_admitted else 'blocked: selected configurations are not production-admitted'
     budget_rows=[
         ('Daily', '$'+dollars(usage['day_used']), '$'+dollars(limits['day_microusd'])),
         ('Monthly', '$'+dollars(usage['month_used']), '$'+dollars(limits['month_microusd'])),
         ('Per investigation', 'Not charged by capture', '$'+dollars(limits['investigation_microusd']))]
     source=urlsplit(context['page_url'])
+    role_rows=[(e(item['role'].replace('_',' ')),e(item['qualification'].replace('_',' ')),e(item['configuration_digest']))
+        for item in specialist_checks]
     return ('<section><h2>Before you approve this capture</h2>'
         +'<p>Signed-in role: '+e(principal.role)+'; case: '+e(case['title'])+' ('+e(case['state'])+').</p>'
         +'<p>Selected source: '+e(context['browser'])+' tab '+e(context['tab_id'])+'; '+e(source.netloc)+e(source.path)+'; account label: '+e(context['account_label'])+'.</p>'
         +'<p>Scope: read-only browser.observe for this tab and case; at most eight captures over five minutes after approval. Connection code expires in about '+e(ticket_seconds)+' seconds.</p>'
-        +"<h3>AI readiness before observation</h3><p>Default configuration: "+e(route['model'])+" via OpenRouter; "+e(qualification)+". Plan fingerprint: "+e(route['configuration_digests']['plan'])+"; report fingerprint: "+e(route['configuration_digests']['report'])+". Personal OpenRouter credential record: "+e(credential)+". Organization OpenRouter credential record: "+e(organization_credential)+". Stored credentials do not establish live provider availability. Case chat rechecks the selected model, provider, key scope and evidence binding before dispatch.</p>"
-        +"<p>Spending is "+e(configured)+". This browser capture does not reserve or spend AI budget.</p>"
+        +'<h3>Selected AI route check</h3><p>Supervisor: '+e(supervisor['model'])+' via '+e(supervisor_provider)+' · '+e(supervisor['qualification'].replace('_',' '))+
+        ' · plan fingerprint '+e(supervisor['configuration_digests']['plan'])+' · report fingerprint '+e(supervisor['configuration_digests']['report'])+
+        '. Specialists: '+e(specialist_model)+' via '+e(specialist_provider)+' for '+e(len(specialist_checks))+' roles · '+e(qualification)+
+        '. Key scope: '+e(key_scope)+'. Supervisor credential record: '+e(supervisor_credential)+
+        '. Specialist credential record: '+e(specialist_credential)+'. Stored credentials do not establish live provider availability.</p>'
+        +table(['Specialist role','Qualification','Configuration fingerprint'],role_rows)
+        +'<p>This is a no-inference route preview. It is not bound to a later case run: case chat checks its actual model, provider, key, evidence, and budget again before dispatch.</p>'
+        +'<p>Spending is '+e(configured)+'. This browser capture does not reserve or spend AI budget.</p>'
         +table(['Budget period','Recorded use','Configured limit'],[(e(a),e(b),e(d)) for a,b,d in budget_rows])
         +'<p>Capture consent is not yet granted. Separate AI-sharing consent is not granted and remains required before dispatch. Expected coverage is partial visible page text; source authenticity is unverified.</p>'
         +'<p>No model call or external action occurs when you approve this capture.</p></section>')
@@ -610,12 +639,22 @@ class Workbench:
         pairing=self._browser_pairing
         path='/cases/'+case_id+'/connect-tab'
         body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Select one tab for a short, read-only capture. A paired tab is not proof that Gabriel understands this console. Navigation, scheduled collection and AI sharing are off for this connection.</p>'
+        route_selection=dict(supervisor_provider='openrouter',specialist_model='openai/gpt-4.1-mini',
+            specialist_provider='openrouter',key_scope='personal')
         if method=='POST':
             if operation=='start' and set(fields)=={'csrf','extension_id'}:
                 if pairing.case_id is not None:
                     raise AccessDenied('stop_current_browser_pairing_first')
                 ticket=pairing.start(case_id,'chrome-extension://'+fields['extension_id'].strip())
                 body+='<h2>Connection code</h2><p>Keep this code private. It expires in three minutes. Copy it now: you will use it twice, and Gabriel will not display it again.</p><p><code>'+e(ticket)+'</code></p>'
+            elif operation=='route-check':
+                required={'csrf','supervisor_provider','specialist_model','specialist_provider','key_scope'}
+                if set(fields)!=required:
+                    raise AccessDenied('invalid_browser_route_preflight')
+                route_selection=dict(supervisor_provider=fields['supervisor_provider'],specialist_model=fields['specialist_model'],
+                    specialist_provider=fields['specialist_provider'],key_scope=fields['key_scope'])
+                if pairing.case_id!=case_id or not pairing.pending() or pairing.context is None:
+                    raise AccessDenied('workbench_browser_pairing_unavailable')
             elif operation=='approve' and set(fields)=={'csrf','observe'} and fields['observe']=='yes':
                 pairing.confirm(case_id)
                 return '303 See Other',b'',[('Location',path)]
@@ -646,8 +685,17 @@ class Workbench:
                     body+='<p>Stop or cancel this connection before generating a fresh code. Reselect the current page and approve the new connection. Do not reuse the old code if the tab closed, navigated, lost permission, or went stale.</p>'
             elif pairing.pending() and pairing.context is not None:
                 context=pairing.context
-                body+=browser_capture_preflight_summary(self.service,self._provider_vault,self._token,principal,snapshot['case'],context,max(0,int(pairing._deadline-time.monotonic())))
+                body+=browser_capture_preflight_summary(self.service,self._provider_vault,self._token,principal,snapshot['case'],context,max(0,int(pairing._deadline-time.monotonic())),**route_selection)
                 body+='<p>Extension: '+e(context['extension_version'])+'. No page text has been captured yet.</p>'
+                from gabriel.identity import hermes_supervisor as hermes
+                from gabriel.identity import specialist_agents as agents
+                from gabriel.identity.specialist_contracts import ROLES
+                route_fields='<label>Supervisor provider<select name="supervisor_provider">'+''.join('<option value="'+name+'"'+(' selected' if name==route_selection['supervisor_provider'] else '')+'>'+name.title()+'</option>' for name in ('openrouter','deepinfra'))+'</select></label>'
+                route_fields+='<label>Specialist model<select name="specialist_model">'+''.join('<option value="'+e(model)+'"'+(' selected' if model==route_selection['specialist_model'] else '')+'>'+e(model)+'</option>' for model in agents.model_routes.ROUTES)+'</select></label>'
+                route_fields+='<label>Specialist provider<select name="specialist_provider">'+''.join('<option value="'+name+'"'+(' selected' if name==route_selection['specialist_provider'] else '')+'>'+name.title()+'</option>' for name in ('openrouter','deepinfra'))+'</select></label>'
+                route_fields+='<label>Key scope<select name="key_scope"><option value="personal"'+(' selected' if route_selection['key_scope']=='personal' else '')+'>Personal key</option>'+('<option value="organization"'+(' selected' if route_selection['key_scope']=='organization' else '')+'>Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
+                body+=self._form(path+'/route-check','Check selected AI route',route_fields)
+                body+='<p>The route check is optional and does not grant capture or AI-sharing consent. Capture remains read-only even when the selected AI route is blocked.</p>'
                 body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
             elif pairing.pending():
                 body+='<h2>Waiting for the selected tab</h2><ol><li>Open the Gabriel extension on the console tab and use <strong>Select current page</strong>.</li><li>Enter this workbench address: <code>'+e(self.target)+'</code>. Allow access to this endpoint.</li><li>Paste the connection code and choose <strong>Send selected tab to workbench</strong>. No page text is sent in this step.</li><li>Return here to check the proposed source before approving it.</li></ol><p><a href="'+path+'">Check for the selected tab</a></p>'
