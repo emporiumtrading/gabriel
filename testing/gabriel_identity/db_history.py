@@ -368,9 +368,16 @@ def remove_v49(conn):
 
 
 def remove_v50(conn):
+    remove_v51(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=50').fetchone():
         conn.execute('DROP TABLE gabriel_identity.ai_sharing_consents')
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=50')
+
+
+def remove_v51(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=51').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.environment_source_assessments')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=51')
 
 
 def remove_v46(conn):
