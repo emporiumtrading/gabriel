@@ -641,8 +641,8 @@ class Workbench:
                     body+='<p>Stop or cancel this connection before generating a fresh code. Reselect the current page and approve the new connection. Do not reuse the old code if the tab closed, navigated, lost permission, or went stale.</p>'
             elif pairing.pending() and pairing.context is not None:
                 context=pairing.context
-                source=urlsplit(context['page_url'])
-                body+='<h2>Check the selected tab first</h2><p>Case: '+e(snapshot['case']['title'])+' · Browser: '+e(context['browser'])+' · Extension: '+e(context['extension_version'])+' · Site: '+e(source.netloc)+' · Page: '+e(source.path)+' · Account label: '+e(context['account_label'])+'</p><p>Gabriel can capture partial visible text in this tab only, for up to five minutes or eight captures. It cannot prove what the whole console shows. No text goes to an AI provider through this connection.</p>'
+                body+=browser_capture_preflight_summary(self.service,self._provider_vault,self._token,principal,snapshot['case'],context,max(0,int(pairing._deadline-time.monotonic())))
+                body+='<p>Extension: '+e(context['extension_version'])+'. No page text has been captured yet.</p>'
                 body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
             elif pairing.pending():
                 body+='<h2>Waiting for the selected tab</h2><ol><li>Open the Gabriel extension on the console tab and use <strong>Select current page</strong>.</li><li>Enter this workbench address: <code>'+e(self.target)+'</code>. Allow access to this endpoint.</li><li>Paste the connection code and choose <strong>Send selected tab to workbench</strong>. No page text is sent in this step.</li><li>Return here to check the proposed source before approving it.</li></ol><p><a href="'+path+'">Check for the selected tab</a></p>'
