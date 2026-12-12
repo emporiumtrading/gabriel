@@ -789,6 +789,48 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
 
 
 @pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_parallel_member_pairings_route_offers_and_claims_by_ticket(tenant,cases,case,server,context):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+
+    owner_cookie,owner_csrf,_=connect(server)
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'parallel-browser-admin',password,'admin')
+    code,login_page,_=call(server,'/login')
+    assert code==200
+    code,_,headers=call(server,'/login',dict(csrf=csrf(login_page),organization_id=str(tenant.org),
+        username='parallel-browser-admin',password=password))
+    assert code==303 and headers['Location']=='/cases'
+    admin_cookie=headers['Set-Cookie'].split(';',1)[0]
+    code,admin_page,_=call(server,'/cases',cookie=admin_cookie)
+    assert code==200
+    admin_csrf=csrf(admin_page)
+
+    pairs=[]
+    for cookie,token in ((owner_cookie,owner_csrf),(admin_cookie,admin_csrf)):
+        path='/cases/'+str(case['id'])+'/connect-tab'
+        code,_,headers=call(server,path+'/start',dict(csrf=token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+        assert code==200 and headers['Cache-Control']=='no-store'
+        code,html,_=call(server,path,cookie=cookie)
+        assert code==200
+        ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        payload={'ticket':ticket,'context':context}
+        code,response,_=extension_call(server,'workbench-offer',payload)
+        assert code==200 and response['status']=='ok'
+        pairs.append((cookie,token,path,payload))
+
+    for cookie,token,path,_ in pairs:
+        code,_,headers=call(server,path+'/approve',dict(csrf=token,observe='yes'),cookie=cookie)
+        assert code==303 and headers['Location']==path
+
+    claims=[]
+    for _,_,_,payload in pairs:
+        code,response,_=extension_call(server,'claim',payload)
+        assert code==200 and response['status']=='ok'
+        claims.append(response['result'])
+    assert claims[0]['case_id']==claims[1]['case_id']==str(case['id'])
+    assert claims[0]['token']!=claims[1]['token']
+
+
 def test_viewer_cannot_open_workbench_pairing(tenant,cases,case,server):
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])
