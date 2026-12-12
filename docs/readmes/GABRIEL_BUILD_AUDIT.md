@@ -1,12 +1,12 @@
 # Gabriel build audit
 
-**Audit baseline:** integrated candidate `6b517f26058a2526fada96ed6544da520e4fe654`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This head adds encrypted, inert case search drafts and fixes schema v47 packaging discovered by exact-head CI. Its 14-workflow matrix is queued/running, so this candidate is not yet green. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source adds encrypted, inert case search drafts and packages both its service and schema v47 into the runtime image. Its five directly relevant exact-head workflows were queued/pending at last check; this source is not yet green. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-The exact integrated CI matrix is now green (14/14). The PR description and `GABRIEL_REQUIREMENT_STATUS.md` have since been reconciled to the documentation candidate at `b664f22`. Its fresh exact-head CI matrix is still running; do not reuse the earlier source's 14/14 result.
+The earlier source candidate `f733964` passed 14/14 hosted workflows. New code requires its own complete exact-head matrix; do not carry forward the earlier green result.
 
 ## What an analyst can do today
 

@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 12 December 2026
 
-**Authoritative source for this update:** integrated PR #192 candidate `6b517f26058a2526fada96ed6544da520e4fe654`. This head fixes the encrypted search-draft runtime image omission found in `a630cb5` CI and tightens query validation, integrity verification, and per-case concurrent limits. Exact-head CI has 14 workflows queued/running; results are not yet complete. Earlier `f733964` passed 14/14, but that does not certify this new head. PR #192 remains a draft.
+**Authoritative source for this update:** integrated PR #192 candidate `6b517f26058a2526fada96ed6544da520e4fe654`. The code source is `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`. It packages both schema v47 and the encrypted search-draft service into the runtime image, and includes bounded UTF-8 query validation, digest integrity checks, and per-case concurrent limits. The code-change head triggered five directly relevant workflows; 0 completed, 3 queued, 2 pending, and 0 failed at last check. The earlier `f733964` 14/14 result does not certify this source. A docs update will trigger the wider crosswalk workflows; confirm final-head results before claiming green. PR #192 remains a draft.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
