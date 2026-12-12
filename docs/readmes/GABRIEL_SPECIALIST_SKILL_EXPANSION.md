@@ -1,5 +1,5 @@
 # Gabriel — Specialist Skill Expansion and Implementation Specification
-**Status:** 246 bounded implementations integrated as `implemented_unqualified`; the thirteenth role has six metadata-only catalog skills implemented and 14 explicit unimplemented slots. The malware and memory custody reviews report typed claims only, and the authorization-context review reports source assertions without granting permission; Docker qualification, independent evaluation and production admission remain pending.
+**Status:** All 260 catalog entries across thirteen roles, including all twenty malware/memory/exploit entries, have bounded implementations recorded as `implemented_unqualified`; zero catalog entries remain unimplemented. None is independently qualified or admitted to production. The malware and memory custody reviews report typed claims only, and the authorization-context review reports source assertions without granting permission; exact-head Docker checks, independent evaluation and reviewed configuration admission remain pending.
 **Updated:** 9 December 2026
 
 ## 1. Purpose
