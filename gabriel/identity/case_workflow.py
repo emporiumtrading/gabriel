@@ -187,6 +187,29 @@ def case_associations(service,token,case_id):
         return rows[:20],len(rows)>20
 
 
+def organization_case_association_candidates(service,token):
+    """Read current human-recorded candidate links for the privileged operations view."""
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        rows=conn.execute("""SELECT x.case_a,x.case_b,x.evidence_a,x.evidence_b,x.revision,
+                x.created_at,x.reviewer_id,x.review_confidence,x.rationale,
+                a.title AS title_a,b.title AS title_b
+            FROM (
+              SELECT DISTINCT ON (case_a,case_b) case_a,case_b,evidence_a,evidence_b,
+                revision,state,created_at,reviewer_id,review_confidence,rationale
+              FROM gabriel_identity.case_associations
+              WHERE organization_id=%s
+              ORDER BY case_a,case_b,revision DESC
+            ) x
+            JOIN gabriel_identity.cases a ON (a.organization_id,a.id)=(%s,x.case_a)
+            JOIN gabriel_identity.cases b ON (b.organization_id,b.id)=(%s,x.case_b)
+            WHERE x.state='candidate' AND a.purpose='investigation' AND b.purpose='investigation'
+            ORDER BY x.created_at DESC,x.case_a,x.case_b LIMIT 21""",
+            (p.organization_id,p.organization_id,p.organization_id)).fetchall()
+        _audit(conn,'operations.case_association_candidates_read',p)
+        return rows[:20],len(rows)>20
+
+
 def exact_evidence_overlap_candidates(service,token,case_id):
     """List verified same-byte evidence in other investigation cases; infer no relationship."""
     from gabriel.identity.evidence_store import EvidenceError
