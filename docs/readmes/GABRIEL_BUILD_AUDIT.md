@@ -1,12 +1,12 @@
 # Gabriel build audit
 
-**Audit code baseline:** `525c32148f2f4b27d7a79a29c89f5dfa2ace1268`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). It includes encrypted, inert case search drafts; corrected migration fixtures; concurrent search-draft quota protection; contextual recovery for drafts, response proposals and environment profiles; and independently authenticated local team sessions with per-session CSRF and browser pairing. Production OIDC/SSO/MFA is still unintegrated. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** `6e13aec01e5bbc0bb4e5a90f0249ef6e3c28ad46`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). It includes encrypted, inert case search drafts; corrected migration fixtures; concurrent search-draft quota protection; expanded route-specific recovery for investigation plans, specialist runs, evidence, memory, governance, triage, case associations and reports; and independent local team sessions with per-session CSRF, browser pairing and owner/admin analyst or viewer password reset. Production OIDC/SSO/MFA is still unintegrated. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-At code source `525c321`, the local team-session and owner/admin password-reset implementation is present. Exact-head hosted checks were observed on 12 December 2026: 1 workflow passed, 1 was in progress, and 12 were queued. Recheck PR #192 before treating this source as validated; results from earlier code heads do not certify this source.
+At code source `6e13aec`, the expanded recovery implementation is present. Exact-head hosted checks were observed on 12 December 2026: 3 workflows were pending and 11 were queued. Recheck PR #192 before treating this source as validated; results from earlier code heads do not certify this source.
 
 ## What an analyst can do today
 
@@ -87,7 +87,7 @@ The installation is not a hosted multi-user service. Its app/database network is
 | WB-014 cross-case association | Partial. Provenance-backed candidate/verified/no-match association tools exist; automated entity resolution and broader acceptance do not. |
 | WB-015 search/pagination/export | Mostly implemented locally. Search and cursor pagination plus bounded/sanitized exports exist. Complete cross-role/API/CLI access audit and immutable report-snapshot decision remain. |
 | WB-016 provider/spending explanation | Implemented locally. Real billing reconciliation and admitted-route behavior remain. |
-| WB-017 contextual recovery | Partial. Route-specific recovery and durable receipt checks exist for covered actions; coverage across all stale-tab, connection, evidence and support paths remains incomplete. |
+| WB-017 contextual recovery | Partial. Guidance now covers investigation plans, specialist runs, evidence, memory, governance, triage, case associations, reports, search drafts, response proposals, environment profiles and browser connections. Stale-tab, cross-view and support paths still need complete coverage and acceptance. |
 | WB-018 local analyst/viewer administration | Implemented for local pilot accounts: separate concurrent sessions, independent disconnect, and owner/admin password reset for analyst/viewer accounts with old-session revocation. This is not shared production identity. |
 | WB-019 production identity | Open: the RS256 ID-token validator is standalone. OIDC login/callback, PKCE/state/nonce, stable issuer+subject membership mapping, SSO/MFA lifecycle and managed owner recovery remain unimplemented. Local account sessions do not satisfy federation. |
 | WB-020 retention/backup governance | Partial. Local retention revisions, holds and primary-store disposition controls exist. Deletion verification across backups/exports, organization-wide reporting and governed disaster recovery remain. |
