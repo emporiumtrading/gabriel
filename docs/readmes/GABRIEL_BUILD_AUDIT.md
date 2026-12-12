@@ -27,18 +27,18 @@ Expanded recovery guidance covers case actions and local account, provider-key, 
 Gabriel currently presents thirteen specialist areas. They are role-bound analyst/supervisor views with local bounded skill implementations; that is not proof that an AI model has been qualified for the role or that every real source tool is connected.
 
 1. **Telemetry health:** identify missing or stale visibility and collection failures.
-2. **Alert triage:** review alert context and plausible benign explanations.
-3. **Incident scoping:** map supported entities and timelines while keeping unknown scope visible.
-4. **Threat intelligence:** review supplied matches, attribution and limits.
-5. **Threat hunting:** choose one of five versioned local playbooks and review its bounded patterns against an already supplied case event snapshot. Runs cap at 256 events and 32 source records, include benign alternatives and evidence links, and perform no console queries, model calls or actions. Live connector searches, proactive scheduling, human approval and effectiveness evaluation remain open.
-6. **DFIR evidence:** review supplied integrity and custody assertions.
-7. **Detection engineering:** review expected and unexpected detector test outcomes.
-8. **Exposure and vulnerability:** consider reachability, mitigation and exposure priority.
-9. **Identity and access:** review authentication and authorization changes.
-10. **Cloud and supply chain:** review configuration and component findings.
-11. **Response and remediation:** analyze dependencies and recovery readiness; no action executes.
-12. **Recovery and learning:** review recovery checks and proposed lessons.
-13. **Malware, memory and exploit analysis:** bounded integrity, custody and metadata review of approved artifacts; it does not authorize exploit activity.
+3. **Alert triage:** review alert context and plausible benign explanations.
+4. **Incident scoping:** map supported entities and timelines while keeping unknown scope visible.
+5. **Threat intelligence:** review supplied matches, attribution and limits.
+6. **Threat hunting:** choose one of five versioned local playbooks and review its bounded patterns against an already supplied case event snapshot. Runs cap at 256 events and 32 source records, include benign alternatives and evidence links, and perform no console queries, model calls or actions. Live connector searches, proactive scheduling, human approval and effectiveness evaluation remain open.
+7. **DFIR evidence:** review supplied integrity and custody assertions.
+8. **Detection engineering:** review expected and unexpected detector test outcomes.
+9. **Exposure and vulnerability:** consider reachability, mitigation and exposure priority.
+10. **Identity and access:** review authentication and authorization changes.
+11. **Cloud and supply chain:** review configuration and component findings.
+12. **Response and remediation:** analyze dependencies and recovery readiness; no action executes.
+13. **Recovery and learning:** review recovery checks and proposed lessons.
+14. **Malware, memory and exploit analysis:** bounded integrity, custody and metadata review of approved artifacts; it does not authorize exploit activity.
 
 All 260 catalog skills (20 per role) have bounded local implementations. None is independently qualified or admitted to production. The supervisor orchestrates work; it is not a fourteenth specialist.
 
@@ -98,7 +98,9 @@ The installation is not a hosted multi-user service. Its app/database network is
 
 ### Required code/product work
 
-1. **Browser lifecycle completion (WB-002/004/005/008):** WB-003 scope binding now has code and mismatch-matrix coverage. Still complete manual extension install/bootstrap, readiness/coverage preflight across every state, persisted consent withdrawal/cross-case behavior, and browser suspension/crash/authority-loss acceptance. **Production team identity (GAB-003/004, WB-019):** code now provides OIDC authorization-code/PKCE, bounded callback parsing, one-time browser-bound state, nonce, verified issuer/subject mapping to pre-provisioned memberships, OIDC-mode local-password denial, session issuance and unlink-triggered revocation. Add config/install guidance and tests for the routed workbench lifecycle, then verify a real IdP’s claims/MFA, recovery policy, owner bootstrap and independent identity/security review. No real IdP configuration or live federation run has been performed.
+1. **Browser lifecycle completion (WB-002/004/005/008):** WB-003 scope binding now has code and mismatch-matrix coverage. Still complete manual extension install/bootstrap, readiness/coverage preflight across every state, persisted consent withdrawal/cross-case behavior, and browser suspension/crash/authority-loss acceptance.
+
+2. **Production team identity (GAB-003/004, WB-019):** code now provides OIDC authorization-code/PKCE, bounded callback parsing, one-time browser-bound state, nonce, verified issuer/subject mapping to pre-provisioned memberships, OIDC-mode local-password denial, session issuance and unlink-triggered revocation. Add config/install guidance and tests for the routed workbench lifecycle, then verify a real IdP’s claims/MFA, recovery policy, owner bootstrap and independent identity/security review. No real IdP configuration or live federation run has been performed.
 2. **Complete the Environment and Control Profile (GAB-020):** Gabriel displays age for a supplied historical snapshot and derives bounded asset/identity facts from checked typed bytes after explicit content permission. It now lists each supplied evidence source with ownership, coverage, authority, freshness, effectiveness, discrepancy review and recovery dependencies marked unknown or unassessed. This makes gaps visible but supplies none of the missing facts. Reviewed source-specific values, control configuration, corrections, recovery links and an organization-wide profile remain.
 3. **Proactive, bounded hunts (GAB-021, GAB-030):** a bounded local run now selects one of five versioned playbooks over the case’s supplied typed event snapshot, limited to 256 events and 32 evidence records. It preserves benign alternatives and records selected rules, snapshot time/digest, references and clear unqualified status; it performs no connector query, model call or action. Still needed: permitted existing-source queries, proactive triggering, stop-on-source/budget-missing behavior, distinct owner/reviewer approval, effectiveness evaluation and urgent escalation.
 4. **Real-console support (GAB-013/014/016/017/043, WB-010/021):** implement reviewed, versioned read-only adapters for explicitly supported pages and existing searches. Add bounded typed navigation/search, source/account/page coverage and drift behavior. Until accepted, keep the registry empty and describe consoles as unsupported/unverified.
@@ -111,8 +113,8 @@ The installation is not a hosted multi-user service. Its app/database network is
 11. **Threat and learning safety (GAB-031/032/044):** independently evaluate hostile evidence and prompt injection, source integrity, privacy minimization and fallback equivalence; prove memory expiry/correction/forget semantics across encrypted backups and AI reuse. Local controls/evaluators are not adversarial acceptance.
 12. **Integrations and detection changes (GAB-034/035):** admit each optional connector only with version, owner, license, narrow credentials, health and upgrade tests. A case-bound detection proposal and distinct planning review are implemented. A narrow offline canonical-event parser checks Sigma/KQL/SPL/EQL syntax; it does not check vendor compatibility or engine behavior. Authorized test-console verification, deployment verification and isolation remain unimplemented.
 13. **External response execution (GAB-036/037/038):** if in scope for a later governed phase, add separately authorized exact-target dispatch, distinct requester/approver/executor, idempotency, stop-at-dispatch, uncertain-outcome reconciliation, independent verification and recovery. Today’s proposal workflow does not execute actions.
-14. **Operations/release hardening (GAB-001/002/005/019/039/040/041/042/045):** complete inherited entry-point disposition and default-deny review across all interfaces; finish signed source/image provenance, SBOM/lock and final-image scanning, dependency digest pinning, managed TLS/key rotation, distribution/upgrade/rollback, Windows support decision, measured capacity/load/cost and provider billing reconciliation. The 14/14 CI matrix does not cover every production proof.
-15. **Project audit/reporting hygiene:** keep the PR body and requirement inventory aligned with the current #192 candidate, exact-head CI, and present implementation gaps. Map each claim to evidence from the same exact source/image.
+15. **Operations/release hardening (GAB-001/002/005/019/039/040/041/042/045):** complete inherited entry-point disposition and default-deny review across all interfaces; finish signed source/image provenance, SBOM/lock and final-image scanning, dependency digest pinning, managed TLS/key rotation, distribution/upgrade/rollback, Windows support decision, measured capacity/load/cost and provider billing reconciliation. The 14/14 CI matrix does not cover every production proof.
+16. **Project audit/reporting hygiene:** keep the PR body and requirement inventory aligned with the current #192 candidate, exact-head CI, and present implementation gaps. Map each claim to evidence from the same exact source/image.
 
 ### Remaining original-PRD details to keep visible
 
