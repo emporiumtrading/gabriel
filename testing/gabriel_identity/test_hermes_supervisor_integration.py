@@ -270,6 +270,8 @@ def test_two_selected_tabs_require_real_current_captures_and_matching_typed_sour
     assert result['identity_role'] in {'owner','admin','analyst'} and result['case_id']==str(case['id']) and result['case_state']=='open'
     assert result['coverage']=='partial' and result['source_authenticity']=='unverified'
     assert result['ai_export_consent']=='required_before_dispatch' and result['model_calls']==0
+    assert result['spending']['estimated_reservation_microusd']==6304 and result['spending']['concurrent_slots_limit']==2
+    assert result['spending']['daily_limit_microusd']>0 and result['spending']['monthly_limit_microusd']>0
     assert [tab['lease_id'] for tab in result['selected_tabs']]==ids
     assert all(tab['case_id']==str(case['id']) and tab['read_only_operations']==['browser.observe'] and tab['expires_at']
         for tab in result['selected_tabs'])
