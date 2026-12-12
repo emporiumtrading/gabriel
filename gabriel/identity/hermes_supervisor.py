@@ -327,17 +327,17 @@ def start(service,vault,token,case_id,request_id,input_evidence_id,*,model=DEFAU
             model=dict(name=model,provider=provider),specialist_model=dict(name=specialist_model,provider=specialist_provider),
             key_scope=key_scope,analysis='minimized_case_evidence')
         consent_digest=sha256(canonical(consent_scope)).hexdigest()
-        consent=conn.execute(```INSERT INTO gabriel_identity.ai_sharing_consents
+        consent=conn.execute('''INSERT INTO gabriel_identity.ai_sharing_consents
             (organization_id,run_id,case_id,granted_by,consent_version,consent_scope,scope_digest)
             VALUES (%s,%s,%s,%s,'hermes-ai-sharing-v1',%s,%s)
-            ON CONFLICT DO NOTHING RETURNING run_id```,
+            ON CONFLICT DO NOTHING RETURNING run_id''',
             (p.organization_id,identifier(root['id']),case['id'],p.user_id,Jsonb(consent_scope),consent_digest)).fetchone()
         if consent:
             _audit(conn,'hermes.ai_sharing_consent_granted',p,identifier(root['id']))
         else:
-            saved_consent=conn.execute(```SELECT case_id,granted_by,consent_version,scope_digest,revoked_at
+            saved_consent=conn.execute('''SELECT case_id,granted_by,consent_version,scope_digest,revoked_at
                 FROM gabriel_identity.ai_sharing_consents
-                WHERE organization_id=%s AND run_id=%s```,
+                WHERE organization_id=%s AND run_id=%s''',
                 (p.organization_id,identifier(root['id']))).fetchone()
             if (saved_consent is None or saved_consent['case_id']!=case['id'] or saved_consent['granted_by']!=p.user_id
                     or saved_consent['consent_version']!='hermes-ai-sharing-v1' or saved_consent['scope_digest']!=consent_digest
@@ -467,10 +467,10 @@ def stop(service,token,run_id):
     service.stop_coordinator(token,run_id)
     with connection(service._dsn) as conn:
         p=service._human(conn,token,write=True,content=True)
-        revoked=conn.execute(```UPDATE gabriel_identity.ai_sharing_consents
+        revoked=conn.execute('''UPDATE gabriel_identity.ai_sharing_consents
             SET revoked_at=clock_timestamp(),revoked_by=%s
             WHERE organization_id=%s AND run_id=%s AND revoked_at IS NULL
-            RETURNING run_id```,(p.user_id,p.organization_id,identifier(run_id))).fetchone()
+            RETURNING run_id''',(p.user_id,p.organization_id,identifier(run_id))).fetchone()
         if revoked:
             _audit(conn,'hermes.ai_sharing_consent_withdrawn',p,identifier(run_id))
     update_activity(service,token,run_id,'stopped')
