@@ -115,6 +115,14 @@ class CaseService(IdentityService):
         from gabriel.identity.attack_pattern_runs import run
         return run(self,token,case_id,request_id,input_evidence_id,playbook_id=playbook_id)
 
+    def review_hunt_playbook(self,token,playbook_id,playbook_version,decision,rationale):
+        from gabriel.identity.hunt_playbook_reviews import review
+        return review(self,token,playbook_id,playbook_version,decision,rationale)
+
+    def list_hunt_playbook_reviews(self,token):
+        from gabriel.identity.hunt_playbook_reviews import list_reviews
+        return list_reviews(self,token)
+
     def get_attack_review(self,token,case_id,run_id):
         from gabriel.identity.attack_pattern_runs import get
         return get(self,token,case_id,run_id)
