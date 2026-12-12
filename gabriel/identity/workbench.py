@@ -1763,6 +1763,20 @@ class Workbench:
                      '<a href="/escalations/'+e(row['id'])+'">Review or reassign</a>')
                     for row in escalation_rows])
                 if escalations_truncated:body+='<p>Showing the first 50 entries; older escalation requests are omitted.</p>'
+                routine_by_reviewer={}
+                for row in escalation_rows:
+                    if (row['decision'] is None and row['priority']=='routine'
+                            and row['reviewer_eligible'] and not row['reviewer_unavailable'] and not row['overdue']):
+                        routine_by_reviewer.setdefault(row['reviewer_name'],[]).append(row)
+                if routine_by_reviewer:
+                    routine_count=sum(len(items) for items in routine_by_reviewer.values())
+                    body+='<details class="routine-review-batch"><summary>Routine reviews grouped by reviewer ('+e(routine_count)+')</summary><p>This is a navigation aid only. Each review is separate and requires its own decision; no batch decision is applied.</p>'
+                    for reviewer,items in sorted(routine_by_reviewer.items()):
+                        body+='<h3>'+e(reviewer)+'</h3>'+table(['Case','Review target (UTC)','Review individually'],[
+                            (e(row['title']),e(iso(row['review_due_at']) if row['review_due_at'] else 'No target'),
+                             '<a href="/escalations/'+e(row['id'])+'">Open review</a>')
+                            for row in items])
+                    body+='</details>'
             else:body+='<h2>Finding escalation queue</h2><p>No finding escalations are visible to this account.</p>'
             if principal.role in {'owner','admin'}:
                 from gabriel.identity.case_workflow import organization_case_association_candidates
