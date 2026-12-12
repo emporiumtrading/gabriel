@@ -1,5 +1,6 @@
 """Distinct owner/admin approval for the exact local hunt playbook manifest."""
 from hashlib import sha256
+from uuid import uuid4
 
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.hunt_playbooks import manifest
@@ -31,15 +32,15 @@ def review(service,token,playbook_id,playbook_version,decision,rationale):
     with connection(service._dsn) as conn:
         p=service._admin(conn,token)
         row=conn.execute("""INSERT INTO gabriel_identity.hunt_playbook_reviews
-            (organization_id,playbook_id,playbook_version,registry_version,manifest_digest,state,rationale,decided_by)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-            (p.organization_id,playbook_id,playbook_version,value['registry_version'],bound,decision,rationale,p.user_id)).fetchone()
+            (id,organization_id,playbook_id,playbook_version,registry_version,manifest_digest,state,rationale,decided_by)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+            (uuid4(),p.organization_id,playbook_id,playbook_version,value['registry_version'],bound,decision,rationale,p.user_id)).fetchone()
         _audit(conn,'hunt_playbook.reviewed',p,row['id'])
         return public(row)
 
 
 def public(row):
-    return {k:row[k] for k in ('id','playbook_id','playbook_version','registry_version','manifest_digest',
+    return {k:(str(row[k]) if k=='id' else row[k]) for k in ('id','playbook_id','playbook_version','registry_version','manifest_digest',
         'state','rationale','decided_by','created_at')}
 
 
@@ -73,5 +74,5 @@ def require_approval(conn,principal,playbook):
         raise AccessDenied('hunt_playbook_approval_required')
     if row['decided_by']==principal.user_id:
         raise AccessDenied('hunt_playbook_distinct_reviewer_required')
-    return dict(review_id=row['id'],reviewer_id=str(row['decided_by']),reviewed_at=iso(row['created_at']),
+    return dict(review_id=str(row['id']),reviewer_id=str(row['decided_by']),reviewed_at=iso(row['created_at']),
         manifest_digest=bound,playbook_version=row['playbook_version'])
