@@ -21,7 +21,8 @@ def view(service,token,case_id,*,include_identifiers=False):
             current_environment_verified=False,live_coverage_verified=False,security_effectiveness_validated=False,
             compliance_assessed=False,control_evidence_state='unknown_stale',ownership_state='unknown',
             recovery_dependencies_state='unknown',source_bytes_checked=False,identifiers_included=False,
-            source_clock_ahead=None,window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,controls=[],assets=[],identities=[],relationships=[])
+            source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
+            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,controls=[],assets=[],identities=[],relationships=[])
         if not rows:
             result.update(status='no_supported_snapshot',snapshot=None,missing_sources=sorted(GAPS))
         else:
@@ -30,7 +31,10 @@ def view(service,token,case_id,*,include_identifiers=False):
                 supplied_as_of=packet['as_of'],input_evidence_id=packet['input_evidence_id'],input_digest=packet['input_digest'],
                 unique_event_count=review['result']['unique_event_count'],forwarded_duplicate_count=review['result']['forwarded_duplicate_count']),
                 missing_sources=review['result']['missing_sources'])
-            result['source_clock_ahead']=at(packet['as_of'])>conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
+            server_time=conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
+            supplied_time=at(packet['as_of'])
+            result['source_clock_ahead']=supplied_time>server_time
+            result['snapshot_age_seconds']=max(0,int((server_time-supplied_time).total_seconds()))
             if include_identifiers:
                 sources={}
                 for ref in packet['references']:

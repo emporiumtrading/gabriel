@@ -268,6 +268,7 @@ def test_environment_profile_requires_explicit_content_view_and_separates_assess
     path='/cases/'+str(case['id'])+'/environment'
     code,html,_=call(server,path,cookie=cookie)
     assert code==200 and 'Security-control effectiveness: Not validated' in html and 'Compliance coverage: Not assessed' in html
+    assert 'Age at last read' in html and 'Freshness assessment: Not assessed' in html
     assert document['events'][0]['actor_id'] not in html and 'View reported asset and identity keys' in html
     assert call(server,path+'/content',cookie=cookie)[0]==403
     assert call(server,path+'/content',dict(csrf='generated-invalid'),cookie=cookie)[0]==403

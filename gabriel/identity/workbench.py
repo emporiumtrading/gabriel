@@ -1655,7 +1655,8 @@ class Workbench:
             body+='<p id="environment-security">Security-control effectiveness: Not validated</p><p id="environment-compliance">Compliance coverage: Not assessed</p>'
             body+='<p>Control configuration, ownership and recovery dependencies remain unknown.</p>'
             if snapshot:
-                body+='<p>Supplied snapshot time '+e(snapshot['supplied_as_of'])+' · Recorded review '+e(snapshot['review_created_at'])+'</p>'
+                body+='<p>Supplied snapshot time '+e(snapshot['supplied_as_of'])+' · Recorded review '+e(snapshot['review_created_at'])+' · Age at last read '+e(profile['snapshot_age_seconds'])+' seconds</p>'
+                body+='<p>Freshness assessment: Not assessed; no source-specific freshness policy is configured.</p>'
                 if profile['source_clock_ahead']: body+='<p class="notice">The supplied snapshot time is ahead of Gabriel’s server clock. Time-based interpretation needs review.</p>'
                 body+='<p>'+e(snapshot['unique_event_count'])+' distinct supplied events; '+e(snapshot['forwarded_duplicate_count'])+' forwarded copies excluded.</p>'
                 body+='<p><a href="/cases/'+case_id+'/attack-reviews/'+e(snapshot['review_id'])+'">Review source-linked assessment</a></p>'

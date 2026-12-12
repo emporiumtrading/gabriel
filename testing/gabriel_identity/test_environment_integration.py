@@ -34,6 +34,8 @@ def test_metadata_and_explicit_content_views_keep_source_boundaries(tenant,cases
     document,holder,run=reviewed
     metadata=cases.environment_profile(tenant.token,case['id'])['profile']
     assert metadata['status']=='metadata_only' and not metadata['identifiers_included']
+    assert type(metadata['snapshot_age_seconds']) is int and metadata['snapshot_age_seconds']>=0
+    assert metadata['freshness_assessment']=='not_assessed'
     assert metadata['snapshot']['unique_event_count']==10
     assert document['events'][0]['actor_id'] not in json.dumps(metadata)
     one=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)
@@ -86,7 +88,8 @@ def test_future_supplied_clock_and_omitted_older_snapshots_remain_visible(tenant
     holder=cases.acquire(tenant.token,case['id'],uuid4(),json.dumps(document),'Generated future clock snapshot',approved=True)
     cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
     profile=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)['profile']
-    assert profile['source_clock_ahead'] and profile['older_snapshots_omitted']
+    assert profile['source_clock_ahead'] and profile['snapshot_age_seconds']==0 and profile['older_snapshots_omitted']
+    assert profile['freshness_assessment']=='not_assessed'
     assert not profile['current_environment_verified']
 
 
