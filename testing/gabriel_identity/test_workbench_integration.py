@@ -108,6 +108,42 @@ def connect(server):
     return headers['Set-Cookie'].split(';',1)[0],token,headers
 
 
+def test_local_team_sessions_are_independent(tenant,cases,server):
+    owner_cookie,_,_=connect(server)
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'parallel-workbench-analyst',password,'analyst')
+    code,html,_=call(server,'/login')
+    assert code==200 and 'Each sign-in has its own session' in html
+    code,_,headers=call(server,'/login',dict(csrf=csrf(html),organization_id=str(tenant.org),
+        username='parallel-workbench-analyst',password=password))
+    assert code==303 and headers['Location']=='/cases'
+    analyst_cookie=headers['Set-Cookie'].split(';',1)[0]
+    assert analyst_cookie.startswith(COOKIE+'=gb1_') and analyst_cookie!=owner_cookie
+    assert call(server,'/cases',cookie=owner_cookie)[0]==200
+    code,analyst_page,_=call(server,'/cases',cookie=analyst_cookie)
+    assert code==200 and csrf(analyst_page)!=csrf(call(server,'/cases',cookie=owner_cookie)[1])
+    assert call(server,'/members',cookie=analyst_cookie)[0]==403
+    code,_,headers=call(server,'/disconnect',{'csrf':csrf(analyst_page)},cookie=analyst_cookie)
+    assert code==200 and 'Max-Age=0' in headers['Set-Cookie']
+    assert call(server,'/cases',cookie=analyst_cookie)[0]==403
+    assert call(server,'/cases',cookie=owner_cookie)[0]==200
+
+
+def test_workbench_member_revocation_ends_its_individual_session(tenant,cases,server):
+    connect(server)
+    password=secrets.token_urlsafe(24)
+    member=cases.create_member(tenant.token,'revoked-workbench-analyst',password,'analyst')
+    code,html,_=call(server,'/login')
+    assert code==200
+    code,_,headers=call(server,'/login',dict(csrf=csrf(html),organization_id=str(tenant.org),
+        username='revoked-workbench-analyst',password=password))
+    assert code==303
+    analyst_cookie=headers['Set-Cookie'].split(';',1)[0]
+    assert call(server,'/cases',cookie=analyst_cookie)[0]==200
+    cases.set_membership(tenant.token,member,'analyst',False)
+    assert call(server,'/cases',cookie=analyst_cookie)[0]==403
+
+
 def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tenant,server):
     cookie,token,_=connect(server)
     code,html,_=call(server,'/providers',cookie=cookie)

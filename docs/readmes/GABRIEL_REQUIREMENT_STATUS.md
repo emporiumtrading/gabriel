@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 12 December 2026
 
-**Code baseline for this reconciliation:** source commit `f77952832870e7cbd1f1ea0f444de8f3d6dbf416`. It includes schema v47 and the encrypted, inert case search-draft service, bounded UTF-8 query validation, digest checks, per-case concurrent limits, runtime-image packaging, corrected historical migration fixtures, and case-specific recovery guidance for search-draft, response-proposal and environment-profile failures. Its fresh 14-workflow matrix was queued at the latest check; use the final exact-head result before claiming green. Earlier `f733964` results do not certify this source. PR #192 remains a draft.
+**Code baseline for this reconciliation:** source commit `5aa7c8fcb9fdf790282edec373b00ad9407d50c7`. It includes schema v47 and the encrypted, inert case search-draft service; bounded UTF-8 validation, digest checks and concurrent per-case quota limits; corrected migration fixtures; contextual recovery guidance; and independent local team sessions with per-session CSRF and browser pairing. Production OIDC/SSO/MFA is still unintegrated. The fresh exact-head matrix must match the current PR head before this source is treated as validated. PR #192 remains a draft.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -26,8 +26,8 @@
 | WB-015 | Mostly built locally: bounded search, pagination and sanitized exports exist; full role/API/CLI audit and immutable report-snapshot decision remain. |
 | WB-016 | Built locally: readiness and spend explanations exist; production billing reconciliation and route admission remain. |
 | WB-017 | Partial: durable receipt/status recovery covers tested routes. In-context recovery guidance now covers search-draft save/read, response-proposal review/submission, and environment-profile failures. Other connection, coverage, stale-tab, receipt, and support paths still need complete coverage. |
-| WB-018 | Built for local pilot: owner/admin can manage analyst/viewer accounts; this is not production shared identity. |
-| WB-019 | Open: no integrated production OIDC login/PKCE, SSO/MFA lifecycle, concurrent sessions or managed owner recovery. A standalone token validator is not an end-to-end identity feature. |
+| WB-018 | Built for local pilot: owner/admin can manage analyst/viewer accounts, and members can hold separate concurrent sessions with independent logout and per-session CSRF. |
+| WB-019 | Open: no integrated production OIDC login/PKCE, issuer+subject membership mapping, SSO/MFA lifecycle or managed owner recovery. The standalone token validator is not an end-to-end identity feature; local concurrent sessions do not provide federation. |
 | WB-020 | Partial: local audited retention revisions, holds and primary-store dispositions exist; backup-wide deletion, organization reporting and governed DR remain. |
 | WB-021 | Partial: compatibility packet validation and generated labs exist; real authorized versioned adapters, unfamiliar-console semantics and rollback remain. |
 | WB-022 | Built for planning/review only: evidence-bound proposals can be reviewed; no external response dispatch or effect reconciliation exists. |
@@ -160,8 +160,8 @@ Statuses below describe implementation evidence, not release acceptance. PR #181
 | WB-015 | Implemented locally in #181: bounded pagination/search for evidence and report/audit/run history; sanitized exports and viewer-denial checks are present. Exact-head CI, omitted-record disclosure and full access-audit acceptance remain pending. |
 | WB-016 | Implemented locally: model/provider readiness and spending views explain key, route, budget and admission states. Real provider usage, cost reconciliation and qualified route behavior remain open. |
 | WB-017 | Partial: browser pairing and case-action errors now show route-specific recovery guidance with case or Live activity links and receipt/state checks before retry; uncertain dispatch outcomes explicitly block repeat attempts. Full coverage for connection, coverage, stale-tab, receipt and support recovery across every relevant screen, plus operator acceptance, remains open. |
-| WB-018 | Implemented for the local pilot: owner/admin member controls and local analyst/viewer roles exist. Verify account disable/switch and single-active-session behavior in UAT. |
-| WB-019 | Open: production multi-user concurrency, SSO/MFA, session revocation and managed account recovery are not accepted. |
+| WB-018 | Implemented for the local pilot: owner/admin member controls and local analyst/viewer roles plus separate concurrent sessions exist. Account disable revocation is enforced; native operator verification remains. |
+| WB-019 | Open: production OIDC/SSO/MFA and managed owner recovery remain unimplemented; local account sessions are not federation. |
 | WB-020 | Partial: owners/admins can configure audited organization retention revisions; the interface shows the revision and historical floor, while existing legal holds and two-person primary-store disposition controls remain enforced. Deletion across backups, backup verification, restore and production audit acceptance remain incomplete. |
 | WB-021 | Partial: versioned compatibility packets and generated Wazuh/IRIS labs exist. Production console registry remains empty; real-version, permission, negative/drift, rollback and authorized read-only acceptance remain open. |
 | WB-022 | Implemented as planning-only in draft #181: exact-target response proposals have evidence, independent review, idempotency and audited decisions. External dispatch/execution, reconciliation and recovery are not admitted and require a separately approved phase. |
