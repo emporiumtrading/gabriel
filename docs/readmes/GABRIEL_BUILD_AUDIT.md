@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit code baseline:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source adds encrypted, inert case search drafts and packages both its service and schema v47 into the runtime image. Its five directly relevant exact-head workflows were queued/pending at last check; this source is not yet green. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source adds encrypted, inert case search drafts and packages both its service and schema v47 into the runtime image. Its later integrated matrix exposed historical migration-fixture cleanup failures on two workflows (both architectures). The fix is in this PR candidate and requires fresh exact-head CI. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 

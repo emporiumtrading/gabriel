@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 12 December 2026
 
-**Code baseline for this reconciliation:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`. It packages schema v47 and the encrypted search-draft service into the runtime image, with bounded UTF-8 query validation, digest integrity checks, and per-case concurrent limits. This ledger update changes workflow inputs and requires a fresh exact-head matrix before CI can be called green. Earlier `f733964` 14/14 results do not certify the current source. PR #192 remains a draft.
+**Code baseline for this reconciliation:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`. It packages schema v47 and the encrypted search-draft service into the runtime image, with bounded UTF-8 query validation, digest integrity checks, and per-case concurrent limits. On the later exact head `e42c802`, two workflows failed on both architectures because legacy migration fixtures did not remove the new v47 case-dependent table before downgrading. This update removes schema v47 in those fixture rollback helpers; the successor head needs a fresh matrix. Earlier `f733964` 14/14 results do not certify the current source. PR #192 remains a draft.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 

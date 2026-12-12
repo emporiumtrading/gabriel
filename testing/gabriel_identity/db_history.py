@@ -271,9 +271,9 @@ def remove_v30(conn):
 
 
 def remove_v31(conn):
-    # v32 and v33 were added after this historical fixture was written.  Roll
-    # those descendants back first so the migration table remains a contiguous
-    # prefix while the test exercises a v31 upgrade.
+    # Roll newer schema descendants back first so historical migration fixtures
+    # leave a contiguous prefix, including recently added case-dependent tables.
+    remove_v35(conn)
     remove_v34(conn)
     remove_v33(conn)
     remove_v32(conn)
@@ -346,7 +346,14 @@ def remove_v35(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=35')
 
 
+def remove_v47(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=47').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.search_drafts')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=47')
+
+
 def remove_v46(conn):
+    remove_v47(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=46').fetchone():
         conn.execute('DROP INDEX gabriel_identity.audit_events_report_history')
         conn.execute('DROP INDEX gabriel_identity.audit_events_tenant_history')
