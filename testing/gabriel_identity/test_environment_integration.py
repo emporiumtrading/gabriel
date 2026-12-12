@@ -36,6 +36,7 @@ def test_metadata_and_explicit_content_views_keep_source_boundaries(tenant,cases
     assert metadata['status']=='metadata_only' and not metadata['identifiers_included']
     assert type(metadata['snapshot_age_seconds']) is int and metadata['snapshot_age_seconds']>=0
     assert metadata['freshness_assessment']=='not_assessed'
+    assert metadata['source_assessments']==[] and 'source_ownership' in metadata['unassessed_dimensions']
     assert metadata['snapshot']['unique_event_count']==10
     assert document['events'][0]['actor_id'] not in json.dumps(metadata)
     one=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)
@@ -45,6 +46,12 @@ def test_metadata_and_explicit_content_views_keep_source_boundaries(tenant,cases
     assert profile['identities'][0]['event_count']==10 and profile['relationships'][0]['event_count']==10
     assert all(row['evidence_state']=='reported' and row['owner'] is None and not row['source_verified'] for row in profile['assets'])
     assert profile['identities'][0]['references']==['evidence/'+str(evidence['id'])]
+    assert len(profile['source_assessments'])==2
+    assert all(item['source_verified'] is False and item['owner']=='unknown'
+        and item['coverage']=='not_assessed' and item['authority']=='unverified'
+        and item['freshness']=='not_assessed' and item['effectiveness']=='not_assessed'
+        and item['discrepancy_review']=='not_assessed' and item['recovery_dependencies']=='unknown'
+        for item in profile['source_assessments'])
     assert profile['snapshot']['input_evidence_id']==str(holder['id']) and profile['snapshot']['review_id']==run['id']
     assert cases.environment_profile(tenant.token,case['id'],include_identifiers=True)==one
 
