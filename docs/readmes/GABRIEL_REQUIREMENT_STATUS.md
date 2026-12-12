@@ -11,7 +11,7 @@
 | --- | --- |
 | WB-001 | Built: case-scoped browser connection entry point exists. |
 | WB-002 | Partial: workbench pairing/capture flow exists; extension installation, extension-ID entry and bootstrap remain manual. |
-| WB-003 | Partial: scoped tickets/leases and case/task checks exist; full tab/document/account/origin lifecycle still needs complete coverage. |
+| WB-003 | Built locally: one-use short-lived pairing tickets and leases are bound to organization, member, case, task, extension origin, browser, tab, document, account label and expiry. Backend rejects context drift, stale documents, replay, expired/revoked authority and tenant/case/task mismatch; the general human session token never reaches the extension. Integration coverage now checks each approved context field for mismatches. Browser suspension/crash and full operator/browser acceptance remain. |
 | WB-004 | Partial: identity/case/provider readiness preflight exists; complete display/fail-closed acceptance across all required scope, budget, consent and coverage fields remains. |
 | WB-005 | Partial: capture and AI-sharing consent controls exist; complete withdrawal, cross-case and revocation acceptance remains. |
 | WB-006 | Built locally: persisted supervisor/specialist activity views exist; full interruption/error-state operator acceptance remains. |
