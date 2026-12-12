@@ -2144,6 +2144,7 @@ class Workbench:
                      e(', '.join(item['declared_missing_sources']) or 'None declared'))
                     for item in profile['snapshot_history']]) if profile['snapshot_history'] else '<p>No snapshot history is available.</p>'
                 if profile['snapshot_history_truncated']: body+='<p>Only the 20 most recent saved reviews are shown; older reviews are omitted.</p>'
+                if profile['snapshot_history_unavailable']: body+='<p>'+e(profile['snapshot_history_unavailable'])+' older saved review records could not be verified and are omitted.</p>'
                 if action is None and principal.role!='viewer':
                     body+=self._form(base+'/content','View reported asset and identity keys','<p>Displays source-derived identifiers in this private workbench after checking their current evidence bytes.</p>')
                 if action=='content':
