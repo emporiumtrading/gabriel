@@ -224,9 +224,26 @@ class BrowserSessionService(EvidenceKeyService):
         case = self._case(conn,p,row['case_id'])
         now = conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
         result = lease_metadata(row)
-        result['authorization_current'] = bool(session and row['expires_at']>now and row['state']!='disconnected'
-            and task['creator_authorized'] and not task['expired'] and task['state'] in {'active','exhausted'} and case['state']=='open'
-            and task['resource']=='browser-observation-v1' and task['operations']==['browser.observe'])
+        if row['state']=='disconnected':
+            reason='disconnected'
+        elif row['expires_at']<=now:
+            reason='lease_expired'
+        elif not session:
+            reason='member_session_revoked'
+        elif case['state']!='open':
+            reason='case_closed'
+        elif not task['creator_authorized']:
+            reason='creator_membership_revoked'
+        elif task['expired']:
+            reason='task_expired'
+        elif task['state'] not in {'active','exhausted'}:
+            reason='task_stopped'
+        elif task['resource']!='browser-observation-v1' or task['operations']!=['browser.observe']:
+            reason='task_scope_changed'
+        else:
+            reason=None
+        result['authorization_reason']=reason
+        result['authorization_current']=reason is None
         result['heartbeat_fresh'] = bool(row['last_seen'] and 0<=(now-row['last_seen']).total_seconds()<=45)
         result['page_content_received'] = False
         return result
