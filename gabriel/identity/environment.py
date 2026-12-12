@@ -228,14 +228,26 @@ def view(service,token,case_id,*,include_identifiers=False):
         p=service._human(conn,token,content=include_identifiers)
         case=service._case(conn,p,case_id)
         rows=conn.execute('''SELECT * FROM gabriel_identity.attack_pattern_runs WHERE organization_id=%s AND case_id=%s
-            ORDER BY created_at DESC,id DESC LIMIT 2''',(p.organization_id,case['id'])).fetchall()
+            ORDER BY created_at DESC,id DESC LIMIT 21''',(p.organization_id,case['id'])).fetchall()
         result=dict(version=VERSION,case_id=str(case['id']),coverage='partial',source_authenticity='unverified',
             current_environment_verified=False,live_coverage_verified=False,security_effectiveness_validated=False,
             compliance_assessed=False,control_evidence_state='unknown_stale',ownership_state='unknown',
             recovery_dependencies_state='unknown',source_bytes_checked=False,identifiers_included=False,
             source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
-            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,assessment_history=[],assessment_history_truncated=False,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
+            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>20,
+            snapshot_history=[],snapshot_history_truncated=len(rows)>20,
+            assessment_history=[],assessment_history_truncated=False,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
             unassessed_dimensions=['source_ownership','source_coverage','source_authority','source_freshness','control_effectiveness','discrepancy_review','recovery_dependencies'])
+        for history_row in rows[:20]:
+            history=public(history_row)
+            history_packet=history['packet']
+            history_playbook=history_packet.get('hunt_playbook') or {}
+            result['snapshot_history'].append(dict(review_id=history['id'],review_created_at=history['created_at'],
+                supplied_as_of=history_packet['as_of'],playbook_id=history_playbook.get('id','unknown'),
+                event_count=history['result']['unique_event_count'],
+                forwarded_duplicate_count=history['result']['forwarded_duplicate_count'],
+                source_reference_count=len(history_packet['references']),
+                declared_missing_sources=history['result']['missing_sources']))
         if not rows:
             result.update(status='no_supported_snapshot',snapshot=None,missing_sources=sorted(GAPS))
         else:
