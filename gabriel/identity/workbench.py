@@ -151,6 +151,23 @@ def e(value): return escape(str(value),quote=True)
 
 
 def recovery_guidance(path):
+    if path=='/operations':
+        return ('<section class="session-help"><h2>Operations overview unavailable</h2>'
+                '<p>Gabriel could not load the current operations records. This is an unavailable view, not an empty queue; saved priorities and escalation status are not current until the page loads successfully. Opening the read-only overview does not change case state.</p>'
+                '<p>Check that Gabriel and its local database are running, then reload the operations overview.</p>'
+                '<p><a href="/operations">Reload operations</a></p></section>')
+    if path=='/environment' or re.fullmatch(r'/cases/('+ID+r')/environment(?:/.*)?',path):
+        case_match=re.fullmatch(r'/cases/('+ID+r')/environment(?:/.*)?',path)
+        case_link=('/cases/'+e(case_match.group(1))+'/environment') if case_match else '/environment'
+        return ('<section class="session-help"><h2>Environment profile unavailable</h2>'
+                '<p>Gabriel could not load the saved source and control records. This is not a finding that coverage is empty or that controls are missing; the current records could not be confirmed.</p>'
+                '<p>Check the Gabriel service and database, then reload the profile. Reported values remain unverified after it loads.</p>'
+                '<p><a href="'+case_link+'">Reload environment profile</a></p></section>')
+    if re.fullmatch(r'/escalations(?:/'+ID+r'(?:/.*)?)?',path):
+        return ('<section class="session-help"><h2>Finding review state unavailable</h2>'
+                '<p>Gabriel could not confirm the current escalation state. A review action may have been saved before the response failed. Reload the escalation list and inspect the request before submitting again; do not assume it is still pending or already decided.</p>'
+                '<p>Check the Gabriel service and local database if the page remains unavailable.</p>'
+                '<p><a href="/escalations">Reload finding escalations</a></p></section>')
     match=re.fullmatch(r'/cases/('+ID+r')/(connect-tab|agents|hermes|gabriel|tools)(?:/.*)?',path)
     if match:
         case_id,section=match.groups()
