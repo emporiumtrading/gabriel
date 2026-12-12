@@ -9,7 +9,8 @@ from pathlib import Path
 import re
 import secrets
 import ssl
-from threading import Lock
+from contextvars import ContextVar
+from threading import RLock
 import time
 from urllib.parse import parse_qsl,urlsplit
 from uuid import uuid4
@@ -274,22 +275,69 @@ def hermes_chat_answer(service,token,case_id,evidence_id):
 class Workbench:
     def __init__(self,service,token,configuration,*,provider_vault=None):
         if not isinstance(service,CaseService): raise ValueError('case_service_required')
-        self.service,self._token=service,token
+        self.service=service
+        self._bootstrap_token=token
+        self._organization_id=service.whoami(token).organization_id
+        self._request_token=ContextVar('gabriel_workbench_request_token',default=None)
+        self._request_csrf=ContextVar('gabriel_workbench_request_csrf',default=None)
         if provider_vault is not None and provider_vault._dsn!=service._dsn:
             raise ValueError('same_backend_provider_vault_required')
         self._provider_vault=provider_vault
         self.target=endpoint(configuration['endpoint'])
-        self._browser_pairing=WorkbenchBrowser(BrowserObservationService(service._dsn,service.store),token,self.target)
         self._ticket=configuration['ticket_digest']
         if not isinstance(self._ticket,str) or not re.fullmatch('[a-f0-9]{64}',self._ticket): raise ValueError('invalid_ticket_digest')
         self._started=time.monotonic()
-        self._cookie=None
         self._claimed=False
         self._csrf=secrets.token_urlsafe(32)
         self._create=None
-        self._lock=Lock()
+        self._lock=RLock()
+        self._browser_pairings={}
+        self._browser_pairings[self._session_key(token)]=WorkbenchBrowser(
+            BrowserObservationService(service._dsn,service.store),token,self.target)
         self._window=self._started
         self._calls=0
+
+    @property
+    def _token(self):
+        return self._request_token.get() or self._bootstrap_token
+
+    @property
+    def _browser_pairing(self):
+        token=self._token
+        key=self._session_key(token)
+        with self._lock:
+            pairing=self._browser_pairings.get(key)
+            if pairing is None:
+                pairing=WorkbenchBrowser(BrowserObservationService(self.service._dsn,self.service.store),token,self.target)
+                self._browser_pairings[key]=pairing
+            return pairing
+
+    @staticmethod
+    def _session_key(token):
+        return sha256(token.encode('ascii')).hexdigest()
+
+    def _csrf_for(self,token):
+        if hmac.compare_digest(token,self._bootstrap_token):
+            return self._csrf
+        return hmac.new(self._csrf.encode('ascii'),token.encode('ascii'),sha256).hexdigest()
+
+    def _cookie_token(self,environ):
+        raw=environ.get('HTTP_COOKIE','')
+        if len(raw)>2048:
+            return None
+        values=[]
+        for part in raw.split(';'):
+            name,separator,value=part.strip().partition('=')
+            if name==COOKIE:
+                if not separator:
+                    return None
+                values.append(value)
+        if len(values)!=1 or not re.fullmatch(r'gb1_[A-Za-z0-9_-]{43}',values[0]):
+            return None
+        return values[0]
+
+    def _set_session_cookie(self,token):
+        return COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'
 
     def _audit(self,event):
         with connection(self.service._dsn) as conn:
@@ -298,7 +346,8 @@ class Workbench:
             return p
 
     def _form(self,path,label,fields=''):
-        return '<form method="post" action="'+path+'"><input type="hidden" name="csrf" value="'+e(self._csrf)+'">'+fields+'<button type="submit">'+e(label)+'</button></form>'
+        csrf=self._request_csrf.get() or self._csrf_for(self._token)
+        return '<form method="post" action="'+path+'"><input type="hidden" name="csrf" value="'+e(csrf)+'">'+fields+'<button type="submit">'+e(label)+'</button></form>'
 
     def _page(self,title,body,principal=None):
         descriptions={
@@ -336,7 +385,7 @@ class Workbench:
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
                 for path,label,icon in items)+'</nav></div>'
-            navigation+='<div class="team-card"><span class="eyebrow">Team scope</span><p id="team-scope">Organization '+e(principal.organization_id)+' · Role '+e(principal.role)+'</p>'+self._form('/disconnect','Disconnect workbench')+'</div>'
+            navigation+='<div class="team-card"><span class="eyebrow">Team scope</span><p id="team-scope">Organization '+e(principal.organization_id)+' · Role '+e(principal.role)+'</p><p><a href="/login">Switch account</a></p>'+self._form('/disconnect','Disconnect this session')+'</div>'
         emblem='<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="40" cy="12" rx="11" ry="4"/><path d="M32 30C23 31 15 22 5 20c1 17 8 28 24 31M31 37 10 28m20 15L15 36m14 13-8-5M48 30c9 1 17-8 27-10-1 17-8 28-24 31m-2-14 21-9M50 43l15-7m-14 13 8-5"/><path d="m40 25 13 7v17c0 10-7 17-13 21-6-4-13-11-13-21V32l13-7Z"/><path d="m40 35 5 9-5 13-5-13 5-9Z"/></svg>'
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
@@ -353,16 +402,22 @@ class Workbench:
         pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',max_num_fields=16)
         if len(dict(pairs))!=len(pairs): raise AccessDenied('duplicate_form_field')
         fields=dict(pairs)
-        if not hmac.compare_digest(fields.get('csrf',''),self._csrf): raise AccessDenied('csrf_required')
+        if environ.get('PATH_INFO') in {'/claim','/login'}:
+            expected=self._csrf
+        else:
+            token=self._cookie_token(environ)
+            expected=self._csrf_for(token) if token else ''
+        if not hmac.compare_digest(fields.get('csrf',''),expected): raise AccessDenied('csrf_required')
         return fields
 
     def _authenticate(self,environ):
-        raw=environ.get('HTTP_COOKIE','')
-        if len(raw)>2048: raise AccessDenied('workbench_session_required')
-        cookies=[part.strip().split('=',1)[1] for part in raw.split(';') if part.strip().startswith(COOKIE+'=')]
-        if not self._cookie or len(cookies)!=1 or not hmac.compare_digest(cookies[0],self._cookie):
+        token=self._cookie_token(environ)
+        if not token:
             raise AccessDenied('workbench_session_required')
-        return self.service.whoami(self._token)
+        principal=self.service.whoami(token)
+        self._request_token.set(token)
+        self._request_csrf.set(self._csrf_for(token))
+        return principal
 
     def _pair_tab(self,method,case_id,operation,fields,principal):
         if principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
@@ -456,9 +511,22 @@ class Workbench:
             if set(fields)!={'csrf','ticket'} or not hmac.compare_digest(ticket_hash(fields['ticket']),self._ticket):
                 return '403 Forbidden',self._page('Ticket not accepted','<p>The ticket may be mistyped or expired. Run the Gabriel <code>open</code> command for a fresh ticket and connect promptly.</p>'),[]
             self._audit('workbench.claimed')
-            self._cookie='gwu1_'+secrets.token_urlsafe(32)
             self._claimed=True
-            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',COOKIE+'='+self._cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict')]
+            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(self._bootstrap_token))]
+        if path=='/login':
+            if not self._claimed:
+                raise AccessDenied('workbench_claim_required')
+            if method=='GET':
+                fields_html=('<label>Organization ID<input name="organization_id" value="'+e(self._organization_id)+'" required autocomplete="off"></label>'
+                    '<label>Username<input name="username" maxlength="80" required autocomplete="username"></label>'
+                    '<label>Password<input name="password" type="password" maxlength="1024" required autocomplete="current-password"></label>')
+                body='<p>Sign in with a local account created by this installation’s owner or administrator. Each sign-in has its own session and disconnects independently.</p>'
+                body+=self._form('/login','Sign in',fields_html)
+                return '200 OK',self._page('Sign in to Gabriel',body),[]
+            if method!='POST' or set(fields)!={'csrf','organization_id','username','password'}:
+                raise AccessDenied('workbench_login_form_invalid')
+            grant=self.service.login(fields['organization_id'],fields['username'],fields['password'])
+            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(grant.token))]
         principal=self._authenticate(environ)
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
         if tab_connection:
@@ -932,11 +1000,16 @@ class Workbench:
             if result['next_after']:body+='<p><a href="/audit'+query+'/after/'+e(result['next_after'])+'">Next audit page</a></p>'
             return '200 OK',self._page('Audit activity',body,principal),[]
         if method=='POST' and path=='/disconnect' and set(fields)=={'csrf'}:
-            self._browser_pairing.stop()
-            self._cookie=None
-            self._create=None
+            token=self._token
+            key=self._session_key(token)
+            pairing=self._browser_pairings.get(key)
+            if pairing:
+                pairing.stop()
+                self._browser_pairings.pop(key,None)
             self._audit('workbench.disconnected')
-            return '200 OK',self._page('Disconnected','<p>Workbench access has ended. Obtain a fresh operator ticket to reconnect.</p>'),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
+            self.service.logout(token)
+            body='<p>This Gabriel session has ended. Other team members’ sessions remain available.</p><p><a href="/login">Sign in to Gabriel</a></p>'
+            return '200 OK',self._page('Disconnected',body),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
         review=re.fullmatch('/reviews(?:/('+ID+')(?:/(assign))?)?',path)
         if review:
             from gabriel.identity.actions import ActionService
@@ -1794,13 +1867,19 @@ class Workbench:
         # Extension requests never receive a workbench session or bypass the existing gateway checks.
         if environ.get('PATH_INFO','').startswith('/v1/browser/'):
             with self._lock:
-                active=bool(self._cookie)
-                if active and environ['PATH_INFO']==OFFER:
-                    return self._browser_pairing.handle(environ,start_response)
-            if active:
+                pairings=list(self._browser_pairings.values())
+                if environ['PATH_INFO']==OFFER:
+                    matching=[pairing for pairing in pairings if pairing.pending()
+                        and pairing.origin==environ.get('HTTP_ORIGIN','')]
+                else:
+                    authorization=environ.get('HTTP_AUTHORIZATION','')
+                    matching=[pairing for pairing in pairings if pairing.gateway
+                        and pairing.origin==environ.get('HTTP_ORIGIN','')
+                        and hmac.compare_digest(authorization,'Bearer '+pairing.gateway._peer)]
+            if len(matching)==1:
                 # Capture must not hold the workbench lock needed by operator Stop.
                 # The durable lease is checked at admission, acquisition and receipt time.
-                return self._browser_pairing.handle(environ,start_response)
+                return matching[0].handle(environ,start_response)
             start_response('403 Forbidden',[('Cache-Control','no-store'),('Content-Length','0')])
             return [b'']
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
@@ -1827,7 +1906,7 @@ class Workbench:
         except (AccessDenied,AuthenticationDenied,InvalidIdentityInput) as exc:
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':headers.append(('X-Gabriel-Test-Denial',str(exc)))
             if str(exc)=='workbench_session_required':
-                body=self._page('Reconnect to Gabriel','<section class="session-help"><h2>This browser session is no longer active.</h2><p>This session is tied to the current Gabriel workbench process. It ends if you disconnect, open a new workbench session, restart the workbench container, or close the browser session.</p><p>Run the Gabriel <code>open</code> command for this installation, then claim the fresh ticket in the browser. Your saved case data and provider key remain in the installation.</p></section>')
+                body=self._page('Sign in to Gabriel','<section class="session-help"><h2>This Gabriel session is no longer active.</h2><p>It may have expired, been disconnected, or been disabled by an administrator. Sign in again with a local team account. Your case data remains in this installation.</p><p><a href="/login">Open sign in</a></p></section>')
             else:
                 body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Review the recovery steps for this screen before continuing.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
         except IdentityUnavailable:
@@ -1849,6 +1928,8 @@ class Workbench:
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
             body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
+        self._request_token.set(None)
+        self._request_csrf.set(None)
         start_response(status,headers+[('Content-Length',str(len(body)))])
         return [body]
 
