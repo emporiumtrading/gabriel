@@ -1568,11 +1568,37 @@ class Workbench:
             else:body+='<p>No active holds or prepared dispositions are recorded for this organization.</p>'
             if result['truncated']:body+='<p>Showing 30 cases. Other cases needing governance review are omitted.</p>'
             return '200 OK',self._page('Organization data governance',body,principal),[]
+        if path=='/environment':
+            if method!='GET' or principal.role not in {'owner','admin'}:raise AccessDenied('environment_owner_required')
+            from gabriel.identity.environment import organization_view
+            bundle=organization_view(self.service,self._token);profile=bundle['profile']
+            body='<p class="notice">Organization-wide counts summarize owner/admin-reported assessments. They do not confirm source ownership, live coverage, control effectiveness or compliance.</p>'
+            body+='<h2>Cases and source snapshots</h2>'
+            body+=table(['Measure','Reported count'],[
+                ('Cases',e(profile['cases']['total'])),('Open cases',e(profile['cases']['open'])),
+                ('Closed cases',e(profile['cases']['closed'])),('Cases with reviewed event snapshots',e(profile['cases_with_reviewed_snapshots']))])
+            source=profile['source_assessments']
+            body+='<h2>Source assessment summary</h2>'
+            body+=table(['Reported measure','Count'],[
+                ('Source assessment records',e(source['reported_sources'])),
+                ('Coverage reported complete / partial / unknown',e(source['coverage_complete'])+' / '+e(source['coverage_partial'])+' / '+e(source['coverage_unknown'])),
+                ('Freshness reported current / stale / unknown',e(source['freshness_current'])+' / '+e(source['freshness_stale'])+' / '+e(source['freshness_unknown'])),
+                ('Authority reported confirmed / limited / unverified',e(source['authority_reported_confirmed'])+' / '+e(source['authority_limited'])+' / '+e(source['authority_unverified'])),
+                ('Effectiveness reported effective / partial / ineffective / not assessed',
+                    e(source['effectiveness_reported_effective'])+' / '+e(source['effectiveness_partial'])+' / '+e(source['effectiveness_reported_ineffective'])+' / '+e(source['effectiveness_not_assessed']))])
+            controls=profile['control_assessments']
+            body+='<h2>Control configuration summary</h2>'
+            body+=table(['Reported measure','Count'],[
+                ('Control records',e(controls['reported_controls'])),
+                ('Effectiveness reported effective / partial / ineffective / not assessed',
+                    e(controls['effectiveness_reported_effective'])+' / '+e(controls['effectiveness_partial'])+' / '+e(controls['effectiveness_reported_ineffective'])+' / '+e(controls['effectiveness_not_assessed']))])
+            body+='<p>System state: '+e(profile['assessment_state'])+'. Live environment verified: no. Security effectiveness validated: no. Compliance assessed: no.</p><p>Summary checksum '+e(bundle['digest'])+'</p>'
+            return '200 OK',self._page('Organization environment summary',body,principal),[]
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
-            body+='<p><a href="/escalations">Review finding escalations</a></p>'
+            body+='<p><a href="/escalations">Review finding escalations</a> · '+('<a href="/environment">Organization environment summary</a>' if principal.role in {'owner','admin'} else '')+'</p>'
             if principal.role in {'owner','admin'}:
                 from gabriel.identity.case_workflow import organization_case_association_candidates
                 bundles,bundles_truncated=organization_case_association_candidates(self.service,self._token)
