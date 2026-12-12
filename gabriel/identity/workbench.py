@@ -353,12 +353,14 @@ def hermes_preflight_summary(result):
     if not tabs:
         scope='<p>No live browser tab is selected; only the supplied case evidence is in scope.</p>'
     spending=result['spending']
+    selected=result['selected_models']
     budget=table(['Budget period','Recorded use','Configured limit'],[
         ('Daily','$'+dollars(spending['daily_used_microusd']),'$'+dollars(spending['daily_limit_microusd'])),
         ('Monthly','$'+dollars(spending['monthly_used_microusd']),'$'+dollars(spending['monthly_limit_microusd'])),
         ('Per investigation','Not yet charged','$'+dollars(spending['investigation_limit_microusd']))])
     enabled='enabled' if spending['enabled'] else 'paused'
     return ('<p>Signed-in role: '+e(result['identity_role'])+' · Case '+e(result['case_id'])+' is '+e(result['case_state'])+'.</p>'
+        '<p>Selected supervisor: '+e(selected['supervisor_model'])+' via '+e(selected['supervisor_provider'])+'; specialists: '+e(selected['specialist_model'])+' via '+e(selected['specialist_provider'])+'; key source: '+e(selected['key_scope'])+'.</p>'
         '<h3>Investigation scope and expiry</h3>'+scope
         +'<p>Source coverage is '+e(result['coverage'])+'; source authenticity is '+e(result['source_authenticity'])+'. '+e(result['limitation'])+'</p>'
         +'<h3>Budget and current usage</h3>'+budget
