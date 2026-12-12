@@ -1597,6 +1597,15 @@ class Workbench:
                 ('Control records',e(controls['reported_controls'])),
                 ('Effectiveness reported effective / partial / ineffective / not assessed',
                     e(controls['effectiveness_reported_effective'])+' / '+e(controls['effectiveness_partial'])+' / '+e(controls['effectiveness_reported_ineffective'])+' / '+e(controls['effectiveness_not_assessed']))])
+            body+='<h2>Evidence-linked source inventory</h2><p>Only sources with a current owner/admin assessment are listed. Use each case link to review source evidence and retained corrections. Unassessed sources are not counted as covered.</p>'
+            body+=table(['Case','Source record','Reported owner','Coverage / authority / freshness','Reported effectiveness','Controls','Revision / updated'],[
+                ('<a href="/cases/'+e(row['case_id'])+'/environment">'+e(row['case_title'])+'</a> · '+e(row['case_state']),
+                 '<a href="/cases/'+e(row['case_id'])+'/evidence/'+e(row['evidence_id'])+'">Review '+e(row['evidence_id'])+'</a>',
+                 e(row['owner']),e(row['coverage'])+' / '+e(row['authority'])+' / '+e(row['freshness']),
+                 e(row['effectiveness']),e(', '.join(control['control_name'] for control in row['controls']) or 'No control reports'),
+                 e(row['revision'])+' · '+e(row['updated_at']))
+                for row in profile['source_inventory']]) if profile['source_inventory'] else '<p>No owner/admin source assessments have been recorded.</p>'
+            if profile['source_inventory_truncated']:body+='<p>Showing 200 assessed sources; additional records are omitted.</p>'
             body+='<p>System state: '+e(profile['assessment_state'])+'. Live environment verified: no. Security effectiveness validated: no. Compliance assessed: no.</p><p>Summary checksum '+e(bundle['digest'])+'</p>'
             return '200 OK',self._page('Organization environment summary',body,principal),[]
         if path=='/operations':
