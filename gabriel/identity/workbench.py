@@ -1720,6 +1720,22 @@ class Workbench:
             result=operations_overview(self.service,self._token)
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
             body+='<p><a href="/escalations">Review finding escalations</a> · '+('<a href="/environment">Organization environment summary</a>' if principal.role in {'owner','admin'} else '')+'</p>'
+            from gabriel.identity.case_workflow import finding_escalations
+            escalation_rows,escalations_truncated=finding_escalations(self.service,self._token)
+            if escalation_rows:
+                def escalation_status(row):
+                    if row['decision']:return row['decision'].title()
+                    if row['reviewer_unavailable']:return 'Reviewer unavailable — reassign'
+                    if row['overdue']:return 'Past review target'
+                    return 'Awaiting reviewer'
+                body+='<h2>Finding escalation queue</h2><p>Local human handoffs only. Overdue and unavailable reviewer items appear first; this list does not confirm an incident or trigger an external action.</p>'
+                body+=table(['Case','Accountable reviewer','State','Created (UTC)','Target (UTC)','Record'],[
+                    (e(row['title']),e(row['reviewer_name']),e(escalation_status(row)),e(iso(row['created_at'])),
+                     e(iso(row['review_due_at']) if row['review_due_at'] else 'No target'),
+                     '<a href="/escalations/'+e(row['id'])+'">Review or reassign</a>')
+                    for row in escalation_rows])
+                if escalations_truncated:body+='<p>Showing the first 50 entries; older escalation requests are omitted.</p>'
+            else:body+='<h2>Finding escalation queue</h2><p>No finding escalations are visible to this account.</p>'
             if principal.role in {'owner','admin'}:
                 from gabriel.identity.case_workflow import organization_case_association_candidates
                 bundles,bundles_truncated=organization_case_association_candidates(self.service,self._token)
