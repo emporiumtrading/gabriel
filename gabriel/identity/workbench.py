@@ -352,11 +352,19 @@ def hermes_preflight_summary(result):
             ', '.join(row['read_only_operations']),row['expires_at'])) for row in tabs])
     if not tabs:
         scope='<p>No live browser tab is selected; only the supplied case evidence is in scope.</p>'
+    spending=result['spending']
+    budget=table(['Budget period','Recorded use','Configured limit'],[
+        ('Daily','$'+dollars(spending['daily_used_microusd']),'$'+dollars(spending['daily_limit_microusd'])),
+        ('Monthly','$'+dollars(spending['monthly_used_microusd']),'$'+dollars(spending['monthly_limit_microusd'])),
+        ('Per investigation','Not yet charged','$'+dollars(spending['investigation_limit_microusd']))])
+    enabled='enabled' if spending['enabled'] else 'paused'
     return ('<p>Signed-in role: '+e(result['identity_role'])+' · Case '+e(result['case_id'])+' is '+e(result['case_state'])+'.</p>'
         '<h3>Investigation scope and expiry</h3>'+scope
         +'<p>Source coverage is '+e(result['coverage'])+'; source authenticity is '+e(result['source_authenticity'])+'. '+e(result['limitation'])+'</p>'
+        +'<h3>Budget and current usage</h3>'+budget
+        +'<p>Spending is '+e(enabled)+'. Active or held investigations: '+e(spending['concurrent_slots_used'])+' of '+e(spending['concurrent_slots_limit'])+
+        '. Estimated initial reservation: $'+e(dollars(spending['estimated_reservation_microusd']))+'; maximum paid calls: '+e(result['max_paid_calls'])+'.</p>'
         +'<p>AI sharing consent has not been granted by this preflight. Approval is required separately before dispatch. No inference was performed.</p>')
-
 
 def activity_status(record,roles):
     activity=record.get('activity') or {}
