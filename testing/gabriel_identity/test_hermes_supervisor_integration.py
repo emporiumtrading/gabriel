@@ -68,6 +68,16 @@ def test_preflight_rejects_unqualified_supervisor_before_any_inference(tenant,ca
     assert not setup['posts']
 
 
+def test_ai_sharing_consent_is_required_before_run_creation(tenant,cases,case,evidence,setup):
+    _,holder=intake(tenant,cases,case,evidence)
+    with pytest.raises(AccessDenied,match='hermes_ai_export_consent_required'):
+        hermes.start(cases,setup['vault'],setup['token'],case['id'],uuid4(),holder['id'],approved=False)
+    assert not setup['posts']
+    with connection(cases._dsn) as conn:
+        p=cases._human(conn,setup['token'])
+        assert conn.execute('SELECT count(*) AS n FROM gabriel_identity.ai_sharing_consents WHERE organization_id=%s',(p.organization_id,)).fetchone()['n']==0
+
+
 def test_hermes_plans_delegates_two_independent_agents_reports_and_replays(tenant,cases,case,evidence,supervision):
     doc,holder=intake(tenant,cases,case,evidence,'identity',dict(event='mfa_disabled',authorized='no'))
     request=uuid4();question='Which identity evidence supports the alert, and what remains uncertain?'
@@ -89,6 +99,15 @@ def test_hermes_plans_delegates_two_independent_agents_reports_and_replays(tenan
         assert len(jobs)==2 and {str(j['supervisor_run_id']) for j in jobs}=={result['run_id']}
         reservations=conn.execute('SELECT DISTINCT investigation_id FROM gabriel_identity.model_reservations WHERE organization_id=%s',(p.organization_id,)).fetchall()
         assert len(reservations)==1
+        consent=conn.execute('SELECT * FROM gabriel_identity.ai_sharing_consents WHERE organization_id=%s AND run_id=%s',(p.organization_id,result['run_id'])).fetchone()
+        assert consent['granted_by']==p.user_id and consent['consent_version']=='hermes-ai-sharing-v1'
+        assert consent['case_id']==case['id'] and consent['revoked_at'] is None
+        assert consent['consent_scope']['case_id']==str(case['id'])
+        assert consent['consent_scope']['input_evidence_id']==str(holder['id'])
+        assert consent['consent_scope']['analysis']=='minimized_case_evidence'
+        assert len(consent['scope_digest'])==64
+        grants=conn.execute("SELECT count(*) AS n FROM gabriel_identity.audit_events WHERE organization_id=%s AND event='hermes.ai_sharing_consent_granted' AND target_id=%s",(p.organization_id,result['run_id'])).fetchone()['n']
+        assert grants==1
     history=hermes.history(cases,supervision['token'],case['id'])
     turn=next(row for row in history if row['id']==result['run_id'])
     assert turn['question']==question and turn['state']=='completed'
@@ -186,6 +205,12 @@ def test_stopped_supervisor_blocks_manual_child_resume(tenant,cases,case,evidenc
     _,holder=intake(tenant,cases,case,evidence,'identity',dict(event='mfa_disabled',authorized='no'))
     result=begin(cases,case,holder,supervision)
     hermes.stop(cases,supervision['token'],result['run_id'])
+    with connection(cases._dsn) as conn:
+        p=cases._human(conn,supervision['token'])
+        consent=conn.execute('SELECT revoked_at,revoked_by FROM gabriel_identity.ai_sharing_consents WHERE organization_id=%s AND run_id=%s',(p.organization_id,result['run_id'])).fetchone()
+        assert consent['revoked_at'] is not None and consent['revoked_by']==p.user_id
+        withdrawals=conn.execute("SELECT count(*) AS n FROM gabriel_identity.audit_events WHERE organization_id=%s AND event='hermes.ai_sharing_consent_withdrawn' AND target_id=%s",(p.organization_id,result['run_id'])).fetchone()['n']
+        assert withdrawals==1
     with pytest.raises(AccessDenied,match='coordinator_not_active'):
         agents.resume(cases,supervision['vault'],supervision['token'],result['agents'][0]['result']['job_id'])
     assert len(supervision['posts'])==6
