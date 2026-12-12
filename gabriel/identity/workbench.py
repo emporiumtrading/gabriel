@@ -674,16 +674,34 @@ class Workbench:
             body+=self._form(path+'/stop','Stop or cancel this connection')
             if pairing.gateway:
                 lease=pairing.service.get_browser_lease(self._token,pairing.gateway.lease_id)
-                state=('Disconnected' if lease['state']=='disconnected' else 'Expired or revoked' if not lease['authorization_current']
-                       else 'Waiting for extension' if lease['state']=='pending' else 'Paired; visibility unconfirmed' if lease['heartbeat_fresh']
-                       else 'Stale; fresh pairing needed')
+                reason=lease.get('authorization_reason')
+                state=('Waiting for extension' if lease['state']=='pending' and lease['authorization_current']
+                    else 'Disconnected' if reason=='disconnected'
+                    else 'Connection expired' if reason=='lease_expired'
+                    else 'Creator session unavailable' if reason=='member_session_revoked'
+                    else 'Creator access changed' if reason=='creator_membership_revoked'
+                    else 'Case is closed' if reason=='case_closed'
+                    else 'Connection task expired' if reason=='task_expired'
+                    else 'Connection task stopped' if reason=='task_stopped'
+                    else 'Connection scope changed' if reason=='task_scope_changed'
+                    else 'Paired; visibility unconfirmed' if lease['authorization_current'] and lease['heartbeat_fresh']
+                    else 'No recent heartbeat' if lease['authorization_current']
+                    else 'Connection authority unavailable')
                 body+='<h2>Connection status: '+e(state)+'</h2><p>Expires: '+e(lease['expires_at'])+'</p>'
                 if state=='Waiting for extension':
                     body+='<p>Return to the selected tab, paste the same code in the Gabriel extension, and choose <strong>Pair</strong> within one minute of approval. If the code was lost, stop this connection and generate a fresh code.</p>'
                 elif state=='Paired; visibility unconfirmed':
                     body+='<p>A recent heartbeat does not mean Gabriel can see the page. Keep the selected tab open, preview the visible text in the extension, and approve each share separately. Pause or resume in the extension; Stop here revokes server access.</p>'
+                elif state=='No recent heartbeat':
+                    body+='<p>The server has not received a recent extension heartbeat. The browser may be suspended, the selected tab may have closed or navigated, or extension permission/connectivity may have changed. Reopen the same page and check the extension. If it does not resume, stop this connection and pair a fresh tab.</p>'
+                elif state=='Case is closed':
+                    body+='<p>This case cannot accept a browser connection. Open an investigation case before pairing a tab.</p>'
+                elif state in {'Creator session unavailable','Creator access changed'}:
+                    body+='<p>The account that created this connection no longer has current access. Ask an owner to restore the correct membership, then stop this connection and create a fresh case-scoped pairing.</p>'
+                elif state=='Connection scope changed':
+                    body+='<p>The saved task no longer matches the approved read-only browser scope. Ask an owner to review the task; do not broaden browser permissions as a workaround. Stop this connection before pairing again.</p>'
                 else:
-                    body+='<p>Stop or cancel this connection before generating a fresh code. Reselect the current page and approve the new connection. Do not reuse the old code if the tab closed, navigated, lost permission, or went stale.</p>'
+                    body+='<p>This connection can no longer be used. Stop or cancel it, select the current page and approve a fresh pairing. Do not reuse the old code after expiry, disconnection, task stop or permission changes.</p>'
             elif pairing.pending() and pairing.context is not None:
                 context=pairing.context
                 body+=browser_capture_preflight_summary(self.service,self._provider_vault,self._token,principal,snapshot['case'],context,max(0,int(pairing._deadline-time.monotonic())),**route_selection)
