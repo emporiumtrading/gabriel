@@ -1,4 +1,5 @@
 """Encrypted search draft storage is tenant and creator scoped and has no execution path."""
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import secrets
 from uuid import uuid4
@@ -70,3 +71,26 @@ def test_viewer_cannot_create_or_read_search_drafts(tenant,cases,case):
     with pytest.raises(AccessDenied,match='search_draft_role_denied'):
         drafts.save(viewer.token,case['id'],str(uuid4()),source_label='Lab console',
             purpose='Review local fixture',query_text='status:open')
+
+
+
+def test_search_draft_case_quota_is_enforced_under_concurrent_saves(tenant,cases,case):
+    drafts=SearchDraftService(tenant.db.app,cases.store)
+    for index in range(63):
+        drafts.save(tenant.token,case['id'],str(uuid4()),source_label='Generated lab',
+            purpose=f'Bounded draft {index}',query_text=f'event.kind:generated_{index}')
+
+    requests=[str(uuid4()),str(uuid4())]
+    def attempt(index):
+        try:
+            drafts.save(tenant.token,case['id'],requests[index],source_label='Generated lab',
+                purpose=f'Concurrent draft {index}',query_text=f'event.kind:concurrent_{index}')
+            return 'saved'
+        except AccessDenied as exc:
+            assert str(exc)=='search_draft_limit'
+            return 'full'
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes=list(pool.map(attempt,range(2)))
+    assert sorted(outcomes)==['full','saved']
+    assert len(drafts.list_for_case(tenant.token,case['id']))==64
