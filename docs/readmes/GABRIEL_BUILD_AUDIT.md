@@ -44,7 +44,7 @@ All 260 catalog skills (20 per role) have bounded local implementations. None is
 
 ### Typical case workflow
 
-**Owner prepares the local installation → analyst creates a case → analyst selects and pairs one browser tab → analyst reviews scope and approves a read-only capture → Gabriel stores a source-linked evidence receipt → analyst reviews evidence/custody and coverage → analyst may request a bounded supervised run after AI readiness and a separate sharing approval → analyst follows persisted supervisor/specialist activity → reviewer checks claims, alternatives and cited evidence → analyst records an escalation, handoff or planning-only response proposal → owner/admin reviews the proposal → no external console action occurs.**
+**Owner prepares the local installation and reviews the exact hunt-playbook manifest → analyst creates a case → analyst selects and pairs one browser tab → analyst reviews scope and approves a read-only capture → Gabriel stores a source-linked evidence receipt → analyst reviews evidence/custody and coverage → analyst may request a bounded supervised run after AI readiness and a separate sharing approval → analyst follows persisted supervisor/specialist activity → reviewer checks claims, alternatives and cited evidence → analyst records an escalation, handoff or planning-only response proposal → owner/admin reviews the proposal → no external console action occurs.**
 
 ## User setup, in plain terms
 
@@ -61,15 +61,16 @@ python3 tooling/scripts/gabriel_install.py open "$HOME/gabriel-private-test"
 3. **Open** asks for the owner password, starts the services and opens the local HTTPS claim page. Claim the one-use ticket within 60 seconds. Trust only this installation’s CA in a dedicated local browser profile; never disable certificate checks or trust an unknown CA globally.
 4. **Install the browser extension separately.** In a case, choose **Connect a browser tab**, follow the pairing instructions, select a tab, review scope, then approve the preview/capture. Manual extension installation and extension-ID entry remain part of setup.
 5. **Add a team member if needed.** Owner/admin uses **Team members** to create an analyst or viewer with a local username and password. The member opens **Switch account** in the workbench and signs in; sessions remain independent. Disabling a member revokes that member’s sessions.
-6. **Treat AI keys as credentials, not activation.** Store an approved key through the workbench’s key flow, but do not expect inference merely because a key is present. Provider egress, billing checks and exact model/role qualification are separate gates. `--ai-egress` explicitly selects the provider-capable overlay where that pilot path is approved.
-7. **Use `status` and `stop` deliberately.** `status` reports service health, not detection quality. `stop` closes the workbench, revokes its session and stops PostgreSQL while retaining volumes. Re-open after stop/restart with a fresh login/claim.
-8. **Protect recovery material.** Back up the evidence/provider encryption keys separately. Restore only to a new prepared project using the same source/image and matching original keys; do not restore over an existing database or evidence volume.
+6. **Review hunt playbooks before use.** An owner/admin opens **Review local hunt playbooks** from the attack-review page and records an approval or rejection with a reason for the exact version. Another member must run an approved version; a changed manifest requires a new review. This enables only the bounded local analysis, not console queries or detection qualification.
+7. **Treat AI keys as credentials, not activation.** Store an approved key through the workbench’s key flow, but do not expect inference merely because a key is present. Provider egress, billing checks and exact model/role qualification are separate gates. `--ai-egress` explicitly selects the provider-capable overlay where that pilot path is approved.
+8. **Use `status` and `stop` deliberately.** `status` reports service health, not detection quality. `stop` closes the workbench, revokes its session and stops PostgreSQL while retaining volumes. Re-open after stop/restart with a fresh login/claim.
+9. **Protect recovery material.** Back up the evidence/provider encryption keys separately. Restore only to a new prepared project using the same source/image and matching original keys; do not restore over an existing database or evidence volume.
 
 The installation is not a hosted multi-user service. Its app/database network is private and does not have admitted provider egress by default. Local CA and service certificates need operator renewal. The installer’s bounded restore limits are documented; larger deployments need scaled recovery support. Do not run inherited offensive-stack installation commands.
 
 ## Workbench PRD audit (WB-001–WB-022)
 
-| Requirement | Build status in PR #192 at `6cb0c963a5f6546d97cd74cfb4e8220d4a4dc99d` |
+| Requirement | Build status in PR #192 at `ec49e0cdb31fed5cc82b5315fac688e35efd0fb5` |
 | --- | --- |
 | WB-001 case-scoped connect action | Implemented in the case workflow. |
 | WB-002 integrated pairing/gateway | Implemented for the pilot; extension installation/ID entry and bootstrap still require manual operator steps. |
