@@ -265,6 +265,25 @@ class IdentityService:
             _audit(conn, 'identity.session_revoked', principal)
             conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE token_digest=%s', (_digest(token),))
 
+    def pilot_session_overview(self, token):
+        """Return live local sign-in counts, never credentials or member identifiers."""
+        with connection(self._dsn) as conn:
+            p = self._admin(conn, token)
+            return conn.execute("""WITH valid_session_counts AS (
+                SELECT user_id,count(*) AS n FROM gabriel_identity.sessions
+                WHERE organization_id=%s AND audience=%s AND revoked_at IS NULL
+                    AND expires_at>statement_timestamp()
+                GROUP BY user_id
+            )
+            SELECT m.role,count(*) AS enabled_accounts,count(sc.user_id) AS accounts_with_sessions,
+                COALESCE(sum(sc.n),0)::bigint AS valid_sessions
+            FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            LEFT JOIN valid_session_counts sc ON sc.user_id=m.user_id
+            WHERE m.organization_id=%s AND m.active AND u.active
+            GROUP BY m.role
+            """, (p.organization_id, AUDIENCE, p.organization_id)).fetchall()
+
     def list_members(self, token):
         with connection(self._dsn) as conn:
             principal = self._admin(conn, token)
