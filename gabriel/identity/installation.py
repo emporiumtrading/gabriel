@@ -132,6 +132,33 @@ def open_workbench(payload):
     return {'ticket':read_document(directory/'claim.json',private=True)['ticket'],'session_lifetime':'workbench_process'}
 
 
+def _validated_oidc_settings(settings,port):
+    if type(port) is not int or not 1024<=port<=65535:
+        raise ValueError('invalid_oidc_callback_port')
+    callback='https://localhost:'+str(port)+'/oidc/callback'
+    if type(settings) is not dict or settings.get('redirect_uri')!=callback:
+        raise ValueError('oidc_callback_uri_mismatch')
+    from gabriel.identity.oidc_flow import OIDCFlow
+    OIDCFlow(settings)
+    return settings
+
+
+def configure_oidc(payload):
+    if type(payload) is not dict or set(payload)!={'port','settings'}:
+        raise ValueError('invalid_oidc_configuration')
+    settings=_validated_oidc_settings(payload['settings'],payload['port'])
+    publish(ROOT/'oidc-settings.json',settings)
+    return {'configured':True,'callback':settings['redirect_uri'],'network_requests':0}
+
+
+def check_oidc(payload):
+    if type(payload) is not dict or set(payload)!={'port'}:
+        raise ValueError('invalid_oidc_configuration_check')
+    settings=read_document(ROOT/'oidc-settings.json',private=True)
+    _validated_oidc_settings(settings,payload['port'])
+    return {'configured':True,'callback':settings['redirect_uri'],'network_requests':0}
+
+
 def health():
     directory=active()
     config=read_document(directory/'workbench.json',private=True)
@@ -205,7 +232,7 @@ def relay():
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('tls','database-tls','initialize','open','serve','health','receipt','restore-receipt','revoke','restore-objects','relay'))
+    parser.add_argument('command',choices=('tls','database-tls','initialize','open','oidc-config','oidc-check','serve','health','receipt','restore-receipt','revoke','restore-objects','relay'))
     parser.add_argument('--directory')
     args=parser.parse_args()
     try:
@@ -229,6 +256,8 @@ def main():
             payload=json.loads(raw,object_pairs_hook=_unique)
             if args.command=='initialize': result=initialize(payload)
             elif args.command=='open': result=open_workbench(payload)
+            elif args.command=='oidc-config': result=configure_oidc(payload)
+            elif args.command=='oidc-check': result=check_oidc(payload)
             else:
                 if set(payload)!={'organization_id','user_id','username'}: raise ValueError('invalid_receipt')
                 migrate(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']))
