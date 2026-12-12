@@ -91,6 +91,47 @@ def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,
             revision=saved['revision'],assessment_state='owner_reported_unverified')
 
 
+def organization_view(service,token):
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token)
+        if p.role not in {'owner','admin'}:raise AccessDenied('environment_owner_required')
+        cases=conn.execute('''SELECT count(*) AS total,
+            count(*) FILTER (WHERE state='open') AS open,
+            count(*) FILTER (WHERE state='closed') AS closed
+            FROM gabriel_identity.cases WHERE organization_id=%s''',(p.organization_id,)).fetchone()
+        snapshots=conn.execute('''SELECT count(DISTINCT case_id) AS cases
+            FROM gabriel_identity.attack_pattern_runs WHERE organization_id=%s''',(p.organization_id,)).fetchone()
+        sources=conn.execute('''SELECT count(*) AS reported_sources,
+            count(*) FILTER (WHERE coverage='complete') AS coverage_complete,
+            count(*) FILTER (WHERE coverage='partial') AS coverage_partial,
+            count(*) FILTER (WHERE coverage='unknown') AS coverage_unknown,
+            count(*) FILTER (WHERE freshness='current') AS freshness_current,
+            count(*) FILTER (WHERE freshness='stale') AS freshness_stale,
+            count(*) FILTER (WHERE freshness='unknown') AS freshness_unknown,
+            count(*) FILTER (WHERE authority='confirmed') AS authority_reported_confirmed,
+            count(*) FILTER (WHERE authority='limited') AS authority_limited,
+            count(*) FILTER (WHERE authority='unverified') AS authority_unverified,
+            count(*) FILTER (WHERE effectiveness='effective') AS effectiveness_reported_effective,
+            count(*) FILTER (WHERE effectiveness='partial') AS effectiveness_partial,
+            count(*) FILTER (WHERE effectiveness='ineffective') AS effectiveness_reported_ineffective,
+            count(*) FILTER (WHERE effectiveness='not_assessed') AS effectiveness_not_assessed
+            FROM gabriel_identity.environment_source_assessments WHERE organization_id=%s''',(p.organization_id,)).fetchone()
+        controls=conn.execute('''SELECT count(*) AS reported_controls,
+            count(*) FILTER (WHERE reported_effectiveness='effective') AS effectiveness_reported_effective,
+            count(*) FILTER (WHERE reported_effectiveness='partial') AS effectiveness_partial,
+            count(*) FILTER (WHERE reported_effectiveness='ineffective') AS effectiveness_reported_ineffective,
+            count(*) FILTER (WHERE reported_effectiveness='not_assessed') AS effectiveness_not_assessed
+            FROM gabriel_identity.environment_control_assessments WHERE organization_id=%s''',(p.organization_id,)).fetchone()
+        _audit(conn,'environment.organization_summary_read',p,p.organization_id)
+        profile=dict(version='organization-environment-summary-v1',organization_id=str(p.organization_id),
+            cases=dict(cases),cases_with_reviewed_snapshots=snapshots['cases'],
+            source_assessments=dict(sources),control_assessments=dict(controls),
+            current_environment_verified=False,live_coverage_verified=False,
+            security_effectiveness_validated=False,compliance_assessed=False,
+            assessment_state='owner_reported_aggregate_unverified')
+        return dict(profile=profile,digest=digest(profile))
+
+
 def view(service,token,case_id,*,include_identifiers=False):
     if type(include_identifiers) is not bool: raise AccessDenied('explicit_environment_content_scope_required')
     with connection(service._dsn) as conn:
