@@ -424,6 +424,14 @@ def test_recovery_guidance_names_saved_state_and_safe_next_step(path,title,detai
     assert link in body
 
 
+def test_oidc_recovery_recommends_owner_check_without_local_password_retry():
+    body=recovery_guidance('/oidc/callback')
+    assert 'ask the installation owner' in body
+    assert 'local passwords do not sign in to the workbench' in body
+    assert 'does not reveal identity-provider claims' in body
+    assert '/login' in body and '/audit' in body
+
+
 def test_changed_evidence_returns_recovery_guidance_without_completion(tenant,cases,case,server):
     run=cases.begin_coordinator(tenant.token,case['id'],uuid4())
     cases.acquire(tenant.token,case['id'],uuid4(),'Generated later evidence','Generated fixture',approved=True)
