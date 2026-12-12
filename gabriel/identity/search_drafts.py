@@ -23,12 +23,14 @@ def _line(value, maximum, code):
 
 def _query(value):
     if (type(value) is not str or not 1 <= len(value) <= 4096
-            or any((ord(char) < 32 and char not in '\\n\\t') or ord(char) == 127 for char in value)):
+            or any((ord(char) < 32 and char not in '\n\t') or ord(char) == 127 for char in value)):
         raise InvalidIdentityInput('invalid_search_draft_query')
     try:
-        value.encode('utf-8')
+        encoded=value.encode('utf-8')
     except UnicodeError:
         raise InvalidIdentityInput('invalid_search_draft_query') from None
+    if not value.strip() or len(encoded)>4096:
+        raise InvalidIdentityInput('invalid_search_draft_query')
     return value.strip()
 
 
@@ -52,6 +54,10 @@ class SearchDraftService(CaseService):
             raise AccessDenied('search_draft_integrity_failed') from None
 
     def _view(self, row):
+        expected=sha256(canonical([str(row['organization_id']),str(row['case_id']),str(row['id']),
+            str(row['created_by']),row['source_label'],row['purpose'],row['query_digest'],'draft_only'])).hexdigest()
+        if expected!=row['draft_digest']:
+            raise AccessDenied('search_draft_integrity_failed')
         return dict(id=str(row['id']),request_id=str(row['request_id']),case_id=str(row['case_id']),
             created_by=str(row['created_by']),source_label=row['source_label'],purpose=row['purpose'],
             query_text=self._query_bytes(row).decode('utf-8'),digest=row['draft_digest'],
@@ -83,6 +89,8 @@ class SearchDraftService(CaseService):
                 if not same:
                     raise AccessDenied('search_draft_request_conflict')
                 return self._view(prior)
+            conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',
+                (str(p.organization_id)+':search-drafts:'+str(case['id']),))
             count=conn.execute('SELECT count(*) AS n FROM gabriel_identity.search_drafts WHERE organization_id=%s AND case_id=%s',
                 (p.organization_id,case['id'])).fetchone()['n']
             if count>=64:
