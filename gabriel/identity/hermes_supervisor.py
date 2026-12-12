@@ -176,13 +176,17 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
     qualified=supervisor['model_enabled'] and all(a['model_enabled'] for a in agents)
     checks.append(dict(check='exact_supervisor_and_specialist_qualification',status='ready' if qualified else 'blocked'))
     ready=key_ready and budget_ready and runtime_ready and tool_ready and qualified
+    spending=dict(enabled=bool(policy['enabled']),daily_limit_microusd=policy['day_microusd'],
+        daily_used_microusd=used['day_used'],monthly_limit_microusd=policy['month_microusd'],
+        monthly_used_microusd=used['month_used'],investigation_limit_microusd=policy['investigation_microusd'],
+        estimated_reservation_microusd=6304,concurrent_slots_used=used['held_slots'],concurrent_slots_limit=2)
     return dict(version=VERSION,ready=ready,required=True,checks=checks,hermes=supervisor,
         identity_role=p.role,case_id=str(case['id']),case_state=case['state'],selected_tabs=tab_scope,
         eligible_roles=[a['role'] for a in agents],selected_leases=tabs,input_evidence_id=str(input_evidence_id),
         scope='selected_tabs_and_bound_typed_facts' if tabs else 'local_typed_evidence_only',
         read_only_operations=['browser.observe'] if tabs else [],ai_export_consent='required_before_dispatch',
-        coverage='partial',source_authenticity='unverified',provider_funding_rechecked_at_dispatch=True,
-        max_paid_calls=6,model_calls=0,
+        coverage='partial',source_authenticity='unverified',spending=spending,
+        provider_funding_rechecked_at_dispatch=True,max_paid_calls=6,model_calls=0,
         limitation='Fresh visible text and typed assertions do not prove complete dashboard visibility or source truth.')
 
 
