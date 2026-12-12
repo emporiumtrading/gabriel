@@ -68,8 +68,11 @@ def test_configuration_requires_explicit_mfa_and_same_origin_redirect():
 
 def test_installation_oidc_settings_are_validated_offline_and_kept_private(tmp_path,monkeypatch):
     import gabriel.identity.installation as installation
+    import gabriel.identity.oidc_flow as oidc_flow
     from gabriel.identity.checkpoints import read_document
 
+    def deny_network(*args,**kwargs): raise AssertionError('offline configuration attempted network access')
+    monkeypatch.setattr(oidc_flow,'build_opener',deny_network)
     monkeypatch.setattr(installation,'ROOT',tmp_path)
     value=settings()
     value['redirect_uri']='https://localhost:8444/oidc/callback'
