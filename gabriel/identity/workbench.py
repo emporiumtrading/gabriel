@@ -2136,7 +2136,14 @@ class Workbench:
                 if profile['source_clock_ahead']: body+='<p class="notice">The supplied snapshot time is ahead of Gabriel’s server clock. Time-based interpretation needs review.</p>'
                 body+='<p>'+e(snapshot['unique_event_count'])+' distinct supplied events; '+e(snapshot['forwarded_duplicate_count'])+' forwarded copies excluded.</p>'
                 body+='<p><a href="/cases/'+case_id+'/attack-reviews/'+e(snapshot['review_id'])+'">Review source-linked assessment</a></p>'
-                if profile['older_snapshots_omitted']: body+='<p>Older snapshots are omitted from this bounded view.</p>'
+                body+='<h2>Recent reviewed snapshots</h2><p>Up to 20 saved local review records are listed. These are historical supplied snapshots, not proof of current source coverage.</p>'
+                body+=table(['Saved review','Review recorded (UTC)','Snapshot time (UTC)','Playbook','Events','Forwarded duplicates','Declared missing sources'],[
+                    ('<a href="/cases/'+case_id+'/attack-reviews/'+e(item['review_id'])+'">Open saved review</a>',
+                     e(item['review_created_at']),e(item['supplied_as_of']),e(item['playbook_id']),
+                     e(item['event_count']),e(item['forwarded_duplicate_count']),
+                     e(', '.join(item['declared_missing_sources']) or 'None declared'))
+                    for item in profile['snapshot_history']]) if profile['snapshot_history'] else '<p>No snapshot history is available.</p>'
+                if profile['snapshot_history_truncated']: body+='<p>Only the 20 most recent saved reviews are shown; older reviews are omitted.</p>'
                 if action is None and principal.role!='viewer':
                     body+=self._form(base+'/content','View reported asset and identity keys','<p>Displays source-derived identifiers in this private workbench after checking their current evidence bytes.</p>')
                 if action=='content':
