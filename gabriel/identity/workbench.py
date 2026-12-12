@@ -1102,13 +1102,7 @@ class Workbench:
                   ('Past a recorded target',e(result['escalations_overdue'])),
                   ('With an unavailable reviewer',e(result['escalations_reviewer_unavailable']))])
             return '200 OK',self._page('Organization case report',body,principal),[]
-        if path=='/data-governance':
-            if method!='GET':raise AccessDenied('workbench_route_denied')
-            from gabriel.identity.retention import RetentionService
-            result=RetentionService(self.service._dsn,self.service.store).workbench_organization_attention(self._token)
-            body='<p><a href="/operations">Back to operations</a> · <a href="/data-governance">Refresh organization governance</a></p>'
-            body+='<p class="notice">This owner and administrator view is read-only. It shows active holds and primary-store dispositions awaiting an outcome. A prepared disposition is not removal. This view does not establish the status of backups or other copies.</p>'
-if path=='/data-governance/retention':
+        if path=='/data-governance/retention':
             if method!='POST' or principal.role not in {'owner','admin'}:
                 raise AccessDenied('workbench_route_denied')
             if set(fields)!={'csrf','days'} or not re.fullmatch('[0-9]{1,4}',fields['days']):
