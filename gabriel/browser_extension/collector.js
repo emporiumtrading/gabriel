@@ -15,7 +15,7 @@ function refuseAuthenticationChallenge() {
     throw new Error("Authentication or verification challenge detected. Restore access manually, then select an approved page. Gabriel will not handle credentials or verification.");
   }
   const headings = [...document.querySelectorAll("h1")].filter(visibleControl).map(node => node.textContent.trim().slice(0, 200));
-  const challenge = /^(?:sign[\\s-]?in|log[\\s-]?in|choose (?:an )?account|authentication required|verify (?:your )?identity|confirm (?:your )?identity|enter (?:the )?(?:verification|security|one[- ]time) code|single sign[\\s-]?on|multi[- ]factor authentication|two[- ]factor authentication)(?:\\b|[:— -])/i;
+  const challenge = /^(?:sign[\s-]?in|log[\s-]?in|choose (?:an )?account|authentication required|verify (?:your )?identity|confirm (?:your )?identity|enter (?:the )?(?:verification|security|one[- ]time) code|single sign[\s-]?on|multi[- ]factor authentication|two[- ]factor authentication)(?:\b|[:— -])/i;
   if (challenge.test(document.title.trim()) || headings.some(value => challenge.test(value))) {
     throw new Error("Authentication or verification challenge detected. Restore access manually, then select an approved page. Gabriel will not handle credentials or verification.");
   }
