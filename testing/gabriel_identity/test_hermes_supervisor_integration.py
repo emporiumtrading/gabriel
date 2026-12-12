@@ -264,6 +264,14 @@ def test_two_selected_tabs_require_real_current_captures_and_matching_typed_sour
     ids=[str(l.id) for l in leases]
     result=hermes.preflight(cases,supervision['vault'],supervision['token'],case['id'],holder['id'],lease_ids=ids)
     assert result['ready'] and result['selected_leases']==ids and result['scope']=='selected_tabs_and_bound_typed_facts'
+    assert result['identity_role'] in {'owner','admin','analyst'} and result['case_id']==str(case['id']) and result['case_state']=='open'
+    assert result['coverage']=='partial' and result['source_authenticity']=='unverified'
+    assert result['ai_export_consent']=='required_before_dispatch' and result['model_calls']==0
+    assert [tab['lease_id'] for tab in result['selected_tabs']]==ids
+    assert all(tab['case_id']==str(case['id']) and tab['read_only_operations']==['browser.observe'] and tab['expires_at']
+        for tab in result['selected_tabs'])
+    checks={item['check']:item['status'] for item in result['checks']}
+    assert checks['read_only_browser_scope']=='browser_observe_only' and checks['separate_ai_sharing_consent']=='required_before_dispatch'
     assert not supervision['posts']
     browser.revoke_browser_lease(supervision['token'],leases[1].id)
     with pytest.raises(AccessDenied,match='selected_tab_not_current'):
