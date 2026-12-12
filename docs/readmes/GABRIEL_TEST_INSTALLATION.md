@@ -80,6 +80,44 @@ Failure leaves the interface stopped and retains the backup and rebuild intent f
 Rebuilding includes the AI application bridge, but does not qualify a model, enable provider egress in the private workbench or start a browser gateway. Read the [AI phase guide](GABRIEL_BROWSER_AI_DETECTION.md) before activation.
 
 
+## Optional OIDC sign-in setup
+
+OIDC sign-in is opt-in. The default stays local accounts. Configure the issuer and MFA claim policy offline; this step does not contact the identity provider or prove its claims. Obtain the issuer, client ID, allowed HTTPS endpoint origins and the organization's accepted MFA `amr`/`acr` values from the IdP administrator. Do not include a client secret: the current flow uses a public client with PKCE.
+
+Create a JSON file outside the repository, owned by your account and readable only by you (`chmod 600 oidc-settings.json`):
+
+```json
+{
+  "schema_version": 1,
+  "issuer": "https://login.example.com/tenant",
+  "client_id": "gabriel-private-workbench",
+  "redirect_uri": "https://localhost:8444/oidc/callback",
+  "allowed_endpoint_origins": [
+    "https://login.example.com",
+    "https://localhost:8444"
+  ],
+  "allowed_mfa_amr": ["mfa"],
+  "allowed_mfa_acr": ["urn:example:loa:2"],
+  "max_auth_age_seconds": 600
+}
+```
+
+For a different install port, set the callback to `https://localhost:<port>/oidc/callback`. Then configure and check it through the local installer:
+
+```bash
+chmod 600 /path/to/oidc-settings.json
+python3 tooling/scripts/gabriel_install.py configure-oidc "$HOME/gabriel-private-test" --settings-file /path/to/oidc-settings.json
+python3 tooling/scripts/gabriel_install.py open "$HOME/gabriel-private-test" --oidc-setup
+```
+
+While `--oidc-setup` is enabled, local sign-in remains available so the owner can provision team accounts and link each account to its stable IdP issuer and subject in **Team members**. After linking, start OIDC-only sign-in:
+
+```bash
+python3 tooling/scripts/gabriel_install.py open "$HOME/gabriel-private-test" --identity-mode oidc
+```
+
+OIDC mode denies local-password workbench sign-in. Returning to local sign-in requires reopening with `--identity-mode local`. The configuration command validates shape, MFA policy and callback locally, stores the settings in the private installation volume, and makes zero network requests. Live discovery, authorized redirect registration, actual IdP MFA claims, owner recovery and organization acceptance remain separate validation tasks.
+
 ## Member accounts and specialist AI connectivity
 
 Owners/admins create analyst accounts through **Team members**. Open a named member's workbench using `open --username ANALYST_USERNAME`; the member's password is prompted. Member accounts have independent local workbench sessions with their own CSRF state and logout. Owners/admins can reset analyst/viewer passwords; resetting a password revokes that member’s old sessions. `open --username ANALYST_USERNAME --ai-egress` explicitly attaches the workbench to the provider-capable overlay. The database stays private, and ordinary open remains private. This is separate from model qualification: the exact role configuration must still be admitted before inference. See [specialist agents](GABRIEL_SPECIALIST_AGENTS.md) for personal key setup and activation limits.
