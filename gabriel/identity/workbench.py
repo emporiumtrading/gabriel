@@ -1632,7 +1632,8 @@ class Workbench:
                 body+='<p><a href="/data-governance">Review organization data governance</a> · <a href="/operations/report/7">Open organization case report</a></p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
             if not result['cases']:
-                body+='<p>No open cases. Closed cases remain in the case list.</p>'
+                body+='<p>No open cases. Closed cases remain in the case list. <a href="/cases">Review investigations</a></p>'
+                if principal.role!='viewer':body+='<p><a href="/cases/new">Create an investigation</a></p>'
             else:
                 rows=[]
                 for row in result['cases']:
