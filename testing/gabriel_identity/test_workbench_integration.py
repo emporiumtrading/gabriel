@@ -225,8 +225,8 @@ def test_attack_review_form_persists_hypothesis_and_source_links(tenant,cases,ca
     path='/cases/'+str(case['id'])+'/attack-reviews'
     assert 'Attack pattern review' in call(server,'/cases/'+str(case['id']),cookie=cookie)[1]
     code,html,_=call(server,path,cookie=cookie)
-    assert code==200 and 'Review event snapshot' in html
-    fields=dict(csrf=token,request_id=str(uuid4()),input_evidence_id=str(holder['id']))
+    assert code==200 and 'Run bounded local hunt' in html and '0 console queries, 0 model calls' in html
+    fields=dict(csrf=token,request_id=str(uuid4()),input_evidence_id=str(holder['id']),playbook_id='all-local-patterns')
     assert call(server,path,dict(fields,csrf='generated-wrong-csrf'),cookie=cookie)[0]==403
     assert not cases.list_attack_reviews(tenant.token,case['id'])['runs']
     code,_,headers=call(server,path,fields,cookie=cookie)
@@ -234,6 +234,7 @@ def test_attack_review_form_persists_hypothesis_and_source_links(tenant,cases,ca
     code,html,_=call(server,headers['Location'],cookie=cookie)
     assert code==200 and 'Candidate patterns need urgent review' in html and 'brute force' in html
     assert 'Suspected; needs review' in html and 'Alternative explanation' in html and 'Missing source coverage' in html
+    assert 'All local event patterns' in html and 'version 1.0.0' in html
     assert '/evidence/'+str(evidence['id']) in html and 'Model cost $0' in html
     assert document['events'][0]['actor_id'] not in html and tenant.token not in html
     assert len(cases.list_attack_reviews(tenant.token,case['id'])['runs'])==1
