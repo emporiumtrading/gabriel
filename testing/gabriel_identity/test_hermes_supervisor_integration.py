@@ -225,6 +225,8 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     assert 'Signed-in role:' in html and 'Investigation scope and expiry' in html
     assert 'No live browser tab is selected' in html and 'Source coverage is partial; source authenticity is unverified.' in html
     assert 'AI sharing consent has not been granted' in html and 'required before dispatch' in html
+    assert 'Budget and current usage' in html and 'Daily' in html and 'Monthly' in html and 'Per investigation' in html
+    assert 'Estimated initial reservation' in html and 'maximum paid calls: 6' in html
     fields['csrf']='incorrect'
     assert call(server,path,fields,cookie=cookie)[0]==403
     code,html,headers=call(server,'/cases/'+str(case['id'])+'/gabriel/activity',cookie=cookie)
