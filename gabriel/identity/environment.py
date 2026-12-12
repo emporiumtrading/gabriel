@@ -166,31 +166,48 @@ def organization_view(service,token):
                 s.freshness,s.effectiveness,s.discrepancy_review,s.recovery_dependencies,s.revision,s.updated_at
             ORDER BY s.updated_at DESC,s.case_id,s.evidence_id LIMIT 201''',(p.organization_id,)).fetchall()
         snapshot_rows=conn.execute('''SELECT * FROM (
-                SELECT DISTINCT ON (r.case_id) r.*,c.title AS case_title,c.state AS case_state
+                SELECT r.*,c.title AS case_title,c.state AS case_state,
+                    row_number() OVER (PARTITION BY r.case_id ORDER BY r.created_at DESC,r.id DESC) AS snapshot_rank
                 FROM gabriel_identity.attack_pattern_runs r
                 JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(r.organization_id,r.case_id)
                 WHERE r.organization_id=%s
-                ORDER BY r.case_id,r.created_at DESC,r.id DESC
-            ) latest ORDER BY created_at DESC,id DESC LIMIT 201''',(p.organization_id,)).fetchall()
+            ) recent WHERE snapshot_rank<=5 ORDER BY created_at DESC,id DESC LIMIT 201''',(p.organization_id,)).fetchall()
         source_inventory=[dict(case_id=str(row['case_id']),case_title=row['case_title'],case_state=row['case_state'],
             evidence_id=str(row['evidence_id']),owner=row['reported_owner'],coverage=row['coverage'],
             authority=row['authority'],freshness=row['freshness'],effectiveness=row['effectiveness'],
             discrepancy_review=row['discrepancy_review'],recovery_dependencies=row['recovery_dependencies'],
             revision=row['revision'],updated_at=row['updated_at'].isoformat(),controls=row['controls'],
-            assessment_state='owner_reported_unverified') for row in inventory]
-        assessed={(item['case_id'],item['evidence_id']) for item in source_inventory}
-        for snapshot_row in snapshot_rows:
+            assessment_state='owner_reported_unverified',latest_snapshot_id=None,last_seen_snapshot_at=None) for row in inventory]
+        source_by_key={(item['case_id'],item['evidence_id']):item for item in source_inventory}
+        assessed=set(source_by_key)
+        reviewed_snapshots=[]
+        for snapshot_row in snapshot_rows[:200]:
             review=public(snapshot_row)
-            for ref in review['packet']['references']:
+            snapshot_id=str(snapshot_row['id'])
+            snapshot_time=review['created_at']
+            references=review['packet']['references']
+            reviewed_snapshots.append(dict(snapshot_id=snapshot_id,case_id=str(snapshot_row['case_id']),
+                case_title=snapshot_row['case_title'],case_state=snapshot_row['case_state'],
+                observed_at=snapshot_time,position='latest' if snapshot_row['snapshot_rank']==1 else 'prior',
+                source_reference_count=len(references)))
+            for ref in references:
                 evidence_id=str(identifier(ref['record_id']))
                 key=(str(snapshot_row['case_id']),evidence_id)
-                if key in assessed:continue
-                source_inventory.append(dict(case_id=key[0],case_title=snapshot_row['case_title'],
+                if key in assessed:
+                    item=source_by_key[key]
+                    if item['latest_snapshot_id'] is None:
+                        item['latest_snapshot_id']=snapshot_id
+                        item['last_seen_snapshot_at']=snapshot_time
+                    continue
+                item=dict(case_id=key[0],case_title=snapshot_row['case_title'],
                     case_state=snapshot_row['case_state'],evidence_id=evidence_id,owner='unknown',
                     coverage='not_assessed',authority='unverified',freshness='not_assessed',
                     effectiveness='not_assessed',discrepancy_review='not_assessed',
                     recovery_dependencies='unknown',revision=0,updated_at=None,controls=[],
-                    assessment_state='not_assessed'))
+                    assessment_state='not_assessed',latest_snapshot_id=snapshot_id,
+                    last_seen_snapshot_at=snapshot_time)
+                source_inventory.append(item)
+                source_by_key[key]=item
                 assessed.add(key)
         _audit(conn,'environment.organization_summary_read',p,p.organization_id)
         profile=dict(version='organization-environment-summary-v1',organization_id=str(p.organization_id),
@@ -198,6 +215,7 @@ def organization_view(service,token):
             source_assessments=dict(sources),control_assessments=dict(controls),
             source_inventory=source_inventory[:200],
             source_inventory_truncated=len(inventory)>200 or len(snapshot_rows)>200 or len(source_inventory)>200,
+            reviewed_snapshots=reviewed_snapshots,reviewed_snapshots_truncated=len(snapshot_rows)>200,
             current_environment_verified=False,live_coverage_verified=False,
             security_effectiveness_validated=False,compliance_assessed=False,
             assessment_state='owner_reported_aggregate_unverified')
