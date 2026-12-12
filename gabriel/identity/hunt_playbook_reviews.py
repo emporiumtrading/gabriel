@@ -3,6 +3,7 @@ from hashlib import sha256
 
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.hunt_playbooks import manifest
+from gabriel.identity.cases import iso
 from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,connection
 
 
@@ -49,7 +50,16 @@ def list_reviews(service,token):
             id,playbook_id,playbook_version,registry_version,manifest_digest,state,rationale,decided_by,created_at
             FROM gabriel_identity.hunt_playbook_reviews WHERE organization_id=%s
             ORDER BY playbook_id,created_at DESC,id DESC""",(p.organization_id,)).fetchall()
-        return [public(row) for row in rows]
+        result=[]
+        for row in rows:
+            try:
+                current,_=_current(row['playbook_id'],row['playbook_version'])
+                matches=(row['registry_version']==current['registry_version']
+                    and row['manifest_digest']==sha256(canonical(current)).hexdigest())
+            except InvalidIdentityInput:
+                matches=False
+            result.append(dict(public(row),current_manifest=matches))
+        return result
 
 
 def require_approval(conn,principal,playbook):
@@ -63,5 +73,5 @@ def require_approval(conn,principal,playbook):
         raise AccessDenied('hunt_playbook_approval_required')
     if row['decided_by']==principal.user_id:
         raise AccessDenied('hunt_playbook_distinct_reviewer_required')
-    return dict(review_id=row['id'],reviewer_id=str(row['decided_by']),reviewed_at=row['created_at'],
+    return dict(review_id=row['id'],reviewer_id=str(row['decided_by']),reviewed_at=iso(row['created_at']),
         manifest_digest=bound,playbook_version=row['playbook_version'])
