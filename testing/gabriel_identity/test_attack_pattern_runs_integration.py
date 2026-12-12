@@ -35,6 +35,24 @@ def intake(tenant,cases,case,evidence,document=None):
     return document,holder
 
 
+def test_selected_local_playbook_is_versioned_and_bounded_to_its_rules(tenant,cases,case,evidence):
+    document,holder=intake(tenant,cases,case,evidence)
+    remote=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='remote-execution-spread')
+    plan=remote['packet']['hunt_playbook']
+    assert remote['packet']['version']=='attack-pattern-input-v2'
+    assert plan['id']=='remote-execution-spread' and plan['version']=='1.0.0'
+    assert plan['source_scope']=='supplied_case_events_only' and plan['max_events']==256 and plan['max_source_evidence']==32
+    assert plan['network_queries']==plan['model_calls']==plan['external_actions']==0
+    assert remote['result']['unique_event_count']==len(document['events']) and remote['result']['findings']==[]
+    auth=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
+    assert [item['rule_id'] for item in auth['result']['findings']]==['repeated-account-failures-10-in-300s']
+    finding=auth['result']['findings'][0]
+    assert finding['alternative'] and not finding['source_verified'] and finding['confidence']=='unqualified'
+    assert all(item['rule_id'] in auth['packet']['hunt_playbook']['rule_ids'] for item in auth['result']['findings'])
+    with pytest.raises(InvalidIdentityInput,match='unknown_hunt_playbook'):
+        cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='unbounded-query')
+
+
 def test_review_binds_source_bytes_and_retains_hypotheses_not_authority(tenant,cases,case,evidence):
     document,holder=intake(tenant,cases,case,evidence)
     request=uuid4()
