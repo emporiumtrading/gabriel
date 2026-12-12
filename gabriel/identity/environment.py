@@ -151,10 +151,30 @@ def organization_view(service,token):
             count(*) FILTER (WHERE reported_effectiveness='ineffective') AS effectiveness_reported_ineffective,
             count(*) FILTER (WHERE reported_effectiveness='not_assessed') AS effectiveness_not_assessed
             FROM gabriel_identity.environment_control_assessments WHERE organization_id=%s''',(p.organization_id,)).fetchone()
+        inventory=conn.execute('''SELECT s.case_id,c.title AS case_title,c.state AS case_state,s.evidence_id,
+            s.reported_owner,s.coverage,s.authority,s.freshness,s.effectiveness,s.discrepancy_review,
+            s.recovery_dependencies,s.revision,s.updated_at,
+            coalesce(json_agg(jsonb_build_object('control_key',x.control_key,'control_name',x.control_name,
+                'reported_effectiveness',x.reported_effectiveness,'revision',x.revision)
+                ORDER BY x.control_key) FILTER (WHERE x.control_key IS NOT NULL),'[]'::json) AS controls
+            FROM gabriel_identity.environment_source_assessments s
+            JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(s.organization_id,s.case_id)
+            LEFT JOIN gabriel_identity.environment_control_assessments x
+                ON (x.organization_id,x.case_id,x.evidence_id)=(s.organization_id,s.case_id,s.evidence_id)
+            WHERE s.organization_id=%s
+            GROUP BY s.case_id,c.title,c.state,s.evidence_id,s.reported_owner,s.coverage,s.authority,
+                s.freshness,s.effectiveness,s.discrepancy_review,s.recovery_dependencies,s.revision,s.updated_at
+            ORDER BY s.updated_at DESC,s.case_id,s.evidence_id LIMIT 201''',(p.organization_id,)).fetchall()
         _audit(conn,'environment.organization_summary_read',p,p.organization_id)
         profile=dict(version='organization-environment-summary-v1',organization_id=str(p.organization_id),
             cases=dict(cases),cases_with_reviewed_snapshots=snapshots['cases'],
             source_assessments=dict(sources),control_assessments=dict(controls),
+            source_inventory=[dict(case_id=str(row['case_id']),case_title=row['case_title'],case_state=row['case_state'],
+                evidence_id=str(row['evidence_id']),owner=row['reported_owner'],coverage=row['coverage'],
+                authority=row['authority'],freshness=row['freshness'],effectiveness=row['effectiveness'],
+                discrepancy_review=row['discrepancy_review'],recovery_dependencies=row['recovery_dependencies'],
+                revision=row['revision'],updated_at=row['updated_at'].isoformat(),controls=row['controls'])
+                for row in inventory[:200]],source_inventory_truncated=len(inventory)>200,
             current_environment_verified=False,live_coverage_verified=False,
             security_effectiveness_validated=False,compliance_assessed=False,
             assessment_state='owner_reported_aggregate_unverified')
