@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit baseline:** integrated candidate `f7339642797155ca147078b6154fa58cc7bcd8fd`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). GitHub reports all 14 exact-head workflows succeeded. PR #192 is still open and draft. This audit checks the code and docs at that exact candidate against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit baseline:** integrated candidate `6b517f26058a2526fada96ed6544da520e4fe654`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This head adds encrypted, inert case search drafts and fixes schema v47 packaging discovered by exact-head CI. Its 14-workflow matrix is queued/running, so this candidate is not yet green. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
@@ -17,6 +17,8 @@ The exact integrated CI matrix is now green (14/14). The PR description and `GAB
 - **Review evidence.** Search and filter a case’s evidence inventory, move through bounded pages, inspect custody, and request evidence content explicitly when the role allows it. Sanitized exports omit identifying and sensitive fields; detailed metadata export is role limited.
 - **Ask Gabriel about case evidence, when an AI route is available.** Chat submits a supervised case run only after explicit AI-sharing consent and readiness checks. Live activity shows persisted supervisor/specialist states and linked evidence. A model answer is an unreviewed assessment until a human reviews its sources and limitations. Current production model admission is empty, so do not assume chat inference is enabled in the normal private installation.
 - **Inspect operations and handoffs.** Review the local operations overview, case assignments, triage judgments, escalations and the review inbox. These records do not cause an action in a vendor console.
+- **Save local search ideas.** Save bounded, case-scoped search drafts encrypted inside Gabriel. Analysts see their own drafts; owners/admins can review all. Drafts are inert and cannot be sent to a console or executed.
+- **Save local search ideas.** Save bounded, case-scoped search drafts encrypted inside Gabriel. Analysts see their own drafts; owners/admins can review all. Drafts are inert and cannot be sent to a console or executed.
 - **Review response plans.** An analyst can submit a bounded, evidence-linked plan. A distinct owner/admin can accept it for planning or decline it. Acceptance is only a review decision; no containment or remediation request is sent.
 - **Check browser, AI and audit state.** The workbench exposes browser/source health, AI spending/readiness, audit activity, local provider-key pages, specialist views, memory controls, and reports/history. These screens report what the installation has recorded; they do not imply a live source, qualified model, verified detection, or production integration.
 - **Back up, restore or rebuild locally.** The installer has operator-led backup, same-source restore to a fresh target, and forward rebuild workflows. Original encryption keys must be protected separately. The restore rehearsal is bounded and is not a full disaster-recovery service.

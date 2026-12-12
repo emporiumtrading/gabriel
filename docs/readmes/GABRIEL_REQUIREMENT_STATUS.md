@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 12 December 2026
 
-**Authoritative source for this update:** integrated PR #192 candidate `3b7aa09f2ff31b29ce30f6d6ba084e0619100e51`; audit baseline implementation is `f7339642797155ca147078b6154fa58cc7bcd8fd` plus the reviewable build-audit document. The previous candidate `f733964` passed all 14 exact-head workflows. The current documentation-only candidate has a fresh 14-workflow matrix in progress; results must be confirmed on its own head before calling it green. PR #192 remains a draft.
+**Authoritative source for this update:** integrated PR #192 candidate `6b517f26058a2526fada96ed6544da520e4fe654`. This head fixes the encrypted search-draft runtime image omission found in `a630cb5` CI and tightens query validation, integrity verification, and per-case concurrent limits. Exact-head CI has 14 workflows queued/running; results are not yet complete. Earlier `f733964` passed 14/14, but that does not certify this new head. PR #192 remains a draft.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -31,6 +31,8 @@
 | WB-020 | Partial: local audited retention revisions, holds and primary-store dispositions exist; backup-wide deletion, organization reporting and governed DR remain. |
 | WB-021 | Partial: compatibility packet validation and generated labs exist; real authorized versioned adapters, unfamiliar-console semantics and rollback remain. |
 | WB-022 | Built for planning/review only: evidence-bound proposals can be reviewed; no external response dispatch or effect reconciliation exists. |
+
+Encrypted local search drafts are also implemented in this candidate: they are case-scoped, bounded, creator-visible (owner/admin can review all), integrity checked, and have no send/execute route. The latest change packages schema v47 into the runtime image; exact-head CI is still pending.
 
 ## Original PRD implementation gaps, excluding Mac user testing
 
