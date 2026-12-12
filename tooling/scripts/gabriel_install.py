@@ -238,6 +238,15 @@ class Installation:
         if value.get('status')!='ok': raise ValueError('operator_operation_denied')
         return value['result']
 
+    def configure_oidc(self,settings_path):
+        self.command=self.base_command.copy()
+        info=settings_path.stat(follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode & 0o077:
+            raise ValueError('private_operator_owned_oidc_settings_required')
+        settings=read(settings_path)
+        if not isinstance(settings,dict):raise ValueError('invalid_oidc_settings_file')
+        return self.operator('oidc-config',dict(port=self.config['port'],settings=settings))
+
     def require_database_tls(self):
         if not self.database_tls:
             raise InstallationDatabaseTlsRequired('database_tls_rebuild_required')
@@ -257,10 +266,19 @@ class Installation:
                 self.operator('revoke')
         finally: self.compose('stop','hermes','investigation-tools','identity-db')
 
-    def open(self,password,*,ai_egress=False,username=None):
+    def open(self,password,*,ai_egress=False,username=None,identity_mode='local',oidc_setup=False):
         if type(ai_egress) is not bool:raise ValueError('invalid_ai_egress_option')
+        if identity_mode not in {'local','oidc'} or type(oidc_setup) is not bool or (oidc_setup and identity_mode!='local'):
+            raise ValueError('invalid_identity_mode')
         self.command=self.base_command.copy()
+        self.env['GABRIEL_IDENTITY_MODE']=identity_mode
+        if oidc_setup or identity_mode=='oidc':
+            self.env['GABRIEL_OIDC_SETTINGS_FILE']='/var/lib/gabriel-workbench/oidc-settings.json'
+        else:
+            self.env.pop('GABRIEL_OIDC_SETTINGS_FILE',None)
         if ai_egress:self.command.extend(['--file',str(REPO/'compose.gabriel-specialist-ai.yml')])
+        if oidc_setup or identity_mode=='oidc':
+            self.operator('oidc-check',{'port':self.config['port']})
         self.stop_entry()
         self.start_db()
         self.check_network()
@@ -466,7 +484,7 @@ def launch_workbench(result):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('prepare','initialize','open','status','stop','backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','diagnose'))
+    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','diagnose'))
     parser.add_argument('directory')
     parser.add_argument('--port',type=int,default=8444)
     parser.add_argument('--image')
@@ -476,10 +494,17 @@ def main():
     parser.add_argument('--backup')
     parser.add_argument('--keys-from')
     parser.add_argument('--ai-egress',action='store_true',help='Allow the opened workbench to reach its fixed AI provider; requires qualified configuration and own key')
+    parser.add_argument('--settings-file',help='Private JSON settings file for configure-oidc')
+    parser.add_argument('--identity-mode',choices=('local','oidc'),default='local',help='Use local pilot accounts or require OIDC for workbench sign-in')
+    parser.add_argument('--oidc-setup',action='store_true',help='Open local sign-in with OIDC member-linking enabled before switching to OIDC mode')
     args=parser.parse_args()
     os.umask(0o077)
     try:
         if args.ai_egress and args.command!='open':raise ValueError('ai_egress_only_for_open')
+        if args.settings_file and args.command!='configure-oidc':raise ValueError('settings_file_only_for_oidc_configuration')
+        if args.command=='configure-oidc' and not args.settings_file:raise ValueError('oidc_settings_file_required')
+        if args.identity_mode!='local' and args.command!='open':raise ValueError('identity_mode_only_for_open')
+        if args.oidc_setup and args.command!='open':raise ValueError('oidc_setup_only_for_open')
         root=external(args.directory)
         if args.command=='prepare': result=prepare(root,args.port,args.image)
         else:
@@ -496,11 +521,14 @@ def main():
                 elif args.command=='diagnose':
                     installation.start_db()
                     result=dict(network=installation.check_network(),production_admitted=False)
+                elif args.command=='configure-oidc':
+                    result=installation.configure_oidc(external(args.settings_file))
                 elif args.command=='open':
                     installation.require_database_tls()
                     secret=password(args)
                     print('Starting Gabriel workbench; this can take a few minutes…',file=sys.stderr)
-                    result=installation.open(secret,ai_egress=args.ai_egress,username=args.username)
+                    result=installation.open(secret,ai_egress=args.ai_egress,username=args.username,
+                        identity_mode=args.identity_mode,oidc_setup=args.oidc_setup)
                 elif args.command=='status':
                     raw=installation.compose('ps','--all','--format','json').decode().strip()
                     rows=json.loads(raw) if raw.startswith('[') else [json.loads(line) for line in raw.splitlines()]
