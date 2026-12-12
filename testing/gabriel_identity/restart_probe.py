@@ -11,6 +11,16 @@ from types import SimpleNamespace
 from uuid import uuid4
 from psycopg.conninfo import make_conninfo
 
+
+def stable_environment_profile(value):
+    """Remove server-relative fields before comparing a snapshot across restart."""
+    profile=dict(value['profile'])
+    profile.pop('source_clock_ahead',None)
+    profile.pop('snapshot_age_seconds',None)
+    result=dict(value,profile=profile)
+    result.pop('digest',None)
+    return result
+
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import IdentityService, AuthenticationDenied, provision_organization
 from gabriel.identity.machine import ServiceIdentityService
@@ -448,11 +458,14 @@ elif sys.argv[1] in {'after','restored'}:
     assert suite==saved['pipeline_specialists'] and suite['specialist_count']==13 and suite['unique_event_count']==10
     assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==26
     profile=navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)
-    assert profile==saved['pipeline_profile'] and profile['profile']['source_bytes_checked']
+    assert stable_environment_profile(profile)==stable_environment_profile(saved['pipeline_profile'])
+    assert profile['profile']['source_bytes_checked']
+    assert type(profile['profile']['snapshot_age_seconds']) is int and profile['profile']['snapshot_age_seconds']>=saved['pipeline_profile']['profile']['snapshot_age_seconds']
     assert len(profile['profile']['assets'])==2 and len(profile['profile']['identities'])==1
     assert not profile['profile']['security_effectiveness_validated'] and not profile['profile']['compliance_assessed']
     navigation.disconnect_browser(saved['pipeline_peer'])
-    assert navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)==profile
+    stopped_profile=navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)
+    assert stable_environment_profile(stopped_profile)==stable_environment_profile(profile)
     print('PASS: historical environment view rebuilt from verified source bytes after recovery and Stop; control effectiveness and compliance remained separately unassessed')
     try: navigation.review_browser_specialists(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
     except AuthenticationDenied: pass
