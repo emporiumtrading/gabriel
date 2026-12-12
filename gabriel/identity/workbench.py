@@ -2189,8 +2189,11 @@ class Workbench:
             if len(candidate_body)>2*1024*1024: raise AccessDenied('workbench_response_limit')
             status,body=candidate_status,candidate_body
             for key,value in extra:
-                headers=[(k,v) for k,v in headers if k.lower()!=key.lower()]
-                headers.append((key,value))
+                if key.lower()=='set-cookie':
+                    headers.append((key,value))
+                else:
+                    headers=[(k,v) for k,v in headers if k.lower()!=key.lower()]
+                    headers.append((key,value))
         except (AccessDenied,AuthenticationDenied,InvalidIdentityInput) as exc:
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':headers.append(('X-Gabriel-Test-Denial',str(exc)))
             if str(exc)=='workbench_session_required':

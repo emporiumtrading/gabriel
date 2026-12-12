@@ -2237,3 +2237,65 @@ def test_detection_proposal_records_distinct_planning_review_only(tenant,cases,c
         deployment_state='not_available',external_actions_authorized=False)
     stored=service.read(tenant.token,proposal['id'])
     assert stored['decision']['rationale']=='Planning review only'
+
+
+def test_oidc_workbench_login_blocks_local_password_and_sets_both_callback_cookies(tenant,cases,tmp_path):
+    from io import BytesIO
+    from urllib.parse import urlencode
+    from gabriel.identity.workbench import Workbench
+
+    issuer='https://login.example.test/tenant'
+    subject='generated-member-subject'
+    cases.link_oidc_identity(tenant.token,tenant.owner,issuer,subject)
+    target='https://localhost:4444'
+    directory=tmp_path/'oidc-workbench'
+    prepare_workbench(cases,tenant.token,target,directory)
+    configuration=read_document(directory/'workbench.json',private=True)
+
+    class Flow:
+        binding='A'*43
+        state='generated-state'
+        def start(self):
+            return ('https://login.example.test/authorize?state='+self.state,self.binding)
+        def finish(self,state,code,binding):
+            assert (state,code,binding)==(self.state,'generated-code',self.binding)
+            return dict(issuer=issuer,subject=subject,client_id='generated-client',
+                issued_at=100,expires_at=200,auth_time=100,amr=['otp'],acr='urn:generated:mfa')
+        def discard(self,state,binding):
+            return None
+
+    app=Workbench(cases,tenant.token,configuration,oidc_flow=Flow(),identity_mode='oidc')
+    app._claimed=True
+
+    def request(path,*,method='GET',query='',fields=None,cookie=None,fetch_site='same-origin'):
+        body=urlencode(fields).encode() if fields is not None else b''
+        environ={'REQUEST_METHOD':method,'PATH_INFO':path,'QUERY_STRING':query,
+            'CONTENT_LENGTH':str(len(body)) if method=='POST' else '0',
+            'CONTENT_TYPE':'application/x-www-form-urlencoded' if method=='POST' else '',
+            'wsgi.url_scheme':'https','HTTP_HOST':'localhost:4444','HTTP_SEC_FETCH_SITE':fetch_site,
+            'wsgi.input':BytesIO(body)}
+        if method=='POST':environ['HTTP_ORIGIN']=target
+        if cookie:environ['HTTP_COOKIE']=cookie
+        response={}
+        result=b''.join(app(environ,lambda status,headers:response.update(status=status,headers=headers)))
+        return response['status'],result.decode(),response['headers']
+
+    code,page,_=request('/login')
+    assert code=='200 OK' and 'Continue to organization sign-in' in page
+    assert 'Local pilot sign-in' not in page and 'name="password"' not in page
+    code,_,headers=request('/login',method='POST',fields=dict(csrf='unused',
+        organization_id=str(tenant.org),username='owner',password=tenant.password))
+    assert code=='403 Forbidden' and not any(k.lower()=='set-cookie' for k,_ in headers)
+
+    code,_,headers=request('/oidc/start')
+    assert code=='303 See Other'
+    binding_cookie=next(value.split(';',1)[0] for key,value in headers if key.lower()=='set-cookie')
+    assert binding_cookie=='__Host-gabriel-oidc='+Flow.binding
+
+    code,_,headers=request('/oidc/callback',query=urlencode({'state':Flow.state,'code':'generated-code'}),
+        cookie=binding_cookie,fetch_site='cross-site')
+    cookies=[value for key,value in headers if key.lower()=='set-cookie']
+    assert code=='303 See Other' and headers[[key for key,_ in headers].index('Location')][1]=='/cases'
+    assert len(cookies)==2
+    assert cookies[0].startswith(COOKIE+'=gb1_') and cookies[1].startswith('__Host-gabriel-oidc=;')
+
