@@ -231,12 +231,19 @@ class RetentionService(ActionService):
                 WHERE e.organization_id=%s AND e.case_id=%s
                 ORDER BY a.created_at DESC,a.id LIMIT 21""",
                 (p.organization_id,case['id'])).fetchall()
+            exports=conn.execute("""SELECT x.id,x.evidence_id,x.state,x.prepared_by,x.created_at
+                FROM gabriel_identity.evidence_exports x
+                JOIN gabriel_identity.evidence_objects e
+                  ON (e.organization_id,e.id)=(x.organization_id,x.evidence_id)
+                WHERE e.organization_id=%s AND e.case_id=%s
+                ORDER BY x.created_at DESC,x.id LIMIT 21""",
+                (p.organization_id,case['id'])).fetchall()
             active=conn.execute("""SELECT count(*) AS n FROM gabriel_identity.legal_holds
                 WHERE organization_id=%s AND case_id=%s AND state='active'""",
                 (p.organization_id,case['id'])).fetchone()['n']
             return dict(policy=None if not policy else {k:policy[k] for k in ('revision','days','floor_days')},
-                active_holds=active,holds=holds[:20],dispositions=attempts[:20],
-                holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20)
+                active_holds=active,holds=holds[:20],dispositions=attempts[:20],exports=exports[:20],
+                holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20,exports_truncated=len(exports)>20)
 
     def _snapshot_purge(self,conn,p,row,*,allow_prepared=False,enroll=False):
         case = self._case(conn,p,row['case_id'])
