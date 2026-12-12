@@ -1,6 +1,7 @@
 """Bounded case environment views over reviewed, untrusted typed evidence."""
 from gabriel.identity.attack_pattern_runs import GAPS,public
 from gabriel.identity.attack_patterns import normalized
+import re
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.model_protocol import decode
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
@@ -49,6 +50,45 @@ def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,f
         return dict(case_id=str(case['id']),evidence_id=str(evidence_id),revision=saved['revision'],
             assessment_state='owner_reported_unverified')
 
+
+
+def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,configuration,effectiveness):
+    text_values=(control_name,configuration)
+    if (type(control_key) is not str or not re.fullmatch(r'[a-z][a-z0-9_.-]{0,63}',control_key)
+            or any(type(value) is not str or not value.strip() or any(ord(ch)<32 or ord(ch)==127 for ch in value)
+                for value in text_values)
+            or len(control_name.strip())>120 or len(configuration.strip())>1000
+            or effectiveness not in {'effective','partial','ineffective','not_assessed'}):
+        raise AccessDenied('invalid_environment_control')
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True,content=True)
+        if p.role not in {'owner','admin'}:raise AccessDenied('environment_control_owner_required')
+        case=service._case(conn,p,case_id)
+        evidence_id=identifier(evidence_id)
+        row=service._evidence(conn,p,evidence_id)
+        if row['case_id']!=case['id']:raise AccessDenied('environment_source_binding_mismatch')
+        if row['source_kind']=='model_generated_text' or conn.execute('''SELECT 1 FROM gabriel_identity.model_answer_intents
+            WHERE organization_id=%s AND ingestion_id=%s''',(p.organization_id,row['ingestion_id'])).fetchone():
+            raise AccessDenied('model_answer_is_not_environment_source')
+        source=conn.execute('''SELECT 1 FROM gabriel_identity.environment_source_assessments
+            WHERE organization_id=%s AND case_id=%s AND evidence_id=%s''',
+            (p.organization_id,case['id'],evidence_id)).fetchone()
+        if not source:raise AccessDenied('environment_source_assessment_required')
+        service._verify(conn,row)
+        service._custody(conn,p,row,'accessed')
+        saved=conn.execute('''INSERT INTO gabriel_identity.environment_control_assessments
+            (organization_id,case_id,evidence_id,control_key,control_name,reported_configuration,
+                reported_effectiveness,assessed_by)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+            ON CONFLICT (organization_id,case_id,evidence_id,control_key) DO UPDATE SET
+                control_name=EXCLUDED.control_name,reported_configuration=EXCLUDED.reported_configuration,
+                reported_effectiveness=EXCLUDED.reported_effectiveness,assessed_by=EXCLUDED.assessed_by,
+                revision=gabriel_identity.environment_control_assessments.revision+1,updated_at=clock_timestamp()
+            RETURNING revision''',(p.organization_id,case['id'],evidence_id,control_key,control_name.strip(),
+                configuration.strip(),effectiveness,p.user_id)).fetchone()
+        _audit(conn,'environment.control_assessment_recorded',p,evidence_id)
+        return dict(case_id=str(case['id']),evidence_id=str(evidence_id),control_key=control_key,
+            revision=saved['revision'],assessment_state='owner_reported_unverified')
 
 
 def view(service,token,case_id,*,include_identifiers=False):
@@ -108,6 +148,16 @@ def view(service,token,case_id,*,include_identifiers=False):
                             discrepancy_review=assessment['discrepancy_review'],recovery_dependencies=assessment['recovery_dependencies'],
                             revision=assessment['revision'],assessed_by=str(assessment['assessed_by']),
                             updated_at=assessment['updated_at'].isoformat(),assessment_state='owner_reported_unverified')
+                control_rows=conn.execute('''SELECT evidence_id,control_key,control_name,reported_configuration,
+                    reported_effectiveness,revision,assessed_by,updated_at
+                    FROM gabriel_identity.environment_control_assessments
+                    WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)
+                    ORDER BY evidence_id,control_key''',(p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
+                result['controls']=[dict(evidence_id=str(row['evidence_id']),control_key=row['control_key'],
+                    control_name=row['control_name'],reported_configuration=row['reported_configuration'],
+                    reported_effectiveness=row['reported_effectiveness'],revision=row['revision'],
+                    assessed_by=str(row['assessed_by']),updated_at=row['updated_at'].isoformat(),
+                    assessment_state='owner_reported_unverified',source_verified=False) for row in control_rows]
                 document=decode(sources[packet['input_evidence_id']][1].decode('utf-8'))
                 events=normalized(document,case['id'])
                 expected={event['evidence_id']:event['evidence_digest'] for event in document['events']}
