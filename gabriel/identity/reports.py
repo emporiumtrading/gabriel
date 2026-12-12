@@ -92,7 +92,7 @@ def sanitized_case_report(service,token,case_id):
     custody_events = [event for event in source['timeline'] if event['kind'].startswith('custody_')]
     timeline = [{key: event[key] for key in ('evidence_id','kind','time','time_basis','sequence','event_hash')}
                 for event in custody_events]
-    omissions = dict(case_fields=['title','state','purpose','created_at','organization_id'],
+    omissions = dict(case_fields=['title','state','purpose','created_at'],organization_fields=['organization_id'],
         evidence_metadata_fields=sum(max(0,len(record)-len(retained_evidence_keys)) for record in source['evidence']),
         browser_observations=len(source['browser_observations']),task_ids=len(source['task_ids']),
         non_custody_timeline_events=len(source['timeline'])-len(custody_events),
