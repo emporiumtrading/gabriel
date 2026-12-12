@@ -347,8 +347,8 @@ def table(columns,rows):
 
 def hermes_preflight_summary(result):
     tabs=result['selected_tabs']
-    scope=table(['Case','Task','Browser','Account label','Read-only permission','Expires'],[
-        tuple(e(value) for value in (row['case_id'],row['task_id'],row['browser'],row['account_label'],
+    scope=table(['Case','Task','Tab ID','Browser','Account label','Read-only permission','Expires'],[
+        tuple(e(value) for value in (row['case_id'],row['task_id'],row['tab_id'],row['browser'],row['account_label'],
             ', '.join(row['read_only_operations']),row['expires_at'])) for row in tabs])
     if not tabs:
         scope='<p>No live browser tab is selected; only the supplied case evidence is in scope.</p>'
