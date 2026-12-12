@@ -24,7 +24,7 @@ def _reason(value):
 
 
 def review(service,token,playbook_id,playbook_version,decision,rationale):
-    if decision not in {'approved','rejected','revoked'}:
+    if not isinstance(decision,str) or decision not in {'approved','rejected','revoked'}:
         raise InvalidIdentityInput('invalid_hunt_playbook_review_decision')
     rationale=_reason(rationale)
     value,bound=_current(playbook_id,playbook_version)
