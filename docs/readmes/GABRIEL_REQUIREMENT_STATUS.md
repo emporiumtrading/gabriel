@@ -102,7 +102,7 @@ Integrated source `b76e329c5019c0b22129fd81b814cffb01d2d297` passed **896 tests 
 | GAB-012 | Single-use native-TLS gateway network/component tests passed; actual browser abuse tests and independent protocol review outstanding. |
 | GAB-013 | Vendor-neutral backend contracts exist; selected real console investigation with no vendor API and human-only login outstanding. |
 | GAB-014 | No search executor admitted; reviewed existing-search/template adapters and side-effect tests outstanding. |
-| GAB-015 | Encrypted inert case search drafts are built locally; validated query preparation, detection/rule-change proposals, and draft/autosave behavior for the broader proposal workspace remain open. No third-party draft entry is admitted. |
+| GAB-015 | Encrypted inert case search drafts and evidence-bound detection change proposals with distinct planning review are built locally. Query/rule validation, engine testing, and rule deployment remain unavailable. |
 | GAB-016 | Finite backend/extension operations reject unsupported capabilities. Generated-console-v1 section navigation and typed observation are verified; production adapter registry remains empty. Real vendor recognition, search and human-only authentication matrix remain open. |
 | GAB-017 | Durable navigation intents/receipts, per-lease serialization, exact destination/account/document revalidation and uncertain-outcome barriers pass component/recovery/browser tests. Real vendor action targets and broader OS coverage remain open. |
 | GAB-018 | Backend heartbeat/revocation/recovery and actual client Pause/Resume/Stop tested; suspension/restart, drift, authority-loss and human-handoff browser scenarios outstanding. |
@@ -121,7 +121,7 @@ Integrated source `b76e329c5019c0b22129fd81b814cffb01d2d297` passed **896 tests 
 | GAB-031 | Evidence-backed reviewed memory, correction/expiry/supersession/forget/reset and fresh encrypted retrieval passed component/recovery/native-browser checks; AI reuse, source-erasure/backup/operational acceptance remain open. |
 | GAB-032 | Scope/role/source-authority exclusion, explicit review and correction/reset controls passed component checks; poisoning, drift and prompt-injection effectiveness require adversarial evaluation before AI reuse. |
 | GAB-033 | Offline suitability evaluator binds exact input/configuration/run/review artifacts and refuses fixture qualification or production admission. Actual provider provenance, authenticated analyst adjudication and production promotion/rollback governance remain outstanding. |
-| GAB-034 | Open-source candidates are a catalog, not supported integrations; exact tool/version/license/owner and real lab acceptance required per enabled integration. |
+| GAB-034 | Optional integrations remain unadmitted until version, owner, license, scoped credentials, health and upgrade evidence are reviewed. |
 | GAB-035 | Detection/code changes and deployed-effect verification not admitted. |
 | GAB-036 | Exact local closure/purge approval contracts tested; selected external response approval/effect workflow outstanding. |
 | GAB-037 | Durable local intents, receipt replay and interrupted crypto/disposition recovery tested; external-effect reconciliation outstanding. |
