@@ -74,6 +74,8 @@ services:
       GABRIEL_PROVIDER_KEYRING_FILE: /run/secrets/provider_keyring
       GABRIEL_EVIDENCE_KEYRING_FILE: /run/secrets/evidence_keyring
       GABRIEL_EVIDENCE_ROOT: /var/lib/gabriel-evidence
+      GABRIEL_IDENTITY_MODE: ${GABRIEL_IDENTITY_MODE:-local}
+      GABRIEL_OIDC_SETTINGS_FILE: ${GABRIEL_OIDC_SETTINGS_FILE:-}
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
       GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
     secrets: [app_dsn, provider_keyring, evidence_keyring, tls_certificate, tls_key, tls_ca, toolbus_ca, toolbus_token]
