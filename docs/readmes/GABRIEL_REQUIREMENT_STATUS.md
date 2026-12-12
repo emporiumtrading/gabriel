@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 12 December 2026
 
-**Authoritative source for this update:** integrated PR #192 candidate `6b517f26058a2526fada96ed6544da520e4fe654`. The code source is `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`. It packages both schema v47 and the encrypted search-draft service into the runtime image, and includes bounded UTF-8 query validation, digest integrity checks, and per-case concurrent limits. The code-change head triggered five directly relevant workflows; 0 completed, 3 queued, 2 pending, and 0 failed at last check. The earlier `f733964` 14/14 result does not certify this source. A docs update will trigger the wider crosswalk workflows; confirm final-head results before claiming green. PR #192 remains a draft.
+**Code baseline for this reconciliation:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`. It packages schema v47 and the encrypted search-draft service into the runtime image, with bounded UTF-8 query validation, digest integrity checks, and per-case concurrent limits. This ledger update changes workflow inputs and requires a fresh exact-head matrix before CI can be called green. Earlier `f733964` 14/14 results do not certify the current source. PR #192 remains a draft.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -38,7 +38,7 @@ Encrypted local search drafts are also implemented in this candidate: they are c
 
 - Complete the inherited-entry-point/default-deny and tenant-boundary audit across UI, REST, MCP, jobs, graph, caches and exports; require durable audit admission for every mutation; fully verify PostgreSQL authority, evidence lineage, migrations and external-writer recovery (GAB-001–008).
 - Complete extension privacy/adversarial handling, sender/schema boundaries, service-worker interruption recovery, compatibility provenance and managed upgrades (GAB-009–012, 018–019).
-- Implement local-only search/query and rule-draft workflows where required; do not mistake response-plan review for a query editor or deployment path (GAB-014–016).
+- Implement the remaining local-only query-validation and detection/rule-draft workflows (GAB-014–016). Encrypted inert case query drafts are now implemented; they are not verified/validated searches, and response-plan review is not a detection/rule editor or deployment path.
 - Complete the environment/control profile with ownership, coverage, control effectiveness, authority, discrepancies and recovery dependencies (GAB-020).
 - Implement proactive bounded hunts, benign alternatives and reviewed/versioned defensive playbooks (GAB-021, GAB-030).
 - Complete evidence-linked claim-level model assessments, abstention, contradiction handling and urgent escalation (GAB-023, GAB-028).
@@ -102,7 +102,7 @@ Integrated source `b76e329c5019c0b22129fd81b814cffb01d2d297` passed **896 tests 
 | GAB-012 | Single-use native-TLS gateway network/component tests passed; actual browser abuse tests and independent protocol review outstanding. |
 | GAB-013 | Vendor-neutral backend contracts exist; selected real console investigation with no vendor API and human-only login outstanding. |
 | GAB-014 | No search executor admitted; reviewed existing-search/template adapters and side-effect tests outstanding. |
-| GAB-015 | No third-party draft entry admitted; Gabriel proposal workspace and draft/autosave acceptance outstanding. |
+| GAB-015 | Encrypted inert case search drafts are built locally; validated query preparation, detection/rule-change proposals, and draft/autosave behavior for the broader proposal workspace remain open. No third-party draft entry is admitted. |
 | GAB-016 | Finite backend/extension operations reject unsupported capabilities. Generated-console-v1 section navigation and typed observation are verified; production adapter registry remains empty. Real vendor recognition, search and human-only authentication matrix remain open. |
 | GAB-017 | Durable navigation intents/receipts, per-lease serialization, exact destination/account/document revalidation and uncertain-outcome barriers pass component/recovery/browser tests. Real vendor action targets and broader OS coverage remain open. |
 | GAB-018 | Backend heartbeat/revocation/recovery and actual client Pause/Resume/Stop tested; suspension/restart, drift, authority-loss and human-handoff browser scenarios outstanding. |
