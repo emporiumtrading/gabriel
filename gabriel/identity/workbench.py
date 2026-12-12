@@ -160,6 +160,12 @@ def recovery_guidance(path):
         return ('<section class="session-help"><h2>Check this case before retrying</h2>'
                 '<p>Open Live activity and inspect the run state and recorded receipts before resubmitting. If dispatch was claimed or the outcome is unclear, do not retry; check the provider record and ask an owner or administrator to reconcile the reservation.</p>'
                 '<p><a href="/cases/'+e(case_id)+'/gabriel/activity">Open this case’s Live activity</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    draft_match=re.fullmatch(r'/cases/('+ID+r')/search-drafts(?:/'+ID+r')?',path)
+    if draft_match:
+        case_id=draft_match.group(1)
+        return ('<section class="session-help"><h2>Check this case’s saved drafts</h2>'
+                '<p>Return to Search drafts and inspect the saved list before retrying. If the save may have completed, reuse its original request ID; Gabriel will return the same draft or report a conflict. Search drafts remain encrypted local notes and are never sent to a console or executed.</p>'
+                '<p><a href="/cases/'+e(case_id)+'/search-drafts">Review saved search drafts</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
     return ('<section class="session-help"><h2>Check access and status before retrying</h2>'
             '<p>Return to your case list, confirm the case is assigned to your account, and inspect its saved evidence or run activity. If the outcome of a change is unclear, ask an owner or administrator before submitting it again.</p>'
             '<p><a href="/cases">Return to cases</a> · <a href="/operations">Review the operations overview</a></p></section>')
