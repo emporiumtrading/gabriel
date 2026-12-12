@@ -158,6 +158,14 @@ def recovery_guidance(path):
                     '<p>Confirm the selected tab is still open and the account, page and source scope are correct. Stop a stale connection before generating a fresh code; never reuse a code after navigation, tab closure or lost permission.</p>'
                     '<p>Inspect the last confirmed capture before sharing again. A missing receipt does not prove capture failed.</p>'
                     '<p><a href="/cases/'+e(case_id)+'/connect-tab">Review this case connection</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+        if section in {'agents','hermes','gabriel'}:
+            return ('<section class="session-help"><h2>Check the saved specialist run</h2>'
+                    '<p>Open Live activity and inspect the run state, linked evidence and saved answers before resubmitting; do not retry until you have checked them. AI answers are assessments for human review; a missing display does not prove the run or provider call failed.</p>'
+                    '<p><a href="/cases/'+e(case_id)+'/gabriel/activity">Open this case’s Live activity</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+        if section=='tools':
+            return ('<section class="session-help"><h2>Check the saved tool report</h2>'
+                    '<p>Review the local report and its source evidence before running the tool again. Confirm its coverage and limits; these local assessments do not call a model or a security console.</p>'
+                    '<p><a href="/cases/'+e(case_id)+'/agents">Review specialists and tools</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
         return ('<section class="session-help"><h2>Check this case before retrying</h2>'
                 '<p>Open Live activity and inspect the run state and recorded receipts before resubmitting. If dispatch was claimed or the outcome is unclear, do not retry; check the provider record and ask an owner or administrator to reconcile the reservation.</p>'
                 '<p><a href="/cases/'+e(case_id)+'/gabriel/activity">Open this case’s Live activity</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
