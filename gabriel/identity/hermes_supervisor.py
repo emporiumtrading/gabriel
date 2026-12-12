@@ -161,7 +161,7 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
         dict(check='selected_tabs_current_read_and_source_binding',status='ready' if tabs else 'local_evidence_only'),
         dict(check='read_only_browser_scope',status='browser_observe_only' if tabs else 'case_evidence_only'),
         dict(check='selected_tab_expiry_rechecked',status='current' if tabs else 'no_tabs_selected'),
-        dict(check='partial_source_coverage_and_unverified_source_truth',status='not_qualified'),
+        dict(check='partial_source_coverage_and_unverified_source_truth',status='partial_unverified'),
         dict(check='separate_ai_sharing_consent',status='required_before_dispatch'),
         dict(check='personal_or_organization_key',status='ready' if key_ready else 'blocked'),
         dict(check='spending_limits',status='ready' if budget_ready else 'blocked')]
@@ -182,6 +182,8 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
         estimated_reservation_microusd=6304,concurrent_slots_used=used['held_slots'],concurrent_slots_limit=2)
     return dict(version=VERSION,ready=ready,required=True,checks=checks,hermes=supervisor,
         identity_role=p.role,case_id=str(case['id']),case_state=case['state'],selected_tabs=tab_scope,
+        selected_models=dict(supervisor_model=model,supervisor_provider=provider,specialist_model=specialist_model,
+            specialist_provider=specialist_provider,key_scope=key_scope),
         eligible_roles=[a['role'] for a in agents],selected_leases=tabs,input_evidence_id=str(input_evidence_id),
         scope='selected_tabs_and_bound_typed_facts' if tabs else 'local_typed_evidence_only',
         read_only_operations=['browser.observe'] if tabs else [],ai_export_consent='required_before_dispatch',
