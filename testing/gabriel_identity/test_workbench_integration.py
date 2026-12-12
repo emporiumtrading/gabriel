@@ -18,7 +18,7 @@ import pytest
 
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.service import provision_organization
-from gabriel.identity.workbench import COOKIE,load_workbench,prepare_workbench
+from gabriel.identity.workbench import COOKIE,load_workbench,prepare_workbench,recovery_guidance
 from gabriel.identity.model_budget import ModelBudgetService
 from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence,CONTENT,audit_permission
@@ -384,6 +384,27 @@ def test_case_request_denial_includes_contextual_recovery_guidance(tenant,cases,
     assert 'Open this case’s Live activity' in html
     assert 'do not retry' in html
     assert '/cases/'+str(case['id'])+'/gabriel/activity' in html
+
+
+@pytest.mark.parametrize(('path','title','detail','link'),[
+    ('/cases/00000000-0000-0000-0000-000000000001/coordinator/00000000-0000-0000-0000-000000000002/next',
+     'Check the saved investigation plan','create a new plan','/coordinator'),
+    ('/cases/00000000-0000-0000-0000-000000000001/memory/forget',
+     'Review memory and its audit record','inspect the audit record','/memory'),
+    ('/cases/00000000-0000-0000-0000-000000000001/evidence/00000000-0000-0000-0000-000000000002/content',
+     'Check the evidence record and custody','does not mean the record is absent','/evidence-inventory'),
+    ('/cases/00000000-0000-0000-0000-000000000001/governance',
+     'Review the case governance record','Do not infer that a deletion or hold took effect','/governance'),
+    ('/cases/00000000-0000-0000-0000-000000000001/case-associations',
+     'Review case association provenance','not proof that the cases share a cause','/case-associations'),
+    ('/cases/00000000-0000-0000-0000-000000000001/report-history',
+     'Review report history','omitted-record details','/report-history'),
+])
+def test_recovery_guidance_names_saved_state_and_safe_next_step(path,title,detail,link):
+    body=recovery_guidance(path)
+    assert title in body
+    assert detail in body
+    assert link in body
 
 
 def test_changed_evidence_returns_recovery_guidance_without_completion(tenant,cases,case,server):

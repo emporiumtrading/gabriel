@@ -179,6 +179,70 @@ def recovery_guidance(path):
         return ('<section class="session-help"><h2>Review this case’s environment record</h2>'
                 '<p>Open the Environment and control profile to check which facts are known, which sources are stale, and where coverage is missing. An unknown or stale value does not mean the control is present or effective.</p>'
                 '<p><a href="/cases/'+e(case_id)+'/environment">Review the environment profile</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    scoped=re.fullmatch(r'/cases/('+ID+r')/([a-z-]+)(?:/.*)?',path)
+    if scoped:
+        case_id,section=scoped.groups()
+        guidance={
+            'coordinator':('Check the saved investigation plan',
+                'Review completed steps and receipts before resuming. If the evidence set changed, create a new plan; if a step’s outcome is unclear, inspect its record before running it again.',
+                'coordinator'),
+            'agents':('Check the saved specialist run',
+                'Open Live activity and inspect the run state, linked evidence and saved answers before resubmitting. AI answers are assessments for human review; a missing display does not prove the run or provider call failed.',
+                'gabriel/activity'),
+            'specialists':('Review specialist coverage',
+                'Check which role and evidence were included, and read the saved assessment limits before drawing a conclusion. A missing result is not a clean finding.',
+                'specialists'),
+            'attack-reviews':('Review the saved attack assessment',
+                'Check its linked source evidence, coverage and unknowns before retrying. A review records local analysis and does not prove activity occurred or did not occur.',
+                'attack-reviews'),
+            'tools':('Check the saved tool report',
+                'Review the local report and its source evidence before running the tool again. Confirm its coverage and limits; these local assessments do not call a model or a security console.',
+                'agents'),
+            'memory':('Review memory and its audit record',
+                'Check the current memory state and review history before proposing, forgetting or resetting information again. If a change’s result is unclear, inspect the audit record first.',
+                'memory'),
+            'governance':('Review the case governance record',
+                'Check the current retention policy, legal holds and recorded disposition before repeating a governance change. Do not infer that a deletion or hold took effect from a missing receipt.',
+                'governance'),
+            'triage':('Review the recorded triage',
+                'Check the current judgment, evidence and escalation record before submitting another triage decision. Triage records a review; it does not execute a response.',
+                'triage'),
+            'evidence':('Check the evidence record and custody',
+                'Review the evidence inventory and custody history before requesting content or capturing it again. Access to evidence content depends on your role; a denied request does not mean the record is absent.',
+                'evidence-inventory'),
+            'evidence-inventory':('Review the evidence inventory',
+                'Check the saved record, status and custody details before retrying a capture or content request. Confirm browser capture receipts first so you do not create duplicate evidence.',
+                'evidence-inventory'),
+            'report':('Check report history before retrying',
+                'Review report history and any saved report evidence before generating or exporting again. Confirm the report scope and any omitted records before sharing it.',
+                'report-history'),
+            'report-history':('Review report history',
+                'Check whether the report was already generated and inspect its saved evidence before retrying. Confirm its scope and omitted-record details before sharing.',
+                'report-history'),
+            'sanitized-report':('Review the sanitized report',
+                'Check report history, scope and omitted-record details before creating another export. A sanitized report is still sensitive case material and should be shared only with an authorized recipient.',
+                'report-history'),
+            'case-associations':('Review case association provenance',
+                'Check both evidence records, their provenance and the review decision before changing an association. A stored link is a lead, not proof that the cases share a cause.',
+                'case-associations'),
+            'compare-evidence':('Review evidence comparison inputs',
+                'Confirm the case and evidence records being compared, then inspect source and custody details. Similarity or a stored provenance link does not prove common cause.',
+                'compare-evidence'),
+            'compare-indicators':('Review indicator comparison inputs',
+                'Confirm the cases, source records and comparison limits before drawing a conclusion. Matching reported indicators are not independently verified activity.',
+                'compare-indicators'),
+            'relationships':('Review the provenance graph',
+                'Inspect the source records behind each link and note missing coverage. Graph links record provenance; they do not establish attack relationships or causation.',
+                'graph'),
+            'graph':('Review the provenance graph',
+                'Inspect the source records behind each link and note missing coverage. Graph links record provenance; they do not establish attack relationships or causation.',
+                'graph'),
+        }
+        if section in guidance:
+            title,message,link=guidance[section]
+            return ('<section class="session-help"><h2>'+e(title)+'</h2><p>'+e(message)+'</p>'
+                    '<p><a href="/cases/'+e(case_id)+'/'+e(link)+'">Review this case record</a> · '
+                    '<a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
     return ('<section class="session-help"><h2>Check access and status before retrying</h2>'
             '<p>Return to your case list, confirm the case is assigned to your account, and inspect its saved evidence or run activity. If the outcome of a change is unclear, ask an owner or administrator before submitting it again.</p>'
             '<p><a href="/cases">Return to cases</a> · <a href="/operations">Review the operations overview</a></p></section>')
