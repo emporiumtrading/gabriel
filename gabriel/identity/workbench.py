@@ -368,11 +368,16 @@ def hermes_preflight_summary(result):
         '. Estimated initial reservation: $'+e(dollars(spending['estimated_reservation_microusd']))+'; maximum paid calls: '+e(result['max_paid_calls'])+'.</p>'
         +'<p>AI sharing consent has not been granted by this preflight. Approval is required separately before dispatch. No inference was performed.</p>')
 
-def browser_capture_preflight_summary(service,token,principal,case,context,ticket_seconds):
+def browser_capture_preflight_summary(service,provider_vault,token,principal,case,context,ticket_seconds):
     from gabriel.identity import hermes_supervisor as hermes
     budget=ModelBudgetService(service._dsn).status(token,include_unresolved=True)
     limits,usage=budget['limits'],budget['usage']
     route=hermes.readiness()
+    credential='not configured'
+    if provider_vault is not None:
+        from gabriel.identity.personal_providers import PersonalProviders
+        row=next((r for r in PersonalProviders(provider_vault).status(token) if r['provider']=='openrouter'),None)
+        credential='not saved' if row is None else row['status'].replace('_',' ')
     configured='enabled' if limits['enabled'] else 'paused'
     qualification='qualified and admitted' if route['model_enabled'] else 'blocked: exact configuration is not production-admitted'
     budget_rows=[
@@ -384,7 +389,7 @@ def browser_capture_preflight_summary(service,token,principal,case,context,ticke
         +'<p>Signed-in role: '+e(principal.role)+'; case: '+e(case['title'])+' ('+e(case['state'])+').</p>'
         +'<p>Selected source: '+e(context['browser'])+' tab '+e(context['tab_id'])+'; '+e(source.netloc)+e(source.path)+'; account label: '+e(context['account_label'])+'.</p>'
         +'<p>Scope: read-only browser.observe for this tab and case; at most eight captures over five minutes after approval. Connection code expires in about '+e(ticket_seconds)+' seconds.</p>'
-        +'<h3>AI readiness before observation</h3><p>Default route: '+e(route['model'])+' via OpenRouter; '+e(qualification)+'. Provider credentials and exact-case eligibility are checked by case-chat preflight after evidence exists and before model dispatch.</p>'
+        +'<h3>AI readiness before observation</h3><p>Default route: '+e(route['model'])+' via OpenRouter; '+e(qualification)+'. Personal OpenRouter credential record: '+e(credential)+'. A stored check is not live provider availability. Exact route and key-scope eligibility are checked in case chat after evidence exists and before model dispatch.</p>
         +'<p>Spending is '+e(configured)+'. This browser capture does not reserve or spend AI budget.</p>'
         +table(['Budget period','Recorded use','Configured limit'],[(e(a),e(b),e(d)) for a,b,d in budget_rows])
         +'<p>Capture consent is not yet granted. Separate AI-sharing consent is not granted and remains required before dispatch. Expected coverage is partial visible page text; source authenticity is unverified.</p>'
