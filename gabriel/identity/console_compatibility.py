@@ -63,6 +63,84 @@ def _digest(value):
     return type(value) is str and re.fullmatch(r'[a-f0-9]{64}', value) is not None
 
 
+QUERY_PLAN_VERSION = 1
+QUERY_FILTERS = {
+    'alert_list': frozenset({'search','severity','status','from','to','limit','cursor'}),
+    'alert_detail': frozenset({'alert_id'}),
+    'case_list': frozenset({'search','status','limit','cursor'}),
+    'case_detail': frozenset({'case_id'}),
+    'event_view': frozenset({'search','event_type','from','to','limit','cursor'}),
+    'evidence_list': frozenset({'search','artifact_type','limit','cursor'}),
+    'artifact_metadata': frozenset({'artifact_id'}),
+}
+
+
+def _query_time(value):
+    if type(value) is not str or len(value)>40:
+        raise InvalidCompatibilityPacket('invalid_read_only_query_plan')
+    try:
+        parsed=datetime.fromisoformat(value.replace('Z','+00:00'))
+    except ValueError:
+        raise InvalidCompatibilityPacket('invalid_read_only_query_plan') from None
+    if parsed.utcoffset() is None:
+        raise InvalidCompatibilityPacket('invalid_read_only_query_plan')
+    return parsed
+
+
+def plan_read_only_query(console_id,console_version,page,filters):
+    """Validate a bounded typed query plan; this function never executes it."""
+    _packet_require(type(console_id) is str
+        and re.fullmatch(r'[a-z0-9][a-z0-9._-]{1,63}',console_id) is not None)
+    _packet_require(_version(console_version) and page in READ_ONLY_PAGES)
+    _packet_require(type(filters) is dict and set(filters)<=QUERY_FILTERS[page])
+    normalized={}
+    for key,value in filters.items():
+        if key in {'search','event_type','artifact_type'}:
+            _packet_require(type(value) is str and 1<=len(value.strip())<=160
+                and not any(ord(char)<32 or ord(char)==127 for char in value))
+            normalized[key]=value.strip()
+        elif key in {'alert_id','case_id','artifact_id'}:
+            _packet_require(type(value) is str
+                and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,127}',value) is not None)
+            normalized[key]=value
+        elif key=='severity':
+            _packet_require(type(value) is str and value in {'critical','high','medium','low','unknown'})
+            normalized[key]=value
+        elif key=='status':
+            _packet_require(type(value) is str and value in {'open','closed','active','resolved','new','acknowledged'})
+            normalized[key]=value
+        elif key=='limit':
+            _packet_require(type(value) is int and 1<=value<=100)
+            normalized[key]=value
+        elif key=='cursor':
+            _packet_require(type(value) is str and re.fullmatch(r'[A-Za-z0-9_-]{1,256}',value) is not None)
+            normalized[key]=value
+        elif key in {'from','to'}:
+            normalized[key]=_query_time(value).isoformat()
+    if 'from' in normalized and 'to' in normalized:
+        start=_query_time(normalized['from'])
+        end=_query_time(normalized['to'])
+        _packet_require(start<end and (end-start).total_seconds()<=7*24*60*60)
+    if 'from' in normalized or 'to' in normalized:
+        _packet_require('from' in normalized and 'to' in normalized)
+    if page in {'alert_list','case_list','event_view','evidence_list'}:
+        normalized.setdefault('limit',50)
+    return {
+        'schema_version':QUERY_PLAN_VERSION,
+        'console_id':console_id,
+        'console_version':console_version,
+        'page':page,
+        'filters':normalized,
+        'read_only':True,
+        'max_records':normalized.get('limit',1),
+        'max_pages':1,
+        'external_query_made':False,
+        'adapter_admitted':False,
+        'execution_authorized':False,
+        'requires_independent_adapter_acceptance':True,
+    }
+
+
 def validate_acceptance_packet(packet):
     """Validate a version-bound review record; never admit an adapter.
 
