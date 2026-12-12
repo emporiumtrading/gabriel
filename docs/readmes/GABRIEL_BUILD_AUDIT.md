@@ -6,7 +6,7 @@
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-The exact integrated CI matrix is now green (14/14). The PR description has since been updated with the current head and CI. `GABRIEL_REQUIREMENT_STATUS.md` still contains older PR #181 status and should be reconciled before it is treated as the current status source.
+The exact integrated CI matrix is now green (14/14). The PR description and `GABRIEL_REQUIREMENT_STATUS.md` have since been reconciled to the documentation candidate at `b664f22`. Its fresh exact-head CI matrix is still running; do not reuse the earlier source's 14/14 result.
 
 ## What an analyst can do today
 
