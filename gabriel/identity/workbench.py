@@ -170,6 +170,17 @@ def recovery_guidance(path):
         return ('<section class="session-help"><h2>Check this case before retrying</h2>'
                 '<p>Open Live activity and inspect the run state and recorded receipts before resubmitting. If dispatch was claimed or the outcome is unclear, do not retry; check the provider record and ask an owner or administrator to reconcile the reservation.</p>'
                 '<p><a href="/cases/'+e(case_id)+'/gabriel/activity">Open this case’s Live activity</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    hunt_match=re.fullmatch(r'/cases/('+ID+r')/attack-reviews(?:/'+ID+r')?',path)
+    if hunt_match:
+        case_id=hunt_match.group(1)
+        return ('<section class="session-help"><h2>Check this local hunt request</h2>'
+                '<p>Use a source-event snapshot with every source type required by the selected playbook. If the snapshot declares a required source missing, Gabriel stops before analysis. The local run is capped at 256 events and 32 source records and makes no provider call, so it has no paid-model budget; larger inputs are rejected.</p>'
+                '<p>An owner or administrator must approve the exact playbook manifest, and a different member must run it. Open the case’s hunt review page and check the saved approval before retrying.</p>'
+                '<p><a href="/cases/'+e(case_id)+'/attack-reviews">Review this case’s local hunts</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    if path=='/hunt-playbooks':
+        return ('<section class="session-help"><h2>Check the hunt playbook review</h2>'
+                '<p>Only owners and administrators can record a decision. Check the current playbook version and the reason in the review history; the approval is bound to that exact manifest.</p>'
+                '<p><a href="/cases">Return to investigations</a></p></section>')
     detection_match=re.fullmatch(r'/cases/('+ID+r')/detection-proposals(?:/'+ID+r')?',path)
     if detection_match:
         case_id=detection_match.group(1)
@@ -1939,9 +1950,9 @@ class Workbench:
                 row=reviews.get(item['id'])
                 current=bool(row and row['current_manifest'] is True)
                 state=states.get(row['state'],'Not reviewed') if current else 'Review required for this version'
-                rows.append((e(item['title']),e(item['id']),e(item['version']),e(state),
+                rows.append((e(item['title']),e(item['id']),e(item['version']),e(', '.join(item['required_sources'])),e(state),
                     e(row['decided_by']) if current else '—',e(row['created_at']) if current else '—'))
-            body+=table(['Local playbook','ID','Version','Latest review','Reviewer member ID','Reviewed (UTC)'],rows)
+            body+=table(['Local playbook','ID','Version','Required source coverage','Latest review','Reviewer member ID','Reviewed (UTC)'],rows)
             if principal.role in {'owner','admin'}:
                 body+='<h2>Record a review</h2><p>Use “approved” only for the shown version. A later rejection or revocation takes effect immediately for new runs.</p>'
                 for item in plans:
@@ -1995,7 +2006,7 @@ class Workbench:
                             if (row and row['state']=='approved' and row['current_manifest'] is True
                                     and row['decided_by']!=principal.user_id):
                                 eligible.append(item)
-                        plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+'</option>' for item in eligible)
+                        plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+' · requires '+e(', '.join(item['required_sources']))+'</option>' for item in eligible)
                         if eligible:
                             body+=self._form(base,'Run bounded local hunt','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Approved playbook<select name="playbook_id" required>'+plan_options+'</select></label><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
                         else:
