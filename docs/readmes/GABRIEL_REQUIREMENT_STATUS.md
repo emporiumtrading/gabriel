@@ -1,4 +1,59 @@
 # Gabriel PRD requirement reconciliation
+# Current integrated candidate status — 12 December 2026
+
+**Authoritative source for this update:** integrated PR #192 candidate `3b7aa09f2ff31b29ce30f6d6ba084e0619100e51`; audit baseline implementation is `f7339642797155ca147078b6154fa58cc7bcd8fd` plus the reviewable build-audit document. The previous candidate `f733964` passed all 14 exact-head workflows. The current documentation-only candidate has a fresh 14-workflow matrix in progress; results must be confirmed on its own head before calling it green. PR #192 remains a draft.
+
+**How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
+
+## Workbench requirements (WB-001–WB-022)
+
+| ID | Current implementation status |
+| --- | --- |
+| WB-001 | Built: case-scoped browser connection entry point exists. |
+| WB-002 | Partial: workbench pairing/capture flow exists; extension installation, extension-ID entry and bootstrap remain manual. |
+| WB-003 | Partial: scoped tickets/leases and case/task checks exist; full tab/document/account/origin lifecycle still needs complete coverage. |
+| WB-004 | Partial: identity/case/provider readiness preflight exists; complete display/fail-closed acceptance across all required scope, budget, consent and coverage fields remains. |
+| WB-005 | Partial: capture and AI-sharing consent controls exist; complete withdrawal, cross-case and revocation acceptance remains. |
+| WB-006 | Built locally: persisted supervisor/specialist activity views exist; full interruption/error-state operator acceptance remains. |
+| WB-007 | Partial: persisted cases, runs, evidence and chat are linked; complete cross-view/refresh acceptance remains. |
+| WB-008 | Built locally: Pause/Resume/Stop paths exist; browser suspension/crash, authority-loss and ambiguous-revocation acceptance remains. |
+| WB-009 | Built locally: key, route, budget and admission are distinct; no model route is admitted for production. |
+| WB-010 | Built fail-closed: versioned packets/labs exist; production console adapter registry is empty. |
+| WB-011 | Built: canonical roster has 13 roles and 260 bounded local skill implementations; none is independently qualified or admitted. |
+| WB-012 | Built locally: operations overview exists; full distinct-value and stale/empty-state acceptance remains. |
+| WB-013 | Partial: local triage, escalation and review flows exist; timed policy/staffed operational workflow is incomplete. |
+| WB-014 | Partial: provenance-based manual case association exists; automated cross-source entity resolution is not complete. |
+| WB-015 | Mostly built locally: bounded search, pagination and sanitized exports exist; full role/API/CLI audit and immutable report-snapshot decision remain. |
+| WB-016 | Built locally: readiness and spend explanations exist; production billing reconciliation and route admission remain. |
+| WB-017 | Partial: durable receipt/status recovery exists on covered routes; in-context guidance is not complete on every relevant failure path. |
+| WB-018 | Built for local pilot: owner/admin can manage analyst/viewer accounts; this is not production shared identity. |
+| WB-019 | Open: no integrated production OIDC login/PKCE, SSO/MFA lifecycle, concurrent sessions or managed owner recovery. A standalone token validator is not an end-to-end identity feature. |
+| WB-020 | Partial: local audited retention revisions, holds and primary-store dispositions exist; backup-wide deletion, organization reporting and governed DR remain. |
+| WB-021 | Partial: compatibility packet validation and generated labs exist; real authorized versioned adapters, unfamiliar-console semantics and rollback remain. |
+| WB-022 | Built for planning/review only: evidence-bound proposals can be reviewed; no external response dispatch or effect reconciliation exists. |
+
+## Original PRD implementation gaps, excluding Mac user testing
+
+- Complete the inherited-entry-point/default-deny and tenant-boundary audit across UI, REST, MCP, jobs, graph, caches and exports; require durable audit admission for every mutation; fully verify PostgreSQL authority, evidence lineage, migrations and external-writer recovery (GAB-001–008).
+- Complete extension privacy/adversarial handling, sender/schema boundaries, service-worker interruption recovery, compatibility provenance and managed upgrades (GAB-009–012, 018–019).
+- Implement local-only search/query and rule-draft workflows where required; do not mistake response-plan review for a query editor or deployment path (GAB-014–016).
+- Complete the environment/control profile with ownership, coverage, control effectiveness, authority, discrepancies and recovery dependencies (GAB-020).
+- Implement proactive bounded hunts, benign alternatives and reviewed/versioned defensive playbooks (GAB-021, GAB-030).
+- Complete evidence-linked claim-level model assessments, abstention, contradiction handling and urgent escalation (GAB-023, GAB-028).
+- Complete a prioritized operations queue, correlated bundles, routine batching, accountable escalation and consistent loading/empty/partial/error/denied/disconnected states (GAB-024–026).
+- Qualify each of 15 model configurations and each skill intended for activation against licensed, independently sealed, disjoint evidence, with human review of original outputs. The 260 local implementations and authored corpus are not independent qualification (GAB-027, GAB-029, GAB-033, GAB-046).
+- Implement complete verified memory reuse, expiry/deletion across backups and adversarial poisoning/injection effectiveness (GAB-031–032, GAB-044).
+- Admit optional integrations only with version/owner/license/permissions/health/upgrade proof; add detection-change verification and deployment checks (GAB-034–035).
+- Finish exact-target response authorization/dispatch/stop, idempotency, unknown-effect reconciliation and recovery only in a separately approved phase (GAB-036–038).
+- Finish production retention/deletion across backups, scaled restore/RPO/RTO, capacity/cost/billing, signed provenance/SBOM/final-image scan, managed TLS/distribution, upgrade and tested rollback (GAB-039–045).
+- Decide whether immutable report snapshots are required and complete export coverage/audit; no current history view is a retained snapshot.
+
+## Acceptance inventory kept separate from implementation
+
+Organization-owner OIDC/MFA configuration and identity review; authorized real-console owner/reviewer sign-off; independent security/privacy/hostile-input review; independently sealed model/skill qualification; signed release provenance, measured load/cost and rollback evidence; and named operator/analyst/reviewer/release-owner decisions remain acceptance gates. Apple Silicon Mac/Docker Desktop/Chrome/Brave/VoiceOver UAT is excluded from this implementation gate but remains required before Mac support is claimed.
+
+## Historical entries
+
 
 11 December 2026, 23:08 UTC update: PR #181 candidate `bb99b1298d17796a945679ad14eb80bdd86530c7` is stacked on PR #180 `88d51608aa863ca0ca252fbe2f568b857fb8697f`. At that integrated exact head, 2 of 14 required workflow runs succeeded and 12 were still running; no failures had been reported. This document update changes the source, so the resulting exact head requires its own complete 14-workflow matrix. The previous exact head `5337e29428272ae75ebb2c3d6c14f05cfa360ceb` finished 10/14 successfully; all four failures were the same outdated wording assertion in `test_untrusted_source_instructions_stay_outside_model_instruction_channel`, corrected in `bb99b12`. The gated live-generated provider probe is skipped by design and is not counted as a pass. Both PRs remain drafts and unaccepted. Native Apple Silicon Mac Docker Desktop, consumer Chrome/Brave, and VoiceOver acceptance remains NOT_RUN. Only exact-head CI and operator evidence for the current integrated source count.
 
