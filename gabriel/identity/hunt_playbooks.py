@@ -9,7 +9,7 @@ MAX_SOURCE_EVIDENCE=32
 # or issue a response action.
 PLAYBOOKS={
     'all-local-patterns':{
-        'version':'1.0.0',
+        'version':'1.1.0',
         'title':'All local event patterns',
         'description':'Review all supported bounded event patterns in this case snapshot.',
         'required_sources':('authentication','process','network','file','kernel','boot'),
@@ -27,7 +27,7 @@ PLAYBOOKS={
         ),
     },
     'authentication-risk':{
-        'version':'1.0.0',
+        'version':'1.1.0',
         'title':'Authentication risk',
         'description':'Review repeated failures, multi-account failures, denied successes and success-after-failure patterns.',
         'required_sources':('authentication',),
@@ -39,7 +39,7 @@ PLAYBOOKS={
         ),
     },
     'remote-execution-spread':{
-        'version':'1.0.0',
+        'version':'1.1.0',
         'title':'Remote execution and spread',
         'description':'Review authenticated remote-execution chains and repeated process spread across supplied assets.',
         'required_sources':('process','network'),
@@ -49,7 +49,7 @@ PLAYBOOKS={
         ),
     },
     'file-and-integrity-changes':{
-        'version':'1.0.0',
+        'version':'1.1.0',
         'title':'File and integrity changes',
         'description':'Review bulk file changes with reported ransom or backup indicators and kernel or boot integrity assertions.',
         'required_sources':('file','kernel','boot'),
@@ -59,7 +59,7 @@ PLAYBOOKS={
         ),
     },
     'assessment-and-novel-behavior':{
-        'version':'1.0.0',
+        'version':'1.1.0',
         'title':'Assessment and novel behavior',
         'description':'Review reported authorized assessment sequences and source-reported novel process behavior; neither proves exploitation.',
         'required_sources':('process',),
