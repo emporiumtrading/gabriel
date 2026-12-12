@@ -1920,6 +1920,37 @@ class Workbench:
                 body+='<p>Showing up to 32 most recent plans.'+(' Older plans are omitted.' if history['truncated'] else '')+'</p>'
             body+='<p><a href="/cases/'+case_id+'">Back to case</a></p>'
             return '200 OK',self._page('Local investigation plan',body,principal),[]
+        hunt_review=re.fullmatch('/hunt-playbooks',path)
+        if hunt_review:
+            from gabriel.identity.hunt_playbooks import list_playbooks
+            plans=list_playbooks()
+            if method=='POST':
+                if principal.role not in {'owner','admin'} or set(fields)!={'csrf','playbook_id','playbook_version','decision','rationale'}:
+                    raise AccessDenied('owner_admin_hunt_playbook_review_required')
+                self.service.review_hunt_playbook(self._token,fields['playbook_id'],fields['playbook_version'],
+                    fields['decision'],fields['rationale'])
+                return '303 See Other',b'',[('Location','/hunt-playbooks')]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            reviews={row['playbook_id']:row for row in self.service.list_hunt_playbook_reviews(self._token)}
+            states={'approved':'Approved for use by a different analyst','rejected':'Not approved','revoked':'Approval revoked'}
+            body='<p class="notice">An owner or administrator reviews each exact playbook version before use. The reviewer cannot run the version they approved; another analyst must run it. Changes to the playbook manifest require a new review. Approval covers only the bounded local analysis and does not qualify detection effectiveness.</p>'
+            rows=[]
+            for item in plans:
+                row=reviews.get(item['id'])
+                current=bool(row and row['playbook_version']==item['version'] and row['registry_version']=='gabriel-local-hunt-playbooks-v1')
+                state=states.get(row['state'],'Not reviewed') if current else 'Review required for this version'
+                rows.append((e(item['title']),e(item['id']),e(item['version']),e(state),
+                    e(row['decided_by']) if current else '—',e(row['created_at']) if current else '—'))
+            body+=table(['Local playbook','ID','Version','Latest review','Reviewer member ID','Reviewed (UTC)'],rows)
+            if principal.role in {'owner','admin'}:
+                body+='<h2>Record a review</h2><p>Use “approved” only for the shown version. A later rejection or revocation takes effect immediately for new runs.</p>'
+                for item in plans:
+                    body+=self._form('/hunt-playbooks','Review '+item['title'],
+                        '<input type="hidden" name="playbook_id" value="'+e(item['id'])+'"><input type="hidden" name="playbook_version" value="'+e(item['version'])+'">'
+                        '<label>Decision<select name="decision"><option value="approved">Approve this version</option><option value="rejected">Reject this version</option><option value="revoked">Revoke latest approval</option></select></label>'
+                        '<label>Reason for review<textarea name="rationale" maxlength="500" required></textarea></label>')
+            body+='<p><a href="/cases">Return to investigations</a></p>'
+            return '200 OK',self._page('Hunt playbook reviews',body,principal),[]
         attack=re.fullmatch('/cases/('+ID+')/attack-reviews(?:/('+ID+'))?',path)
         if attack:
             case_id,run_id=attack.groups()
@@ -1930,6 +1961,7 @@ class Workbench:
                 return '303 See Other',b'',[('Location',base+'/'+run['id'])]
             if method!='GET': raise AccessDenied('workbench_route_denied')
             body='<p class="notice">Historical review of supplied events, including authorized assessment sequences and novel exploit-like behavior. Patterns are hypotheses that need investigation; a possible zero-day label is not proof that a zero-day exists. Source authenticity, current visibility and detection quality remain unverified. No model, exploit or response action is enabled here.</p>'
+            if principal.role in {'owner','admin'}:body+='<p><a href="/hunt-playbooks">Review local hunt playbooks</a></p>'
             if run_id:
                 run=self.service.get_attack_review(self._token,case_id,run_id)
                 result=run['result']
@@ -1956,8 +1988,19 @@ class Workbench:
                     if options:
                         from gabriel.identity.hunt_playbooks import list_playbooks
                         plans=list_playbooks()
-                        plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+'</option>' for item in plans)
-                        body+=self._form(base,'Run bounded local hunt','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Playbook<select name="playbook_id" required>'+plan_options+'</select></label><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
+                        approvals={row['playbook_id']:row for row in self.service.list_hunt_playbook_reviews(self._token)}
+                        eligible=[]
+                        for item in plans:
+                            row=approvals.get(item['id'])
+                            if (row and row['state']=='approved' and row['playbook_version']==item['version']
+                                    and row['registry_version']=='gabriel-local-hunt-playbooks-v1'
+                                    and row['decided_by']!=principal.user_id):
+                                eligible.append(item)
+                        plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+'</option>' for item in eligible)
+                        if eligible:
+                            body+=self._form(base,'Run bounded local hunt','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Approved playbook<select name="playbook_id" required>'+plan_options+'</select></label><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
+                        else:
+                            body+='<p>No playbook version is approved by a different owner/admin for your account. Ask an owner/admin to review a playbook first.</p>'
                         body+='<p>Accepts an approved security-events-v1 document whose source evidence belongs to this case. Each versioned playbook is limited to at most 256 events and 32 linked source records. It examines only the supplied snapshot; it sends no source query, model call or response action.</p>'
                 history=self.service.list_attack_reviews(self._token,case_id)
                 body+=table(['Recorded review'],[(f'<a href="{base}/{e(row["id"])}">{e(row["created_at"])}</a>',) for row in history['runs']]) if history['runs'] else '<p>No attack-pattern reviews recorded.</p>'
