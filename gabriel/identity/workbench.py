@@ -1973,7 +1973,7 @@ class Workbench:
                             control_fields+='<label>Reported configuration<textarea name="configuration" maxlength="1000" required placeholder="Describe the reported setting and its scope"></textarea></label>'
                             control_fields+=select_field('effectiveness','Reported effectiveness','not_assessed',
                                 (('effective','Reported effective'),('partial','Partial'),('ineffective','Reported ineffective'),('not_assessed','Not assessed')))
-                            control_fields+='<label>Reason for this control assessment or correction<textarea name="correction_reason" maxlength="500" required placeholder="State why this control report is being added or corrected"></textarea></label>
+                            control_fields+='<label>Reason for this control assessment or correction<textarea name="correction_reason" maxlength="500" required placeholder="State why this control report is being added or corrected"></textarea></label>'
                             body+=self._form(base+'/control','Save reported control for source '+e(item['evidence_id']),control_fields)
                     body+='<h2>Assessment change history</h2><p>Most recent owner/admin assessment snapshots and correction reasons. Older changes remain retained but are not all shown here.</p>'
                     body+=table(['Evidence record','Type / control','Revision','Reason for change','Saved reported values','Recorded'],[
