@@ -1,12 +1,12 @@
 # Gabriel build audit
 
-**Audit code baseline:** `6e13aec01e5bbc0bb4e5a90f0249ef6e3c28ad46`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). It includes encrypted, inert case search drafts; corrected migration fixtures; concurrent search-draft quota protection; expanded route-specific recovery for investigation plans, specialist runs, evidence, memory, governance, triage, case associations and reports; and independent local team sessions with per-session CSRF, browser pairing and owner/admin analyst or viewer password reset. Production OIDC/SSO/MFA is still unintegrated. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** `4f3571cdea08fbd66f4567c5cac839655a9d4951`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). It includes encrypted, inert case search drafts; corrected migration fixtures; concurrent search-draft quota protection; expanded route-specific recovery for investigation plans, specialist runs, evidence, memory, governance, triage, case associations and reports; and independent local team sessions with per-session CSRF, browser pairing and owner/admin analyst or viewer password reset. Production OIDC/SSO/MFA is still unintegrated. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-At code source `6e13aec`, the expanded recovery implementation is present. Exact-head hosted checks were observed on 12 December 2026: 3 workflows were pending and 11 were queued. Recheck PR #192 before treating this source as validated; results from earlier code heads do not certify this source.
+At code source `4f3571c`, expanded recovery guidance includes separate specialist-run and tool-report instructions, with direct integration assertions for both routes. Exact-head hosted checks were observed on 12 December 2026: 1 workflow was pending and 13 were queued. Recheck PR #192 before treating this source as validated; results from earlier code heads do not certify this source.
 
 ## What an analyst can do today
 
