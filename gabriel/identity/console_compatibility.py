@@ -91,7 +91,7 @@ def plan_read_only_query(console_id,console_version,page,filters):
     """Validate a bounded typed query plan; this function never executes it."""
     _packet_require(type(console_id) is str
         and re.fullmatch(r'[a-z0-9][a-z0-9._-]{1,63}',console_id) is not None)
-    _packet_require(_version(console_version) and page in READ_ONLY_PAGES)
+    _packet_require(_version(console_version) and type(page) is str and page in READ_ONLY_PAGES)
     _packet_require(type(filters) is dict and set(filters)<=QUERY_FILTERS[page])
     normalized={}
     for key,value in filters.items():
