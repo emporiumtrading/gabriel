@@ -1015,6 +1015,20 @@ def test_operations_overview_shows_only_human_recorded_case_link_candidates(tena
     with pytest.raises(AccessDenied): organization_case_association_candidates(cases,viewer)
 
 
+def test_operations_bundle_omits_withdrawn_case_links(tenant,cases,case,evidence):
+    from gabriel.identity.case_workflow import organization_case_association_candidates,record_case_association
+
+    other=cases.create_case(tenant.token,'Generated withdrawn-link case')
+    other_evidence=cases.acquire(tenant.token,other['id'],uuid4(),'Generated withdrawn-link source',
+        'Generated test source',approved=True)
+    record_case_association(cases,tenant.token,case['id'],other['id'],evidence['id'],other_evidence['id'],0,
+        'candidate','Generated candidate for withdrawal',review_confidence='moderate')
+    record_case_association(cases,tenant.token,case['id'],other['id'],evidence['id'],other_evidence['id'],1,
+        'withdrawn','Generated reviewer withdrew candidate')
+    rows,truncated=organization_case_association_candidates(cases,tenant.token)
+    assert rows==[] and not truncated
+
+
 @pytest.mark.parametrize('boot',['viewer'],indirect=True)
 def test_operations_overview_hides_analyst_queue_from_viewers(case,server):
     cookie,_,_=connect(server)
