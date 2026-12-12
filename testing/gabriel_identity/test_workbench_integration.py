@@ -276,7 +276,18 @@ def test_environment_profile_requires_explicit_content_view_and_separates_assess
     code,html,_=call(server,path+'/content',dict(csrf=token),cookie=cookie)
     assert code==200 and document['events'][0]['actor_id'] in html
     assert 'Reported event paths' in html and str(evidence['id']) in html
-    assert 'Source records and assessment gaps' in html and 'unknown' in html and 'unverified' in html
+    assert 'Source records and assessments' in html and 'unknown' in html and 'unverified' in html
+    assert 'Save assessment for source '+str(evidence['id']) in html
+    fields=dict(csrf=token,evidence_id=str(evidence['id']),owner='Generated SOC team',coverage='partial',
+        authority='limited',freshness='stale',effectiveness='partial',
+        discrepancy_review='Compare against the secondary collector',
+        recovery_dependencies='Restore the collector from the approved backup')
+    assert call(server,path+'/assess',dict(fields,csrf='generated-invalid'),cookie=cookie)[0]==403
+    code,_,headers=call(server,path+'/assess',fields,cookie=cookie)
+    assert code==303 and headers['Location']==path+'/content'
+    code,html,_=call(server,headers['Location'],dict(csrf=token),cookie=cookie)
+    assert code==200 and 'Generated SOC team' in html and 'owner_reported_unverified' in html
+    assert 'Compare against the secondary collector' in html and 'Restore the collector from the approved backup' in html
 
 
 def test_thirteen_specialist_plan_form_runs_all_roles_and_replay_is_stable(tenant,cases,case,evidence,server):
