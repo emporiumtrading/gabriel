@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 12 December 2026
 
-**Code baseline for this reconciliation:** source commit `41639e6f1181574ba933a829e8bad710db0e4eba`; current documentation revision `711e6224c0e98dc1d81874ceee6854845a388506`. The source includes schema v47 and the encrypted, inert case search-draft service, bounded UTF-8 query validation, digest checks, per-case concurrent limits, runtime-image packaging, and corrected historical migration fixtures. At the previous documentation head `7a47e0f`, 1 of 14 workflows had succeeded, 5 were in progress, 8 queued, and none had failed. The prior code-source run finished with 12 successes and 2 canceled checks when the PR advanced. The new documentation revision triggers a fresh matrix; use its exact-head result before claiming green. Earlier `f733964` results do not certify this source. PR #192 remains a draft.
+**Code baseline for this reconciliation:** source commit `835942269d5f64539d9653303c0618d2a8d0c27d`. It includes schema v47 and the encrypted, inert case search-draft service, bounded UTF-8 query validation, digest checks, per-case concurrent limits, runtime-image packaging, corrected historical migration fixtures, and in-context recovery guidance for search-draft failures. Its fresh 14-workflow matrix was queued at the latest check; use the final exact-head result before claiming green. Earlier `f733964` results do not certify this source. PR #192 remains a draft.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -25,7 +25,7 @@
 | WB-014 | Partial: provenance-based manual case association exists; automated cross-source entity resolution is not complete. |
 | WB-015 | Mostly built locally: bounded search, pagination and sanitized exports exist; full role/API/CLI audit and immutable report-snapshot decision remain. |
 | WB-016 | Built locally: readiness and spend explanations exist; production billing reconciliation and route admission remain. |
-| WB-017 | Partial: durable receipt/status recovery exists on covered routes; in-context guidance is not complete on every relevant failure path. |
+| WB-017 | Partial: durable receipt/status recovery covers tested routes. In-context recovery guidance now also covers inert search-draft save/read failures by linking to the saved list and explaining idempotent retry; other connection, coverage, stale-tab, receipt, and support paths still need complete coverage. |
 | WB-018 | Built for local pilot: owner/admin can manage analyst/viewer accounts; this is not production shared identity. |
 | WB-019 | Open: no integrated production OIDC login/PKCE, SSO/MFA lifecycle, concurrent sessions or managed owner recovery. A standalone token validator is not an end-to-end identity feature. |
 | WB-020 | Partial: local audited retention revisions, holds and primary-store dispositions exist; backup-wide deletion, organization reporting and governed DR remain. |
