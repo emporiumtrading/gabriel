@@ -10,7 +10,8 @@ from gabriel.identity.service import AccessDenied,_audit,connection
 MAX_TIMELINE = 4096
 
 
-def case_report(service,token,case_id):
+def case_report(service,token,case_id,*,audit_generation=True):
+    if type(audit_generation) is not bool: raise AccessDenied('invalid_report_audit_mode')
     with connection(service._dsn) as conn:
         principal = service._human(conn,token)
         case = service._case(conn,principal,case_id)
@@ -80,7 +81,7 @@ def case_report(service,token,case_id):
                 'Source times and browser observations are unverified; clock skew is not corrected.',
                 'Custody hash validation does not authenticate the source or verify stored content bytes.',
                 'No evidence bodies, credentials, object paths or encryption key identifiers are included.'])
-        _audit(conn,'case.report_generated',principal,case['id'])
+        if audit_generation: _audit(conn,'case.report_generated',principal,case['id'])
         return dict(snapshot=snapshot,digest=sha256(canonical(snapshot)).hexdigest(),digest_scope='canonical_snapshot_utf8')
 
 
