@@ -258,6 +258,10 @@ def recovery_guidance(path):
             return ('<section class="session-help"><h2>'+e(title)+'</h2><p>'+e(message)+'</p>'
                     '<p><a href="/cases/'+e(case_id)+'/'+e(link)+'">Review this case record</a> · '
                     '<a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    if path in {'/sources','/console-compatibility'}:
+        return ('<section class="session-help"><h2>Check source health and coverage</h2>'
+                '<p>Review the last heartbeat, capture receipts, scheduled permission, expiry and selected case. A recent heartbeat does not prove current page visibility, complete coverage or uninterrupted monitoring. If the tab or page changed, stop the old connection and create a fresh case-scoped connection; do not broaden browser permissions to clear a warning.</p>'
+                '<p><a href="/sources">Review browser health</a> · <a href="/console-compatibility">Review console compatibility</a></p></section>')
     if path=='/login':
         return ('<section class="session-help"><h2>Check your local sign-in details</h2>'
                 '<p>Confirm the organization ID and username with the installation owner. If the account is disabled or the password was reset, ask an owner or administrator to check Team members. Gabriel does not reveal which sign-in detail was incorrect.</p>'
