@@ -1840,6 +1840,11 @@ class Workbench:
                     body+='<h2>Reported asset keys</h2>'+table(['Identifier','Event references','Source evidence'],[(e(row['id']),e(row['event_count']),links(row['references'])) for row in profile['assets']])
                     body+='<h2>Reported identity keys</h2>'+table(['Identifier','Event references','Source evidence'],[(e(row['id']),e(row['event_count']),links(row['references'])) for row in profile['identities']])
                     body+='<h2>Reported event paths</h2>'+table(['From','To','Supplied event kinds','Source evidence'],[(e(row['source']),e(row['target']),e(', '.join(row['event_kinds'])),links(row['references'])) for row in profile['relationships']])
+                    body+='<h2>Source records and assessment gaps</h2><p>These evidence records are not confirmed live sources. Values below are unknown or unassessed unless later reviewed.</p>'
+                    body+=table(['Evidence record','Record type','Owner','Coverage','Authority','Freshness','Effectiveness','Discrepancy review','Recovery dependencies'],[
+                        ('<a href="/cases/'+case_id+'/evidence/'+e(item['evidence_id'])+'">Review source record</a>',e(item['source_kind']),e(item['owner']),
+                         e(item['coverage']),e(item['authority']),e(item['freshness']),e(item['effectiveness']),e(item['discrepancy_review']),e(item['recovery_dependencies']))
+                        for item in profile['source_assessments']])
                     body+='<p>Source bytes and recorded custody checked on this read. Source truth and current environment coverage remain unverified.</p>'
                 else: body+='<p>Source contents and current availability have not been checked by this metadata view.</p>'
             else: body+='<p id="environment-empty">No supported event snapshot has been reviewed. Environment coverage remains unknown.</p>'
