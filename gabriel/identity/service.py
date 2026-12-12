@@ -18,7 +18,7 @@ ROLES = frozenset({'owner', 'admin', 'analyst', 'viewer'})
 HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
 DUMMY_HASH = HASHER.hash(secrets.token_urlsafe(32))
 AUDIENCE = 'gabriel-identity-v1'
-MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'), (36, 'schema_v36.sql'), (37, 'schema_v37.sql'), (38, 'schema_v38.sql'), (39, 'schema_v39.sql'), (40, 'schema_v40.sql'), (41, 'schema_v41.sql'), (42, 'schema_v42.sql'), (43, 'schema_v43.sql'), (44, 'schema_v44.sql'), (45, 'schema_v45.sql'), (46, 'schema_v46.sql'), (47, 'schema_v47.sql'), (48, 'schema_v48.sql'))
+MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'), (36, 'schema_v36.sql'), (37, 'schema_v37.sql'), (38, 'schema_v38.sql'), (39, 'schema_v39.sql'), (40, 'schema_v40.sql'), (41, 'schema_v41.sql'), (42, 'schema_v42.sql'), (43, 'schema_v43.sql'), (44, 'schema_v44.sql'), (45, 'schema_v45.sql'), (46, 'schema_v46.sql'), (47, 'schema_v47.sql'), (48, 'schema_v48.sql'), (49, 'schema_v49.sql'))
 
 
 class IdentityError(Exception):
@@ -246,6 +246,95 @@ class IdentityService:
                 _audit(conn, 'identity.login_failed')
         if grant is None:
             raise AuthenticationDenied('invalid_credentials')
+        return grant
+
+    def link_oidc_identity(self, token, user_id, issuer, subject):
+        """Attach one verified (issuer, subject) to a pre-provisioned member."""
+        from urllib.parse import urlsplit
+        if (type(issuer) is not str or not 1<=len(issuer)<=2048
+                or type(subject) is not str or not 1<=len(subject)<=512
+                or any(ord(c)<32 or ord(c)==127 for c in subject)):
+            raise InvalidIdentityInput('invalid_federated_identity')
+        try: parts=urlsplit(issuer)
+        except ValueError: raise InvalidIdentityInput('invalid_federated_identity') from None
+        if (parts.scheme!='https' or not parts.hostname or parts.username or parts.password
+                or parts.query or parts.fragment):
+            raise InvalidIdentityInput('invalid_federated_identity')
+        with connection(self._dsn) as conn:
+            principal=self._admin(conn,token)
+            target=self._target(conn,principal,user_id)
+            conn.execute('''INSERT INTO gabriel_identity.oidc_subject_mappings
+                (organization_id,issuer,subject,user_id,created_by)
+                VALUES (%s,%s,%s,%s,%s)''',
+                (principal.organization_id,issuer,subject,target['id'],principal.user_id))
+            _audit(conn,'identity.oidc_subject_linked',principal,target['id'])
+        return dict(organization_id=str(principal.organization_id),user_id=str(target['id']))
+
+    def list_oidc_identities(self,token):
+        with connection(self._dsn) as conn:
+            principal=self._admin(conn,token)
+            return conn.execute('''SELECT m.user_id,u.username,m.issuer,m.subject,m.created_at
+                FROM gabriel_identity.oidc_subject_mappings m JOIN gabriel_identity.users u
+                  ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+                WHERE m.organization_id=%s ORDER BY u.username''',(principal.organization_id,)).fetchall()
+
+    def unlink_oidc_identity(self,token,user_id):
+        with connection(self._dsn) as conn:
+            principal=self._admin(conn,token);target=self._target(conn,principal,user_id)
+            row=conn.execute('''DELETE FROM gabriel_identity.oidc_subject_mappings
+                WHERE organization_id=%s AND user_id=%s RETURNING user_id''',
+                (principal.organization_id,target['id'])).fetchone()
+            if not row: raise AccessDenied('federated_identity_not_found')
+            conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() '
+                'WHERE organization_id=%s AND user_id=%s',(principal.organization_id,target['id']))
+            _audit(conn,'identity.oidc_subject_unlinked',principal,target['id'])
+
+    def login_oidc(self, claims):
+        """Issue a normal revocable session for an already mapped, active identity.
+
+        Callers must pass only the minimized result of validate_oidc_id_token.
+        """
+        fields={'issuer','subject','client_id','issued_at','expires_at','auth_time','amr','acr'}
+        if (type(claims) is not dict or set(claims)!=fields or type(claims['issuer']) is not str
+                or type(claims['subject']) is not str or not claims['issuer'] or not claims['subject']):
+            raise AuthenticationDenied('federated_identity_denied')
+        identity_digest=sha256(('oidc|'+claims['issuer']+'|'+claims['subject']).encode()).hexdigest()
+        with connection(self._dsn) as conn:
+            count=conn.execute('''INSERT INTO gabriel_identity.login_attempts(identity_digest,attempts)
+                VALUES (%s,1) ON CONFLICT (identity_digest) DO UPDATE SET
+                attempts=CASE WHEN login_attempts.window_started<clock_timestamp()-interval '15 minutes'
+                    THEN 1 ELSE LEAST(login_attempts.attempts+1,6) END,
+                window_started=CASE WHEN login_attempts.window_started<clock_timestamp()-interval '15 minutes'
+                    THEN clock_timestamp() ELSE login_attempts.window_started END RETURNING attempts''',
+                (identity_digest,)).fetchone()['attempts']
+            _audit(conn,'identity.federated_login_admission')
+        if count>5: raise AuthenticationDenied('federated_identity_denied')
+        grant=None
+        with connection(self._dsn) as conn:
+            initial=conn.execute('''SELECT organization_id FROM gabriel_identity.oidc_subject_mappings
+                WHERE issuer=%s AND subject=%s''',(claims['issuer'],claims['subject'])).fetchone()
+            if initial:
+                conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,73582302))',
+                    (str(initial['organization_id']),))
+            row=conn.execute('''SELECT m.organization_id,m.user_id,g.role,g.active AS membership_active,
+                    u.active AS user_active FROM gabriel_identity.oidc_subject_mappings m
+                JOIN gabriel_identity.memberships g ON (g.organization_id,g.user_id)=(m.organization_id,m.user_id)
+                JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+                WHERE m.issuer=%s AND m.subject=%s FOR UPDATE OF m,g,u''',
+                (claims['issuer'],claims['subject'])).fetchone()
+            if not row or not row['membership_active'] or not row['user_active']:
+                _audit(conn,'identity.federated_login_failed')
+            else:
+                token='gb1_'+secrets.token_urlsafe(32)
+                expires=conn.execute('''INSERT INTO gabriel_identity.sessions
+                    (token_digest,organization_id,user_id,audience,expires_at)
+                    VALUES (%s,%s,%s,%s,clock_timestamp()+interval '1 hour') RETURNING expires_at''',
+                    (_digest(token),row['organization_id'],row['user_id'],AUDIENCE)).fetchone()['expires_at']
+                _audit(conn,'identity.federated_login_succeeded',Principal(row['organization_id'],row['user_id'],row['role']))
+                conn.execute('UPDATE gabriel_identity.login_attempts SET attempts=0,window_started=clock_timestamp() '
+                    'WHERE identity_digest=%s',(identity_digest,))
+                grant=SessionGrant(token,expires)
+        if grant is None: raise AuthenticationDenied('federated_identity_denied')
         return grant
 
     def whoami(self, token):
