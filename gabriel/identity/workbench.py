@@ -1735,9 +1735,9 @@ class Workbench:
                     if row['reviewer_unavailable']:return 'Reviewer unavailable — reassign'
                     if row['overdue']:return 'Past review target'
                     return 'Awaiting reviewer'
-                body+='<h2>Finding escalation queue</h2><p>Local human handoffs only. Overdue and unavailable reviewer items appear first; this list does not confirm an incident or trigger an external action.</p>'
-                body+=table(['Case','Accountable reviewer','State','Created (UTC)','Target (UTC)','Record'],[
-                    (e(row['title']),e(row['reviewer_name']),e(escalation_status(row)),e(iso(row['created_at'])),
+                body+='<h2>Finding escalation queue</h2><p>Local human handoffs only. Overdue and unavailable reviewer items appear first, followed by open items with an explicitly recorded urgent priority. Priority is a human assessment; this list does not infer urgency, confirm an incident or trigger an external action.</p>'
+                body+=table(['Case','Accountable reviewer','Human priority','State','Created (UTC)','Target (UTC)','Record'],[
+                    (e(row['title']),e(row['reviewer_name']),e(row['priority'].title()),e(escalation_status(row)),e(iso(row['created_at'])),
                      e(iso(row['review_due_at']) if row['review_due_at'] else 'No target'),
                      '<a href="/escalations/'+e(row['id'])+'">Review or reassign</a>')
                     for row in escalation_rows])
