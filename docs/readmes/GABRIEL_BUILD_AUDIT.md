@@ -1,12 +1,12 @@
 # Gabriel build audit
 
-**Audit code baseline:** `835942269d5f64539d9653303c0618d2a8d0c27d`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source includes encrypted, inert case search drafts, runtime schema/service packaging, migration-fixture corrections, a concurrent quota integration check, and case-specific recovery guidance for failed search-draft operations. The new code has not yet completed its own exact-head matrix. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** `f77952832870e7cbd1f1ea0f444de8f3d6dbf416`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source includes encrypted, inert case search drafts, runtime schema/service packaging, migration-fixture corrections, a concurrent quota integration check, and case-specific recovery guidance for search-draft, response-proposal and environment-profile failures. The exact-head matrix was queued at the latest check. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-At source head `8359422`, the fresh 14-workflow matrix was queued at the latest check. This source adds case-specific recovery guidance for inert search drafts; its exact-head result is pending. The previous code-source run `41639e6` finished with 12 successes and 2 cancellations after the PR advanced; those cancellations were superseded, not failures. Earlier `f733964` results do not certify the current PR head.
+At source head `f779528`, the fresh 14-workflow matrix was queued at the latest check. It adds in-context recovery for failed search-draft, response-proposal and environment-profile requests. Earlier `41639e6` results (12 successes, 2 canceled) do not certify the current PR head.
 
 ## What an analyst can do today
 
