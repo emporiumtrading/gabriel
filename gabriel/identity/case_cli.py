@@ -8,7 +8,7 @@ from pathlib import Path
 import stat
 
 from gabriel.identity.cli import read_secret
-from gabriel.identity.service import IdentityError,InvalidIdentityInput
+from gabriel.identity.service import AccessDenied,IdentityError,InvalidIdentityInput
 from gabriel.identity.cases import CaseService
 from gabriel.identity.actions import ActionService
 from gabriel.identity.retention import RetentionService
@@ -232,8 +232,12 @@ def main():
         elif args.command=='get':
             result = service.get_case(token,args.case_id)
         elif args.command=='report':
+            if service.whoami(token).role=='viewer':
+                raise AccessDenied('detailed_report_role_required')
             result = service.case_report(token,args.case_id)
         elif args.command=='graph':
+            if service.whoami(token).role=='viewer':
+                raise AccessDenied('detailed_report_role_required')
             result = service.case_graph(token,args.case_id)
         elif args.command=='environment-get':
             result = service.environment_profile(token,args.case_id,include_identifiers=args.include_identifiers)

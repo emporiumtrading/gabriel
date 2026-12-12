@@ -1,6 +1,6 @@
 # Gabriel specialist AI agents
 
-Gabriel has twelve designated agent roles. Each has a distinct mission/prompt, model configuration identity, permitted local read tools and a durable investigation job. Roles may share the same hosted model; they retain separate reasoning contexts and evidence links. Agreement between agents is not independent corroboration.
+Gabriel has thirteen designated agent roles. Each has a distinct mission/prompt, model configuration identity, permitted local read tools and a durable investigation job. Roles may share the same hosted model; they retain separate reasoning contexts and evidence links. Agreement between agents is not independent corroboration.
 
 The implemented agent runtime is separate from the existing deterministic specialist reviews. The required Hermes AI supervisor selects relevant roles from the supplied typed facts after preflight; see [Hermes supervision, its own model, selected-tab checks and shared budgets](GABRIEL_HERMES.md). Each agent can reason, request an allowed local read, inspect its result and reason again, for at most three model rounds. Final answers are encrypted, source-linked, unreviewed evidence. Unknown claimed provider outcomes never automatically resend. Repeated tool requests, missing scope, Stop, credential revocation and exhausted budgets stop the loop.
 
@@ -18,6 +18,7 @@ The implemented agent runtime is separate from the existing deterministic specia
 | Cloud and supply chain | Configuration and component findings |
 | Response and remediation | Dependency and recovery-readiness analysis |
 | Recovery and learning | Recovery checks and reviewed lessons |
+| Malware, memory and exploit analysis | Bounded integrity, custody, and metadata review of approved malware and memory artifacts |
 
 The role-bound catalog includes source integrity, local rule review, supplied timelines, reviewed-memory availability, YARA file-pattern analysis, offline dpkt packet analysis, normalized JSONL correlation, typed-fact correlation, exposure prioritization and installed-tool inspection. Packaged usage skills are loaded into the model context and bound to its configuration hash. Analysts can also run local tools and review encrypted reports without an AI key. See [tool assignments, licenses, formats and isolation](GABRIEL_INVESTIGATION_TOOLS.md).
 
@@ -43,7 +44,7 @@ In a case, open **Specialist AI agents**, select an approved `specialist-facts-v
 
 `ai_capable` describes implemented wiring. `model_enabled` reports whether the exact role/model/prompt/projection/tool-loop configuration is production-admitted. It becomes true through an admitted configuration; a catalog edit or an API key cannot manufacture qualification. No exact specialist-agent configuration has yet passed independent real-model qualification.
 
-`specialist_qualification.evaluate_agents` requires submissions for all twelve roles, rejects stale configuration digests, and applies the existing 60-family development/validation/held-out criteria, source-linked claim review, critical-case, recall, false-escalation and visibility-gap gates per role. It never substitutes simulated answers or self-authored development examples for independent model evidence, and it never automatically writes production admission. Independent corpus rights/sealing, analyst adjudication, tool-loop/real-console acceptance, operational/security review and release acceptance still need real evidence.
+`specialist_qualification.evaluate_agents` requires submissions for all thirteen roles, rejects stale configuration digests, and applies the existing 60-family development/validation/held-out criteria, source-linked claim review, critical-case, recall, false-escalation and visibility-gap gates per role. It never substitutes simulated answers or self-authored development examples for independent model evidence, and it never automatically writes production admission. Independent corpus rights/sealing, analyst adjudication, tool-loop/real-console acceptance, operational/security review and release acceptance still need real evidence.
 
 The offline exporter in `testing/gabriel_specialist_ai/trial.py` prepares 24 authored development scenarios, two per role, and enumerates all 240 possible request bodies for the allowed non-repeated tool paths. The approved run allowed up to 72 calls (three rounds per scenario), capped at $0.453888. The owner-approved October 27 batch completed 24 calls for $0.01236255, all contract-valid. All answers ended at round one without requesting tools, and one reachable critical unmitigated exposure received a benign disposition. See the [evaluation findings](GABRIEL_SPECIALIST_AI_EVALUATION_20261027.md). This is development compatibility evidence, not held-out qualification or proof of live autonomous investigation. The earlier five-call browser trial belongs to a different configuration and supplies no admission for these role-specific agents.
 

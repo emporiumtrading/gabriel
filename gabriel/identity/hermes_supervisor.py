@@ -426,15 +426,38 @@ def stop(service,token,run_id):
 
 
 def history(service,token,case_id):
+    return history_page(service,token,case_id)['runs']
+
+
+def history_page(service,token,case_id,*,after=None,search=''):
+    if (type(search) is not str or len(search.strip())>80
+            or any(ord(char)<32 or ord(char)==127 for char in search)):
+        raise InvalidIdentityInput('invalid_hermes_history_search')
+    search=search.strip()
     with connection(service._dsn) as conn:
         p=service._human(conn,token,content=True);case=service._case(conn,p,case_id)
+        clauses=['c.organization_id=%s','c.case_id=%s']
+        params=[p.organization_id,case['id']]
+        if search:
+            clauses.append('''(strpos(lower(u.username),lower(%s))>0 OR strpos(lower(h.model),lower(%s))>0 OR
+                strpos(lower(CASE WHEN h.state IN ('queued','planning','delegating','reporting') AND h.updated_at<clock_timestamp()-interval '3 minutes' THEN 'needs_review' ELSE h.state END),lower(%s))>0)''')
+            params.extend((search,search,search))
+        if after is not None:
+            cursor=conn.execute('''SELECT c.id,c.created_at FROM gabriel_identity.coordinator_runs c
+                JOIN gabriel_identity.hermes_runs h ON (h.organization_id,h.run_id)=(c.organization_id,c.id)
+                WHERE c.organization_id=%s AND c.case_id=%s AND c.id=%s''',
+                (p.organization_id,case['id'],identifier(after))).fetchone()
+            if not cursor:raise AccessDenied('hermes_history_cursor_not_accessible')
+            clauses.append('(c.created_at,c.id)<(%s,%s)')
+            params.extend((cursor['created_at'],cursor['id']))
         rows=conn.execute('''SELECT c.id,c.created_at,c.requested_by,u.username,h.model,
             CASE WHEN h.state IN ('queued','planning','delegating','reporting') AND h.updated_at<clock_timestamp()-interval '3 minutes' THEN 'needs_review' ELSE h.state END AS state,
             h.activity,h.analyst_question,h.report_answer_evidence_id,h.updated_at FROM gabriel_identity.hermes_runs h
             JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.id)=(h.organization_id,h.run_id)
             JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(c.organization_id,c.requested_by)
-            WHERE c.organization_id=%s AND c.case_id=%s ORDER BY c.created_at DESC,c.id LIMIT 32''',
-            (p.organization_id,case['id'])).fetchall()
-        return [dict(id=str(r['id']),requested_by=str(r['requested_by']),username=r['username'],model=r['model'],state=r['state'],
+            WHERE '''+' AND '.join(clauses)+' ORDER BY c.created_at DESC,c.id DESC LIMIT 33',params).fetchall()
+        runs=[dict(id=str(r['id']),requested_by=str(r['requested_by']),username=r['username'],model=r['model'],state=r['state'],
             activity=r['activity'],question=r['analyst_question'],report_answer_evidence_id=str(r['report_answer_evidence_id']) if r['report_answer_evidence_id'] else None,
-            created_at=r['created_at'].isoformat(),updated_at=r['updated_at'].isoformat()) for r in rows]
+            created_at=r['created_at'].isoformat(),updated_at=r['updated_at'].isoformat()) for r in rows[:32]]
+        return dict(runs=runs,next_after=runs[-1]['id'] if len(rows)>32 else None,
+            truncated=len(rows)>32,limit=32,search=search)

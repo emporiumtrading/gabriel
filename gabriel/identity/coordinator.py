@@ -321,7 +321,7 @@ def complete(service,token,run_id):
 
 
 def collaborate(service,token,run_id):
-    """Return a deterministic cross-specialist receipt after all twelve roles complete."""
+    """Return a deterministic cross-specialist receipt after all registered roles complete."""
     from gabriel.identity.specialist_collaboration import synthesize
     from gabriel.identity.specialists import public_run
     with connection(service._dsn) as conn:
@@ -329,7 +329,7 @@ def collaborate(service,token,run_id):
         row=load(conn,p,run_id)
         service._case(conn,p,row['case_id'])
         if row['plan_version']!=SPECIALIST_PLAN:
-            raise AccessDenied('specialist_collaboration_requires_twelve_plan')
+            raise AccessDenied('specialist_collaboration_requires_complete_plan')
         current=snapshot(conn,row)
         if current['completed_steps']!=row['max_steps']:
             raise AccessDenied('coordinator_not_complete')

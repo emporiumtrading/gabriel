@@ -50,4 +50,4 @@ Hermes drafts findings and reports for review. It cannot perform vendor containm
 
 ## Production qualification
 
-The offline supervisor evaluator now supports independently labeled specialist assignments while preserving the standard decision-quality gates, original answer/review hashes and fixture rejection. CI exports all fourteen current configuration identities without inference. See [release gates and qualification submission format](GABRIEL_PRODUCTION_READINESS.md). No evaluator result automatically activates models.
+The offline supervisor evaluator now supports independently labeled specialist assignments while preserving the standard decision-quality gates, original answer/review hashes and fixture rejection. CI exports all fifteen current configuration identities without inference. See [release gates and qualification submission format](GABRIEL_PRODUCTION_READINESS.md). No evaluator result automatically activates models.

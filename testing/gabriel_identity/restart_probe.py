@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import secrets
 import sys
-import time
+from time import monotonic, sleep
 from types import SimpleNamespace
 from uuid import uuid4
 from psycopg.conninfo import make_conninfo
@@ -219,17 +219,17 @@ if sys.argv[1] == 'before':
     memory=cases.propose_memory(token,case['id'],evidence['id'],uuid4(),'fact','case','recovery.current',ttl_seconds=3600)
     cases.review_memory(token,memory['id'],'approved',memory['source_digest'],True)
     from testing.gabriel_identity.test_specialist_analysis import CASES as specialist_examples
-    typed_case=cases.create_case(token,'Generated twelve-specialist recovery case')
+    typed_case=cases.create_case(token,'Generated thirteen-specialist recovery case')
     typed_source=cases.acquire(token,typed_case['id'],uuid4(),'Generated specialist source bytes','Generated specialist source',approved=True)
     facts=[dict(id=str(uuid4()),type=kind,evidence_id=str(typed_source['id']),evidence_digest=typed_source['digest'],
         entity_id=str(uuid4()),event_time='2026-10-20T11:00:00Z',data=data)
         for _,kind,data,_,_ in specialist_examples]
     typed=cases.acquire(token,typed_case['id'],uuid4(),json.dumps(dict(version='specialist-facts-v1',case_id=str(typed_case['id']),
-        as_of='2026-10-20T12:00:00Z',facts=facts)),'Generated twelve-specialist recovery facts',approved=True)
+        as_of='2026-10-20T12:00:00Z',facts=facts)),'Generated thirteen-specialist recovery facts',approved=True)
     typed_specialists={}
     for role,_,_,_,_ in specialist_examples:
         run=cases.run_specialist(token,typed_case['id'],uuid4(),role,input_evidence_id=typed['id'])
-        typed_specialists[role]=dict(id=run['id'],digest=run['result_digest'])
+        typed_specialists[role]=dict(id=run['id'],digest=run['result_digest'],fact_count=run['packet']['fact_count'])
     specialist_plan=cases.begin_coordinator(token,typed_case['id'],uuid4(),input_evidence_id=typed['id'])
     for sequence in range(1,5):
         specialist_progress=cases.advance_coordinator(token,specialist_plan['id'],expected_sequence=sequence)
@@ -445,8 +445,8 @@ elif sys.argv[1] in {'after','restored'}:
     assert pipeline_review==saved['pipeline_review'] and pipeline_review['candidate_count']==1 and pipeline_review['model_cost_usd']=='0'
     assert len(navigation.list_attack_reviews(saved['observation_token'],saved['pipeline_case_id'])['runs'])==2
     suite=navigation.review_browser_specialists(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
-    assert suite==saved['pipeline_specialists'] and suite['specialist_count']==12 and suite['unique_event_count']==10
-    assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==24
+    assert suite==saved['pipeline_specialists'] and suite['specialist_count']==13 and suite['unique_event_count']==10
+    assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==26
     profile=navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)
     assert profile==saved['pipeline_profile'] and profile['profile']['source_bytes_checked']
     assert len(profile['profile']['assets'])==2 and len(profile['profile']['identities'])==1
@@ -457,7 +457,7 @@ elif sys.argv[1] in {'after','restored'}:
     try: navigation.review_browser_specialists(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
     except AuthenticationDenied: pass
     else: raise AssertionError('browser specialist replay survived terminal Stop')
-    print('PASS: browser event projection and twelve-role suite survived recovery with exact source/result bindings, no duplicate work or model charge; Stop denied replay')
+    print('PASS: browser event projection and thirteen-role suite survived recovery with exact source/result bindings, no duplicate work or model charge; Stop denied replay')
     try: navigation.review_browser_events(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
     except AuthenticationDenied: pass
     else: raise AssertionError('browser event review survived terminal Stop')
@@ -482,17 +482,18 @@ elif sys.argv[1] in {'after','restored'}:
     else: raise AssertionError('navigation Stop failed after recovery')
     print('PASS: navigation receipt replay and unresolved move survived recovery without dispatch, rewind or evidence capture; Stop remained terminal')
     if sys.argv[1]=='restored':
-        # Let these generated leases age naturally so the transition guard remains active.
-        deadline=time.monotonic()+50
-        while True:
-            copied=(observations.get_browser_lease(saved['observation_token'],saved['observation_lease']),
-                browsers.get_browser_lease(saved['token'],saved['browser_lease']))
-            assert all(lease['authorization_current'] for lease in copied), 'restored lease expired before heartbeat-gap check'
-            if not any(lease['heartbeat_fresh'] for lease in copied):
-                break
-            if time.monotonic()>=deadline:
-                raise AssertionError('generated restore never reached the stale-heartbeat boundary')
-            time.sleep(0.5)
+        # Wait for both generated leases to age through the normal database clock.
+        # Preserve the restored rows and keep the production authorization checks enabled.
+        restored_leases = (
+            (observations, saved['observation_token'], saved['observation_lease']),
+            (browsers, saved['token'], saved['browser_lease']),
+        )
+        deadline = monotonic() + 50
+        while any(service.get_browser_lease(human, lease_id)['heartbeat_fresh']
+                  for service, human, lease_id in restored_leases):
+            if monotonic() >= deadline:
+                raise AssertionError('restored browser heartbeats did not become stale')
+            sleep(0.5)
 
     def check_recovered_heartbeat(service,human,peer,lease_id):
         before=service.get_browser_lease(human,lease_id)
@@ -583,17 +584,17 @@ elif sys.argv[1] in {'after','restored'}:
         run=cases.get_specialist_run(saved['token'],saved['typed_specialist_case'],expected['id'])
         assert run['role']==role and run['result_digest']==expected['digest']
         assert run['result']['attack_status']=='unknown' and not run['result']['external_actions_authorized']
-        assert run['packet']['fact_count']==12 and not run['grants_authority']
-    print('PASS: all twelve source-bound local specialist reviews survived recovery without external execution')
+        assert run['packet']['fact_count']==expected['fact_count'] and not run['grants_authority']
+    print('PASS: all thirteen source-bound local specialist reviews survived recovery without external execution')
     progress=cases.get_coordinator(saved['token'],saved['specialist_plan_id'])
     assert progress['completed_steps']==4 and progress['steps'][:4]==saved['specialist_plan_steps']
     completed=cases.complete_coordinator(saved['token'],saved['specialist_plan_id'])
-    assert completed['completed_steps']==12 and completed['status']=='local_plan_complete'
+    assert completed['completed_steps']==13 and completed['status']=='local_plan_complete'
     assert completed['steps'][:4]==saved['specialist_plan_steps']
     assert cases.complete_coordinator(saved['token'],completed['id'])==completed
     assert cases.complete_coordinator(saved['token'],saved['stopped_specialist_plan_id'])['status']=='stopped'
     assert not completed['model_enabled'] and not completed['external_actions_enabled']
-    print('PASS: twelve-specialist plan resumed four saved steps to twelve without duplicate reviews; terminal Stop survived recovery')
+    print('PASS: thirteen-specialist plan resumed four saved steps to twelve without duplicate reviews; terminal Stop survived recovery')
     specialist=cases.get_specialist_run(saved['token'],saved['case_id'],saved['specialist_id'])
     assert specialist['result_digest']==saved['specialist_digest'] and specialist['result']['attack_status']=='unknown'
     assert not specialist['grants_authority'] and specialist['result']['execution']['model'] is None

@@ -1,19 +1,71 @@
 """Bounded tenant metadata for analyst source health and audit screens."""
 from gabriel.identity.browser_sessions import BrowserSessionService
 from gabriel.identity.cases import iso
-from gabriel.identity.service import AccessDenied,connection
+from gabriel.identity.service import AccessDenied,InvalidIdentityInput,connection,identifier
 from datetime import datetime,timezone
 
 
-def audit_history(service,token):
+def audit_history(service,token,*,after=None,search=''):
+    if (type(search) is not str or len(search.strip())>80
+            or any(ord(char)<32 or ord(char)==127 for char in search)):
+        raise InvalidIdentityInput('invalid_audit_search')
+    search=search.strip()
     with connection(service._dsn) as conn:
         p=service._human(conn,token)
         if p.role=='viewer': raise AccessDenied('audit_role_required')
-        rows=conn.execute('''SELECT id,event,actor_id,target_id,created_at FROM gabriel_identity.audit_events
-            WHERE organization_id=%s ORDER BY created_at DESC,id DESC LIMIT 201''',(p.organization_id,)).fetchall()
-        return dict(events=[dict(id=str(row['id']),event=row['event'],actor_id=str(row['actor_id']) if row['actor_id'] else None,
-            target_id=str(row['target_id']) if row['target_id'] else None,created_at=iso(row['created_at'])) for row in rows[:200]],
-            truncated=len(rows)>200,limit=200)
+        clauses=['organization_id=%s']
+        params=[p.organization_id]
+        if search:
+            clauses.append('(strpos(lower(event),lower(%s))>0 OR strpos(lower(coalesce(actor_id::text,\'\')),lower(%s))>0 OR strpos(lower(coalesce(target_id::text,\'\')),lower(%s))>0)')
+            params.extend((search,search,search))
+        if after is not None:
+            cursor=conn.execute('SELECT id,created_at FROM gabriel_identity.audit_events WHERE organization_id=%s AND id=%s',
+                (p.organization_id,identifier(after))).fetchone()
+            if not cursor: raise AccessDenied('audit_cursor_not_accessible')
+            clauses.append('(created_at,id)<(%s,%s)')
+            params.extend((cursor['created_at'],cursor['id']))
+        rows=conn.execute('''SELECT id,event,actor_id,target_id,created_at FROM gabriel_identity.audit_events WHERE '''
+            +' AND '.join(clauses)+' ORDER BY created_at DESC,id DESC LIMIT 51',params).fetchall()
+        events=[dict(id=str(row['id']),event=row['event'],actor_id=str(row['actor_id']) if row['actor_id'] else None,
+            target_id=str(row['target_id']) if row['target_id'] else None,created_at=iso(row['created_at'])) for row in rows[:50]]
+        return dict(events=events,next_after=events[-1]['id'] if len(rows)>50 else None,
+            truncated=len(rows)>50,limit=50,search=search)
+
+
+def report_history(service,token,case_id,*,after=None,search=''):
+    """Page metadata-only report-generation audit events for a case.
+
+    Reports are regenerated from current case metadata when downloaded; this history
+    records accesses, not immutable copies of past report contents.
+    """
+    if (type(search) is not str or len(search.strip())>80
+            or any(ord(char)<32 or ord(char)==127 for char in search)):
+        raise InvalidIdentityInput('invalid_report_search')
+    search=search.strip()
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token)
+        if p.role=='viewer':
+            raise AccessDenied('report_history_role_required')
+        case=service._case(conn,p,case_id)
+        clauses=['organization_id=%s','event=%s','target_id=%s']
+        params=[p.organization_id,'case.report_generated',case['id']]
+        if search:
+            clauses.append('strpos(lower(coalesce(actor_id::text,\'\')),lower(%s))>0')
+            params.append(search)
+        if after is not None:
+            cursor=conn.execute('''SELECT id,created_at FROM gabriel_identity.audit_events
+                WHERE organization_id=%s AND event=%s AND target_id=%s AND id=%s''',
+                (p.organization_id,'case.report_generated',case['id'],identifier(after))).fetchone()
+            if not cursor:
+                raise AccessDenied('report_cursor_not_accessible')
+            clauses.append('(created_at,id)<(%s,%s)')
+            params.extend((cursor['created_at'],cursor['id']))
+        rows=conn.execute('''SELECT id,actor_id,created_at FROM gabriel_identity.audit_events WHERE '''
+            +' AND '.join(clauses)+' ORDER BY created_at DESC,id DESC LIMIT 21',params).fetchall()
+    entries=[dict(id=str(row['id']),actor_id=str(row['actor_id']) if row['actor_id'] else None,
+        created_at=iso(row['created_at']),kind='case report generated') for row in rows[:20]]
+    return dict(entries=entries,next_after=entries[-1]['id'] if len(rows)>20 else None,
+        truncated=len(rows)>20,limit=20,search=search)
 
 
 def source_health(service,token,case_id=None):

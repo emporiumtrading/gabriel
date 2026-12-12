@@ -1,4 +1,67 @@
 # Gabriel PRD requirement reconciliation
+# Current integrated candidate status — 12 December 2026
+
+**Authoritative source for this update:** integrated PR #192 candidate `6b517f26058a2526fada96ed6544da520e4fe654`. The code source is `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`. It packages both schema v47 and the encrypted search-draft service into the runtime image, and includes bounded UTF-8 query validation, digest integrity checks, and per-case concurrent limits. The code-change head triggered five directly relevant workflows; 0 completed, 3 queued, 2 pending, and 0 failed at last check. The earlier `f733964` 14/14 result does not certify this source. A docs update will trigger the wider crosswalk workflows; confirm final-head results before claiming green. PR #192 remains a draft.
+
+**How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
+
+## Workbench requirements (WB-001–WB-022)
+
+| ID | Current implementation status |
+| --- | --- |
+| WB-001 | Built: case-scoped browser connection entry point exists. |
+| WB-002 | Partial: workbench pairing/capture flow exists; extension installation, extension-ID entry and bootstrap remain manual. |
+| WB-003 | Partial: scoped tickets/leases and case/task checks exist; full tab/document/account/origin lifecycle still needs complete coverage. |
+| WB-004 | Partial: identity/case/provider readiness preflight exists; complete display/fail-closed acceptance across all required scope, budget, consent and coverage fields remains. |
+| WB-005 | Partial: capture and AI-sharing consent controls exist; complete withdrawal, cross-case and revocation acceptance remains. |
+| WB-006 | Built locally: persisted supervisor/specialist activity views exist; full interruption/error-state operator acceptance remains. |
+| WB-007 | Partial: persisted cases, runs, evidence and chat are linked; complete cross-view/refresh acceptance remains. |
+| WB-008 | Built locally: Pause/Resume/Stop paths exist; browser suspension/crash, authority-loss and ambiguous-revocation acceptance remains. |
+| WB-009 | Built locally: key, route, budget and admission are distinct; no model route is admitted for production. |
+| WB-010 | Built fail-closed: versioned packets/labs exist; production console adapter registry is empty. |
+| WB-011 | Built: canonical roster has 13 roles and 260 bounded local skill implementations; none is independently qualified or admitted. |
+| WB-012 | Built locally: operations overview exists; full distinct-value and stale/empty-state acceptance remains. |
+| WB-013 | Partial: local triage, escalation and review flows exist; timed policy/staffed operational workflow is incomplete. |
+| WB-014 | Partial: provenance-based manual case association exists; automated cross-source entity resolution is not complete. |
+| WB-015 | Mostly built locally: bounded search, pagination and sanitized exports exist; full role/API/CLI audit and immutable report-snapshot decision remain. |
+| WB-016 | Built locally: readiness and spend explanations exist; production billing reconciliation and route admission remain. |
+| WB-017 | Partial: durable receipt/status recovery exists on covered routes; in-context guidance is not complete on every relevant failure path. |
+| WB-018 | Built for local pilot: owner/admin can manage analyst/viewer accounts; this is not production shared identity. |
+| WB-019 | Open: no integrated production OIDC login/PKCE, SSO/MFA lifecycle, concurrent sessions or managed owner recovery. A standalone token validator is not an end-to-end identity feature. |
+| WB-020 | Partial: local audited retention revisions, holds and primary-store dispositions exist; backup-wide deletion, organization reporting and governed DR remain. |
+| WB-021 | Partial: compatibility packet validation and generated labs exist; real authorized versioned adapters, unfamiliar-console semantics and rollback remain. |
+| WB-022 | Built for planning/review only: evidence-bound proposals can be reviewed; no external response dispatch or effect reconciliation exists. |
+
+Encrypted local search drafts are also implemented in this candidate: they are case-scoped, bounded, creator-visible (owner/admin can review all), integrity checked, and have no send/execute route. The latest change packages schema v47 into the runtime image; exact-head CI is still pending.
+
+## Original PRD implementation gaps, excluding Mac user testing
+
+- Complete the inherited-entry-point/default-deny and tenant-boundary audit across UI, REST, MCP, jobs, graph, caches and exports; require durable audit admission for every mutation; fully verify PostgreSQL authority, evidence lineage, migrations and external-writer recovery (GAB-001–008).
+- Complete extension privacy/adversarial handling, sender/schema boundaries, service-worker interruption recovery, compatibility provenance and managed upgrades (GAB-009–012, 018–019).
+- Implement local-only search/query and rule-draft workflows where required; do not mistake response-plan review for a query editor or deployment path (GAB-014–016).
+- Complete the environment/control profile with ownership, coverage, control effectiveness, authority, discrepancies and recovery dependencies (GAB-020).
+- Implement proactive bounded hunts, benign alternatives and reviewed/versioned defensive playbooks (GAB-021, GAB-030).
+- Complete evidence-linked claim-level model assessments, abstention, contradiction handling and urgent escalation (GAB-023, GAB-028).
+- Complete a prioritized operations queue, correlated bundles, routine batching, accountable escalation and consistent loading/empty/partial/error/denied/disconnected states (GAB-024–026).
+- Qualify each of 15 model configurations and each skill intended for activation against licensed, independently sealed, disjoint evidence, with human review of original outputs. The 260 local implementations and authored corpus are not independent qualification (GAB-027, GAB-029, GAB-033, GAB-046).
+- Implement complete verified memory reuse, expiry/deletion across backups and adversarial poisoning/injection effectiveness (GAB-031–032, GAB-044).
+- Admit optional integrations only with version/owner/license/permissions/health/upgrade proof; add detection-change verification and deployment checks (GAB-034–035).
+- Finish exact-target response authorization/dispatch/stop, idempotency, unknown-effect reconciliation and recovery only in a separately approved phase (GAB-036–038).
+- Finish production retention/deletion across backups, scaled restore/RPO/RTO, capacity/cost/billing, signed provenance/SBOM/final-image scan, managed TLS/distribution, upgrade and tested rollback (GAB-039–045).
+- Decide whether immutable report snapshots are required and complete export coverage/audit; no current history view is a retained snapshot.
+
+## Acceptance inventory kept separate from implementation
+
+Organization-owner OIDC/MFA configuration and identity review; authorized real-console owner/reviewer sign-off; independent security/privacy/hostile-input review; independently sealed model/skill qualification; signed release provenance, measured load/cost and rollback evidence; and named operator/analyst/reviewer/release-owner decisions remain acceptance gates. Apple Silicon Mac/Docker Desktop/Chrome/Brave/VoiceOver UAT is excluded from this implementation gate but remains required before Mac support is claimed.
+
+## Historical entries
+
+
+11 December 2026, 23:08 UTC update: PR #181 candidate `bb99b1298d17796a945679ad14eb80bdd86530c7` is stacked on PR #180 `88d51608aa863ca0ca252fbe2f568b857fb8697f`. At that integrated exact head, 2 of 14 required workflow runs succeeded and 12 were still running; no failures had been reported. This document update changes the source, so the resulting exact head requires its own complete 14-workflow matrix. The previous exact head `5337e29428272ae75ebb2c3d6c14f05cfa360ceb` finished 10/14 successfully; all four failures were the same outdated wording assertion in `test_untrusted_source_instructions_stay_outside_model_instruction_channel`, corrected in `bb99b12`. The gated live-generated provider probe is skipped by design and is not counted as a pass. Both PRs remain drafts and unaccepted. Native Apple Silicon Mac Docker Desktop, consumer Chrome/Brave, and VoiceOver acceptance remains NOT_RUN. Only exact-head CI and operator evidence for the current integrated source count.
+
+10 December 2026 update: PR #180 exact-head `88d51608aa863ca0ca252fbe2f568b857fb8697f` completed 24 successful checks and one skipped live-generated-probe check. PR #181 exact head `80e76f10fdb6d9ac9c9448eddb2cacc5106c221b` has 24 check runs: 1 passed, 3 in progress, and 20 queued as of 2026-12-10 03:08 UTC, with no failures yet. The preceding exact head `e9bc4b5aac52187e360f74e020bd0fa4055edfa8` failed two performance/isolation assertions on both architectures; this head fixes the CSRF-versus-session test token and limits the private-label assertion to rendered evidence rows. At exact head `84245dca6a9753be3f334f8222f004a6b08c944b`, the observed 22 check runs were 1 passed, 3 in progress, and 18 queued at 03:11 UTC; the defensive image security workflow did not trigger because its crosswalk path was inserted outside a wrapped inline path list. That YAML filter is repaired in the successor; the successor must run the full 14-workflow matrix. Only checks for the exact candidate SHA count. PR #181 remains a draft and neither stack item is release-accepted.
+
+9 December 2026 update: Draft PRs [#180](https://github.com/emporiumtrading/gabriel/pull/180) and [#181](https://github.com/emporiumtrading/gabriel/pull/181) add the thirteenth specialist, eight unqualified malware/memory reviews across its 20-slot catalog (including typed reported-indicator and binary-coverage reviews), case response proposals, and searchable/paginated run, report, audit, and evidence histories. The coordinator migration now accepts historical 12-step rows while new plans still require the complete 13-role roster. Neither draft is release-accepted. Check each PR for its current head and fresh exact-head CI. The Workbench PRD crosswalk below records engineering state separately from Mac UAT and independent qualification.
 
 27 October update: PRs [90](https://github.com/emporiumtrading/redamon/pull/90) and [91](https://github.com/emporiumtrading/redamon/pull/91) are merged, adding role-bound open-source investigation tools, packaged usage skills, encrypted tool results and actual generated-data UI captures. Required Hermes supervision and production qualification support are in draft [92](https://github.com/emporiumtrading/redamon/pull/92), pending its complete integration, installation and recovery gates. Production model configurations remain unadmitted. The [current release gates](GABRIEL_PRODUCTION_READINESS.md) supersede older implementation descriptions below where linked; independent live AI quality, selected-dashboard autonomy, real-console/native OS and operational acceptance remain open.
 
@@ -51,7 +114,7 @@ Integrated source `b76e329c5019c0b22129fd81b814cffb01d2d297` passed **896 tests 
 | GAB-024 | Case queue and assignment/question handoff passed component/native-browser checks; prioritization, correlated bundles, routine batching, urgent escalation and approval inbox remain outstanding. |
 | GAB-025 | Initial real case/evidence/report/provenance/browser-health/audit screens passed component/native-browser checks. Spending screen and persisted admin limits/pause added with HTTPS/native-browser tests; exact-source results in ledger. Local plan create/next/receipts/Stop controls and bounded history are added with HTTPS/native-browser assertions. Remaining screens, full states, accessibility and human UAT outstanding. |
 | GAB-026 | Product must separately present urgency, exposure, confidence and compliance; screens/evaluation outstanding. |
-| GAB-027 | All twelve typed local rule kernels and persisted source-linked results pass component/recovery tests. PR #46 verifies manual twelve-role coordination; PR #49 verifies automatic captured-event projection and atomic twelve-role review in Chrome/Brave and both database architectures. These remain local rules with unqualified confidence. Real tools/models, held-out quality and usefulness acceptance remain open. |
+| GAB-027 | Twelve typed local rule kernels and persisted source-linked results have earlier component/recovery evidence. Draft #180 adds the 13th malware/memory/exploit role; draft #181 completes bounded local review kernels for all 20 catalog slots. All 20 role skills remain unqualified, and exact-head CI and operator acceptance are pending. Real tools/models, held-out quality and usefulness acceptance remain open. |
 | GAB-028 | Durable tasks/budget reservations, cost holds, claims/receipts/Stop and no-resend answer recovery are component-tested. PR #46 verifies bounded manual twelve-role coordination; PR #49 adds source-bound browser projection, atomic suite publication, replay, time/step/case limits and cancellation admission. Full AI disagreement handling and admitted model/service dispatch remain open. |
 | GAB-029 | Provider vault and exact-route restricted OpenRouter transport exist. Actual generated development comparisons cover eight candidates with availability/contract/visibility limitations; none is qualified or admitted. NVIDIA integration, expert held-out suitability and policy-preserving fallback remain outstanding. |
 | GAB-030 | Reviewed defensive hunt playbooks, versioning, alternatives and escalation evaluation outstanding. |
@@ -71,6 +134,37 @@ Integrated source `b76e329c5019c0b22129fd81b814cffb01d2d297` passed **896 tests 
 | GAB-044 | Local privacy-preview controls and typed HMAC-pseudonym projection with source-preserving duplicate compaction exist. The isolated software and full x86/ARM64 recovery gates passed at c5612685; combined source 7f87e414 subsequently passed 798 tests per architecture and recovery/browser gates, with later inherited results in the ledger. Adapter semantic validation, encrypted manifest/key lifecycle, actual confidential egress, decision-quality equivalence and policy-preserving fallback remain outstanding. |
 | GAB-045 | Durable micro-USD ledger, limits, CLI and spending screen implemented with concurrency/expiry/revocation/UTC/recovery tests. Full provider-account authority, authenticated billing, coordinator transport and operational acceptance remain open; see exact-source results in ledger. |
 | GAB-046 | A fictional candidate corpus now covers 60 authored families with 30 development, 10 validation and 20 author-seen candidate held-out cases. Schema/partition/software guards passed within the 824-test-per-architecture source. Every analyst review remains pending; independent sealing, labels/rights adjudication, actual model answers and workload evaluation remain outstanding. Corpus counts do not establish model suitability. Configurable complete retention also remains open. |
+
+10 December 2026 update: PR #181 now records 260 role-bound implemented-unqualified entries and zero unimplemented entries across the 260-slot catalog; all 20 malware/memory skills have bounded local implementations. Typed evaluators cover reported indicators, stage coverage, timeline assertions, tool provenance, persistence/injection reports, exploit-claim provenance, benign lookalikes, source gaps, and reconciliation. Check [PR #181](https://github.com/emporiumtrading/gabriel/pull/181) for its current exact-head workflow matrix; none of these skills is independently qualified. Native Apple Silicon Mac, Chrome/Brave/VoiceOver, real-console and production identity acceptance remain separate open gates.
+
+## Workbench requirements (WB-001–WB-022)
+
+Statuses below describe implementation evidence, not release acceptance. PR #181 remains a draft; exact-head hosted checks must match the SHAs above. “Partial” and “implemented” do not imply Mac/native-browser UAT, independent review, or production qualification.
+
+| Requirement | Current engineering state and remaining acceptance |
+| --- | --- |
+| WB-001 | Partial: case-scoped browser connection guidance and code flow exist; extension ID entry and operator bootstrap remain manual. Simplify the first-use path and verify on supported consumer Chrome/Brave. |
+| WB-002 | Partial: case-scoped pairing, extension offer validation, tab preview/approval, case-bound lease creation, and gateway routing are integrated through the localhost workbench. Manual extension installation/ID entry and process bootstrap remain; prove selection, interruption recovery, Stop/revocation and Chrome/Brave behavior in native operator UAT. |
+| WB-003 | Partial: backend tickets, leases and case/task scope are tested. Complete tab/document/account binding, associated-tab admission, replay/expiry/revocation and real-browser acceptance remain required. |
+| WB-004 | Partial: case, identity and model/provider preflight controls exist. Verify every required preflight field and fail-closed explanation in the full analyst journey. |
+| WB-005 | Partial: browser observation consent and AI sharing controls exist. Verify separately scoped, revocable, persisted consent and auditable withdrawal in the supported browser matrix. |
+| WB-006 | Implemented locally: persisted Hermes/coordinator and specialist state is exposed; no placeholder progress should be treated as live. Exact-head matrix and end-to-end refresh/error-state acceptance remain pending. |
+| WB-007 | Partial: case chat, runs, reports and histories use persisted case/run/evidence records; verify that each chat turn and specialist evidence links across views and survives refresh. |
+| WB-008 | Implemented locally: Pause/Resume/Stop and revocation paths exist. Full browser suspension, ambiguous revocation, logout and account/document drift acceptance remains open. |
+| WB-009 | Implemented locally: provider key state, route/model readiness, budget and admission are represented separately. Actual provider availability and independently qualified routes remain open. |
+| WB-010 | Implemented as a fail-closed product rule: generated-console labs and a compatibility packet exist; production adapter registry stays empty until individually accepted. |
+| WB-011 | Implemented in draft #180/#181: canonical roster contains 13 specialist roles; supervisor remains an orchestration layer. Role tools, models and skills remain independently unqualified; exact-head CI and operator acceptance are pending. |
+| WB-012 | Implemented locally: scoped operations overview exists. Verify distinct priority/exposure/confidence/status/freshness/owner values and explicit empty/stale states in end-to-end use. |
+| WB-013 | Partial: triage/escalation and review inbox flows exist; #181 adds governed response proposal review. No external action is executed. Verify accountable reviewer, cited evidence and escalation behavior end to end. |
+| WB-014 | Partial: case comparison and provenance-backed associations exist. Verified match versus candidate versus no match, no causal inference, and cross-case tenant boundaries need explicit complete acceptance. |
+| WB-015 | Implemented locally in #181: bounded pagination/search for evidence and report/audit/run history; sanitized exports and viewer-denial checks are present. Exact-head CI, omitted-record disclosure and full access-audit acceptance remain pending. |
+| WB-016 | Implemented locally: model/provider readiness and spending views explain key, route, budget and admission states. Real provider usage, cost reconciliation and qualified route behavior remain open. |
+| WB-017 | Partial: browser pairing and case-action errors now show route-specific recovery guidance with case or Live activity links and receipt/state checks before retry; uncertain dispatch outcomes explicitly block repeat attempts. Full coverage for connection, coverage, stale-tab, receipt and support recovery across every relevant screen, plus operator acceptance, remains open. |
+| WB-018 | Implemented for the local pilot: owner/admin member controls and local analyst/viewer roles exist. Verify account disable/switch and single-active-session behavior in UAT. |
+| WB-019 | Open: production multi-user concurrency, SSO/MFA, session revocation and managed account recovery are not accepted. |
+| WB-020 | Partial: owners/admins can configure audited organization retention revisions; the interface shows the revision and historical floor, while existing legal holds and two-person primary-store disposition controls remain enforced. Deletion across backups, backup verification, restore and production audit acceptance remain incomplete. |
+| WB-021 | Partial: versioned compatibility packets and generated Wazuh/IRIS labs exist. Production console registry remains empty; real-version, permission, negative/drift, rollback and authorized read-only acceptance remain open. |
+| WB-022 | Implemented as planning-only in draft #181: exact-target response proposals have evidence, independent review, idempotency and audited decisions. External dispatch/execution, reconciliation and recovery are not admitted and require a separately approved phase. |
 
 The acceptance obligations, including the pilot addendum's PD-01–PD-10, remain scenario-level gates until their exact source, environment, artifacts, observed outcomes and reviewer are recorded. Previously verified component tests remain valid at their cited source, without converting unrun product scenarios into passes.
 

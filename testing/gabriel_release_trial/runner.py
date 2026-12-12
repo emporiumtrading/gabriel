@@ -65,7 +65,7 @@ def run(client,packet,approval,checkpoint):
         raw_responses_exported=False,model_training_performed=False,independent_review='pending')
     total=Decimal(0);generations=set()
     for row in packet['requests']:
-        remaining=CEILING*(26-summary['attempted_calls'])
+        remaining=CEILING*(packet['maximum_proposed_calls']-summary['attempted_calls'])
         try:funding(client,remaining,packet['model'])
         except Exception as error:
             summary['failures'].append(dict(request=row['name'],stage='preflight',reason=reason(error)))
@@ -137,7 +137,7 @@ def main(argv=None):
             report=run(OpenRouterTransport(Credential()),packet,args.approve_request_set,emit)
             emit(dict(event='compatibility_final',summary=report))
             print(canonical(report).decode())
-            return 0 if report['validated_calls']==26 and not report['failures'] else 2
+            return 0 if report['validated_calls']==packet['maximum_proposed_calls'] and not report['failures'] else 2
     finally:os.close(parent)
 
 

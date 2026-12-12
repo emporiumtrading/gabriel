@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from gabriel.identity import hermes_bridge as bridge,hermes_supervisor as hermes,model_routes,model_worker
-from gabriel.identity.service import AccessDenied,AuthenticationDenied,connection
+from gabriel.identity.service import AccessDenied,AuthenticationDenied,InvalidIdentityInput,connection
 from testing.gabriel_identity.test_identity_integration import tenant,owner_connection
 from testing.gabriel_identity.test_browser_monitoring_integration import database
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence
@@ -120,6 +120,31 @@ def test_case_chat_and_activity_render_saved_supervisor_and_specialist_state(ten
     code,overview,_=call(server,'/operations',cookie=cookie)
     assert code==200 and base+'/activity#run-'+result['run_id'] in overview
     assert '>Completed</a>' in overview and question not in overview
+
+
+def test_run_history_search_paginates_and_rejects_cross_case_cursors(tenant,cases,case,evidence,supervision):
+    with owner_connection(tenant.db) as conn:
+        for _ in range(33):
+            run_id,request_id=uuid4(),uuid4()
+            conn.execute('''INSERT INTO gabriel_identity.coordinator_runs
+                (organization_id,id,case_id,request_id,requested_by,plan_version,source_digest,max_steps,input_evidence_id,expires_at)
+                VALUES (%s,%s,%s,%s,%s,'local-specialist-coordinator-v2',%s,13,%s,clock_timestamp()+interval '10 minutes')''',
+                (tenant.org,run_id,case['id'],request_id,tenant.owner,'0'*64,evidence['id']))
+            conn.execute('''INSERT INTO gabriel_identity.hermes_runs
+                (organization_id,run_id,input_evidence_id,model,specialist_model,key_scope,selected_leases,
+                 analyst_question,state,activity)
+                VALUES (%s,%s,%s,'test-model-history','test-model-specialist','personal','{}',
+                    'Generated history row','completed','{}'::jsonb)''',
+                (tenant.org,run_id,evidence['id']))
+    first=hermes.history_page(cases,supervision['token'],case['id'],search='test-model')
+    assert len(first['runs'])==32 and first['next_after'] and first['truncated']
+    second=hermes.history_page(cases,supervision['token'],case['id'],search='test-model',after=first['next_after'])
+    assert len(second['runs'])==1 and second['next_after'] is None
+    other=cases.create_case(tenant.token,'Generated other run-history case')
+    with pytest.raises(AccessDenied,match='hermes_history_cursor_not_accessible'):
+        hermes.history_page(cases,supervision['token'],other['id'],after=first['next_after'])
+    with pytest.raises(InvalidIdentityInput,match='invalid_hermes_history_search'):
+        hermes.history_page(cases,supervision['token'],case['id'],search='x'*81)
 
 
 def test_background_investigation_returns_before_supervisor_finishes(tenant,cases,case,evidence,supervision,monkeypatch):

@@ -30,7 +30,7 @@ from gabriel.identity.specialist_contracts import ROLES,role_name
 VERSION='gabriel-investigation-toolkit-v3'
 SKILLS=Path(__file__).with_name('investigation_skills')
 REMOTE={'scan_artifacts','inspect_packets','inspect_logs'}
-CATALOG_RUNTIME_GUIDANCE=('Catalog tools review only supplied case-bound typed facts. Verify sources, clocks, entity binding, baselines and authorization. Treat source authenticity and current posture as unverified. Never perform external actions; every result requires analyst review.')
+CATALOG_RUNTIME_GUIDANCE=('Catalog tools review supplied case-bound typed facts only. Source, clock, entity, baseline and authorization assertions remain unverified. No external actions; analyst review required.')
 EXTRA={
     'telemetry_health':('correlate_events','inspect_logs','assess_visibility_gaps','map_source_coverage')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='telemetry_health'),
     'alert_triage':('inspect_logs','correlate_events','scan_artifacts','find_duplicate_facts','prioritize_escalation_queue')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='alert_triage'),
@@ -46,6 +46,7 @@ EXTRA={
     'cloud_supply_chain':('scan_artifacts','correlate_events','review_cloud_change_assertions','assess_cloud_storage_exposure')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='cloud_supply_chain')+tuple(name for name,role in EXPOSURE_CLOUD_SKILLS.items() if role=='cloud_supply_chain'),
     'response_remediation':('assess_exposure','correlate_events','review_response_dependencies','analyze_response_dependencies')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='response_remediation')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='response_remediation'),
     'recovery_learning':('correlate_events','review_recovery_baselines','review_incident_closure_evidence','review_recovery_point','review_recovery_time')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='recovery_learning'),
+    'malware_memory_exploit':('review_malware_memory_artifacts','review_memory_dump_integrity','review_malware_artifact_custody','review_memory_artifact_custody','review_memory_artifact_scope','review_exploit_authorization_context','review_reported_malware_indicators','review_binary_analysis_coverage','review_memory_analysis_coverage','review_malware_timeline_assertions','review_memory_timeline_assertions','review_malware_tool_provenance','review_memory_tool_provenance','review_reported_persistence_indicators','review_reported_injection_indicators','review_exploit_claim_provenance','review_malware_benign_lookalikes','review_memory_benign_lookalikes','review_artifact_source_gaps','review_artifact_review_reconciliation','audit_provenance','scan_artifacts'),
 }
 TOOLS={r:('verify_sources','review_rules','review_memory')+(() if r=='recovery_learning' else ('inspect_timeline',))+('inspect_toolkit',)+EXTRA[r] for r in ROLES}
 CATALOG={
@@ -108,6 +109,14 @@ CATALOG={
     'review_privileged_access_changes':('Gabriel','MIT','Review reported privilege grants and MFA changes with uncertain authorization; no account mutation.'),
     'analyze_response_dependencies':('Gabriel','MIT','Check reported target binding, dependencies and recovery before proposing action; execution remains denied.'),
     'review_incident_closure_evidence':('Gabriel','MIT','Review reported restore, service and control checks; never independently certify recovery or close incidents.'),
+    'review_malware_memory_artifacts':('Gabriel','MIT','Summarize supplied malware and memory artifact metadata, integrity and custody assertions; never execute samples or inspect artifact bytes.'),
+    'review_memory_dump_integrity':('Gabriel','MIT','Review integrity and custody assertions for supplied memory dump metadata only; never inspect artifact bytes.'),
+    'review_malware_artifact_custody':('Gabriel','MIT','Review typed reported malware custody assertions and conflicts only; do not verify source custody or inspect artifact bytes.'),
+    'review_memory_artifact_custody':('Gabriel','MIT','Review typed reported memory-dump custody assertions and conflicts only; do not verify source custody or inspect artifact bytes.'),
+    'review_memory_artifact_scope':('Gabriel','MIT','Review reported memory artifact state and record counts only; process scope and coverage remain unverified.'),
+    'review_exploit_authorization_context':('Gabriel','MIT','Review typed reported authorization assertions and conflicts only; do not treat them as permission or execute samples or exploits.'),
+    'review_reported_malware_indicators':('Gabriel','MIT','Review case-bound reported malware indicator match and validity assertions without exposing indicator values, verifying reputation, or attributing activity.'),
+    'review_binary_analysis_coverage':('Gabriel','MIT','Review typed assertions about binary analysis stages and limitations; do not inspect binary bytes or attest tool identity.'),
 }
 
 
@@ -228,6 +237,9 @@ def facts_for(document,role):
 def native(name,document,role,ref_count,*,verified_refs=None):
     facts=document['facts']
     if name in GROUNDED_SKILLS:return grounded_evaluate(name,document,verified_refs=verified_refs)
+    if name in CATALOG_SKILLS:
+        from gabriel.identity.catalog_skills import evaluate as catalog_evaluate
+        return catalog_evaluate(name,document,verified_refs=verified_refs)
     if name=='verify_sources':return dict(verified_artifact_count=ref_count-1,source_authenticity='unverified')
     if name=='inspect_timeline':
         times=sorted((f['event_time'] for f in facts),key=lambda t:datetime.fromisoformat(t.replace('Z','+00:00')))

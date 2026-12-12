@@ -126,6 +126,7 @@ ROLE_TYPES = {
     'cloud_supply_chain': {'cloud', 'cloud_storage_access'},
     'response_remediation': {'response_check'},
     'recovery_learning': {'recovery', 'recovery_point', 'recovery_time'},
+    'malware_memory_exploit': {'forensic_artifact'},
 }
 for _role, _types in HARDENING_TYPES.items():
     ROLE_TYPES[_role] |= _types
@@ -148,6 +149,7 @@ NEXT_STEPS = {
     'cloud_supply_chain': ['review_configuration_baseline', 'verify_component_provenance'],
     'response_remediation': ['prepare_local_response_proposal', 'request_exact_action_review'],
     'recovery_learning': ['review_recovery_validation', 'propose_reviewed_lesson'],
+    'malware_memory_exploit': ['verify_artifact_scope', 'review_memory_artifact_findings'],
 }
 ALTERNATIVES = {
     'telemetry_health': 'Maintenance, logout or collection failure can explain missing coverage.',
@@ -162,6 +164,7 @@ ALTERNATIVES = {
     'cloud_supply_chain': 'Approved deployment changes or a stale baseline can explain configuration findings.',
     'response_remediation': 'Incomplete planning records can explain missing readiness checks.',
     'recovery_learning': 'A test-environment mismatch can explain recovery-validation failure.',
+    'malware_memory_exploit': 'A benign tool, authorized test, or collection artifact can resemble malware behavior.',
 }
 
 
@@ -197,6 +200,17 @@ OPAQUE_FACT_FIELDS = {
     'intel_lifecycle': {'feed_id'},
     'scope_link': {'target_entity'},
     'forensic_artifact': {'artifact_digest'},
+    'malware_indicator_assertion': {'indicator_digest', 'source_digest'},
+    'binary_analysis_coverage': {'artifact_digest', 'tool_run_digest'},
+    'memory_analysis_coverage': {'artifact_digest', 'tool_run_digest'},
+    'forensic_timeline_assertion': {'event_digest', 'related_event_digest', 'source_digest'},
+    'forensic_tool_provenance': {'tool_digest', 'version_digest', 'input_digest', 'output_digest'},
+    'reported_persistence_indicator': {'indicator_digest', 'source_digest'},
+    'reported_injection_indicator': {'indicator_digest', 'source_digest'},
+    'exploit_claim_assertion': {'claim_digest', 'source_digest'},
+    'artifact_lookalike_assertion': {'indicator_digest', 'context_digest'},
+    'artifact_source_gap': {'source_digest'},
+    'artifact_review_reconciliation': {'left_assertion_digest', 'right_assertion_digest'},
     'scope_relation_v2': {'target_entity'},
     'intelligence_assertion': {'assessment_id'},
     'hunt_observation': {'observation_id', 'correlation_id'},
@@ -418,6 +432,13 @@ def analyze(role, document, input_ref):
         bad = [r for r in selected if r['data']['integrity'] == 'mismatch' or r['data']['custody'] == 'gap']
         note(f'Reported artifact checks: {len(selected)}; integrity/custody discrepancies: {len(bad)}.')
         concern('Reported artifact discrepancies require collection and custody review before reliance.', bad)
+    elif role == 'malware_memory_exploit':
+        artifacts = [r for r in of('forensic_artifact') if r['data']['artifact_kind'] in {'malware', 'memory_dump'}]
+        mismatches = [r for r in artifacts if r['data']['integrity'] == 'mismatch' or r['data']['custody'] == 'gap']
+        note(f'Reported malware or memory artifacts: {len(artifacts)}; integrity or custody discrepancies: {len(mismatches)}. No exploit was executed.')
+        concern('Review reported malware or memory artifact discrepancies before interpreting any behavior.', mismatches)
+        if artifacts and not mismatches:
+            claim(hypotheses, 'Review supplied malware or memory artifact assertions for a benign explanation; no independent binary or memory analysis was performed.', artifacts)
     elif role == 'detection_engineering':
         legacy_tests = of('detection')
         failed = [r for r in legacy_tests if r['data']['matched'] != r['data']['expected_match']]
