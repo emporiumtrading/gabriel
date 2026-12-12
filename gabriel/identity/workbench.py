@@ -1865,7 +1865,7 @@ class Workbench:
                 body+=table(['Recorded','Specialty'],[(f'<a href="{path}/{e(row["id"])}">{e(row["created_at"])}</a>',e(row['role'].replace('_',' '))) for row in history['runs']]) if history['runs'] else '<p>No specialist assessments recorded.</p>'
                 body+='<p>Showing up to 50 most recent assessments.'+(' Older records are omitted.' if history['truncated'] else '')+'</p>'
             return '200 OK',self._page('Specialist assessments',body,principal),[]
-        environment=re.fullmatch('/cases/('+ID+')/environment(?:/(content|assess))?',path)
+        environment=re.fullmatch('/cases/('+ID+')/environment(?:/(content|assess|control))?',path)
         if environment:
             case_id,action=environment.groups()
             base='/cases/'+case_id+'/environment'
@@ -1876,6 +1876,13 @@ class Workbench:
                 assess_source(self.service,self._token,case_id,fields['evidence_id'],owner=fields['owner'],coverage=fields['coverage'],
                     authority=fields['authority'],freshness=fields['freshness'],effectiveness=fields['effectiveness'],
                     discrepancy_review=fields['discrepancy_review'],recovery_dependencies=fields['recovery_dependencies'])
+                return '303 See Other',b'',[('Location',base+'/content')]
+            if action=='control':
+                required={'csrf','evidence_id','control_key','control_name','configuration','effectiveness'}
+                if method!='POST' or set(fields)!=required:raise AccessDenied('invalid_environment_control_form')
+                from gabriel.identity.environment import assess_control
+                assess_control(self.service,self._token,case_id,fields['evidence_id'],control_key=fields['control_key'],
+                    control_name=fields['control_name'],configuration=fields['configuration'],effectiveness=fields['effectiveness'])
                 return '303 See Other',b'',[('Location',base+'/content')]
             if action=='content':
                 if method!='POST' or set(fields)!={'csrf'}:raise AccessDenied('explicit_environment_content_view_required')
@@ -1919,6 +1926,21 @@ class Workbench:
                             fields_html+='<label>Discrepancy review<textarea name="discrepancy_review" maxlength="500" required>'+e(item['discrepancy_review'])+'</textarea></label>'
                             fields_html+='<label>Recovery dependencies<textarea name="recovery_dependencies" maxlength="500" required>'+e(item['recovery_dependencies'])+'</textarea></label>'
                             body+=self._form(base+'/assess','Save assessment for source '+e(item['evidence_id']),fields_html)
+                    body+='<h2>Reported controls and configuration</h2><p>Control settings are owner/admin reports tied to reviewed evidence; Gabriel does not inspect or validate a live control.</p>'
+                    body+=table(['Evidence record','Control','Reported configuration','Reported effectiveness','State / revision'],[
+                        ('<a href="/cases/'+case_id+'/evidence/'+e(row['evidence_id'])+'">Review source</a>',
+                         e(row['control_name'])+' ('+e(row['control_key'])+')',e(row['reported_configuration']),
+                         e(row['reported_effectiveness']),e(row['assessment_state'])+' · revision '+e(row['revision']))
+                        for row in profile['controls']])
+                    if principal.role in {'owner','admin'}:
+                        for item in profile['source_assessments']:
+                            control_fields='<input type="hidden" name="evidence_id" value="'+e(item['evidence_id'])+'">'
+                            control_fields+='<label>Control key<input name="control_key" maxlength="64" required placeholder="endpoint.edr"></label>'
+                            control_fields+='<label>Control name<input name="control_name" maxlength="120" required placeholder="Endpoint detection"></label>'
+                            control_fields+='<label>Reported configuration<textarea name="configuration" maxlength="1000" required placeholder="Describe the reported setting and its scope"></textarea></label>'
+                            control_fields+=select_field('effectiveness','Reported effectiveness','not_assessed',
+                                (('effective','Reported effective'),('partial','Partial'),('ineffective','Reported ineffective'),('not_assessed','Not assessed')))
+                            body+=self._form(base+'/control','Save reported control for source '+e(item['evidence_id']),control_fields)
                     body+='<p>Source bytes and recorded custody were checked on this read. Assessments are versioned, audited owner/admin input and never change the source evidence or verify live telemetry.</p>'
                 else: body+='<p>Source contents and current availability have not been checked by this metadata view.</p>'
             else: body+='<p id="environment-empty">No supported event snapshot has been reviewed. Environment coverage remains unknown.</p>'
