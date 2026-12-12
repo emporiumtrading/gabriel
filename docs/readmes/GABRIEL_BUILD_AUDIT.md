@@ -1,12 +1,12 @@
 # Gabriel build audit
 
-**Audit code baseline:** `cde56c32db7d132e8f5493bf6a4e2c03dd1bac15`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source adds encrypted, inert case search drafts and packages both its service and schema v47 into the runtime image. Its later integrated matrix exposed historical migration-fixture cleanup failures on two workflows (both architectures). The fix is in this PR candidate and requires fresh exact-head CI. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** `41639e6f1181574ba933a829e8bad710db0e4eba`, draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192). This source includes encrypted, inert case search drafts, runtime schema/service packaging, migration-fixture corrections, and a concurrent quota integration check. The corrected migration fixture has passed in the exact-head run for this code source; two still-running checks were canceled when the documentation refresh advanced the PR. This audit checks the code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-At current PR head `41639e6`, the fresh 14-workflow exact-head matrix has 10 successes, 4 workflows still in progress, and no failures at the latest check. It is not yet fully green. Earlier `f733964` results do not certify this head.
+At documentation refresh head `7a47e0f`, the fresh 14-workflow matrix had 1 success, 5 in progress, 8 queued, and no failures at the latest check. The 41639e6 code-source run finished with 12 successes and 2 cancellations after the PR advanced; those cancellations are superseded, not failures. This doc-only refresh triggers a new exact-head matrix. Earlier `f733964` results do not certify the current PR head.
 
 ## What an analyst can do today
 
