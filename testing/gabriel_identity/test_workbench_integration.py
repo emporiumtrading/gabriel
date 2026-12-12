@@ -276,6 +276,7 @@ def test_environment_profile_requires_explicit_content_view_and_separates_assess
     code,html,_=call(server,path+'/content',dict(csrf=token),cookie=cookie)
     assert code==200 and document['events'][0]['actor_id'] in html
     assert 'Reported event paths' in html and str(evidence['id']) in html
+    assert 'Source records and assessment gaps' in html and 'unknown' in html and 'unverified' in html
 
 
 def test_thirteen_specialist_plan_form_runs_all_roles_and_replay_is_stable(tenant,cases,case,evidence,server):
