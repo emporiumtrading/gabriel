@@ -245,9 +245,9 @@ class CaseService(IdentityService):
             return conn.execute('SELECT * FROM gabriel_identity.cases WHERE organization_id=%s ORDER BY created_at DESC,id LIMIT 100',
                 (principal.organization_id,)).fetchall()
 
-    def case_report(self,token,case_id):
+    def case_report(self,token,case_id,*,audit_generation=True):
         from gabriel.identity.reports import case_report
-        return case_report(self,token,case_id)
+        return case_report(self,token,case_id,audit_generation=audit_generation)
 
     def case_graph(self,token,case_id):
         from gabriel.identity.case_graph import case_graph
