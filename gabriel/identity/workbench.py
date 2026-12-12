@@ -375,7 +375,7 @@ def hermes_chat_answer(service,token,case_id,evidence_id):
 
 
 class Workbench:
-    def __init__(self,service,token,configuration,*,provider_vault=None):
+    def __init__(self,service,token,configuration,*,provider_vault=None,oidc_flow=None,identity_mode='local'):
         if not isinstance(service,CaseService): raise ValueError('case_service_required')
         self.service=service
         self._bootstrap_token=token
@@ -385,6 +385,9 @@ class Workbench:
         if provider_vault is not None and provider_vault._dsn!=service._dsn:
             raise ValueError('same_backend_provider_vault_required')
         self._provider_vault=provider_vault
+        if identity_mode not in {'local','oidc'} or (identity_mode=='oidc' and oidc_flow is None): raise ValueError('invalid_identity_mode')
+        self._oidc_flow=oidc_flow
+        self._identity_mode=identity_mode
         self.target=endpoint(configuration['endpoint'])
         self._ticket=configuration['ticket_digest']
         if not isinstance(self._ticket,str) or not re.fullmatch('[a-f0-9]{64}',self._ticket): raise ValueError('invalid_ticket_digest')
@@ -436,6 +439,18 @@ class Workbench:
                 values.append(value)
         if len(values)!=1 or not re.fullmatch(r'gb1_[A-Za-z0-9_-]{43}',values[0]):
             return None
+        return values[0]
+
+    def _oidc_binding(self,environ):
+        raw=environ.get('HTTP_COOKIE','')
+        if len(raw)>2048:return None
+        values=[]
+        for part in raw.split(';'):
+            name,separator,value=part.strip().partition('=')
+            if name=='__Host-gabriel-oidc':
+                if not separator:return None
+                values.append(value)
+        if len(values)!=1 or not re.fullmatch(r'[A-Za-z0-9_-]{43}',values[0]):return None
         return values[0]
 
     def _set_session_cookie(self,token):
@@ -592,11 +607,14 @@ class Workbench:
 
     def _route(self,environ):
         method,path=environ['REQUEST_METHOD'],environ['PATH_INFO']
+        oidc_callback=path=='/oidc/callback'
+        query=environ.get('QUERY_STRING','')
         if (environ.get('wsgi.url_scheme')!='https' or environ.get('HTTP_HOST')!=urlsplit(self.target).netloc
-                or environ.get('QUERY_STRING') or environ.get('HTTP_FORWARDED') or any(k.startswith('HTTP_X_FORWARDED_') for k in environ)
+                or (query and (not oidc_callback or len(query)>8192)) or environ.get('HTTP_FORWARDED') or any(k.startswith('HTTP_X_FORWARDED_') for k in environ)
                 or environ.get('HTTP_CONTENT_ENCODING') or environ.get('HTTP_TRANSFER_ENCODING')
                 or (method=='GET' and environ.get('CONTENT_LENGTH','') not in {'','0'})
-                or environ.get('HTTP_SEC_FETCH_SITE') in {'cross-site','same-site'} or method not in {'GET','POST'}):
+                or (environ.get('HTTP_SEC_FETCH_SITE') in {'cross-site','same-site'} and not oidc_callback)
+                or method not in {'GET','POST'}):
             raise AccessDenied('workbench_boundary_denied')
         fields={}
         if method=='POST':
@@ -614,21 +632,48 @@ class Workbench:
                 return '403 Forbidden',self._page('Ticket not accepted','<p>The ticket may be mistyped or expired. Run the Gabriel <code>open</code> command for a fresh ticket and connect promptly.</p>'),[]
             self._audit('workbench.claimed')
             self._claimed=True
+            if self._identity_mode=='oidc':return '303 See Other',b'',[('Location','/login')]
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(self._bootstrap_token))]
         if path=='/login':
-            if not self._claimed:
-                raise AccessDenied('workbench_claim_required')
+            if not self._claimed:raise AccessDenied('workbench_claim_required')
             if method=='GET':
-                fields_html=('<label>Organization ID<input name="organization_id" value="'+e(self._organization_id)+'" required autocomplete="off"></label>'
-                    '<label>Username<input name="username" maxlength="80" required autocomplete="username"></label>'
-                    '<label>Password<input name="password" type="password" maxlength="1024" required autocomplete="current-password"></label>')
-                body='<p>Sign in with a local account created by this installation’s owner or administrator. Each sign-in has its own session and disconnects independently.</p>'
-                body+=self._form('/login','Sign in',fields_html)
+                body='<p>Sign in with your organization identity provider.</p><p><a href="/oidc/start">Continue to organization sign-in</a></p>'
+                if self._identity_mode=='local':
+                    fields_html=('<label>Organization ID<input name="organization_id" value="'+e(self._organization_id)+'" required autocomplete="off"></label>'
+                        '<label>Username<input name="username" maxlength="80" required autocomplete="username"></label>'
+                        '<label>Password<input name="password" type="password" maxlength="1024" required autocomplete="current-password"></label>')
+                    body+='<details><summary>Local pilot sign-in</summary>'+self._form('/login','Sign in locally',fields_html)+'</details>'
                 return '200 OK',self._page('Sign in to Gabriel',body),[]
-            if method!='POST' or set(fields)!={'csrf','organization_id','username','password'}:
+            if self._identity_mode=='oidc' or method!='POST' or set(fields)!={'csrf','organization_id','username','password'}:
                 raise AccessDenied('workbench_login_form_invalid')
             grant=self.service.login(fields['organization_id'],fields['username'],fields['password'])
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(grant.token))]
+        if path=='/oidc/start':
+            if method!='GET' or not self._claimed or self._oidc_flow is None:
+                raise AccessDenied('federated_sign_in_unavailable')
+            destination,binding=self._oidc_flow.start()
+            cookie='__Host-gabriel-oidc='+binding+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600'
+            return '303 See Other',b'',[('Location',destination),('Set-Cookie',cookie),('Cache-Control','no-store')]
+        if path=='/oidc/callback':
+            if method!='GET' or not self._claimed or self._oidc_flow is None:
+                raise AccessDenied('federated_sign_in_unavailable')
+            clear='__Host-gabriel-oidc=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
+            try:
+                pairs=parse_qsl(query,keep_blank_values=True,strict_parsing=True,
+                    encoding='utf-8',errors='strict',max_num_fields=4)
+                params=dict(pairs)
+                if len(params)!=len(pairs):raise ValueError('duplicate_oidc_callback_parameter')
+                state=params.get('state','');binding=self._oidc_binding(environ)
+                if set(params)=={'state','error'}:
+                    self._oidc_flow.discard(state,binding)
+                    return '403 Forbidden',self._page('Organization sign-in unavailable','<p>Gabriel could not confirm this organization sign-in. Start again or ask an administrator to check the identity-provider setup.</p>'),[('Set-Cookie',clear),('Cache-Control','no-store')]
+                if set(params)!={'state','code'} or binding is None:
+                    raise ValueError('invalid_oidc_callback')
+                claims=self._oidc_flow.finish(state,params['code'],binding)
+                grant=self.service.login_oidc(claims)
+            except Exception:
+                return '403 Forbidden',self._page('Organization sign-in unavailable','<p>Gabriel could not confirm this organization sign-in. Start again or ask an administrator to check the identity-provider setup.</p>'),[('Set-Cookie',clear),('Cache-Control','no-store')]
+            return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(grant.token)),('Set-Cookie',clear),('Cache-Control','no-store')]
         principal=self._authenticate(environ)
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
         if tab_connection:
@@ -643,6 +688,37 @@ class Workbench:
                 for role,label in (('owner','Owner'),('admin','Administrator'),('analyst','Analyst'),('viewer','Viewer'))
                 for row in (counts.get(role,{}),)])
             return '200 OK',self._page('Local sign-in overview',body,principal),[]
+        member_oidc=re.fullmatch('/members/('+ID+')/oidc',path)
+        if member_oidc:
+            if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
+            target_id=member_oidc[1]
+            if self._oidc_flow is None:
+                if method!='GET':raise AccessDenied('federated_identity_unavailable')
+                body='<p><a href="/members">Back to Team members</a></p><p>Configure the private OIDC settings file and restart Gabriel before linking provider identities.</p>'
+                return '200 OK',self._page('Federated sign-in mapping',body,principal),[]
+            if method=='POST':
+                if fields.get('action')=='link' and set(fields)=={'csrf','action','issuer','subject'}:
+                    if fields['issuer']!=self._oidc_flow.issuer:raise AccessDenied('federated_issuer_mismatch')
+                    self.service.link_oidc_identity(self._token,target_id,fields['issuer'],fields['subject'])
+                elif fields.get('action')=='unlink' and set(fields)=={'csrf','action'}:
+                    self.service.unlink_oidc_identity(self._token,target_id)
+                else:raise AccessDenied('invalid_federated_mapping_form')
+                return '303 See Other',b'',[('Location','/members/'+target_id+'/oidc')]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            members=self.service.list_members(self._token)
+            member=next((row for row in members if str(row['id'])==target_id),None)
+            if member is None:raise AccessDenied('operation_not_permitted')
+            mappings=[row for row in self.service.list_oidc_identities(self._token) if str(row['user_id'])==target_id]
+            body='<p><a href="/members">Back to Team members</a></p><p class="notice">Link only the stable subject issued by the configured identity provider. Gabriel ignores email and group claims for account and role selection.</p>'
+            body+='<h2>'+e(member['username'])+'</h2>'
+            if mappings:
+                row=mappings[0]
+                body+='<p>Issuer: '+e(row['issuer'])+' · Subject: '+e(row['subject'])+'</p>'
+                body+=self._form('/members/'+target_id+'/oidc','Unlink identity','<input type="hidden" name="action" value="unlink"><label><input type="checkbox" name="confirm" value="yes" required> Confirm unlink and revoke this member’s current sessions</label>')
+            else:
+                body+='<p>No identity is linked.</p>'
+                body+=self._form('/members/'+target_id+'/oidc','Link organization identity','<input type="hidden" name="action" value="link"><label>Configured issuer<input name="issuer" value="'+e(self._oidc_flow.issuer)+'" readonly></label><label>Stable subject<input name="subject" maxlength="512" required autocomplete="off"></label>')
+            return '200 OK',self._page('Federated sign-in mapping',body,principal),[]
         member_access=re.fullmatch('/members/('+ID+')/access',path)
         member_password=re.fullmatch('/members/('+ID+')/password',path)
         if path in {'/members','/members/create'} or member_access or member_password:
@@ -680,8 +756,9 @@ class Workbench:
                         '<label>New password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label>'
                         '<label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label>'
                         '<label><input type="checkbox" name="confirm" value="yes" required> Revoke this member’s existing sessions</label>')
-                member_rows.append((e(row['username']),e(row['role']),'Active' if row['active'] else 'Disabled',control,password_control))
-            body+=table(['Username','Role','Status','Access','Password recovery'],member_rows)
+                federated='<a href="/members/'+e(row['id'])+'/oidc">Configure sign-in mapping</a>'
+                member_rows.append((e(row['username']),e(row['role']),'Active' if row['active'] else 'Disabled',control,password_control,federated))
+            body+=table(['Username','Role','Status','Access','Password recovery','Federated sign-in'],member_rows)
             body+=self._form('/members/create','Add team member','<label>Username<input name="username" required maxlength="64"></label><label>Initial password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label><label>Role<select name="role"><option value="analyst">Analyst</option><option value="viewer">Viewer</option></select></label>')
             return '200 OK',self._page('Team members',body,principal),[]
         mcp_path=re.fullmatch('/mcp(?:/(register|refresh|revoke))?(?:/('+ID+'))?',path)
@@ -2129,7 +2206,20 @@ def load_workbench(path):
     if os.environ.get('GABRIEL_PROVIDER_KEYRING_FILE'):
         from gabriel.identity.vault import ProviderKeyRing,ProviderVault
         provider_vault=ProviderVault(dsn,ProviderKeyRing.from_file(os.environ['GABRIEL_PROVIDER_KEYRING_FILE']))
-    app=Workbench(CaseService(dsn,store),token,config,provider_vault=provider_vault)
+    identity_mode=os.environ.get('GABRIEL_IDENTITY_MODE','local')
+    if identity_mode not in {'local','oidc'}:raise ValueError('invalid_identity_mode')
+    oidc_flow=None
+    oidc_path=os.environ.get('GABRIEL_OIDC_SETTINGS_FILE')
+    if oidc_path:
+        settings_path=Path(oidc_path)
+        if not settings_path.is_absolute() or '..' in settings_path.parts:raise ValueError('absolute_private_oidc_settings_required')
+        settings=read_document(settings_path,private=True)
+        if settings.get('redirect_uri')!=endpoint(config['endpoint'])+'/oidc/callback':raise ValueError('oidc_callback_uri_mismatch')
+        from gabriel.identity.oidc_flow import OIDCFlow
+        oidc_flow=OIDCFlow(settings)
+    if identity_mode=='oidc' and oidc_flow is None:raise ValueError('oidc_settings_required')
+    app=Workbench(CaseService(dsn,store),token,config,provider_vault=provider_vault,
+        oidc_flow=oidc_flow,identity_mode=identity_mode)
     app.service.whoami(token)
     parent=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
     try:
