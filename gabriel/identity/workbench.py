@@ -1262,7 +1262,7 @@ class Workbench:
             if method!='GET' or operation: raise AccessDenied('workbench_route_denied')
             labels={'pending_local_steps':'Waiting for the next local step','local_plan_complete':'Local checks complete',
                 'stopped':'Stopped','expired':'Expired','authority_lost':'Creator access changed'}
-            body='<p class="notice">The two-step plan does not assess an attack. Twelve-specialist plans review rules over a selected typed facts artifact. Coverage is partial and confidence is unqualified. No AI model or external action is enabled.</p>'
+            body='<p class="notice">The two-step plan does not assess an attack. Thirteen-specialist plans review rules over a selected typed facts artifact. Coverage is partial and confidence is unqualified. No AI model or external action is enabled.</p>'
             if run:
                 body+='<p id="coordinator-status">'+e(labels[run['status']])+'</p><p id="coordinator-progress">'+e(run['completed_steps'])+' of '+e(run['max_steps'])+' local steps complete</p><p>Created '+e(run['created_at'])+' · Expires '+e(run['expires_at'])+'</p>'
                 body+='<p>Stored results are historical. Current source availability and access have not been checked by viewing this page. They are checked again when a step runs. A changed evidence set requires a new plan.</p>'
