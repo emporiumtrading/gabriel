@@ -1937,7 +1937,7 @@ class Workbench:
             rows=[]
             for item in plans:
                 row=reviews.get(item['id'])
-                current=bool(row and row['playbook_version']==item['version'] and row['registry_version']=='gabriel-local-hunt-playbooks-v1')
+                current=bool(row and row['current_manifest'] is True)
                 state=states.get(row['state'],'Not reviewed') if current else 'Review required for this version'
                 rows.append((e(item['title']),e(item['id']),e(item['version']),e(state),
                     e(row['decided_by']) if current else '—',e(row['created_at']) if current else '—'))
@@ -1992,8 +1992,7 @@ class Workbench:
                         eligible=[]
                         for item in plans:
                             row=approvals.get(item['id'])
-                            if (row and row['state']=='approved' and row['playbook_version']==item['version']
-                                    and row['registry_version']=='gabriel-local-hunt-playbooks-v1'
+                            if (row and row['state']=='approved' and row['current_manifest'] is True
                                     and row['decided_by']!=principal.user_id):
                                 eligible.append(item)
                         plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+'</option>' for item in eligible)
