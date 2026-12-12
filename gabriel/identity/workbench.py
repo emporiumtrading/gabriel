@@ -1901,19 +1901,20 @@ class Workbench:
             case_id,action=environment.groups()
             base='/cases/'+case_id+'/environment'
             if action=='assess':
-                required={'csrf','evidence_id','owner','coverage','authority','freshness','effectiveness','discrepancy_review','recovery_dependencies'}
+                required={'csrf','evidence_id','owner','coverage','authority','freshness','effectiveness','discrepancy_review','recovery_dependencies','correction_reason'}
                 if method!='POST' or set(fields)!=required:raise AccessDenied('invalid_environment_assessment_form')
                 from gabriel.identity.environment import assess_source
                 assess_source(self.service,self._token,case_id,fields['evidence_id'],owner=fields['owner'],coverage=fields['coverage'],
                     authority=fields['authority'],freshness=fields['freshness'],effectiveness=fields['effectiveness'],
-                    discrepancy_review=fields['discrepancy_review'],recovery_dependencies=fields['recovery_dependencies'])
+                    discrepancy_review=fields['discrepancy_review'],recovery_dependencies=fields['recovery_dependencies'],correction_reason=fields['correction_reason'])
                 return '303 See Other',b'',[('Location',base+'/content')]
             if action=='control':
-                required={'csrf','evidence_id','control_key','control_name','configuration','effectiveness'}
+                required={'csrf','evidence_id','control_key','control_name','configuration','effectiveness','correction_reason'}
                 if method!='POST' or set(fields)!=required:raise AccessDenied('invalid_environment_control_form')
                 from gabriel.identity.environment import assess_control
                 assess_control(self.service,self._token,case_id,fields['evidence_id'],control_key=fields['control_key'],
-                    control_name=fields['control_name'],configuration=fields['configuration'],effectiveness=fields['effectiveness'])
+                    control_name=fields['control_name'],configuration=fields['configuration'],effectiveness=fields['effectiveness'],
+                    correction_reason=fields['correction_reason'])
                 return '303 See Other',b'',[('Location',base+'/content')]
             if action=='content':
                 if method!='POST' or set(fields)!={'csrf'}:raise AccessDenied('explicit_environment_content_view_required')
@@ -1956,6 +1957,7 @@ class Workbench:
                             fields_html+=select_field('effectiveness','Control effectiveness',item['effectiveness'],(('effective','Reported effective'),('partial','Partial'),('ineffective','Ineffective'),('not_assessed','Not assessed')))
                             fields_html+='<label>Discrepancy review<textarea name="discrepancy_review" maxlength="500" required>'+e(item['discrepancy_review'])+'</textarea></label>'
                             fields_html+='<label>Recovery dependencies<textarea name="recovery_dependencies" maxlength="500" required>'+e(item['recovery_dependencies'])+'</textarea></label>'
+                            fields_html+='<label>Reason for this assessment or correction<textarea name="correction_reason" maxlength="500" required placeholder="State why this assessment is being added or corrected"></textarea></label>'
                             body+=self._form(base+'/assess','Save assessment for source '+e(item['evidence_id']),fields_html)
                     body+='<h2>Reported controls and configuration</h2><p>Control settings are owner/admin reports tied to reviewed evidence; Gabriel does not inspect or validate a live control.</p>'
                     body+=table(['Evidence record','Control','Reported configuration','Reported effectiveness','State / revision'],[
@@ -1971,7 +1973,15 @@ class Workbench:
                             control_fields+='<label>Reported configuration<textarea name="configuration" maxlength="1000" required placeholder="Describe the reported setting and its scope"></textarea></label>'
                             control_fields+=select_field('effectiveness','Reported effectiveness','not_assessed',
                                 (('effective','Reported effective'),('partial','Partial'),('ineffective','Reported ineffective'),('not_assessed','Not assessed')))
+                            control_fields+='<label>Reason for this control assessment or correction<textarea name="correction_reason" maxlength="500" required placeholder="State why this control report is being added or corrected"></textarea></label>
                             body+=self._form(base+'/control','Save reported control for source '+e(item['evidence_id']),control_fields)
+                    body+='<h2>Assessment change history</h2><p>Most recent owner/admin assessment snapshots and correction reasons. Older changes remain retained but are not all shown here.</p>'
+                    body+=table(['Evidence record','Type / control','Revision','Reason for change','Saved reported values','Recorded'],[
+                        ('<a href="/cases/'+case_id+'/evidence/'+e(row['evidence_id'])+'">Review source</a>',
+                         e(row['assessment_kind'])+(' · '+e(row['control_key']) if row['control_key'] else ''),
+                         e(row['revision']),e(row['change_reason']),e(json.dumps(row['snapshot'],sort_keys=True)),e(row['created_at']))
+                        for row in profile['assessment_history']]) if profile['assessment_history'] else '<p>No assessment changes recorded.</p>'
+                    if profile['assessment_history_truncated']:body+='<p>Only the 20 most recent assessment changes are displayed.</p>'
                     body+='<p>Source bytes and recorded custody were checked on this read. Assessments are versioned, audited owner/admin input and never change the source evidence or verify live telemetry.</p>'
                 else: body+='<p>Source contents and current availability have not been checked by this metadata view.</p>'
             else: body+='<p id="environment-empty">No supported event snapshot has been reviewed. Environment coverage remains unknown.</p>'
