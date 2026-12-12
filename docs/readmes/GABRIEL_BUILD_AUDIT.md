@@ -6,7 +6,7 @@
 
 **No. Not every PRD requirement is built into Gabriel yet.** The candidate has a usable local, operator-run case workbench with browser capture, evidence records, persisted activity, specialist scaffolding, local administration, governance and proposal-review components. Several PRD items exist only as bounded pilot implementations. Others are deliberately disabled or not implemented. A passing CI matrix means the coded checks passed; it does not turn an empty adapter registry or unqualified model into a supported capability.
 
-The earlier source candidate `f733964` passed 14/14 hosted workflows. New code requires its own complete exact-head matrix; do not carry forward the earlier green result.
+At current PR head `41639e6`, the fresh 14-workflow exact-head matrix has 10 successes, 4 workflows still in progress, and no failures at the latest check. It is not yet fully green. Earlier `f733964` results do not certify this head.
 
 ## What an analyst can do today
 
@@ -17,7 +17,6 @@ The earlier source candidate `f733964` passed 14/14 hosted workflows. New code r
 - **Review evidence.** Search and filter a case’s evidence inventory, move through bounded pages, inspect custody, and request evidence content explicitly when the role allows it. Sanitized exports omit identifying and sensitive fields; detailed metadata export is role limited.
 - **Ask Gabriel about case evidence, when an AI route is available.** Chat submits a supervised case run only after explicit AI-sharing consent and readiness checks. Live activity shows persisted supervisor/specialist states and linked evidence. A model answer is an unreviewed assessment until a human reviews its sources and limitations. Current production model admission is empty, so do not assume chat inference is enabled in the normal private installation.
 - **Inspect operations and handoffs.** Review the local operations overview, case assignments, triage judgments, escalations and the review inbox. These records do not cause an action in a vendor console.
-- **Save local search ideas.** Save bounded, case-scoped search drafts encrypted inside Gabriel. Analysts see their own drafts; owners/admins can review all. Drafts are inert and cannot be sent to a console or executed.
 - **Save local search ideas.** Save bounded, case-scoped search drafts encrypted inside Gabriel. Analysts see their own drafts; owners/admins can review all. Drafts are inert and cannot be sent to a console or executed.
 - **Review response plans.** An analyst can submit a bounded, evidence-linked plan. A distinct owner/admin can accept it for planning or decline it. Acceptance is only a review decision; no containment or remediation request is sent.
 - **Check browser, AI and audit state.** The workbench exposes browser/source health, AI spending/readiness, audit activity, local provider-key pages, specialist views, memory controls, and reports/history. These screens report what the installation has recorded; they do not imply a live source, qualified model, verified detection, or production integration.
