@@ -1682,7 +1682,7 @@ class Workbench:
             body+='<h2>Recent reviewed snapshots</h2><p>Up to five recent event snapshots per case are listed, with a 200-snapshot page limit. “Prior” means an older supplied snapshot, not a verified historical state. Open a case to inspect its evidence.</p>'
             body+=table(['Case','Snapshot observed','Position','Source references'],[
                 ('<a href="/cases/'+e(row['case_id'])+'/environment">'+e(row['case_title'])+'</a> · '+e(row['case_state']),
-                 e(row['observed_at']),e(row['position']),e(row['source_reference_count']))
+                 e(row['observed_at']),e(row['position']),e(row['source_reference_count'])+' · <a href="/cases/'+e(row['case_id'])+'/attack-reviews/'+e(row['snapshot_id'])+'">Inspect saved review</a>')
                 for row in profile['reviewed_snapshots']]) if profile['reviewed_snapshots'] else '<p>No reviewed event snapshots have been recorded.</p>'
             if profile['reviewed_snapshots_truncated']:body+='<p>Showing 200 recent snapshots; older snapshot records are omitted from this page.</p>'
             body+='<h2>Evidence-linked source inventory</h2><p>The inventory combines sources seen in the recent reviewed event snapshots with saved owner/admin assessments. Unassessed sources remain unknown and are not counted as covered.</p>'
