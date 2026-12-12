@@ -225,6 +225,7 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     assert 'Signed-in role:' in html and 'Investigation scope and expiry' in html
     assert 'No live browser tab is selected' in html and 'Source coverage is partial; source authenticity is unverified.' in html
     assert 'AI sharing consent has not been granted' in html and 'required before dispatch' in html
+    assert 'Selected supervisor:' in html and 'via openrouter' in html and 'key source: personal' in html
     assert 'Budget and current usage' in html and 'Daily' in html and 'Monthly' in html and 'Per investigation' in html
     assert 'Estimated initial reservation' in html and 'maximum paid calls: 6' in html
     fields['csrf']='incorrect'
@@ -274,6 +275,8 @@ def test_two_selected_tabs_require_real_current_captures_and_matching_typed_sour
     assert result['ai_export_consent']=='required_before_dispatch' and result['model_calls']==0
     assert result['spending']['estimated_reservation_microusd']==6304 and result['spending']['concurrent_slots_limit']==2
     assert result['spending']['daily_limit_microusd']>0 and result['spending']['monthly_limit_microusd']>0
+    assert result['selected_models']==dict(supervisor_model=hermes.DEFAULT_MODEL,supervisor_provider='openrouter',
+        specialist_model=hermes.DEFAULT_MODEL,specialist_provider='openrouter',key_scope='personal')
     assert [tab['lease_id'] for tab in result['selected_tabs']]==ids
     assert all(tab['case_id']==str(case['id']) and tab['read_only_operations']==['browser.observe'] and tab['expires_at']
         for tab in result['selected_tabs'])
