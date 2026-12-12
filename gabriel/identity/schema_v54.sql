@@ -1,5 +1,5 @@
 CREATE TABLE gabriel_identity.hunt_playbook_reviews (
-    id bigserial PRIMARY KEY,
+    id uuid PRIMARY KEY,
     organization_id uuid NOT NULL,
     playbook_id text NOT NULL CHECK (playbook_id ~ '^[a-z0-9][a-z0-9-]{0,63}$'),
     playbook_version text NOT NULL CHECK (playbook_version ~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'),
