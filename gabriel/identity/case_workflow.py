@@ -368,17 +368,21 @@ def finding_escalations(service,token):
         rows=conn.execute(f"""SELECT queue.*,
                 (queue.decision IS NULL AND COALESCE(queue.review_due_at<=statement_timestamp(),false)) AS overdue,
                 (queue.decision IS NULL AND NOT queue.reviewer_eligible) AS reviewer_unavailable
-            FROM (SELECT f.id,c.title,reviewer.username AS reviewer_name,f.created_at,d.decision,
+            FROM (SELECT f.id,c.title,t.priority,reviewer.username AS reviewer_name,f.created_at,d.decision,
                 (m.active AND reviewer.active AND m.role IN ('owner','admin')) AS reviewer_eligible,
                 f.created_at+f.review_minutes*interval '1 minute' AS review_due_at
               FROM gabriel_identity.finding_escalations f JOIN gabriel_identity.cases c
                 ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+              JOIN gabriel_identity.case_triage t
+                ON (t.organization_id,t.case_id,t.revision)=(f.organization_id,f.case_id,f.triage_revision)
               {CURRENT_ASSIGNMENT}
               JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(f.organization_id,assignment.reviewer_id)
               JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
               LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
               WHERE f.organization_id=%s AND (%s OR f.requester_id=%s)) queue
-            ORDER BY overdue DESC,reviewer_unavailable DESC,(queue.decision IS NOT NULL),queue.created_at DESC,queue.id LIMIT 51""",
+            ORDER BY overdue DESC,reviewer_unavailable DESC,
+              (queue.decision IS NULL AND queue.priority='urgent') DESC,
+              (queue.decision IS NOT NULL),queue.created_at DESC,queue.id LIMIT 51""",
             (p.organization_id,p.role in {'owner','admin'},p.user_id)).fetchall()
         return rows[:50],len(rows)>50
 
