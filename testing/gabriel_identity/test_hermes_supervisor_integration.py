@@ -223,6 +223,7 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     assert code==200, f"preflight failed: {code} {response_headers.get('X-Gabriel-Test-Denial',response_headers.get('X-Gabriel-Test-Error','no diagnostic')+' '+response_headers.get('X-Gabriel-Test-Location',''))}"
     assert 'Investigation is blocked' in html and 'No inference was performed' in html
     assert 'Signed-in role:' in html and 'Investigation scope and expiry' in html
+    assert 'Tab ID' in html and 'Read-only permission' in html and 'Expires' in html
     assert 'No live browser tab is selected' in html and 'Source coverage is partial; source authenticity is unverified.' in html
     assert 'AI sharing consent has not been granted' in html and 'required before dispatch' in html
     assert 'Selected supervisor:' in html and 'via openrouter' in html and 'key source: personal' in html
@@ -278,7 +279,8 @@ def test_two_selected_tabs_require_real_current_captures_and_matching_typed_sour
     assert result['selected_models']==dict(supervisor_model=hermes.DEFAULT_MODEL,supervisor_provider='openrouter',
         specialist_model=hermes.DEFAULT_MODEL,specialist_provider='openrouter',key_scope='personal')
     assert [tab['lease_id'] for tab in result['selected_tabs']]==ids
-    assert all(tab['case_id']==str(case['id']) and tab['read_only_operations']==['browser.observe'] and tab['expires_at']
+    assert all(tab['case_id']==str(case['id']) and type(tab['tab_id']) is int
+        and tab['read_only_operations']==['browser.observe'] and tab['expires_at']
         for tab in result['selected_tabs'])
     checks={item['check']:item['status'] for item in result['checks']}
     assert checks['read_only_browser_scope']=='browser_observe_only' and checks['separate_ai_sharing_consent']=='required_before_dispatch'
