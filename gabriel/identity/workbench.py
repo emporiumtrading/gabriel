@@ -1522,6 +1522,21 @@ class Workbench:
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
             body+='<p><a href="/escalations">Review finding escalations</a></p>'
             if principal.role in {'owner','admin'}:
+                from gabriel.identity.case_workflow import organization_case_association_candidates
+                bundles,bundles_truncated=organization_case_association_candidates(self.service,self._token)
+                body+='<h2>Manually recorded candidate case links</h2><p class="notice">These analyst-reviewed links are leads for investigation. They do not establish a shared entity, incident, cause or independent corroboration and do not change case priority.</p>'
+                if bundles:
+                    body+=table(['Case A','Evidence A','Case B','Evidence B','Reviewer confidence','Rationale','Recorded (UTC)'],[
+                        ('<a href="/cases/'+e(row['case_a'])+'">'+e(row['title_a'])+'</a>',
+                         '<a href="/cases/'+e(row['case_a'])+'/evidence/'+e(row['evidence_a'])+'">Inspect evidence</a>',
+                         '<a href="/cases/'+e(row['case_b'])+'">'+e(row['title_b'])+'</a>',
+                         '<a href="/cases/'+e(row['case_b'])+'/evidence/'+e(row['evidence_b'])+'">Inspect evidence</a>',
+                         e(row['review_confidence'].title()),e(row['rationale']),e(iso(row['created_at'])))
+                        for row in bundles])
+                else:
+                    body+='<p>No active candidate links have been recorded between investigation cases.</p>'
+                if bundles_truncated:body+='<p>Showing the latest 20 candidate case links; older links are omitted.</p>'
+            if principal.role in {'owner','admin'}:
                 body+='<p><a href="/data-governance">Review organization data governance</a> · <a href="/operations/report/7">Open organization case report</a></p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
             if not result['cases']:
