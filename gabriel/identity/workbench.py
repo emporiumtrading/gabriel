@@ -344,6 +344,20 @@ def table(columns,rows):
         '<tr>'+''.join('<td>'+value+'</td>' for value in row)+'</tr>' for row in rows)+'</tbody></table></div>'
 
 
+
+def hermes_preflight_summary(result):
+    tabs=result['selected_tabs']
+    scope=table(['Case','Task','Browser','Account label','Read-only permission','Expires'],[
+        tuple(e(value) for value in (row['case_id'],row['task_id'],row['browser'],row['account_label'],
+            ', '.join(row['read_only_operations']),row['expires_at'])) for row in tabs])
+    if not tabs:
+        scope='<p>No live browser tab is selected; only the supplied case evidence is in scope.</p>'
+    return ('<p>Signed-in role: '+e(result['identity_role'])+' · Case '+e(result['case_id'])+' is '+e(result['case_state'])+'.</p>'
+        '<h3>Investigation scope and expiry</h3>'+scope
+        +'<p>Source coverage is '+e(result['coverage'])+'; source authenticity is '+e(result['source_authenticity'])+'. '+e(result['limitation'])+'</p>'
+        +'<p>AI sharing consent has not been granted by this preflight. Approval is required separately before dispatch. No inference was performed.</p>')
+
+
 def activity_status(record,roles):
     activity=record.get('activity') or {}
     delegated=set(activity.get('delegated_roles',[]))
@@ -1058,14 +1072,15 @@ class Workbench:
                     if fields['operation']=='preflight':
                         result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
                         body+='<h2>Investigation readiness</h2>'+table(['Check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])
-                        body+='<p>'+('Ready for the approved scope.' if result['ready'] else 'Investigation is blocked until every required check passes.')+' No inference was performed by this preflight.</p>'
+                        body+=hermes_preflight_summary(result)
+                        body+='<p>'+('Technical checks pass; separately approve AI sharing before dispatch.' if result['ready'] else 'Investigation is blocked until every required check passes.')+' No inference was performed by this preflight.</p>'
                     elif fields['operation']=='start' and fields.get('approved')=='yes':
                         try:
                             result=hermes.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],approved=True,analyst_question=fields['question'],background=True,**options)
                         except AccessDenied as error:
                             if str(error)!='hermes_preflight_blocked':raise
                             result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
-                            body+='<h2>Gabriel is not ready to answer yet</h2>'+table(['Readiness check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])+'<p>Your question was not sent to a model. Resolve the blocked checks, then submit again.</p>'
+                            body+='<h2>Gabriel is not ready to answer yet</h2>'+table(['Readiness check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])+hermes_preflight_summary(result)+'<p>Your question was not sent to a model. Resolve the blocked checks, then submit again.</p>'
                     else:raise AccessDenied('hermes_ai_export_consent_required')
                 body+='<p id="hermes-result">'+e(result.get('state','Stopped.' if result.get('stopped') else 'Preflight complete.'))+'</p>'
                 if result.get('run_id') and result.get('state')=='hermes_investigation_queued':body+='<p class="notice">Gabriel is working on this case in the background. <a href="'+base+'/activity">Open live activity</a> to follow the supervisor and specialist statuses; this case session remains active while the container runs.</p>'
