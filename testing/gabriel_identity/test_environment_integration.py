@@ -56,6 +56,37 @@ def test_metadata_and_explicit_content_views_keep_source_boundaries(tenant,cases
     assert cases.environment_profile(tenant.token,case['id'],include_identifiers=True)==one
 
 
+def test_owner_reported_source_assessments_are_versioned_and_unverified(tenant,cases,case,evidence):
+    from gabriel.identity.environment import assess_source
+    source=evidence['id']
+    first=assess_source(cases,tenant.token,case['id'],source,owner='Generated SOC team',
+        coverage='partial',authority='limited',freshness='stale',effectiveness='partial',
+        discrepancy_review='Compare against the secondary collector',
+        recovery_dependencies='Restore the collector from the approved backup')
+    assert first['revision']==1 and first['assessment_state']=='owner_reported_unverified'
+    profile=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)['profile']
+    row=next(item for item in profile['source_assessments'] if item['evidence_id']==str(source))
+    assert row['owner']=='Generated SOC team' and row['coverage']=='partial'
+    assert row['authority']=='limited' and row['freshness']=='stale' and row['effectiveness']=='partial'
+    assert row['discrepancy_review']=='Compare against the secondary collector'
+    assert row['recovery_dependencies']=='Restore the collector from the approved backup'
+    assert row['assessment_state']=='owner_reported_unverified' and row['revision']==1 and not row['source_verified']
+    second=assess_source(cases,tenant.token,case['id'],source,owner='Generated SOC team',
+        coverage='complete',authority='confirmed',freshness='current',effectiveness='effective',
+        discrepancy_review='Secondary collector matched after review',
+        recovery_dependencies='Restore test completed in the local lab')
+    assert second['revision']==2
+    profile=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)['profile']
+    row=next(item for item in profile['source_assessments'] if item['evidence_id']==str(source))
+    assert row['coverage']=='complete' and row['freshness']=='current' and row['revision']==2
+    assert row['assessment_state']=='owner_reported_unverified' and not row['source_verified']
+    with owner_connection(tenant.db) as conn:
+        count=conn.execute("""SELECT count(*) AS n FROM gabriel_identity.audit_events
+            WHERE organization_id=%s AND event='environment.source_assessment_recorded' AND target_id=%s""",
+            (tenant.org,str(source))).fetchone()['n']
+    assert count==2
+
+
 def test_forwarded_duplicates_do_not_inflate_environment_counts(tenant,cases,case,evidence):
     document,holder=intake(tenant,cases,case,evidence)
     document['events']+=deepcopy(document['events'])
