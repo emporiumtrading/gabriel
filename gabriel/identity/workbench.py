@@ -1554,10 +1554,10 @@ class Workbench:
                 return '409 Conflict',self._page('Escalation not recorded',
                     '<p>The cited evidence could not be verified in the current primary store. Return to the case and review the source and its custody.</p>',principal),[]
             return '303 See Other',b'',[('Location','/escalations/'+item_id)]
-        triage=re.fullmatch('/cases/('+ID+')/triage',path)
+        triage=re.fullmatch('/cases/('+ID+')/triage(?:/('+ID+'))?',path)
         if triage:
             from gabriel.identity.case_workflow import ESCALATION_WINDOWS,TRIAGE_CHOICES,escalation_reviewers,record_triage,triage_state
-            case_id=triage[1]
+            case_id,source_evidence_id=triage.groups()
             if method=='POST':
                 if (set(fields)!={'csrf','revision','evidence_id','priority','exposure','confidence','rationale'}
                         or not re.fullmatch('[0-9]{1,3}',fields['revision'])):
@@ -1580,7 +1580,8 @@ class Workbench:
                 for field,opts in TRIAGE_CHOICES.items():
                     form+='<label>'+field.title()+'<select name="'+field+'">'+''.join(
                         '<option value="'+v+'"'+(' selected' if latest and latest[field]==v else '')+'>'+v.title()+'</option>' for v in opts)+'</select></label>'
-                form+='<label>Evidence ID from this case<input name="evidence_id" maxlength="36" required></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
+                prefill=source_evidence_id or (latest['evidence_id'] if latest else '')
+                form+='<label>Evidence ID from this case<input name="evidence_id" maxlength="36" value="'+e(prefill)+'" required></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
                 body+='<p><a href="'+base+'/evidence-inventory">Find an evidence ID</a></p>'+self._form(path,'Record triage assessment',form)
             else:body+='<p>Only an owner, administrator or the assigned analyst can record triage on an open case.</p>'
             if latest and allowed:
@@ -1983,6 +1984,8 @@ class Workbench:
                 else: body+='<p>Legacy review used the all-pattern local event kernel. It did not query a console or invoke a model.</p>'
                 body+='<p id="attack-review-priority">'+('Candidate patterns need urgent review.' if result['findings'] else 'No candidate pattern matched. This does not establish that activity is safe.')+'</p>'
                 body+='<p>'+e(result['unique_event_count'])+' distinct supplied events; '+e(result['forwarded_duplicate_count'])+' repeated copies excluded.</p>'
+                if result['findings'] and principal.role!='viewer':
+                    body+='<p><a href="/cases/'+case_id+'/triage/'+e(run['packet']['input_evidence_id'])+'">Record human triage for this candidate, then route a local escalation to an owner/admin if needed</a>. This does not confirm an incident or send an external action.</p>'
                 for finding in result['findings']:
                     body+='<section><h2>'+e(finding['family'].replace('_',' '))+'</h2><p>Suspected; needs review. Confidence is unqualified.</p>'
                     body+='<p>'+e(finding['observed_event_count'])+' events across '+e(finding['affected_asset_count'])+' supplied assets.</p>'
