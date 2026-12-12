@@ -2083,7 +2083,7 @@ class Workbench:
             if method=='GET':self.service.get_case(self._token,case_id)
             body='<p><a href="'+base+'">Return to this case</a> · <a href="'+base+'/evidence-inventory">Find this case’s evidence IDs</a></p>'
             if principal.role in {'owner','admin'}:
-                body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a> · <a href="'+base+'/compare-indicators">Compare reported artifact indicators</a></p>'
+                body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a> · <a href="'+base+'/compare-indicators">Compare reported artifact indicators</a> · <a href="'+base+'/compare-entities">Compare supplied entity keys</a></p>'
             body+='<p>Compare two records you selected. A verified byte match identifies duplicate stored content, not the same person, event or incident. It is not independent corroboration. A difference does not rule out a relationship.</p>'
             if method=='POST':
                 if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':
@@ -2101,6 +2101,43 @@ class Workbench:
             field_html+='<label><input type="checkbox" name="confirm" value="yes" required> Compare these evidence records locally without sharing their contents.</label>'
             body+=self._form(base+'/compare-evidence','Compare selected evidence',field_html)
             return '200 OK',self._page('Compare case evidence',body,principal),[]
+        entity_comparison=re.fullmatch('/cases/('+ID+')/compare-entities',path)
+        if entity_comparison:
+            from gabriel.identity.case_workflow import compare_supplied_entity_keys
+            if principal.role not in {'owner','admin'}:
+                raise AccessDenied('operation_not_permitted')
+            case_id=entity_comparison[1]
+            if method=='GET':self.service.get_case(self._token,case_id)
+            base='/cases/'+case_id
+            body='<p><a href="'+base+'/compare-evidence">Back to stored evidence comparison</a></p>'
+            body+='<p class="notice">Compare two explicitly selected fact reports for exact reuse of the same supplied entity key. Gabriel does not reveal the key. A match is an unverified lead: it does not normalize or verify an identity, establish a shared incident or cause, or imply independent corroboration. Gabriel does not save a case association or take action.</p>'
+            if method=='POST':
+                if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':
+                    raise AccessDenied('explicit_cross_case_comparison_required')
+                local,other,remote=(str(identifier(fields[k])) for k in ('local_evidence','other_case','other_evidence'))
+                state,rows=compare_supplied_entity_keys(self.service,self._token,case_id,local,other,remote)
+                result={'unavailable':'Source verification unavailable; no result.',
+                    'unsupported':'The reports did not contain enough supported entity keys or source records; no result.',
+                    'none':'No matching supplied entity keys in the selected reports.',
+                    'candidate':'Candidate supplied-key overlap; identity not verified.'}
+                body+='<h2>'+e(result[state])+'</h2>'
+                if rows or state=='none':
+                    body+='<p><a href="'+base+'/evidence/'+local+'">First fact report</a> · <a href="/cases/'+other+'/evidence/'+remote+'">Second fact report</a></p>'
+                if rows:
+                    def refs(case_path,ids):
+                        return ' · '.join('<a href="'+case_path+'/evidence/'+e(ref)+'">Source '+str(i)+'</a>' for i,ref in enumerate(ids,1))
+                    body+=table(['Fact type','Distinct shared keys','First case sources','First case reported times','Second case sources','Second case reported times'],[
+                        (e(x['kind'].replace('_',' ').title()),e(x['count']),refs(base,x['local']),
+                         e(x['first_local'])+' to '+e(x['last_local']),refs('/cases/'+other,x['other']),
+                         e(x['first_other'])+' to '+e(x['last_other'])) for x in rows])
+            elif method!='GET':
+                raise AccessDenied('workbench_route_denied')
+            field_html=''.join('<label>'+label+'<input name="'+name+'" minlength="36" maxlength="36" pattern="[A-Fa-f0-9-]{36}" required autocomplete="off"></label>'
+                for name,label in [('local_evidence','Fact report evidence ID in this case'),('other_case','Other case ID'),
+                                   ('other_evidence','Fact report evidence ID in the other case')])
+            field_html+='<label><input type="checkbox" name="confirm" value="yes" required> Compare only these two reports and verify their cited local source records.</label>'
+            body+=self._form(path,'Compare supplied entity keys',field_html)
+            return '200 OK',self._page('Compare supplied entity keys',body,principal),[]
         indicators=re.fullmatch('/cases/('+ID+')/compare-indicators',path)
         if indicators:
             from gabriel.identity.case_workflow import compare_reported_artifact_indicators
