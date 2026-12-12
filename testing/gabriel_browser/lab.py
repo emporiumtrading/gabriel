@@ -974,8 +974,9 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.evaluate(session,"document.querySelector('form[action=\"/disconnect\"]').requestSubmit();true")
             loaded("document.title==='Disconnected · Gabriel'")
             cdp.send('Page.navigate',{'url':target+'/cases'},session)
-            loaded("document.title==='Reconnect to Gabriel · Gabriel'")
-            assert 'This browser session is no longer active' in cdp.evaluate(session,'document.body.innerText')
+            loaded("document.title==='Sign in to Gabriel · Gabriel'")
+            assert 'This Gabriel session is no longer active.' in cdp.evaluate(session,'document.body.innerText')
+            assert cdp.evaluate(session,"document.querySelector('a[href=\\\"/login\\\"]')!==null")
             logfile.flush()
             assert all(secret not in (root/'workbench.log').read_text() for secret in (human,ticket,pair_code))
         finally:
