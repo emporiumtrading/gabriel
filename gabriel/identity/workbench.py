@@ -542,13 +542,19 @@ class Workbench:
                 for row in (counts.get(role,{}),)])
             return '200 OK',self._page('Local sign-in overview',body,principal),[]
         member_access=re.fullmatch('/members/('+ID+')/access',path)
-        if path in {'/members','/members/create'} or member_access:
+        member_password=re.fullmatch('/members/('+ID+')/password',path)
+        if path in {'/members','/members/create'} or member_access or member_password:
             if principal.role not in {'owner','admin'}:raise AccessDenied('operation_not_permitted')
             if method=='POST':
                 if member_access:
                     if set(fields)!={'csrf','access','confirm'} or fields['access'] not in {'enable','disable'} or fields['confirm']!='yes':
                         raise AccessDenied('invalid_member_form')
                     self.service.set_pilot_member_access(self._token,member_access[1],fields['access']=='enable')
+                elif member_password:
+                    if (set(fields)!={'csrf','password','confirm_password','confirm'} or fields['confirm']!='yes'
+                            or fields['password']!=fields['confirm_password']):
+                        raise AccessDenied('invalid_member_password_form')
+                    self.service.reset_password(self._token,member_password[1],fields['password'])
                 elif path=='/members/create' and set(fields)=={'csrf','username','password','role'} and fields['role'] in {'analyst','viewer'}:
                     self.service.create_member(self._token,fields['username'],fields['password'],fields['role'])
                 else:
@@ -557,18 +563,23 @@ class Workbench:
             if path!='/members' or method!='GET':raise AccessDenied('workbench_route_denied')
             rows=self.service.list_members(self._token)
             body='<p>Analysts investigate cases they are allowed to access and manage their own AI keys. Viewers can only review permitted case metadata. Organization keys and team access are restricted to owners and administrators.</p>'
-            body+='<p class="notice">One active browser claim per local workbench. To switch accounts, choose Disconnect workbench, end the current workbench process, sign in as the other account with the Gabriel identity CLI, and open a new workbench with that account’s fresh session. Disconnect alone does not sign out the CLI. This is not shared team sign-in.</p>'
+            body+='<p class="notice">Team members can sign in to this local workbench independently. Choose Switch account from a signed-in session, or use the sign-in page. Disconnect ends only that account’s workbench session. This pilot uses local passwords and does not provide SSO or MFA.</p>'
             body+='<p>Disabling an account ends its current Gabriel sessions and blocks sign-in; case records are kept. Enabling access again requires a fresh sign-in and does not restore old sessions.</p>'
             body+='<p><a href="/members/sessions">View local sign-in totals</a></p>'
             member_rows=[]
             for row in rows:
                 control='Not managed here'
+                password_control='Not managed here'
                 if row['role'] in {'analyst','viewer'}:
                     change='disable' if row['active'] else 'enable'
                     control=self._form('/members/'+e(row['id'])+'/access',change.capitalize()+' '+row['username'],
                         '<input type="hidden" name="access" value="'+change+'"><label><input type="checkbox" name="confirm" value="yes" required> Confirm '+change+' access for '+e(row['username'])+'</label>')
-                member_rows.append((e(row['username']),e(row['role']),'Active' if row['active'] else 'Disabled',control))
-            body+=table(['Username','Role','Status','Access'],member_rows)
+                    password_control=self._form('/members/'+e(row['id'])+'/password','Reset '+row['username']+' password',
+                        '<label>New password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label>'
+                        '<label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label>'
+                        '<label><input type="checkbox" name="confirm" value="yes" required> Revoke this member’s existing sessions</label>')
+                member_rows.append((e(row['username']),e(row['role']),'Active' if row['active'] else 'Disabled',control,password_control))
+            body+=table(['Username','Role','Status','Access','Password recovery'],member_rows)
             body+=self._form('/members/create','Add team member','<label>Username<input name="username" required maxlength="64"></label><label>Initial password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label><label>Role<select name="role"><option value="analyst">Analyst</option><option value="viewer">Viewer</option></select></label>')
             return '200 OK',self._page('Team members',body,principal),[]
         mcp_path=re.fullmatch('/mcp(?:/(register|refresh|revoke))?(?:/('+ID+'))?',path)

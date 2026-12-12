@@ -144,6 +144,31 @@ def test_workbench_member_revocation_ends_its_individual_session(tenant,cases,se
     assert call(server,'/cases',cookie=analyst_cookie)[0]==403
 
 
+def test_owner_password_reset_revokes_only_the_target_member_session(tenant,cases,server):
+    owner_cookie,_,_=connect(server)
+    old_password=secrets.token_urlsafe(24)
+    new_password=secrets.token_urlsafe(24)
+    member=cases.create_member(tenant.token,'password-reset-workbench-user',old_password,'analyst')
+    code,login_page,_=call(server,'/login')
+    assert code==200
+    code,_,headers=call(server,'/login',dict(csrf=csrf(login_page),organization_id=str(tenant.org),
+        username='password-reset-workbench-user',password=old_password))
+    assert code==303
+    old_cookie=headers['Set-Cookie'].split(';',1)[0]
+    _,owner_page,_=call(server,'/members',cookie=owner_cookie)
+    code,_,headers=call(server,'/members/'+str(member)+'/password',dict(csrf=csrf(owner_page),password=new_password,
+        confirm_password=new_password,confirm='yes'),cookie=owner_cookie)
+    assert code==303 and headers['Location']=='/members'
+    assert call(server,'/cases',cookie=old_cookie)[0]==403
+    code,login_page,_=call(server,'/login')
+    assert code==200
+    code,_,headers=call(server,'/login',dict(csrf=csrf(login_page),organization_id=str(tenant.org),
+        username='password-reset-workbench-user',password=new_password))
+    assert code==303
+    assert call(server,'/cases',cookie=headers['Set-Cookie'].split(';',1)[0])[0]==200
+    assert call(server,'/cases',cookie=owner_cookie)[0]==200
+
+
 def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tenant,server):
     cookie,token,_=connect(server)
     code,html,_=call(server,'/providers',cookie=cookie)
