@@ -64,3 +64,22 @@ def test_configuration_requires_explicit_mfa_and_same_origin_redirect():
         OIDCFlow(dict(settings(),allowed_mfa_amr=[],allowed_mfa_acr=[]))
     with pytest.raises(ValueError,match='invalid_oidc_redirect_origin'):
         OIDCFlow(dict(settings(),redirect_uri='https://attacker.example.test/oidc/callback'))
+
+
+def test_installation_oidc_settings_are_validated_offline_and_kept_private(tmp_path,monkeypatch):
+    import gabriel.identity.installation as installation
+    from gabriel.identity.checkpoints import read_document
+
+    monkeypatch.setattr(installation,'ROOT',tmp_path)
+    value=settings()
+    value['redirect_uri']='https://localhost:8444/oidc/callback'
+    value['allowed_endpoint_origins'].append('https://localhost:8444')
+    result=installation.configure_oidc({'port':8444,'settings':value})
+    assert result==dict(configured=True,callback=value['redirect_uri'],network_requests=0)
+    stored=read_document(tmp_path/'oidc-settings.json',private=True)
+    assert stored==value
+    assert (tmp_path/'oidc-settings.json').stat().st_mode & 0o077==0
+    assert installation.check_oidc({'port':8444})==result
+    with pytest.raises(ValueError,match='oidc_callback_uri_mismatch'):
+        installation.configure_oidc({'port':9444,'settings':value})
+
