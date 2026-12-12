@@ -116,7 +116,7 @@ While `--oidc-setup` is enabled, local sign-in remains available so the owner ca
 python3 tooling/scripts/gabriel_install.py open "$HOME/gabriel-private-test" --identity-mode oidc
 ```
 
-OIDC mode denies local-password workbench sign-in. Returning to local sign-in requires reopening with `--identity-mode local`. The configuration command validates shape, MFA policy and callback locally, stores the settings in the private installation volume, and makes zero network requests. Live discovery, authorized redirect registration, actual IdP MFA claims, owner recovery and organization acceptance remain separate validation tasks.
+OIDC mode denies local-password workbench sign-in. Returning to local sign-in requires reopening with `--identity-mode local`. The configuration command validates shape, MFA policy and callback locally, stores the settings in the private installation volume, and makes zero network requests. The ordinary database/evidence backup does not contain this local configuration; after a fresh restore, keep the original private JSON and run `configure-oidc` again before opening OIDC mode. Live discovery, authorized redirect registration, actual IdP MFA claims, owner recovery and organization acceptance remain separate validation tasks.
 
 ## Member accounts and specialist AI connectivity
 
