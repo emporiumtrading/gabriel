@@ -682,6 +682,7 @@ class Workbench:
                     else 'Creator access changed' if reason=='creator_membership_revoked'
                     else 'Case is closed' if reason=='case_closed'
                     else 'Connection task expired' if reason=='task_expired'
+                    else 'Connection task limit reached' if reason=='task_step_limit'
                     else 'Connection task stopped' if reason=='task_stopped'
                     else 'Connection scope changed' if reason=='task_scope_changed'
                     else 'Paired; visibility unconfirmed' if lease['authorization_current'] and lease['heartbeat_fresh']
@@ -698,6 +699,8 @@ class Workbench:
                     body+='<p>This case cannot accept a browser connection. Open an investigation case before pairing a tab.</p>'
                 elif state in {'Creator session unavailable','Creator access changed'}:
                     body+='<p>The account that created this connection no longer has current access. Ask an owner to restore the correct membership, then stop this connection and create a fresh case-scoped pairing.</p>'
+                elif state=='Connection task limit reached':
+                    body+='<p>This connection used all of its approved observation steps. Stop it, then ask an authorized case member to create a new bounded task if more page observations are needed.</p>'
                 elif state=='Connection scope changed':
                     body+='<p>The saved task no longer matches the approved read-only browser scope. Ask an owner to review the task; do not broaden browser permissions as a workaround. Stop this connection before pairing again.</p>'
                 else:
