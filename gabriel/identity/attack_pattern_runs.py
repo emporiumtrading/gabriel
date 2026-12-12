@@ -137,6 +137,9 @@ def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-lo
         try: document=decode(body.decode('utf-8'))
         except (ValueError,UnicodeError,RecursionError): raise InvalidIdentityInput('invalid_security_events') from None
         normalized(document,case['id'])
+        missing_required=sorted(set(document['missing_sources']) & set(playbook['required_sources']))
+        if missing_required:
+            raise AccessDenied('hunt_source_coverage_incomplete')
         expected={}
         for event in document['events']:
             eid=identifier(event['evidence_id'])
