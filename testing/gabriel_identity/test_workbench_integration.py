@@ -403,6 +403,14 @@ def test_case_request_denial_includes_contextual_recovery_guidance(tenant,cases,
      'Review case association provenance','not proof that the cases share a cause','/case-associations'),
     ('/cases/00000000-0000-0000-0000-000000000001/report-history',
      'Review report history','omitted-record details','/report-history'),
+    ('/login','Check your local sign-in details','does not reveal which sign-in detail','/login'),
+    ('/members/00000000-0000-0000-0000-000000000002/password',
+     'Check the team member record','revokes that member’s old sessions','/members'),
+    ('/personal-providers/save','Check provider-key status','never displays the secret','/personal-providers'),
+    ('/mcp/00000000-0000-0000-0000-000000000002/revoke',
+     'Check the MCP connection record','missing confirmation as an unknown result','/audit'),
+    ('/reviews/00000000-0000-0000-0000-000000000002/assign',
+     'Check the saved operations record','before repeating a review or escalation','/operations'),
 ])
 def test_recovery_guidance_names_saved_state_and_safe_next_step(path,title,detail,link):
     body=recovery_guidance(path)

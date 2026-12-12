@@ -251,6 +251,30 @@ def recovery_guidance(path):
             return ('<section class="session-help"><h2>'+e(title)+'</h2><p>'+e(message)+'</p>'
                     '<p><a href="/cases/'+e(case_id)+'/'+e(link)+'">Review this case record</a> · '
                     '<a href="/cases/'+e(case_id)+'">Return to the case</a></p></section>')
+    if path=='/login':
+        return ('<section class="session-help"><h2>Check your local sign-in details</h2>'
+                '<p>Confirm the organization ID and username with the installation owner. If the account is disabled or the password was reset, ask an owner or administrator to check Team members. Gabriel does not reveal which sign-in detail was incorrect.</p>'
+                '<p><a href="/login">Return to local sign in</a></p></section>')
+    if path=='/members' or re.fullmatch(r'/members/'+ID+r'/(?:access|password)',path):
+        return ('<section class="session-help"><h2>Check the team member record</h2>'
+                '<p>Review the account, role and current status before repeating an access change or password reset. A completed reset revokes that member’s old sessions; the member must sign in again with the new password.</p>'
+                '<p><a href="/members">Review Team members</a></p></section>')
+    if path=='/disconnect':
+        return ('<section class="session-help"><h2>Check this session</h2>'
+                '<p>Disconnect ends only your local workbench session. Sign in again if you still need access; other team members’ sessions are independent and your saved case records remain available.</p>'
+                '<p><a href="/login">Sign in to Gabriel</a></p></section>')
+    if path in {'/providers','/providers/save','/personal-providers','/personal-providers/save'}:
+        return ('<section class="session-help"><h2>Check provider-key status</h2>'
+                '<p>Review the provider page and readiness status before saving a key again. A saved key does not mean inference is enabled, and Gabriel never displays the secret after storage. Do not paste a key into a support request.</p>'
+                '<p><a href="/personal-providers">Review your provider settings</a></p></section>')
+    if re.fullmatch(r'/mcp(?:/.*)?',path):
+        return ('<section class="session-help"><h2>Check the MCP connection record</h2>'
+                '<p>Review the connection status and audit activity before registering, refreshing or revoking it again. Use only the least access needed and treat a missing confirmation as an unknown result until the record is checked.</p>'
+                '<p><a href="/mcp">Review MCP connections</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if path in {'/operations','/reviews','/audit','/triage'} or path.startswith('/reviews/'):
+        return ('<section class="session-help"><h2>Check the saved operations record</h2>'
+                '<p>Review the current assignment, decision and audit entry before repeating a review or escalation. If the status is unclear, inspect the case record and ask an owner before trying again.</p>'
+                '<p><a href="/operations">Review operations</a> · <a href="/audit">Review audit activity</a></p></section>')
     return ('<section class="session-help"><h2>Check access and status before retrying</h2>'
             '<p>Return to your case list, confirm the case is assigned to your account, and inspect its saved evidence or run activity. If the outcome of a change is unclear, ask an owner or administrator before submitting it again.</p>'
             '<p><a href="/cases">Return to cases</a> · <a href="/operations">Review the operations overview</a></p></section>')
