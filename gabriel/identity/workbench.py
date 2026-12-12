@@ -1736,8 +1736,8 @@ class Workbench:
             case_id,run_id=attack.groups()
             base='/cases/'+case_id+'/attack-reviews'
             if method=='POST':
-                if run_id or set(fields)!={'csrf','request_id','input_evidence_id'}: raise AccessDenied('invalid_attack_review_form')
-                run=self.service.run_attack_review(self._token,case_id,fields['request_id'],fields['input_evidence_id'])
+                if run_id or set(fields)!={'csrf','request_id','input_evidence_id','playbook_id'}: raise AccessDenied('invalid_attack_review_form')
+                run=self.service.run_attack_review(self._token,case_id,fields['request_id'],fields['input_evidence_id'],playbook_id=fields['playbook_id'])
                 return '303 See Other',b'',[('Location',base+'/'+run['id'])]
             if method!='GET': raise AccessDenied('workbench_route_denied')
             body='<p class="notice">Historical review of supplied events, including authorized assessment sequences and novel exploit-like behavior. Patterns are hypotheses that need investigation; a possible zero-day label is not proof that a zero-day exists. Source authenticity, current visibility and detection quality remain unverified. No model, exploit or response action is enabled here.</p>'
@@ -1745,6 +1745,10 @@ class Workbench:
                 run=self.service.get_attack_review(self._token,case_id,run_id)
                 result=run['result']
                 body+='<p>Recorded '+e(run['created_at'])+' · Supplied event snapshot '+e(run['packet']['as_of'])+'</p>'
+                playbook=run['packet'].get('hunt_playbook')
+                if playbook:
+                    body+='<p>Playbook '+e(playbook['title'])+' · version '+e(playbook['version'])+' · '+e(len(playbook['rule_ids']))+' bounded rules. Input scope: supplied events in this case only; 0 console queries, 0 model calls and 0 external actions.</p>'
+                else: body+='<p>Legacy review used the all-pattern local event kernel. It did not query a console or invoke a model.</p>'
                 body+='<p id="attack-review-priority">'+('Candidate patterns need urgent review.' if result['findings'] else 'No candidate pattern matched. This does not establish that activity is safe.')+'</p>'
                 body+='<p>'+e(result['unique_event_count'])+' distinct supplied events; '+e(result['forwarded_duplicate_count'])+' repeated copies excluded.</p>'
                 for finding in result['findings']:
@@ -1761,8 +1765,11 @@ class Workbench:
                 if principal.role!='viewer' and snapshot['case']['state']=='open':
                     options=''.join('<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>' for row in snapshot['evidence'] if row['state']=='ready' and row['storage_state']=='active')
                     if options:
-                        body+=self._form(base,'Review event snapshot','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
-                        body+='<p>Accepts an approved security-events-v1 document whose source evidence belongs to this case. Other formats are rejected.</p>'
+                        from gabriel.identity.hunt_playbooks import list_playbooks
+                        plans=list_playbooks()
+                        plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+'</option>' for item in plans)
+                        body+=self._form(base,'Run bounded local hunt','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Playbook<select name="playbook_id" required>'+plan_options+'</select></label><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
+                        body+='<p>Accepts an approved security-events-v1 document whose source evidence belongs to this case. Each versioned playbook is limited to at most 256 events and 32 linked source records. It examines only the supplied snapshot; it sends no source query, model call or response action.</p>'
                 history=self.service.list_attack_reviews(self._token,case_id)
                 body+=table(['Recorded review'],[(f'<a href="{base}/{e(row["id"])}">{e(row["created_at"])}</a>',) for row in history['runs']]) if history['runs'] else '<p>No attack-pattern reviews recorded.</p>'
                 if history['truncated']: body+='<p>Showing the latest 32 reviews.</p>'
