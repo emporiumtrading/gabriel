@@ -13,7 +13,7 @@ VERSION='case-environment-view-v1'
 def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,freshness,effectiveness,discrepancy_review,recovery_dependencies):
     values=dict(owner=owner,discrepancy_review=discrepancy_review,recovery_dependencies=recovery_dependencies)
     for name,value in values.items():
-        if type(value) is not str or not 1<=len(value.strip())<=500 or any(ord(ch)<32 and ch not in '\\n\\t' for ch in value):
+        if type(value) is not str or not 1<=len(value.strip())<=500 or any(ord(ch)<32 and ch not in '\n\t' for ch in value):
             raise AccessDenied('invalid_environment_assessment')
         values[name]=value.strip()
     if len(values['owner'])>200:raise AccessDenied('invalid_environment_assessment')
