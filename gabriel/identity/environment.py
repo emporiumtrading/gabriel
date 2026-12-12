@@ -5,7 +5,7 @@ import json
 import re
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.model_protocol import decode
-from gabriel.identity.service import AccessDenied,_audit,connection,identifier
+from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,connection,identifier
 from gabriel.identity.specialist_analysis import at,require
 from gabriel.identity.specialist_contracts import digest
 
@@ -235,11 +235,15 @@ def view(service,token,case_id,*,include_identifiers=False):
             recovery_dependencies_state='unknown',source_bytes_checked=False,identifiers_included=False,
             source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
             window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>20,
-            snapshot_history=[],snapshot_history_truncated=len(rows)>20,
+            snapshot_history=[],snapshot_history_truncated=len(rows)>20,snapshot_history_unavailable=0,
             assessment_history=[],assessment_history_truncated=False,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
             unassessed_dimensions=['source_ownership','source_coverage','source_authority','source_freshness','control_effectiveness','discrepancy_review','recovery_dependencies'])
         for history_row in rows[:20]:
-            history=public(history_row)
+            try:
+                history=public(history_row)
+            except (AccessDenied,InvalidIdentityInput,ValueError,TypeError,KeyError):
+                result['snapshot_history_unavailable']+=1
+                continue
             history_packet=history['packet']
             history_playbook=history_packet.get('hunt_playbook') or {}
             result['snapshot_history'].append(dict(review_id=history['id'],review_created_at=history['created_at'],
