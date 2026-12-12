@@ -40,6 +40,24 @@ class WorkbenchBrowser:
     def pending(self):
         return self._digest is not None and time.monotonic() < self._deadline
 
+    def matches_offer(self, ticket, origin):
+        if not self.pending() or origin!=self.origin:
+            return False
+        try:
+            digest=ticket_digest(ticket)
+        except AccessDenied:
+            return False
+        return hmac.compare_digest(digest,self._digest)
+
+    def matches_claim(self, ticket, origin):
+        if not self.gateway or origin!=self.origin:
+            return False
+        try:
+            digest=ticket_digest(ticket)
+        except AccessDenied:
+            return False
+        return hmac.compare_digest(digest,self.gateway._ticket)
+
     def confirm(self, case_id):
         if self.case_id != case_id or not self.pending() or self.context is None or self.gateway:
             raise AccessDenied('fresh_browser_offer_required')

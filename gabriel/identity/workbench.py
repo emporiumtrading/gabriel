@@ -3,6 +3,7 @@ import base64
 from hashlib import sha256
 from html import escape
 import hmac
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ from gabriel.identity.analyst_views import audit_history,last_case_capture,opera
 from gabriel.identity.cases import CaseService,iso
 from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
-from gabriel.identity.checkpoints import read_document,write_document
+from gabriel.identity.checkpoints import _invalid_number,_unique,read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceError,EvidenceKeys,LocalEvidenceStore
 from gabriel.identity.model_budget import ModelBudgetService
@@ -2125,22 +2126,47 @@ class Workbench:
     def __call__(self,environ,start_response):
         # Extension requests never receive a workbench session or bypass the existing gateway checks.
         if environ.get('PATH_INFO','').startswith('/v1/browser/'):
+            path=environ['PATH_INFO']
+            origin=environ.get('HTTP_ORIGIN','')
+            claim_ticket=None
+            claim_body_valid=False
+            if path in {OFFER,'/v1/browser/claim'} and environ.get('REQUEST_METHOD')=='POST':
+                length=environ.get('CONTENT_LENGTH','')
+                if (environ.get('CONTENT_TYPE')=='application/json' and re.fullmatch(r'[0-9]{1,4}',length)
+                        and 2<=int(length)<=4096):
+                    raw=environ['wsgi.input'].read(int(length))
+                    environ=dict(environ)
+                    environ['wsgi.input']=BytesIO(raw)
+                    if len(raw)==int(length):
+                        try:
+                            payload=json.loads(raw,object_pairs_hook=_unique,parse_constant=_invalid_number)
+                            if isinstance(payload,dict) and set(payload)=={'ticket','context'}:
+                                claim_ticket=payload['ticket']
+                                claim_body_valid=True
+                        except (ValueError,TypeError,UnicodeError,RecursionError):
+                            pass
             with self._lock:
                 pairings=list(self._browser_pairings.values())
-                if environ['PATH_INFO']==OFFER:
-                    matching=[pairing for pairing in pairings if pairing.pending()
-                        and pairing.origin==environ.get('HTTP_ORIGIN','')]
+                if path==OFFER and environ.get('REQUEST_METHOD')=='POST':
+                    matching=[pairing for pairing in pairings if claim_body_valid and pairing.matches_offer(claim_ticket,origin)]
+                elif environ.get('REQUEST_METHOD')=='OPTIONS':
+                    matching=[pairing for pairing in pairings if pairing.origin==origin and (pairing.pending() or pairing.gateway)]
+                elif path=='/v1/browser/claim':
+                    matching=[pairing for pairing in pairings if claim_body_valid and pairing.matches_claim(claim_ticket,origin)]
+                elif path==OFFER:
+                    matching=[pairing for pairing in pairings if pairing.pending() and pairing.origin==origin]
                 else:
                     authorization=environ.get('HTTP_AUTHORIZATION','')
-                    matching=[pairing for pairing in pairings if pairing.gateway
-                        and pairing.origin==environ.get('HTTP_ORIGIN','')
+                    matching=[pairing for pairing in pairings if pairing.gateway and pairing.origin==origin
                         and hmac.compare_digest(authorization,'Bearer '+pairing.gateway._peer)]
-            if len(matching)==1:
+            if len(matching)==1 or (environ.get('REQUEST_METHOD')=='OPTIONS' and matching):
                 # Capture must not hold the workbench lock needed by operator Stop.
                 # The durable lease is checked at admission, acquisition and receipt time.
                 return matching[0].handle(environ,start_response)
-            start_response('403 Forbidden',[('Cache-Control','no-store'),('Content-Length','0')])
-            return [b'']
+            denied=json.dumps({'status':'denied','outcome':'denied'}).encode()
+            start_response('403 Forbidden',[('Content-Type','application/json'),('Cache-Control','no-store'),
+                ('X-Content-Type-Options','nosniff'),('Content-Length',str(len(denied)))])
+            return [denied]
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
         live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity',environ.get('PATH_INFO','')))
         extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
