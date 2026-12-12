@@ -29,7 +29,7 @@ COPY gabriel/hermes/runtime.py gabriel/hermes/server.py gabriel/hermes/prepare_r
 COPY gabriel/identity/hermes_qualification.py gabriel/identity/hermes_bridge.py gabriel/identity/hermes_supervisor.py gabriel/identity/mcp_gateway.py gabriel/identity/schema_v30.sql gabriel/identity/schema_v31.sql gabriel/identity/schema_v32.sql gabriel/identity/schema_v33.sql gabriel/identity/schema_v34.sql gabriel/identity/schema_v35.sql /app/gabriel/identity/
 COPY gabriel/identity/installation.py /app/gabriel/identity/
 RUN mkdir -p /var/lib/gabriel-workbench && chown 10001:10001 /var/lib/gabriel-workbench && chmod 700 /var/lib/gabriel-workbench
-COPY gabriel/identity/workbench.py gabriel/identity/workbench_browser.py gabriel/identity/workbench_cli.py gabriel/identity/response_proposals.py /app/gabriel/identity/
+COPY gabriel/identity/workbench.py gabriel/identity/workbench_browser.py gabriel/identity/workbench_cli.py gabriel/identity/response_proposals.py gabriel/identity/search_drafts.py /app/gabriel/identity/
 COPY gabriel/identity/analyst_views.py gabriel/identity/console_compatibility.py /app/gabriel/identity/
 COPY gabriel/identity/case_workflow.py gabriel/identity/schema_v13.sql gabriel/identity/schema_v36.sql gabriel/identity/schema_v37.sql gabriel/identity/schema_v38.sql gabriel/identity/schema_v39.sql gabriel/identity/schema_v40.sql gabriel/identity/schema_v41.sql gabriel/identity/schema_v42.sql gabriel/identity/schema_v43.sql gabriel/identity/schema_v44.sql gabriel/identity/schema_v45.sql gabriel/identity/schema_v46.sql gabriel/identity/schema_v47.sql /app/gabriel/identity/
 COPY gabriel/identity/case_graph.py /app/gabriel/identity/
