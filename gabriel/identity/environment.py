@@ -22,7 +22,7 @@ def view(service,token,case_id,*,include_identifiers=False):
             compliance_assessed=False,control_evidence_state='unknown_stale',ownership_state='unknown',
             recovery_dependencies_state='unknown',source_bytes_checked=False,identifiers_included=False,
             source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
-            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,controls=[],assets=[],identities=[],relationships=[])
+            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],\n            unassessed_dimensions=['source_ownership','source_coverage','source_authority','source_freshness','control_effectiveness','discrepancy_review','recovery_dependencies'])
         if not rows:
             result.update(status='no_supported_snapshot',snapshot=None,missing_sources=sorted(GAPS))
         else:
@@ -46,7 +46,7 @@ def view(service,token,case_id,*,include_identifiers=False):
                         raise AccessDenied('model_answer_is_not_environment_source')
                     body=service._verify(conn,row);service._custody(conn,p,row,'accessed')
                     sources[str(eid)]=(row,body)
-                document=decode(sources[packet['input_evidence_id']][1].decode('utf-8'))
+                result['source_assessments']=[dict(evidence_id=eid,source_kind=row['source_kind'],\n                    content_integrity='verified_at_review',source_verified=False,owner='unknown',coverage='not_assessed',\n                    authority='unverified',freshness='not_assessed',effectiveness='not_assessed',\n                    discrepancy_review='not_assessed',recovery_dependencies='unknown')\n                    for eid,(row,_) in sorted(sources.items())]\n                document=decode(sources[packet['input_evidence_id']][1].decode('utf-8'))
                 events=normalized(document,case['id'])
                 expected={event['evidence_id']:event['evidence_digest'] for event in document['events']}
                 if (set(sources)!={packet['input_evidence_id']}|set(expected) or packet['input_evidence_id'] in expected
