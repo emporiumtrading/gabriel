@@ -236,7 +236,9 @@ class BrowserSessionService(EvidenceKeyService):
             reason='creator_membership_revoked'
         elif task['expired']:
             reason='task_expired'
-        elif task['state'] not in {'active','exhausted'}:
+        elif task['state']=='exhausted' or task['used_steps']>=task['max_steps']:
+            reason='task_step_limit'
+        elif task['state']!='active':
             reason='task_stopped'
         elif task['resource']!='browser-observation-v1' or task['operations']!=['browser.observe']:
             reason='task_scope_changed'
