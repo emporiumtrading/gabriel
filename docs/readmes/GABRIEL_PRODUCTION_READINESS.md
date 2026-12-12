@@ -40,4 +40,23 @@ Exercise Wazuh and DFIR-IRIS under authorized lab accounts, with human-only logi
 
 The release owner must record retention/hold/purge settings, protected key custody, trusted TLS, measured CPU/RAM/disk and workload/cost behavior, backup restoration, recovery objectives and a tested rollback procedure. Define the operator, analyst reviewer, UAT owner and escalation contact. The existing backed-up forward rebuild and same-source restore are useful evidence; they do not establish a signed release rollback or measured disaster recovery.
 
+
+
+## Production organization identity and MFA · implementation gap
+
+The current deployment has local organization accounts and one active analyst principal per workbench. It does not implement production SSO, MFA enforcement, independent concurrent workbench sessions, or organization-wide identity lifecycle. Do not treat pilot accounts as the production team identity requirement.
+
+Proposed production authentication contract (OIDC authorization code with PKCE; a SAML adapter would be a separately reviewed integration):
+
+- Production mode fails closed unless an organization has an allowlisted issuer, client ID, exact redirect URI, trusted TLS endpoints, and an explicit MFA claim policy. Production mode never falls back to local passwords when the identity provider is unavailable.
+- Bind a login transaction to one-time, expiring, hashed state, nonce, and PKCE verifier values. Require same-origin initiation, exact callback URI matching, and replay denial. Discover issuer metadata only for the preconfigured issuer; do not accept arbitrary issuer URLs from a browser request.
+- Validate ID-token signature with the issuer's current JWKS and an explicit algorithm allowlist; require exact issuer, audience (and authorized party where applicable), expiry, not-before, nonce, and verified identity claims. JWKS rotation must not weaken validation. Provider tokens are discarded after exchange and are never used as Gabriel session tokens.
+- Require MFA using an owner-reviewed, provider-specific allowlist of authentication-context or authentication-method values. Missing, ambiguous, or unsupported MFA evidence denies sign-in. A federated email claim never creates a privileged role. Map a stable (issuer, subject) pair to a pre-provisioned organization membership; invitations and role changes require an owner/admin workflow with audit.
+- Issue a separate random opaque Gabriel session, with server-side expiry, revocation and audit. Each analyst can hold an independent session. Disabling an account, changing a role, or removing a membership revokes affected sessions immediately. Preserve tenant-scoped data boundaries and require recent reauthentication for identity-policy changes.
+- Define organization-owned recovery before deployment: IdP outage procedure, owner recovery, lost MFA factor handling, and emergency access. There is no email-only reset or silent local-password fallback. Recovery must be audited and must not bypass the organization's MFA decision.
+
+Required automated evidence before production pilot: valid signature and claims; wrong issuer/audience/authorized party; expired/not-yet-valid token; nonce/state mismatch and replay; PKCE mismatch; JWKS key rotation; absent/unrecognized MFA claim; identity-provider outage without password fallback; subject collision across tenants; unprovisioned subject; concurrent sessions; immediate session revocation after disable/role change; tenant isolation; and audited owner recovery. Run the same suite against the final production image and its exact source.
+
+Required external acceptance after implementation: an organization owner configures the real IdP and MFA policy; an independent identity/security reviewer verifies claim mapping, recovery and revocation; analysts verify concurrent sessions and account administration; the release owner records incident and recovery contacts. Until the code and these records exist, WB-019 remains open.
+
 External containment/remediation stays disabled until each action has its own exact target/parameter authorization, verification and recovery acceptance. Local drafts and AI agreement do not authorize those effects.

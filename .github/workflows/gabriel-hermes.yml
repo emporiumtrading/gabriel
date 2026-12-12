@@ -1,7 +1,7 @@
 name: Gabriel required Hermes supervision
 on:
   pull_request:
-    paths: ['gabriel/identity/**', 'gabriel/hermes/**', 'testing/gabriel_identity/test_hermes*', 'tooling/scripts/gabriel_toolbus_prepare.py', 'compose.gabriel*.yml', '.github/workflows/gabriel-hermes.yml']
+    paths: ['gabriel/identity/**', 'gabriel/hermes/**', 'testing/gabriel_identity/test_hermes*', 'tooling/scripts/gabriel_toolbus_prepare.py', 'compose.gabriel*.yml', '.github/workflows/gabriel-hermes.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
 permissions:
   contents: read
 jobs:

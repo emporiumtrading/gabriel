@@ -48,4 +48,21 @@ Scope: partial GAB-003/005/006/007/022/025/026/038/040. Owner: implementation ag
 
 Each case exposes **Chat with Gabriel** and **Live activity**. A chat turn requires explicit provider-export consent and passes readiness checks before any model call. The supervised run is queued in the background; the activity page refreshes from persisted run state and lists all thirteen specialist roles, identifying which were delegated and which were out of scope. Gabriel's supervisor remains an orchestration layer outside the specialist roster. Results remain unreviewed model assessments until an analyst reviews their cited evidence.
 
+Live activity now presents a bounded, searchable run history with cursor navigation. Search matches the analyst username, model, or displayed run state; pages contain up to thirty-two runs. Live updates only refresh the currently displayed page, and a newly created run appears after a page refresh. Cursors are bound to the selected case and tenant.
+
 Rollback removes the workbench module/launcher from the image, stops its processes and discards their scoped cookies/tickets. Existing cases/evidence remain accessible through the prior CLI. No external effect, vendor login or response operation is implemented. Production sign-in and shared team administration, prioritized operations, correlation/graph, control profile, proposal/memory/model screens, historical pagination/export, real console workflows, independent review and staging/post-release UAT remain open in the PRD.
+
+
+## Governed response plans
+
+On an open case, analysts can submit a response plan with a bounded operation kind, exact target reference, rationale, expected outcome, prerequisites, dependencies, rollback and verification steps, and current ready case evidence. Each submission is idempotent and expires after 30 minutes in the workbench. Owners and administrators can inspect the plan and accept it for planning or decline it; they cannot review their own submission. Acceptance records only that a human reviewed the plan. It does not send a request to an endpoint, account, indicator feed, cloud resource, or service. The proposal's evidence digest, context and custody head must remain current at review time.
+
+## Evidence inventory search and pagination
+
+The case **Browse and filter evidence records** view searches the current case's evidence identifiers, stored source types, and source labels using bounded literal matching. It does not show source labels or load evidence text. Status filters and cursor links preserve the search scope; the workbench limits each page to twenty records. Viewers can download only the sanitized case report; analyst, owner, and administrator roles can also download detailed metadata that includes source labels. Sanitized export is an explicit case snapshot and omits titles, labels, organization and personal identifiers, evidence contents, and storage internals. Review its limitations before sharing.
+
+## Report generation history
+
+Case detail links to a searchable, cursor-paginated view of `case.report_generated` audit events. The view is case-scoped and searches the actor identifier only. It records when the workbench generated a report snapshot; it does not retain immutable copies or support regenerating a past snapshot. Each download creates a current snapshot, so report history must not be described as version history.
+
+The tenant **Audit activity** screen uses fifty-row cursor pages and bounded literal search over event names, actor IDs and target IDs. Cursors are checked against the current tenant; viewers cannot open audit history. These rows contain audit metadata only.
