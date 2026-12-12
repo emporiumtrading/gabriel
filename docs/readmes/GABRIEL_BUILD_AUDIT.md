@@ -27,18 +27,18 @@ Expanded recovery guidance covers case actions and local account, provider-key, 
 Gabriel currently presents thirteen specialist areas. They are role-bound analyst/supervisor views with local bounded skill implementations; that is not proof that an AI model has been qualified for the role or that every real source tool is connected.
 
 1. **Telemetry health:** identify missing or stale visibility and collection failures.
-3. **Alert triage:** review alert context and plausible benign explanations.
-4. **Incident scoping:** map supported entities and timelines while keeping unknown scope visible.
-5. **Threat intelligence:** review supplied matches, attribution and limits.
-6. **Threat hunting:** choose one of five versioned local playbooks and review its bounded patterns against an already supplied case event snapshot. Runs cap at 256 events and 32 source records, include benign alternatives and evidence links, and perform no console queries, model calls or actions. Live connector searches, proactive scheduling, human approval and effectiveness evaluation remain open.
-7. **DFIR evidence:** review supplied integrity and custody assertions.
-8. **Detection engineering:** review expected and unexpected detector test outcomes.
-9. **Exposure and vulnerability:** consider reachability, mitigation and exposure priority.
-10. **Identity and access:** review authentication and authorization changes.
-11. **Cloud and supply chain:** review configuration and component findings.
-12. **Response and remediation:** analyze dependencies and recovery readiness; no action executes.
-13. **Recovery and learning:** review recovery checks and proposed lessons.
-14. **Malware, memory and exploit analysis:** bounded integrity, custody and metadata review of approved artifacts; it does not authorize exploit activity.
+2. **Alert triage:** review alert context and plausible benign explanations.
+3. **Incident scoping:** map supported entities and timelines while keeping unknown scope visible.
+4. **Threat intelligence:** review supplied matches, attribution and limits.
+5. **Threat hunting:** choose one of five versioned local playbooks and review its bounded patterns against an already supplied case event snapshot. Runs cap at 256 events and 32 source records, include benign alternatives and evidence links, and perform no console queries, model calls or actions. Live connector searches, proactive scheduling, human approval and effectiveness evaluation remain open.
+6. **DFIR evidence:** review supplied integrity and custody assertions.
+7. **Detection engineering:** review expected and unexpected detector test outcomes.
+8. **Exposure and vulnerability:** consider reachability, mitigation and exposure priority.
+9. **Identity and access:** review authentication and authorization changes.
+10. **Cloud and supply chain:** review configuration and component findings.
+11. **Response and remediation:** analyze dependencies and recovery readiness; no action executes.
+12. **Recovery and learning:** review recovery checks and proposed lessons.
+13. **Malware, memory and exploit analysis:** bounded integrity, custody and metadata review of approved artifacts; it does not authorize exploit activity.
 
 All 260 catalog skills (20 per role) have bounded local implementations. None is independently qualified or admitted to production. The supervisor orchestrates work; it is not a fourteenth specialist.
 
