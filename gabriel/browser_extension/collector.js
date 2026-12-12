@@ -22,7 +22,7 @@ export function inspectPage(collect = false) {
     }
   }
 
-    refuseAuthenticationChallenge();
+  refuseAuthenticationChallenge();
   const result = {page_url: location.href, content: "", visibility: "partial",
     gaps: ["Top frame only; unloaded rows, frames, images and covered content are not verified."]};
   if (!collect) return result;
