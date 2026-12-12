@@ -1642,6 +1642,36 @@ def test_existing_case_association_migrates_without_inferred_confidence(tenant,c
     assert after==before and after[0]['review_confidence']=='unassessed'
 
 
+def test_exact_evidence_overlap_is_admin_only_and_does_not_create_association(tenant,cases,case,evidence):
+    from gabriel.identity.case_workflow import exact_evidence_overlap_candidates
+    from gabriel.identity.service import AccessDenied
+
+    other=cases.create_case(tenant.token,'Generated exact-byte overlap case')
+    duplicate=cases.acquire(tenant.token,other['id'],uuid4(),CONTENT,'approved artifact fixture',approved=True,
+        event_time='2026-01-01T00:00:00+00:00')
+    different=cases.create_case(tenant.token,'Generated nonmatching case')
+    cases.acquire(tenant.token,different['id'],uuid4(),'Different generated evidence','approved artifact fixture',
+        approved=True,event_time='2026-01-01T00:00:00+00:00')
+
+    candidates,truncated=exact_evidence_overlap_candidates(cases,tenant.token,case['id'])
+    assert not truncated and len(candidates)==1
+    item=candidates[0]
+    assert (item['local_evidence'],item['other_case'],item['other_title'],item['other_evidence'])==(
+        evidence['id'],str(other['id']),other['title'],duplicate['id'])
+    assert item['meaning']=='verified_same_bytes_relationship_not_assessed'
+    assert 'digest' not in item and CONTENT not in repr(item)
+    with owner_connection(tenant.db) as conn:
+        assert not conn.execute('SELECT 1 FROM gabriel_identity.case_associations WHERE organization_id=%s',(tenant.org,)).fetchone()
+        assert conn.execute("SELECT count(*) AS n FROM gabriel_identity.custody_events WHERE organization_id=%s AND evidence_id IN (%s,%s) AND event='accessed'",
+            (tenant.org,evidence['id'],duplicate['id'])).fetchone()['n']==2
+
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'overlap-viewer',password,'viewer')
+    viewer_token=cases.login(tenant.org,'overlap-viewer',password).token
+    with pytest.raises(AccessDenied):
+        exact_evidence_overlap_candidates(cases,viewer_token,case['id'])
+
+
 def test_finding_escalation_is_bound_auditable_and_never_executes(tenant,cases,case,evidence,server):
     from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation
     from gabriel.identity.service import AccessDenied

@@ -187,6 +187,50 @@ def case_associations(service,token,case_id):
         return rows[:20],len(rows)>20
 
 
+def exact_evidence_overlap_candidates(service,token,case_id):
+    """List verified same-byte evidence in other investigation cases; infer no relationship."""
+    from gabriel.identity.evidence_store import EvidenceError
+
+    visible=[]
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        case=service._case(conn,p,case_id)
+        if case['purpose']!='investigation':
+            raise AccessDenied('investigation_case_required')
+        rows=conn.execute('''SELECT a.id AS local_evidence,b.case_id AS other_case,
+                oc.title AS other_title,b.id AS other_evidence,a.byte_length
+            FROM gabriel_identity.evidence_objects a
+            JOIN gabriel_identity.evidence_objects b ON
+                (b.organization_id,b.digest,b.byte_length)=(a.organization_id,a.digest,a.byte_length)
+            JOIN gabriel_identity.cases oc ON (oc.organization_id,oc.id)=(b.organization_id,b.case_id)
+            WHERE a.organization_id=%s AND a.case_id=%s AND a.state='ready'
+                AND b.case_id<>a.case_id AND b.state='ready' AND oc.purpose='investigation'
+            ORDER BY a.id,b.case_id,b.id LIMIT 21''',(p.organization_id,case['id'])).fetchall()
+        verified={}
+        for row in rows:
+            try:
+                local=service._evidence(conn,p,row['local_evidence'])
+                remote=service._evidence(conn,p,row['other_evidence'])
+                other=service._case(conn,p,row['other_case'])
+                if (other['purpose']!='investigation' or local['case_id']!=case['id']
+                        or remote['case_id']!=other['id']):
+                    continue
+                for item in (local,remote):
+                    if item['id'] not in verified:
+                        verified[item['id']]=service._verify(conn,item)
+                if verified[local['id']]!=verified[remote['id']]:
+                    continue
+                service._custody(conn,p,local,'accessed')
+                service._custody(conn,p,remote,'accessed')
+                visible.append(dict(local_evidence=str(local['id']),other_case=str(other['id']),
+                    other_title=other['title'],other_evidence=str(remote['id']),byte_length=row['byte_length'],
+                    meaning='verified_same_bytes_relationship_not_assessed'))
+            except EvidenceError:
+                continue
+        _audit(conn,'case.exact_evidence_overlap_reviewed',p,case['id'])
+        return visible[:20],len(rows)>20
+
+
 def record_case_association(service,token,case_id,other_case_id,local_evidence,other_evidence,revision,state,rationale,review_confidence='unassessed'):
     if (type(revision) is not int or not 0<=revision<64 or state not in ('candidate','withdrawn')
             or review_confidence not in CASE_ASSOCIATION_CONFIDENCE

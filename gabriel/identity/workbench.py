@@ -1704,7 +1704,7 @@ class Workbench:
             return '200 OK',self._page('Case data governance',body,principal),[]
         association=re.fullmatch('/cases/('+ID+')/case-associations',path)
         if association:
-            from gabriel.identity.case_workflow import CASE_ASSOCIATION_CONFIDENCE,case_associations,record_case_association
+            from gabriel.identity.case_workflow import CASE_ASSOCIATION_CONFIDENCE,case_associations,exact_evidence_overlap_candidates,record_case_association
             case_id=association[1]
             if method=='POST':
                 if (set(fields)!={'csrf','other_case','local_evidence','other_evidence','revision','state','rationale','review_confidence'}
@@ -1714,9 +1714,20 @@ class Workbench:
                     fields['other_evidence'],int(fields['revision']),fields['state'],fields['rationale'],fields['review_confidence'])
                 return '303 See Other',b'',[('Location',path)]
             if method!='GET':raise AccessDenied('workbench_route_denied')
+            overlaps,overlaps_truncated=exact_evidence_overlap_candidates(self.service,self._token,case_id)
             rows,truncated=case_associations(self.service,self._token,case_id)
             body='<p><a href="/cases/'+case_id+'">Return to case</a> · <a href="/cases/'+case_id+'/compare-evidence">Compare stored evidence</a></p>'
             body+='<p class="notice">These are human-recorded candidate links. They do not establish an entity match, shared incident, cause or independent corroboration. Confidence is the reviewer’s judgment about the possible association, not a probability, confirmed relationship or signal to act. Gabriel neither scans other cases nor acts on these links.</p>'
+            body+='<h2>Verified same-byte evidence in other cases</h2><p>Gabriel found identical stored evidence bytes across cases and checked the current evidence records. This is a duplicate-content lead only; it does not identify the same entity, person, event or incident, and creates no association.</p>'
+            if overlaps:
+                body+=table(['Evidence in this case','Other investigation','Matching evidence','Bytes'],[
+                    ('<a href="/cases/'+case_id+'/evidence/'+e(row['local_evidence'])+'">Review local evidence</a>',
+                     '<a href="/cases/'+e(row['other_case'])+'">'+e(row['other_title'])+'</a>',
+                     '<a href="/cases/'+e(row['other_case'])+'/evidence/'+e(row['other_evidence'])+'">Review matching evidence</a>',
+                     e(row['byte_length'])) for row in overlaps])
+            else:
+                body+='<p>No current exact-byte overlap was found in the checked records. This does not rule out a relationship between cases.</p>'
+            if overlaps_truncated:body+='<p>Additional overlaps may exist; only the first 20 checked candidates are shown.</p>'
             def controls(revision,case='',local='',remote='',allow_withdraw=False):
                 values=[('other_case','Other case ID',case),('local_evidence','Evidence ID in this case',local),('other_evidence','Evidence ID in the other case',remote)]
                 form='<input type="hidden" name="revision" value="'+e(revision)+'">'
