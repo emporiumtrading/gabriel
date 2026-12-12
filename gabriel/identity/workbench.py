@@ -1679,13 +1679,20 @@ class Workbench:
                 ('Control records',e(controls['reported_controls'])),
                 ('Effectiveness reported effective / partial / ineffective / not assessed',
                     e(controls['effectiveness_reported_effective'])+' / '+e(controls['effectiveness_partial'])+' / '+e(controls['effectiveness_reported_ineffective'])+' / '+e(controls['effectiveness_not_assessed']))])
-            body+='<h2>Evidence-linked source inventory</h2><p>The inventory combines sources in each case’s latest reviewed event snapshot with saved owner/admin assessments; older snapshots are omitted. Unassessed sources remain unknown and are not counted as covered.</p>'
-            body+=table(['Case','Source record','Reported owner','Coverage / authority / freshness','Reported effectiveness','Controls','Revision / updated'],[
+            body+='<h2>Recent reviewed snapshots</h2><p>Up to five recent event snapshots per case are listed, with a 200-snapshot page limit. “Prior” means an older supplied snapshot, not a verified historical state. Open a case to inspect its evidence.</p>'
+            body+=table(['Case','Snapshot observed','Position','Source references'],[
+                ('<a href="/cases/'+e(row['case_id'])+'/environment">'+e(row['case_title'])+'</a> · '+e(row['case_state']),
+                 e(row['observed_at']),e(row['position']),e(row['source_reference_count']))
+                for row in profile['reviewed_snapshots']]) if profile['reviewed_snapshots'] else '<p>No reviewed event snapshots have been recorded.</p>'
+            if profile['reviewed_snapshots_truncated']:body+='<p>Showing 200 recent snapshots; older snapshot records are omitted from this page.</p>'
+            body+='<h2>Evidence-linked source inventory</h2><p>The inventory combines sources seen in the recent reviewed event snapshots with saved owner/admin assessments. Unassessed sources remain unknown and are not counted as covered.</p>'
+            body+=table(['Case','Source record','Reported owner','Coverage / authority / freshness','Reported effectiveness','Controls','Assessment / revision','Updated / last seen'],[
                 ('<a href="/cases/'+e(row['case_id'])+'/environment">'+e(row['case_title'])+'</a> · '+e(row['case_state']),
                  '<a href="/cases/'+e(row['case_id'])+'/evidence/'+e(row['evidence_id'])+'">Review '+e(row['evidence_id'])+'</a>',
                  e(row['owner']),e(row['coverage'])+' / '+e(row['authority'])+' / '+e(row['freshness']),
                  e(row['effectiveness']),e(', '.join(control['control_name'] for control in row['controls']) or 'No control reports'),
-                 e(row['assessment_state']),e(row['revision'])+' · '+e(row['updated_at'] or 'not recorded'))
+                 e(row['assessment_state'])+' · rev '+e(row['revision']),
+                 e(row['updated_at'] or 'not recorded')+' · '+e(row['last_seen_snapshot_at'] or 'not seen in listed snapshots'))
                 for row in profile['source_inventory']]) if profile['source_inventory'] else '<p>No owner/admin source assessments have been recorded.</p>'
             if profile['source_inventory_truncated']:body+='<p>Showing 200 assessed sources; additional records are omitted.</p>'
             body+='<p>System state: '+e(profile['assessment_state'])+'. Live environment verified: no. Security effectiveness validated: no. Compliance assessed: no.</p><p>Summary checksum '+e(bundle['digest'])+'</p>'
