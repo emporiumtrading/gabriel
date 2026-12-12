@@ -638,3 +638,135 @@ def compare_supplied_entity_keys(service,token,case_id,input_id,other_case,other
                 first_other=min(item['other_times']),last_other=max(item['other_times'])))
         return ('candidate',rows)
 
+
+
+def discover_supplied_entity_key_candidates(service,token):
+    """Find bounded exact supplied-key reuse; verify citations and never save identity links."""
+    from gabriel.identity.evidence_store import EvidenceError
+    from gabriel.identity.model_protocol import decode
+    from gabriel.identity.specialist_analysis import validate_document
+    from gabriel.identity.cases import timestamp
+
+    max_cases,max_reports,max_keys,max_sources=50,128,32,256
+    with connection(service._dsn) as conn:
+        p=service._admin(conn,token)
+        total_cases=conn.execute("SELECT count(*) AS n FROM gabriel_identity.cases WHERE organization_id=%s AND purpose='investigation'",
+            (p.organization_id,)).fetchone()['n']
+        case_rows=conn.execute("""SELECT id FROM gabriel_identity.cases WHERE organization_id=%s AND purpose='investigation'
+            ORDER BY created_at DESC,id DESC LIMIT %s""",(p.organization_id,max_cases+1)).fetchall()
+        case_ids=[str(row['id']) for row in case_rows[:max_cases]]
+        truncated=total_cases>max_cases
+        rows=[]
+        if case_ids:
+            rows=conn.execute("""SELECT e.id,e.case_id FROM gabriel_identity.evidence_objects e
+                WHERE e.organization_id=%s AND e.case_id=ANY(%s) AND e.state='ready'
+                ORDER BY e.observed_at DESC,e.id DESC LIMIT %s""",(p.organization_id,case_ids,max_reports+1)).fetchall()
+        if len(rows)>max_reports:
+            truncated=True
+        candidates={}
+        bad_keys=set()
+        reports_checked=0
+        for row in rows[:max_reports]:
+            report_id=str(row['id'])
+            case_id=str(row['case_id'])
+            try:
+                packet=service._evidence(conn,p,report_id)
+                raw=service._verify(conn,packet)
+            except (EvidenceError,AccessDenied):
+                continue
+            service._custody(conn,p,packet,'accessed')
+            reports_checked+=1
+            if len(raw)>65536:
+                continue
+            try:
+                document=decode(raw.decode('utf-8'))
+                validate_document(document,case_id)
+            except (InvalidIdentityInput,ValueError,UnicodeError,RecursionError,TypeError):
+                continue
+            facts={}
+            report_sources={}
+            valid=True
+            for fact in document['facts']:
+                entity=fact.get('entity_id')
+                if entity is None:
+                    continue
+                source_id=identifier(fact['evidence_id'])
+                if source_id==report_id or (source_id in report_sources and report_sources[source_id]!=fact['evidence_digest']):
+                    valid=False
+                    break
+                report_sources[source_id]=fact['evidence_digest']
+                key=(fact['type'],str(entity))
+                item=facts.setdefault(key,dict(sources={},times=[]))
+                previous=item['sources'].get(source_id)
+                if previous is not None and previous!=fact['evidence_digest']:
+                    valid=False
+                    break
+                item['sources'][source_id]=fact['evidence_digest']
+                item['times'].append(timestamp(fact['event_time']))
+            if not valid or len(report_sources)>8:
+                continue
+            for (kind,entity_key),item in facts.items():
+                candidate=candidates.setdefault((kind,entity_key),{})
+                case_item=candidate.setdefault(case_id,dict(reports=set(),sources={},times=[]))
+                case_item['reports'].add(report_id)
+                for source_id,digest in item['sources'].items():
+                    previous=case_item['sources'].get(source_id)
+                    if previous is not None and previous!=digest:
+                        bad_keys.add((kind,entity_key))
+                    case_item['sources'][source_id]=digest
+                case_item['times'].extend(item['times'])
+        candidate_keys=[key for key,cases in candidates.items() if len(cases)>=2 and key not in bad_keys]
+        candidate_keys.sort()
+        if len(candidate_keys)>max_keys:
+            candidate_keys=candidate_keys[:max_keys]
+            truncated=True
+        verified_sources={}
+        results=[]
+        unavailable_candidates=0
+        for key in candidate_keys:
+            cases=candidates[key]
+            source_total=sum(len(item['sources']) for item in cases.values())
+            if source_total>max_sources:
+                unavailable_candidates+=1
+                truncated=True
+                continue
+            candidate_valid=True
+            for case_id,item in sorted(cases.items()):
+                for source_id,expected_digest in sorted(item['sources'].items()):
+                    cached=verified_sources.get(source_id)
+                    if cached is not None:
+                        if cached!=(case_id,expected_digest):
+                            candidate_valid=False
+                            break
+                        continue
+                    try:
+                        source=service._evidence(conn,p,source_id)
+                        if str(source['case_id'])!=case_id or source['digest']!=expected_digest:
+                            candidate_valid=False
+                            break
+                        _audit(conn,'evidence.cross_case_entity_key_source_checked',p,source_id)
+                        service._verify(conn,source)
+                        service._custody(conn,p,source,'accessed')
+                    except (AccessDenied,EvidenceError):
+                        candidate_valid=False
+                        break
+                    verified_sources[source_id]=(case_id,expected_digest)
+                if not candidate_valid:
+                    break
+            if not candidate_valid:
+                unavailable_candidates+=1
+                continue
+            windows=[]
+            for case_id,item in sorted(cases.items()):
+                windows.append(dict(case_id=case_id,reports=sorted(item['reports']),sources=sorted(item['sources']),
+                    first_time=iso(min(item['times'])),last_time=iso(max(item['times']))))
+            results.append(dict(kind=key[0],cases=windows))
+        _audit(conn,'evidence.cross_case_entity_key_candidates_reviewed',p)
+        return dict(state='candidate' if results else 'none',candidates=results,
+            cases_considered=len(case_ids),cases_available=total_cases,reports_checked=reports_checked,
+            reports_limit=max_reports,truncated=truncated,unavailable_candidates=unavailable_candidates,
+            coverage='bounded_partial',
+            limitations=['Matches are exact reuse of a supplied entity key and fact type; aliases and normalization are not inferred.',
+                'Repeated keys are unverified leads, not identity, incident, causality or independent corroboration.',
+                'Only the most recent bounded cases and ready evidence artifacts are scanned; a missing match is not proof of no relationship.',
+                'Every displayed source receipt was checked for current bytes and case binding. No case association is saved and no action is taken.'])
