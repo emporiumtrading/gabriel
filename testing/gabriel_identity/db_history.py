@@ -382,9 +382,16 @@ def remove_v51(conn):
 
 
 def remove_v52(conn):
+    remove_v53(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=52').fetchone():
         conn.execute('DROP TABLE gabriel_identity.environment_control_assessments')
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=52')
+
+
+def remove_v53(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=53').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.environment_assessment_history')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=53')
 
 
 def remove_v46(conn):
