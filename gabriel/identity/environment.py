@@ -1,6 +1,7 @@
 """Bounded case environment views over reviewed, untrusted typed evidence."""
 from gabriel.identity.attack_pattern_runs import GAPS,public
 from gabriel.identity.attack_patterns import normalized
+import json
 import re
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.model_protocol import decode
@@ -14,12 +15,12 @@ VERSION='case-environment-view-v1'
 def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,freshness,effectiveness,discrepancy_review,recovery_dependencies,correction_reason=None):
     values=dict(owner=owner,discrepancy_review=discrepancy_review,recovery_dependencies=recovery_dependencies)
     for name,value in values.items():
-        if type(value) is not str or not 1<=len(value.strip())<=500 or any(ord(ch)<32 and ch not in '\\n\\t' for ch in value):
+        if type(value) is not str or not 1<=len(value.strip())<=500 or any(ord(ch)<32 and ch not in '\n\t' for ch in value):
             raise AccessDenied('invalid_environment_assessment')
         values[name]=value.strip()
     if len(values['owner'])>200:raise AccessDenied('invalid_environment_assessment')
     if correction_reason is not None and (type(correction_reason) is not str or not 1<=len(correction_reason.strip())<=500
-            or any(ord(ch)<32 and ch not in '\\n\\t' for ch in correction_reason)):
+            or any(ord(ch)<32 and ch not in '\n\t' for ch in correction_reason)):
         raise AccessDenied('invalid_environment_assessment')
     if coverage not in {'complete','partial','unknown'}:raise AccessDenied('invalid_environment_assessment')
     if authority not in {'confirmed','limited','unverified'}:raise AccessDenied('invalid_environment_assessment')
@@ -73,7 +74,7 @@ def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,
                 for value in text_values)
             or len(control_name.strip())>120 or len(configuration.strip())>1000
             or correction_reason is not None and (type(correction_reason) is not str or not 1<=len(correction_reason.strip())<=500
-                or any(ord(ch)<32 and ch not in '\\n\\t' for ch in correction_reason))
+                or any(ord(ch)<32 and ch not in '\n\t' for ch in correction_reason))
             or effectiveness not in {'effective','partial','ineffective','not_assessed'}):
         raise AccessDenied('invalid_environment_control')
     with connection(service._dsn) as conn:
