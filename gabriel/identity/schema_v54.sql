@@ -16,4 +16,3 @@ CREATE INDEX hunt_playbook_reviews_latest
     ON gabriel_identity.hunt_playbook_reviews(organization_id,playbook_id,created_at DESC,id DESC);
 REVOKE ALL ON gabriel_identity.hunt_playbook_reviews FROM PUBLIC;
 GRANT SELECT,INSERT ON gabriel_identity.hunt_playbook_reviews TO gabriel_identity_app;
-GRANT USAGE,SELECT ON SEQUENCE gabriel_identity.hunt_playbook_reviews_id_seq TO gabriel_identity_app;
