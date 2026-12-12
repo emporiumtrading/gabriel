@@ -150,7 +150,11 @@ def prepare_workbench(service,token,target,directory):
 def e(value): return escape(str(value),quote=True)
 
 
-def recovery_guidance(path):
+def recovery_guidance(path,*,access_denied=False):
+    if access_denied:
+        return ('<section class="session-help"><h2>Access was not confirmed</h2>'
+                '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access. An access message does not establish that an operations queue is empty or that an escalation action succeeded.</p>'
+                '<p>For an escalation action, reload the review list and inspect its saved state before retrying.</p></section>')
     if path=='/operations':
         return ('<section class="session-help"><h2>Operations overview unavailable</h2>'
                 '<p>Gabriel could not load the current operations records. This is an unavailable view, not an empty queue; saved priorities and escalation status are not current until the page loads successfully. Opening the read-only overview does not change case state.</p>'
@@ -2621,7 +2625,7 @@ class Workbench:
             if str(exc)=='workbench_session_required':
                 body=self._page('Sign in to Gabriel','<section class="session-help"><h2>This Gabriel session is no longer active.</h2><p>It may have expired, been disconnected, or been disabled by an administrator. Sign in again with a local team account. Your case data remains in this installation.</p><p><a href="/login">Open sign in</a></p></section>')
             else:
-                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Review the recovery steps for this screen before continuing.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
+                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Review the recovery steps for this screen before continuing.</p>'+recovery_guidance(environ.get('PATH_INFO',''),access_denied=True))
         except IdentityUnavailable:
             status='503 Service Unavailable'
             body=self._page('Temporarily unavailable','<p>The request could not be confirmed.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
