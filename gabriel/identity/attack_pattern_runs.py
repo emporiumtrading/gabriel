@@ -8,6 +8,7 @@ from gabriel.identity.attack_patterns import VERSION,SUPPORTED_VERSIONS,ALTERNAT
 from gabriel.identity.cases import iso,timestamp
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.hunt_playbooks import manifest as hunt_manifest
+from gabriel.identity.hunt_playbook_reviews import require_approval
 from gabriel.identity.model_protocol import decode
 from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,connection,identifier
 from gabriel.identity.specialist_analysis import at,require,uid
@@ -122,6 +123,7 @@ def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-lo
             old_playbook=old['packet'].get('hunt_playbook') or hunt_manifest('all-local-patterns')
             if old['requested_by']!=p.user_id or old['input_evidence_id']!=input_evidence_id or old_playbook['id']!=playbook_id: raise AccessDenied('attack_request_conflict')
             _audit(conn,'attack.review_replayed',p,old['id']);return public(old)
+        approval=require_approval(conn,p,playbook)
         count=conn.execute('SELECT count(*) AS n FROM gabriel_identity.attack_pattern_runs WHERE organization_id=%s AND case_id=%s',
             (p.organization_id,case['id'])).fetchone()['n']
         if count>=64: raise AccessDenied('case_attack_review_limit')
@@ -148,7 +150,7 @@ def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-lo
             verified.append(row)
         packet=dict(version='attack-pattern-input-v2',organization_id=str(p.organization_id),case_id=str(case['id']),
             input_evidence_id=str(input_evidence_id),hunt_playbook=playbook,input_digest=original['digest'],events_digest=digest(document['events']),event_count=len(document['events']),
-            as_of=document['as_of'],generated_at=iso(conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']),
+            as_of=document['as_of'],generated_at=iso(conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']),approval=approval,
             references=[dict(ref='evidence/'+str(row['id']),record_id=str(row['id']),digest=row['digest'],source_verified=False,
                 content_integrity='verified_at_review') for row in verified],source_authenticity='unverified',normalization_status='unverified_user_supplied')
         result=investigate(document,case['id'])
