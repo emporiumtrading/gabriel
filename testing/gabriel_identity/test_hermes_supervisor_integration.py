@@ -225,6 +225,7 @@ def test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_bloc
     assert 'Signed-in role:' in html and 'Investigation scope and expiry' in html
     assert 'Tab ID' in html and 'Read-only permission' in html and 'Expires' in html
     assert 'No live browser tab is selected' in html and 'Source coverage is partial; source authenticity is unverified.' in html
+    assert 'read only browser scope' in html and 'case evidence only' in html and 'verified case source bytes' in html
     assert 'AI sharing consent has not been granted' in html and 'required before dispatch' in html
     assert 'Selected supervisor:' in html and 'via openrouter' in html and 'key source: personal' in html
     assert 'Budget and current usage' in html and 'Daily' in html and 'Monthly' in html and 'Per investigation' in html
@@ -284,6 +285,7 @@ def test_two_selected_tabs_require_real_current_captures_and_matching_typed_sour
         for tab in result['selected_tabs'])
     checks={item['check']:item['status'] for item in result['checks']}
     assert checks['read_only_browser_scope']=='browser_observe_only' and checks['separate_ai_sharing_consent']=='required_before_dispatch'
+    assert checks['selected_tab_expiry_rechecked']=='current' and checks['partial_source_coverage_and_unverified_source_truth']=='partial_unverified'
     assert not supervision['posts']
     browser.revoke_browser_lease(supervision['token'],leases[1].id)
     with pytest.raises(AccessDenied,match='selected_tab_not_current'):
