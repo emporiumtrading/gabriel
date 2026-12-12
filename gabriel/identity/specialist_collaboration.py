@@ -25,6 +25,7 @@ HANDOFFS = {
     'cloud_supply_chain': ('exposure_vulnerability', 'dfir_evidence', 'recovery_learning'),
     'response_remediation': ('recovery_learning', 'incident_scoping'),
     'recovery_learning': ('response_remediation', 'detection_engineering'),
+    'malware_memory_exploit': ('dfir_evidence', 'threat_hunting', 'detection_engineering', 'incident_scoping'),
 }
 
 HANDOFF_REASONS = {
@@ -40,6 +41,7 @@ HANDOFF_REASONS = {
     'cloud_supply_chain': 'workload and component provenance informs exposure and recovery',
     'response_remediation': 'dependency and rollback checks inform recovery and scope decisions',
     'recovery_learning': 'restore and control evidence feeds response closure and future detections',
+    'malware_memory_exploit': 'reported malware and memory artifact assertions require custody, scope and behavioral review',
 }
 
 
@@ -82,7 +84,7 @@ def _summary(role, result):
 
 
 def synthesize(records):
-    """Create a bounded case-level collaboration receipt from twelve role results."""
+    """Create a bounded case-level collaboration receipt from all registered role results."""
     _require(type(records) is list and 1 <= len(records) <= len(ROLES), 'invalid_specialist_records')
     by_role = {}
     for record in records:
@@ -128,7 +130,7 @@ def synthesize(records):
         limitations=[
             'This receipt summarizes bounded specialist outputs; it does not merge or rewrite their evidence.',
             'Disagreement is preserved and requires analyst reconciliation.',
-            'A complete twelve-role receipt does not establish complete telemetry or source truth.',
+            'A complete registered-role receipt does not establish complete telemetry or source truth.',
             'No specialist can prove attacker absence, compromise, exploitability or a zero-day from this receipt.',
         ],
     )

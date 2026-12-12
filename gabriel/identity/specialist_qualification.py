@@ -13,7 +13,7 @@ def evaluation_configuration(role,model):
 
 def evaluate_agents(submissions):
     if type(submissions) is not dict or set(submissions)!=set(ROLES):
-        raise InvalidIdentityInput('all_twelve_agent_qualifications_required')
+        raise InvalidIdentityInput('all_registered_agent_qualifications_required')
     reports={};generations=set()
     for role in ROLES:
         packet=submissions[role]

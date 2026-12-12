@@ -1,7 +1,7 @@
 name: Gabriel reviewed AI memory context
 on:
   pull_request:
-    paths: ['gabriel/identity/**', 'testing/gabriel_identity/**', '.github/workflows/gabriel-reviewed-memory.yml']
+    paths: ['gabriel/identity/**', 'testing/gabriel_identity/**', '.github/workflows/gabriel-reviewed-memory.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
 permissions:
   contents: read
 concurrency:

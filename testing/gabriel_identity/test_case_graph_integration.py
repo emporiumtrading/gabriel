@@ -95,11 +95,13 @@ def test_foreign_tenant_and_machine_denied(tenant,cases,case,evidence):
     with pytest.raises(AuthenticationDenied): cases.case_graph(worker.token,case['id'])
 
 
-def test_viewer_metadata_then_revocation(tenant,cases,case,evidence):
+def test_viewer_report_metadata_but_not_provenance_export_then_revocation(tenant,cases,case,evidence):
     password=secrets.token_urlsafe(24)
     member=cases.create_member(tenant.token,'graph-viewer',password,'viewer')
     token=cases.login(tenant.org,'graph-viewer',password).token
-    assert len(cases.case_graph(token,case['id'])['projection']['nodes'])==2
+    assert cases.case_report(token,case['id'])['snapshot']['evidence'][0]['id']==str(evidence['id'])
+    with pytest.raises(AccessDenied,match='detailed_report_role_required'):
+        cases.case_graph(token,case['id'])
     cases.set_membership(tenant.token,member,'viewer',False)
     with pytest.raises(AuthenticationDenied): cases.case_graph(token,case['id'])
 

@@ -53,8 +53,8 @@ def main():
             runs={role:dict(id=row['id'],result_digest=row['result_digest']) for role,row in results.items()})
         with state_path.open('x') as stream: json.dump(state,stream)
         state_path.chmod(0o600)
-        assert len(list_runs(service,token,case['id'])['runs'])==12
-        print('PASS: generated case, encrypted browser evidence and twelve specialist receipts persisted')
+        assert len(list_runs(service,token,case['id'])['runs'])==13
+        print('PASS: generated case, encrypted browser evidence and thirteen specialist receipts persisted')
     else:
         state=json.loads(state_path.read_text())
         token=IdentityService(app).login(state['org'],'demo-owner',state['password']).token
@@ -66,7 +66,7 @@ def main():
             replay=run(service,token,state['case_id'],state['requests'][role],role,state['facts_id'])
             assert replay['id']==row['id'] and replay['result_digest']==row['result_digest']
             saved[role]=dict(id=row['id'],result_digest=row['result_digest'],assessment=row['result']['incident_assessment'])
-        assert len(list_runs(service,token,state['case_id'])['runs'])==12
+        assert len(list_runs(service,token,state['case_id'])['runs'])==13
         attack=service.get_attack_review(token,state['case_id'],state['attack_id'])
         assert attack['result_digest']==state['attack_digest'] and not attack['grants_authority']
         repeated=service.run_attack_review(token,state['case_id'],state['attack_request'],state['events_id'])
@@ -76,13 +76,13 @@ def main():
         result=dict(status='PASS',database_persisted=True,physical_database_restart_verified=True,
             attack_review_restart_verified=True,attack_review_replay_verified=True,
             observed_event_count=12,attack_review_id=attack['id'],attack_review_digest=attack['result_digest'],
-            receipt_replay_verified=True,specialist_count=12,case_id=state['case_id'],source_digest=state['source_digest'],
+            receipt_replay_verified=True,specialist_count=13,case_id=state['case_id'],source_digest=state['source_digest'],
             specialists=saved,source_verified=False,model_enabled=False,production_ready=False,
             gabriel_scoped_browser_capture=False)
         (root/'persisted-demo.json').write_text(json.dumps(result,sort_keys=True)+'\n')
         page=root/'presentation.html'
-        page.write_text(page.read_text().replace('</table>','</table><h2>Persistence check: passed</h2><p>Generated case, encrypted evidence and all twelve specialist receipts survived a physical PostgreSQL restart. Repeating the same requests returned the same receipts without duplicate runs.</p>').replace('Database persistence and Gabriel’s scoped browser integration remain separate acceptance gates.','The generated case persistence check passed. Gabriel’s scoped browser integration remains a separate acceptance gate.'))
-        print('PASS: decrypted evidence and all twelve replayable receipts survived physical PostgreSQL restart')
+        page.write_text(page.read_text().replace('</table>','</table><h2>Persistence check: passed</h2><p>Generated case, encrypted evidence and all thirteen specialist receipts survived a physical PostgreSQL restart. Repeating the same requests returned the same receipts without duplicate runs.</p>').replace('Database persistence and Gabriel’s scoped browser integration remain separate acceptance gates.','The generated case persistence check passed. Gabriel’s scoped browser integration remains a separate acceptance gate.'))
+        print('PASS: decrypted evidence and all thirteen replayable receipts survived physical PostgreSQL restart')
 
 
 if __name__=='__main__': main()

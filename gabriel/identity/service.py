@@ -18,7 +18,7 @@ ROLES = frozenset({'owner', 'admin', 'analyst', 'viewer'})
 HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
 DUMMY_HASH = HASHER.hash(secrets.token_urlsafe(32))
 AUDIENCE = 'gabriel-identity-v1'
-MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'), (36, 'schema_v36.sql'), (37, 'schema_v37.sql'), (38, 'schema_v38.sql'), (39, 'schema_v39.sql'), (40, 'schema_v40.sql'), (41, 'schema_v41.sql'), (42, 'schema_v42.sql'))
+MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'), (36, 'schema_v36.sql'), (37, 'schema_v37.sql'), (38, 'schema_v38.sql'), (39, 'schema_v39.sql'), (40, 'schema_v40.sql'), (41, 'schema_v41.sql'), (42, 'schema_v42.sql'), (43, 'schema_v43.sql'), (44, 'schema_v44.sql'), (45, 'schema_v45.sql'), (46, 'schema_v46.sql'))
 
 
 class IdentityError(Exception):
@@ -264,25 +264,6 @@ class IdentityService:
             principal = self._principal(conn, token, lock=True)
             _audit(conn, 'identity.session_revoked', principal)
             conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE token_digest=%s', (_digest(token),))
-
-    def pilot_session_overview(self, token):
-        """Return live local sign-in counts, never credentials or member identifiers."""
-        with connection(self._dsn) as conn:
-            p = self._admin(conn, token)
-            return conn.execute("""WITH valid_session_counts AS (
-                SELECT user_id,count(*) AS n FROM gabriel_identity.sessions
-                WHERE organization_id=%s AND audience=%s AND revoked_at IS NULL
-                    AND expires_at>statement_timestamp()
-                GROUP BY user_id
-            )
-            SELECT m.role,count(*) AS enabled_accounts,count(sc.user_id) AS accounts_with_sessions,
-                COALESCE(sum(sc.n),0)::bigint AS valid_sessions
-            FROM gabriel_identity.memberships m
-            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
-            LEFT JOIN valid_session_counts sc ON sc.user_id=m.user_id
-            WHERE m.organization_id=%s AND m.active AND u.active
-            GROUP BY m.role
-            """, (p.organization_id, AUDIENCE, p.organization_id)).fetchall()
 
     def list_members(self, token):
         with connection(self._dsn) as conn:

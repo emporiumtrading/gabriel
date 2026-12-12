@@ -32,7 +32,7 @@ def main():
             disclosureOpened:d.length>0&&d[0].open&&d[0].querySelector('li').getClientRects().length>0,
             horizontalOverflow:document.documentElement.scrollWidth>innerWidth};
         })()""")
-        assert result['specialists']==12 and result['tableRows']==13
+        assert result['specialists']==13 and result['tableRows']==14
         assert all(result[k] for k in ('persistenceVisible','reconciliationVisible','repeatedFailureVisible','limitsVisible','disclosureOpened'))
         assert not result['horizontalOverflow']
         screenshot=base64.b64decode(cdp.send('Page.captureScreenshot',{'format':'png'},session)['data'])
@@ -41,7 +41,7 @@ def main():
             report_sha256=sha256((root/'presentation.html').read_bytes()).hexdigest(),
             screenshot_sha256=sha256(screenshot).hexdigest())
         (root/'presentation-check.json').write_text(json.dumps(result,sort_keys=True)+'\n')
-        print('PASS: report renders twelve specialists, opens findings, shows persistence and limits, and fits desktop viewport')
+        print('PASS: report renders thirteen specialists, opens findings, shows persistence and limits, and fits desktop viewport')
     finally:
         if cdp: cdp.ws.close()
         process.terminate();process.wait(timeout=10)
