@@ -599,6 +599,38 @@ class Workbench:
             if after:body+='<p><a href="'+base+'/activity'+('/search/'+search_token if search_token else '')+'">Back to first page</a></p>'
             if page['next_after']:body+='<p><a href="'+base+'/activity'+('/search/'+search_token if search_token else '')+'/after/'+e(page['next_after'])+'">Next run history page</a></p>'
             return '200 OK',self._page('Gabriel live activity',body+'</div>',principal),[]
+        search_drafts_path=re.fullmatch('/cases/('+ID+')/search-drafts(?:/('+ID+'))?',path)
+        if search_drafts_path:
+            from gabriel.identity.search_drafts import SearchDraftService
+            case_id,draft_id=search_drafts_path.groups()
+            drafts=SearchDraftService(self.service._dsn,self.service.store)
+            base='/cases/'+case_id+'/search-drafts'
+            if principal.role not in {'owner','admin','analyst'}:
+                raise AccessDenied('search_draft_role_denied')
+            if method=='POST':
+                required={'csrf','request_id','source_label','purpose','query_text'}
+                if draft_id or set(fields)!=required:
+                    raise AccessDenied('search_draft_submission_invalid')
+                item=drafts.save(self._token,case_id,fields['request_id'],source_label=fields['source_label'],
+                    purpose=fields['purpose'],query_text=fields['query_text'])
+                return '303 See Other',b'',[('Location',base+'/'+item['id'])]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            case=self.service.get_case(self._token,case_id)['case']
+            body='<p><a href="/cases/'+e(case_id)+'">Return to case</a></p><p class="notice">Search drafts are saved only inside Gabriel. They are encrypted at rest and never sent to a console, executed, or treated as evidence. Revise by saving a new draft.</p>'
+            if draft_id:
+                item=drafts.read(self._token,draft_id)
+                if item['case_id']!=case_id:raise AccessDenied('search_draft_not_accessible')
+                body+='<h2>'+e(item['source_label'])+'</h2><p>Saved '+e(item['created_at'])+' by '+e(item['created_by'])+'</p><p><strong>Purpose:</strong> '+e(item['purpose'])+'</p>'
+                body+='<p>State: saved local draft · Execution: unavailable · Sent externally: no</p><pre>'+e(item['query_text'])+'</pre>'
+                body+='<p>Digest: '+e(item['digest'])+'</p><p><a href="'+base+'">Back to search drafts</a></p>'
+                return '200 OK',self._page('Saved search draft',body,principal),[]
+            records=drafts.list_for_case(self._token,case_id)
+            body+=table(['Source label','Purpose','Saved','State'],[(e(row['source_label']),e(row['purpose']),
+                '<a href="'+base+'/'+e(row['id'])+'">'+e(row['created_at'])+'</a>','draft only · not sent') for row in records]) if records else '<p>No search drafts have been saved for this case.</p>'
+            if case['state']=='open':
+                form='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Source label<input name="source_label" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}" required></label><label>Purpose<textarea name="purpose" maxlength="300" required></textarea></label><label>Proposed query text<textarea name="query_text" maxlength="4096" required></textarea></label><p>This creates a private draft only. Do not include credentials, tokens, or one-time codes.</p>'
+                body+=self._form(base,'Save local draft',form)
+            return '200 OK',self._page('Search drafts',body,principal),[]
         response_path=re.fullmatch('/cases/('+ID+')/responses(?:/('+ID+'))?',path)
         if response_path:
             from gabriel.identity.response_proposals import ResponseProposalService
@@ -1707,7 +1739,7 @@ class Workbench:
             body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a> · <a href="'+path+'/triage">Review case triage</a></p>'
         if principal.role in {'owner','admin'}:
             body+='<p><a href="'+path+'/governance">Review case data governance</a></p>'
-        body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/responses"><strong>Response proposals</strong><span>Submit and review evidence-bound response plans.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
+        body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/responses"><strong>Response proposals</strong><span>Submit and review evidence-bound response plans.</span></a><a href="'+path+'/search-drafts"><strong>Search drafts</strong><span>Save a local query idea; nothing is sent or executed.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
         body+='<h2>Assignment</h2><p id="case-assignment">'+(e(current['assigned_to'])+(' · Active member' if current.get('assignee_active') else ' · Inactive or unassigned') if current and current['assigned_to'] else 'Unassigned')+'</p>'
