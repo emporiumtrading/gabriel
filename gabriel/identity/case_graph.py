@@ -12,7 +12,7 @@ def case_graph(service,token,case_id):
     with connection(service._dsn) as conn:
         principal=service._human(conn,token)
         if principal.role=='viewer':raise AccessDenied('detailed_report_role_required')
-    source=service.case_report(token,case_id)
+    source=service.case_report(token,case_id,audit_generation=False)
     snapshot=source['snapshot']
     organization,case=snapshot['organization_id'],snapshot['case']
     scope='organization/'+organization+'/case/'+case['id']+'/'
