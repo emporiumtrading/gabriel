@@ -389,8 +389,8 @@ def browser_capture_preflight_summary(service,provider_vault,token,principal,cas
         +'<p>Signed-in role: '+e(principal.role)+'; case: '+e(case['title'])+' ('+e(case['state'])+').</p>'
         +'<p>Selected source: '+e(context['browser'])+' tab '+e(context['tab_id'])+'; '+e(source.netloc)+e(source.path)+'; account label: '+e(context['account_label'])+'.</p>'
         +'<p>Scope: read-only browser.observe for this tab and case; at most eight captures over five minutes after approval. Connection code expires in about '+e(ticket_seconds)+' seconds.</p>'
-        +'<h3>AI readiness before observation</h3><p>Default route: '+e(route['model'])+' via OpenRouter; '+e(qualification)+'. Personal OpenRouter credential record: '+e(credential)+'. A stored check is not live provider availability. Exact route and key-scope eligibility are checked in case chat after evidence exists and before model dispatch.</p>
-        +'<p>Spending is '+e(configured)+'. This browser capture does not reserve or spend AI budget.</p>'
+        +"<h3>AI readiness before observation</h3><p>Default route: "+e(route['model'])+" via OpenRouter; "+e(qualification)+". Personal OpenRouter credential record: "+e(credential)+". A stored check is not live provider availability. Exact route and key-scope eligibility are checked in case chat after evidence exists and before model dispatch.</p>"
+        +"<p>Spending is "+e(configured)+". This browser capture does not reserve or spend AI budget.</p>"
         +table(['Budget period','Recorded use','Configured limit'],[(e(a),e(b),e(d)) for a,b,d in budget_rows])
         +'<p>Capture consent is not yet granted. Separate AI-sharing consent is not granted and remains required before dispatch. Expected coverage is partial visible page text; source authenticity is unverified.</p>'
         +'<p>No model call or external action occurs when you approve this capture.</p></section>')
