@@ -12,6 +12,7 @@ PLAYBOOKS={
         'version':'1.0.0',
         'title':'All local event patterns',
         'description':'Review all supported bounded event patterns in this case snapshot.',
+        'required_sources':('authentication','process','network','file','kernel','boot'),
         'rule_ids':(
             'repeated-account-failures-10-in-300s',
             'multi-account-failures-10-accounts-5-in-300s',
@@ -29,6 +30,7 @@ PLAYBOOKS={
         'version':'1.0.0',
         'title':'Authentication risk',
         'description':'Review repeated failures, multi-account failures, denied successes and success-after-failure patterns.',
+        'required_sources':('authentication',),
         'rule_ids':(
             'repeated-account-failures-10-in-300s',
             'multi-account-failures-10-accounts-5-in-300s',
@@ -40,6 +42,7 @@ PLAYBOOKS={
         'version':'1.0.0',
         'title':'Remote execution and spread',
         'description':'Review authenticated remote-execution chains and repeated process spread across supplied assets.',
+        'required_sources':('process','network'),
         'rule_ids':(
             'authenticated-remote-execution-chain-in-300s',
             'same-process-multisource-spread-in-300s',
@@ -49,6 +52,7 @@ PLAYBOOKS={
         'version':'1.0.0',
         'title':'File and integrity changes',
         'description':'Review bulk file changes with reported ransom or backup indicators and kernel or boot integrity assertions.',
+        'required_sources':('file','kernel','boot'),
         'rule_ids':(
             'bulk-file-change-with-ransom-or-backup-indicator',
             'reported-kernel-or-boot-integrity-violation',
@@ -58,6 +62,7 @@ PLAYBOOKS={
         'version':'1.0.0',
         'title':'Assessment and novel behavior',
         'description':'Review reported authorized assessment sequences and source-reported novel process behavior; neither proves exploitation.',
+        'required_sources':('process',),
         'rule_ids':(
             'authorized-assessment-sequence-300s',
             'novel-process-exploit-like-chain-300s',
@@ -71,12 +76,12 @@ def manifest(playbook_id):
         raise ValueError('unknown_hunt_playbook')
     playbook=PLAYBOOKS[playbook_id]
     return dict(id=playbook_id,version=playbook['version'],title=playbook['title'],
-        rule_ids=list(playbook['rule_ids']),registry_version=REGISTRY_VERSION,
+        rule_ids=list(playbook['rule_ids']),required_sources=list(playbook['required_sources']),registry_version=REGISTRY_VERSION,
         source_scope='supplied_case_events_only',max_events=MAX_EVENTS,
         max_source_evidence=MAX_SOURCE_EVIDENCE,network_queries=0,model_calls=0,
         external_actions=0)
 
 
 def list_playbooks():
-    return [dict(id=key,version=value['version'],title=value['title'],description=value['description'])
-        for key,value in PLAYBOOKS.items()]
+    return [dict(id=key,version=value['version'],title=value['title'],description=value['description'],
+        required_sources=list(value['required_sources'])) for key,value in PLAYBOOKS.items()]
