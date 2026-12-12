@@ -165,11 +165,13 @@ def organization_view(service,token):
             GROUP BY s.case_id,c.title,c.state,s.evidence_id,s.reported_owner,s.coverage,s.authority,
                 s.freshness,s.effectiveness,s.discrepancy_review,s.recovery_dependencies,s.revision,s.updated_at
             ORDER BY s.updated_at DESC,s.case_id,s.evidence_id LIMIT 201''',(p.organization_id,)).fetchall()
-        snapshot_rows=conn.execute('''SELECT DISTINCT ON (r.case_id) r.*,c.title AS case_title,c.state AS case_state
-            FROM gabriel_identity.attack_pattern_runs r
-            JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(r.organization_id,r.case_id)
-            WHERE r.organization_id=%s
-            ORDER BY r.case_id,r.created_at DESC,r.id DESC LIMIT 201''',(p.organization_id,)).fetchall()
+        snapshot_rows=conn.execute('''SELECT * FROM (
+                SELECT DISTINCT ON (r.case_id) r.*,c.title AS case_title,c.state AS case_state
+                FROM gabriel_identity.attack_pattern_runs r
+                JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(r.organization_id,r.case_id)
+                WHERE r.organization_id=%s
+                ORDER BY r.case_id,r.created_at DESC,r.id DESC
+            ) latest ORDER BY created_at DESC,id DESC LIMIT 201''',(p.organization_id,)).fetchall()
         source_inventory=[dict(case_id=str(row['case_id']),case_title=row['case_title'],case_state=row['case_state'],
             evidence_id=str(row['evidence_id']),owner=row['reported_owner'],coverage=row['coverage'],
             authority=row['authority'],freshness=row['freshness'],effectiveness=row['effectiveness'],
