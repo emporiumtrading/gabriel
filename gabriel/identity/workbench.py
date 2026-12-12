@@ -2182,10 +2182,28 @@ class Workbench:
                             control_fields+='<label>Reason for this control assessment or correction<textarea name="correction_reason" maxlength="500" required placeholder="State why this control report is being added or corrected"></textarea></label>'
                             body+=self._form(base+'/control','Save reported control for source '+e(item['evidence_id']),control_fields)
                     body+='<h2>Assessment change history</h2><p>Most recent owner/admin assessment snapshots and correction reasons. Older changes remain retained but are not all shown here.</p>'
-                    body+=table(['Evidence record','Type / control','Revision','Reason for change','Saved reported values','Recorded'],[
+                    def assessment_values(snapshot):
+                        if type(snapshot) is not dict:return e(str(snapshot))
+                        labels={'owner':'Reported owner','coverage':'Reported coverage','authority':'Reported authority',
+                            'freshness':'Reported freshness','effectiveness':'Reported effectiveness',
+                            'discrepancy_review':'Discrepancy review','recovery_dependencies':'Recovery dependencies',
+                            'control_key':'Control key','control_name':'Control name',
+                            'reported_configuration':'Reported configuration',
+                            'reported_effectiveness':'Reported control effectiveness',
+                            'assessment_state':'Assessment state','source_verified':'Source bytes verified'}
+                        enum_fields={'coverage','authority','freshness','effectiveness','reported_effectiveness','assessment_state'}
+                        parts=[]
+                        for key,value in sorted(snapshot.items()):
+                            label=labels.get(key,key.replace('_',' ').capitalize())
+                            if type(value) is bool:value_text='Yes' if value else 'No'
+                            elif type(value) is str:value_text=value.replace('_',' ') if key in enum_fields else value
+                            else:value_text=json.dumps(value,sort_keys=True)
+                            parts.append('<p><strong>'+e(label)+':</strong> '+e(value_text)+'</p>')
+                        return ''.join(parts)
+                    body+=table(['Evidence record','Type / control','Revision','Reason for change','Saved values (unverified)','Recorded'],[
                         ('<a href="/cases/'+case_id+'/evidence/'+e(row['evidence_id'])+'">Review source</a>',
-                         e(row['assessment_kind'])+(' · '+e(row['control_key']) if row['control_key'] else ''),
-                         e(row['revision']),e(row['change_reason']),e(json.dumps(row['snapshot'],sort_keys=True)),e(row['created_at']))
+                         e(row['assessment_kind'].title())+(' · '+e(row['control_key']) if row['control_key'] else ''),
+                         e(row['revision']),e(row['change_reason']),assessment_values(row['snapshot']),e(row['created_at']))
                         for row in profile['assessment_history']]) if profile['assessment_history'] else '<p>No assessment changes recorded.</p>'
                     if profile['assessment_history_truncated']:body+='<p>Only the 20 most recent assessment changes are displayed.</p>'
                     body+='<p>Source bytes and recorded custody were checked on this read. Assessments are versioned, audited owner/admin input and never change the source evidence or verify live telemetry.</p>'
