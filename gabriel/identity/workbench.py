@@ -2121,6 +2121,17 @@ class Workbench:
                     for r in result['dispositions']])
             else:body+='<p>No primary disposition attempts recorded for this case.</p>'
             if result['dispositions_truncated']:body+='<p>Showing the latest 20 disposition attempts.</p>'
+            export_states={'prepared':'Prepared; export outcome not confirmed',
+                'completed':'Completed; external copy may exist',
+                'file_write_failed':'File write failed'}
+            body+='<h2>Evidence exports</h2><p>A completed export may have created a copy outside Gabriel. This page cannot locate or delete external copies.</p>'
+            if result['exports']:
+                body+=table(['Evidence','Export state','Prepared by (member ID)','Export prepared (UTC)'],[
+                    ('<a href="'+base+'/evidence/'+e(r['evidence_id'])+'">Inspect evidence metadata and custody</a>',
+                     e(export_states.get(r['state'],'Unrecognized state')),e(r['prepared_by']),e(r['created_at']))
+                    for r in result['exports']])
+            else:body+='<p>No evidence exports recorded for this case.</p>'
+            if result['exports_truncated']:body+='<p>Showing the latest 20 export records.</p>'
             return '200 OK',self._page('Case data governance',body,principal),[]
         association=re.fullmatch('/cases/('+ID+')/case-associations',path)
         if association:
