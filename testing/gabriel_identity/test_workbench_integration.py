@@ -756,7 +756,12 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     assert call(server,path+'/approve',{'csrf':csrf_token},cookie=cookie)[0]==403
     assert extension_call(server,'claim',claim)[0]==403
     code,html,_=call(server,path,cookie=cookie)
-    assert code==200 and 'Check the selected tab first' in html and ticket not in html
+    assert code==200 and 'Before you approve this capture' in html and ticket not in html
+    assert 'Signed-in role:' in html and 'Selected source:' in html and 'read-only browser.observe' in html
+    assert 'Connection code expires in about' in html and 'Default route:' in html
+    assert 'Budget period' in html and 'Capture consent is not yet granted' in html
+    assert 'Separate AI-sharing consent is not granted' in html and 'No model call or external action' in html
+    assert OBSERVATION_TEXT not in html
     code,_,headers=call(server,path+'/approve',{'csrf':csrf_token,'observe':'yes'},cookie=cookie)
     assert code==303 and headers['Location']==path
     assert extension_call(server,'claim',dict(claim,context=dict(context,document_id=str(uuid4()))))[0]==403
