@@ -141,12 +141,12 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
         tabs=check_tabs(service,conn,p,token,case['id'],lease_ids,document)
         tab_scope=[]
         for lease_id in tabs:
-            row=conn.execute('''SELECT id,case_id,task_id,browser,account_label,expires_at FROM gabriel_identity.browser_leases
+            row=conn.execute('''SELECT id,case_id,task_id,browser,tab_id,account_label,expires_at FROM gabriel_identity.browser_leases
                 WHERE organization_id=%s AND id=%s AND state='active' AND intake_enabled AND expires_at>clock_timestamp()''',
                 (p.organization_id,identifier(lease_id))).fetchone()
             if not row or row['case_id']!=case['id']:raise AccessDenied('hermes_selected_tab_not_current')
             tab_scope.append(dict(lease_id=str(row['id']),case_id=str(row['case_id']),task_id=str(row['task_id']),
-                browser=row['browser'],account_label=row['account_label'],expires_at=row['expires_at'].isoformat(),
+                browser=row['browser'],tab_id=row['tab_id'],account_label=row['account_label'],expires_at=row['expires_at'].isoformat(),
                 read_only_operations=['browser.observe']))
         policy=limits(conn,p.organization_id);used=usage(conn,p.organization_id,now(conn))
         budget_ready=bool(policy['enabled'] and used['held_slots']<2 and used['day_used']+6304<=policy['day_microusd']
