@@ -639,7 +639,8 @@ class Workbench:
         pairing=self._browser_pairing
         path='/cases/'+case_id+'/connect-tab'
         body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Select one tab for a short, read-only capture. A paired tab is not proof that Gabriel understands this console. Navigation, scheduled collection and AI sharing are off for this connection.</p>'
-        route_selection=dict(supervisor_provider='openrouter',specialist_model='openai/gpt-4.1-mini',
+        from gabriel.identity import specialist_agents as agents
+        route_selection=dict(supervisor_provider='openrouter',specialist_model=agents.DEFAULT_MODEL,
             specialist_provider='openrouter',key_scope='personal')
         if method=='POST':
             if operation=='start' and set(fields)=={'csrf','extension_id'}:
@@ -789,7 +790,7 @@ class Workbench:
                 return '403 Forbidden',self._page('Organization sign-in unavailable','<p>Gabriel could not confirm this organization sign-in. Start again or ask an administrator to check the identity-provider setup.</p>'),[('Set-Cookie',clear),('Cache-Control','no-store')]
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(grant.token)),('Set-Cookie',clear),('Cache-Control','no-store')]
         principal=self._authenticate(environ)
-        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|approve|stop))?',path)
+        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|route-check|approve|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
         if path=='/members/sessions':
