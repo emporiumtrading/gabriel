@@ -142,7 +142,11 @@ def test_thirteen_role_selector_persists_typed_review_and_shows_uncertainty(tena
     code,html,_=call(server,path,cookie=cookie)
     assert code==200 and 'Specialist assessments' in html
     from gabriel.identity.specialist_contracts import ROLES
+    assert len(ROLES)==13
     assert all('value="'+role+'"' in html for role in ROLES)
+    plan_code,plan_html,_=call(server,'/cases/'+str(case['id'])+'/coordinator',cookie=cookie)
+    assert plan_code==200 and 'Thirteen-specialist plans review rules' in plan_html
+    assert 'Create thirteen-specialist plan' in plan_html
     fields=dict(csrf=token,request_id=str(uuid4()),role='alert_triage',input_evidence_id=str(holder['id']))
     code,_,headers=call(server,path,fields,cookie=cookie)
     assert code==303
