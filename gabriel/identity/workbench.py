@@ -1678,6 +1678,31 @@ class Workbench:
             if profile['source_inventory_truncated']:body+='<p>Showing 200 assessed sources; additional records are omitted.</p>'
             body+='<p>System state: '+e(profile['assessment_state'])+'. Live environment verified: no. Security effectiveness validated: no. Compliance assessed: no.</p><p>Summary checksum '+e(bundle['digest'])+'</p>'
             return '200 OK',self._page('Organization environment summary',body,principal),[]
+        if path=='/operations/entity-candidates':
+            if principal.role not in {'owner','admin'}: raise AccessDenied('operation_not_permitted')
+            if method not in {'GET','POST'}: raise AccessDenied('workbench_route_denied')
+            body='<p><a href="/operations">Back to operations</a></p>'
+            body+='<p class="notice">A bounded scan of recent investigation evidence. Matches are exact reuse of supplied entity keys with the same fact type. Keys are hidden, source receipts are checked, no association is saved, and no identity or cause is inferred. Missing matches do not prove cases are unrelated.</p>'
+            if method=='POST':
+                if set(fields)!={'csrf','confirm'} or fields['confirm']!='yes': raise AccessDenied('explicit_entity_candidate_scan_required')
+                from gabriel.identity.case_workflow import discover_supplied_entity_key_candidates
+                result=discover_supplied_entity_key_candidates(self.service,self._token)
+                body+='<h2>Scan result</h2><p>Checked '+e(result['cases_considered'])+' of '+e(result['cases_available'])+' investigation cases and '+e(result['reports_checked'])+' recent ready evidence artifacts.</p>'
+                if result['state']=='none': body+='<p>No verified candidate was found in this bounded scan.</p>'
+                else:
+                    rows=[]
+                    for number,candidate in enumerate(result['candidates'],1):
+                        for item in candidate['cases']:
+                            base='/cases/'+item['case_id']
+                            reports=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Fact report</a>' for ref in item['reports'])
+                            sources=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Source receipt</a>' for ref in item['sources'])
+                            rows.append(('Lead '+str(number),e(candidate['kind'].replace('_',' ').title()),'<a href="'+base+'">Open case</a>',reports,sources,e(item['first_time'])+' to '+e(item['last_time'])))
+                    body+=table(['Unverified lead','Fact type','Case','Fact reports','Verified sources','Reported time range'],rows)
+                if result['unavailable_candidates']: body+='<p>'+e(result['unavailable_candidates'])+' candidate groups were hidden because their sources could not be verified.</p>'
+                if result['truncated']: body+='<p>Scan limits were reached; older cases, artifacts or leads may be omitted.</p>'
+                body+='<h2>Limitations</h2>'+''.join('<p>'+e(item)+'</p>' for item in result['limitations'])
+            body+=self._form('/operations/entity-candidates','Scan recent evidence','<label><input type="checkbox" name="confirm" value="yes" required> I understand these are unverified leads, not confirmed identities or incidents.</label>')
+            return '200 OK',self._page('Supplied entity-key candidates',body,principal),[]
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
@@ -1687,6 +1712,7 @@ class Workbench:
                 from gabriel.identity.case_workflow import organization_case_association_candidates
                 bundles,bundles_truncated=organization_case_association_candidates(self.service,self._token)
                 body+='<h2>Manually recorded candidate case links</h2><p class="notice">These analyst-reviewed links are leads for investigation. They do not establish a shared entity, incident, cause or independent corroboration and do not change case priority.</p>'
+                body+='<p><a href="/operations/entity-candidates">Scan recent evidence for repeated supplied entity keys</a></p>'
                 if bundles:
                     body+=table(['Case A','Evidence A','Case B','Evidence B','Reviewer confidence','Rationale','Recorded (UTC)'],[
                         ('<a href="/cases/'+e(row['case_a'])+'">'+e(row['title_a'])+'</a>',
