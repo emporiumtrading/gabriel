@@ -1865,18 +1865,26 @@ class Workbench:
                 body+=table(['Recorded','Specialty'],[(f'<a href="{path}/{e(row["id"])}">{e(row["created_at"])}</a>',e(row['role'].replace('_',' '))) for row in history['runs']]) if history['runs'] else '<p>No specialist assessments recorded.</p>'
                 body+='<p>Showing up to 50 most recent assessments.'+(' Older records are omitted.' if history['truncated'] else '')+'</p>'
             return '200 OK',self._page('Specialist assessments',body,principal),[]
-        environment=re.fullmatch('/cases/('+ID+')/environment(?:/(content))?',path)
+        environment=re.fullmatch('/cases/('+ID+')/environment(?:/(content|assess))?',path)
         if environment:
-            case_id,content=environment.groups()
+            case_id,action=environment.groups()
             base='/cases/'+case_id+'/environment'
-            if content:
-                if method!='POST' or set(fields)!={'csrf'}: raise AccessDenied('explicit_environment_content_view_required')
-            elif method!='GET': raise AccessDenied('workbench_route_denied')
-            bundle=self.service.environment_profile(self._token,case_id,include_identifiers=bool(content))
+            if action=='assess':
+                required={'csrf','evidence_id','owner','coverage','authority','freshness','effectiveness','discrepancy_review','recovery_dependencies'}
+                if method!='POST' or set(fields)!=required:raise AccessDenied('invalid_environment_assessment_form')
+                from gabriel.identity.environment import assess_source
+                assess_source(self.service,self._token,case_id,fields['evidence_id'],owner=fields['owner'],coverage=fields['coverage'],
+                    authority=fields['authority'],freshness=fields['freshness'],effectiveness=fields['effectiveness'],
+                    discrepancy_review=fields['discrepancy_review'],recovery_dependencies=fields['recovery_dependencies'])
+                return '303 See Other',b'',[('Location',base+'/content')]
+            if action=='content':
+                if method!='POST' or set(fields)!={'csrf'}:raise AccessDenied('explicit_environment_content_view_required')
+            elif method!='GET':raise AccessDenied('workbench_route_denied')
+            bundle=self.service.environment_profile(self._token,case_id,include_identifiers=action=='content')
             profile=bundle['profile'];snapshot=profile['snapshot']
             body='<p class="notice">Partial historical view from the latest reviewed event snapshot. Reported identifiers do not verify an asset, identity, owner or live connection.</p>'
             body+='<p id="environment-security">Security-control effectiveness: Not validated</p><p id="environment-compliance">Compliance coverage: Not assessed</p>'
-            body+='<p>Control configuration, ownership and recovery dependencies remain unknown.</p>'
+            body+='<p>Control configuration and current environment coverage remain unverified. Owner/admin source notes below are reported input, not independently confirmed facts.</p>'
             if snapshot:
                 body+='<p>Supplied snapshot time '+e(snapshot['supplied_as_of'])+' · Recorded review '+e(snapshot['review_created_at'])+' · Age at last read '+e(profile['snapshot_age_seconds'])+' seconds</p>'
                 body+='<p>Freshness assessment: Not assessed; no source-specific freshness policy is configured.</p>'
@@ -1884,20 +1892,34 @@ class Workbench:
                 body+='<p>'+e(snapshot['unique_event_count'])+' distinct supplied events; '+e(snapshot['forwarded_duplicate_count'])+' forwarded copies excluded.</p>'
                 body+='<p><a href="/cases/'+case_id+'/attack-reviews/'+e(snapshot['review_id'])+'">Review source-linked assessment</a></p>'
                 if profile['older_snapshots_omitted']: body+='<p>Older snapshots are omitted from this bounded view.</p>'
-                if not content and principal.role!='viewer':
+                if action is None and principal.role!='viewer':
                     body+=self._form(base+'/content','View reported asset and identity keys','<p>Displays source-derived identifiers in this private workbench after checking their current evidence bytes.</p>')
-                if content:
+                if action=='content':
                     def links(refs):
                         return ', '.join('<a href="/cases/'+case_id+'/evidence/'+e(ref.removeprefix('evidence/'))+'">'+e(ref)+'</a>' for ref in refs)
                     body+='<h2>Reported asset keys</h2>'+table(['Identifier','Event references','Source evidence'],[(e(row['id']),e(row['event_count']),links(row['references'])) for row in profile['assets']])
                     body+='<h2>Reported identity keys</h2>'+table(['Identifier','Event references','Source evidence'],[(e(row['id']),e(row['event_count']),links(row['references'])) for row in profile['identities']])
                     body+='<h2>Reported event paths</h2>'+table(['From','To','Supplied event kinds','Source evidence'],[(e(row['source']),e(row['target']),e(', '.join(row['event_kinds'])),links(row['references'])) for row in profile['relationships']])
-                    body+='<h2>Source records and assessment gaps</h2><p>These evidence records are not confirmed live sources. Values below are unknown or unassessed unless later reviewed.</p>'
-                    body+=table(['Evidence record','Record type','Owner','Coverage','Authority','Freshness','Effectiveness','Discrepancy review','Recovery dependencies'],[
+                    body+='<h2>Source records and assessments</h2><p>These records are not confirmed live sources. Owner/admin notes are marked unverified; source truth and current effectiveness remain unvalidated.</p>'
+                    body+=table(['Evidence record','Record type','Owner (reported)','Coverage','Authority','Freshness','Effectiveness','Discrepancy review','Recovery dependencies','Assessment state'],[
                         ('<a href="/cases/'+case_id+'/evidence/'+e(item['evidence_id'])+'">Review source record</a>',e(item['source_kind']),e(item['owner']),
-                         e(item['coverage']),e(item['authority']),e(item['freshness']),e(item['effectiveness']),e(item['discrepancy_review']),e(item['recovery_dependencies']))
+                         e(item['coverage']),e(item['authority']),e(item['freshness']),e(item['effectiveness']),e(item['discrepancy_review']),e(item['recovery_dependencies']),
+                         e(item['assessment_state'])+(' · revision '+e(item['revision'])+' · '+e(item['updated_at']) if item['revision'] else ''))
                         for item in profile['source_assessments']])
-                    body+='<p>Source bytes and recorded custody checked on this read. Source truth and current environment coverage remain unverified.</p>'
+                    if principal.role in {'owner','admin'}:
+                        def select_field(name,label,current,choices):
+                            return '<label>'+e(label)+'<select name="'+e(name)+'">'+''.join('<option value="'+e(value)+'"'+(' selected' if current==value else '')+'>'+e(label)+'</option>' for value,label in choices)+'</select></label>'
+                        for item in profile['source_assessments']:
+                            fields_html='<input type="hidden" name="evidence_id" value="'+e(item['evidence_id'])+'">'
+                            fields_html+='<label>Reported owner<input name="owner" maxlength="200" value="'+e(item['owner'])+'" required></label>'
+                            fields_html+=select_field('coverage','Reported coverage',item['coverage'],(('complete','Complete'),('partial','Partial'),('unknown','Unknown')))
+                            fields_html+=select_field('authority','Source authority',item['authority'],(('confirmed','Reported confirmed'),('limited','Limited'),('unverified','Unverified')))
+                            fields_html+=select_field('freshness','Source freshness',item['freshness'],(('current','Reported current'),('stale','Stale'),('unknown','Unknown')))
+                            fields_html+=select_field('effectiveness','Control effectiveness',item['effectiveness'],(('effective','Reported effective'),('partial','Partial'),('ineffective','Ineffective'),('not_assessed','Not assessed')))
+                            fields_html+='<label>Discrepancy review<textarea name="discrepancy_review" maxlength="500" required>'+e(item['discrepancy_review'])+'</textarea></label>'
+                            fields_html+='<label>Recovery dependencies<textarea name="recovery_dependencies" maxlength="500" required>'+e(item['recovery_dependencies'])+'</textarea></label>'
+                            body+=self._form(base+'/assess','Save assessment for source '+e(item['evidence_id']),fields_html)
+                    body+='<p>Source bytes and recorded custody were checked on this read. Assessments are versioned, audited owner/admin input and never change the source evidence or verify live telemetry.</p>'
                 else: body+='<p>Source contents and current availability have not been checked by this metadata view.</p>'
             else: body+='<p id="environment-empty">No supported event snapshot has been reviewed. Environment coverage remains unknown.</p>'
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
