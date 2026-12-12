@@ -82,7 +82,7 @@ Rebuilding includes the AI application bridge, but does not qualify a model, ena
 
 ## Member accounts and specialist AI connectivity
 
-Owners/admins create analyst accounts through **Team members**. Open a named member's workbench using `open --username ANALYST_USERNAME`; the member's password is prompted. The installation still has one active workbench, so switching accounts revokes the previous session. `open --username ANALYST_USERNAME --ai-egress` explicitly attaches the workbench to the provider-capable overlay. The database stays private, and ordinary open remains private. This is separate from model qualification: the exact role configuration must still be admitted before inference. See [specialist agents](GABRIEL_SPECIALIST_AGENTS.md) for personal key setup and activation limits.
+Owners/admins create analyst accounts through **Team members**. Open a named member's workbench using `open --username ANALYST_USERNAME`; the member's password is prompted. Member accounts have independent local workbench sessions with their own CSRF state and logout. Owners/admins can reset analyst/viewer passwords; resetting a password revokes that member’s old sessions. `open --username ANALYST_USERNAME --ai-egress` explicitly attaches the workbench to the provider-capable overlay. The database stays private, and ordinary open remains private. This is separate from model qualification: the exact role configuration must still be admitted before inference. See [specialist agents](GABRIEL_SPECIALIST_AGENTS.md) for personal key setup and activation limits.
 
 
 ## Required Hermes supervisor
