@@ -613,7 +613,8 @@ class Workbench:
                 or (query and (not oidc_callback or len(query)>8192)) or environ.get('HTTP_FORWARDED') or any(k.startswith('HTTP_X_FORWARDED_') for k in environ)
                 or environ.get('HTTP_CONTENT_ENCODING') or environ.get('HTTP_TRANSFER_ENCODING')
                 or (method=='GET' and environ.get('CONTENT_LENGTH','') not in {'','0'})
-                or (environ.get('HTTP_SEC_FETCH_SITE') in {'cross-site','same-site'} and not oidc_callback)
+                or (environ.get('HTTP_SEC_FETCH_SITE') in {'cross-site','same-site'} and not oidc_callback
+                    and not (path.startswith('/v1/browser/') and environ.get('HTTP_SEC_FETCH_SITE')=='cross-site'))
                 or method not in {'GET','POST'}):
             raise AccessDenied('workbench_boundary_denied')
         fields={}

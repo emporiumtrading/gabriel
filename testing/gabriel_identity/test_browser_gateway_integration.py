@@ -45,10 +45,10 @@ def bootstrap(tenant,browser,task,case,context,tmp_path,monkeypatch):
         port=port,tls=certificates(tmp_path))
 
 
-def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust=True,discard_response=False):
+def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust=True,discard_response=False,sec_fetch_site='cross-site'):
     context=ssl.create_default_context(cafile=str(boot['tls']['ca.pem'])) if trust else ssl.create_default_context()
     client=http.client.HTTPSConnection('localhost',boot['port'],context=context,timeout=8)
-    headers={'Content-Type':'application/json','Origin':origin}
+    headers={'Content-Type':'application/json','Origin':origin,'Sec-Fetch-Site':sec_fetch_site}
     if host: headers['Host']=host
     if token: headers['Authorization']='Bearer '+token
     try:

@@ -733,6 +733,7 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     assert extension_call(server,'workbench-offer',claim,host='proxy.invalid')[0]==403
     assert extension_call(server,'workbench-offer',dict(claim,content=OBSERVATION_TEXT))[0]==403
     assert extension_call(server,'workbench-offer',dict(claim,ticket='bad'))[0]==403
+    assert extension_call(server,'workbench-offer',claim,sec_fetch_site='same-site')[0]==403
     assert extension_call(server,'workbench-offer',claim)[0]==200
     assert extension_call(server,'workbench-offer',claim)[0]==403
     other_case=cases.create_case(tenant.token,'Case not approved for pairing')
