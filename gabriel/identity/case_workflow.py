@@ -659,7 +659,7 @@ def discover_supplied_entity_key_candidates(service,token):
         rows=[]
         if case_ids:
             rows=conn.execute("""SELECT e.id,e.case_id FROM gabriel_identity.evidence_objects e
-                WHERE e.organization_id=%s AND e.case_id=ANY(%s) AND e.state='ready'
+                WHERE e.organization_id=%s AND e.case_id::text=ANY(%s) AND e.state='ready'
                 ORDER BY e.observed_at DESC,e.id DESC LIMIT %s""",(p.organization_id,case_ids,max_reports+1)).fetchall()
         if len(rows)>max_reports:
             truncated=True
