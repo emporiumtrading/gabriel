@@ -990,6 +990,31 @@ def test_operations_overview_is_read_only_with_distinct_case_signals(tenant,case
     assert foreign_case['title'] not in html and str(foreign_case['id']) not in html
 
 
+def test_operations_overview_shows_only_human_recorded_case_link_candidates(tenant,cases,case,evidence,server):
+    from gabriel.identity.case_workflow import organization_case_association_candidates,record_case_association
+    from gabriel.identity.service import AccessDenied
+
+    other=cases.create_case(tenant.token,'Generated second investigation')
+    other_evidence=cases.acquire(tenant.token,other['id'],uuid4(),'Generated correlated-source bytes',
+        'Generated test source',approved=True)
+    record_case_association(cases,tenant.token,case['id'],other['id'],evidence['id'],other_evidence['id'],0,
+        'candidate','Generated analyst-reviewed lead',review_confidence='high')
+    rows,truncated=organization_case_association_candidates(cases,tenant.token)
+    assert len(rows)==1 and not truncated
+    assert rows[0]['title_a'] in {case['title'],other['title']}
+    assert rows[0]['title_b'] in {case['title'],other['title']}
+    assert rows[0]['review_confidence']=='high' and rows[0]['rationale']=='Generated analyst-reviewed lead'
+    cookie,_,_=connect(server)
+    code,html,_=call(server,'/operations',cookie=cookie)
+    assert code==200 and 'Manually recorded candidate case links' in html
+    assert 'do not establish a shared entity, incident, cause' in html
+    assert 'Generated second investigation' in html and 'Reviewer confidence' in html
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'generated-association-viewer',password,'viewer')
+    viewer=cases.login(tenant.org,'generated-association-viewer',password).token
+    with pytest.raises(AccessDenied): organization_case_association_candidates(cases,viewer)
+
+
 @pytest.mark.parametrize('boot',['viewer'],indirect=True)
 def test_operations_overview_hides_analyst_queue_from_viewers(case,server):
     cookie,_,_=connect(server)
