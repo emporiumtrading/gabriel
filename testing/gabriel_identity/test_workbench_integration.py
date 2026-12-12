@@ -2177,10 +2177,11 @@ def test_detection_proposal_records_distinct_planning_review_only(tenant,cases,c
 
     service=DetectionProposalService(cases._dsn,cases.store)
     proposal=service.propose(tenant.token,case['id'],uuid4(),rule_name='generated-test-rule',
-        rule_format='query_text',rule_text='event.kind == "generated"',hypothesis='Detect the generated event',
+        rule_format='sigma_yaml',rule_text='title: Generated example\\nlogsource:\\n  category: canonical_event\\ndetection:\\n  selection:\\n    event_type: process\\n    outcome: observed\\n  condition: selection',hypothesis='Detect the generated event',
         expected_behavior='Match only the generated event',benign_alternative='Routine generated activity',
         test_plan='Run against a held-out generated event set',evidence_ids=[evidence['id']])
     assert proposal['state']=='draft_submitted' and proposal['evidence_current']
+    assert proposal['syntax_review']==dict(status='syntax_valid_subset',validator='gabriel-canonical-event-subset-v1',engine_tested=False)
     assert proposal['rule_validation']=='not_executed' and proposal['deployment_state']=='not_available'
     assert proposal['external_actions_authorized'] is False
     with pytest.raises(AccessDenied):

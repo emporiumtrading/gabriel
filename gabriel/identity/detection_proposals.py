@@ -7,11 +7,12 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from gabriel.identity.cases import CaseService, iso, object_aad
+from gabriel.identity.catalog_detection_sources import validate_source_syntax
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.service import AccessDenied, InvalidIdentityInput, _audit, _digest, connection, identifier
 
 
-FORMATS = {'sigma_yaml', 'query_text'}
+FORMATS = {'sigma_yaml', 'kql', 'spl', 'eql', 'query_text'}
 FIELDS = {'schema_version','scope','case_id','rule_name','format','rule_text','hypothesis',
           'expected_behavior','benign_alternative','test_plan','evidence','rule_validation',
           'deployment_state','external_actions_authorized'}
@@ -69,7 +70,8 @@ class DetectionProposalService(CaseService):
             evidence_current=current,created_at=iso(row['created_at']),expires_at=iso(row['expires_at']),
             decision=dict(reviewer_id=str(decision['reviewer_id']),decision=decision['decision'],
                 rationale=decision['rationale'],created_at=iso(decision['created_at'])) if decision else None,
-            rule_validation='not_executed',deployment_state='not_available',external_actions_authorized=False)
+            rule_validation='not_executed',syntax_review=validate_source_syntax(row['payload']['format'],
+                row['payload']['rule_text']),deployment_state='not_available',external_actions_authorized=False)
 
     def propose(self,token,case_id,request_id,*,rule_name,rule_format,rule_text,hypothesis,
                 expected_behavior,benign_alternative,test_plan,evidence_ids,ttl=1800):
