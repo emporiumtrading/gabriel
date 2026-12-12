@@ -2365,7 +2365,7 @@ class Workbench:
             return '200 OK',self._page('Evidence and custody',body,principal),[]
         if method!='GET': raise AccessDenied('workbench_route_denied')
         if report and principal.role=='viewer':raise AccessDenied('detailed_report_role_required')
-        result=self.service.case_report(self._token,case_id)
+        result=self.service.case_report(self._token,case_id,audit_generation=bool(report))
         if report:
             return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-case-'+case_id+'.json"')]
         snapshot=result['snapshot']
