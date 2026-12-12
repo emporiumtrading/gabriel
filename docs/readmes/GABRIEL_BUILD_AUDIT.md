@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit code baseline:** the live head of draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192); fetch the exact current SHA before comparing this audit with CI. It includes encrypted inert case search drafts, corrected migration fixtures, concurrent quota protection, route-specific recovery, administrator-reviewed exact-byte overlap candidates, a server-relative age field for supplied snapshots while freshness remains unassessed, independent local team sessions, and opt-in OIDC authorization-code/PKCE with stable issuer+subject membership mapping. OIDC settings can now be configured and checked offline through the private installer, and owners can link pre-provisioned local members during a local-login setup phase before enabling OIDC-only sign-in. Live IdP, MFA claim policy, managed owner recovery and independent security review remain acceptance gaps. This audit checks code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
+**Audit code baseline:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`; this audit must be read with its exact commit and CI snapshot. It includes encrypted inert case search drafts, corrected migration fixtures, concurrent quota protection, route-specific recovery, administrator-reviewed exact-byte overlap candidates, a server-relative age field for supplied snapshots while freshness remains unassessed, independent local team sessions, and opt-in OIDC authorization-code/PKCE with stable issuer+subject membership mapping. OIDC settings can now be configured and checked offline through the private installer, and owners can link pre-provisioned local members during a local-login setup phase before enabling OIDC-only sign-in. Live IdP, MFA claim policy, managed owner recovery and independent security review remain acceptance gaps. This audit checks code and docs against the December 5 Workbench PRD and `PRD_GABRIEL_DEFENDER.md`.
 
 ## Verdict
 
@@ -30,7 +30,7 @@ Gabriel currently presents thirteen specialist areas. They are role-bound analys
 2. **Alert triage:** review alert context and plausible benign explanations.
 3. **Incident scoping:** map supported entities and timelines while keeping unknown scope visible.
 4. **Threat intelligence:** review supplied matches, attribution and limits.
-5. **Threat hunting:** form evidence-linked hypotheses; proactive execution is still missing.
+5. **Threat hunting:** choose one of five versioned local playbooks and review its bounded patterns against an already supplied case event snapshot. Runs cap at 256 events and 32 source records, include benign alternatives and evidence links, and perform no console queries, model calls or actions. Live connector searches, proactive scheduling, human approval and effectiveness evaluation remain open.
 6. **DFIR evidence:** review supplied integrity and custody assertions.
 7. **Detection engineering:** review expected and unexpected detector test outcomes.
 8. **Exposure and vulnerability:** consider reachability, mitigation and exposure priority.
@@ -100,7 +100,7 @@ The installation is not a hosted multi-user service. Its app/database network is
 
 1. **Production team identity (GAB-003/004, WB-019):** code now provides OIDC authorization-code/PKCE, bounded callback parsing, one-time browser-bound state, nonce, verified issuer/subject mapping to pre-provisioned memberships, OIDC-mode local-password denial, session issuance and unlink-triggered revocation. Add config/install guidance and tests for the routed workbench lifecycle, then verify a real IdP’s claims/MFA, recovery policy, owner bootstrap and independent identity/security review. No real IdP configuration or live federation run has been performed.
 2. **Complete the Environment and Control Profile (GAB-020):** connect asset/identity/control facts to source ownership, coverage, source-specific freshness policy, authority, effectiveness, discrepancies and recovery dependencies. Gabriel now displays the age of a supplied historical snapshot relative to its server clock while explicitly leaving freshness unassessed. Current profile is typed and evidence-linked but incomplete.
-3. **Proactive, bounded hunts (GAB-021, GAB-030):** build the run path that selects permitted existing searches, tests benign alternatives, stops on missing evidence/budget, and records a reviewed/versioned playbook. The catalog and skill contracts do not equal a working proactive hunt.
+3. **Proactive, bounded hunts (GAB-021, GAB-030):** a bounded local run now selects one of five versioned playbooks over the case’s supplied typed event snapshot, limited to 256 events and 32 evidence records. It preserves benign alternatives and records selected rules, snapshot time/digest, references and clear unqualified status; it performs no connector query, model call or action. Still needed: permitted existing-source queries, proactive triggering, stop-on-source/budget-missing behavior, distinct owner/reviewer approval, effectiveness evaluation and urgent escalation.
 4. **Real-console support (GAB-013/014/016/017/043, WB-010/021):** implement reviewed, versioned read-only adapters for explicitly supported pages and existing searches. Add bounded typed navigation/search, source/account/page coverage and drift behavior. Until accepted, keep the registry empty and describe consoles as unsupported/unverified.
 5. **Assessment quality and model admission (GAB-023/027/028/029/033):** no exact model/provider route is admitted. Seal an independent held-out evaluation set; qualify each of 15 configurations (13 specialist roles plus 2 Hermes stages) separately; verify real tool loops, evidence citations, benign alternatives, partial visibility, abstention, disagreement, privacy, cost and failure behavior. The 260 skill implementations are not independent quality results. Add/verify production promotion and rollback controls.
 6. **Complete specialist evidence/tool coverage:** verify each role’s tools against real authorized source data, missing/partial visibility and unsafe input; resolve the difference between deterministic local assessment kernels and model-backed specialist capability. Enable only qualified role/configuration pairs.
@@ -128,17 +128,3 @@ The installation is not a hosted multi-user service. Its app/database network is
 - Authorized owner and independent reviewer acceptance for each real-console adapter/version, including negative tests and rollback.
 - Independent analyst review of original model answers on sealed/licensed held-out data; route/skill admission is per exact configuration.
 - Security/privacy/hostile-input review, signed build provenance, measured load/cost and a successful release rollback drill.
-- Owner, analyst, independent reviewer and release-owner sign-off; production retention, key custody, incident/recovery contacts and operating policy.
-
-Mac-specific Apple Silicon/Docker Desktop/consumer Chrome/Brave/VoiceOver execution is intentionally excluded from the list above, per request. It remains a separate acceptance task; Linux x86/ARM CI is not a Mac result.
-
-## Evidence and source notes
-
-- [Current integrated PR #192](https://github.com/emporiumtrading/gabriel/pull/192)
-- [December 5 Workbench PRD](https://github.com/emporiumtrading/gabriel/blob/f7339642797155ca147078b6154fa58cc7bcd8fd/docs/readmes/GABRIEL_WORKBENCH_PRD.md)
-- [Original product PRD](https://github.com/emporiumtrading/gabriel/blob/f7339642797155ca147078b6154fa58cc7bcd/docs/readmes/PRD_GABRIEL_DEFENDER.md)
-- [Installation instructions](https://github.com/emporiumtrading/gabriel/blob/f7339642797155ca147078b6154fa58cc7bcd/docs/readmes/GABRIEL_TEST_INSTALLATION.md)
-- [Specialist roster and qualification notes](https://github.com/emporiumtrading/gabriel/blob/f7339642797155ca147078b6154fa58cc7bcd/docs/readmes/GABRIEL_SPECIALIST_AGENTS.md)
-- [Production readiness and identity gap](https://github.com/emporiumtrading/gabriel/blob/f7339642797155ca147078b6154fa58cc7bcd/docs/readmes/GABRIEL_PRODUCTION_READINESS.md)
-- [Code-level local workbench guide](https://github.com/emporiumtrading/gabriel/blob/f7339642797155ca147078b6154fa58cc7bcd/docs/readmes/README.GABRIEL_WORKBENCH.md)
-
