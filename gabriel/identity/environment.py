@@ -11,13 +11,16 @@ from gabriel.identity.specialist_contracts import digest
 VERSION='case-environment-view-v1'
 
 
-def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,freshness,effectiveness,discrepancy_review,recovery_dependencies):
+def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,freshness,effectiveness,discrepancy_review,recovery_dependencies,correction_reason=None):
     values=dict(owner=owner,discrepancy_review=discrepancy_review,recovery_dependencies=recovery_dependencies)
     for name,value in values.items():
-        if type(value) is not str or not 1<=len(value.strip())<=500 or any(ord(ch)<32 and ch not in '\n\t' for ch in value):
+        if type(value) is not str or not 1<=len(value.strip())<=500 or any(ord(ch)<32 and ch not in '\\n\\t' for ch in value):
             raise AccessDenied('invalid_environment_assessment')
         values[name]=value.strip()
     if len(values['owner'])>200:raise AccessDenied('invalid_environment_assessment')
+    if correction_reason is not None and (type(correction_reason) is not str or not 1<=len(correction_reason.strip())<=500
+            or any(ord(ch)<32 and ch not in '\\n\\t' for ch in correction_reason)):
+        raise AccessDenied('invalid_environment_assessment')
     if coverage not in {'complete','partial','unknown'}:raise AccessDenied('invalid_environment_assessment')
     if authority not in {'confirmed','limited','unverified'}:raise AccessDenied('invalid_environment_assessment')
     if freshness not in {'current','stale','unknown'}:raise AccessDenied('invalid_environment_assessment')
@@ -34,6 +37,11 @@ def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,f
             raise AccessDenied('model_answer_is_not_environment_source')
         service._verify(conn,row)
         service._custody(conn,p,row,'accessed')
+        previous=conn.execute('''SELECT revision FROM gabriel_identity.environment_source_assessments
+            WHERE organization_id=%s AND case_id=%s AND evidence_id=%s FOR UPDATE''',
+            (p.organization_id,case['id'],evidence_id)).fetchone()
+        reason=(correction_reason.strip() if correction_reason else
+            'Initial source assessment' if not previous else 'Owner/admin reassessment; reason not supplied')
         saved=conn.execute('''INSERT INTO gabriel_identity.environment_source_assessments
             (organization_id,case_id,evidence_id,reported_owner,coverage,authority,freshness,effectiveness,
                 discrepancy_review,recovery_dependencies,assessed_by)
@@ -46,18 +54,26 @@ def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,f
                 updated_at=clock_timestamp()
             RETURNING revision''',(p.organization_id,case['id'],evidence_id,values['owner'],coverage,authority,freshness,
                 effectiveness,values['discrepancy_review'],values['recovery_dependencies'],p.user_id)).fetchone()
+        snapshot=dict(owner=values['owner'],coverage=coverage,authority=authority,freshness=freshness,
+            effectiveness=effectiveness,discrepancy_review=values['discrepancy_review'],
+            recovery_dependencies=values['recovery_dependencies'],assessment_state='owner_reported_unverified')
+        conn.execute('''INSERT INTO gabriel_identity.environment_assessment_history
+            (organization_id,case_id,evidence_id,assessment_kind,revision,change_reason,snapshot,assessed_by)
+            VALUES (%s,%s,%s,'source',%s,%s,%s::jsonb,%s)''',
+            (p.organization_id,case['id'],evidence_id,saved['revision'],reason,json.dumps(snapshot),p.user_id))
         _audit(conn,'environment.source_assessment_recorded',p,evidence_id)
         return dict(case_id=str(case['id']),evidence_id=str(evidence_id),revision=saved['revision'],
             assessment_state='owner_reported_unverified')
 
 
-
-def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,configuration,effectiveness):
+def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,configuration,effectiveness,correction_reason=None):
     text_values=(control_name,configuration)
     if (type(control_key) is not str or not re.fullmatch(r'[a-z][a-z0-9_.-]{0,63}',control_key)
             or any(type(value) is not str or not value.strip() or any(ord(ch)<32 or ord(ch)==127 for ch in value)
                 for value in text_values)
             or len(control_name.strip())>120 or len(configuration.strip())>1000
+            or correction_reason is not None and (type(correction_reason) is not str or not 1<=len(correction_reason.strip())<=500
+                or any(ord(ch)<32 and ch not in '\\n\\t' for ch in correction_reason))
             or effectiveness not in {'effective','partial','ineffective','not_assessed'}):
         raise AccessDenied('invalid_environment_control')
     with connection(service._dsn) as conn:
@@ -76,6 +92,11 @@ def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,
         if not source:raise AccessDenied('environment_source_assessment_required')
         service._verify(conn,row)
         service._custody(conn,p,row,'accessed')
+        previous=conn.execute('''SELECT revision FROM gabriel_identity.environment_control_assessments
+            WHERE organization_id=%s AND case_id=%s AND evidence_id=%s AND control_key=%s FOR UPDATE''',
+            (p.organization_id,case['id'],evidence_id,control_key)).fetchone()
+        reason=(correction_reason.strip() if correction_reason else
+            'Initial control assessment' if not previous else 'Owner/admin control reassessment; reason not supplied')
         saved=conn.execute('''INSERT INTO gabriel_identity.environment_control_assessments
             (organization_id,case_id,evidence_id,control_key,control_name,reported_configuration,
                 reported_effectiveness,assessed_by)
@@ -86,6 +107,13 @@ def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,
                 revision=gabriel_identity.environment_control_assessments.revision+1,updated_at=clock_timestamp()
             RETURNING revision''',(p.organization_id,case['id'],evidence_id,control_key,control_name.strip(),
                 configuration.strip(),effectiveness,p.user_id)).fetchone()
+        snapshot=dict(control_key=control_key,control_name=control_name.strip(),
+            reported_configuration=configuration.strip(),reported_effectiveness=effectiveness,
+            assessment_state='owner_reported_unverified',source_verified=False)
+        conn.execute('''INSERT INTO gabriel_identity.environment_assessment_history
+            (organization_id,case_id,evidence_id,assessment_kind,control_key,revision,change_reason,snapshot,assessed_by)
+            VALUES (%s,%s,%s,'control',%s,%s,%s,%s::jsonb,%s)''',
+            (p.organization_id,case['id'],evidence_id,control_key,saved['revision'],reason,json.dumps(snapshot),p.user_id))
         _audit(conn,'environment.control_assessment_recorded',p,evidence_id)
         return dict(case_id=str(case['id']),evidence_id=str(evidence_id),control_key=control_key,
             revision=saved['revision'],assessment_state='owner_reported_unverified')
@@ -144,7 +172,7 @@ def view(service,token,case_id,*,include_identifiers=False):
             compliance_assessed=False,control_evidence_state='unknown_stale',ownership_state='unknown',
             recovery_dependencies_state='unknown',source_bytes_checked=False,identifiers_included=False,
             source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
-            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
+            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,assessment_history=[],assessment_history_truncated=False,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
             unassessed_dimensions=['source_ownership','source_coverage','source_authority','source_freshness','control_effectiveness','discrepancy_review','recovery_dependencies'])
         if not rows:
             result.update(status='no_supported_snapshot',snapshot=None,missing_sources=sorted(GAPS))
@@ -199,6 +227,16 @@ def view(service,token,case_id,*,include_identifiers=False):
                     reported_effectiveness=row['reported_effectiveness'],revision=row['revision'],
                     assessed_by=str(row['assessed_by']),updated_at=row['updated_at'].isoformat(),
                     assessment_state='owner_reported_unverified',source_verified=False) for row in control_rows]
+                history_rows=conn.execute('''SELECT evidence_id,assessment_kind,control_key,revision,change_reason,snapshot,assessed_by,created_at
+                    FROM gabriel_identity.environment_assessment_history
+                    WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)
+                    ORDER BY created_at DESC,id DESC LIMIT 21''',
+                    (p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
+                result['assessment_history_truncated']=len(history_rows)>20
+                result['assessment_history']=[dict(evidence_id=str(row['evidence_id']),assessment_kind=row['assessment_kind'],
+                    control_key=row['control_key'],revision=row['revision'],change_reason=row['change_reason'],
+                    snapshot=row['snapshot'],assessed_by=str(row['assessed_by']),created_at=row['created_at'].isoformat())
+                    for row in history_rows[:20]]
                 document=decode(sources[packet['input_evidence_id']][1].decode('utf-8'))
                 events=normalized(document,case['id'])
                 expected={event['evidence_id']:event['evidence_digest'] for event in document['events']}
