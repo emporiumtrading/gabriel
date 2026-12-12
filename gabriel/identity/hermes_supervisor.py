@@ -139,6 +139,15 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
         if key_scope=='organization' and p.role not in {'owner','admin'}:raise AccessDenied('organization_provider_admin_required')
         _,document,_=verified_input(service,conn,p,case,identifier(input_evidence_id))
         tabs=check_tabs(service,conn,p,token,case['id'],lease_ids,document)
+        tab_scope=[]
+        for lease_id in tabs:
+            row=conn.execute('''SELECT id,case_id,task_id,browser,account_label,expires_at FROM gabriel_identity.browser_leases
+                WHERE organization_id=%s AND id=%s AND state='active' AND intake_enabled AND expires_at>clock_timestamp()''',
+                (p.organization_id,identifier(lease_id))).fetchone()
+            if not row or row['case_id']!=case['id']:raise AccessDenied('hermes_selected_tab_not_current')
+            tab_scope.append(dict(lease_id=str(row['id']),case_id=str(row['case_id']),task_id=str(row['task_id']),
+                browser=row['browser'],account_label=row['account_label'],expires_at=row['expires_at'].isoformat(),
+                read_only_operations=['browser.observe']))
         policy=limits(conn,p.organization_id);used=usage(conn,p.organization_id,now(conn))
         budget_ready=bool(policy['enabled'] and used['held_slots']<2 and used['day_used']+6304<=policy['day_microusd']
             and used['month_used']+6304<=policy['month_microusd'] and policy['investigation_microusd']>=6304)
@@ -147,8 +156,13 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
             else:require_checked(conn,p,provider)
             key_ready=True
         except AccessDenied:key_ready=False
-    checks=[dict(check='case_identity_and_verified_source_bytes',status='ready'),
+    checks=[dict(check='signed_in_member_and_open_case',status='ready'),
+        dict(check='verified_case_source_bytes',status='ready'),
         dict(check='selected_tabs_current_read_and_source_binding',status='ready' if tabs else 'local_evidence_only'),
+        dict(check='read_only_browser_scope',status='browser_observe_only' if tabs else 'case_evidence_only'),
+        dict(check='selected_tab_expiry_rechecked',status='current' if tabs else 'no_tabs_selected'),
+        dict(check='partial_source_coverage_and_unverified_source_truth',status='not_qualified'),
+        dict(check='separate_ai_sharing_consent',status='required_before_dispatch'),
         dict(check='personal_or_organization_key',status='ready' if key_ready else 'blocked'),
         dict(check='spending_limits',status='ready' if budget_ready else 'blocked')]
     try:bridge.health();runtime_ready=True
@@ -163,9 +177,12 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
     checks.append(dict(check='exact_supervisor_and_specialist_qualification',status='ready' if qualified else 'blocked'))
     ready=key_ready and budget_ready and runtime_ready and tool_ready and qualified
     return dict(version=VERSION,ready=ready,required=True,checks=checks,hermes=supervisor,
+        identity_role=p.role,case_id=str(case['id']),case_state=case['state'],selected_tabs=tab_scope,
         eligible_roles=[a['role'] for a in agents],selected_leases=tabs,input_evidence_id=str(input_evidence_id),
         scope='selected_tabs_and_bound_typed_facts' if tabs else 'local_typed_evidence_only',
-        provider_funding_rechecked_at_dispatch=True,max_paid_calls=6,model_calls=0,
+        read_only_operations=['browser.observe'] if tabs else [],ai_export_consent='required_before_dispatch',
+        coverage='partial',source_authenticity='unverified',provider_funding_rechecked_at_dispatch=True,
+        max_paid_calls=6,model_calls=0,
         limitation='Fresh visible text and typed assertions do not prove complete dashboard visibility or source truth.')
 
 
