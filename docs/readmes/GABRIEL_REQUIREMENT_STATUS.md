@@ -32,13 +32,13 @@
 | WB-021 | Partial: compatibility packet validation and generated labs exist; real authorized versioned adapters, unfamiliar-console semantics and rollback remain. |
 | WB-022 | Built for planning/review only: evidence-bound proposals can be reviewed; no external response dispatch or effect reconciliation exists. |
 
-Encrypted local search drafts are also implemented in this candidate: they are case-scoped, bounded, creator-visible (owner/admin can review all), integrity checked, and have no send/execute route. The latest change packages schema v47 into the runtime image; exact-head CI is still pending.
+A local detection proposal flow is also implemented in this candidate: case-bound Sigma YAML or query text, evidence digests and custody heads, distinct owner/admin planning review, expiry, audit records, and no validation or deployment route. It is planning only; external connector and engine checks remain open. Encrypted local search drafts are also implemented in this candidate: they are case-scoped, bounded, creator-visible (owner/admin can review all), integrity checked, and have no send/execute route. The latest change packages schema v47 into the runtime image; exact-head CI is still pending.
 
 ## Original PRD implementation gaps, excluding Mac user testing
 
 - Complete the inherited-entry-point/default-deny and tenant-boundary audit across UI, REST, MCP, jobs, graph, caches and exports; require durable audit admission for every mutation; fully verify PostgreSQL authority, evidence lineage, migrations and external-writer recovery (GAB-001–008).
 - Complete extension privacy/adversarial handling, sender/schema boundaries, service-worker interruption recovery, compatibility provenance and managed upgrades (GAB-009–012, 018–019).
-- Implement the remaining local-only query-validation and detection/rule-draft workflows (GAB-014–016). Encrypted inert case query drafts are now implemented; they are not verified/validated searches, and response-plan review is not a detection/rule editor or deployment path.
+- Implement the remaining local-only query-validation and detection/rule-draft workflows (GAB-014–016). Encrypted inert case query drafts and case-bound detection change proposals with distinct planning review are implemented; queries/rules are not validated or tested in an engine, and no draft is sent or deployed.
 - Complete the environment/control profile with ownership, coverage, control effectiveness, authority, discrepancies and recovery dependencies (GAB-020).
 - Implement proactive bounded hunts, benign alternatives and reviewed/versioned defensive playbooks (GAB-021, GAB-030).
 - Complete evidence-linked claim-level model assessments, abstention, contradiction handling and urgent escalation (GAB-023, GAB-028).

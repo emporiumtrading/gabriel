@@ -824,6 +824,62 @@ class Workbench:
                 form='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Source label<input name="source_label" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}" required></label><label>Purpose<textarea name="purpose" maxlength="300" required></textarea></label><label>Proposed query text<textarea name="query_text" maxlength="4096" required></textarea></label><p>This creates a private draft only. Do not include credentials, tokens, or one-time codes.</p>'
                 body+=self._form(base,'Save local draft',form)
             return '200 OK',self._page('Search drafts',body,principal),[]
+        detection_path=re.fullmatch('/cases/('+ID+')/detection-proposals(?:/('+ID+'))?',path)
+        if detection_path:
+            from gabriel.identity.detection_proposals import DetectionProposalService
+            case_id,proposal_id=detection_path.groups()
+            proposals=DetectionProposalService(self.service._dsn,self.service.store)
+            base='/cases/'+case_id+'/detection-proposals'
+            if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('detection_proposal_role_denied')
+            if method=='POST':
+                if proposal_id:
+                    if (principal.role not in {'owner','admin'} or set(fields)!={'csrf','digest','decision','rationale'}
+                            or not re.fullmatch('[a-f0-9]{64}',fields['digest'])):
+                        raise AccessDenied('detection_proposal_review_required')
+                    proposals.decide(self._token,proposal_id,fields['digest'],fields['decision'],fields['rationale'])
+                    return '303 See Other',b'',[('Location',base+'/'+proposal_id)]
+                required={'csrf','request_id','rule_name','rule_format','rule_text','hypothesis','expected_behavior',
+                    'benign_alternative','test_plan','evidence_id'}
+                if set(fields)!=required:raise AccessDenied('detection_proposal_submission_required')
+                inventory=self.service.evidence_inventory(self._token,case_id,state='ready')
+                known={row['id'] for row in inventory['entries']}
+                selected=[value.strip() for value in fields['evidence_id'].split(',') if value.strip()]
+                if not 1<=len(selected)<=8 or any(value not in known for value in selected):
+                    raise AccessDenied('detection_proposal_evidence_selection_invalid')
+                item=proposals.propose(self._token,case_id,fields['request_id'],rule_name=fields['rule_name'],
+                    rule_format=fields['rule_format'],rule_text=fields['rule_text'],hypothesis=fields['hypothesis'],
+                    expected_behavior=fields['expected_behavior'],benign_alternative=fields['benign_alternative'],
+                    test_plan=fields['test_plan'],evidence_ids=selected)
+                return '303 See Other',b'',[('Location',base+'/'+item['id'])]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            case=self.service.get_case(self._token,case_id)['case']
+            body='<p><a href="/cases/'+e(case_id)+'">Return to case</a></p><p class="notice">Detection changes are local proposals for distinct human review. Gabriel does not syntax-validate these rule texts, test them in a detection engine, send them to a console, or deploy them. Accepting a proposal records planning review only.</p>'
+            if proposal_id:
+                item=proposals.read(self._token,proposal_id)
+                if item['case_id']!=case_id:raise AccessDenied('detection_proposal_not_accessible')
+                payload=item['payload']
+                body+='<h2>'+e(payload['rule_name'])+'</h2><p>Format: '+e(payload['format'])+' · State: '+e(item['state'])+'</p>'
+                body+='<p><strong>Hypothesis:</strong> '+e(payload['hypothesis'])+'</p><p><strong>Expected behavior:</strong> '+e(payload['expected_behavior'])+'</p>'
+                body+='<p><strong>Benign alternative:</strong> '+e(payload['benign_alternative'])+'</p><p><strong>Test plan:</strong> '+e(payload['test_plan'])+'</p>'
+                body+='<h3>Proposed rule text · not validated</h3><pre>'+e(payload['rule_text'])+'</pre>'
+                body+=table(['Bound evidence','Digest','Custody'],[(e(row['id']),e(row['digest']),e(row['custody_head'])) for row in payload['evidence']])
+                body+='<p>Source evidence current: '+('yes' if item['evidence_current'] else 'no; review is blocked')+' · Rule validation: not executed · Deployment: unavailable.</p>'
+                if item['decision']:
+                    body+='<p>Reviewed by '+e(item['decision']['reviewer_id'])+': '+e(item['decision']['decision'])+' · '+e(item['decision']['rationale'])+'</p>'
+                elif item['state']=='draft_submitted' and principal.role in {'owner','admin'} and item['requested_by']!=str(principal.user_id) and item['evidence_current']:
+                    body+=self._form(base+'/'+proposal_id,'Review for planning only','<input type="hidden" name="digest" value="'+e(item['digest'])+'"><label>Decision<select name="decision"><option value="accept_for_planning">Accept for planning</option><option value="decline">Decline</option></select></label><label>Review rationale<textarea name="rationale" maxlength="400" required></textarea></label><p>This decision does not validate, send or deploy the rule.</p>')
+                body+='<p><a href="'+base+'">Return to detection proposals</a></p>'
+                return '200 OK',self._page('Detection change proposal',body,principal),[]
+            records=proposals.list_for_case(self._token,case_id)
+            body+=table(['Rule name','Format','State','Created','Expires','Source records'],[(e(row['payload']['rule_name']),e(row['payload']['format']),
+                '<a href="'+base+'/'+e(row['id'])+'">'+e(row['state'])+'</a>',e(row['created_at']),e(row['expires_at']),str(len(row['payload']['evidence'])))
+                for row in records]) if records else '<p>No detection change proposals for this case.</p>'
+            inventory=self.service.evidence_inventory(self._token,case_id,state='ready')
+            if case['state']=='open' and inventory['entries']:
+                options=''.join('<option value="'+e(row['id'])+'">'+e(row['observed_at'])+' · '+e(row['source_kind'])+' · '+e(row['id'])+'</option>' for row in inventory['entries'])
+                form='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Rule name<input name="rule_name" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" required></label><label>Format<select name="rule_format"><option value="sigma_yaml">Sigma YAML</option><option value="query_text">Query text</option></select></label><label>Hypothesis<textarea name="hypothesis" maxlength="600" required></textarea></label><label>Expected behavior<textarea name="expected_behavior" maxlength="600" required></textarea></label><label>Benign alternative<textarea name="benign_alternative" maxlength="600" required></textarea></label><label>Test plan<textarea name="test_plan" maxlength="600" required></textarea></label><label>Proposed rule text<textarea name="rule_text" maxlength="16384" required></textarea></label><label>Case evidence<select name="evidence_id" required>'+options+'</select></label><p>The proposal expires after 30 minutes. Do not include credentials or copied production identifiers.</p>'
+                body+=self._form(base,'Submit detection change for review',form)
+            return '200 OK',self._page('Detection change proposals',body,principal),[]
         response_path=re.fullmatch('/cases/('+ID+')/responses(?:/('+ID+'))?',path)
         if response_path:
             from gabriel.identity.response_proposals import ResponseProposalService

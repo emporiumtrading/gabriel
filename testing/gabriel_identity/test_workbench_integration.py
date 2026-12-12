@@ -2169,3 +2169,27 @@ def test_live_activity_history_search_and_cursor_navigation(tenant,cases,case,ev
     assert status==200 and 'Back to first page' in html
     status,payload,_=call(server,headers['Location']+'/status',cookie=cookie)
     assert status==200 and len(json.loads(payload)['runs'])==32
+
+    
+def test_detection_proposal_records_distinct_planning_review_only(tenant,cases,case,evidence):
+    from gabriel.identity.detection_proposals import DetectionProposalService
+    from gabriel.identity.service import AccessDenied
+
+    service=DetectionProposalService(cases._dsn,cases.store)
+    proposal=service.propose(tenant.token,case['id'],uuid4(),rule_name='generated-test-rule',
+        rule_format='query_text',rule_text='event.kind == "generated"',hypothesis='Detect the generated event',
+        expected_behavior='Match only the generated event',benign_alternative='Routine generated activity',
+        test_plan='Run against a held-out generated event set',evidence_ids=[evidence['id']])
+    assert proposal['state']=='draft_submitted' and proposal['evidence_current']
+    assert proposal['rule_validation']=='not_executed' and proposal['deployment_state']=='not_available'
+    assert proposal['external_actions_authorized'] is False
+    with pytest.raises(AccessDenied):
+        service.decide(tenant.token,proposal['id'],proposal['digest'],'accept_for_planning','same person')
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'detection-review-admin',password,'admin')
+    reviewer=cases.login(tenant.org,'detection-review-admin',password).token
+    result=service.decide(reviewer,proposal['id'],proposal['digest'],'accept_for_planning','Planning review only')
+    assert result==dict(proposal_id=proposal['id'],state='accepted_for_planning',rule_validation='not_executed',
+        deployment_state='not_available',external_actions_authorized=False)
+    stored=service.read(tenant.token,proposal['id'])
+    assert stored['decision']['rationale']=='Planning review only'
