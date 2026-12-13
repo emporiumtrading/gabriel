@@ -25,12 +25,9 @@ def _answer(service, conn, p, case_id, evidence_id, *, lock=False):
         FROM gabriel_identity.model_answer_receipts r
         JOIN gabriel_identity.model_answer_intents i
           ON (i.organization_id,i.reservation_id)=(r.organization_id,r.reservation_id)
-        JOIN gabriel_identity.hermes_runs h
-          ON (h.organization_id,h.run_id)=(i.organization_id,i.coordinator_run_id)
-        WHERE r.organization_id=%s AND r.case_id=%s AND r.evidence_id=%s
-          AND h.report_answer_evidence_id=r.evidence_id"""
+        WHERE r.organization_id=%s AND r.case_id=%s AND r.evidence_id=%s"""
     if lock:
-        query += ' FOR UPDATE OF h'
+        query += ' FOR UPDATE OF i'
     staged = conn.execute(query,(p.organization_id,case['id'],evidence_id)).fetchone()
     if not staged:
         raise AccessDenied('model_report_answer_not_accessible')
