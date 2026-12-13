@@ -51,34 +51,6 @@ CREATE INDEX model_evaluation_followup_case
     ON gabriel_identity.model_evaluation_followups(organization_id,case_id,created_at DESC);
 REVOKE ALL ON gabriel_identity.model_evaluation_followups FROM PUBLIC;
 GRANT SELECT,INSERT ON gabriel_identity.model_evaluation_followups TO gabriel_identity_app;
-CREATE TABLE gabriel_identity.model_evaluation_followup_assignments (
-    organization_id uuid NOT NULL,
-    id uuid NOT NULL,
-    follow_up_id uuid NOT NULL,
-    revision integer NOT NULL CHECK (revision BETWEEN 1 AND 128),
-    reviewer_id uuid NOT NULL,
-    assigned_by uuid NOT NULL,
-    request_id uuid NOT NULL,
-    request_digest text NOT NULL CHECK (request_digest ~ '^[a-f0-9]{64}
-REVOKE DELETE,TRUNCATE ON gabriel_identity.model_evaluation_followups FROM gabriel_identity_app;
-),
-    rationale text NOT NULL CHECK (length(btrim(rationale)) BETWEEN 1 AND 1024),
-    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-    PRIMARY KEY (organization_id,id),
-    UNIQUE (organization_id,follow_up_id,revision),
-    UNIQUE (organization_id,follow_up_id,request_id),
-    FOREIGN KEY (organization_id,follow_up_id)
-        REFERENCES gabriel_identity.model_evaluation_followups(organization_id,id),
-    FOREIGN KEY (organization_id,reviewer_id)
-        REFERENCES gabriel_identity.memberships(organization_id,user_id),
-    FOREIGN KEY (organization_id,assigned_by)
-        REFERENCES gabriel_identity.memberships(organization_id,user_id)
-);
-CREATE INDEX model_evaluation_followup_assignment_history
-    ON gabriel_identity.model_evaluation_followup_assignments(organization_id,follow_up_id,revision DESC);
-REVOKE ALL ON gabriel_identity.model_evaluation_followup_assignments FROM PUBLIC;
-GRANT SELECT,INSERT ON gabriel_identity.model_evaluation_followup_assignments TO gabriel_identity_app;
-REVOKE UPDATE,DELETE,TRUNCATE ON gabriel_identity.model_evaluation_followup_assignments FROM gabriel_identity_app;
-GRANT UPDATE(reviewer_id,status,revision,decision_request_id,decision_digest,decision_rationale,decided_by,decided_at)
+GRANT UPDATE(status,revision,decision_request_id,decision_digest,decision_rationale,decided_by,decided_at)
     ON gabriel_identity.model_evaluation_followups TO gabriel_identity_app;
 REVOKE DELETE,TRUNCATE ON gabriel_identity.model_evaluation_followups FROM gabriel_identity_app;

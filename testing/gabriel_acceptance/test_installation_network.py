@@ -22,6 +22,7 @@ class NetworkCheckTests(unittest.TestCase):
     def app(self):
         app=installer.Installation.__new__(installer.Installation)
         app.config={'project':'gabriel-install-'+'a'*16}
+        app.env={}
         app.base_command=['docker','compose']
         app.database_tls=True
         app.compose=MagicMock(return_value=json.dumps(report()).encode())

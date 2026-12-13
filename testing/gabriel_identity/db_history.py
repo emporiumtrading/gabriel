@@ -389,9 +389,64 @@ def remove_v52(conn):
 
 
 def remove_v53(conn):
+    remove_v54(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=53').fetchone():
         conn.execute('DROP TABLE gabriel_identity.environment_assessment_history')
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=53')
+
+
+def remove_v54(conn):
+    remove_v55(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=54').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.hunt_playbook_reviews')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=54')
+
+
+def remove_v55(conn):
+    remove_v56(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=55').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.cases
+            DROP COLUMN create_request_key, DROP COLUMN create_request_digest''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=55')
+
+
+def remove_v56(conn):
+    remove_v57(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=56').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.evidence_export_dispositions')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=56')
+
+
+def remove_v57(conn):
+    remove_v58(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=57').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.model_answer_review_revisions')
+        conn.execute('ALTER TABLE gabriel_identity.model_answer_intents DROP CONSTRAINT model_answer_intent_review_target')
+        conn.execute('ALTER TABLE gabriel_identity.model_answer_receipts DROP CONSTRAINT model_answer_receipt_review_target')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=57')
+
+
+def remove_v58(conn):
+    remove_v59(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=58').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.model_answer_review_revisions
+            DROP COLUMN request_id, DROP COLUMN request_digest''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=58')
+
+
+def remove_v59(conn):
+    remove_v60(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=59').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.model_evaluation_followups')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
+
+
+def remove_v60(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=60').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.model_evaluation_followup_assignments')
+        conn.execute('REVOKE UPDATE(reviewer_id) ON gabriel_identity.model_evaluation_followups FROM gabriel_identity_app')
+        conn.execute('REVOKE USAGE ON SEQUENCE gabriel_identity.environment_assessment_history_id_seq FROM gabriel_identity_app')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=60')
 
 
 def remove_v46(conn):
