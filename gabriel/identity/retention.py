@@ -246,11 +246,23 @@ class RetentionService(ActionService):
                 WHERE e.organization_id=%s AND e.case_id=%s
                 ORDER BY x.created_at DESC,x.id LIMIT 21""",
                 (p.organization_id,case['id'])).fetchall()
+            export_disposition_history=conn.execute("""SELECT d.export_id,d.revision,d.disposition,d.rationale,
+                    d.recorded_by,d.created_at,x.evidence_id
+                FROM gabriel_identity.evidence_export_dispositions d
+                JOIN gabriel_identity.evidence_exports x
+                  ON (x.organization_id,x.id)=(d.organization_id,d.export_id)
+                JOIN gabriel_identity.evidence_objects e
+                  ON (e.organization_id,e.id)=(x.organization_id,x.evidence_id)
+                WHERE e.organization_id=%s AND e.case_id=%s
+                ORDER BY d.created_at DESC,d.export_id,d.revision DESC LIMIT 101""",
+                (p.organization_id,case['id'])).fetchall()
             active=conn.execute("""SELECT count(*) AS n FROM gabriel_identity.legal_holds
                 WHERE organization_id=%s AND case_id=%s AND state='active'""",
                 (p.organization_id,case['id'])).fetchone()['n']
             return dict(policy=None if not policy else {k:policy[k] for k in ('revision','days','floor_days')},
                 active_holds=active,holds=holds[:20],dispositions=attempts[:20],exports=exports[:20],
+                export_disposition_history=export_disposition_history[:100],
+                export_disposition_history_truncated=len(export_disposition_history)>100,
                 holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20,exports_truncated=len(exports)>20)
 
     def record_external_copy_disposition(self,token,case_id,export_id,expected_revision,disposition,rationale):
