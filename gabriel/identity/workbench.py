@@ -189,6 +189,14 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Model answer review status needs checking</h2>'
                 '<p>Gabriel could not confirm that the review page or submission completed. Retry with the same form to receive its saved revision. If you open a fresh form, inspect the review history first because a new request records a new append-only revision.</p>'
                 '<p><a href="'+answer_page+'">Check answer and review history</a> · <a href="'+case_chat+'">Return to case activity</a></p></section>')
+    if access_denied and path=='/reviews/model-evaluation-follow-ups':
+        return ('<section class="session-help"><h2>Model follow-up queue access was not confirmed</h2>'
+                '<p>This does not mean the queue is empty or that a follow-up is missing. Check that you are signed in to the expected organization. An owner/admin can import and reassign items; only the assigned eligible reviewer can record a decision.</p>'
+                '<p><a href="/reviews/model-evaluation-follow-ups">Reload offline evaluation follow-ups</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if path=='/reviews/model-evaluation-follow-ups':
+        return ('<section class="session-help"><h2>Model follow-up status needs checking</h2>'
+                '<p>Gabriel could not confirm the queue or submission result. Reload the queue and check the saved assignment, decision and audit activity. Retrying the same import row is idempotent; the same rendered review or reassignment form uses its request key. Check the saved state before opening a fresh form or changing the mapping.</p>'
+                '<p><a href="/reviews/model-evaluation-follow-ups">Reload offline evaluation follow-ups</a> · <a href="/audit">Review audit activity</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
