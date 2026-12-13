@@ -276,4 +276,9 @@ Successful local backup and fresh-restore commands now report elapsed time, data
 
 ## 13 December 2026 update — model review recovery
 
-Standalone model-answer review failures now direct users to case activity and explain how to verify that an append-only review revision was saved before trying again. Access denial no longer suggests the answer or review is missing. This improves contextual recovery but does not make submissions idempotent. Code: `42904c943b73fba5e29cf59bb760805115107cd5`. No tests or static parse were completed for this increment.
+Standalone model-answer review failures now direct users to case activity and explain how to verify that an append-only review revision was saved before trying again. Access denial no longer suggests the answer or review is missing. The same rendered form now retries idempotently using a persisted request key; a newly rendered form creates a distinct review revision. Code: `42904c943b73fba5e29cf59bb760805115107cd5`. No tests or static parse were completed for this increment.
+
+
+## 13 December 2026 update — idempotent model-review submissions
+
+Schema v58 persists review request IDs and payload digests. A repeat submission of the same rendered form returns its first saved revision; reusing that key with different review content is rejected. Historical revisions receive a unique migration key, and new revisions are unique per organization, answer, reviewer and request. The runtime image includes the migration. Static AST parsing passed for changed Python modules; no tests were run. Code: `9fa4390ec6b21ff9634e4ef7cac61ec5da49d271`, `e8a5fee1b199d023b232298fa3731b00e97ad3fe`, `ca9840dbbd251db016e37b9f0e6a88564a3ca910`, `9b9408a2b04c2c4468904e908f5785f5d964ce43`, `288bfb06bd31af79f51e054210914beff4eff9eb`, and `7f5bb69d1de34f8d5be400c1a7346d353e4b643a`.
