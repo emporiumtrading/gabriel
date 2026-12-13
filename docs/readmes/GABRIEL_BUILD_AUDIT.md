@@ -135,3 +135,8 @@ The installation is not a hosted multi-user service. Its app/database network is
 ### 13 December 2026 implementation update
 
 The organization environment inventory now tolerates an unverifiable saved event snapshot: it omits that snapshot's source references, counts the omitted record, and continues rendering the remaining inventory. This matches the per-case snapshot history behavior and prevents one invalid historical record from making the whole organization view unavailable. Added in code commit `fcbb493b3695f7acde82e45e2c22e3ad494be63a`. At that code head, all 15 GitHub Actions workflows were queued with no completed results and Vercel was pending. No tests were run for this incremental change.
+
+
+### 13 December 2026 implementation update
+
+Both case and organization environment views now omit, count and explain saved event snapshots that fail integrity or version validation. The case page reports the latest snapshot as unavailable and links to the saved hunt history; the organization page retains other inventory rows and excludes references from invalid snapshots. This closes the failure where one invalid historical record could make an entire environment view unavailable. Implemented at code commit `4913a46f5b17b20c5ad5cc8b6ec8d19656eef667`. No tests were run for this incremental change; exact-head Actions results remain pending.
