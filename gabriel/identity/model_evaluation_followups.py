@@ -31,7 +31,7 @@ def _item(value):
     case_id = value['case_id']
     if type(case_id) is not str or not EVALUATION_ID.fullmatch(case_id):
         raise InvalidIdentityInput('invalid_evaluation_case_reference')
-    if value['priority'] not in {'urgent', 'review_required'}:
+    if type(value['priority']) is not str or value['priority'] not in {'urgent', 'review_required'}:
         raise InvalidIdentityInput('invalid_evaluation_follow_up_priority')
     reasons = value['reasons']
     if (type(reasons) is not list or not 1 <= len(reasons) <= 16
@@ -79,7 +79,7 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
             (principal.organization_id, reviewer_id)).fetchone()
         if not reviewer or reviewer_id == principal.user_id:
             raise AccessDenied('independent_evaluation_reviewer_required')
-        prior = conn.execute("""SELECT id,case_id,evaluator_case_id,priority,reasons,
+        prior = conn.execute("""SELECT id,case_id,evaluator_case_id,priority,reasons,status,
                 corpus_sha256,configuration_sha256,runs_sha256,reviews_sha256,
                 run_sha256,review_sha256,mapped_by,reviewer_id,mapping_rationale
             FROM gabriel_identity.model_evaluation_followups
@@ -97,7 +97,7 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
                 'review_sha256','mapped_by','reviewer_id','mapping_rationale'))
             if actual != expected:
                 raise AccessDenied('evaluation_follow_up_import_conflict')
-            return dict(id=str(prior['id']), status='pending', duplicate=True)
+            return dict(id=str(prior['id']), status=prior['status'], duplicate=True)
         item_id = uuid4()
         _audit(conn, 'model_evaluation.follow_up_imported', principal, item_id)
         conn.execute("""INSERT INTO gabriel_identity.model_evaluation_followups
@@ -138,15 +138,16 @@ def queue(service, token, *, limit=100):
             LIMIT %s""",
             (principal.user_id,principal.organization_id,principal.role,
              principal.user_id,principal.user_id,limit+1)).fetchall()
+        truncated = len(rows) > limit
         rows = rows[:limit]
-        return dict(rows=rows, truncated=len(rows) >= limit)
+        return dict(rows=rows, truncated=truncated)
 
 
 def decide(service, token, item_id, expected_revision, decision, rationale, request_id):
     item_id, request_id = identifier(item_id), identifier(request_id)
     if type(expected_revision) is not int or expected_revision != 1:
         raise InvalidIdentityInput('invalid_evaluation_follow_up_revision')
-    if decision not in {'acknowledged','declined'}:
+    if type(decision) is not str or decision not in {'reviewed','dismissed'}:
         raise InvalidIdentityInput('invalid_evaluation_follow_up_decision')
     rationale = analyst_text(rationale, 1024)
     with connection(service._dsn) as conn:
