@@ -67,7 +67,7 @@ async function stopAll() {
 async function dispatch(message) {
   if (!message || typeof message !== "object" || Array.isArray(message) || typeof message.operation !== "string")
     throw new Error("Unsupported operation.");
-  const fields = MESSAGE_FIELDS[message.operation];
+  const fields = Object.hasOwn(MESSAGE_FIELDS, message.operation) ? MESSAGE_FIELDS[message.operation] : null;
   const keys = Object.keys(message);
   if (!fields || keys.length !== fields.length + 1 || keys.some(key => key !== "operation" && !fields.includes(key)))
     throw new Error("Unsupported operation.");
