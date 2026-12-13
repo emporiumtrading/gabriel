@@ -287,3 +287,8 @@ Schema v58 persists review request IDs and payload digests. A repeat submission 
 ## 13 December 2026 update — qualification input shape validation
 
 Both specialist and Hermes qualification wrappers now bound the run lists and validate run object/generation-ID types and duplicate IDs before checking cross-configuration disjointness. Invalid payloads fail as controlled qualification input errors; no model is admitted. Static AST parsing passed for both files; no tests were run. Code: `95a347964238ab0c51d8bb2c247b0679c3b35d42` and `ac01a69c16f3102b7a3071a62298e1d779bce88d`.
+
+
+## 13 December 2026 update — model-review concern handoff
+
+If the latest independent review marks a claim unsupported or identifies inadequate alternatives, contradictions, uncertainty or decision justification, the answer page now links to the case triage form. It asks a human to decide whether triage is needed and makes no automatic incident or urgency determination. It does not auto-create an escalation or notification. Static AST parsing passed; no tests were run. Code: `62a7a02d3d9bd935b7a3b9149c40cc05adee6d84`.
