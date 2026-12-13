@@ -1584,7 +1584,7 @@ class Workbench:
             body='<p>This Gabriel session has ended. Other team members’ sessions remain available.</p><p><a href="/login">Sign in to Gabriel</a></p>'
             return '200 OK',self._page('Disconnected',body),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
         if path=='/reviews/model-evaluation-follow-ups':
-            from gabriel.identity.model_evaluation_followups import decide as decide_follow_up,import_follow_up,queue as follow_up_queue
+            from gabriel.identity.model_evaluation_followups import decide as decide_follow_up,import_follow_up,queue as follow_up_queue,reassign as reassign_follow_up
             if method=='POST':
                 operation=fields.get('operation')
                 if operation=='import':
@@ -1613,15 +1613,26 @@ class Workbench:
                         '. No incident was declared and no external action or notification was sent.</p>')
                     body+='<p><a href="/reviews/model-evaluation-follow-ups">Return to model-evaluation follow-ups</a></p>'
                     return '200 OK',self._page('Review inbox',body,principal),[]
+                if operation=='reassign':
+                    required={'csrf','operation','item_id','assignment_revision','reviewer_id','rationale','request_id','confirm'}
+                    if (principal.role not in {'owner','admin'} or set(fields)!=required
+                            or fields['confirm']!='yes' or not re.fullmatch('[1-9][0-9]{0,2}',fields['assignment_revision'])):
+                        raise AccessDenied('explicit_model_follow_up_reassignment_required')
+                    result=reassign_follow_up(self.service,self._token,fields['item_id'],
+                        int(fields['assignment_revision']),fields['reviewer_id'],fields['rationale'],fields['request_id'])
+                    body='<p class="notice">The pending local handoff was reassigned. No external notification was sent.</p>'
+                    body+='<p><a href="/reviews/model-evaluation-follow-ups">Return to model-evaluation follow-ups</a></p>'
+                    return '200 OK',self._page('Review inbox',body,principal),[]
                 raise AccessDenied('invalid_model_follow_up_operation')
             if method!='GET':raise AccessDenied('workbench_route_denied')
             inbox=follow_up_queue(self.service,self._token,limit=50)
             body='<p class="notice">These are operator-imported flags from an offline evaluation report. They are not verified model findings, incidents, model admission, notifications, or external action authority. Importing requires an explicit mapping from the evaluator case reference to an open Gabriel investigation and assignment to a different owner/admin reviewer.</p>'
+            reviewer_rows=[]
             if principal.role in {'owner','admin'}:
+                reviewer_rows=[row for row in self.service.list_members(self._token)
+                    if row['active'] and row['role'] in {'owner','admin'}]
                 case_rows=[row for row in self.service.list_cases(self._token)
                     if row['state']=='open' and row.get('purpose','investigation')=='investigation']
-                reviewer_rows=[row for row in self.service.list_members(self._token)
-                    if row['active'] and row['role'] in {'owner','admin'} and str(row['id'])!=str(principal.user_id)]
                 if case_rows and reviewer_rows:
                     import_fields='<label>Map to open Gabriel investigation<select name="case_id" required><option value="">Choose investigation</option>'+''.join(
                         '<option value="'+e(row['id'])+'">'+e(row['title'])+' · '+e(row['id'])+'</option>' for row in case_rows)+'</select></label>'
@@ -1644,10 +1655,20 @@ class Workbench:
                         (' (you)' if item['assigned_to_me'] else '')+' · Status '+e(item['status'])+'</p>')
                     body+='<p>Reasons: '+e(', '.join(item['reasons']))+'</p>'
                     body+='<p>Follow-up ID <code>'+e(item['follow_up_id'])+'</code></p>'
+                    body+='<p>Assignment revision '+e(item['assignment_revision'])+' · '+('reviewer active' if item['reviewer_available'] else 'assigned reviewer unavailable')+'</p>'
                     body+='<p>Mapped by '+e(item['mapped_by_name'])+': '+e(item['mapping_rationale'])+'</p>'
                     if item['status']!='pending' and item['decision_rationale']:
                         body+=('<p>Recorded review: '+e(item['status'])+' by '+e(item['decided_by_name'])+
                             ' — '+e(item['decision_rationale'])+'</p>')
+                    if item['status']=='pending' and principal.role in {'owner','admin'}:
+                        candidates=[row for row in reviewer_rows
+                            if str(row['id']) not in {str(item['mapped_by']),str(item['reviewer_id'])}]
+                        if candidates:
+                            assignment_fields='<input type="hidden" name="operation" value="reassign"><input type="hidden" name="item_id" value="'+e(item['id'])+'"><input type="hidden" name="assignment_revision" value="'+e(item['assignment_revision'])+'"><input type="hidden" name="request_id" value="'+str(uuid4())+'">'
+                            assignment_fields+='<label>New different reviewer<select name="reviewer_id" required><option value="">Choose reviewer</option>'+''.join(
+                                '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in candidates)+'</select></label>'
+                            assignment_fields+='<label>Why is this reassignment needed?<textarea name="rationale" rows="2" maxlength="1024" required></textarea></label><label><input type="checkbox" name="confirm" value="yes" required> Reassign this local review only.</label>'
+                            body+=self._form(path,'Reassign reviewer',assignment_fields)
                     if item['status']=='pending' and item['assigned_to_me']:
                         for choice,label in (('reviewed','Mark reviewed'),('dismissed','Dismiss as not applicable')):
                             fields_html='<input type="hidden" name="operation" value="decision"><input type="hidden" name="item_id" value="'+e(item['id'])+'"><input type="hidden" name="revision" value="'+e(item['revision'])+'"><input type="hidden" name="request_id" value="'+str(uuid4())+'"><input type="hidden" name="decision" value="'+choice+'">'
