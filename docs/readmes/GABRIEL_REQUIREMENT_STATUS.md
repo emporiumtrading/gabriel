@@ -7,6 +7,8 @@
 
 ## Workbench requirements (WB-001–WB-022)
 
+Use the [implementation and acceptance review](GABRIEL_IMPLEMENTATION_REVIEW.md) for current code links and acceptance boundaries. Older entries below are historical.
+
 | ID | Current implementation status |
 | --- | --- |
 | WB-001 | Built: case-scoped browser connection entry point exists. |

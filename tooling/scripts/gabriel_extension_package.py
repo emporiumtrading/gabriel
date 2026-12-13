@@ -6,6 +6,32 @@ from pathlib import Path
 import zipfile
 
 FILES={'manifest.json','worker.js','channel.js','collector.js','navigator.js','events.js','popup.html','popup.js','popup.css'}
+MANIFEST_KEYS={'manifest_version','name','version','minimum_chrome_version','description','permissions',
+               'optional_host_permissions','background','action','commands','content_security_policy','incognito'}
+
+
+def _unique(items):
+    result=dict(items)
+    if len(result)!=len(items):
+        raise ValueError('ambiguous_extension_manifest')
+    return result
+
+
+def reviewed_manifest(data):
+    # Additional entry points, background code and optional permissions require review.
+    manifest=json.loads(data.decode('utf-8'),object_pairs_hook=_unique)
+    if (type(manifest) is not dict or set(manifest)!=MANIFEST_KEYS
+            or manifest['manifest_version']!=3 or manifest['version']!='0.4.0'
+            or manifest['minimum_chrome_version']!='120'
+            or manifest['permissions']!=['activeTab','scripting','storage','alarms']
+            or manifest['optional_host_permissions']!=['https://*/*']
+            or manifest['background']!={'service_worker':'worker.js','type':'module'}
+            or manifest['action']!={'default_popup':'popup.html','default_title':'Gabriel — The Defender'}
+            or manifest['commands']!={'_execute_action':{'suggested_key':{'default':'Ctrl+Shift+Y'}}}
+            or manifest['incognito']!='not_allowed'
+            or manifest['content_security_policy']!={'extension_pages':"script-src 'self'; object-src 'none'; base-uri 'none'"}):
+        raise ValueError('extension_permission_review_required')
+    return manifest
 
 
 def package(source,output):
@@ -14,18 +40,14 @@ def package(source,output):
         raise ValueError('exact_extension_sources_required')
     if any((source/name).is_symlink() or not (source/name).is_file() for name in FILES):
         raise ValueError('regular_extension_sources_required')
-    manifest=json.loads((source/'manifest.json').read_text())
-    if (manifest.get('manifest_version')!=3 or manifest.get('version')!='0.4.0'
-            or set(manifest.get('permissions',[]))!={'activeTab','scripting','storage','alarms'}
-            or manifest.get('host_permissions') or manifest.get('externally_connectable')
-            or manifest.get('optional_host_permissions')!=['https://*/*']):
-        raise ValueError('extension_permission_review_required')
+    content={name:(source/name).read_bytes() for name in FILES}
+    manifest=reviewed_manifest(content['manifest.json'])
     with zipfile.ZipFile(output,'x',compression=zipfile.ZIP_DEFLATED) as archive:
         for name in sorted(FILES):
             item=zipfile.ZipInfo(name,date_time=(2026,1,1,0,0,0))
             item.compress_type=zipfile.ZIP_DEFLATED
             item.external_attr=0o100644<<16
-            archive.writestr(item,(source/name).read_bytes())
+            archive.writestr(item,content[name])
     return {'schema_version':1,'version':manifest['version'],'files':sorted(FILES),'sha256':sha256(output.read_bytes()).hexdigest()}
 
 

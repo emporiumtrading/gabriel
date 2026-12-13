@@ -4,13 +4,15 @@ The integration branch is [PR #192](https://github.com/emporiumtrading/gabriel/p
 
 ## Verdict
 
+The [implementation and acceptance review](GABRIEL_IMPLEMENTATION_REVIEW.md) links all 46 original and pilot requirements and all 22 Workbench requirements to the candidate source. It separates local behavior, limited coverage and the deferred response phase.
+
 **The local workbench is implemented. Full PRD delivery remains open.** Gabriel can record cases, collect approved evidence, show specialist and review activity, and manage local accounts and permissions. A successful build verifies the checks that ran on that revision. Production console support, model qualification and release acceptance each need separate evidence.
 
 ## Changes to the local workflow
 
 - In an open investigation, **Check the next snapshot** inspects at most eight recent eligible inputs after consent. Gabriel selects one supported event snapshot and its matching playbook. A separate member must have approved that exact plan. Missing required coverage stops the run. A retry with the same request ID reuses its result.
 - Operations lists up to 50 older untriaged hunt results for review. A triage decision about another input leaves the match visible. No incident, external notification or automatic response follows.
-- Owners and admins can download aggregated organization activity for 1, 7, 30 or 90 days, alongside current workload, storage, holds and policy counts. Each report has an audited digest. The report excludes case text and evidence contents.
+- Owners and admins can download aggregated organization activity for 1, 7, 30 or 90 days, alongside current workload, storage, holds and policy counts. Each report includes a digest and an audited receipt ID. The report excludes case text and evidence contents.
 - The [installation guide](GABRIEL_TEST_INSTALLATION.md) explains backup authentication and the new requirement for a separately trusted checksum when restoring a legacy manifest. The [console lab guide](GABRIEL_CONSOLE_LAB_RUNNER.md) covers the isolated read-only comparison.
 
 ## Build and recovery
