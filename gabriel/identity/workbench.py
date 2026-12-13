@@ -1890,7 +1890,7 @@ class Workbench:
                                 sources.update('<a href="'+base+'/evidence/'+e(ref)+'">Inspect verified source receipt</a>' for ref in item['sources'])
                             bundle_rows.append(('Bundle '+str(number),e(bundle['shared_key_count']),
                                 e(', '.join(kind.replace('_',' ').title() for kind in bundle['fact_types'])),
-                                ' · '.join(cases),' · '.join(sorted(sources)))
+                                ' · '.join(cases),' · '.join(sorted(sources))))
                         body+=table(['Bundle','Exact key leads','Fact types','Cases','Verified source receipts'],bundle_rows)
                         if result['bundles_truncated']:body+='<p>Showing 20 bundles; additional pairs are omitted.</p>'
                     else:
