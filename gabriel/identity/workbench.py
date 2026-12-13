@@ -1598,8 +1598,8 @@ class Workbench:
                         raise InvalidIdentityInput('invalid_evaluation_follow_up_json') from None
                     imported=import_follow_up(self.service,self._token,fields['case_id'],
                         follow_up_item,fields['reviewer_id'],fields['mapping_rationale'])
-                    body='<p class="notice">Offline evaluation follow-up '+('was already imported' if imported['duplicate'] else 'was added')+
-                        ' to Gabriel’s local human review queue. Its source and reviewer/provider identity remain operator-supplied and unverified.</p>'
+                    body=('<p class="notice">Offline evaluation follow-up '+('was already imported' if imported['duplicate'] else 'was added')+
+                        ' to Gabriel’s local human review queue. Its source and reviewer/provider identity remain operator-supplied and unverified.</p>')
                     body+='<p><a href="/reviews/model-evaluation-follow-ups">Return to model-evaluation follow-ups</a></p>'
                     return '200 OK',self._page('Review inbox',body,principal),[]
                 if operation=='decision':
@@ -1609,8 +1609,8 @@ class Workbench:
                         raise AccessDenied('explicit_model_follow_up_decision_required')
                     result=decide_follow_up(self.service,self._token,fields['item_id'],
                         int(fields['revision']),fields['decision'],fields['rationale'],fields['request_id'])
-                    body='<p class="notice">Local review status recorded: '+e(result['status'])+
-                        '. No incident was declared and no external action or notification was sent.</p>'
+                    body=('<p class="notice">Local review status recorded: '+e(result['status'])+
+                        '. No incident was declared and no external action or notification was sent.</p>')
                     body+='<p><a href="/reviews/model-evaluation-follow-ups">Return to model-evaluation follow-ups</a></p>'
                     return '200 OK',self._page('Review inbox',body,principal),[]
                 raise AccessDenied('invalid_model_follow_up_operation')
@@ -1640,14 +1640,14 @@ class Workbench:
                 for item in inbox['rows']:
                     case_url='/cases/'+e(item['case_id'])
                     body+='<section><h3><a href="'+case_url+'">'+e(item['title'])+'</a> · '+e(item['priority'].replace('_',' '))+'</h3>'
-                    body+='<p>Evaluator case '+e(item['evaluator_case_id'])+' · Reviewer '+e(item['reviewer_name'])+
-                        (' (you)' if item['assigned_to_me'] else '')+' · Status '+e(item['status'])+'</p>'
+                    body+=('<p>Evaluator case '+e(item['evaluator_case_id'])+' · Reviewer '+e(item['reviewer_name'])+
+                        (' (you)' if item['assigned_to_me'] else '')+' · Status '+e(item['status'])+'</p>')
                     body+='<p>Reasons: '+e(', '.join(item['reasons']))+'</p>'
                     body+='<p>Follow-up ID <code>'+e(item['follow_up_id'])+'</code></p>'
                     body+='<p>Mapped by '+e(item['mapped_by_name'])+': '+e(item['mapping_rationale'])+'</p>'
                     if item['status']!='pending' and item['decision_rationale']:
-                        body+='<p>Recorded review: '+e(item['status'])+' by '+e(item['decided_by_name'])+
-                            ' — '+e(item['decision_rationale'])+'</p>'
+                        body+=('<p>Recorded review: '+e(item['status'])+' by '+e(item['decided_by_name'])+
+                            ' — '+e(item['decision_rationale'])+'</p>')
                     if item['status']=='pending' and item['assigned_to_me']:
                         for choice,label in (('reviewed','Mark reviewed'),('dismissed','Dismiss as not applicable')):
                             fields_html='<input type="hidden" name="operation" value="decision"><input type="hidden" name="item_id" value="'+e(item['id'])+'"><input type="hidden" name="revision" value="'+e(item['revision'])+'"><input type="hidden" name="request_id" value="'+str(uuid4())+'"><input type="hidden" name="decision" value="'+choice+'">'
