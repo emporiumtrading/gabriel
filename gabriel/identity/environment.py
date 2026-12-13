@@ -242,6 +242,7 @@ def view(service,token,case_id,*,include_identifiers=False):
             source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
             window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>20,
             snapshot_history=[],snapshot_history_truncated=len(rows)>20,snapshot_history_unavailable=0,
+            latest_snapshot_unavailable=False,
             assessment_history=[],assessment_history_truncated=False,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
             unassessed_dimensions=['source_ownership','source_coverage','source_authority','source_freshness','control_effectiveness','discrepancy_review','recovery_dependencies'])
         for history_row in rows[:20]:
@@ -261,96 +262,102 @@ def view(service,token,case_id,*,include_identifiers=False):
         if not rows:
             result.update(status='no_supported_snapshot',snapshot=None,missing_sources=sorted(GAPS))
         else:
-            review=public(rows[0]);packet=review['packet']
-            result.update(status='metadata_only',snapshot=dict(review_id=review['id'],review_created_at=review['created_at'],
-                supplied_as_of=packet['as_of'],input_evidence_id=packet['input_evidence_id'],input_digest=packet['input_digest'],
-                unique_event_count=review['result']['unique_event_count'],forwarded_duplicate_count=review['result']['forwarded_duplicate_count']),
-                missing_sources=review['result']['missing_sources'])
-            server_time=conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
-            supplied_time=at(packet['as_of'])
-            result['source_clock_ahead']=supplied_time>server_time
-            result['snapshot_age_seconds']=max(0,int((server_time-supplied_time).total_seconds()))
-            if include_identifiers:
-                sources={}
-                for ref in packet['references']:
-                    eid=identifier(ref['record_id']);row=service._evidence(conn,p,eid)
-                    if row['case_id']!=case['id'] or row['digest']!=ref['digest']:
+            try:
+                review=public(rows[0])
+            except (AccessDenied,InvalidIdentityInput,ValueError,TypeError,KeyError):
+                result.update(status='latest_snapshot_unavailable',snapshot=None,missing_sources=sorted(GAPS),
+                    latest_snapshot_unavailable=True)
+            else:
+                packet=review['packet']
+                result.update(status='metadata_only',snapshot=dict(review_id=review['id'],review_created_at=review['created_at'],
+                    supplied_as_of=packet['as_of'],input_evidence_id=packet['input_evidence_id'],input_digest=packet['input_digest'],
+                    unique_event_count=review['result']['unique_event_count'],forwarded_duplicate_count=review['result']['forwarded_duplicate_count']),
+                    missing_sources=review['result']['missing_sources'])
+                server_time=conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
+                supplied_time=at(packet['as_of'])
+                result['source_clock_ahead']=supplied_time>server_time
+                result['snapshot_age_seconds']=max(0,int((server_time-supplied_time).total_seconds()))
+                if include_identifiers:
+                    sources={}
+                    for ref in packet['references']:
+                        eid=identifier(ref['record_id']);row=service._evidence(conn,p,eid)
+                        if row['case_id']!=case['id'] or row['digest']!=ref['digest']:
+                            raise AccessDenied('environment_source_binding_mismatch')
+                        if row['source_kind']=='model_generated_text' or conn.execute('''SELECT 1 FROM gabriel_identity.model_answer_intents
+                                WHERE organization_id=%s AND ingestion_id=%s''',(p.organization_id,row['ingestion_id'])).fetchone():
+                            raise AccessDenied('model_answer_is_not_environment_source')
+                        body=service._verify(conn,row);service._custody(conn,p,row,'accessed')
+                        sources[str(eid)]=(row,body)
+                    result['source_assessments']=[dict(evidence_id=eid,source_kind=row['source_kind'],
+                        content_integrity='verified_at_review',source_verified=False,owner='unknown',coverage='not_assessed',
+                        authority='unverified',freshness='not_assessed',effectiveness='not_assessed',
+                        discrepancy_review='not_assessed',recovery_dependencies='unknown',
+                        assessment_state='not_assessed',revision=0,assessed_by=None,updated_at=None)
+                        for eid,(row,_) in sorted(sources.items())]
+                    assessment_rows=conn.execute('''SELECT evidence_id,reported_owner,coverage,authority,freshness,effectiveness,
+                        discrepancy_review,recovery_dependencies,revision,assessed_by,updated_at
+                        FROM gabriel_identity.environment_source_assessments
+                        WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)''',
+                        (p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
+                    assessments={str(row['evidence_id']):row for row in assessment_rows}
+                    for item in result['source_assessments']:
+                        assessment=assessments.get(item['evidence_id'])
+                        if assessment:
+                            item.update(owner=assessment['reported_owner'],coverage=assessment['coverage'],authority=assessment['authority'],
+                                freshness=assessment['freshness'],effectiveness=assessment['effectiveness'],
+                                discrepancy_review=assessment['discrepancy_review'],recovery_dependencies=assessment['recovery_dependencies'],
+                                revision=assessment['revision'],assessed_by=str(assessment['assessed_by']),
+                                updated_at=assessment['updated_at'].isoformat(),assessment_state='owner_reported_unverified')
+                    control_rows=conn.execute('''SELECT evidence_id,control_key,control_name,reported_configuration,
+                        reported_effectiveness,revision,assessed_by,updated_at
+                        FROM gabriel_identity.environment_control_assessments
+                        WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)
+                        ORDER BY evidence_id,control_key''',(p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
+                    result['controls']=[dict(evidence_id=str(row['evidence_id']),control_key=row['control_key'],
+                        control_name=row['control_name'],reported_configuration=row['reported_configuration'],
+                        reported_effectiveness=row['reported_effectiveness'],revision=row['revision'],
+                        assessed_by=str(row['assessed_by']),updated_at=row['updated_at'].isoformat(),
+                        assessment_state='owner_reported_unverified',source_verified=False) for row in control_rows]
+                    history_rows=conn.execute('''SELECT evidence_id,assessment_kind,control_key,revision,change_reason,snapshot,assessed_by,created_at
+                        FROM gabriel_identity.environment_assessment_history
+                        WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)
+                        ORDER BY created_at DESC,id DESC LIMIT 21''',
+                        (p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
+                    result['assessment_history_truncated']=len(history_rows)>20
+                    result['assessment_history']=[dict(evidence_id=str(row['evidence_id']),assessment_kind=row['assessment_kind'],
+                        control_key=row['control_key'],revision=row['revision'],change_reason=row['change_reason'],
+                        snapshot=row['snapshot'],assessed_by=str(row['assessed_by']),created_at=row['created_at'].isoformat())
+                        for row in history_rows[:20]]
+                    document=decode(sources[packet['input_evidence_id']][1].decode('utf-8'))
+                    events=normalized(document,case['id'])
+                    expected={event['evidence_id']:event['evidence_digest'] for event in document['events']}
+                    if (set(sources)!={packet['input_evidence_id']}|set(expected) or packet['input_evidence_id'] in expected
+                            or digest(document['events'])!=packet['events_digest'] or document['as_of']!=packet['as_of']
+                            or len(events)!=review['result']['unique_event_count'] or document['missing_sources']!=result['missing_sources']
+                            or any(sources[eid][0]['digest']!=value for eid,value in expected.items())):
                         raise AccessDenied('environment_source_binding_mismatch')
-                    if row['source_kind']=='model_generated_text' or conn.execute('''SELECT 1 FROM gabriel_identity.model_answer_intents
-                            WHERE organization_id=%s AND ingestion_id=%s''',(p.organization_id,row['ingestion_id'])).fetchone():
-                        raise AccessDenied('model_answer_is_not_environment_source')
-                    body=service._verify(conn,row);service._custody(conn,p,row,'accessed')
-                    sources[str(eid)]=(row,body)
-                result['source_assessments']=[dict(evidence_id=eid,source_kind=row['source_kind'],
-                    content_integrity='verified_at_review',source_verified=False,owner='unknown',coverage='not_assessed',
-                    authority='unverified',freshness='not_assessed',effectiveness='not_assessed',
-                    discrepancy_review='not_assessed',recovery_dependencies='unknown',
-                    assessment_state='not_assessed',revision=0,assessed_by=None,updated_at=None)
-                    for eid,(row,_) in sorted(sources.items())]
-                assessment_rows=conn.execute('''SELECT evidence_id,reported_owner,coverage,authority,freshness,effectiveness,
-                    discrepancy_review,recovery_dependencies,revision,assessed_by,updated_at
-                    FROM gabriel_identity.environment_source_assessments
-                    WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)''',
-                    (p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
-                assessments={str(row['evidence_id']):row for row in assessment_rows}
-                for item in result['source_assessments']:
-                    assessment=assessments.get(item['evidence_id'])
-                    if assessment:
-                        item.update(owner=assessment['reported_owner'],coverage=assessment['coverage'],authority=assessment['authority'],
-                            freshness=assessment['freshness'],effectiveness=assessment['effectiveness'],
-                            discrepancy_review=assessment['discrepancy_review'],recovery_dependencies=assessment['recovery_dependencies'],
-                            revision=assessment['revision'],assessed_by=str(assessment['assessed_by']),
-                            updated_at=assessment['updated_at'].isoformat(),assessment_state='owner_reported_unverified')
-                control_rows=conn.execute('''SELECT evidence_id,control_key,control_name,reported_configuration,
-                    reported_effectiveness,revision,assessed_by,updated_at
-                    FROM gabriel_identity.environment_control_assessments
-                    WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)
-                    ORDER BY evidence_id,control_key''',(p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
-                result['controls']=[dict(evidence_id=str(row['evidence_id']),control_key=row['control_key'],
-                    control_name=row['control_name'],reported_configuration=row['reported_configuration'],
-                    reported_effectiveness=row['reported_effectiveness'],revision=row['revision'],
-                    assessed_by=str(row['assessed_by']),updated_at=row['updated_at'].isoformat(),
-                    assessment_state='owner_reported_unverified',source_verified=False) for row in control_rows]
-                history_rows=conn.execute('''SELECT evidence_id,assessment_kind,control_key,revision,change_reason,snapshot,assessed_by,created_at
-                    FROM gabriel_identity.environment_assessment_history
-                    WHERE organization_id=%s AND case_id=%s AND evidence_id=ANY(%s)
-                    ORDER BY created_at DESC,id DESC LIMIT 21''',
-                    (p.organization_id,case['id'],[identifier(eid) for eid in sources])).fetchall()
-                result['assessment_history_truncated']=len(history_rows)>20
-                result['assessment_history']=[dict(evidence_id=str(row['evidence_id']),assessment_kind=row['assessment_kind'],
-                    control_key=row['control_key'],revision=row['revision'],change_reason=row['change_reason'],
-                    snapshot=row['snapshot'],assessed_by=str(row['assessed_by']),created_at=row['created_at'].isoformat())
-                    for row in history_rows[:20]]
-                document=decode(sources[packet['input_evidence_id']][1].decode('utf-8'))
-                events=normalized(document,case['id'])
-                expected={event['evidence_id']:event['evidence_digest'] for event in document['events']}
-                if (set(sources)!={packet['input_evidence_id']}|set(expected) or packet['input_evidence_id'] in expected
-                        or digest(document['events'])!=packet['events_digest'] or document['as_of']!=packet['as_of']
-                        or len(events)!=review['result']['unique_event_count'] or document['missing_sources']!=result['missing_sources']
-                        or any(sources[eid][0]['digest']!=value for eid,value in expected.items())):
-                    raise AccessDenied('environment_source_binding_mismatch')
-                assets={};identities={};relationships={}
-                def entity(target,key,event):
-                    item=target.setdefault(key,dict(id=key,evidence_state='reported',owner=None,source_verified=False,
-                        event_count=0,first_event_time=event['event_time'],last_event_time=event['event_time'],references=set()))
-                    item['event_count']+=1;item['references'].update(event['references'])
-                    if at(event['event_time'])<at(item['first_event_time']): item['first_event_time']=event['event_time']
-                    if at(event['event_time'])>at(item['last_event_time']): item['last_event_time']=event['event_time']
-                    return item
-                for event in events:
-                    for asset in {event['asset_id'],event['source_asset_id']}-{None}: entity(assets,asset,event)
-                    if event['actor_id'] is not None: entity(identities,event['actor_id'],event)
-                    if event['source_asset_id'] and event['source_asset_id']!=event['asset_id']:
-                        key=(event['source_asset_id'],event['asset_id'])
-                        link=relationships.setdefault(key,dict(source=key[0],target=key[1],kind='reported_event_path',
-                            event_count=0,event_kinds=set(),references=set(),source_verified=False))
-                        link['event_count']+=1;link['event_kinds'].add(event['kind']);link['references'].update(event['references'])
-                require(len(assets)<=128 and len(identities)<=128 and len(relationships)<=128,'environment_scope_requires_narrower_snapshot')
-                def records(values):
-                    return [{key:sorted(value) if isinstance(value,set) else value for key,value in row.items()}
-                            for _,row in sorted(values.items())]
-                result.update(status='bounded_historical_snapshot',source_bytes_checked=True,identifiers_included=True,
-                    assets=records(assets),identities=records(identities),relationships=records(relationships))
+                    assets={};identities={};relationships={}
+                    def entity(target,key,event):
+                        item=target.setdefault(key,dict(id=key,evidence_state='reported',owner=None,source_verified=False,
+                            event_count=0,first_event_time=event['event_time'],last_event_time=event['event_time'],references=set()))
+                        item['event_count']+=1;item['references'].update(event['references'])
+                        if at(event['event_time'])<at(item['first_event_time']): item['first_event_time']=event['event_time']
+                        if at(event['event_time'])>at(item['last_event_time']): item['last_event_time']=event['event_time']
+                        return item
+                    for event in events:
+                        for asset in {event['asset_id'],event['source_asset_id']}-{None}: entity(assets,asset,event)
+                        if event['actor_id'] is not None: entity(identities,event['actor_id'],event)
+                        if event['source_asset_id'] and event['source_asset_id']!=event['asset_id']:
+                            key=(event['source_asset_id'],event['asset_id'])
+                            link=relationships.setdefault(key,dict(source=key[0],target=key[1],kind='reported_event_path',
+                                event_count=0,event_kinds=set(),references=set(),source_verified=False))
+                            link['event_count']+=1;link['event_kinds'].add(event['kind']);link['references'].update(event['references'])
+                    require(len(assets)<=128 and len(identities)<=128 and len(relationships)<=128,'environment_scope_requires_narrower_snapshot')
+                    def records(values):
+                        return [{key:sorted(value) if isinstance(value,set) else value for key,value in row.items()}
+                                for _,row in sorted(values.items())]
+                    result.update(status='bounded_historical_snapshot',source_bytes_checked=True,identifiers_included=True,
+                        assets=records(assets),identities=records(identities),relationships=records(relationships))
         require(len(canonical(result))<=262144,'environment_profile_limit')
         _audit(conn,'environment.profile_content_read' if include_identifiers else 'environment.profile_metadata_read',p,case['id'])
         return dict(profile=result,digest=digest(result))

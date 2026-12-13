@@ -2231,6 +2231,8 @@ class Workbench:
                     if profile['assessment_history_truncated']:body+='<p>Only the 20 most recent assessment changes are displayed.</p>'
                     body+='<p>Source bytes and recorded custody were checked on this read. Assessments are versioned, audited owner/admin input and never change the source evidence or verify live telemetry.</p>'
                 else: body+='<p>Source contents and current availability have not been checked by this metadata view.</p>'
+            elif profile['latest_snapshot_unavailable']:
+                body+='<p class="notice" id="environment-unavailable">The latest saved event snapshot could not be verified and is omitted. '+e(profile['snapshot_history_unavailable'])+' saved review records could not be verified. <a href="/cases/'+case_id+'/attack-reviews">Review saved hunt records</a>.</p>'
             else: body+='<p id="environment-empty">No supported event snapshot has been reviewed. Environment coverage remains unknown.</p>'
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
             body+='<p>Profile checksum '+e(bundle['digest'])+'</p><p><a href="/cases/'+case_id+'">Back to case</a></p>'
