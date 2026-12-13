@@ -493,7 +493,7 @@ def decide_finding_escalation(service,token,item_id,decision,rationale,*,expecte
 
 def decide_routine_escalations(service,token,items,decision,rationale):
     """Atomically record up to ten routine decisions assigned to the caller."""
-    if decision not in {'acknowledged','declined'}:
+    if type(decision) is not str or decision not in {'acknowledged','declined'}:
         raise InvalidIdentityInput('invalid_routine_escalation_decision')
     if type(items) is not list or not 1<=len(items)<=10:
         raise InvalidIdentityInput('invalid_routine_escalation_batch')
