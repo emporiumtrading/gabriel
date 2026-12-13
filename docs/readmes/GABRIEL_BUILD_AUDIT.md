@@ -185,3 +185,8 @@ The bounded owner/admin exact-key candidate scan now has route-specific recovery
 ### 13 December 2026 implementation update — uncertain case-creation recovery
 
 When a case-creation POST fails before Gabriel can confirm the result, workbench recovery now directs the user to check Investigations before retrying, because a missing response does not prove that no case was created. This is recovery guidance, not durable create-case idempotency; a full request-keyed create receipt remains a separate implementation gap. Implemented in code commit `aa971476a8cdc2bceb6deaa572dce6a7503a9bfb`. No tests were run for this incremental UI change.
+
+
+### 13 December 2026 implementation update — session-scoped case forms
+
+The case-creation form nonce is now stored per signed-in session rather than in one workbench-wide slot. Submission checks and consumes that nonce under the workbench lock, preventing another member's form from invalidating it and preventing concurrent replay of the same form from creating two cases. This does not provide durable request-key idempotency if the response is lost after the database commit. Implemented in code commit `6b5eb57e07400f89dea17e942b122ce02084ddde`. No tests were run for this incremental UI change.
