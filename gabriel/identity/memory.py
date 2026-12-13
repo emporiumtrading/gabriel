@@ -8,8 +8,14 @@ from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,co
 
 
 def _epoch(conn,p):
-    return conn.execute('SELECT coalesce(max(sequence),0) AS n FROM gabriel_identity.memory_resets WHERE organization_id=%s',
-        (p.organization_id,)).fetchone()['n']
+    # Restored references stay visible in history without becoming eligible for reuse.
+    return conn.execute("""SELECT greatest(
+        coalesce((SELECT max(sequence) FROM gabriel_identity.memory_resets WHERE organization_id=%s),0),
+        coalesce((SELECT max(epoch)+1 FROM gabriel_identity.memory_records
+          WHERE organization_id=%s AND created_at <= (
+            SELECT max(created_at) FROM gabriel_identity.audit_events
+            WHERE organization_id=%s AND event='recovery.authority_reset')),0)) AS n""",
+        (p.organization_id,)*3).fetchone()['n']
 
 
 def _scope(p,scope):

@@ -170,6 +170,14 @@ retention=RetentionService(app._dsn,app.store)
 retention.set_retention(token,90)
 retention.set_retention(token,30)
 hold=retention.place_hold(token,case,'Generated recovery hold')
+from gabriel.identity.machine import ServiceIdentityService
+machine=ServiceIdentityService(app._dsn)
+task=machine.create_task(token,'Recovery check',['evidence.hash'])
+machine.issue_service(token,'Recovery check worker',task['id'],['evidence.hash'])
+app.begin_coordinator(token,case,uuid4())
+memory=app.propose_memory(token,case,row['id'],uuid4(),'fact','case','generated.recovery')
+app.review_memory(token,memory['id'],'approved',row['digest'],acknowledged=True)
+assert len(app.retrieve_memory(token,case))==1
 chain=[event['event_hash'] for event in app.custody(token,row['id'])]
 print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id']),'chain':chain}))
 """
@@ -196,6 +204,12 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         assert 'Generated persistent installation case' in request(root,18444,'/cases',cookie=cookie)[1]
         verify_database_tls(app)
         backup=directory/'backup';app.backup(backup)
+        inventory=app.assess_backup(backup)
+        coverage=inventory['coverage']
+        assert coverage['floor_days']==90 and coverage['held_objects']==1
+        assert coverage['inside_retention_floor']==1 and coverage['unknown_or_unready']==0
+        assert not coverage['disposal_authorized'] and not inventory['deletion_performed']
+        assert evidence['case'] not in json.dumps(inventory) and evidence['evidence'] not in json.dumps(inventory)
         assert set(p.name for p in backup.iterdir())=={'database.dump','evidence.tar.gz','backup.json'}
         target=directory/'restored';prepare(target,18445,image)
         restored=Installation(target);apps.append(restored)
@@ -236,6 +250,15 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         assert measurement['evidence_objects']>0 and measurement['expanded_evidence_bytes']>0
         restore_denied(restored,backup,root,'fresh_restore_target_required')
         verify_database_tls(restored)
+        boundary="""from gabriel.identity.installation import service,connection
+with connection(service()._dsn) as conn:
+    assert not conn.execute('SELECT 1 FROM gabriel_identity.sessions WHERE revoked_at IS NULL').fetchone()
+    assert not conn.execute('SELECT 1 FROM gabriel_identity.service_grants WHERE revoked_at IS NULL').fetchone()
+    assert conn.execute('SELECT 1 FROM gabriel_identity.service_grants WHERE revoked_at IS NOT NULL').fetchone()
+    assert not conn.execute("SELECT 1 FROM gabriel_identity.investigation_tasks WHERE state='active'").fetchone()
+    assert conn.execute("SELECT 1 FROM gabriel_identity.audit_events WHERE event='recovery.authority_reset' AND actor_id IS NULL").fetchone()
+"""
+        restored.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',boundary)
         original_cookie=cookie
         cookie,csrf=connect(target,restored,secret)
         assert request(target,18445,location,cookie=original_cookie)[0]==403
@@ -250,6 +273,9 @@ from gabriel.identity.retention import RetentionService
 from gabriel.identity.service import AccessDenied
 expected=json.loads(sys.argv[1])
 app=service();token=read_document(active()/'human.json',private=True)['token']
+assert app.retrieve_memory(token,expected['case'])==[]
+assert app.list_memory(token,expected['case'])['records'][0]['status']=='reset'
+assert app.list_coordinator_runs(token,expected['case'])['runs'][0]['status']=='stopped'
 chain=[event['event_hash'] for event in app.custody(token,expected['evidence'])]
 assert chain==expected['chain']
 verified=app.verify_case(token,expected['case'])
@@ -279,6 +305,7 @@ print('PASS')
             scope='generated fixtures on hosted Linux Docker only',
             distinct_project=True,original_keys_required=True,modified_backup_denied=True,
             authenticated_manifest=True,unauthenticated_downgrade_denied=True,backup_preflight=True,
+            prior_authority_retired=True,restored_memory_requires_new_review=True,
             existing_target_denied=True,prior_cookie_denied=True,custody_chain_preserved=True,
             active_hold_and_coverage_preserved=True,creator_hold_release_denied=True,historical_retention_floor_preserved=True,
             native_operator_acceptance=False),indent=2)+'\n')

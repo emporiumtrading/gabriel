@@ -14,6 +14,8 @@ The [implementation and acceptance review](GABRIEL_IMPLEMENTATION_REVIEW.md) lin
 - Operations lists up to 50 older untriaged hunt results for review. A triage decision about another input leaves the match visible. No incident, external notification or automatic response follows.
 - Owners and admins can download aggregated organization activity for 1, 7, 30 or 90 days, alongside current workload, storage, holds and policy counts. Each report includes a digest and an audited receipt ID. The report excludes case text and evidence contents.
 - The [installation guide](GABRIEL_TEST_INSTALLATION.md) explains backup authentication and the new requirement for a separately trusted checksum when restoring a legacy manifest. The [console lab guide](GABRIEL_CONSOLE_LAB_RUNNER.md) covers the isolated read-only comparison.
+- After restore, prior sessions, worker grants and browser leases are retired. Recovered historical memory needs a new proposal and review. `assess-backup` checks archived object IDs against current holds and removals and reports later memory invalidations.
+- [Offline signature verification](GABRIEL_OFFLINE_PROVENANCE.md) binds release, model and console evidence to distinct external signing keys and a pinned policy. It grants no runtime authority.
 
 ## Build and recovery
 

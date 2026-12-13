@@ -91,7 +91,10 @@ def load(conn,p,run_id):
     row=conn.execute('''SELECT r.*,clock_timestamp()>=r.expires_at AS expired,
         (u.active AND m.active AND m.role IN ('owner','admin','analyst')) AS creator_current,
         EXISTS(SELECT 1 FROM gabriel_identity.coordinator_stops s
-          WHERE (s.organization_id,s.run_id)=(r.organization_id,r.id)) AS stopped
+          WHERE (s.organization_id,s.run_id)=(r.organization_id,r.id)) AS stopped,
+        EXISTS(SELECT 1 FROM gabriel_identity.audit_events a
+          WHERE a.organization_id=r.organization_id AND a.event='recovery.authority_reset'
+          AND a.created_at>=r.created_at) AS restored
         FROM gabriel_identity.coordinator_runs r
         JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(r.organization_id,r.requested_by)
         JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
@@ -110,7 +113,7 @@ def active(service,conn,p,row,*,_exclude_ingestion=None):
     control(p,row)
     service._case(conn,p,row['case_id'],open_only=True)
     at=conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
-    if row['stopped'] or not row['creator_current'] or row['expires_at']<=at:
+    if row['stopped'] or row['restored'] or not row['creator_current'] or row['expires_at']<=at:
         raise AccessDenied('coordinator_not_active')
     current=(specialist_sources(service,conn,p,row['case_id'],row['input_evidence_id']) if row['plan_version']==SPECIALIST_AI_PLAN else browser_sources(service,conn,p,row['case_id'],row['input_evidence_id']) if row['plan_version']==BROWSER_PLAN
         else sources(service,conn,p,row['case_id'],_exclude_ingestion=_exclude_ingestion))
@@ -137,7 +140,8 @@ def snapshot(conn,row):
         if step['result'] is not None and digest(step['result'])!=step['result_digest']:
             raise AccessDenied('coordinator_result_integrity_failed')
     completed=sum(step['completed_at'] is not None for step in steps)
-    status=('stopped' if row['stopped'] else 'authority_lost' if not row['creator_current']
+    status=('stopped' if row['stopped'] or (row['restored'] and completed<row['max_steps'])
+            else 'authority_lost' if not row['creator_current']
             else 'expired' if row['expired'] else 'local_plan_complete' if completed==row['max_steps'] else 'pending_local_steps')
     return dict(id=str(row['id']),case_id=str(row['case_id']),requested_by=str(row['requested_by']),plan_version=row['plan_version'],
         source_digest=row['source_digest'],input_evidence_id=str(row['input_evidence_id']) if row['input_evidence_id'] else None,

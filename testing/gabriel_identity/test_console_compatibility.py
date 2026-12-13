@@ -41,6 +41,53 @@ def test_packet_validation_is_not_adapter_admission():
     assert compatibility.ADMITTED_ADAPTERS == ()
 
 
+def test_detached_review_requires_pinned_separate_signers_and_unchanged_evidence(tmp_path):
+    from hashlib import sha256
+    import json
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from gabriel.identity.review_provenance import PURPOSE, digest, review
+
+    document = packet()
+    document['recorded_at'] = '2020-01-01T00:00:00Z'
+    for name in ('case_fixture_digest','rollback_digest','evidence_digests'):
+        data = ('fixture/' + name).encode()
+        checksum = sha256(data).hexdigest()
+        (tmp_path/checksum).write_bytes(data)
+        document[name] = [checksum] if name == 'evidence_digests' else checksum
+    (tmp_path/'console.json').write_text(json.dumps(document))
+    keys = {role:Ed25519PrivateKey.generate() for role in ('owner','reviewer')}
+    signers = {role:dict(id=document[role+'_reference_digest'],
+                         public_key=key.public_key().public_bytes_raw().hex()) for role,key in keys.items()}
+    policy = dict(purpose=PURPOSE,kind='console',source_sha=document['gabriel_source_sha'],
+                  runtime_sha256=document['runtime_build_digest'],subject_sha256=digest(document),
+                  valid_from='2020-01-01T00:00:00Z',expires_at='2100-01-01T00:00:00Z',signers=signers)
+    pinned = digest(policy)
+    proposed = review(tmp_path,policy,pinned)
+    assert not proposed['signatures_verified']
+    messages = proposed['messages_hex']
+    signatures = {role:key.sign(bytes.fromhex(messages[role])).hex() for role,key in keys.items()}
+    result = review(tmp_path,policy,pinned,signatures)
+    assert result['signatures_verified'] and not result['production_admitted']
+    assert result['human_acceptance']=='pending' and compatibility.ADMITTED_ADAPTERS==()
+    with pytest.raises(InvalidSignature):
+        review(tmp_path,policy,pinned,dict(signatures,reviewer=signatures['owner']))
+    with pytest.raises(ValueError):
+        review(tmp_path,policy,pinned,{'owner':signatures['owner']})
+    with pytest.raises(ValueError):
+        review(tmp_path,policy,'a'*64,signatures)
+    expired = dict(policy,expires_at='2020-01-02T00:00:00Z')
+    with pytest.raises(ValueError):
+        review(tmp_path,expired,digest(expired))
+    shared = deepcopy(policy)
+    shared['signers']['reviewer']['public_key'] = signers['owner']['public_key']
+    with pytest.raises(ValueError):
+        review(tmp_path,shared,digest(shared))
+    (tmp_path/document['rollback_digest']).write_bytes(b'altered fixture')
+    with pytest.raises(ValueError):
+        review(tmp_path,policy,pinned,signatures)
+
+
 @pytest.mark.parametrize("mutation", [
     lambda p: p["negative_tests"].update(write_controls_denied=False),
     lambda p: p["negative_tests"].update(tab_scope_change_denied=False),

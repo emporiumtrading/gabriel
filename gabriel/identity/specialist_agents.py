@@ -100,8 +100,10 @@ def provider_body(role, model, config, prepared):
 
 
 def job(service,conn,p,job_id,*,active=True):
-    row=conn.execute('''SELECT j.*,EXISTS(SELECT 1 FROM gabriel_identity.specialist_agent_stops s
-        WHERE (s.organization_id,s.job_id)=(j.organization_id,j.id)) AS stopped,
+    row=conn.execute('''SELECT j.*,(EXISTS(SELECT 1 FROM gabriel_identity.specialist_agent_stops s
+        WHERE (s.organization_id,s.job_id)=(j.organization_id,j.id))
+        OR EXISTS(SELECT 1 FROM gabriel_identity.audit_events a WHERE a.organization_id=j.organization_id
+          AND a.event='recovery.authority_reset' AND a.created_at>=j.created_at)) AS stopped,
         clock_timestamp()>=j.created_at+interval '15 minutes' AS expired
         FROM gabriel_identity.specialist_agent_jobs j WHERE organization_id=%s AND id=%s''',
         (p.organization_id,identifier(job_id))).fetchone()

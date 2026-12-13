@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import fcntl
 import getpass
 import hmac
+import io
 from hashlib import sha256
 import json
 import os
@@ -453,7 +454,7 @@ print(json.dumps({'migrated':True}))
             original_identity_retained=True,original_keys_retained=True,requires_fresh_login=True,
             production_admitted=False,browser_ai=readiness)
 
-    def _checked_backup(self,backup,keys,legacy_manifest_sha256):
+    def _checked_backup(self,backup,keys,legacy_manifest_sha256,*,inventory=None):
         private(backup);private(keys)
         manifest=read(backup/'backup.json')
         fields={'schema_version','purpose','image','source','identity','files','key_fingerprints'}
@@ -485,7 +486,7 @@ print(json.dumps({'migrated':True}))
         for name,value in manifest['files'].items():
             if not 0<(backup/name).lstat().st_size<=MAX_BACKUP_BYTES or digest(backup/name)!=value:
                 raise ValueError('backup_digest_mismatch')
-        archive=validate_backup_files(backup)
+        archive=validate_backup_files(backup,inventory=inventory,expected=manifest['files']['evidence.tar.gz'])
         return manifest,dict(snapshot_age_seconds=None if age is None else round(age,3),
             authentication='evidence_key_hmac_v2' if version==2 else 'external_manifest_digest_v1',
             database_dump_bytes=(backup/'database.dump').stat().st_size,
@@ -495,6 +496,15 @@ print(json.dumps({'migrated':True}))
     def verify_backup(self,backup,keys,*,legacy_manifest_sha256=None):
         _,details=self._checked_backup(backup,keys,legacy_manifest_sha256)
         return dict(backup_verified=True,restore_performed=False,measurement=details)
+
+    def assess_backup(self,backup):
+        self.require_database_tls()
+        objects=[]
+        manifest,details=self._checked_backup(backup,self.root,None,inventory=objects)
+        coverage=self.operator('backup-coverage',dict(identity=manifest['identity'],objects=objects,
+                                                     snapshot_at=manifest['snapshot_at']))
+        return dict(coverage=coverage,snapshot_at=manifest['snapshot_at'],measurement=details,
+                    files=manifest['files'],restore_performed=False,deletion_performed=False)
 
     def restore(self,backup,keys,*,legacy_manifest_sha256=None):
         started=monotonic()
@@ -549,14 +559,16 @@ def digest(path):
     return value.hexdigest()
 
 
-def validate_backup_files(directory):
+def validate_backup_files(directory,*,inventory=None,expected=None):
     for name in ('database.dump','evidence.tar.gz'):
         info=(directory/name).lstat()
         if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=MAX_BACKUP_BYTES:
             raise ValueError('test_backup_file_limit')
     objects=set();expanded=0
     try:
-        with tarfile.open(directory/'evidence.tar.gz',mode='r:gz') as archive:
+        path=directory/'evidence.tar.gz'
+        checked=io.BytesIO(verified_payload(path,expected,MAX_BACKUP_BYTES)) if expected else None
+        with tarfile.open(path,mode='r:gz',fileobj=checked) as archive:
             for member in archive:
                 if member.name=='.' and member.isdir(): continue
                 if (not member.isfile() or EVIDENCE_MEMBER.fullmatch(member.name) is None
@@ -567,6 +579,8 @@ def validate_backup_files(directory):
                 if expanded>MAX_BACKUP_BYTES: raise ValueError('test_backup_expanded_limit')
     except tarfile.TarError:
         raise ValueError('invalid_evidence_archive') from None
+    if inventory is not None:
+        inventory.extend(name[2:-4] for name in sorted(objects))
     return {'evidence_objects':len(objects),'expanded_bytes':expanded}
 
 
@@ -621,7 +635,7 @@ def compare_recovery_targets(result,args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','diagnose'))
+    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','diagnose'))
     parser.add_argument('directory')
     parser.add_argument('--port',type=int,default=8444)
     parser.add_argument('--image')
@@ -641,7 +655,7 @@ def main():
     os.umask(0o077)
     started=monotonic()
     def denied(result):
-        if args.command in {'backup','restore','verify-backup','rebuild'}:
+        if args.command in {'backup','restore','verify-backup','assess-backup','rebuild'}:
             result['failed_operation']=dict(operation=args.command,elapsed_seconds=round(monotonic()-started,3))
         print(json.dumps(result))
         return 1
@@ -688,6 +702,7 @@ def main():
                     result=dict(services=rows,production_admitted=False)
                 elif args.command=='stop': installation.stop();result={'stopped':True,'volumes_retained':True}
                 elif args.command=='backup': result=installation.backup(external(args.backup))
+                elif args.command=='assess-backup': result=installation.assess_backup(external(args.backup))
                 elif args.command=='rebuild': result=installation.rebuild(external(args.backup),args.image)
                 elif args.command=='renew-database-tls': result=installation.renew_database_tls()
                 elif args.command=='renew-toolbus-tls': result=installation.renew_toolbus_tls()

@@ -74,6 +74,15 @@ class ModelEvaluationTests(unittest.TestCase):
     def update_review(self, index=0):
         self.reviews[index]['run_sha256'] = digest(self.runs[index])
 
+    def test_fixture_cannot_be_prepared_for_provider_signature(self):
+        from gabriel.identity.review_provenance import model_evidence
+        with tempfile.TemporaryDirectory() as root:
+            for key, value in [('corpus',self.corpus),('configuration',self.config),
+                               ('runs',self.runs),('reviews',self.reviews)]:
+                (Path(root)/(key+'.json')).write_text(json.dumps(value))
+            with self.assertRaises(ValueError):
+                model_evidence(Path(root),dict(subject_sha256=digest(self.config)))
+
     def test_packets_exclude_labels_partition_severity_and_expected_gaps(self):
         packet = packets(self.corpus, 'held_out')[0]
         self.assertEqual(set(packet), {'version', 'case_id', 'input_sha256', 'question', 'observations'})

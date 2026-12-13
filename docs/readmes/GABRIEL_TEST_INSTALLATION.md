@@ -67,6 +67,22 @@ For an unsigned version 1 manifest, both commands require `--legacy-manifest-sha
 
 Restore requires a new prepared project with no existing containers or volumes, the identical source/image, matching original evidence/provider keyrings and verified backup files. It replaces only that new target's unused generated evidence/provider keys. It never overwrites an existing database or evidence volume. Database secrets and TLS remain new. Stored migrations are checked against the exact source; the owner is verified and a fresh login is required. Object archives reject traversal, links, unknown names, duplicate members and invalid sizes before publishing any objects. Current rehearsal limits are 128 MiB per backup input, 128 MiB expanded objects, 4,096 encrypted objects and the existing per-object bound. Larger installations need a streaming/scaled recovery implementation. A failed restore target remains isolated for inspection; do not promote it.
 
+A successful restore records a system audit event. Prior sessions, worker grants, active tasks and browser leases cannot resume. The original cases, custody, holds, decisions and cost history remain. Previously approved memory stays in history and needs a new proposal and review before reuse. Start a new investigation run to resume work. This avoids treating an old snapshot as current authorization. Check current account membership, legal holds and subsequent dispositions before allowing restored data back into use.
+
+### Check a backup against the current policy
+
+With the original installation's database running and the original keys, source and image still in place, run this command for each version 2 backup in your custody.
+
+```bash
+python3 tooling/scripts/gabriel_install.py assess-backup "$HOME/gabriel-private-test" --backup "$HOME/gabriel-test-backup"
+```
+
+The command matches encrypted object identifiers against the installation's current records. It reports unknown or unavailable objects, holds, the longest applicable retention setting, pending or completed removals from the primary store, and later memory invalidations and resets. It records an audit ID. Counts can overlap. A missing policy yields no floor and needs human review. A previous deletion, unknown record or newer hold requires reconciliation before reuse. A zero count cannot prove disposal elsewhere. The command never deletes a backup, releases a hold or authorizes disposal. Separately protect and reconcile database-only records, exports, replicas and off-site copies.
+
+### Roll back safely
+
+Keep the previous exact source, locally verified image ID and pre-upgrade backup together with the [independent release review](GABRIEL_OFFLINE_PROVENANCE.md). Keep the corresponding keyrings separately. If a rebuild fails, isolate the upgraded installation and preserve its volumes. Use the matching previous checkout and image with a new target directory, port and database. Run the verification and restore steps above. Confirm sign-in, evidence custody and holds, reconcile decisions since the snapshot and obtain release approval before switching users. Never run an older schema against a newer live database.
+
 Back up original keys separately before any host loss. Losing encryption keys makes corresponding evidence/vault contents unrecoverable. This restore command remains a same-source rehearsal. The explicit rebuild workflow below supports a backed-up forward migration; database downgrade, signed release rollback, measured RPO/RTO and disaster-recovery acceptance remain separate. All remain release gates, together with security scans, real-console integration, model qualification, load testing and human UAT.
 
 ## Rebuild an existing installation
