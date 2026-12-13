@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, integrated source head `756faa8ba890d1a70161facd9e7e808e8f88f123`. The latest workflow and Vercel statuses must be read from the PR head; this source revision has no completed Actions result yet. Schema v59 is registered and included in the runtime image.
+**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, integrated source head `e20ad72d415d2d98965db7190c47fd87eb2e0a8d`. This revision adds worker-side payload type checks to the operation-specific exact field schema. Exact-head workflow and Vercel results must be read from the PR; no passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
