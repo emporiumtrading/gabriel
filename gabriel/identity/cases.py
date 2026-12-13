@@ -239,15 +239,16 @@ class CaseService(IdentityService):
         title=title.strip()
         if request_id is not None and (type(request_id) is not str or re.fullmatch(r'[A-Za-z0-9_-]{43}',request_id) is None):
             raise InvalidIdentityInput('invalid_case_create_request')
+        request_key=sha256(request_id.encode()).hexdigest() if request_id else None
         request_digest=sha256(canonical({'title':title,'purpose':purpose})).hexdigest() if request_id else None
         with connection(self._dsn) as conn:
             principal = self._human(conn,token,write=True)
             if request_id:
-                lock_key='gabriel-case-create:'+str(principal.organization_id)+':'+str(principal.user_id)+':'+request_id
+                lock_key='gabriel-case-create:'+str(principal.organization_id)+':'+str(principal.user_id)+':'+request_key
                 conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(lock_key,))
                 existing=conn.execute('''SELECT * FROM gabriel_identity.cases
-                    WHERE organization_id=%s AND created_by=%s AND create_request_id=%s''',
-                    (principal.organization_id,principal.user_id,request_id)).fetchone()
+                    WHERE organization_id=%s AND created_by=%s AND create_request_key=%s''',
+                    (principal.organization_id,principal.user_id,request_key)).fetchone()
                 if existing:
                     if existing['create_request_digest']!=request_digest:
                         raise AccessDenied('case_create_request_conflict')
@@ -257,9 +258,9 @@ class CaseService(IdentityService):
             if count>=100:
                 raise AccessDenied('open_case_limit')
             row = conn.execute('''INSERT INTO gabriel_identity.cases
-                (organization_id,id,title,created_by,purpose,create_request_id,create_request_digest)
+                (organization_id,id,title,created_by,purpose,create_request_key,create_request_digest)
                 VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
-                (principal.organization_id,uuid4(),title,principal.user_id,purpose,request_id,request_digest)).fetchone()
+                (principal.organization_id,uuid4(),title,principal.user_id,purpose,request_key,request_digest)).fetchone()
             _audit(conn,'case.created',principal,row['id'])
             return row
 
