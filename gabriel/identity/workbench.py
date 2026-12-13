@@ -201,6 +201,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Model follow-up status needs checking</h2>'
                 '<p>Gabriel could not confirm the queue or submission result. Reload the queue and check the saved assignment, decision and audit activity. Retrying the same import row is idempotent; the same rendered review or reassignment form uses its request key. Check the saved state before opening a fresh form or changing the mapping.</p>'
                 '<p><a href="/reviews/model-evaluation-follow-ups">Reload offline evaluation follow-ups</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if access_denied and path in {'/sources','/console-compatibility'}:
+        return ('<section class="session-help"><h2>Browser health access was not confirmed</h2>'
+                '<p>This does not confirm that a browser is disconnected, healthy, or covering the expected source. Ask an owner to verify your organization access, then reload the connection status and last confirmed capture.</p>'
+                '<p><a href="/sources">Reload browser health</a> · <a href="/console-compatibility">Review console compatibility</a> · <a href="/audit">Review audit activity</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
