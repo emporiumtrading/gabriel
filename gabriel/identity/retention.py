@@ -231,10 +231,18 @@ class RetentionService(ActionService):
                 WHERE e.organization_id=%s AND e.case_id=%s
                 ORDER BY a.created_at DESC,a.id LIMIT 21""",
                 (p.organization_id,case['id'])).fetchall()
-            exports=conn.execute("""SELECT x.id,x.evidence_id,x.state,x.prepared_by,x.created_at
+            exports=conn.execute("""SELECT x.id,x.evidence_id,x.state,x.prepared_by,x.created_at,
+                    d.revision AS disposition_revision,d.disposition,d.rationale,
+                    d.recorded_by,d.created_at AS disposition_created_at
                 FROM gabriel_identity.evidence_exports x
                 JOIN gabriel_identity.evidence_objects e
                   ON (e.organization_id,e.id)=(x.organization_id,x.evidence_id)
+                LEFT JOIN LATERAL (
+                    SELECT revision,disposition,rationale,recorded_by,created_at
+                    FROM gabriel_identity.evidence_export_dispositions d
+                    WHERE d.organization_id=x.organization_id AND d.export_id=x.id
+                    ORDER BY revision DESC LIMIT 1
+                ) d ON true
                 WHERE e.organization_id=%s AND e.case_id=%s
                 ORDER BY x.created_at DESC,x.id LIMIT 21""",
                 (p.organization_id,case['id'])).fetchall()
@@ -244,6 +252,38 @@ class RetentionService(ActionService):
             return dict(policy=None if not policy else {k:policy[k] for k in ('revision','days','floor_days')},
                 active_holds=active,holds=holds[:20],dispositions=attempts[:20],exports=exports[:20],
                 holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20,exports_truncated=len(exports)>20)
+
+    def record_external_copy_disposition(self,token,case_id,export_id,expected_revision,disposition,rationale):
+        """Append an owner/admin self-report about a copy created by an evidence export."""
+        if (type(expected_revision) is not int or not 0<=expected_revision<1024
+                or disposition not in {'reported_disposed','retained','unknown'}):
+            raise InvalidIdentityInput('invalid_export_disposition')
+        rationale=reason(rationale)
+        with connection(self._dsn) as conn:
+            p=self._admin(conn,token)
+            case=self._case(conn,p,case_id)
+            export=conn.execute("""SELECT x.id,x.evidence_id,x.state FROM gabriel_identity.evidence_exports x
+                JOIN gabriel_identity.evidence_objects e
+                  ON (e.organization_id,e.id)=(x.organization_id,x.evidence_id)
+                WHERE x.organization_id=%s AND x.id=%s AND e.case_id=%s FOR UPDATE OF x""",
+                (p.organization_id,identifier(export_id),case['id'])).fetchone()
+            if not export or export['state'] not in {'completed','file_write_failed'}:
+                raise AccessDenied('export_disposition_not_permitted')
+            current=conn.execute("""SELECT COALESCE(max(revision),0) AS revision
+                FROM gabriel_identity.evidence_export_dispositions
+                WHERE organization_id=%s AND export_id=%s""",
+                (p.organization_id,export['id'])).fetchone()['revision']
+            if current!=expected_revision or current>=1024:
+                raise AccessDenied('export_disposition_revision_conflict')
+            revision=current+1
+            conn.execute("""INSERT INTO gabriel_identity.evidence_export_dispositions
+                (organization_id,id,export_id,revision,recorded_by,disposition,rationale)
+                VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                (p.organization_id,uuid4(),export['id'],revision,p.user_id,disposition,rationale))
+            self._event(conn,p,export['id'],'external_copy_disposition_recorded',
+                {'case_id':str(case['id']),'evidence_id':str(export['evidence_id']),
+                 'export_state':export['state'],'revision':revision,'disposition':disposition})
+            return {'revision':revision,'disposition':disposition}
 
     def _snapshot_purge(self,conn,p,row,*,allow_prepared=False,enroll=False):
         case = self._case(conn,p,row['case_id'])
