@@ -116,6 +116,27 @@ def prepare_tls(directory,image,*,database=False):
         'database-tls' if database else 'tls','--directory','/tls'])
 
 
+def cleanup_incomplete_tls(directory,temporary,receipt_path,name,published):
+    try:
+        temporary.unlink(missing_ok=True)
+    except BaseException:
+        pass
+    if published:
+        return
+    try:
+        receipt=read(receipt_path)
+    except FileNotFoundError:
+        receipt={}
+    except BaseException:
+        return
+    if type(receipt) is dict and receipt.get('directory')==name:
+        return
+    try:
+        shutil.rmtree(directory,ignore_errors=True)
+    except BaseException:
+        pass
+
+
 def publish_database_tls(root,image):
     if len(list(root.glob('database-tls-*')))>=16:
         raise ValueError('database_tls_history_limit_requires_operator_review')
@@ -131,9 +152,7 @@ def publish_database_tls(root,image):
         published=True
         fsync_directory(root)
     except BaseException:
-        temporary.unlink(missing_ok=True)
-        if not published:
-            shutil.rmtree(directory,ignore_errors=True)
+        cleanup_incomplete_tls(directory,temporary,root/DB_TLS_RECEIPT,name,published)
         raise
 
 
@@ -152,9 +171,7 @@ def publish_toolbus_tls(root):
         published=True
         fsync_directory(root)
     except BaseException:
-        temporary.unlink(missing_ok=True)
-        if not published:
-            shutil.rmtree(directory,ignore_errors=True)
+        cleanup_incomplete_tls(directory,temporary,root/TOOLBUS_TLS_RECEIPT,name,published)
         raise
 
 
