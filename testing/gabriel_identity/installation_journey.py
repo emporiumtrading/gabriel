@@ -207,6 +207,7 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         inventory=app.assess_backup(backup)
         coverage=inventory['coverage']
         assert coverage['floor_days']==90 and coverage['held_objects']==1
+        assert coverage['backup_days']==7 and coverage['backup_review_due'] is False
         assert coverage['inside_retention_floor']==1 and coverage['unknown_or_unready']==0
         assert not coverage['disposal_authorized'] and not inventory['deletion_performed']
         assert evidence['case'] not in json.dumps(inventory) and evidence['evidence'] not in json.dumps(inventory)

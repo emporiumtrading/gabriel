@@ -306,6 +306,11 @@ def escalation_reviewers(service,token,case_id):
 
 ESCALATION_WINDOWS=((15,'15 minutes'),(60,'1 hour'),(240,'4 hours'),(1440,'24 hours'))
 
+# An optional human target takes precedence. The fallback is only a workbench
+# reminder and must never be reported as a target agreed by the reviewer.
+REMINDER_MINUTES = "CASE t.priority WHEN 'urgent' THEN 15 WHEN 'elevated' THEN 60 ELSE 1440 END"
+REMINDER_DUE = f"f.created_at + COALESCE(f.review_minutes, {REMINDER_MINUTES}) * interval '1 minute'"
+
 
 def submit_finding_escalation(service,token,case_id,triage_revision,reviewer_id,rationale,next_step,*,review_minutes=None):
     if type(triage_revision) is not int or not 1<=triage_revision<=128:
@@ -367,11 +372,12 @@ def finding_escalations(service,token):
         p=service._human(conn,token,content=True)
         rows=conn.execute(f"""SELECT queue.*,
                 (queue.decision IS NULL AND COALESCE(queue.review_due_at<=statement_timestamp(),false)) AS overdue,
+                (queue.decision IS NULL AND queue.reminder_at<=statement_timestamp()) AS reminder_due,
                 (queue.decision IS NULL AND NOT queue.reviewer_eligible) AS reviewer_unavailable
             FROM (SELECT f.id,c.title,t.priority,assignment.reviewer_id,assignment.revision AS assignment_revision,
                 reviewer.username AS reviewer_name,f.created_at,d.decision,
                 (m.active AND reviewer.active AND m.role IN ('owner','admin')) AS reviewer_eligible,
-                f.created_at+f.review_minutes*interval '1 minute' AS review_due_at
+                f.created_at+f.review_minutes*interval '1 minute' AS review_due_at, {REMINDER_DUE} AS reminder_at
               FROM gabriel_identity.finding_escalations f JOIN gabriel_identity.cases c
                 ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
               JOIN gabriel_identity.case_triage t
@@ -398,6 +404,8 @@ def _finding_escalation(conn,p,item_id):
                 AND m.role IN ('owner','admin')) AS reviewer_eligible,
               d.decision,d.rationale AS decision_rationale,d.created_at AS decided_at,
               f.created_at+f.review_minutes*interval '1 minute' AS review_due_at,
+              {REMINDER_DUE} AS reminder_at,
+              (d.decision IS NULL AND {REMINDER_DUE}<=statement_timestamp()) AS reminder_due,
               (d.decision IS NULL AND COALESCE(f.created_at+f.review_minutes*interval '1 minute'<=statement_timestamp(),false)) AS overdue
             FROM gabriel_identity.finding_escalations f
             JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
@@ -514,7 +522,7 @@ def decide_routine_escalations(service,token,items,decision,rationale):
         rows=[]
         for item in selected:
             row=_finding_escalation(conn,p,item['id'])
-            if (not row['may_decide'] or row['priority']!='routine' or row['overdue']
+            if (not row['may_decide'] or row['priority']!='routine' or row['reminder_due']
                     or row['assignment_revision']!=item['assignment_revision']):
                 raise AccessDenied('routine_escalation_batch_item_changed')
             rows.append(row)
@@ -694,12 +702,15 @@ def _correlation_keys(fact):
     kind, data, entity = fact['type'], fact['data'], fact['entity_id']
     if entity:
         yield ('entity',kind,entity)
+        if kind in {'identity_session','identity_token','identity_lifecycle','identity_oauth','identity_permission'}:
+            yield ('timeline','identity',entity)
     # A session, token, shared rule or artifact can occur under different aliases.
     # Related records are leads about that object, not about its owner.
     if kind in {'detection_spec','detection_source','detection_benchmark','detection_trial'}:
         yield ('reference','detection_rule',data['rule_digest'])
     elif kind in {'service_binding','service_continuity'}:
         yield ('reference','service',data['service_id'])
+        yield ('timeline','service',data['service_id'])
     elif kind=='identity_session':
         yield ('reference','session',data['session_id'])
     elif kind=='identity_token':
@@ -708,6 +719,27 @@ def _correlation_keys(fact):
         yield ('reference','asset',data['asset_id'])
     elif kind=='forensic_artifact' and data['state']=='present' and data['integrity']!='mismatch':
         yield ('reference','artifact_'+data['artifact_kind'],data['artifact_digest'])
+
+
+def _timeline_pairs(domain, points):
+    """Compare individual reported events, never the span between unrelated events."""
+    seen=set()
+    ordered=sorted(set(points))
+    for index,left in enumerate(ordered):
+        for right in ordered[index+1:]:
+            delta=(right[0]-left[0]).total_seconds()
+            if delta>900:
+                break
+            if any(left[col]==right[col] for col in (1,2,3)):
+                continue
+            # Repackaging the same two inputs cannot add independent support.
+            pair=tuple(sorted((left[3],right[3])))
+            if pair in seen:
+                continue
+            seen.add(pair)
+            yield dict(domain=domain,seconds_apart=delta,events=[
+                dict(time=iso(at),case_id=case_id,fact_type=kind,source_id=source_id,report_id=report_id)
+                for at,case_id,kind,_,source_id,report_id in (left,right)])
 
 
 def discover_supplied_entity_key_candidates(service,token):
@@ -771,6 +803,9 @@ def discover_supplied_entity_key_candidates(service,token):
                     item=facts.setdefault(key,dict(sources={},times=[],aliases=set(),kinds=set()))
                     item['sources'][source_id]=fact['evidence_digest']
                     item['times'].append(timestamp(fact['event_time']))
+                    if key[0]=='timeline':
+                        item.setdefault('points',[]).append((item['times'][-1],case_id,fact['type'],
+                            fact['evidence_digest'],source_id,report_id))
                     item['kinds'].add(fact['type'])
                     if fact['entity_id']:
                         item['aliases'].add(fact['entity_id'])
@@ -789,7 +824,10 @@ def discover_supplied_entity_key_candidates(service,token):
                         bad_keys.add(key)
                     case_item['sources'][source_id]=digest
                 case_item['times'].extend(item['times'])
-        candidate_keys=[key for key,cases in candidates.items() if len(cases)>=2 and key not in bad_keys]
+                if key[0]=='timeline':
+                    case_item.setdefault('points',[]).extend(item['points'])
+        candidate_keys=[key for key,cases in candidates.items() if len(cases)>=2 and key not in bad_keys
+                        and (key[0]!='timeline' or len(set().union(*(item['kinds'] for item in cases.values())))>=2)]
         candidate_keys.sort()
         if len(candidate_keys)>max_keys:
             candidate_keys=candidate_keys[:max_keys]
@@ -797,6 +835,8 @@ def discover_supplied_entity_key_candidates(service,token):
         verified_sources={}
         attempted_sources=set()
         results=[]
+        timelines=[]
+        timelines_truncated=False
         unavailable_candidates=len(bad_keys)
         for key in candidate_keys:
             cases=candidates[key]
@@ -831,6 +871,16 @@ def discover_supplied_entity_key_candidates(service,token):
                     break
             if not candidate_valid:
                 unavailable_candidates+=1
+                continue
+            if key[0]=='timeline':
+                points=sorted(point for item in cases.values() for point in item['points'])
+                if len(points)>256:
+                    timelines_truncated=True
+                for pair in _timeline_pairs(key[1],points[-256:]):
+                    if len(timelines)>=20:
+                        timelines_truncated=True
+                        break
+                    timelines.append(pair)
                 continue
             windows=[]
             for case_id,item in sorted(cases.items()):
@@ -871,7 +921,8 @@ def discover_supplied_entity_key_candidates(service,token):
         bundles_truncated=len(bundle_rows)>20
         bundle_rows=bundle_rows[:20]
         _audit(conn,'evidence.cross_case_entity_key_candidates_reviewed',p)
-        return dict(state='candidate' if results else 'none',candidates=results,correlated_bundles=bundle_rows,
+        return dict(state='candidate' if results or timelines else 'none',candidates=results,correlated_bundles=bundle_rows,
+            timelines=timelines,timelines_truncated=timelines_truncated,
             bundles_truncated=bundles_truncated,cases_considered=len(case_ids),cases_available=total_cases,reports_checked=reports_checked,
             reports_limit=max_reports,truncated=truncated,unavailable_candidates=unavailable_candidates,
             coverage='bounded_partial',unavailable_artifacts=unavailable_artifacts,

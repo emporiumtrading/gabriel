@@ -1,4 +1,4 @@
-import {createChannel} from "./channel.js";
+import {createChannel, recoveryStatus} from "./channel.js";
 
 const trusted = chrome.runtime.getURL("popup.html");
 const PREFIX = "gabriel.channel.";
@@ -96,14 +96,17 @@ async function dispatch(message) {
   const {selectedChannel} = await chrome.storage.session.get("selectedChannel");
   if (message.operation==="state") {
     const result = selectedChannel ? await channel(selectedChannel).handle(message) : {};
-    return {...result, selected_channel: selectedChannel, channels:current.map(row=>({id:row.id,
+    return {...result, interruptions:await recoveryStatus(current), selected_channel: selectedChannel, channels:current.map(row=>({id:row.id,
       account_label:row.selected.account_label, page_url:row.selected.page_url, paired:Boolean(row.session),
       organization_id:row.session?.organization_id,case_id:row.session?.case_id,
       monitoring:row.monitoring ? {state:row.monitoring.state,enabled:row.monitoring.enabled,
         scheduling_gap:Boolean(row.monitoring.enabled && Date.now()-row.monitoring.last_tick>45000)} : null}))};
   }
   if (!selectedChannel) throw new Error("Select a page first.");
-  if (message.operation==="stop-tab") return channel(selectedChannel).stop();
+  if (message.operation==="stop-tab") {
+    const stopped=await channel(selectedChannel).stop();
+    return {...await dispatch({operation:"state"}),message:stopped.message};
+  }
   if (message.operation==="pause") {
     const results = await Promise.all(current.map(row=>channel(row.id).handle(message)));
     return {message: results[0]?.message || "Paused all selected tabs."};

@@ -1055,6 +1055,8 @@ def test_operations_bundle_omits_withdrawn_case_links(tenant,cases,case,evidence
 @pytest.mark.parametrize('boot',['viewer'],indirect=True)
 def test_operations_overview_hides_analyst_queue_from_viewers(case,server):
     cookie,_,_=connect(server)
+    for path in ('/operations/reminders','/operations/notifications'):
+        assert call(server,path,cookie=cookie)[0]==403
     assert 'href="/operations"' not in call(server,'/cases',cookie=cookie)[1]
     code,html,_=call(server,'/operations',cookie=cookie)
     assert code==403 and case['title'] not in html
@@ -1702,6 +1704,29 @@ def test_owner_sets_audited_org_retention_policy_from_governance(tenant,retentio
     assert policy['revision']==1 and policy['days']==30 and policy['floor_days']==30
 
 
+def test_lifecycle_preview_is_revision_bound_and_memory_cannot_be_revived(tenant,retention,cases,case,evidence,server):
+    record=cases.propose_memory(tenant.token,case['id'],evidence['id'],uuid4(),'fact','case','policy',ttl_seconds=3*86400)
+    with owner_connection(tenant.db) as db:
+        db.execute("""UPDATE gabriel_identity.memory_records SET created_at=created_at-interval '2 days',
+            expires_at=expires_at-interval '2 days' WHERE organization_id=%s AND id=%s""",(tenant.org,record['id']))
+    cookie,token,_=connect(server)
+    path='/data-governance/lifecycle'
+    values=dict(csrf=token,days='45',case_days='20',backup_days='5',audit_days='120',memory_days='1',revision='0')
+    code,body,_=call(server,path,values,cookie=cookie)
+    assert code==200 and 'Preview before saving' in body and 'Memory with remaining original lifetime' in body
+    assert 'No retention policy configured' in call(server,'/data-governance',cookie=cookie)[1]
+    fields=dict(values,confirm='yes',approval=re.search(r'name="approval" value="([a-f0-9]{64})"',body)[1])
+    assert call(server,path,dict(fields,audit_days='1'),cookie=cookie)[0]==403
+    assert call(server,path,fields,cookie=cookie)[0]==303
+    assert call(server,path,fields,cookie=cookie)[0]==403
+    retention.set_retention(tenant.token,10)
+    policy=retention.get_retention(tenant.token)
+    assert policy['memory_days']==1 and policy['backup_days']==5 and policy['floor_days']==45
+    assert cases.list_memory(tenant.token,case['id'])['records'][0]['status']=='expired'
+    retention.lifecycle(tenant.token,dict(days=10,case_days=20,audit_days=120,memory_days=30,backup_days=5),2,apply=True)
+    assert cases.list_memory(tenant.token,case['id'])['records'][0]['status']=='expired'
+
+
 def test_org_governance_queue_separates_holds_and_prepared_dispositions_by_tenant(tenant,retention,aged,server):
     cookie,token,_=connect(server)
     path='/data-governance'
@@ -1986,6 +2011,19 @@ def test_escalation_review_targets_flag_attention_without_reassigning(tenant,cas
     assert code==200 and '>Overdue<' in html and '>Reviewer unavailable<' in html
     assert html.index(timed)<html.index('/escalations/'+second)<html.index('/escalations/'+third)
     assert '>None selected<' in html and 'do not notify anyone' in html
+    code,queue,headers=call(server,'/operations/reminders',cookie=cookie)
+    assert code==200 and "connect-src 'self'" in headers['Content-Security-Policy']
+    assert 'time elapsed · Escalated' in queue and 'reviewer unavailable · Escalated' in queue
+    assert timed in queue and second in queue and third in queue
+    view=re.search(r'data-view="([a-f0-9]{64})"',queue)[1]
+    poll='/operations/notifications'
+    assert call(server,poll,cookie=cookie,headers={'X-Gabriel-View':'expired'})[0]==403
+    code,raw,headers=call(server,poll,cookie=cookie,headers={'X-Gabriel-View':view})
+    assert code==200 and headers['Cache-Control']=='no-store' and headers['Content-Type']=='application/json'
+    summary=json.loads(raw)
+    assert set(summary)=={'revision','count','escalated','incomplete'}
+    assert summary['count']==3 and summary['escalated']==2 and not summary['incomplete']
+    assert item_id not in raw and waiting['title'] not in raw
     assert 'target-escalation-admin' in call(server,timed,cookie=cookie)[1]
     for days in (7,30):
         code,report,_=call(server,f'/operations/report/{days}',cookie=cookie)
@@ -1995,6 +2033,12 @@ def test_escalation_review_targets_flag_attention_without_reassigning(tenant,cas
         assert '>With an unavailable reviewer</td><td>1<' in report
         assert item_id not in report and waiting['title'] not in report and 'target-escalation-admin' not in report
     decide_finding_escalation(cases,reviewer_token,item_id,'acknowledged','Reviewed after the target')
+    assert timed not in call(server,'/operations/reminders',cookie=cookie)[1]
+    with owner_connection(tenant.db) as conn:
+        conn.execute("""UPDATE gabriel_identity.finding_escalations SET created_at=statement_timestamp()-interval '61 minutes'
+            WHERE organization_id=%s AND id=%s""",(tenant.org,third))
+    refreshed=json.loads(call(server,poll,cookie=cookie,headers={'X-Gabriel-View':view})[1])
+    assert refreshed['count']==refreshed['escalated']==2 and refreshed['revision']!=summary['revision']
     detail=call(server,timed,cookie=cookie)[1]
     assert 'Acknowledged' in detail and 'Overdue' not in detail
     report=call(server,'/operations/report/7',cookie=cookie)[1]

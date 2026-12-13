@@ -592,11 +592,18 @@ def discovery_journey(cdp,family,service,human,tls,root,env,console_origin,exten
             requests=CONSOLE_REQUESTS[before:]
             assert all(method=='GET' and path not in {'/configuration','/logout','/outside'} for method,path in requests)
             assert len(navigation.list_attack_reviews(human,case['id'])['runs'])==0
+            cdp.evaluate(session,'document.title="Generated changed console";true')
+            cdp.evaluate(popup,'chrome.alarms.create("gabriel-review",{delayInMinutes:0.01,periodInMinutes:0.5});true')
+            def stopped_for_drift():
+                latest=cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"state"}).then(x=>x.result)')
+                return (latest.get('monitoring') or {}).get('error','').startswith('Console layout changed')
+            wait_for(stopped_for_drift,35)
+            assert navigation.list_browser_observations(human,enrolled['lease_id'])['observations']==captured
             stopped=cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"stop"})')
             assert stopped['ok'] and navigation.get_browser_lease(human,enrolled['lease_id'])['state']=='disconnected'
             return ['unrecognized_console_without_vendor_selection','unmarked_DOM_interface_identification','automatic_same_origin_link_discovery',
                 'nonsecret_query_route_binding','automatic_evidence_linked_text_review','action_and_external_links_excluded','candidate_is_not_incident_verdict',
-                'automatic_learning_proposal_not_approved','visible_reviewed_learning_status']
+                'automatic_learning_proposal_not_approved','visible_reviewed_learning_status','layout_change_stops_before_recapture']
         finally:
             process.terminate();process.wait(timeout=5)
             if any(t['targetId']==tab for t in cdp.targets()):cdp.send('Target.closeTarget',{'targetId':tab})
@@ -677,6 +684,10 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
             cdp.evaluate(popup,'chrome.alarms.create("gabriel-review",{delayInMinutes:0.01,periodInMinutes:0.5});true')
             wait_for(lambda:state()['monitoring']['state']=='interrupted',35)
             assert not state()['monitoring']['enabled'] and len(observations(1))==1
+            assert 'Coverage interrupted' in state()['recovery']
+            blocked=cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"resume"})')
+            assert not blocked['ok'] and 'Coverage interrupted' in blocked['error']
+            assert len(observations(1))==1
             cdp.send('Target.closeTarget',{'targetId':tabs[1]})
             wait_for(lambda:navigation.get_browser_lease(human,enrollments[1]['lease_id'])['state']=='disconnected',15)
             popup=native_popup(cdp,tabs[0],extension_origin)
@@ -743,6 +754,13 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.send('Page.navigate',{'url':target+'/sources'},session)
             loaded("document.title==='Browser health and coverage · Gabriel'")
             assert 'disconnected' in cdp.evaluate(session,'document.body.innerText')
+            mark(family+':workbench-local-reminders')
+            cdp.send('Page.navigate',{'url':target+'/operations/reminders'},session)
+            loaded("document.querySelector('#local-alerts [role=status]')?.textContent.includes('local reminders ·')")
+            assert cdp.evaluate(session,"(() => {const button=document.querySelector('#local-alerts button'); button.focus(); button.click(); return document.activeElement===button && button.textContent==='Resume reminders';})()")
+            assert cdp.evaluate(session,"document.querySelector('#local-alerts [role=status]').textContent.includes('paused')")
+            cdp.evaluate(session,"document.querySelector('#local-alerts button').click();true")
+            loaded("document.querySelector('#local-alerts [role=status]')?.textContent.includes('local reminders ·')")
             mark(family+':workbench-case')
             cdp.send('Page.navigate',{'url':target+'/cases/new'},session)
             loaded("Boolean(document.querySelector('input[name=title]'))")
@@ -947,6 +965,8 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             click(cdp,popup,'share')
             wait_for(lambda:'Capture outcome is unconfirmed. Inspect receipts before retrying.' in text(cdp,popup,'message'))
             assert relay.dropped_commit_response and relay.observe_posts==1
+            pending=cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"state"})')['result']
+            assert pending['paused'] and 'Outcome unconfirmed' in pending['recovery']
             assert cdp.evaluate(popup,'!document.getElementById("preview-text").value && !document.getElementById("approved").checked')
             captured=service.case_report(human,case_id)['snapshot']['browser_observations']
             assert len(captured)==1 and captured[0]['state']=='captured'
@@ -955,6 +975,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert relay.observe_posts==1
             click(cdp,popup,'receipts')
             wait_for(lambda:'Receipts checked. 1 captured observations.' in text(cdp,popup,'message'))
+            assert not cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"state"})')['result']['recovery']
             assert service.case_report(human,case_id)['snapshot']['browser_observations']==captured and relay.observe_posts==1
             click(cdp,popup,'preview')
             wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value') or None)
@@ -1196,6 +1217,11 @@ def run_browser(family,executable,output):
                     session=cdp.attach(restarted)
                     wait_for(lambda:cdp.evaluate(session,'document.title')=='Generated Gabriel Lab Console')
                     popup=native_popup(cdp,restarted,origin)
+                    wait_for(lambda:'Earlier connection or receipt unconfirmed' in text(cdp,popup,'recovery'))
+                    markers=cdp.evaluate(popup,'chrome.storage.local.get(null)')
+                    assert any(key.startswith('gabriel.interruption.') for key in markers)
+                    assert all(type(value) is int for key,value in markers.items() if key.startswith('gabriel.interruption.'))
+                    assert all(secret not in json.dumps(markers) for secret in (human,restart_ticket,restart_scope['page_url'],restart_scope['account_label']))
                     assert text(cdp,popup,'scope')=='No paired organization, case or task.'
                     assert cdp.evaluate(popup,'!document.getElementById("approved").checked && !document.getElementById("preview-text").value && !document.getElementById("context").value')
                     click(cdp,popup,'preview')

@@ -11,6 +11,29 @@ from gabriel.identity.evidence_crypto import storage_row
 from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,_digest,connection,identifier
 
 
+POLICY_DEFAULTS = dict(days=30,case_days=30,audit_days=90,backup_days=7,memory_days=30)
+
+
+def _review_counts(conn,org,policy,floor):
+    return conn.execute("""
+        WITH target AS (
+            SELECT %(org)s::uuid AS org,statement_timestamp() AS at
+        )
+        SELECT
+          (SELECT count(*) FROM gabriel_identity.cases c WHERE c.organization_id=t.org
+             AND c.state='closed' AND c.closed_at<=t.at-%(case_days)s*interval '24 hours') AS closed_cases,
+          (SELECT count(*) FROM gabriel_identity.audit_events a WHERE a.organization_id=t.org
+             AND a.created_at<=t.at-%(audit_days)s*interval '24 hours') AS audit_entries,
+          (SELECT count(*) FROM gabriel_identity.memory_records m WHERE m.organization_id=t.org
+             AND m.expires_at>t.at AND m.created_at<=t.at-%(memory_days)s*interval '24 hours') AS memory_past_ceiling,
+          (SELECT count(*) FROM gabriel_identity.evidence_objects e WHERE e.organization_id=t.org
+             AND e.state='ready' AND e.observed_at<=t.at-%(floor)s*interval '24 hours') AS evidence_past_floor,
+          (SELECT count(*) FROM gabriel_identity.legal_holds h WHERE h.organization_id=t.org
+             AND h.state='active') AS active_holds
+        FROM target t
+    """,dict(policy,org=org,floor=floor)).fetchone()
+
+
 def reason(value):
     if not isinstance(value,str) or not 1<=len(value.strip())<=400 or any(ord(c)<32 or ord(c)==127 for c in value):
         raise InvalidIdentityInput('invalid_retention_reason')
@@ -29,19 +52,41 @@ class RetentionService(ActionService):
         _audit(conn,'retention.'+event,p,target)
 
     def set_retention(self,token,days):
-        if type(days) is not int or not 1<=days<=3650:
-            raise InvalidIdentityInput('invalid_retention_days')
+        return self._configure(token,dict(days=days),apply=True)['saved']
+
+    def lifecycle(self,token,policy,expected_revision,*,apply=False):
+        if (type(policy) is not dict or set(policy)!=set(POLICY_DEFAULTS) or type(apply) is not bool
+                or type(expected_revision) is not int or not 0<=expected_revision<=1024):
+            raise InvalidIdentityInput('invalid_lifecycle_policy')
+        return self._configure(token,policy,apply=apply,expected_revision=expected_revision)
+
+    def _configure(self,token,changes,*,apply,expected_revision=None):
+        for field,value in changes.items():
+            if type(value) is not int or not 1<=value<=(30 if field=='memory_days' else 3650):
+                raise InvalidIdentityInput('invalid_retention_days')
         with connection(self._dsn) as conn:
-            p = self._admin(conn,token)
-            revision = conn.execute('SELECT COALESCE(max(revision),0)+1 AS n FROM gabriel_identity.retention_policies WHERE organization_id=%s',
-                (p.organization_id,)).fetchone()['n']
-            if revision>1024:
+            p=self._admin(conn,token)
+            current=conn.execute("""SELECT *,max(days) OVER () AS floor_days FROM gabriel_identity.retention_policies
+                WHERE organization_id=%s ORDER BY revision DESC LIMIT 1""",(p.organization_id,)).fetchone()
+            revision=current['revision'] if current else 0
+            if expected_revision is not None and expected_revision!=revision:
+                raise AccessDenied('retention_policy_changed')
+            if revision>=1024:
                 raise AccessDenied('retention_policy_limit')
-            row = conn.execute('''INSERT INTO gabriel_identity.retention_policies
-                (organization_id,revision,days,created_by) VALUES (%s,%s,%s,%s) RETURNING *''',
-                (p.organization_id,revision,days,p.user_id)).fetchone()
+            policy={key:(current[key] if current else value) for key,value in POLICY_DEFAULTS.items()}
+            policy.update(changes)
+            floor=max(policy['days'],current['floor_days'] if current else 0)
+            result=dict(revision=revision,policy=policy,floor_days=floor)
+            if not apply:
+                result['impact']=_review_counts(conn,p.organization_id,policy,floor)
+                return result
+            result['saved']=conn.execute("""INSERT INTO gabriel_identity.retention_policies
+                (organization_id,revision,created_by,days,case_days,audit_days,backup_days,memory_days)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+                (p.organization_id,revision+1,p.user_id,policy['days'],policy['case_days'],
+                 policy['audit_days'],policy['backup_days'],policy['memory_days'])).fetchone()
             _audit(conn,'retention.policy_changed',p)
-            return row
+            return result
 
     def _retention(self,conn,p):
         row = conn.execute('''SELECT *,max(days) OVER () AS floor_days FROM gabriel_identity.retention_policies

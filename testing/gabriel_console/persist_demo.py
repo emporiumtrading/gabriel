@@ -14,7 +14,7 @@ from gabriel.identity.service import IdentityService, provision_organization
 from gabriel.identity.specialist_analysis_runs import run
 from gabriel.identity.specialist_contracts import ROLES
 from gabriel.identity.specialists import get_run, list_runs
-from gabriel.identity.operations import organization_report, review_signals
+from gabriel.identity.operations import attention_queue, organization_report, review_signals
 from gabriel.identity.attack_pattern_runs import run_next
 from gabriel.identity.case_workflow import discover_supplied_entity_key_candidates, record_triage
 
@@ -23,6 +23,8 @@ def verify_operations(service,token,state):
     queue=review_signals(service,token)
     assert [row['run_id'] for row in queue['rows']]==[state['attack_id']]
     assert queue['rows'][0]['input_id']==state['events_id'] and not queue['unverifiable']
+    notices=attention_queue(service,token)['rows']
+    assert len(notices)==1 and notices[0]['kind']=='hunt' and notices[0]['item']==state['attack_id']
     report=organization_report(service,token,7)
     assert report['sha256']==sha256(canonical(report['report'])).hexdigest()
     assert report['report']['period']['local_reviews']==1
@@ -32,22 +34,36 @@ def verify_operations(service,token,state):
     assert len(review_signals(service,token)['rows'])==1
     record_triage(service,token,state['case_id'],1,state['events_id'],'elevated','unknown','low','Generated linked review')
     assert not review_signals(service,token)['rows']
+    notices=attention_queue(service,token)['rows']
+    assert len(notices)==1 and notices[0]['kind']=='triage' and notices[0]['priority']=='elevated'
 
     second=service.create_case(token,'Generated alias comparison')
     opaque=str(uuid4())
+    identity=str(uuid4())
     for index,case_id in enumerate((state['case_id'],str(second['id']))):
         source=service.acquire(token,case_id,uuid4(),'Generated source '+str(index),'Generated session receipt',approved=True)
         stamp='2026-01-01T00:00:00Z'
         fact=dict(id=str(uuid4()),entity_id=str(uuid4()),type='identity_session',event_time=stamp,
                   evidence_id=str(source['id']),evidence_digest=source['digest'],
                   data=dict(session_id=opaque,device='known',mfa='yes',outcome='success'))
-        document=dict(version='specialist-facts-v1',case_id=case_id,as_of=stamp,facts=[fact])
+        if not index:
+            fact['entity_id']=identity
+        facts=[fact]
+        if index:
+            for minutes in (15,16):
+                facts.append(dict(id=str(uuid4()),entity_id=identity,type='identity_lifecycle',
+                    event_time=f'2026-01-01T00:{minutes}:00Z',evidence_id=str(source['id']),evidence_digest=source['digest'],
+                    data=dict(event='move',approved='yes',state='active')))
+        document=dict(version='specialist-facts-v1',case_id=case_id,as_of='2026-01-01T00:16:00Z',facts=facts)
         service.acquire(token,case_id,uuid4(),canonical(document).decode(),'Generated alias report',approved=True)
     leads=discover_supplied_entity_key_candidates(service,token)
     shared=[item for item in leads['candidates'] if item['kind']=='session']
     assert len(shared)==1 and shared[0]['different_reported_aliases']
     assert shared[0]['distinct_source_contents']==2 and shared[0]['windows_overlap']
     assert opaque not in json.dumps(leads)
+    assert identity not in json.dumps(leads)
+    assert len(leads['timelines'])==1 and leads['timelines'][0]['seconds_apart']==900
+    assert [event['fact_type'] for event in leads['timelines'][0]['events']]==['identity_session','identity_lifecycle']
     print('PASS: restored hunt queue, input-specific triage, aggregate counts and source-linked alias leads')
 
 

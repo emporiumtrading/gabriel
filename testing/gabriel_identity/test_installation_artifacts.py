@@ -88,3 +88,11 @@ def test_duplicate_archive_objects_rejected_before_publication(tmp_path,monkeypa
     entry=('./'+'a'*32+'.gbe',b'x'*32,tarfile.REGTYPE)
     with pytest.raises(ValueError): restore_objects(archive([entry,entry]))
     assert not list(tmp_path.iterdir())
+
+
+def test_restore_rejects_late_corruption_before_publishing(tmp_path,monkeypatch):
+    monkeypatch.setenv('GABRIEL_EVIDENCE_ROOT',str(tmp_path))
+    data=archive([(f'./{index:032x}.gbe',b'x'*512,tarfile.REGTYPE) for index in range(16)]).getvalue()
+    with pytest.raises(ValueError):
+        restore_objects(io.BytesIO(data[:-2]))
+    assert not list(tmp_path.iterdir())

@@ -9,7 +9,7 @@ from pathlib import Path
 import ssl
 import sys
 import re
-import tarfile
+from tempfile import TemporaryDirectory
 import select
 import socket
 import socketserver
@@ -17,6 +17,7 @@ from threading import BoundedSemaphore
 import time
 from uuid import UUID,uuid4
 
+from gabriel.identity.backup_archive import MAX_EVIDENCE_OBJECTS, evidence_inventory
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.cases import CaseService
@@ -177,22 +178,31 @@ def health():
 def restore_objects(stream):
     root=Path(os.environ['GABRIEL_EVIDENCE_ROOT'])
     if any(root.iterdir()): raise ValueError('empty_evidence_target_required')
-    objects={}
-    total=0
-    with tarfile.open(fileobj=stream,mode='r|gz') as archive:
-        for member in archive:
-            if member.name=='.' and member.isdir(): continue
-            if (not member.isfile() or re.fullmatch(r'\./[0-9a-f]{32}\.gbe',member.name) is None
-                    or member.name in objects or not 29<=member.size<=128*1024+28 or len(objects)>=4096):
-                raise ValueError('invalid_evidence_archive')
-            total+=member.size
-            if total>128*1024*1024: raise ValueError('restore_limit')
-            body=archive.extractfile(member).read(member.size+1)
-            if len(body)!=member.size: raise ValueError('truncated_object')
-            objects[member.name]=body
-    for name,body in objects.items():
-        fd=os.open(root/Path(name).name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
-        with os.fdopen(fd,'wb') as output: output.write(body);output.flush();os.fsync(output.fileno())
+    with TemporaryDirectory(prefix='.restore-',dir=root) as directory:
+        staging=Path(directory)
+        def stage(name,body):
+            fd=os.open(staging/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+            with os.fdopen(fd,'wb') as output:
+                output.write(body)
+                output.flush()
+                os.fsync(output.fileno())
+        objects,_=evidence_inventory(stream,stage=stage)
+        if any(path!=staging for path in root.iterdir()):
+            raise ValueError('empty_evidence_target_required')
+        published=[]
+        try:
+            for object_id in objects:
+                name=object_id+'.gbe'
+                os.link(staging/name,root/name,follow_symlinks=False)
+                published.append(name)
+            fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            try: os.fsync(fd)
+            finally: os.close(fd)
+        except BaseException:
+            for name in published:
+                if (staging/name).samefile(root/name):
+                    (root/name).unlink()
+            raise
     return {'restored_objects':len(objects)}
 
 
@@ -201,7 +211,7 @@ def backup_coverage(payload):
     receipt=read_document(ROOT/'installation.json',private=True)
     if (type(payload) is not dict or set(payload)!={'identity','objects','snapshot_at'}
             or payload['identity']!=receipt or type(payload['objects']) is not list
-            or len(payload['objects'])>4096 or any(type(i) is not str or not re.fullmatch('[a-f0-9]{32}',i)
+            or len(payload['objects'])>MAX_EVIDENCE_OBJECTS or any(type(i) is not str or not re.fullmatch('[a-f0-9]{32}',i)
                                                    for i in payload['objects'])
             or len(set(payload['objects']))!=len(payload['objects'])):
         raise ValueError('invalid_backup_inventory')
@@ -215,8 +225,9 @@ def backup_coverage(payload):
                         VALUES (%s,%s,'recovery.backup_assessed')""",(reference,org))
         counts=conn.execute("""
             WITH scope AS (SELECT %s::uuid AS org,%s::timestamptz AS snapshot),
-            policy AS (SELECT max(days) AS floor_days FROM gabriel_identity.retention_policies,scope
-                       WHERE organization_id=scope.org),
+            policy AS (SELECT max(days) AS floor_days,
+                      (array_agg(backup_days ORDER BY revision DESC))[1] AS backup_days
+                      FROM gabriel_identity.retention_policies,scope WHERE organization_id=scope.org),
             matched AS (
                 SELECT e.id,e.observed_at,e.state,p.state AS disposition,
                     EXISTS (SELECT 1 FROM gabriel_identity.legal_holds h
@@ -228,7 +239,8 @@ def backup_coverage(payload):
                 LEFT JOIN gabriel_identity.purge_attempts p
                     ON p.organization_id=s.org AND p.evidence_id=e.id AND p.state IN ('prepared','completed')
             )
-            SELECT floor_days,
+            SELECT floor_days,backup_days,
+                s.snapshot+backup_days*interval '24 hours'<=statement_timestamp() AS backup_review_due,
                 (SELECT count(*) FROM matched WHERE id IS NULL OR state<>'ready') AS unknown_or_unready,
                 (SELECT count(*) FROM matched WHERE held) AS held_objects,
                 (SELECT count(*) FROM matched WHERE disposition='prepared') AS pending_disposition,
@@ -318,7 +330,7 @@ def main():
                 except AuthenticationDenied: pass
             result={'revoked':True}
         else:
-            limit=160*1024 if args.command=='backup-coverage' else 8192
+            limit=MAX_EVIDENCE_OBJECTS*36+8192 if args.command=='backup-coverage' else 8192
             raw=sys.stdin.buffer.read(limit+1)
             if len(raw)>limit: raise ValueError('input_limit')
             from gabriel.identity.cli import _unique
@@ -340,7 +352,7 @@ def main():
                 result={'restored_identity':True}
         print(json.dumps({'status':'ok','result':result}))
         return 0
-    except (IdentityError,OSError,ValueError,TypeError,KeyError,tarfile.TarError) as exc:
+    except (IdentityError,OSError,ValueError,TypeError,KeyError) as exc:
         print(json.dumps({'status':'denied','code':'installation_operation_denied','phase':PHASE,'kind':type(exc).__name__}))
         return 1
 

@@ -167,6 +167,20 @@ def review(directory, policy, trusted_sha256, signatures=None):
     return dict(result, signatures_verified=True, verified_roles=sorted(messages))
 
 
+def check_console_drift(directory,policy,trusted_sha256,signatures,observed):
+    """Require a separately signed baseline before comparing a new observation."""
+    require(policy['kind']=='console' and signatures is not None)
+    result=review(directory,policy,trusted_sha256,signatures)
+    baseline=read(directory/'console.json')
+    require(digest(baseline)==result['evidence']['console_packet_sha256'])
+    validate_acceptance_packet(observed)
+    require(instant(baseline['recorded_at'])<=instant(observed['recorded_at'])<=datetime.now(timezone.utc))
+    changed=sorted(k for k in baseline if k!='recorded_at' and baseline[k]!=observed[k])
+    return dict(result,observed_sha256=digest(observed),observed_signatures_verified=False,
+                changed_fields=changed,retest_required=bool(changed),runtime_authority_granted=False,
+                action='stop_and_retest' if changed else 'manual_approval_required')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('operation', choices=('messages','verify'))
@@ -174,6 +188,7 @@ def main():
     parser.add_argument('--policy', type=Path, required=True)
     parser.add_argument('--trusted-policy-sha256', required=True)
     parser.add_argument('--signatures', type=Path)
+    parser.add_argument('--observed-console',type=Path)
     args = parser.parse_args()
     try:
         require((args.operation == 'verify') == (args.signatures is not None))
@@ -181,13 +196,17 @@ def main():
         if args.operation == 'verify':
             signatures = read(args.signatures, limit=65536)
             require(type(signatures) is dict)
-        result = review(args.evidence_directory, read(args.policy, limit=65536),
-                        args.trusted_policy_sha256, signatures)
+        policy=read(args.policy,limit=65536)
+        if args.observed_console is None:
+            result=review(args.evidence_directory,policy,args.trusted_policy_sha256,signatures)
+        else:
+            result=check_console_drift(args.evidence_directory,policy,args.trusted_policy_sha256,
+                                       signatures,read(args.observed_console,limit=65536))
     except (ValueError, KeyError, AttributeError, OverflowError, TypeError, RecursionError, OSError, InvalidSignature):
         sys.stderr.write('Review rejected. Check the pinned policy, dates, evidence and independent signatures.\n')
         return 2
     print(json.dumps(result, sort_keys=True))
-    return 0
+    return 3 if result.get('retest_required') else 0
 
 
 if __name__ == '__main__':

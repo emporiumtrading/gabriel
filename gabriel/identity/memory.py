@@ -24,7 +24,15 @@ def _scope(p,scope):
 
 
 def _record(conn,p,memory_id):
+    # The policy in effect at proposal and each subsequent reduction apply.
+    # Increasing the ceiling later must not resurrect a previous reference.
     row=conn.execute('''SELECT m.*,r.decision,r.reviewed_by,r.created_at AS reviewed_at,
+        least(m.expires_at, m.created_at + interval '24 hours' * least(
+            coalesce((SELECT memory_days FROM gabriel_identity.retention_policies q
+                WHERE q.organization_id=m.organization_id AND q.created_at<=m.created_at
+                ORDER BY q.revision DESC LIMIT 1),30),
+            coalesce((SELECT min(memory_days) FROM gabriel_identity.retention_policies q
+                WHERE q.organization_id=m.organization_id AND q.created_at>m.created_at),30))) AS effective_expiry,
         r.source_digest AS review_digest,x.memory_id AS forgotten,
         EXISTS(SELECT 1 FROM gabriel_identity.memory_records c WHERE c.organization_id=m.organization_id AND c.supersedes=m.id) AS has_correction
         FROM gabriel_identity.memory_records m LEFT JOIN gabriel_identity.memory_reviews r
@@ -32,6 +40,8 @@ def _record(conn,p,memory_id):
         LEFT JOIN gabriel_identity.memory_invalidations x ON (x.organization_id,x.memory_id)=(m.organization_id,m.id)
         WHERE m.organization_id=%s AND m.id=%s''',(p.organization_id,identifier(memory_id))).fetchone()
     if not row: raise AccessDenied('memory_not_accessible')
+    row['original_expiry']=row['expires_at']
+    row['expires_at']=row.pop('effective_expiry')
     return row
 
 
@@ -98,7 +108,7 @@ def propose(service,token,case_id,evidence_id,request_id,kind,scope,topic,ttl_se
         epoch=_epoch(conn,p)
         if replay:
             row=_record(conn,p,replay['id'])
-            lifetime=int((row['expires_at']-row['created_at']).total_seconds())
+            lifetime=int((row['original_expiry']-row['created_at']).total_seconds())
             if (row['evidence_id'],row['kind'],row['scope'],row['topic'],row['sensitivity'],row['supersedes'],row['proposed_by'],lifetime)!=(
                     evidence_id,kind,scope,topic,sensitivity,supersedes,p.user_id,ttl_seconds): raise AccessDenied('memory_request_conflict')
             _audit(conn,'memory.proposal_replayed',p,row['id'])

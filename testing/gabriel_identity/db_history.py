@@ -441,7 +441,15 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v61(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=61').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.retention_policies
+            DROP COLUMN case_days, DROP COLUMN audit_days, DROP COLUMN backup_days, DROP COLUMN memory_days''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=61')
+
+
 def remove_v60(conn):
+    remove_v61(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=60').fetchone():
         conn.execute('DROP TABLE gabriel_identity.model_evaluation_followup_assignments')
         conn.execute('REVOKE UPDATE(reviewer_id) ON gabriel_identity.model_evaluation_followups FROM gabriel_identity_app')

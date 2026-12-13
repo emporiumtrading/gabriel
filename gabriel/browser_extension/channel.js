@@ -2,6 +2,24 @@ import {inspectPage} from "./collector.js";
 import {inspectNavigationIdentity, validatePlan, approvedURL, readOnlyURL, inspectConsole} from "./navigator.js";
 import {inspectEventSection} from "./events.js";
 
+// A browser process exit erases session storage before disconnect can run.
+// Keep only an unrelated random marker and time. Never persist tab identity,
+// account, content, endpoint, lease, ticket or authority across a restart.
+const RECOVERY = "gabriel.interruption.";
+export async function recoveryStatus(channels) {
+  const active = new Set(channels.map(row => row.session?.marker));
+  const recent = [], expired = [];
+  for (const [key, time] of Object.entries(await chrome.storage.local.get(null))) {
+    if (!key.startsWith(RECOVERY) || active.has(key)) continue;
+    if (Number.isSafeInteger(time) && Date.now() - time < 86400000) recent.push([key,time]);
+    else expired.push(key);
+  }
+  recent.sort((a,b) => b[1]-a[1]);
+  expired.push(...recent.slice(64).map(row => row[0]));
+  if (expired.length) await chrome.storage.local.remove(expired);
+  return {count: Math.min(64,recent.length), last: recent[0]?.[1]};
+}
+
 export function createChannel(storage, tabId) {
 let busy = false;
 let generation = 0;
@@ -21,6 +39,18 @@ async function persist(values, revision) {
 }
 
 function safeURL(value) { return approvedURL(value); }
+
+async function checkedLayout(selected, previous) {
+  const values=await chrome.scripting.executeScript({target:{tabId:selected.tab_id,documentIds:[selected.document_id]},func:inspectConsole});
+  if (values.length!==1 || values[0].frameId!==0 || values[0].documentId!==selected.document_id || !values[0].result)
+    throw new Error("Console changed during discovery.");
+  const survey=values[0].result;
+  const structure=JSON.stringify([survey.title,survey.headings,[...survey.links].sort()]);
+  const signature=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(structure)))).join(".");
+  if (previous && signature!==previous)
+    throw new Error("Console layout changed. Coverage is partial. Check the account, version and read-only pages before pairing again.");
+  return {survey,signature};
+}
 
 function gatewayURL(value) {
   const url = new URL(value);
@@ -73,10 +103,15 @@ async function stop() {
   for (const controller of inflight) controller.abort();
   if (stopping) return stopping;
   const pendingStop = (async () => {
-    const {session} = await storage.get("session");
+    const {session,pending,navigation} = await storage.get(["session","pending","navigation"]);
     await storage.clear();
     if (!session) return {message: "Stopped locally. No active pairing."};
-    try { await request(session, "disconnect", {}); return {message: "Sharing stopped; gateway disconnect confirmed."}; }
+    try {
+      if ((await request(session, "disconnect", {}))?.disconnected !== true) throw new Error();
+      if (pending || navigation) return {message: "Sharing stopped; gateway disconnect confirmed. Check the unconfirmed operation in the case before pairing again."};
+      if (session.marker) await chrome.storage.local.remove(session.marker);
+      return {message: "Sharing stopped; gateway disconnect confirmed."};
+    }
     catch { return {message: "Stopped locally. Gateway disconnect is unconfirmed; lease expiry and human revocation remain authoritative."}; }
   })();
   stopping = pendingStop;
@@ -88,8 +123,15 @@ async function handle(message) {
   if (!message || typeof message !== "object" || !["state","select","offer","pair","preview","share","status","receipts","pause","resume","stop","navigation-plan","navigation-run","monitor-start","monitor-stop"].includes(message.operation)) throw new Error("Unsupported operation.");
   if (message.operation === "stop") return stop();
   if (message.operation === "state") {
-    const {selected, session, paused, navigation, tour, monitoring, workbench_endpoint} = await storage.get(["selected","session","paused","navigation","tour","monitoring","workbench_endpoint"]);
-    return {context: selected, extension_origin: "chrome-extension://" + chrome.runtime.id, stored_pairing: !!session, paused: !!paused || !!navigation,
+    const {selected, session, paused, pending, navigation, tour, monitoring, workbench_endpoint} = await storage.get(["selected","session","paused","pending","navigation","tour","monitoring","workbench_endpoint"]);
+    const expired = !!session && !(Date.parse(session.expires_at) > Date.now());
+    const interrupted = monitoring?.state === "interrupted" || (monitoring?.enabled && Date.now()-monitoring.last_tick>45000);
+    const recovery = expired ? "Pairing expired. Stop this tab, inspect the case and pair again." :
+      navigation ? "Navigation unresolved. Inspect the last receipt, stop this tab and pair again." :
+      pending ? "Outcome unconfirmed. Check capture receipts and case reviews before continuing." :
+      interrupted ? "Coverage interrupted. Check the last receipt, stop this tab and renew consent." :
+      paused ? "Sharing paused. Resume and recheck the approved tab before a new preview." : "";
+    return {context: selected, extension_origin: "chrome-extension://" + chrome.runtime.id, stored_pairing: !!session, paused: !!recovery, recovery,
       workbench_endpoint, expires_at: session?.expires_at, organization_id: session?.organization_id, case_id: session?.case_id, task_id: session?.task_id,
       tour, monitoring: publicMonitoring(monitoring), message: navigation ? "Navigation outcome unresolved. Stop and pair again; no automatic repeat is permitted." : session ? "Stored pairing; check live scope before sharing." : "Disconnected. Nothing is shared."};
   }
@@ -98,7 +140,8 @@ async function handle(message) {
     preview = null;
     for (const controller of inflight) controller.abort();
     const {monitoring} = await storage.get("monitoring");
-    await storage.set({paused: true, monitoring: monitoring ? {...monitoring, enabled: false, state: "paused"} : null});
+    const interrupted = monitoring?.state === "interrupted" || (monitoring?.enabled && Date.now()-monitoring.last_tick>45000);
+    await storage.set({paused: true, monitoring: monitoring ? {...monitoring, enabled: false, state: interrupted ? "interrupted" : "paused"} : null});
     return {message: "Paused locally. In-flight capture outcomes may need receipt review; resume rechecks live scope."};
   }
   if (busy) throw new Error("Another operation is in progress.");
@@ -137,24 +180,32 @@ async function handle(message) {
       return {message: "Selected tab sent without page text. Approve it in the workbench, then return here and choose Pair."};
     }
     if (message.operation === "pair") {
+      if (session) throw new Error("Stop this tab’s existing connection first.");
       await current(selected);
       const target = gatewayURL(message.endpoint);
       if (!await chrome.permissions.contains({origins: [target + "/*"]})) throw new Error("Grant permission for the selected Gabriel endpoint first.");
       const context = wireContext(selected);
+      const marker = RECOVERY + crypto.randomUUID();
+      await chrome.storage.local.set({[marker]:Date.now()});
+      stillCurrent(revision);
       const result = await request({endpoint: target}, "claim", {ticket: message.ticket, context});
       if (revision !== generation) throw new Error("Sharing was stopped.");
       if (!result.context || Object.keys(result.context).length !== Object.keys(context).length ||
           Object.keys(context).some(key => result.context[key] !== context[key]) || !/^gbp1_[A-Za-z0-9_-]{43}$/.test(result.token)) throw new Error("Gateway scope mismatch.");
       await current(selected);
-      await persist({session: {endpoint: target, token: result.token, context: selected, expires_at: result.expires_at,
+      await persist({session: {endpoint: target, token: result.token, context: selected, marker, expires_at: result.expires_at,
         lease_id: result.lease_id, organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id,
         sharing_approved: result.sharing_approved, scheduled_review_enabled: result.scheduled_review_enabled, discovery_enabled: result.discovery_enabled,
         ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
       return {message: "Paired. Sharing requires preview and explicit approval.", expires_at: result.expires_at,
         organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id};
     }
-    if (!session || Date.parse(session.expires_at) <= Date.now()) throw new Error("Pairing is missing or expired. Obtain fresh approval.");
+    if (!session || !(Date.parse(session.expires_at) > Date.now())) throw new Error("Pairing is missing or expired. Obtain fresh approval.");
     if (navigation) throw new Error("Navigation outcome unresolved. Stop and pair again before continuing.");
+    const {monitoring: savedSchedule} = await storage.get("monitoring");
+    if (message.operation !== "receipts" && (savedSchedule?.state === "interrupted" ||
+        (savedSchedule?.enabled && Date.now()-savedSchedule.last_tick>45000)))
+      throw new Error("Coverage interrupted. Check receipts, stop this tab and pair again.");
     if (paused && ["preview","share","navigation-plan","navigation-run"].includes(message.operation)) throw new Error("Sharing is paused. Resume and recheck scope first.");
     if (message.operation === "monitor-start") {
       if (message.approved !== true || !session.sharing_approved || !session.scheduled_review_enabled || pending || paused || navigation)
@@ -196,6 +247,8 @@ async function handle(message) {
       await persist({tour}, revision);
       const {monitoring: schedule}=await storage.get("monitoring");
       const discovery=message.monitorTick && schedule?.mode==="discover";
+      const layouts={...schedule?.layouts};
+      if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url]);
       const queue=discovery ? [...schedule.queue] : plan.destinations;
       const start=discovery ? schedule.cursor % queue.length : 0;
       let processed=0;
@@ -235,11 +288,14 @@ async function handle(message) {
         await navigationIdentity(selected.tab_id, selected.page_url, selected.account_label, plan.contract_version);
         await request(session, "heartbeat", {context: wireContext(selected)});
         await current(selected);
+        if (discovery) {
+          const checked=await checkedLayout(selected,layouts[selected.page_url]);
+          layouts[selected.page_url]=checked.signature;
+          stillCurrent(revision);
+        }
         const receipt=await capture(selected, session, revision, tour, intent, message.monitorTick === true);
         if (discovery) {
-          const values=await chrome.scripting.executeScript({target:{tabId:selected.tab_id,documentIds:[selected.document_id]},func:inspectConsole});
-          if (values.length!==1 || values[0].documentId!==selected.document_id) throw new Error("Console changed during discovery.");
-          const survey=values[0].result;
+          const {survey}=await checkedLayout(selected,layouts[selected.page_url]);
           if (receipt) {
             const orientation=await request(session,"orientation-review",{context:wireContext(selected),observation_id:receipt.observation_id,snapshot:survey});
             stillCurrent(revision);
@@ -254,8 +310,9 @@ async function handle(message) {
           }
           processed++;
           const {monitoring: latest}=await storage.get("monitoring");
-          await persist({monitoring:{...latest,queue,cursor:(index+1)%queue.length,interface_title:survey.title,
+          await persist({monitoring:{...latest,queue,layouts,cursor:(index+1)%queue.length,interface_title:survey.title,
             discovery_coverage:survey.coverage,identified_by:survey.identification,
+            page_hints:receipt ? tour.sections.at(-1).orientation.reported_page_candidates : latest.page_hints,
             orientation_candidate_count:receipt ? tour.sections.at(-1).orientation.read_only_candidate_count : latest.orientation_candidate_count,
             orientation_evidence_id:receipt ? tour.sections.at(-1).orientation.orientation_evidence_id : latest.orientation_evidence_id}},revision);
         }
@@ -277,7 +334,13 @@ async function handle(message) {
     if (message.operation === "receipts") {
       await current(selected);
       const result = await request(session, "receipts", {context: wireContext(selected)});
+      if (result.complete !== true || !Array.isArray(result.observations) ||
+          result.observations.some((row,index) => row.sequence !== index+1 || row.lease_id !== session.lease_id))
+        throw new Error("Receipt history incomplete. Stop and check the saved case before renewing.");
       if (result.observations.some(row => row.state === "prepared")) throw new Error("An observation is pending. Ask the engineer to reconcile it before continuing.");
+      if (pending && !result.observations.some(row => row.request_id === pending.request_id &&
+          row.sequence === pending.sequence && row.state === "captured"))
+        throw new Error("The exact pending operation is unconfirmed. Inspect the case and stop this tab. Do not repeat it.");
       if (revision !== generation) throw new Error("Sharing was stopped.");
       session.sequence = result.observations.length ? Math.max(...result.observations.map(row => row.sequence)) : 0;
       await persist({session}, revision);
@@ -318,6 +381,10 @@ async function handle(message) {
     await storage.remove("pending");
     return {message: "Encrypted evidence receipt confirmed.", receipt};
   } catch (error) {
+    if (message.operation === "status" || message.operation === "resume") {
+      preview = null;
+      if (revision === generation) await storage.set({paused:true});
+    }
     if (tourStarted) {
       const {selected, monitoring} = await storage.get(["selected","monitoring"]);
       await stop();
@@ -362,7 +429,7 @@ function publicMonitoring(value) {
   if (!value) return null;
   const {enabled,state,mode,last_tick,last_checked,last_capture,captures,max_captures,unchanged,error,interface_title,discovery_coverage,candidate_count,review_evidence_id,orientation_candidate_count,orientation_evidence_id,learning,ai} = value;
   return {enabled,state,mode,last_tick,last_checked,last_capture,captures,max_captures,unchanged,error,interface_title,discovery_coverage,candidate_count,review_evidence_id,orientation_candidate_count,orientation_evidence_id,learning,ai,
-    coverage: "partial", scheduling_gap: Boolean(enabled && Date.now()-last_tick>45000)};
+    page_hints:value.page_hints, coverage: "partial", scheduling_gap: Boolean(enabled && Date.now()-last_tick>45000)};
 }
 
 
@@ -485,7 +552,8 @@ async function tick() {
   } catch (error) {
     if (revision !== generation) return;
     // A gap invalidates monitoring; expiry/revocation stays authoritative at the gateway.
-    await storage.set({monitoring: {...monitoring, enabled: false, state: "interrupted", error: error.message}});
+    preview = null;
+    await storage.set({paused:true, monitoring: {...monitoring, enabled: false, state: "interrupted", error: error.message}});
   }
 }
 return {handle, stop, onUpdated, tick};

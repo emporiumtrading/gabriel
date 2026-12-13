@@ -44,6 +44,57 @@ form{padding:22px;background:var(--surface);border:1px solid var(--line);border-
 STYLE_HASH=base64.b64encode(sha256(STYLE.encode()).digest()).decode()
 CLAIM_SCRIPT="const field=document.querySelector('input[name=ticket]'),status=document.getElementById('paste-status');async function pasteTicket(){try{const value=await navigator.clipboard.readText();if(/^gwt1_[A-Za-z0-9_-]{43}$/.test(value)){field.value=value;field.focus();status.textContent='Ticket ready. Select Connect.';return true;}status.textContent=value?'Clipboard does not contain a Gabriel ticket.':'Clipboard is empty.';}catch{return false;}}document.getElementById('paste-ticket').addEventListener('click',async()=>{if(!await pasteTicket())status.textContent='Clipboard access was blocked. Paste the ticket into the field manually.';});pasteTicket().then(ok=>{if(!ok)status.textContent='If the field stays empty, select Paste ticket.';});"
 CLAIM_SCRIPT_HASH=base64.b64encode(sha256(CLAIM_SCRIPT.encode()).digest()).decode()
+ALERT_SCRIPT=r"""
+(() => {
+  const box = document.getElementById('local-alerts');
+  if (!box) return;
+  const status = box.querySelector('[role=status]');
+  const toggle = box.querySelector('button');
+  let paused = false, current, timer;
+  async function refresh() {
+    clearTimeout(timer);
+    if (current) current.abort();
+    if (paused || document.hidden) return;
+    const request = current = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 8000);
+    try {
+      const response = await fetch('/operations/notifications', {
+        cache:'no-store', mode:'same-origin', redirect:'error', signal:request.signal,
+        headers:{'X-Gabriel-View':box.dataset.view}
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (current !== request || request.signal.aborted) return;
+      const changed = box.dataset.revision && box.dataset.revision !== data.revision;
+      status.textContent = data.count + ' local reminders · ' + data.escalated + ' escalated to owners and admins.' +
+        (data.incomplete ? ' Partial results. Check the source records.' : '') +
+        (changed ? ' The list changed. Open the current queue before deciding.' : '');
+      if (!box.dataset.revision) box.dataset.revision = data.revision;
+    } catch {
+      if (current === request) status.textContent = 'Reminders unavailable. Check access and refresh before deciding.';
+    } finally {
+      clearTimeout(timeout);
+      if (current === request && !paused && !document.hidden) timer = setTimeout(refresh, 30000);
+    }
+  }
+  function update() {
+    if (current) current.abort();
+    current = null;
+    status.textContent = paused ? 'Reminders paused. The list may be stale.' : 'Checking local reminders…';
+    refresh();
+  }
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    toggle.textContent = paused ? 'Resume reminders' : 'Pause reminders';
+    update();
+  });
+  document.addEventListener('visibilitychange', update);
+  window.addEventListener('pageshow', event => { if (event.persisted) update(); });
+  refresh();
+})();
+"""
+ALERT_SCRIPT_HASH=base64.b64encode(sha256(ALERT_SCRIPT.encode()).digest()).decode()
+
 ACTIVITY_SCRIPT=r"""
 const toggle = document.getElementById('live-updates');
 const status = document.getElementById('live-updates-status');
@@ -776,7 +827,10 @@ class Workbench:
             fields['review_request_id'])
         return answer
 
-    def _page(self,title,body,principal=None):
+    def _reminder_view(self,token):
+        return hmac.new(self._csrf.encode('ascii'), b'reminders/' + token.encode('ascii'), sha256).hexdigest()
+
+    def _page(self,title,body,principal=None,*,alert_revision=''):
         descriptions={
             'Review inbox':'Inspect closure proposals and find evidence-linked escalations.',
             'Finding escalations':'Review local finding handoffs without taking action in other systems.',
@@ -817,6 +871,11 @@ class Workbench:
         emblem='<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="40" cy="12" rx="11" ry="4"/><path d="M32 30C23 31 15 22 5 20c1 17 8 28 24 31M31 37 10 28m20 15L15 36m14 13-8-5M48 30c9 1 17-8 27-10-1 17-8 28-24 31m-2-14 21-9M50 43l15-7m-14 13 8-5"/><path d="m40 25 13 7v17c0 10-7 17-13 21-6-4-13-11-13-21V32l13-7Z"/><path d="m40 35 5 9-5 13-5-13 5-9Z"/></svg>'
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
+        if principal and principal.role!='viewer' and title in {'Review inbox','Finding escalations','Operations overview','Local reminders'}:
+            body=('<section id="local-alerts" data-view="'+self._reminder_view(self._token)+'" data-revision="'+e(alert_revision)+'">'
+                  '<p role="status" aria-live="polite">Open the queue for local reminders. Automatic checks need JavaScript.</p>'
+                  '<p><a href="/operations/reminders">Open current reminder queue</a> · '
+                  '<button type="button">Pause reminders</button></p></section>'+body+'<script>'+ALERT_SCRIPT+'</script>')
         description=descriptions.get(title,'Review the record, inspect its sources and document the next step.')
         return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '<script>'+ACTIVITY_SCRIPT+'</script>' if title=='Gabriel live activity' else '')+'</body></html>').encode()
 
@@ -1048,7 +1107,41 @@ class Workbench:
             except Exception:
                 return '403 Forbidden',self._page('Organization sign-in unavailable','<p>Gabriel could not confirm this organization sign-in. Start again or ask an administrator to check the identity-provider setup.</p>'),[('Set-Cookie',clear),('Cache-Control','no-store')]
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(grant.token)),('Set-Cookie',clear),('Cache-Control','no-store')]
+        if path=='/operations/notifications':
+            from gabriel.identity.operations import alert_summary, attention_queue
+            token=self._cookie_token(environ)
+            view=environ.get('HTTP_X_GABRIEL_VIEW','')
+            if method!='GET' or not token or not view.isascii() or not hmac.compare_digest(view,self._reminder_view(token)):
+                raise AccessDenied('stale_reminder_view')
+            summary=alert_summary(attention_queue(self.service,token))
+            return '200 OK',json.dumps(summary).encode(),[('Content-Type','application/json')]
         principal=self._authenticate(environ)
+        if path=='/operations/reminders':
+            if method!='GET' or principal.role=='viewer':
+                raise AccessDenied('operation_not_permitted')
+            from gabriel.identity.operations import alert_summary, attention_queue
+            result=attention_queue(self.service,self._token)
+            body=('<p>While Operations or Reviews is open, Gabriel checks for changes every 30 seconds. '
+                  'At the deadline or on loss of reviewer access, the item enters the owner and administrator queue. '
+                  'The assigned reviewer keeps decision authority. Nothing leaves Gabriel.</p>'
+                  '<p>Saved hunt matches and urgent triage start a 15-minute clock. Elevated triage has one hour. '
+                  'A handoff starts its own clock using the selected target, or the same priority defaults and 24 hours for other priorities. '
+                  'A reminder never confirms an incident. Verify the source before deciding.</p>')
+            body+='<p>Checked '+e(result['checked_at'])+' · <a href="/operations">Operations overview</a></p>'
+            rows=[]
+            for item in result['rows']:
+                base='/cases/'+item['case_id']
+                destination={'triage':base+'/triage/'+item['item'],'hunt':base+'/attack-reviews/'+item['item'],
+                             'handoff':'/escalations/'+item['item']}[item['kind']]
+                rows.append(('<a href="'+e(destination)+'">'+e(item['title'])+'</a>',e(item['kind']),
+                             e(item['priority']),e(item['due']),e(item['stage'])+(' · Escalated' if item['escalated'] else '')))
+            if rows:
+                body+=table(['Open record','Source','Review priority','Reminder (UTC)','State'],rows)
+            if result['truncated'] or result['unverifiable']:
+                body+='<p role="alert">Partial results. Additional or unverifiable records may be missing. Inspect each case and its receipts.</p>'
+            elif not rows:
+                body+='<p>No current reminders for this account.</p>'
+            return '200 OK',self._page('Local reminders',body,principal,alert_revision=alert_summary(result)['revision']),[]
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(extension|start|route-check|approve|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
@@ -1905,6 +1998,8 @@ class Workbench:
                 body+='<p><strong>Review state:</strong> '+e(item['decision'].title() if item['decision'] else 'Pending')+'</p>'
                 due=iso(item['review_due_at'])
                 body+='<p><strong>Review target (UTC):</strong> '+e(due or 'None selected')+(' · Overdue' if item['overdue'] else '')+'</p>'
+                if not item['decision']:
+                    body+='<p>Local reminder (UTC) · '+e(iso(item['reminder_at']))+(' · Escalated' if item['reminder_due'] or not item['reviewer_eligible'] else '')+'</p>'
                 if item['decision']:
                     body+='<p>'+e(item['decision_rationale'])+' · Recorded '+e(iso(item['decided_at']))+' (UTC)</p>'
                 if item['reassignments']:
@@ -1926,7 +2021,7 @@ class Workbench:
                         '<label><input type="checkbox" name="confirm" value="yes" required> Record this review only; do not execute the suggested step.</label>')
             else:
                 rows,truncated=finding_escalations(self.service,self._token)
-                body+='<p>Overdue and unavailable-reviewer flags update when you reload. They do not notify anyone, reassign a reviewer, or change who can decide.</p>'
+                body+='<p>Local reminders update while this view is open. They do not notify anyone outside Gabriel, reassign a reviewer, or change who can decide.</p>'
                 def attention(row):
                     flags=[]
                     if row['overdue']:flags.append('Overdue')
@@ -1939,7 +2034,7 @@ class Workbench:
                 if truncated:body+='<p>Showing 50 escalations, with pending urgent/elevated items first, then overdue and unavailable-reviewer items.</p>'
                 if principal.role in {'owner','admin'}:
                     routine_batch=[row for row in rows if row['decision'] is None and row['priority']=='routine'
-                        and row['reviewer_eligible'] and row['reviewer_id']==principal.user_id and not row['overdue']]
+                        and row['reviewer_eligible'] and row['reviewer_id']==principal.user_id and not row['reminder_due']]
                     routine_batch=routine_batch[:10]
                     if routine_batch:
                         batch_fields='<p>Select up to ten pending routine reviews assigned to you. One shared decision and rationale are recorded separately on each selected item.</p><label>Decision<select name="decision"><option value="acknowledged">Acknowledge receipt</option><option value="declined">Decline review</option></select></label>'
@@ -2034,6 +2129,38 @@ class Workbench:
                   ('Past a recorded target',e(result['escalations_overdue'])),
                   ('With an unavailable reviewer',e(result['escalations_reviewer_unavailable']))])
             return '200 OK',self._page('Organization case report',body,principal),[]
+        if path=='/data-governance/lifecycle':
+            from gabriel.identity.retention import POLICY_DEFAULTS,RetentionService
+            if method!='POST' or principal.role not in {'owner','admin'}:
+                raise AccessDenied('workbench_route_denied')
+            names=set(POLICY_DEFAULTS)|{'revision'}
+            apply='approval' in fields
+            if (set(fields)!=names|{'csrf'}|({'approval','confirm'} if apply else set())
+                    or any(not re.fullmatch('[0-9]{1,4}',fields[key]) for key in names)):
+                raise AccessDenied('invalid_retention_policy_form')
+            policy={key:int(fields[key]) for key in POLICY_DEFAULTS}
+            revision=int(fields['revision'])
+            payload=json.dumps([str(principal.organization_id),revision,policy],sort_keys=True).encode()
+            signature=hmac.new(self._csrf.encode(),b'lifecycle/'+self._token.encode()+payload,sha256).hexdigest()
+            if apply and (fields['confirm']!='yes' or not fields['approval'].isascii()
+                          or not hmac.compare_digest(fields['approval'],signature)):
+                raise AccessDenied('lifecycle_preview_required')
+            result=RetentionService(self.service._dsn,self.service.store).lifecycle(self._token,policy,revision,apply=apply)
+            if apply:
+                return '303 See Other',b'',[('Location','/data-governance')]
+            impact=result['impact']
+            body='<p><a href="/data-governance">Change proposed values</a></p><h2>Preview before saving</h2>'
+            body+=table(['Record','Proposed days','Records at or past that review age'],[
+                ('Evidence · effective minimum '+e(result['floor_days']),e(policy['days']),e(impact['evidence_past_floor'])),
+                ('Closed cases',e(policy['case_days']),e(impact['closed_cases'])),
+                ('Audit entries',e(policy['audit_days']),e(impact['audit_entries'])),
+                ('Backup snapshots',e(policy['backup_days']),'Run assess-backup on each archive'),
+                ('Memory with remaining original lifetime',e(policy['memory_days']),e(impact['memory_past_ceiling']))])
+            body+='<p>Active holds · '+e(impact['active_holds'])+'. Counts can include held or already excluded records. Cases, audit entries and backups require separate review. Saving cannot erase records or release a hold. Shorter memory limits restrict retrieval immediately and cannot be reversed for existing references.</p>'
+            hidden=''.join('<input type="hidden" name="'+key+'" value="'+e(value)+'">' for key,value in
+                           dict(policy,revision=revision,approval=signature).items())
+            body+=self._form(path,'Save reviewed policy',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Record this revision for my organization.</label>')
+            return '200 OK',self._page('Organization data governance',body,principal),[]
         if path=='/data-governance/retention':
             if method!='POST' or principal.role not in {'owner','admin'}:
                 raise AccessDenied('workbench_route_denied')
@@ -2062,6 +2189,15 @@ class Workbench:
             if principal.role in {'owner','admin'}:
                 body+=self._form('/data-governance/retention','Set organization retention policy',
                     '<label>Retention period (days)<input name="days" type="number" min="1" max="3650" step="1" value="'+e(policy['days'] if policy else '')+'" required></label><p>Changes create an audited revision. The longest configured period remains the historical minimum; legal holds and separate disposition approval still apply.</p>')
+                from gabriel.identity.retention import POLICY_DEFAULTS
+                labels=dict(days='Evidence minimum',case_days='Closed case review',audit_days='Audit history review',
+                            backup_days='Backup review',memory_days='Maximum memory use')
+                values=policy or POLICY_DEFAULTS
+                inputs='<input type="hidden" name="revision" value="'+e(policy['revision'] if policy else 0)+'">'
+                for key,label in labels.items():
+                    inputs+='<label>'+label+' (days)<input type="number" name="'+key+'" min="1" max="'+('30' if key=='memory_days' else '3650')+'" value="'+e(values[key])+'" required></label>'
+                body+='<h2>Retention by record type</h2><p>Review periods guide manual decisions. Only the evidence minimum and memory ceiling restrict use directly. No automatic deletion occurs. Unsaved defaults apply only after confirmation.</p>'
+                body+=self._form('/data-governance/lifecycle','Preview policy effects',inputs)
             if result['rows']:
                 body+=table(['Case governance','Case state','Active holds','Prepared dispositions','Latest recorded attention item (UTC)'],[
                     ('<a href="/cases/'+e(r['id'])+'/governance">'+e(r['title'])+'</a>',
@@ -2137,7 +2273,22 @@ class Workbench:
                             reports=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Fact report</a>' for ref in item['reports'])
                             sources=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Source receipt</a>' for ref in item['sources'])
                             rows.append(('Lead '+str(number),e(basis),e(context),'<a href="'+base+'">Open case</a>',reports,sources,e(item['first_time'])+' to '+e(item['last_time'])))
-                    body+=table(['Unverified lead','Match basis','Evidence context','Case','Fact reports','Verified sources','Reported time range'],rows)
+                    if rows:
+                        body+=table(['Unverified lead','Match basis','Evidence context','Case','Fact reports','Verified sources','Reported time range'],rows)
+                    body+='<h2>Cross-case event timelines</h2><p>Two different fact types reference the same supplied identity or service within 15 minutes. The source contents differ. Check both receipts and the reported times. A shared reference cannot prove identity, independence or cause.</p>'
+                    events=[]
+                    for number,pair in enumerate(result['timelines'],1):
+                        for event in pair['events']:
+                            base='/cases/'+event['case_id']
+                            events.append(('Pair '+str(number),e(pair['domain']),e(event['time']),e(event['fact_type']),
+                                '<a href="'+base+'">Open case</a> · <a href="'+base+'/evidence/'+e(event['report_id'])+'">Fact report</a> · '
+                                '<a href="'+base+'/evidence/'+e(event['source_id'])+'">Source receipt</a>'))
+                    if events:
+                        body+=table(['Candidate','Shared reference','Reported time (UTC)','Fact','Provenance'],events)
+                    else:
+                        body+='<p>No eligible pair in the checked records.</p>'
+                    if result['timelines_truncated']:
+                        body+='<p>Partial timeline. At most 256 recent events per reference and 20 pairs are included.</p>'
                     body+='<h2>Multi-key case bundles</h2><p>These navigation groups contain case pairs with at least two distinct exact supplied entity-key leads in the bounded scan. The keys stay hidden. A bundle is not a verified identity, incident, cause or confidence score; no case link is saved.</p>'
                     if result['correlated_bundles']:
                         bundle_rows=[]
@@ -2180,7 +2331,7 @@ class Workbench:
             except IdentityUnavailable:
                 body+='<p role="alert">Gabriel could not load the local hunt queue. Check saved reviews in each case before concluding that no items need attention.</p>'
             else:
-                body+='<p>These are saved local pattern matches in open investigations, oldest first. Check the source time and possible benign explanations. A suggestion leaves the human assessment unchanged and sends no notification. A later triage entry for the same input clears the suggestion.</p>'
+                body+='<p>These are saved local pattern matches in open investigations, oldest first. Check the source time and possible benign explanations. A suggestion starts a local reminder and leaves the human assessment unchanged. A later triage entry for the same input clears the suggestion.</p>'
                 if signals['rows']:
                     pending=[]
                     for signal in signals['rows']:
@@ -2225,7 +2376,7 @@ class Workbench:
                 routine_by_reviewer={}
                 for row in escalation_rows:
                     if (row['decision'] is None and row['priority']=='routine'
-                            and row['reviewer_eligible'] and not row['reviewer_unavailable'] and not row['overdue']):
+                            and row['reviewer_eligible'] and not row['reviewer_unavailable'] and not row['reminder_due']):
                         routine_by_reviewer.setdefault(row['reviewer_name'],[]).append(row)
                 if routine_by_reviewer:
                     routine_count=sum(len(items) for items in routine_by_reviewer.values())
@@ -3154,6 +3305,8 @@ class Workbench:
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
         live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity(?:/run/'+ID+'|(?:/search/[A-Za-z0-9_-]{1,108})?(?:/after/'+ID+')?)',environ.get('PATH_INFO','')))
         extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
+        if re.fullmatch('/(?:operations(?:/reminders)?|(?:reviews|escalations)(?:/'+ID+')?)',environ.get('PATH_INFO','')):
+            extra_csp=" 'sha256-"+ALERT_SCRIPT_HASH+"'; connect-src 'self'"
         headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'"+extra_csp+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'
         body=self._page('Access unavailable','<p>Check your access, scope and ticket expiry with your Gabriel operator.</p>')

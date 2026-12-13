@@ -23,7 +23,7 @@ export function inspectNavigationIdentity(account, version = "generated-console-
     const nodes = document.querySelectorAll("body *");
     if (nodes.length > 10000) throw new Error("Console identity view is too complex.");
     const labels = Array.from(nodes).filter(node=>!node.children.length && !node.closest('form,input,textarea,select,[contenteditable],script,style,[hidden],[aria-hidden="true"]') && node.textContent.trim() === account);
-    const label = labels.find(node=>{
+    const visibleLabels = labels.filter(node=>{
       for (let p=node;p;p=p.parentElement) {
         const style=getComputedStyle(p);
         if (style.display==="none" || style.visibility!=="visible" || Number(style.opacity)===0) return false;
@@ -32,7 +32,7 @@ export function inspectNavigationIdentity(account, version = "generated-console-
       const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
       return box.width>0 && box.height>0 && box.top>=0 && box.left>=0 && box.bottom<=innerHeight && box.right<=innerWidth && hit && node.contains(hit);
     });
-    if (document.readyState!=="complete" || !label) throw new Error("Declared console account is not visibly confirmed. Pair again after checking access.");
+    if (document.readyState!=="complete" || visibleLabels.length!==1) throw new Error("Declared console account is missing or ambiguous. Pair again after checking access.");
     return {page_url:location.href,account_label:account};
   }
 
@@ -78,7 +78,15 @@ export function readOnlyURL(value) {
 }
 
 export function inspectConsole() {
-  const headings=Array.from(document.querySelectorAll("h1,h2,[role=heading]")).slice(0,12).map(x=>x.textContent.trim().slice(0,160));
+  const headings=[];
+  for (const node of Array.from(document.querySelectorAll("h1,h2,[role=heading]")).slice(0,12)) {
+    if (node.closest('form,[contenteditable],[hidden],[aria-hidden="true"]') ||
+        !node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) continue;
+    const box=node.getBoundingClientRect();
+    if (box.width<=0 || box.height<=0 || box.top<0 || box.left<0 || box.bottom>innerHeight || box.right>innerWidth) continue;
+    const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+    if (hit && node.contains(hit)) headings.push(node.innerText.trim().slice(0,160));
+  }
   const nodes=document.querySelectorAll("a[href]");
   if (nodes.length>2000) throw new Error("Too many navigation links. Narrow this view.");
   const links=[];

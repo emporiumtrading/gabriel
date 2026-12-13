@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import fcntl
 import getpass
 import hmac
-import io
+from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 from time import monotonic
-import tarfile
+from tempfile import TemporaryFile
 import webbrowser
 from uuid import uuid4
 
@@ -27,9 +27,8 @@ from gabriel_toolbus_prepare import prepare as toolbus_secrets
 
 REPO=Path(__file__).resolve().parents[2]
 COMPOSE=REPO/'compose.gabriel-installation.yml'
-MAX_BACKUP_BYTES=128*1024*1024
-MAX_EVIDENCE_OBJECTS=4096
-EVIDENCE_MEMBER=re.compile(r'\./[0-9a-f]{32}\.gbe')
+sys.path.insert(0,str(REPO))
+from gabriel.identity.backup_archive import MAX_BACKUP_BYTES, evidence_inventory
 NETWORK_CHECK="""import json,socket
 result={'version':'gabriel-install-network-v1','dns_resolves':False,'tcp_reachable':False}
 try:
@@ -69,7 +68,8 @@ class DockerOperationError(ValueError):
 
 
 def run(command,*,env=None,payload=None,output=None,timeout=None):
-    completed=subprocess.run(command,cwd=REPO,env=env,input=payload,stdout=output if output is not None else subprocess.PIPE,
+    source={'stdin':payload} if hasattr(payload,'fileno') else {'input':payload}
+    completed=subprocess.run(command,cwd=REPO,env=env,**source,stdout=output if output is not None else subprocess.PIPE,
         stderr=subprocess.PIPE,check=False,timeout=timeout)
     if completed.returncode:
         try:
@@ -128,6 +128,27 @@ def verified_payload(path,expected,limit):
     if len(data)>limit or sha256(data).hexdigest()!=expected:
         raise ValueError('backup_digest_mismatch')
     return data
+
+
+@contextmanager
+def checked_stream(path,expected=None):
+    # A changed backup cannot replace verified bytes between preflight and
+    # Docker reading stdin. Only the private temporary file is passed through.
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,'rb') as source, TemporaryFile() as checked:
+        info=os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=MAX_BACKUP_BYTES:
+            raise ValueError('backup_file_limit')
+        digest=sha256()
+        for chunk in iter(lambda:source.read(1024*1024),b''):
+            if checked.tell()+len(chunk)>info.st_size:
+                raise ValueError('backup_digest_mismatch')
+            digest.update(chunk)
+            checked.write(chunk)
+        if checked.tell()!=info.st_size or (expected is not None and not hmac.compare_digest(digest.hexdigest(),expected)):
+            raise ValueError('backup_digest_mismatch')
+        checked.seek(0)
+        yield checked
 
 
 def external(path):
@@ -523,11 +544,13 @@ print(json.dumps({'migrated':True}))
                 finally: target.chmod(0o444)
             self.start_db()
             self.check_network()
-            def payload(name):
-                return verified_payload(backup/name,manifest['files'][name],MAX_BACKUP_BYTES)
-            self.compose('exec','-T','identity-db','pg_restore','-U','postgres','--dbname=gabriel','--exit-on-error','--single-transaction',payload=payload('database.dump'))
-            raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=payload('evidence.tar.gz'))
-            if json.loads(raw).get('status')!='ok': raise ValueError('object_restore_denied')
+            with checked_stream(backup/'database.dump',manifest['files']['database.dump']) as payload:
+                self.compose('exec','-T','identity-db','pg_restore','-U','postgres','--dbname=gabriel','--exit-on-error','--single-transaction',payload=payload)
+            with checked_stream(backup/'evidence.tar.gz',manifest['files']['evidence.tar.gz']) as payload:
+                raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=payload)
+            receipt=json.loads(raw)
+            if receipt.get('status')!='ok' or receipt.get('result',{}).get('restored_objects')!=details['evidence_objects']:
+                raise ValueError('object_restore_denied')
             self.operator('restore-receipt',manifest['identity'])
             return {'restored':True,'requires_fresh_login':True,'production_admitted':False,
                 'recovery_measurement':dict(scope='successful_local_fresh_restore',elapsed_seconds=round(monotonic()-started,3),**details)}
@@ -564,23 +587,10 @@ def validate_backup_files(directory,*,inventory=None,expected=None):
         info=(directory/name).lstat()
         if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=MAX_BACKUP_BYTES:
             raise ValueError('test_backup_file_limit')
-    objects=set();expanded=0
-    try:
-        path=directory/'evidence.tar.gz'
-        checked=io.BytesIO(verified_payload(path,expected,MAX_BACKUP_BYTES)) if expected else None
-        with tarfile.open(path,mode='r:gz',fileobj=checked) as archive:
-            for member in archive:
-                if member.name=='.' and member.isdir(): continue
-                if (not member.isfile() or EVIDENCE_MEMBER.fullmatch(member.name) is None
-                        or member.name in objects or not 29<=member.size<=128*1024+28
-                        or len(objects)>=MAX_EVIDENCE_OBJECTS):
-                    raise ValueError('invalid_evidence_archive')
-                objects.add(member.name);expanded+=member.size
-                if expanded>MAX_BACKUP_BYTES: raise ValueError('test_backup_expanded_limit')
-    except tarfile.TarError:
-        raise ValueError('invalid_evidence_archive') from None
+    with checked_stream(directory/'evidence.tar.gz',expected) as checked:
+        objects,expanded=evidence_inventory(checked)
     if inventory is not None:
-        inventory.extend(name[2:-4] for name in sorted(objects))
+        inventory.extend(objects)
     return {'evidence_objects':len(objects),'expanded_bytes':expanded}
 
 

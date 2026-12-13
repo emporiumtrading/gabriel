@@ -70,6 +70,15 @@ def test_detached_review_requires_pinned_separate_signers_and_unchanged_evidence
     result = review(tmp_path,policy,pinned,signatures)
     assert result['signatures_verified'] and not result['production_admitted']
     assert result['human_acceptance']=='pending' and compatibility.ADMITTED_ADAPTERS==()
+    from gabriel.identity.review_provenance import check_console_drift
+    check=check_console_drift(tmp_path,policy,pinned,signatures,document)
+    assert check['action']=='manual_approval_required' and not check['runtime_authority_granted']
+    newer=dict(document,console_version='5.0.0',read_only_pages=['alert_list'])
+    changed=check_console_drift(tmp_path,policy,pinned,signatures,newer)
+    assert changed['action']=='stop_and_retest' and changed['changed_fields']==['console_version','read_only_pages']
+    assert not changed['observed_signatures_verified'] and not changed['production_admitted']
+    with pytest.raises(ValueError):
+        check_console_drift(tmp_path,policy,pinned,None,newer)
     with pytest.raises(InvalidSignature):
         review(tmp_path,policy,pinned,dict(signatures,reviewer=signatures['owner']))
     with pytest.raises(ValueError):

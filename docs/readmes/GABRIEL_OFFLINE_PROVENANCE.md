@@ -51,3 +51,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 ```
 
 An invalid submission exits with status 2 without echoing sensitive inputs. Only a completed verification reports `signatures_verified` as true. The output keeps human acceptance pending and production admission false. Entries made with temporary fixture keys are engineering checks only.
+
+## Recheck a changed console
+
+Add `--observed-console /private/current-console.json` to the console `verify` command. Supply a complete current compatibility packet using the same schema. Gabriel first verifies the trusted policy, the owner and reviewer signatures and the baseline evidence. It then rejects a malformed, older or future-dated observation. A difference in any field other than the observation time lists the affected fields and returns exit code 3. Stop the affected integration and retest before seeking a new review. Exit code 2 means verification failed. An unchanged comparison still requires manual approval. The observed packet is a claim and gains no authority from the baseline signatures.
