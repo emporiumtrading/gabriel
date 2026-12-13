@@ -29,10 +29,15 @@ def evaluate_supervisor(submissions):
         labels=row['planning_labels']
         if stage=='plan' and type(labels) is not dict or stage=='report' and labels is not None:
             raise InvalidIdentityInput('invalid_hermes_planning_labels')
-        ids={r.get('generation_id') for r in row['runs']}
-        if ids & generations:raise InvalidIdentityInput('hermes_qualification_generation_reused')
+        runs=row['runs']
+        if (type(runs) is not list or len(runs)>2000
+                or any(type(run) is not dict or not isinstance(run.get('generation_id'),str) for run in runs)):
+            raise InvalidIdentityInput('invalid_hermes_qualification_runs')
+        ids={run['generation_id'] for run in runs}
+        if len(ids)!=len(runs) or ids & generations:
+            raise InvalidIdentityInput('hermes_qualification_generation_reused')
         generations.update(ids)
-        report=evaluate(row['corpus'],evaluation_configuration(stage,row['model']),row['runs'],row['reviews'],_planning_labels=labels)
+        report=evaluate(row['corpus'],evaluation_configuration(stage,row['model']),runs,row['reviews'],_planning_labels=labels)
         reports[stage]=dict(report,runtime_configuration_digest=digest(config),planning_labels_sha256=digest(labels))
     return dict(version=VERSION,stages=reports,automated_gate='pass' if all(r['automated_gate']=='pass' for r in reports.values()) else 'fail',
         production_admission=False,independent_release_acceptance='pending',
