@@ -190,6 +190,50 @@ def interval(successes, total):
             'wilson_95': [max(0, center-radius), min(1, center+radius)]}
 
 
+def review_template(corpus, configuration, runs):
+    """Prepare blank, run-bound analyst worksheets for held-out live-provider answers."""
+    validate_corpus(corpus)
+    fields(configuration, 'provider model endpoint_policy prompt_sha256 adapter_version redaction_version compression_version parameters')
+    for key in ('provider','model','endpoint_policy','adapter_version','redaction_version','compression_version'):
+        identifier(configuration[key])
+    require(isinstance(configuration['prompt_sha256'],str)
+            and re.fullmatch('[a-f0-9]{64}',configuration['prompt_sha256']) is not None,'invalid_prompt_hash')
+    require(isinstance(configuration['parameters'],dict)
+            and len(canonical(configuration['parameters']))<=4096,'invalid_parameters')
+    config_hash=digest(configuration)
+    require(isinstance(runs,list) and len(runs)<=2000,'invalid_results')
+    selected={case['id'] for case in corpus['cases'] if case['split']=='held_out'}
+    inputs={packet['case_id']:packet for packet in packets(corpus,'held_out')}
+    seen_cases=set()
+    seen_generations=set()
+    reviews=[]
+    for run in runs:
+        require(isinstance(run,dict) and isinstance(run.get('case_id'),str)
+                and run['case_id'] in selected,'unknown_case')
+        validate_run(run,inputs[run['case_id']])
+        require(run['configuration_sha256']==config_hash,'configuration_mismatch')
+        require(run['case_id'] not in seen_cases,'duplicate_result')
+        require(run['generation_id'] not in seen_generations,'duplicate_generation')
+        require(run['origin']=='live_provider','fixture_is_not_review_evidence')
+        seen_cases.add(run['case_id'])
+        seen_generations.add(run['generation_id'])
+        reviews.append({
+            'case_id':run['case_id'],
+            'run_sha256':digest(run),
+            'reviewer_id':'',
+            'role':'analyst_adjudicator',
+            'reviewed_at':'',
+            'claim_verdicts':{claim['id']:None for claim in run['decision']['claims']},
+            'alternatives_adequate':None,
+            'contradictions_adequate':None,
+            'uncertainty_adequate':None,
+            'decision_justified':None,
+            'rationale':''
+        })
+    return {'version':VERSION,'configuration_sha256':config_hash,
+            'reviewer_identity_status':'not_authenticated_operator_supplied',
+            'reviews':reviews}
+
 def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
     counts, family_count = validate_corpus(corpus)
     fields(configuration, 'provider model endpoint_policy prompt_sha256 adapter_version redaction_version compression_version parameters')
@@ -322,15 +366,20 @@ def main(argv=None):
     report = sub.add_parser('report')
     for flag in ('corpus', 'configuration', 'runs', 'reviews'):
         report.add_argument('--' + flag, required=True)
+    template = sub.add_parser('review-template')
+    for flag in ('corpus','configuration','runs'):
+        template.add_argument('--'+flag,required=True)
     args = parser.parse_args(argv)
     try:
         corpus = load_json(args.corpus)
         if args.command == 'packets':
             result = packets(corpus, args.split)
+        elif args.command == 'review-template':
+            result = review_template(corpus, load_json(args.configuration), load_json(args.runs))
         else:
             result = evaluate(corpus, load_json(args.configuration), load_json(args.runs), load_json(args.reviews))
         sys.stdout.write(canonical(result).decode('utf-8') + '\n')
-        return 0 if args.command == 'packets' or result['automated_gate'] == 'pass' else 2
+        return 0 if args.command != 'report' or result['automated_gate'] == 'pass' else 2
     except (EvaluationError, TypeError, KeyError, RecursionError):
         # Never echo a supplied artifact or a provider error into logs.
         sys.stderr.write('Model evaluation rejected invalid or unreadable artifacts.\n')
