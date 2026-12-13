@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -293,20 +294,24 @@ class Installation:
         self.require_database_tls()
         if destination.exists(): raise ValueError('new_backup_directory_required')
         destination.mkdir(mode=0o700)
-        self.stop_entry()
-        self.start_db()
-        self.operator('revoke')
-        receipt=self.operator('receipt')
-        with (destination/'database.dump').open('xb') as stream:
-            self.compose('exec','-T','identity-db','pg_dump','-U','postgres','-d','gabriel','--format=custom',output=stream)
-        with (destination/'evidence.tar.gz').open('xb') as stream:
-            self.compose('run','--rm','--no-deps','-T','--entrypoint','tar','operator','-czf','-','-C','/var/lib/gabriel-evidence','.',output=stream)
-        validate_backup_files(destination)
-        manifest=dict(schema_version=1,purpose='gabriel-quiesced-test-backup-v1',image=self.config['image'],source=self.config['source'],
-            identity=receipt,files={name:digest(destination/name) for name in ('database.dump','evidence.tar.gz')},
-            key_fingerprints={name:digest(self.root/name/'keyring.json') for name in ('provider','evidence')})
-        write(destination/'backup.json',manifest)
-        return {'backup_complete':True,'workbench_stopped':True,'keys_included':False}
+        try:
+            self.stop_entry()
+            self.start_db()
+            self.operator('revoke')
+            receipt=self.operator('receipt')
+            with (destination/'database.dump').open('xb') as stream:
+                self.compose('exec','-T','identity-db','pg_dump','-U','postgres','-d','gabriel','--format=custom',output=stream)
+            with (destination/'evidence.tar.gz').open('xb') as stream:
+                self.compose('run','--rm','--no-deps','-T','--entrypoint','tar','operator','-czf','-','-C','/var/lib/gabriel-evidence','.',output=stream)
+            validate_backup_files(destination)
+            manifest=dict(schema_version=1,purpose='gabriel-quiesced-test-backup-v1',image=self.config['image'],source=self.config['source'],
+                identity=receipt,files={name:digest(destination/name) for name in ('database.dump','evidence.tar.gz')},
+                key_fingerprints={name:digest(self.root/name/'keyring.json') for name in ('provider','evidence')})
+            write(destination/'backup.json',manifest)
+            return {'backup_complete':True,'workbench_stopped':True,'keys_included':False}
+        except Exception:
+            shutil.rmtree(destination,ignore_errors=True)
+            raise
 
 
     def renew_database_tls(self):
