@@ -246,3 +246,8 @@ Schema v58 adds an idempotency request ID and payload digest to each review revi
 ### 13 December 2026 implementation update — qualification input bounds
 
 The Hermes supervisor and 13-specialist offline qualification wrappers now reject non-list, oversized, non-object, missing/non-text generation-ID, duplicate-within-stage, and duplicate-across-stage run inputs before constructing disjoint-generation sets. This closes malformed-input paths that could raise an uncontrolled type error ahead of the core evaluator; it does not admit configurations or replace held-out evidence. Implemented in `95a347964238ab0c51d8bb2c247b0679c3b35d42` and `ac01a69c16f3102b7a3071a62298e1d779bce88d`. Static AST parsing passed for both files; no tests were run.
+
+
+### 13 December 2026 implementation update — reviewed-answer concerns route to human triage
+
+When the latest independent model-answer review marks a claim unsupported or rates alternatives, contradictions, uncertainty or the overall decision inadequate, the answer page now displays a link to the case’s human triage form. The copy explicitly says the review does not declare an incident, assign urgency, or trigger an action. This routes a human concern to the existing triage workflow; it does not automatically create an escalation or resolve staffed response. Implemented in `62a7a02d3d9bd935b7a3b9149c40cc05adee6d84`. Static AST parsing passed; no tests were run.
