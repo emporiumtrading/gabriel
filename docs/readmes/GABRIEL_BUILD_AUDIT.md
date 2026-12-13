@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, source head `33bb8dac280130870f2a52ea2c4cec8d5fff0460`. This includes the v58 persisted, idempotent independent answer-review flow, offline evaluation follow-ups, installer backup/restore measurements, qualification-input validation, human-triage handoff, and inert Sigma/KQL/SPL/EQL syntax preview. The exact-head GitHub workflow and combined-status queries returned no records in this audit; that is not evidence of passing checks. The newest prior source query (`7e27d4be3c10be95de9e130939b31b39da0be457`) returned 15 workflow runs, including queued and cancelled runs, with no all-green completion. A current Vercel result is not established. The production console adapter registry remains empty; reported source/control values are unverified; model and skill configurations are not independently qualified.
+**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, source head `43a084c11df3148ca71748c8e4ecc75a68b19a3c`. The v58 runtime includes append-only idempotent answer reviews, offline evaluation follow-ups, local installer recovery measurements, run-shape validation, triage handoff and inert query syntax previews. Follow-up rows now have stable IDs derived from corpus/configuration/run/review digests and per-case content, which enables safe downstream deduplication; accountable review-queue persistence is still open. At this exact source head all 15 Actions workflows are queued and Vercel reports success; no Actions workflow has completed. This audit documentation update creates a new docs-only head requiring its own exact-head checks. Production console adapters remain disabled, reported environment values remain unverified, and no model or skill configuration is independently qualified.
 
 ## Verdict
 
@@ -256,3 +256,8 @@ When the latest independent model-answer review marks a claim unsupported or rat
 ### 13 December 2026 implementation update — inert query syntax preview
 
 The search-draft view now shows a local syntax result for recognizable Sigma, KQL, SPL and EQL text against the documented canonical-event subset. Unrecognized formats are marked unsupported; a valid subset result is not vendor or engine compatibility. The query remains encrypted and is never executed or sent to a console. Implemented in `95ec4a683c7d0aa44acba32340efeaa11576b2a4` and `bfcb8dac280130870f2a52ea2c4cec8d5fff0460`. Static AST parsing passed for the changed service and UI modules; no tests were run.
+
+
+### 13 December 2026 implementation update — offline follow-up idempotency key
+
+Offline model-evaluation follow-ups now include a deterministic `follow_up_id` bound to the corpus, configuration, run and review digests plus the follow-up case, priority, reasons and per-case run/review digests. A later local importer can deduplicate retries using this key. The item is still an offline report row: it is not persisted to Gabriel’s accountable review queue and does not notify or escalate. Implemented in code commit `43a084c11df3148ca71748c8e4ecc75a68b19a3c`. Static Python AST parsing passed; no tests were run.
