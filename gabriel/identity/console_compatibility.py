@@ -141,6 +141,63 @@ def plan_read_only_query(console_id,console_version,page,filters):
     }
 
 
+WAZUH_QUERY_ADAPTER_VERSION = 'wazuh-indexer-alert-list-v1'
+WAZUH_ALERT_INDEX = 'wazuh-alerts-*'
+WAZUH_QUERY_SPEC = 'https://documentation.wazuh.com/current/user-manual/indexer-api/use-case.html'
+QUERY_PLAN_FIELDS = frozenset({
+    'schema_version','console_id','console_version','page','filters',
+    'read_only','max_records','max_pages','external_query_made',
+    'adapter_admitted','execution_authorized',
+    'requires_independent_adapter_acceptance',
+})
+
+
+def compile_wazuh_alert_search(plan):
+    """Compile one bounded Wazuh alert-list plan; never contacts the indexer."""
+    _packet_require(type(plan) is dict and set(plan) == QUERY_PLAN_FIELDS)
+    _packet_require(type(plan['schema_version']) is int
+                    and plan['schema_version'] == QUERY_PLAN_VERSION)
+    _packet_require(plan['console_id'] == 'wazuh-indexer'
+                    and plan['console_version'] == '4.14.9'
+                    and plan['page'] == 'alert_list')
+    _packet_require(type(plan['filters']) is dict
+                    and set(plan['filters']) <= {'search','from','to','limit'})
+    normalized = plan_read_only_query(
+        plan['console_id'], plan['console_version'], plan['page'], plan['filters'])
+    _packet_require(normalized == plan)
+    filters = plan['filters']
+    clauses = []
+    if 'search' in filters:
+        clauses.append({'match': {'full_log': {'query': filters['search']}}})
+    if 'from' in filters or 'to' in filters:
+        bounds = {}
+        if 'from' in filters:
+            bounds['gte'] = filters['from']
+        if 'to' in filters:
+            bounds['lte'] = filters['to']
+        clauses.append({'range': {'timestamp': bounds}})
+    query = {'bool': {'must': clauses}} if clauses else {'match_all': {}}
+    body = {
+        'size': filters['limit'],
+        'track_total_hits': True,
+        'sort': [{'timestamp': {'order': 'desc'}}],
+        'query': query,
+    }
+    return {
+        'adapter_version': WAZUH_QUERY_ADAPTER_VERSION,
+        'method': 'POST',
+        'path': '/' + WAZUH_ALERT_INDEX + '/_search?ignore_unavailable=true&allow_no_indices=true',
+        'body': body,
+        'read_only': True,
+        'request_made': False,
+        'credentials_included': False,
+        'adapter_admitted': False,
+        'execution_authorized': False,
+        'independent_acceptance_required': True,
+        'specification': WAZUH_QUERY_SPEC,
+    }
+
+
 def validate_acceptance_packet(packet):
     """Validate a version-bound review record; never admit an adapter.
 
