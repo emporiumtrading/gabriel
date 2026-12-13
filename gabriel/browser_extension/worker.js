@@ -2,6 +2,13 @@ import {createChannel} from "./channel.js";
 
 const trusted = chrome.runtime.getURL("popup.html");
 const PREFIX = "gabriel.channel.";
+const MESSAGE_FIELDS = Object.freeze({
+  state: [], select: ["browser","account"], "channel-select": ["channel_id"],
+  offer: ["endpoint","ticket"], pair: ["endpoint","ticket"],
+  preview: [], share: ["content","observed_at","approved"], status: [], receipts: [],
+  pause: [], resume: [], stop: [], "stop-tab": [], "monitor-start": ["mode","approved","ai_approved"],
+  "monitor-stop": [], "navigation-plan": [], "navigation-run": ["approved"]
+});
 const channels = new Map();
 let stopAllPending = null;
 let epoch = 0;
@@ -58,8 +65,12 @@ async function stopAll() {
   try { return await work; } finally { if (stopAllPending===work) stopAllPending=null; }
 }
 async function dispatch(message) {
-  if (message?.monitorTick) throw new Error("Scheduled work is internal to the approved monitor.");
-  if (!message || typeof message.operation!=="string") throw new Error("Unsupported operation.");
+  if (!message || typeof message !== "object" || Array.isArray(message) || typeof message.operation !== "string")
+    throw new Error("Unsupported operation.");
+  const fields = MESSAGE_FIELDS[message.operation];
+  const keys = Object.keys(message);
+  if (!fields || keys.length !== fields.length + 1 || keys.some(key => key !== "operation" && !fields.includes(key)))
+    throw new Error("Unsupported operation.");
   if (message.operation==="stop") return stopAll();
   if (stopAllPending) throw new Error("Stopping all tabs. Wait before selecting another source.");
   const current = await records();
