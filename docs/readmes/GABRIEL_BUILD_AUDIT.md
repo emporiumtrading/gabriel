@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, code and audit-document head `0f011da20fde3720ab13f83fdd4df9798bea08ba`. The runtime image packages schema v57, including the persisted append-only model-answer review ledger. Exact-head GitHub Actions shows 12 workflows queued and 3 pending; none has completed. A current Vercel result is not available in this check. No passing exact-head Actions matrix is claimed. The production console adapter registry remains empty; reported source/control values are unverified; model and skill configurations are not independently qualified.
+**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, checked against source and audit head `7b1570961f2cc1e7912dd809ca3de3fb38ee6f1e`. The runtime image packages schema v58, including append-only model-answer reviews with request-key idempotency. At that source head all 15 GitHub Actions workflows were queued. This audit refresh creates a docs-only commit, so the resulting PR head needs its own exact-head matrix. A current Vercel result is not available. No passing exact-head Actions matrix is claimed. The production console adapter registry remains empty; reported source/control values are unverified; model and skill configurations are not independently qualified.
 
 ## Verdict
 
