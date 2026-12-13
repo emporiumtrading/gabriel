@@ -15,7 +15,7 @@ CREATE TABLE gabriel_identity.model_evaluation_followups (
     mapped_by uuid NOT NULL,
     mapping_rationale text NOT NULL CHECK (length(btrim(mapping_rationale)) BETWEEN 1 AND 1024),
     reviewer_id uuid NOT NULL,
-    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','acknowledged','declined')),
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','reviewed','dismissed')),
     revision integer NOT NULL DEFAULT 1 CHECK (revision BETWEEN 1 AND 2),
     decision_request_id uuid,
     decision_digest text CHECK (decision_digest IS NULL OR decision_digest ~ '^[a-f0-9]{64}$'),
@@ -38,10 +38,10 @@ CREATE TABLE gabriel_identity.model_evaluation_followups (
             AND decision_digest IS NULL AND decision_rationale IS NULL
             AND decided_by IS NULL AND decided_at IS NULL)
         OR
-        (status IN ('acknowledged','declined') AND revision=2
-            AND decision_request_id IS NOT NULL
+        (status IN ('reviewed','dismissed') AND revision=2
+            AND decision_request_id IS NOT NULL AND decision_digest IS NOT NULL
             AND decision_digest ~ '^[a-f0-9]{64}$'
-            AND length(btrim(decision_rationale)) BETWEEN 1 AND 1024
+            AND decision_rationale IS NOT NULL AND length(btrim(decision_rationale)) BETWEEN 1 AND 1024
             AND decided_by IS NOT NULL AND decided_at IS NOT NULL)
     )
 );
