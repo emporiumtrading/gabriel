@@ -6,5 +6,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends chromium libnss
     && useradd --uid "$LAB_UID" --create-home browserlab
 WORKDIR /lab
 COPY testing/gabriel_console/browser.py /lab/browser.py
+COPY gabriel/identity/console_compatibility.py gabriel/identity/wazuh_reader.py /lab/gabriel/identity/
 USER browserlab
 ENTRYPOINT ["python", "/lab/browser.py"]

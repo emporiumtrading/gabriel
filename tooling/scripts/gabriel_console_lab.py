@@ -255,6 +255,45 @@ def replay(root):
     return {'synthetic_replay_collected':True,'observed_alert_count':len(alerts)}
 
 
+def compare_indexer(root,info,replay,expected_digest):
+    """Run only the generated alert template on the existing private lab network."""
+    _,tag,commit=PINS['wazuh']
+    if (info['upstream_tag']!=tag or info['upstream_commit']!=commit
+            or info['production_admitted'] is not False or info['gabriel_adapter_admitted'] is not False
+            or replay['kind']!='synthetic_syslog_replay' or replay['live_attack'] is not False):
+        raise ValueError('generated_lab_scope_required')
+    network=info['project']+'_private'
+    descriptor=json.loads(run(['docker','network','inspect',network]))[0]
+    if (descriptor.get('Internal') is not True
+            or descriptor['Labels'].get('com.docker.compose.project')!=info['project']
+            or descriptor['Labels'].get('com.docker.compose.network')!='private'):
+        raise ValueError('private_console_network_required')
+    ca=root/'source/single-node/config/wazuh_indexer_ssl_certs/root-ca.pem'
+    if ca.resolve()!=ca or not ca.is_file():
+        raise ValueError('indexer_ca_required')
+    viewer=json.loads((root/'analyst-credentials.json').read_text())
+    access=json.loads((root/'analyst-access.json').read_text())
+    if (viewer['tool']!='wazuh' or access['status']!='PASS' or access['username']!=viewer['username']
+            or access['index_search_http']!=200 or access['index_write_http']!=403):
+        raise ValueError('generated_viewer_check_required')
+    PRIVATE.append(viewer['password'])
+    request=dict(username=viewer['username'],password=viewer['password'],version=tag[1:],
+                 marker=replay['marker'],started_at=replay['started_at'])
+    # Only the dedicated viewer and the generated CA enter this container.
+    # A hard deadline also bounds slow response streams between socket reads.
+    code=('import sys,json; from gabriel.identity.wazuh_reader import read_replay; '
+          'print(json.dumps(read_replay(**json.load(sys.stdin))))')
+    result=json.loads(run(['docker','run','--rm','-i','--network',descriptor['Id'],'--read-only',
+        '--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','32','--memory','128m',
+        '--mount','type=bind,src='+str(ca)+',dst=/run/lab/indexer-ca.pem,readonly',
+        '--entrypoint','timeout','gabriel-console-browser','25','python','-c',code],
+        data=json.dumps(request).encode(),timeout=40))
+    if (result['record_count']!=replay['emitted_records'] or result['projection_sha256']!=expected_digest
+            or result['search_requests']!=1 or result['production_admitted'] is not False):
+        raise ValueError('indexer_does_not_match_browser_and_manager')
+    return result
+
+
 def reconcile(root,browser_path):
     """Independently match the browser-visible event to this generated manager's alert bytes."""
     info=json.loads((root/'lab.json').read_text())
@@ -296,6 +335,8 @@ def reconcile(root,browser_path):
         observed_event_count=12,emitted_record_coverage_verified=True,
         manager_projection_sha256=sha256(json.dumps(order(matches),sort_keys=True,separators=(',',':')).encode()).hexdigest(),
         matched_fields=sorted(visible[0]),method='exact generated manager alert projections equal browser-visible documents')
+    receipt=compare_indexer(root,info,replay,report['manager_projection_sha256'])
+    write(browser_path.parent/'indexer-read.json',receipt)
     write(browser_path.parent/'native-reconciliation.json',report)
     return {'browser_events_match_generated_manager':True,'matched_event_count':len(visible)}
 

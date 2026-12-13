@@ -1,13 +1,13 @@
 """Persist candidate correlations only after checking current authority and source ciphertext."""
 import re
-from uuid import uuid4
+from uuid import uuid4,uuid5
 
 from psycopg.types.json import Jsonb
 
 from gabriel.identity.attack_patterns import VERSION,SUPPORTED_VERSIONS,ALTERNATIVES,investigate,normalized
 from gabriel.identity.cases import iso,timestamp
 from gabriel.identity.evidence_store import canonical
-from gabriel.identity.hunt_playbooks import manifest as hunt_manifest
+from gabriel.identity.hunt_playbooks import manifest as hunt_manifest, select_for_events
 from gabriel.identity.hunt_playbook_reviews import require_approval
 from gabriel.identity.model_protocol import decode
 from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,connection,identifier
@@ -121,21 +121,67 @@ def public(row):
         time_basis='historical_supplied_event_snapshot',grants_authority=False,model_cost_usd='0')
 
 
-def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-local-patterns',_admission=None):
-    try: playbook=hunt_manifest(playbook_id)
-    except ValueError: raise InvalidIdentityInput('unknown_hunt_playbook') from None
-    request_id,input_evidence_id=identifier(request_id),identifier(input_evidence_id)
+def _next_input(conn,p,case,source):
+    candidates=conn.execute("""SELECT e.id FROM gabriel_identity.evidence_objects e
+        WHERE e.organization_id=%s AND e.case_id=%s AND e.state='ready' AND e.source_kind='user_supplied_text'
+        AND NOT EXISTS (SELECT 1 FROM gabriel_identity.model_answer_intents m
+            WHERE (m.organization_id,m.ingestion_id)=(e.organization_id,e.ingestion_id))
+        AND NOT EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a
+            WHERE (a.organization_id,a.evidence_id)=(e.organization_id,e.id) AND a.state IN ('prepared','completed'))
+        AND NOT EXISTS (SELECT 1 FROM gabriel_identity.attack_pattern_runs r
+            WHERE (r.organization_id,r.case_id,r.input_evidence_id)=(e.organization_id,e.case_id,e.id))
+        ORDER BY e.observed_at DESC,e.id DESC LIMIT 8""",(p.organization_id,case['id'])).fetchall()
+    for candidate in candidates:
+        row,raw=source(candidate['id'])
+        try:
+            document=decode(raw.decode('utf-8'))
+        except (ValueError,UnicodeError,RecursionError):
+            continue
+        if type(document) is not dict or document.get('version')!='security-events-v1':
+            continue
+        normalized(document,case['id'])
+        return row,document,hunt_manifest(select_for_events(document['events']))
+    return None
+
+
+def run_next(service,token,case_id,request_id):
+    # A repeated form must resolve to its original snapshot even if newer evidence arrived.
+    request=uuid5(identifier(case_id),'pending-local-hunt-v1/'+str(identifier(request_id)))
+    return run(service,token,case_id,request,None,playbook_id=None,_select_next=True)
+
+
+def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-local-patterns',_admission=None,_select_next=False):
+    request_id=identifier(request_id)
+    if not _select_next:
+        try: playbook=hunt_manifest(playbook_id)
+        except ValueError: raise InvalidIdentityInput('unknown_hunt_playbook') from None
+        input_evidence_id=identifier(input_evidence_id)
     with connection(service._dsn) as conn:
         p=service._human(conn,token,write=True)
         if _admission is not None: _admission(conn)
         case=service._case(conn,p,case_id,open_only=True)
+        if _select_next and case['purpose']!='investigation':
+            raise AccessDenied('investigation_case_required')
         old=conn.execute('SELECT * FROM gabriel_identity.attack_pattern_runs WHERE organization_id=%s AND case_id=%s AND request_id=%s',
             (p.organization_id,case['id'],request_id)).fetchone()
         if old:
             old_playbook=old['packet'].get('hunt_playbook') or hunt_manifest('all-local-patterns')
-            if old['requested_by']!=p.user_id or old['input_evidence_id']!=input_evidence_id or old_playbook['id']!=playbook_id: raise AccessDenied('attack_request_conflict')
+            if old['requested_by']!=p.user_id: raise AccessDenied('attack_request_conflict')
+            if _select_next:
+                selected=conn.execute("""SELECT 1 FROM gabriel_identity.audit_events WHERE organization_id=%s
+                    AND actor_id=%s AND target_id=%s AND event='attack.input_selected'""",
+                    (p.organization_id,p.user_id,old['id'])).fetchone()
+                if not selected: raise AccessDenied('attack_request_conflict')
+            elif old['input_evidence_id']!=input_evidence_id or old_playbook['id']!=playbook_id:
+                raise AccessDenied('attack_request_conflict')
             _audit(conn,'attack.review_replayed',p,old['id']);return public(old)
-        approval=require_approval(conn,p,playbook)
+        if _select_next:
+            if conn.execute("""SELECT 1 FROM gabriel_identity.audit_events WHERE organization_id=%s
+                    AND actor_id=%s AND target_id=%s AND event='attack.no_pending_input'""",
+                    (p.organization_id,p.user_id,request_id)).fetchone():
+                return None
+        else:
+            approval=require_approval(conn,p,playbook)
         count=conn.execute('SELECT count(*) AS n FROM gabriel_identity.attack_pattern_runs WHERE organization_id=%s AND case_id=%s',
             (p.organization_id,case['id'])).fetchone()['n']
         if count>=64: raise AccessDenied('case_attack_review_limit')
@@ -145,10 +191,19 @@ def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-lo
             if row['source_kind']=='model_generated_text' or conn.execute('SELECT 1 FROM gabriel_identity.model_answer_intents WHERE organization_id=%s AND ingestion_id=%s',
                 (p.organization_id,row['ingestion_id'])).fetchone(): raise AccessDenied('model_answer_is_not_attack_source')
             body=service._verify(conn,row);service._custody(conn,p,row,'accessed');return row,body
-        original,body=source(input_evidence_id)
-        try: document=decode(body.decode('utf-8'))
-        except (ValueError,UnicodeError,RecursionError): raise InvalidIdentityInput('invalid_security_events') from None
-        normalized(document,case['id'])
+        if _select_next:
+            choice=_next_input(conn,p,case,source)
+            if choice is None:
+                _audit(conn,'attack.no_pending_input',p,request_id)
+                return None
+            original,document,playbook=choice
+            input_evidence_id=original['id']
+            approval=require_approval(conn,p,playbook)
+        else:
+            original,body=source(input_evidence_id)
+            try: document=decode(body.decode('utf-8'))
+            except (ValueError,UnicodeError,RecursionError): raise InvalidIdentityInput('invalid_security_events') from None
+            normalized(document,case['id'])
         missing_required=sorted(set(document['missing_sources']) & set(playbook['required_sources']))
         if missing_required:
             raise AccessDenied('hunt_source_coverage_incomplete')
@@ -175,6 +230,7 @@ def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-lo
             (organization_id,id,case_id,request_id,requested_by,input_evidence_id,engine_version,packet,result,packet_digest,result_digest)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
             (p.organization_id,uuid4(),case['id'],request_id,p.user_id,input_evidence_id,VERSION,Jsonb(packet),Jsonb(result),digest(packet),digest(result))).fetchone()
+        if _select_next: _audit(conn,'attack.input_selected',p,row['id'])
         _audit(conn,'attack.review_completed',p,row['id']);return public(row)
 
 

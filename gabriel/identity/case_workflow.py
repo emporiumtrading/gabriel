@@ -689,8 +689,29 @@ def compare_supplied_entity_keys(service,token,case_id,input_id,other_case,other
 
 
 
+def _correlation_keys(fact):
+    """Keep opaque keys in typed namespaces. Never infer transitive equivalence."""
+    kind, data, entity = fact['type'], fact['data'], fact['entity_id']
+    if entity:
+        yield ('entity',kind,entity)
+    # A session, token, shared rule or artifact can occur under different aliases.
+    # Related records are leads about that object, not about its owner.
+    if kind in {'detection_spec','detection_source','detection_benchmark','detection_trial'}:
+        yield ('reference','detection_rule',data['rule_digest'])
+    elif kind in {'service_binding','service_continuity'}:
+        yield ('reference','service',data['service_id'])
+    elif kind=='identity_session':
+        yield ('reference','session',data['session_id'])
+    elif kind=='identity_token':
+        yield ('reference','token',data['token_id'])
+    elif kind=='asset_exposure':
+        yield ('reference','asset',data['asset_id'])
+    elif kind=='forensic_artifact' and data['state']=='present' and data['integrity']!='mismatch':
+        yield ('reference','artifact_'+data['artifact_kind'],data['artifact_digest'])
+
+
 def discover_supplied_entity_key_candidates(service,token):
-    """Find bounded exact supplied-key reuse; verify citations and never save identity links."""
+    """Verify cited sources for bounded typed references. Never save identity links."""
     from gabriel.identity.evidence_store import EvidenceError
     from gabriel.identity.model_protocol import decode
     from gabriel.identity.specialist_analysis import validate_document
@@ -715,6 +736,7 @@ def discover_supplied_entity_key_candidates(service,token):
         candidates={}
         bad_keys=set()
         reports_checked=0
+        unavailable_artifacts=0
         for row in rows[:max_reports]:
             report_id=str(row['id'])
             case_id=str(row['case_id'])
@@ -722,6 +744,7 @@ def discover_supplied_entity_key_candidates(service,token):
                 packet=service._evidence(conn,p,report_id)
                 raw=service._verify(conn,packet)
             except (EvidenceError,AccessDenied):
+                unavailable_artifacts+=1
                 continue
             service._custody(conn,p,packet,'accessed')
             reports_checked+=1
@@ -736,32 +759,34 @@ def discover_supplied_entity_key_candidates(service,token):
             report_sources={}
             valid=True
             for fact in document['facts']:
-                entity=fact.get('entity_id')
-                if entity is None:
+                keys=list(_correlation_keys(fact))
+                if not keys:
                     continue
-                source_id=identifier(fact['evidence_id'])
+                source_id=str(identifier(fact['evidence_id']))
                 if source_id==report_id or (source_id in report_sources and report_sources[source_id]!=fact['evidence_digest']):
                     valid=False
                     break
                 report_sources[source_id]=fact['evidence_digest']
-                key=(fact['type'],str(entity))
-                item=facts.setdefault(key,dict(sources={},times=[]))
-                previous=item['sources'].get(source_id)
-                if previous is not None and previous!=fact['evidence_digest']:
-                    valid=False
-                    break
-                item['sources'][source_id]=fact['evidence_digest']
-                item['times'].append(timestamp(fact['event_time']))
+                for key in keys:
+                    item=facts.setdefault(key,dict(sources={},times=[],aliases=set(),kinds=set()))
+                    item['sources'][source_id]=fact['evidence_digest']
+                    item['times'].append(timestamp(fact['event_time']))
+                    item['kinds'].add(fact['type'])
+                    if fact['entity_id']:
+                        item['aliases'].add(fact['entity_id'])
             if not valid or len(report_sources)>8:
+                unavailable_artifacts+=1
                 continue
-            for (kind,entity_key),item in facts.items():
-                candidate=candidates.setdefault((kind,entity_key),{})
-                case_item=candidate.setdefault(case_id,dict(reports=set(),sources={},times=[]))
+            for key,item in facts.items():
+                candidate=candidates.setdefault(key,{})
+                case_item=candidate.setdefault(case_id,dict(reports=set(),sources={},times=[],aliases=set(),kinds=set()))
                 case_item['reports'].add(report_id)
+                case_item['aliases'].update(item['aliases'])
+                case_item['kinds'].update(item['kinds'])
                 for source_id,digest in item['sources'].items():
                     previous=case_item['sources'].get(source_id)
                     if previous is not None and previous!=digest:
-                        bad_keys.add((kind,entity_key))
+                        bad_keys.add(key)
                     case_item['sources'][source_id]=digest
                 case_item['times'].extend(item['times'])
         candidate_keys=[key for key,cases in candidates.items() if len(cases)>=2 and key not in bad_keys]
@@ -770,15 +795,17 @@ def discover_supplied_entity_key_candidates(service,token):
             candidate_keys=candidate_keys[:max_keys]
             truncated=True
         verified_sources={}
+        attempted_sources=set()
         results=[]
-        unavailable_candidates=0
+        unavailable_candidates=len(bad_keys)
         for key in candidate_keys:
             cases=candidates[key]
-            source_total=sum(len(item['sources']) for item in cases.values())
-            if source_total>max_sources:
+            refs={ref for item in cases.values() for ref in item['sources']}
+            if len(attempted_sources|refs)>max_sources:
                 unavailable_candidates+=1
                 truncated=True
                 continue
+            attempted_sources.update(refs)
             candidate_valid=True
             for case_id,item in sorted(cases.items()):
                 for source_id,expected_digest in sorted(item['sources'].items()):
@@ -809,9 +836,17 @@ def discover_supplied_entity_key_candidates(service,token):
             for case_id,item in sorted(cases.items()):
                 windows.append(dict(case_id=case_id,reports=sorted(item['reports']),sources=sorted(item['sources']),
                     first_time=iso(min(item['times'])),last_time=iso(max(item['times']))))
-            results.append(dict(kind=key[0],cases=windows))
+            content={digest for item in cases.values() for digest in item['sources'].values()}
+            aliases={alias for item in cases.values() for alias in item['aliases']}
+            fact_types=sorted({kind for item in cases.values() for kind in item['kinds']})
+            results.append(dict(kind=key[1],basis=key[0],cases=windows,fact_types=fact_types,
+                different_reported_aliases=len(aliases)>1,distinct_source_contents=len(content),
+                windows_overlap=max(min(item['times']) for item in cases.values()) <=
+                    min(max(item['times']) for item in cases.values())))
         bundle_pairs={}
         for candidate in results:
+            if candidate['basis']!='entity':
+                continue
             windows=sorted(candidate['cases'],key=lambda item:item['case_id'])
             for left_index,left in enumerate(windows):
                 for right in windows[left_index+1:]:
@@ -839,8 +874,9 @@ def discover_supplied_entity_key_candidates(service,token):
         return dict(state='candidate' if results else 'none',candidates=results,correlated_bundles=bundle_rows,
             bundles_truncated=bundles_truncated,cases_considered=len(case_ids),cases_available=total_cases,reports_checked=reports_checked,
             reports_limit=max_reports,truncated=truncated,unavailable_candidates=unavailable_candidates,
-            coverage='bounded_partial',
-            limitations=['Matches are exact reuse of a supplied entity key and fact type; aliases and normalization are not inferred.',
+            coverage='bounded_partial',unavailable_artifacts=unavailable_artifacts,
+            limitations=['Entity leads use the same key and fact type. Reference leads group matching identifiers only within their stated object type. A different alias remains unverified.',
+                'Identical source bytes count once per lead. Separate contents and overlapping time ranges alone do not establish independent evidence.',
                 'Repeated keys are unverified leads, not identity, incident, causality or independent corroboration.',
                 'Only the most recent bounded cases and ready evidence artifacts are scanned; a missing match is not proof of no relationship.',
                 'Every displayed source receipt was checked for current bytes and case binding. No case association is saved and no action is taken.'])

@@ -71,6 +71,26 @@ PLAYBOOKS={
 }
 
 
+def select_for_events(events):
+    """Choose by the declared event types, never by which plans happen to be approved."""
+    kinds={event['kind'] for event in events}
+    if not kinds:
+        raise ValueError('events_required')
+    if kinds <= {'auth_failure','auth_success'}:
+        return 'authentication-risk'
+    if kinds <= {'file_write','file_rename','ransom_note','backup_disabled',
+                 'kernel_integrity_violation','boot_integrity_violation'}:
+        return 'file-and-integrity-changes'
+    if kinds <= {'remote_execution','network_connection','process_start','auth_success'}:
+        return 'remote-execution-spread'
+    if kinds <= {'reconnaissance','vulnerability_probe','exploit_attempt','payload_execution',
+                 'process_start','script_execution','network_connection','privilege_change',
+                 'secret_access','persistence_change','memory_execution','security_control_tamper',
+                 'novel_process_behavior'}:
+        return 'assessment-and-novel-behavior'
+    return 'all-local-patterns'
+
+
 def manifest(playbook_id):
     if type(playbook_id) is not str or playbook_id not in PLAYBOOKS:
         raise ValueError('unknown_hunt_playbook')

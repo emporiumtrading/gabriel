@@ -200,6 +200,24 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         target=directory/'restored';prepare(target,18445,image)
         restored=Installation(target);apps.append(restored)
         restore_denied(restored,backup,target,'original_keys_required')
+        check=restored.verify_backup(backup,root)
+        assert check['backup_verified'] and not check['restore_performed']
+        assert check['measurement']['authentication']=='evidence_key_hmac_v2'
+        assert check['measurement']['snapshot_age_seconds']>=0
+        descriptor=backup/'backup.json'
+        trusted=descriptor.read_bytes()
+        try:
+            changed=json.loads(trusted)
+            changed['snapshot_at']='2000-01-01T00:00:00+00:00'
+            descriptor.write_text(json.dumps(changed))
+            restore_denied(restored,backup,root,'invalid_backup_authentication')
+            changed.pop('snapshot_at')
+            changed.pop('manifest_hmac_sha256')
+            changed.update(schema_version=1,purpose='gabriel-quiesced-test-backup-v1')
+            descriptor.write_text(json.dumps(changed))
+            restore_denied(restored,backup,root,'legacy_backup_origin_required')
+        finally:
+            descriptor.write_bytes(trusted)
         # Alter generated data without changing the manifest, then restore the fixture byte.
         with (backup/'database.dump').open('r+b') as stream:
             stream.seek(-1,os.SEEK_END);offset=stream.tell();original=stream.read(1)
@@ -260,6 +278,7 @@ print('PASS')
         (directory/'restore-verification.json').write_text(json.dumps(dict(
             scope='generated fixtures on hosted Linux Docker only',
             distinct_project=True,original_keys_required=True,modified_backup_denied=True,
+            authenticated_manifest=True,unauthenticated_downgrade_denied=True,backup_preflight=True,
             existing_target_denied=True,prior_cookie_denied=True,custody_chain_preserved=True,
             active_hold_and_coverage_preserved=True,creator_hold_release_denied=True,historical_retention_floor_preserved=True,
             native_operator_acceptance=False),indent=2)+'\n')

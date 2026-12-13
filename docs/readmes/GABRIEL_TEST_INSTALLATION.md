@@ -54,11 +54,16 @@ python3 tooling/scripts/gabriel_install.py stop "$HOME/gabriel-private-test"
 ```bash
 python3 tooling/scripts/gabriel_install.py backup "$HOME/gabriel-private-test" --backup "$HOME/gabriel-test-backup"
 python3 tooling/scripts/gabriel_install.py prepare "$HOME/gabriel-restored-test" --port 8445 --image sha256:<same-image-id>
-python3 tooling/scripts/gabriel_install.py restore "$HOME/gabriel-restored-test" --backup "$HOME/gabriel-test-backup" --keys-from "$HOME/gabriel-private-test"
+python3 tooling/scripts/gabriel_install.py verify-backup "$HOME/gabriel-restored-test" --backup "$HOME/gabriel-test-backup" --keys-from "$HOME/gabriel-private-test" --max-snapshot-minutes 15
+python3 tooling/scripts/gabriel_install.py restore "$HOME/gabriel-restored-test" --backup "$HOME/gabriel-test-backup" --keys-from "$HOME/gabriel-private-test" --max-restore-minutes 240
 python3 tooling/scripts/gabriel_install.py open "$HOME/gabriel-restored-test"
 ```
 
-Backup stops the workbench and revokes its session before snapshotting PostgreSQL and encrypted objects. The backup manifest records file SHA-256 values, exact source/image, owner identifiers and encryption-key fingerprints. It contains no evidence/provider encryption keys or password. The database dump still contains sensitive account, case and encrypted-vault data; protect the whole directory and retain keys separately under operator access control. Local hashes detect accidental mismatch, not a malicious operator rewriting both manifest and files. No external writer/connector is admitted in this installation; future writers must participate in quiescence before this backup process can be accepted for them.
+Backup stops the workbench and revokes its session before taking a snapshot of PostgreSQL and encrypted objects. Version 2 authenticates the snapshot time, source, image, identity, file hashes and key fingerprints with an HMAC derived from the evidence key. Keep both original keyrings separate from the sensitive backup and protect each independently. Someone with the evidence key could forge the manifest. No external writer is enabled. Any future writer must also stop before a snapshot.
+
+Run `verify-backup` against the prepared matching installation to check the manifest, keys, dump and archive before restoring. Restore repeats these checks. The example compares snapshot age with 15 minutes and local restore time with 240 minutes. Choose targets approved for your installation. These comparisons report timing only. They omit service recovery and sign-in.
+
+For an unsigned version 1 manifest, both commands require `--legacy-manifest-sha256` with the SHA-256 of `backup.json` retained independently from a trusted copy at backup time. A hash calculated from an untrusted backup cannot establish its origin. Matching source and image requirements still apply. A legacy snapshot has no authenticated age.
 
 Restore requires a new prepared project with no existing containers or volumes, the identical source/image, matching original evidence/provider keyrings and verified backup files. It replaces only that new target's unused generated evidence/provider keys. It never overwrites an existing database or evidence volume. Database secrets and TLS remain new. Stored migrations are checked against the exact source; the owner is verified and a fresh login is required. Object archives reject traversal, links, unknown names, duplicate members and invalid sizes before publishing any objects. Current rehearsal limits are 128 MiB per backup input, 128 MiB expanded objects, 4,096 encrypted objects and the existing per-object bound. Larger installations need a streaming/scaled recovery implementation. A failed restore target remains isolated for inspection; do not promote it.
 

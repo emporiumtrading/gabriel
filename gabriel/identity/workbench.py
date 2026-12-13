@@ -401,6 +401,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Check the MCP connection record</h2>'
                 '<p>Review the connection status and audit activity before registering, refreshing or revoking it again. Use only the least access needed and treat a missing confirmation as an unknown result until the record is checked.</p>'
                 '<p><a href="/mcp">Review MCP connections</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if path=='/operations/organization-report':
+        return ('<section class="session-help"><h2>Organization report unavailable</h2>'
+                '<p>Only an owner or administrator can generate this report. Check your role and reload Operations before choosing the reporting window again. A missing download does not confirm that no audit entry was saved.</p>'
+                '<p><a href="/operations">Return to operations</a></p></section>')
     if path in {'/operations','/reviews','/audit','/triage'} or path.startswith('/reviews/'):
         return ('<section class="session-help"><h2>Check the saved operations record</h2>'
                 '<p>Review the current assignment, decision and audit entry before repeating a review or escalation. If the status is unclear, inspect the case record and ask an owner before trying again.</p>'
@@ -2112,22 +2116,28 @@ class Workbench:
             if principal.role not in {'owner','admin'}: raise AccessDenied('operation_not_permitted')
             if method not in {'GET','POST'}: raise AccessDenied('workbench_route_denied')
             body='<p><a href="/operations">Back to operations</a></p>'
-            body+='<p class="notice">A bounded scan of recent investigation evidence. Matches are exact reuse of supplied entity keys with the same fact type. Keys are hidden, source receipts are checked, no association is saved, and no identity or cause is inferred. Missing matches do not prove cases are unrelated.</p>'
+            body+='<p class="notice">Compare recent investigation reports by entity key and fact type or by a shared rule, service, asset, session, token or artifact reference. Raw keys remain hidden. Gabriel checks each cited receipt and saves no association. A match cannot establish identity or cause. Missing matches do not prove cases are unrelated.</p>'
             if method=='POST':
                 if set(fields)!={'csrf','confirm'} or fields['confirm']!='yes': raise AccessDenied('explicit_entity_candidate_scan_required')
                 from gabriel.identity.case_workflow import discover_supplied_entity_key_candidates
                 result=discover_supplied_entity_key_candidates(self.service,self._token)
                 body+='<h2>Scan result</h2><p>Checked '+e(result['cases_considered'])+' of '+e(result['cases_available'])+' investigation cases and '+e(result['reports_checked'])+' recent ready evidence artifacts.</p>'
-                if result['state']=='none': body+='<p>No verified candidate was found in this bounded scan.</p>'
+                if result['state']=='none': body+='<p>No supported match was found in the evidence that could be checked.</p>'
                 else:
                     rows=[]
                     for number,candidate in enumerate(result['candidates'],1):
+                        basis='Entity key' if candidate['basis']=='entity' else 'Typed reference'
+                        basis+=' · '+candidate['kind'].replace('_',' ').title()
+                        context='Distinct source contents · '+str(candidate['distinct_source_contents'])
+                        context+=' · '+('Overlapping reported times' if candidate['windows_overlap'] else 'Separate reported times')
+                        if candidate['different_reported_aliases']:
+                            context+=' · Different aliases reported'
                         for item in candidate['cases']:
                             base='/cases/'+item['case_id']
                             reports=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Fact report</a>' for ref in item['reports'])
                             sources=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Source receipt</a>' for ref in item['sources'])
-                            rows.append(('Lead '+str(number),e(candidate['kind'].replace('_',' ').title()),'<a href="'+base+'">Open case</a>',reports,sources,e(item['first_time'])+' to '+e(item['last_time'])))
-                    body+=table(['Unverified lead','Fact type','Case','Fact reports','Verified sources','Reported time range'],rows)
+                            rows.append(('Lead '+str(number),e(basis),e(context),'<a href="'+base+'">Open case</a>',reports,sources,e(item['first_time'])+' to '+e(item['last_time'])))
+                    body+=table(['Unverified lead','Match basis','Evidence context','Case','Fact reports','Verified sources','Reported time range'],rows)
                     body+='<h2>Multi-key case bundles</h2><p>These navigation groups contain case pairs with at least two distinct exact supplied entity-key leads in the bounded scan. The keys stay hidden. A bundle is not a verified identity, incident, cause or confidence score; no case link is saved.</p>'
                     if result['correlated_bundles']:
                         bundle_rows=[]
@@ -2145,15 +2155,51 @@ class Workbench:
                     else:
                         body+='<p>No case pair met the two-key bundle display threshold in this bounded scan.</p>'
                 if result['unavailable_candidates']: body+='<p>'+e(result['unavailable_candidates'])+' candidate groups were hidden because their sources could not be verified.</p>'
+                if result['unavailable_artifacts']: body+='<p>'+e(result['unavailable_artifacts'])+' artifacts could not be verified or exceeded the source limits.</p>'
                 if result['truncated']: body+='<p>Scan limits were reached; older cases, artifacts or leads may be omitted.</p>'
                 body+='<h2>Limitations</h2>'+''.join('<p>'+e(item)+'</p>' for item in result['limitations'])
             body+=self._form('/operations/entity-candidates','Scan recent evidence','<label><input type="checkbox" name="confirm" value="yes" required> I understand these are unverified leads, not confirmed identities or incidents.</label>')
             return '200 OK',self._page('Supplied entity-key candidates',body,principal),[]
+        if path=='/operations/organization-report':
+            if (method!='POST' or principal.role not in {'owner','admin'}
+                    or set(fields)!={'csrf','days'} or fields['days'] not in {'1','7','30','90'}):
+                raise AccessDenied('organization_report_denied')
+            from gabriel.identity.operations import organization_report
+            snapshot=organization_report(self.service,self._token,int(fields['days']))
+            return '200 OK',json.dumps(snapshot,allow_nan=False,sort_keys=True).encode(),[
+                ('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-organization-report.json"')]
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
             body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status. Compliance mapping is separate and is not assessed in this operations queue.</p>'
             body+='<p><a href="/escalations">Review finding escalations</a> · '+('<a href="/environment">Organization environment summary</a>' if principal.role in {'owner','admin'} else '')+'</p>'
+            from gabriel.identity.operations import review_signals
+            body+='<h2>Urgent review suggestions</h2>'
+            try:
+                signals=review_signals(self.service,self._token)
+            except IdentityUnavailable:
+                body+='<p role="alert">Gabriel could not load the local hunt queue. Check saved reviews in each case before concluding that no items need attention.</p>'
+            else:
+                body+='<p>These are saved local pattern matches in open investigations, oldest first. Check the source time and possible benign explanations. A suggestion leaves the human assessment unchanged and sends no notification. A later triage entry for the same input clears the suggestion.</p>'
+                if signals['rows']:
+                    pending=[]
+                    for signal in signals['rows']:
+                        location='/cases/'+signal['case_id']
+                        next_step=('<a href="'+location+'/triage/'+e(signal['input_id'])+'">Triage this input</a>'
+                            if signal['can_triage'] else 'Triage requires case assignment or an administrator')
+                        pending.append((e(signal['title']),e(signal['findings']),e(signal['as_of']),e(signal['created_at']),
+                            '<a href="'+location+'/attack-reviews/'+e(signal['run_id'])+'">Inspect saved findings</a> · '+next_step))
+                    body+=table(['Case','Candidates','Source snapshot','Review saved','Human review'],pending)
+                elif not signals['unverifiable']:
+                    body+='<p>No visible local hunt findings await triage.</p>'
+                if signals['unverifiable']:
+                    body+='<p role="alert">Records omitted because the result or evidence reference could not be checked · '+e(signals['unverifiable'])+'</p>'
+                if signals['truncated']:
+                    body+='<p>Showing the oldest 50 pending reviews. Additional records are omitted.</p>'
+            if principal.role in {'owner','admin'}:
+                body+='<details><summary>Organization activity and retention report</summary><p>Download investigation counts for the selected period plus the current open cases, human assessments, evidence volume, retention policy and holds. Performance cases, evidence text and names are excluded. Export counts do not confirm deletion of external copies. Each download request is audited.</p>'
+                body+=self._form('/operations/organization-report','Download organization report (JSON)',
+                    '<label>Activity period<select name="days"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>')+'</details>'
             from gabriel.identity.case_workflow import finding_escalations
             try:
                 escalation_rows,escalations_truncated=finding_escalations(self.service,self._token)
@@ -2444,6 +2490,13 @@ class Workbench:
             case_id,run_id=attack.groups()
             base='/cases/'+case_id+'/attack-reviews'
             if method=='POST':
+                if not run_id and set(fields)=={'csrf','request_id','next_snapshot'} and fields['next_snapshot']=='yes':
+                    from gabriel.identity.attack_pattern_runs import run_next
+                    run=run_next(self.service,self._token,case_id,fields['request_id'])
+                    if run is None:
+                        body='<p>No unreviewed event snapshot was found among the eight most recent eligible inputs. Older records and other evidence formats may exist. No hunt ran.</p><p><a href="'+base+'">Select a snapshot or inspect earlier reviews</a></p>'
+                        return '200 OK',self._page('No pending snapshot found',body,principal),[]
+                    return '303 See Other',b'',[('Location',base+'/'+run['id'])]
                 if run_id or set(fields)!={'csrf','request_id','input_evidence_id','playbook_id'}: raise AccessDenied('invalid_attack_review_form')
                 run=self.service.run_attack_review(self._token,case_id,fields['request_id'],fields['input_evidence_id'],playbook_id=fields['playbook_id'])
                 return '303 See Other',b'',[('Location',base+'/'+run['id'])]
@@ -2487,6 +2540,11 @@ class Workbench:
                                 eligible.append(item)
                         plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+' · requires '+e(', '.join(item['required_sources']))+'</option>' for item in eligible)
                         if eligible:
+                            if snapshot['case']['purpose']=='investigation':
+                                body+='<h2>Check recent evidence without an alert</h2><p>Gabriel looks through up to eight recent unreviewed inputs in this case for one event snapshot. It chooses a playbook by event type and stops if approval or required coverage is missing. No fallback, paid model or external query runs.</p>'
+                                body+=self._form(base,'Check the next snapshot',
+                                    '<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label><input type="checkbox" name="next_snapshot" value="yes" required> Inspect these case inputs and run at most one eligible local review.</label>')
+                                body+='<h2>Choose a snapshot and playbook</h2>'
                             body+=self._form(base,'Run bounded local hunt','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Approved playbook<select name="playbook_id" required>'+plan_options+'</select></label><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
                         else:
                             body+='<p>No playbook version is approved by a different owner/admin for your account. Ask an owner/admin to review a playbook first.</p>'
