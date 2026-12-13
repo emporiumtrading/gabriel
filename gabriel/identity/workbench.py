@@ -1583,6 +1583,80 @@ class Workbench:
             self.service.logout(token)
             body='<p>This Gabriel session has ended. Other team members’ sessions remain available.</p><p><a href="/login">Sign in to Gabriel</a></p>'
             return '200 OK',self._page('Disconnected',body),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
+        if path=='/reviews/model-evaluation-follow-ups':
+            from gabriel.identity.model_evaluation_followups import decide as decide_follow_up,import_follow_up,queue as follow_up_queue
+            if method=='POST':
+                operation=fields.get('operation')
+                if operation=='import':
+                    required={'csrf','operation','case_id','follow_up_json','reviewer_id','mapping_rationale'}
+                    if (principal.role not in {'owner','admin'} or set(fields)!=required
+                            or len(fields['follow_up_json'])>4096):
+                        raise AccessDenied('explicit_model_follow_up_import_required')
+                    try:
+                        follow_up_item=json.loads(fields['follow_up_json'])
+                    except (ValueError,TypeError,RecursionError):
+                        raise InvalidIdentityInput('invalid_evaluation_follow_up_json') from None
+                    imported=import_follow_up(self.service,self._token,fields['case_id'],
+                        follow_up_item,fields['reviewer_id'],fields['mapping_rationale'])
+                    body='<p class="notice">Offline evaluation follow-up '+('was already imported' if imported['duplicate'] else 'was added')+
+                        ' to Gabriel’s local human review queue. Its source and reviewer/provider identity remain operator-supplied and unverified.</p>'
+                    body+='<p><a href="/reviews/model-evaluation-follow-ups">Return to model-evaluation follow-ups</a></p>'
+                    return '200 OK',self._page('Review inbox',body,principal),[]
+                if operation=='decision':
+                    required={'csrf','operation','item_id','revision','decision','rationale','request_id','confirm'}
+                    if (set(fields)!=required or fields['confirm']!='yes'
+                            or not re.fullmatch('[1-2]',fields['revision'])):
+                        raise AccessDenied('explicit_model_follow_up_decision_required')
+                    result=decide_follow_up(self.service,self._token,fields['item_id'],
+                        int(fields['revision']),fields['decision'],fields['rationale'],fields['request_id'])
+                    body='<p class="notice">Local review status recorded: '+e(result['status'])+
+                        '. No incident was declared and no external action or notification was sent.</p>'
+                    body+='<p><a href="/reviews/model-evaluation-follow-ups">Return to model-evaluation follow-ups</a></p>'
+                    return '200 OK',self._page('Review inbox',body,principal),[]
+                raise AccessDenied('invalid_model_follow_up_operation')
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            inbox=follow_up_queue(self.service,self._token,limit=50)
+            body='<p class="notice">These are operator-imported flags from an offline evaluation report. They are not verified model findings, incidents, model admission, notifications, or external action authority. Importing requires an explicit mapping from the evaluator case reference to an open Gabriel investigation and assignment to a different owner/admin reviewer.</p>'
+            if principal.role in {'owner','admin'}:
+                case_rows=[row for row in self.service.list_cases(self._token)
+                    if row['state']=='open' and row.get('purpose','investigation')=='investigation']
+                reviewer_rows=[row for row in self.service.list_members(self._token)
+                    if row['active'] and row['role'] in {'owner','admin'} and str(row['id'])!=str(principal.user_id)]
+                if case_rows and reviewer_rows:
+                    import_fields='<label>Map to open Gabriel investigation<select name="case_id" required><option value="">Choose investigation</option>'+''.join(
+                        '<option value="'+e(row['id'])+'">'+e(row['title'])+' · '+e(row['id'])+'</option>' for row in case_rows)+'</select></label>'
+                    import_fields+='<label>Different owner/admin reviewer<select name="reviewer_id" required><option value="">Choose reviewer</option>'+''.join(
+                        '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in reviewer_rows)+'</select></label>'
+                    import_fields+='<label>Offline follow-up row JSON<textarea name="follow_up_json" rows="7" maxlength="4096" required></textarea></label>'
+                    import_fields+='<label>Why this evaluator case maps to the Gabriel investigation<textarea name="mapping_rationale" rows="3" maxlength="1024" required></textarea></label>'
+                    body+=self._form(path,'Import for independent review',import_fields)
+                    body+='<p>Paste one complete row from <code>human_follow_up</code> in the evaluator report. The row’s digest is checked before it is saved. The mapping is a human assertion and is retained with the audit record.</p>'
+                else:
+                    body+='<p>To import a follow-up, create or keep open an investigation and have a different active owner/admin account available as reviewer.</p>'
+            body+='<h2>Offline evaluation review queue</h2>'
+            if not inbox['rows']:
+                body+='<p>No imported model-evaluation follow-ups are visible to this account.</p>'
+            else:
+                for item in inbox['rows']:
+                    case_url='/cases/'+e(item['case_id'])
+                    body+='<section><h3><a href="'+case_url+'">'+e(item['title'])+'</a> · '+e(item['priority'].replace('_',' '))+'</h3>'
+                    body+='<p>Evaluator case '+e(item['evaluator_case_id'])+' · Reviewer '+e(item['reviewer_name'])+
+                        (' (you)' if item['assigned_to_me'] else '')+' · Status '+e(item['status'])+'</p>'
+                    body+='<p>Reasons: '+e(', '.join(item['reasons']))+'</p>'
+                    body+='<p>Follow-up ID <code>'+e(item['follow_up_id'])+'</code></p>'
+                    body+='<p>Mapped by '+e(item['mapped_by_name'])+': '+e(item['mapping_rationale'])+'</p>'
+                    if item['status']!='pending' and item['decision_rationale']:
+                        body+='<p>Recorded review: '+e(item['status'])+' by '+e(item['decided_by_name'])+
+                            ' — '+e(item['decision_rationale'])+'</p>'
+                    if item['status']=='pending' and item['assigned_to_me']:
+                        for choice,label in (('reviewed','Mark reviewed'),('dismissed','Dismiss as not applicable')):
+                            fields_html='<input type="hidden" name="operation" value="decision"><input type="hidden" name="item_id" value="'+e(item['id'])+'"><input type="hidden" name="revision" value="'+e(item['revision'])+'"><input type="hidden" name="request_id" value="'+str(uuid4())+'"><input type="hidden" name="decision" value="'+choice+'">'
+                            fields_html+='<label>Review rationale<textarea name="rationale" rows="2" maxlength="1024" required></textarea></label><label><input type="checkbox" name="confirm" value="yes" required> I reviewed this local handoff; this decision does not assess model qualification or declare an incident.</label>'
+                            body+=self._form(path,label,fields_html)
+                    body+='</section>'
+                if inbox['truncated']:body+='<p>Showing 50 queue items. Older items are omitted from this view.</p>'
+            body+='<p><a href="/reviews">Return to the main review inbox</a></p>'
+            return '200 OK',self._page('Review inbox',body,principal),[]
         review=re.fullmatch('/reviews(?:/('+ID+')(?:/(assign))?)?',path)
         if review:
             from gabriel.identity.actions import ActionService
@@ -1606,7 +1680,7 @@ class Workbench:
                 body+='<p>Request '+e(result['request_id'])+' · <a href="/cases/'+e(result['case_id'])+'">Open case</a> · <a href="/reviews">Return to review inbox</a></p>'
                 return '200 OK',self._page('Review inbox',body,principal),[]
             if method!='GET':raise AccessDenied('workbench_route_denied')
-            body='<p><a href="/escalations">Review finding escalations</a></p><p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision. This workbench does not execute closures or contact external systems.</p>'
+            body='<p><a href="/escalations">Review finding escalations</a> · <a href="/reviews/model-evaluation-follow-ups">Review offline model-evaluation follow-ups</a></p><p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision. This workbench does not execute closures or contact external systems.</p>'
             if request_id:
                 item=actions.read_pending_local_review(self._token,request_id)
                 base='/cases/'+item['case_id']
