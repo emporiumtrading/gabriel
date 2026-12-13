@@ -562,7 +562,12 @@ def main():
             'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'}))
         return 1
     except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError):
-        print(json.dumps({'status':'denied','code':'installation_command_failed; existing state retained for inspection'}))
+        result={'status':'denied','code':'installation_command_failed; existing state retained for inspection'}
+        if args.command=='backup':
+            result['guidance']='The incomplete backup directory was removed when possible. Check installation status before retrying; the workbench may remain stopped.'
+        elif args.command=='restore':
+            result['guidance']='The backup files are unchanged. Cleanup of resources created during this restore was attempted. Check that the target is fresh before retrying.'
+        print(json.dumps(result))
         return 1
 
 
