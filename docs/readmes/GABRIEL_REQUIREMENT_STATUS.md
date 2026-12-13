@@ -90,7 +90,7 @@ Integrated source `b76e329c5019c0b22129fd81b814cffb01d2d297` passed **896 tests 
 | --- | --- |
 | GAB-001 | Static tracked-tree inventory exists; complete inherited disposition review and full-stack baseline remain open. |
 | GAB-002 | Separate default-deny local runtime tested; complete UI/API/MCP/job/specialist conversion remains open. |
-| GAB-003 | Database identities, tenant predicates and bounded worker/browser grants tested; new HTTPS gateway and all future interfaces require acceptance. |
+| GAB-003 | Partial: tenant-scoped identities and bounded worker/browser grants are implemented, and case creation has durable payload-bound request idempotency (hashed request key scoped to organization/member; conflicting payload reuse is denied). Full mutation idempotency and durable audit admission across every UI/REST/MCP/job/graph/cache/export path, plus full tenant-boundary review, remain open. |
 | GAB-004 | Hashed accounts and encrypted provider vault tested; enabled provider/connector and operational secret custody acceptance remain open. |
 | GAB-005 | Transactional audit admission tested for current mutations; new product interfaces need equivalent tests and review. |
 | GAB-006 | Cases/tasks/approval state, workbench, case workflow/provenance and scoped reference-memory lifecycle passed component/recovery/native-browser checks. Bounded local coordination and case-scoped workbench controls are implemented; exact-source acceptance is recorded separately. Complete AI/integrated acceptance remains outstanding. |
