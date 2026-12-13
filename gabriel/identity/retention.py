@@ -256,7 +256,7 @@ class RetentionService(ActionService):
     def record_external_copy_disposition(self,token,case_id,export_id,expected_revision,disposition,rationale):
         """Append an owner/admin self-report about a copy created by an evidence export."""
         if (type(expected_revision) is not int or not 0<=expected_revision<1024
-                or disposition not in {'reported_disposed','retained','unknown'}):
+                or type(disposition) is not str or disposition not in {'reported_disposed','retained','unknown'}):
             raise InvalidIdentityInput('invalid_export_disposition')
         rationale=reason(rationale)
         with connection(self._dsn) as conn:
