@@ -1802,20 +1802,24 @@ class Workbench:
             elif escalation_queue_available:body+='<h2>Finding escalation queue</h2><p>No finding escalations are visible to this account.</p>'
             if principal.role in {'owner','admin'}:
                 from gabriel.identity.case_workflow import organization_case_association_candidates
-                bundles,bundles_truncated=organization_case_association_candidates(self.service,self._token)
-                body+='<h2>Manually recorded candidate case links</h2><p class="notice">These analyst-reviewed links are leads for investigation. They do not establish a shared entity, incident, cause or independent corroboration and do not change case priority.</p>'
-                body+='<p><a href="/operations/entity-candidates">Scan recent evidence for repeated supplied entity keys</a></p>'
-                if bundles:
-                    body+=table(['Case A','Evidence A','Case B','Evidence B','Reviewer confidence','Rationale','Recorded (UTC)'],[
-                        ('<a href="/cases/'+e(row['case_a'])+'">'+e(row['title_a'])+'</a>',
-                         '<a href="/cases/'+e(row['case_a'])+'/evidence/'+e(row['evidence_a'])+'">Inspect evidence</a>',
-                         '<a href="/cases/'+e(row['case_b'])+'">'+e(row['title_b'])+'</a>',
-                         '<a href="/cases/'+e(row['case_b'])+'/evidence/'+e(row['evidence_b'])+'">Inspect evidence</a>',
-                         e(row['review_confidence'].title()),e(row['rationale']),e(iso(row['created_at'])))
-                        for row in bundles])
+                try:
+                    bundles,bundles_truncated=organization_case_association_candidates(self.service,self._token)
+                except IdentityUnavailable:
+                    body+='<h2>Candidate case links unavailable</h2><p>Gabriel could not confirm recorded candidate links. The operations snapshot and any loaded escalation queue remain available; this is not an empty link list.</p>'
                 else:
-                    body+='<p>No active candidate links have been recorded between investigation cases.</p>'
-                if bundles_truncated:body+='<p>Showing the latest 20 candidate case links; older links are omitted.</p>'
+                    body+='<h2>Manually recorded candidate case links</h2><p class="notice">These analyst-reviewed links are leads for investigation. They do not establish a shared entity, incident, cause or independent corroboration and do not change case priority.</p>'
+                    body+='<p><a href="/operations/entity-candidates">Scan recent evidence for repeated supplied entity keys</a></p>'
+                    if bundles:
+                        body+=table(['Case A','Evidence A','Case B','Evidence B','Reviewer confidence','Rationale','Recorded (UTC)'],[
+                            ('<a href="/cases/'+e(row['case_a'])+'">'+e(row['title_a'])+'</a>',
+                             '<a href="/cases/'+e(row['case_a'])+'/evidence/'+e(row['evidence_a'])+'">Inspect evidence</a>',
+                             '<a href="/cases/'+e(row['case_b'])+'">'+e(row['title_b'])+'</a>',
+                             '<a href="/cases/'+e(row['case_b'])+'/evidence/'+e(row['evidence_b'])+'">Inspect evidence</a>',
+                             e(row['review_confidence'].title()),e(row['rationale']),e(iso(row['created_at'])))
+                            for row in bundles])
+                    else:
+                        body+='<p>No active candidate links have been recorded between investigation cases.</p>'
+                    if bundles_truncated:body+='<p>Showing the latest 20 candidate case links; older links are omitted.</p>'
             if principal.role in {'owner','admin'}:
                 body+='<p><a href="/data-governance">Review organization data governance</a> · <a href="/operations/report/7">Open organization case report</a></p>'
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
