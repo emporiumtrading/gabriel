@@ -56,7 +56,15 @@ def _syntax_review(query):
     return dict(format=fmt,**result)
 
 
-class SearchDraftService(CaseService):
+class SearchDraftService:
+    def __init__(self,dsn,store):
+        # Reuse case authorization without inheriting the general request executor.
+        cases=CaseService(dsn,store)
+        self._human=cases._human
+        self._case=cases._case
+        self._dsn=dsn
+        self._keys=store.keys
+
     def _draft_member(self,conn,token,*,write=False):
         try:
             return self._human(conn,token,write=write,content=True)
@@ -68,7 +76,7 @@ class SearchDraftService(CaseService):
     def _query_bytes(self, row):
         sealed=bytes(row['query_ciphertext'])
         try:
-            plain=AESGCM(self.store.keys._key(row['query_key_id'])).decrypt(
+            plain=AESGCM(self._keys._key(row['query_key_id'])).decrypt(
                 sealed[:12],sealed[12:],
                 _aad(row['organization_id'],row['case_id'],row['id'],row['created_by'],
                      row['source_label'],row['purpose'],row['query_digest']))
@@ -120,9 +128,9 @@ class SearchDraftService(CaseService):
             if count>=64:
                 raise AccessDenied('search_draft_limit')
             draft_id=uuid4()
-            key_id=self.store.keys.active
+            key_id=self._keys.active
             nonce=__import__('os').urandom(12)
-            sealed=nonce+AESGCM(self.store.keys._key(key_id)).encrypt(
+            sealed=nonce+AESGCM(self._keys._key(key_id)).encrypt(
                 nonce,plain,_aad(p.organization_id,case['id'],draft_id,p.user_id,source_label,purpose,query_digest))
             draft_digest=sha256(canonical([str(p.organization_id),str(case['id']),str(draft_id),str(p.user_id),
                 source_label,purpose,query_digest,'draft_only'])).hexdigest()

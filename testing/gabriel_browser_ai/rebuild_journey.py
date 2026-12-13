@@ -76,7 +76,8 @@ print('PASS')
             original_keys_retained=True,encrypted_evidence_retained=True,old_cookie_denied=True,
             browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal; native Mac execution not established')
         (root/'rebuild-result.json').write_text(json.dumps(report,indent=2))
-        print('PASS: existing project rebuilt; schema 28 to 42; owner, keys and encrypted evidence retained; old cookie denied')
+        print(f"PASS: existing project rebuilt; schema {report['schema_from']} to {report['schema_to']}; "
+              "owner, keys and encrypted evidence retained; old cookie denied")
     finally:
         if app:
             try:app.compose('down','--volumes','--remove-orphans')
