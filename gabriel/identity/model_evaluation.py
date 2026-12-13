@@ -381,7 +381,19 @@ def main(argv=None):
         elif args.command == 'review-template':
             result = review_template(corpus, load_json(args.configuration), load_json(args.runs))
         else:
-            result = evaluate(corpus, load_json(args.configuration), load_json(args.runs), load_json(args.reviews))
+            configuration=load_json(args.configuration)
+            runs=load_json(args.runs)
+            reviews=load_json(args.reviews)
+            if isinstance(reviews,dict):
+                fields(reviews,'version configuration_sha256 template_status reviewer_identity_status production_admission limitations reviews')
+                require(reviews['version']==VERSION
+                        and reviews['template_status']=='incomplete_requires_human_review'
+                        and reviews['reviewer_identity_status']=='not_authenticated_operator_supplied'
+                        and reviews['production_admission'] is False
+                        and isinstance(reviews['limitations'],list),'invalid_review_template')
+                require(reviews['configuration_sha256']==digest(configuration),'review_template_configuration_mismatch')
+                reviews=reviews['reviews']
+            result = evaluate(corpus, configuration, runs, reviews)
         sys.stdout.write(canonical(result).decode('utf-8') + '\n')
         return 0 if args.command != 'report' or result['automated_gate'] == 'pass' else 2
     except (EvaluationError, TypeError, KeyError, RecursionError):
