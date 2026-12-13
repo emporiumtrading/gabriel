@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, implementation source head `e63594315f37d974d9cace7b355e6dda72761d29`. The Wazuh compatibility page exposes a bounded alert-list request preview; denied preview submission explicitly says no console request was sent. The request compiler makes no network request, includes no credentials and does not admit an adapter. At that source head 13 Actions workflows were queued and none had completed; Vercel was pending. This audit refresh changes the head, so latest exact-head checks must be read from the PR. Live source transport and model qualification remain open. Production console adapters remain disabled; environment reports remain unverified.
+**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, exact source head `9e66ff22636139564d1a5118651f4b3f74dcb549`. The non-executing Wazuh alert-list preview is present; it sends no request, includes no credentials and does not admit a production adapter. At this exact head, 14 pull-request Actions workflows are visible: 12 queued and 2 pending, with none completed. Vercel reports success. The PR remains open and draft. Live source transport, model qualification and production adapter admission remain unimplemented; external validation and sign-offs remain acceptance work.
 
 ## Verdict
 
@@ -276,3 +276,8 @@ Schema v59 now includes append-only, request-keyed assignment revisions for the 
 ### 13 December 2026 implementation update — model follow-up recovery guidance
 
 The offline evaluation queue now has specific access-denied and uncertain-result guidance. Members are told that access failure does not establish that a follow-up is absent; the workbench directs them to reload the queue and audit, and explains the stable import and same-form decision/reassignment retry behavior. Code commit `ba8332dccfc1d650a94127e6b7a1d0a0ae7f1fbc`. Static AST parsing passed for the entire recovery-guidance function and the follow-up route block; no tests were run. At that exact code head, 14 Actions workflows were queued and one pending; Vercel succeeded; none completed. This audit refresh creates a new documentation head requiring its own checks.
+
+
+## Current exact-head status — 13 December 2026
+
+The PR head is `9e66ff22636139564d1a5118651f4b3f74dcb549`. The GitHub connector reports 14 pull-request Actions workflows (12 queued, 2 pending, none completed) and Vercel success. This is not a completed build or a passing Actions matrix. PR #192 remains open and draft. The detailed build-versus-acceptance inventory and plain-language setup below remain applicable; Mac UAT is the only user test excluded from the build gate, while external access does not excuse unfinished implementation.
