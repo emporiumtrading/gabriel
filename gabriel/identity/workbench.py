@@ -2391,6 +2391,20 @@ class Workbench:
                 body+=table(['Evidence','Export state','Prepared by (member ID)','Export prepared (UTC)','External-copy report'],rows)
             else:body+='<p>No evidence exports recorded for this case.</p>'
             if result['exports_truncated']:body+='<p>Showing the latest 20 export records.</p>'
+            body+='<h3>External-copy report history</h3>'
+            history=result['export_disposition_history']
+            if history:
+                labels={'reported_disposed':'Reported disposed (not verified)',
+                    'retained':'Reported retained','unknown':'Unknown / not checked'}
+                body+=table(['Export','Evidence','Revision','Reported status','Recorded by','Recorded (UTC)','Rationale'],[
+                    (e(row['export_id']),
+                     '<a href="'+base+'/evidence/'+e(row['evidence_id'])+'">Review evidence</a>',
+                     e(row['revision']),e(labels.get(row['disposition'],'Unrecognized status')),
+                     e(row['recorded_by']),e(row['created_at']),e(row['rationale']))
+                    for row in history])
+                if result['export_disposition_history_truncated']:
+                    body+='<p>Showing the latest 100 status reports. Older reports remain in the audit record.</p>'
+            else:body+='<p>No external-copy status reports have been recorded.</p>'
             return '200 OK',self._page('Case data governance',body,principal),[]
         association=re.fullmatch('/cases/('+ID+')/case-associations',path)
         if association:
