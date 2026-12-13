@@ -262,3 +262,8 @@ The case chat displays persisted Hermes report claims and source context with an
 ## 13 December 2026 update — generic model answer review
 
 The persisted review ledger now covers specialist answers as well as Hermes reports. Analysts, owners, or admins other than the answer author can open the linked standalone review page, check evidence and claim context, submit complete claim-level and overall judgments, and view prior revisions. Review state is tied to the saved answer receipt and exact digest. The current review service rejects fixture-origin answers and external actions. Provider/reviewer identity, independent model qualification, truth of cited sources, and acceptance remain separate gates.
+
+
+## 13 December 2026 update — offline model follow-up inventory
+
+The offline model evaluator now emits digest-bound case follow-ups for missing results or reviews, reviewer disagreement/inadequate evidence, unacceptable decisions, missing required visibility gaps, budget overruns and critical cases not escalated. Critical misses have an urgent priority marker. This is a deterministic report output; it does not notify staff, create a live escalation or qualify a model. The remaining implementation is to route these follow-ups to an accountable human review queue. Code commit: `912e0952f2640206fbd89737c87aca46efdff9b2`. No tests were run.
