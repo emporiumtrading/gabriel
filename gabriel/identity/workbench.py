@@ -1830,7 +1830,7 @@ class Workbench:
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
-            body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status.</p>'
+            body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status. Compliance mapping is separate and is not assessed in this operations queue.</p>'
             body+='<p><a href="/escalations">Review finding escalations</a> · '+('<a href="/environment">Organization environment summary</a>' if principal.role in {'owner','admin'} else '')+'</p>'
             from gabriel.identity.case_workflow import finding_escalations
             try:
@@ -1904,9 +1904,9 @@ class Workbench:
                     if row['purpose']=='performance_test': title+=' (performance test)'
                     priority='<a href="'+base+'/triage">'+e(row['priority'].title())+'</a>' if row['priority'] else 'Not recorded'
                     rows.append((title,e(row['state'].title()),e(row['owner']),priority,
-                        e(row['exposure'].title()) if row['exposure'] else 'Not assessed',e(row['confidence'].title()) if row['confidence'] else 'Not assessed',state,
+                        e(row['exposure'].title()) if row['exposure'] else 'Not assessed',e(row['confidence'].title()) if row['confidence'] else 'Not assessed','Not assessed',state,
                         e(row['tracked_at']),e(row['freshness']),e(row['last_capture'] or 'No receipt')))
-                body+=table(['Case','Case status','Owner','Priority','Exposure','Confidence','Latest supervisor run',
+                body+=table(['Case','Case status','Owner','Priority','Exposure','Confidence','Compliance mapping','Latest supervisor run',
                     'Last tracked update (UTC)','Browser source freshness','Last capture (UTC)'],rows)
             if result['truncated']: body+='<p>Showing 100 open cases. Some older cases are omitted.</p>'
             return '200 OK',self._page('Operations overview',body,principal),[]
