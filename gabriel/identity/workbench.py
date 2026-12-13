@@ -169,6 +169,10 @@ def recovery_guidance(path,*,access_denied=False):
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
                 '<p>Reload the page after access is confirmed. Do not infer that a record is absent from an access-denied response.</p></section>')
+    if path=='/operations/entity-candidates':
+        return ('<section class="session-help"><h2>Evidence candidate scan unavailable</h2>'
+                '<p>Gabriel could not verify the bounded recent scan. This is not a no-match result. When the scan loads, repeated supplied entity keys are unverified leads only; they do not establish identity or causality.</p>'
+                '<p><a href="/operations/entity-candidates">Reload the candidate scan</a> · <a href="/operations">Return to operations</a></p></section>')
     if path=='/operations':
         return ('<section class="session-help"><h2>Operations overview unavailable</h2>'
                 '<p>Gabriel could not load the current operations records. This is an unavailable view, not an empty queue; saved priorities and escalation status are not current until the page loads successfully. Opening the read-only overview does not change case state.</p>'
