@@ -196,3 +196,8 @@ TLS setup cleanup now checks the active receipt before removing a generated dire
 ### 13 December 2026 implementation update — fresh installer failure cleanup
 
 A newly prepared local installation now removes its partially created private root if database secrets, provider/evidence keys, TLS setup, or manifest publication fails or is interrupted. Cleanup is limited to the root that this invocation created and preserves the original error. Implemented in code commit `fbb7cd508b136a9a6b48c13dcb22bec00f1462b6`. No tests were run for this incremental installer change.
+
+
+### 13 December 2026 implementation update — setup failure message
+
+The installer now reports a prepare-specific failure code and says cleanup of the newly created partial installation directory was attempted, matching the fresh-setup cleanup behavior. This avoids telling the operator that state was retained when the target directory may have been removed. Implemented in code commit `ffd3e38c9b19418987f0e573acab1f8b81cb2c3f`. No tests were run for this incremental change.
