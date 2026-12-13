@@ -165,3 +165,8 @@ The installer now reports a prepare-specific failure code and says cleanup of th
 ### 13 December 2026 implementation update — route-specific denied states
 
 Workbench access-denied recovery now gives operations, environment and finding-escalation pages distinct guidance: an unavailable queue is not described as empty, environment access denial is not described as missing coverage, and escalation state is not assumed to be unchanged. Other routes receive a generic access recovery message that does not reference unrelated operations or escalation actions. Implemented in code commit `53b4f830bb787ceb2d22ee78b7d7441bee6a68a4`. No tests were run for this incremental UI change.
+
+
+### 13 December 2026 implementation update — operations partial state
+
+If the operations snapshot loads but the finding-escalation query is unavailable, the page now keeps the saved case snapshot visible and labels the escalation queue unavailable instead of hiding the whole page or showing an empty queue. Other error paths and full operations workflow remain open. Implemented in code commit `9089fa40d402832c4957567d98c668ad4f3ae4d1`. No tests were run for this incremental UI change.
