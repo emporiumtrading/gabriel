@@ -142,7 +142,7 @@ def queue(service, token, *, limit=100):
         rows = conn.execute("""SELECT q.id,q.case_id,c.title,q.follow_up_id,q.evaluator_case_id,
                 q.priority,q.reasons,q.corpus_sha256,q.configuration_sha256,q.runs_sha256,
                 q.reviews_sha256,q.run_sha256,q.review_sha256,q.mapping_rationale,
-                q.mapped_by,mapper.username AS mapped_by_name,q.reviewer_id,
+                q.mapped_by,mapper.username AS mapped_by_name,q.reviewer_id,assignment.revision AS assignment_revision,
                 reviewer.username AS reviewer_name,(reviewer_membership.active AND reviewer.active) AS reviewer_available,q.status,q.revision,q.decision_rationale,
                 decider.username AS decided_by_name,q.created_at,q.decided_at,
                 (q.reviewer_id=%s) AS assigned_to_me
@@ -151,6 +151,11 @@ def queue(service, token, *, limit=100):
             JOIN gabriel_identity.users mapper ON (mapper.organization_id,mapper.id)=(q.organization_id,q.mapped_by)
             JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(q.organization_id,q.reviewer_id)
             JOIN gabriel_identity.memberships reviewer_membership ON (reviewer_membership.organization_id,reviewer_membership.user_id)=(q.organization_id,q.reviewer_id)
+            LEFT JOIN LATERAL (
+                SELECT revision FROM gabriel_identity.model_evaluation_followup_assignments
+                WHERE organization_id=q.organization_id AND follow_up_id=q.id
+                ORDER BY revision DESC LIMIT 1
+            ) assignment ON true
             LEFT JOIN gabriel_identity.users decider ON (decider.organization_id,decider.id)=(q.organization_id,q.decided_by)
             WHERE q.organization_id=%s AND (%s IN ('owner','admin') OR q.reviewer_id=%s OR q.mapped_by=%s)
             ORDER BY CASE q.status WHEN 'pending' THEN 0 ELSE 1 END,
