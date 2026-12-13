@@ -191,3 +191,8 @@ Failed or interrupted installer TLS credential setup now removes the incomplete 
 ### 13 December 2026 implementation follow-up — preserve TLS receipt integrity
 
 TLS setup cleanup now checks the active receipt before removing a generated directory, so an interruption immediately after receipt replacement cannot leave that receipt pointing to deleted credentials. Temporary receipt and directory cleanup is best-effort and preserves the original setup failure. Implemented in code commit `8e087d7582ba67a8ba4766b7bb0d525c28a418b5`. No tests were run for these incremental installer changes.
+
+
+### 13 December 2026 implementation update — fresh installer failure cleanup
+
+A newly prepared local installation now removes its partially created private root if database secrets, provider/evidence keys, TLS setup, or manifest publication fails or is interrupted. Cleanup is limited to the root that this invocation created and preserves the original error. Implemented in code commit `fbb7cd508b136a9a6b48c13dcb22bec00f1462b6`. No tests were run for this incremental installer change.
