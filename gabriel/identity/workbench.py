@@ -1574,11 +1574,11 @@ class Workbench:
                     if row['overdue']:flags.append('Overdue')
                     if row['reviewer_unavailable']:flags.append('Reviewer unavailable')
                     return '; '.join(flags) or 'None flagged'
-                body+=table(['Case','Accountable reviewer','Review state','Attention','Target (UTC)','Submitted (UTC)'],[
-                    ('<a href="/escalations/'+e(row['id'])+'">'+e(row['title'])+'</a>',e(row['reviewer_name']),
+                body+=table(['Case','Priority','Accountable reviewer','Review state','Attention','Target (UTC)','Submitted (UTC)'],[
+                    ('<a href="/escalations/'+e(row['id'])+'">'+e(row['title'])+'</a>',e(row['priority']).title(),e(row['reviewer_name']),
                      e(row['decision'].title() if row['decision'] else 'Pending'),e(attention(row)),
                      e(iso(row['review_due_at']) or 'None selected'),e(iso(row['created_at']))) for row in rows]) if rows else '<p>No finding escalations are visible to this account.</p>'
-                if truncated:body+='<p>Showing 50 escalations, with requests needing attention first.</p>'
+                if truncated:body+='<p>Showing 50 escalations, with pending urgent/elevated items first, then overdue and unavailable-reviewer items.</p>'
             return '200 OK',self._page('Finding escalations',body,principal),[]
         escalation_submit=re.fullmatch('/cases/('+ID+')/triage/escalate',path)
         if escalation_submit:
@@ -1785,7 +1785,7 @@ class Workbench:
                     if row['reviewer_unavailable']:return 'Reviewer unavailable — reassign'
                     if row['overdue']:return 'Past review target'
                     return 'Awaiting reviewer'
-                body+='<h2>Finding escalation queue</h2><p>Local human handoffs only. Overdue and unavailable reviewer items appear first, followed by open items with an explicitly recorded urgent priority. Priority is a human assessment; this list does not infer urgency, confirm an incident or trigger an external action.</p>'
+                body+='<h2>Finding escalation queue</h2><p>Local human handoffs only. Pending urgent and elevated items appear first, followed by overdue and unavailable-reviewer items; completed decisions follow pending requests. Priority is a human assessment; this list does not infer urgency, confirm an incident or trigger an external action.</p>'
                 body+=table(['Case','Accountable reviewer','Human priority','State','Created (UTC)','Target (UTC)','Record'],[
                     (e(row['title']),e(row['reviewer_name']),e(row['priority'].title()),e(escalation_status(row)),e(iso(row['created_at'])),
                      e(iso(row['review_due_at']) if row['review_due_at'] else 'No target'),
