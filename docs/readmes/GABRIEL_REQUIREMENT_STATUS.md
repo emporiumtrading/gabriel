@@ -282,3 +282,8 @@ Standalone model-answer review failures now direct users to case activity and ex
 ## 13 December 2026 update — idempotent model-review submissions
 
 Schema v58 persists review request IDs and payload digests. A repeat submission of the same rendered form returns its first saved revision; reusing that key with different review content is rejected. Historical revisions receive a unique migration key, and new revisions are unique per organization, answer, reviewer and request. The runtime image includes the migration. Static AST parsing passed for changed Python modules; no tests were run. Code: `9fa4390ec6b21ff9634e4ef7cac61ec5da49d271`, `e8a5fee1b199d023b232298fa3731b00e97ad3fe`, `ca9840dbbd251db016e37b9f0e6a88564a3ca910`, `9b9408a2b04c2c4468904e908f5785f5d964ce43`, `288bfb06bd31af79f51e054210914beff4eff9eb`, and `7f5bb69d1de34f8d5be400c1a7346d353e4b643a`.
+
+
+## 13 December 2026 update — qualification input shape validation
+
+Both specialist and Hermes qualification wrappers now bound the run lists and validate run object/generation-ID types and duplicate IDs before checking cross-configuration disjointness. Invalid payloads fail as controlled qualification input errors; no model is admitted. Static AST parsing passed for both files; no tests were run. Code: `95a347964238ab0c51d8bb2c247b0679c3b35d42` and `ac01a69c16f3102b7a3071a62298e1d779bce88d`.
