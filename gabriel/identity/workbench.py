@@ -165,6 +165,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Environment access was not confirmed</h2>'
                 '<p>This does not mean source coverage is empty or controls are missing. Ask an owner to verify your organization role and case access; reported values remain unverified.</p>'
                 '<p><a href="'+link+'">Reload the environment profile</a></p></section>')
+    if access_denied and path=='/escalations/routine-batch':
+        return ('<section class="session-help"><h2>Routine review batch access was not confirmed</h2>'
+                '<p>Gabriel could not confirm this acknowledgment batch. Check your organization role and assigned reviews, then inspect the escalation list before trying again.</p>'
+                '<p><a href="/escalations">Review finding escalations</a></p></section>')
     if access_denied and re.fullmatch(r'/escalations(?:/'+ID+r'(?:/.*)?)?',path):
         return ('<section class="session-help"><h2>Finding review access was not confirmed</h2>'
                 '<p>Gabriel cannot confirm the escalation state from this response. Ask an owner to verify reviewer access, then reload the list and inspect the saved decision before retrying.</p>'
@@ -189,6 +193,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
                 '<p>Gabriel could not load the saved source and control records. This is not a finding that coverage is empty or that controls are missing; the current records could not be confirmed.</p>'
                 '<p>Check the Gabriel service and database, then reload the profile. Reported values remain unverified after it loads.</p>'
                 '<p><a href="'+case_link+'">Reload environment profile</a></p></section>')
+    if path=='/escalations/routine-batch':
+        return ('<section class="session-help"><h2>Routine review batch result needs checking</h2>'
+                '<p>Gabriel could not confirm the batch response. The batch is atomic: either every selected acknowledgment was saved or none were. Review the escalation list and each selected decision before retrying; do not assume a missing response means nothing was saved.</p>'
+                '<p><a href="/escalations">Review finding escalations</a></p></section>')
     if re.fullmatch(r'/escalations(?:/'+ID+r'(?:/.*)?)?',path):
         return ('<section class="session-help"><h2>Finding review state unavailable</h2>'
                 '<p>Gabriel could not confirm the current escalation state. A review action may have been saved before the response failed. Reload the escalation list and inspect the request before submitting again; do not assume it is still pending or already decided.</p>'
