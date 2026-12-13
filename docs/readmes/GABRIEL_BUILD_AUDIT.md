@@ -231,3 +231,8 @@ Independent-member answer review is now available from the case chat for Hermes 
 ### 13 December 2026 implementation update — local recovery measurements
 
 The installer now includes successful-operation measurements in backup and fresh-restore results: elapsed seconds, PostgreSQL dump bytes, compressed evidence archive bytes, evidence object count, and expanded evidence bytes. The backup manifest format is unchanged, and the backup still excludes the encryption keys. This makes local rehearsal outputs comparable without claiming an RPO/RTO target or full disaster recovery. Failed-operation timing, service-wide outage duration, scale testing and backup retention/deletion remain open. Implemented in `9940e695e5cbdb2f52ca2e346c5461aff4ba2fcf`. Static AST parsing passed; no tests or restore rehearsal were run.
+
+
+### 13 December 2026 implementation update — model-review recovery guidance
+
+Workbench failures on a standalone model-answer review route now give access-denied guidance that does not imply the answer or review is absent. For an ambiguous retrieval or save, the page directs the reviewer to reopen the answer and inspect its append-only review history before submitting again. It links back to case activity. This is UI recovery guidance and does not make review submission idempotent. Implemented in `42904c943b73fba5e29cf59bb760805115107cd5`. No tests or static parse were completed for this increment; GitHub exact-head CI remains pending.
