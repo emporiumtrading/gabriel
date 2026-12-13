@@ -173,6 +173,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Finding review access was not confirmed</h2>'
                 '<p>Gabriel cannot confirm the escalation state from this response. Ask an owner to verify reviewer access, then reload the list and inspect the saved decision before retrying.</p>'
                 '<p><a href="/escalations">Reload finding escalations</a></p></section>')
+    if access_denied and path in {'/oidc/members','/oidc/members/link','/oidc/members/unlink'}:
+        return ('<section class="session-help"><h2>Organization sign-in mapping access was not confirmed</h2>'
+                '<p>Only an owner or administrator can manage provider links. Ask an owner to verify your Gabriel organization role and inspect the saved member mapping before retrying.</p>'
+                '<p><a href="/oidc/members">Review organization sign-in links</a> · <a href="/audit">Review audit activity</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
@@ -324,6 +328,11 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Check source health and coverage</h2>'
                 '<p>Review the last heartbeat, capture receipts, scheduled permission, expiry and selected case. A recent heartbeat does not prove current page visibility, complete coverage or uninterrupted monitoring. If the tab or page changed, stop the old connection and create a fresh case-scoped connection; do not broaden browser permissions to clear a warning.</p>'
                 '<p><a href="/sources">Review browser health</a> · <a href="/console-compatibility">Review console compatibility</a></p></section>')
+    if path in {'/oidc/members','/oidc/members/link','/oidc/members/unlink'}:
+        return ('<section class="session-help"><h2>Check the organization sign-in link</h2>'
+                '<p>Review the current mapping and audit record before retrying. A provider link uses the exact issuer and subject for an existing Gabriel member; email and provider display name are not identity keys. Removing a link revokes that member’s active sessions.</p>'
+                '<p>If the result is unclear, verify the active member and exact subject with the identity-provider owner, then inspect the saved mapping.</p>'
+                '<p><a href="/oidc/members">Review organization sign-in links</a> · <a href="/audit">Review audit activity</a></p></section>')
     if path in {'/oidc/start','/oidc/callback'}:
         return ('<section class="session-help"><h2>Check organization sign-in</h2>'
                 '<p>Return to sign in and start a fresh organization login. If it still fails, ask the installation owner to check the configured callback, MFA policy and the member’s linked issuer and subject. In OIDC-only mode, local passwords do not sign in to the workbench. Gabriel does not reveal identity-provider claims in an error page; do not reuse an expired callback or paste its code into support.</p>'
