@@ -1631,13 +1631,14 @@ class Workbench:
             if principal.role in {'owner','admin'}:
                 reviewer_rows=[row for row in self.service.list_members(self._token)
                     if row['active'] and row['role'] in {'owner','admin'}]
+                import_reviewer_rows=[row for row in reviewer_rows if str(row['id'])!=str(principal.user_id)]
                 case_rows=[row for row in self.service.list_cases(self._token)
                     if row['state']=='open' and row.get('purpose','investigation')=='investigation']
-                if case_rows and reviewer_rows:
+                if case_rows and import_reviewer_rows:
                     import_fields='<label>Map to open Gabriel investigation<select name="case_id" required><option value="">Choose investigation</option>'+''.join(
                         '<option value="'+e(row['id'])+'">'+e(row['title'])+' · '+e(row['id'])+'</option>' for row in case_rows)+'</select></label>'
                     import_fields+='<label>Different owner/admin reviewer<select name="reviewer_id" required><option value="">Choose reviewer</option>'+''.join(
-                        '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in reviewer_rows)+'</select></label>'
+                        '<option value="'+e(row['id'])+'">'+e(row['username'])+'</option>' for row in import_reviewer_rows)+'</select></label>'
                     import_fields+='<label>Offline follow-up row JSON<textarea name="follow_up_json" rows="7" maxlength="4096" required></textarea></label>'
                     import_fields+='<label>Why this evaluator case maps to the Gabriel investigation<textarea name="mapping_rationale" rows="3" maxlength="1024" required></textarea></label>'
                     body+=self._form(path,'Import for independent review',import_fields)
