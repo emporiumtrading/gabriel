@@ -98,8 +98,13 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
             actual = tuple(prior[key] for key in (
                 'case_id','evaluator_case_id','priority','reasons','corpus_sha256',
                 'configuration_sha256','runs_sha256','reviews_sha256','run_sha256',
-                'review_sha256','mapped_by','reviewer_id','mapping_rationale'))
-            if actual != expected:
+                'review_sha256','mapped_by','mapping_rationale'))
+            original_assignment = conn.execute("""SELECT reviewer_id FROM gabriel_identity.model_evaluation_followup_assignments
+                WHERE organization_id=%s AND follow_up_id=%s AND revision=1""",
+                (principal.organization_id,prior['id'])).fetchone()
+            expected_without_reviewer = expected[:-2] + (expected[-1],)
+            if (actual != expected_without_reviewer or not original_assignment
+                    or original_assignment['reviewer_id'] != reviewer_id):
                 raise AccessDenied('evaluation_follow_up_import_conflict')
             return dict(id=str(prior['id']), status=prior['status'], duplicate=True)
         pending = conn.execute("""SELECT count(*) AS n
