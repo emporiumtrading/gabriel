@@ -80,7 +80,7 @@ def _answer(service, conn, p, case_id, evidence_id, *, lock=False):
             raise AccessDenied('model_report_answer_cannot_cite_model_answer')
         service._verify(conn,row)
     return dict(case_id=case['id'],run_id=staged['coordinator_run_id'],
-        evidence_id=evidence['id'],author_id=staged['created_by'],
+        reservation_id=staged['reservation_id'],evidence_id=evidence['id'],author_id=staged['created_by'],
         answer_digest=digest(result),result=result,manifest=manifest)
 
 
@@ -144,10 +144,7 @@ def submit(service,token,case_id,evidence_id,expected_revision,answer_digest,
              answer_digest,claim_verdicts,alternatives_adequate,contradictions_adequate,
              uncertainty_adequate,decision_justified,rationale)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (p.organization_id,uuid4(),answer['case_id'],
-             conn.execute("""SELECT reservation_id FROM gabriel_identity.model_answer_receipts
-                WHERE organization_id=%s AND evidence_id=%s""",
-                (p.organization_id,answer['evidence_id'])).fetchone()['reservation_id'],
+            (p.organization_id,uuid4(),answer['case_id'],answer['reservation_id'],
              answer['run_id'],answer['evidence_id'],revision,p.user_id,answer['answer_digest'],
              Jsonb(claim_verdicts),alternatives_adequate,contradictions_adequate,
              uncertainty_adequate,decision_justified,rationale))
