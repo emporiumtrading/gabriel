@@ -131,3 +131,7 @@ The installation is not a hosted multi-user service. Its app/database network is
 - Authorized owner and independent reviewer acceptance for each real-console adapter/version, including negative tests and rollback.
 - Independent analyst review of original model answers on sealed/licensed held-out data; route/skill admission is per exact configuration.
 - Security/privacy/hostile-input review, signed build provenance, measured load/cost and a successful release rollback drill.
+
+### 13 December 2026 implementation update
+
+The organization environment inventory now tolerates an unverifiable saved event snapshot: it omits that snapshot's source references, counts the omitted record, and continues rendering the remaining inventory. This matches the per-case snapshot history behavior and prevents one invalid historical record from making the whole organization view unavailable. Added in code commit `fcbb493b3695f7acde82e45e2c22e3ad494be63a`. At that code head, all 15 GitHub Actions workflows were queued with no completed results and Vercel was pending. No tests were run for this incremental change.
