@@ -1,6 +1,6 @@
 # Gabriel build audit
 
-**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, exact source head `9e66ff22636139564d1a5118651f4b3f74dcb549`. The non-executing Wazuh alert-list preview is present; it sends no request, includes no credentials and does not admit a production adapter. At this exact head, 14 pull-request Actions workflows are visible: 12 queued and 2 pending, with none completed. Vercel reports success. The PR remains open and draft. Live source transport, model qualification and production adapter admission remain unimplemented; external validation and sign-offs remain acceptance work.
+**Audit snapshot:** draft PR [#192](https://github.com/emporiumtrading/gabriel/pull/192), branch `codex/gabriel-final-integrated`, source snapshot `56bd261cd93a8246203ed0b818e9309bd7e0b0a3`. The non-executing Wazuh alert-list preview sends no request, includes no credentials and does not admit a production adapter. At that exact head, 15 pull-request Actions workflows were visible: 14 queued and 1 pending, with none completed; Vercel reported success. The PR remains open and draft. Live source transport, model qualification and production adapter admission remain unimplemented; external validation and sign-offs remain acceptance work.
 
 ## Verdict
 
