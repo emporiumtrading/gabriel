@@ -177,6 +177,18 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Organization sign-in mapping access was not confirmed</h2>'
                 '<p>Only an owner or administrator can manage provider links. Ask an owner to verify your Gabriel organization role and inspect the saved member mapping before retrying.</p>'
                 '<p><a href="/oidc/members">Review organization sign-in links</a> · <a href="/audit">Review audit activity</a></p></section>')
+    model_review_match=re.fullmatch(r'/cases/('+ID+r')/model-answers/('+ID+r')',path)
+    if model_review_match:
+        model_case,model_answer=model_review_match.groups()
+        case_chat='/cases/'+e(model_case)+'/gabriel'
+        answer_page='/cases/'+e(model_case)+'/model-answers/'+e(model_answer)
+        if access_denied:
+            return ('<section class="session-help"><h2>Model answer review access was not confirmed</h2>'
+                    '<p>This does not prove that the answer or its review is missing. Check that you are signed in to the expected organization and ask an owner to verify your case access.</p>'
+                    '<p><a href="'+case_chat+'">Return to case activity</a></p></section>')
+        return ('<section class="session-help"><h2>Model answer review status needs checking</h2>'
+                '<p>Gabriel could not confirm that the review page or submission completed. Open the saved answer again and inspect its review history before submitting again; each accepted review is an append-only revision.</p>'
+                '<p><a href="'+answer_page+'">Check answer and review history</a> · <a href="'+case_chat+'">Return to case activity</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
