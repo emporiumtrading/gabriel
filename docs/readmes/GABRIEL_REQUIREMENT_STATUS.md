@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, integrated source head `d1d3076d52fc07577a1167356ae856786b648623`. At that exact head all 15 Actions workflows are queued; Vercel reports preview success. No completed exact-head Actions result is claimed. Schema v59 is registered and included in the runtime image.
+**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, implementation source head `25828a445f6ae88cacdb6ba1dd297b01a4ac1c1a`. The Wazuh query preview is non-executing and the production adapter registry remains empty. Exact-head Actions and Vercel state must be read from the latest PR; no passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
