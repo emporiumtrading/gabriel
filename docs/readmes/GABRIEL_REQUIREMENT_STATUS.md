@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, exact source head `9e66ff22636139564d1a5118651f4b3f74dcb549`. The Wazuh alert-list preview is non-executing; the production adapter registry remains empty. At this exact head 14 pull-request Actions workflows are visible (12 queued, 2 pending, none completed); Vercel reports success. No passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
+**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, observed source head `56bd261cd93a8246203ed0b818e9309bd7e0b0a3`. The Wazuh alert-list preview is non-executing; the production adapter registry remains empty. At that exact head 15 pull-request Actions workflows were visible (14 queued, 1 pending, none completed); Vercel reported success. No passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -321,4 +321,4 @@ The workbench now gives route-specific access-denied and uncertain-result guidan
 
 ## Exact-head verification — 13 December 2026
 
-At head `9e66ff22636139564d1a5118651f4b3f74dcb549`, 14 pull-request Actions workflows are visible: 12 queued, 2 pending, none completed. Vercel reports success. Therefore this is not a completed exact-head CI build. External access and Mac UAT remain separate from implementation status; no open implementation item is recategorized as acceptance-only by lack of access.
+At observed head `56bd261cd93a8246203ed0b818e9309bd7e0b0a3`, 15 pull-request Actions workflows were visible: 14 queued, 1 pending, none completed. Vercel reported success. Therefore this is not a completed exact-head CI build. External access and Mac UAT remain separate from implementation status; no open implementation item is recategorized as acceptance-only by lack of access.
