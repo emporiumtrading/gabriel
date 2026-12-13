@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, implementation code head `3783c9c7dd7876319642657e66d494e1e5018803`. At this exact code head all 15 pull-request GitHub Actions workflows are queued and none has completed; Vercel is pending. No passing exact-head Actions matrix is claimed. Schema v56 is registered and included in the runtime image. Its owner/admin external-export status form appends audited, versioned self-reports and does not claim external copy deletion or verification.
+**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, implementation code head `ed2746db195727e20d3725990ccf5ac6ccefaa4c`. At this exact code head all 15 pull-request GitHub Actions workflows are queued and none has completed; Vercel is pending. No passing exact-head Actions matrix is claimed. Schema v56 is registered and included in the runtime image. Its owner/admin external-export status form appends audited, versioned self-reports and does not claim external copy deletion or verification.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -245,3 +245,7 @@ The schema stores the SHA-256 hash of the form request ID rather than its raw va
 ## 13 December 2026 implementation update — external export copies
 
 The v56 schema, migration registration and runtime image packaging are present. The owner/admin case governance view now allows an append-only report for each completed or failed export: reported disposed, retained, or unknown, with rationale and author/time. The server checks the export belongs to the case and organization, requires the expected current revision, and records a retention/audit event. These values are self-reported; external copies cannot be found, deleted, or independently verified by Gabriel. This closes the app-side tracking/reporting portion of the export governance gap; organization retention/disposal policy, external inventory/deletion, and tenant-boundary acceptance remain open. No tests were run for this increment.
+
+## 13 December 2026 update — export report history
+
+Owners/admins can now see up to 100 external-copy status reports on the case governance page, including revision, status, reporter, timestamp, rationale, and links to the evidence/export. The history is append-only; older records remain in the audit ledger even when beyond the view cap. Implemented in service commit `9eb64d587ff785bdc823096ba1ac886fd716b05e` and workbench commit `ed2746db195727e20d3725990ccf5ac6ccefaa4c`. No tests were run for this increment.
