@@ -805,9 +805,34 @@ def discover_supplied_entity_key_candidates(service,token):
                 windows.append(dict(case_id=case_id,reports=sorted(item['reports']),sources=sorted(item['sources']),
                     first_time=iso(min(item['times'])),last_time=iso(max(item['times']))))
             results.append(dict(kind=key[0],cases=windows))
+        bundle_pairs={}
+        for candidate in results:
+            windows=sorted(candidate['cases'],key=lambda item:item['case_id'])
+            for left_index,left in enumerate(windows):
+                for right in windows[left_index+1:]:
+                    pair=(left['case_id'],right['case_id'])
+                    bundle=bundle_pairs.setdefault(pair,dict(shared_key_count=0,fact_types=set(),cases={}))
+                    bundle['shared_key_count']+=1
+                    bundle['fact_types'].add(candidate['kind'])
+                    for window in (left,right):
+                        case_item=bundle['cases'].setdefault(window['case_id'],dict(reports=set(),sources=set()))
+                        case_item['reports'].update(window['reports'])
+                        case_item['sources'].update(window['sources'])
+        bundle_rows=[]
+        for pair,bundle in bundle_pairs.items():
+            if bundle['shared_key_count']<2:
+                continue
+            bundle_rows.append(dict(cases=[
+                    dict(case_id=case_id,reports=sorted(bundle['cases'][case_id]['reports']),
+                        sources=sorted(bundle['cases'][case_id]['sources']))
+                    for case_id in pair],
+                shared_key_count=bundle['shared_key_count'],fact_types=sorted(bundle['fact_types'])))
+        bundle_rows.sort(key=lambda item:(-item['shared_key_count'],tuple(case['case_id'] for case in item['cases'])))
+        bundles_truncated=len(bundle_rows)>20
+        bundle_rows=bundle_rows[:20]
         _audit(conn,'evidence.cross_case_entity_key_candidates_reviewed',p)
-        return dict(state='candidate' if results else 'none',candidates=results,
-            cases_considered=len(case_ids),cases_available=total_cases,reports_checked=reports_checked,
+        return dict(state='candidate' if results else 'none',candidates=results,correlated_bundles=bundle_rows,
+            bundles_truncated=bundles_truncated,cases_considered=len(case_ids),cases_available=total_cases,reports_checked=reports_checked,
             reports_limit=max_reports,truncated=truncated,unavailable_candidates=unavailable_candidates,
             coverage='bounded_partial',
             limitations=['Matches are exact reuse of a supplied entity key and fact type; aliases and normalization are not inferred.',
