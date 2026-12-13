@@ -12,6 +12,7 @@ import stat
 import shutil
 import subprocess
 import sys
+from time import monotonic
 import tarfile
 import webbrowser
 from uuid import uuid4
@@ -330,6 +331,7 @@ class Installation:
         return dict(endpoint='https://localhost:'+str(self.config['port'])+'/claim',ai_egress=ai_egress,**ticket)
 
     def backup(self,destination):
+        started=monotonic()
         self.require_database_tls()
         if destination.exists(): raise ValueError('new_backup_directory_required')
         destination.mkdir(mode=0o700)
@@ -342,12 +344,16 @@ class Installation:
                 self.compose('exec','-T','identity-db','pg_dump','-U','postgres','-d','gabriel','--format=custom',output=stream)
             with (destination/'evidence.tar.gz').open('xb') as stream:
                 self.compose('run','--rm','--no-deps','-T','--entrypoint','tar','operator','-czf','-','-C','/var/lib/gabriel-evidence','.',output=stream)
-            validate_backup_files(destination)
+            archive=validate_backup_files(destination)
             manifest=dict(schema_version=1,purpose='gabriel-quiesced-test-backup-v1',image=self.config['image'],source=self.config['source'],
                 identity=receipt,files={name:digest(destination/name) for name in ('database.dump','evidence.tar.gz')},
                 key_fingerprints={name:digest(self.root/name/'keyring.json') for name in ('provider','evidence')})
             write(destination/'backup.json',manifest)
-            return {'backup_complete':True,'workbench_stopped':True,'keys_included':False}
+            return {'backup_complete':True,'workbench_stopped':True,'keys_included':False,
+                'measurement':dict(scope='successful_local_backup',elapsed_seconds=round(monotonic()-started,3),
+                    database_dump_bytes=(destination/'database.dump').stat().st_size,
+                    evidence_archive_bytes=(destination/'evidence.tar.gz').stat().st_size,
+                    evidence_objects=archive['evidence_objects'],expanded_evidence_bytes=archive['expanded_bytes'])}
         except BaseException:
             shutil.rmtree(destination,ignore_errors=True)
             raise
@@ -416,6 +422,7 @@ print(json.dumps({'migrated':True}))
             production_admitted=False,browser_ai=readiness)
 
     def restore(self,backup,keys):
+        started=monotonic()
         self.require_database_tls()
         private(backup);private(keys)
         manifest=read(backup/'backup.json')
@@ -424,7 +431,7 @@ print(json.dumps({'migrated':True}))
                 or manifest['image']!=self.config['image'] or manifest['source']!=self.config['source']
                 or set(manifest['files'])!={'database.dump','evidence.tar.gz'} or set(manifest['key_fingerprints'])!={'provider','evidence'}):
             raise ValueError('matching_source_backup_required')
-        validate_backup_files(backup)
+        archive=validate_backup_files(backup)
         for name,value in manifest['files'].items():
             if digest(backup/name)!=value: raise ValueError('backup_digest_mismatch')
         for name,value in manifest['key_fingerprints'].items():
@@ -444,7 +451,11 @@ print(json.dumps({'migrated':True}))
             raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=(backup/'evidence.tar.gz').read_bytes())
             if json.loads(raw).get('status')!='ok': raise ValueError('object_restore_denied')
             self.operator('restore-receipt',manifest['identity'])
-            return {'restored':True,'requires_fresh_login':True,'production_admitted':False}
+            return {'restored':True,'requires_fresh_login':True,'production_admitted':False,
+                'recovery_measurement':dict(scope='successful_local_fresh_restore',elapsed_seconds=round(monotonic()-started,3),
+                    database_dump_bytes=(backup/'database.dump').stat().st_size,
+                    evidence_archive_bytes=(backup/'evidence.tar.gz').stat().st_size,
+                    evidence_objects=archive['evidence_objects'],expanded_evidence_bytes=archive['expanded_bytes'])}
         except BaseException:
             try:
                 self.compose('down','--volumes','--remove-orphans')
