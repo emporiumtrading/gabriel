@@ -93,6 +93,7 @@ class WorkbenchBrowser:
         status, result = '403 Forbidden', {'status': 'denied'}
         try:
             if (not accepted_origin or environ.get('wsgi.url_scheme') != 'https'
+                    or environ.get('HTTP_SEC_FETCH_SITE') not in {None, 'cross-site'}
                     or environ.get('HTTP_HOST') != urlsplit(self.target).netloc
                     or environ.get('QUERY_STRING') or environ.get('HTTP_COOKIE')
                     or environ.get('HTTP_FORWARDED') or any(k.startswith('HTTP_X_FORWARDED_') for k in environ)

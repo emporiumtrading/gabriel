@@ -18,7 +18,7 @@ pytestmark=pytest.mark.integration
 @pytest.fixture
 def reviewed(tenant,cases,case,evidence):
     document,holder=intake(tenant,cases,case,evidence)
-    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     return document,holder,run
 
 
@@ -56,7 +56,7 @@ def test_metadata_and_explicit_content_views_keep_source_boundaries(tenant,cases
     assert cases.environment_profile(tenant.token,case['id'],include_identifiers=True)==one
 
 
-def test_owner_reported_source_assessments_are_versioned_and_unverified(tenant,cases,case,evidence):
+def test_owner_reported_source_assessments_are_versioned_and_unverified(tenant,cases,case,evidence,reviewed):
     from gabriel.identity.environment import assess_source
     source=evidence['id']
     first=assess_source(cases,tenant.token,case['id'],source,owner='Generated SOC team',
@@ -73,6 +73,7 @@ def test_owner_reported_source_assessments_are_versioned_and_unverified(tenant,c
     assert row['assessment_state']=='owner_reported_unverified' and row['revision']==1 and not row['source_verified']
     second=assess_source(cases,tenant.token,case['id'],source,owner='Generated SOC team',
         coverage='complete',authority='confirmed',freshness='current',effectiveness='effective',
+        correction_reason='Verified the restored collector in the generated lab',
         discrepancy_review='Secondary collector matched after review',
         recovery_dependencies='Restore test completed in the local lab')
     assert second['revision']==2
@@ -91,7 +92,7 @@ def test_forwarded_duplicates_do_not_inflate_environment_counts(tenant,cases,cas
     document,holder=intake(tenant,cases,case,evidence)
     document['events']+=deepcopy(document['events'])
     holder=cases.acquire(tenant.token,case['id'],uuid4(),json.dumps(document),'Generated forwarded event snapshot',approved=True)
-    cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+    cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     profile=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)['profile']
     assert profile['snapshot']['unique_event_count']==10 and profile['snapshot']['forwarded_duplicate_count']==10
     assert profile['identities'][0]['event_count']==10 and profile['relationships'][0]['event_count']==10
@@ -124,7 +125,7 @@ def test_viewer_metadata_is_allowed_but_content_and_foreign_case_are_denied(tena
 def test_future_supplied_clock_and_omitted_older_snapshots_remain_visible(tenant,cases,case,evidence,reviewed):
     document,_,_=reviewed;document=deepcopy(document);document['as_of']='2099-01-01T00:00:00Z'
     holder=cases.acquire(tenant.token,case['id'],uuid4(),json.dumps(document),'Generated future clock snapshot',approved=True)
-    cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+    cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     profile=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)['profile']
     assert profile['source_clock_ahead'] and profile['snapshot_age_seconds']==0 and profile['older_snapshots_omitted']
     assert profile['freshness_assessment']=='not_assessed'

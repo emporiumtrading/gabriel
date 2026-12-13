@@ -341,11 +341,14 @@ if sys.argv[1] == 'before':
     navigation.complete_navigation(observation_token,navigation_lease.token,navigation_intent['id'],navigation_context)
     navigation_pending=navigation.prepare_navigation(observation_token,navigation_lease.token,uuid4(),browser_context['page_url'])
     from testing.gabriel_identity.test_attack_pattern_runs_integration import event_document
+    from testing.gabriel_identity.hunt_fixture import approve_generated_hunts
+    approve_generated_hunts(cases,org,token,'authentication-risk')
+    approve_generated_hunts(navigation,observation_org,observation_token,'authentication-risk')
     attack_case=cases.create_case(token,'Separate generated attack review recovery case')
     attack_source=cases.acquire(token,attack_case['id'],uuid4(),'Generated attack review recovery bytes','Generated attack review source',approved=True)
     attack_input=cases.acquire(token,attack_case['id'],uuid4(),json.dumps(event_document(attack_case['id'],attack_source)),
         'Generated attack review snapshot',approved=True)
-    attack_review=cases.run_attack_review(token,attack_case['id'],uuid4(),attack_input['id'])
+    attack_review=cases.run_attack_review(token,attack_case['id'],uuid4(),attack_input['id'],playbook_id='authentication-risk')
     from testing.gabriel_identity.test_browser_events_integration import browser_document
     pipeline_case=navigation.create_case(observation_token,'Generated browser event pipeline recovery case')
     pipeline_task=navigation.create_browser_task(observation_token,'Generated pipeline recovery task',3600,10)

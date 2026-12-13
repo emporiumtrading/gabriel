@@ -33,7 +33,7 @@ def validate(packet,result):
     base={'version','organization_id','case_id','input_evidence_id','input_digest','events_digest','event_count',
         'as_of','generated_at','references','source_authenticity','normalization_status'}
     legacy=type(packet) is dict and set(packet)==base and packet.get('version')=='attack-pattern-input-v1'
-    selected=type(packet) is dict and set(packet)==base|{'hunt_playbook'} and packet.get('version')=='attack-pattern-input-v2'
+    selected=type(packet) is dict and set(packet)==base|{'hunt_playbook','approval'} and packet.get('version')=='attack-pattern-input-v2'
     require(legacy or selected,'invalid_attack_packet')
     require(packet['source_authenticity']=='unverified'
         and packet['normalization_status']=='unverified_user_supplied','invalid_attack_packet')
@@ -49,6 +49,14 @@ def validate(packet,result):
     require(type(packet['event_count']) is int and 1<=packet['event_count']<=256,'invalid_attack_count')
     at(packet['as_of'])
     require(type(packet['generated_at']) is str and timestamp(packet['generated_at']) is not None,'invalid_attack_review_time')
+    if selected:
+        approval=packet['approval']
+        require(type(approval) is dict and set(approval)=={'review_id','reviewer_id','reviewed_at','manifest_digest','playbook_version'}
+            and approval['manifest_digest']==digest(expected_playbook)
+            and approval['playbook_version']==expected_playbook['version']
+            and type(approval['reviewed_at']) is str and timestamp(approval['reviewed_at'])<=timestamp(packet['generated_at']),
+            'invalid_hunt_playbook_approval')
+        uid(approval['review_id']);uid(approval['reviewer_id'])
     refs=packet['references']
     require(type(refs) is list and 2<=len(refs)<=33,'invalid_attack_references')
     admitted={}
@@ -70,6 +78,8 @@ def validate(packet,result):
     require(type(result['missing_sources']) is list and len(result['missing_sources'])<=6
         and all(type(item) is str and item in GAPS for item in result['missing_sources'])
         and len(set(result['missing_sources']))==len(result['missing_sources']),'invalid_attack_gaps')
+    if selected:
+        require(set(expected_playbook['required_sources']).isdisjoint(result['missing_sources']),'hunt_source_coverage_incomplete')
     require(type(result['findings']) is list and len(result['findings'])<=128,'invalid_attack_findings')
     for finding in result['findings']:
         require(type(finding) is dict and set(finding)=={'rule_id','family','status','priority','affected_asset_count','observed_event_count',
@@ -99,6 +109,8 @@ def validate(packet,result):
 def public(row):
     packet,result=row['packet'],row['result']
     validate(packet,result)
+    if 'approval' in packet and packet['approval']['reviewer_id']==str(row['requested_by']):
+        raise AccessDenied('hunt_playbook_distinct_reviewer_required')
     if (digest(packet)!=row['packet_digest'] or digest(result)!=row['result_digest'] or row['engine_version'] not in SUPPORTED_VERSIONS
             or result['version']!=row['engine_version']
             or packet['organization_id']!=str(row['organization_id']) or packet['case_id']!=str(row['case_id'])

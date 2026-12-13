@@ -311,17 +311,20 @@ class IdentityService:
         if count>5: raise AuthenticationDenied('federated_identity_denied')
         grant=None
         with connection(self._dsn) as conn:
-            initial=conn.execute('''SELECT organization_id FROM gabriel_identity.oidc_subject_mappings
+            initial=conn.execute('''SELECT organization_id,user_id FROM gabriel_identity.oidc_subject_mappings
                 WHERE issuer=%s AND subject=%s''',(claims['issuer'],claims['subject'])).fetchone()
             if initial:
                 conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,73582302))',
                     (str(initial['organization_id']),))
+            # Link and unlink take the same organization lock. Recheck the exact
+            # mapping under it without requiring UPDATE on the insert/delete-only table.
             row=conn.execute('''SELECT m.organization_id,m.user_id,g.role,g.active AS membership_active,
                     u.active AS user_active FROM gabriel_identity.oidc_subject_mappings m
                 JOIN gabriel_identity.memberships g ON (g.organization_id,g.user_id)=(m.organization_id,m.user_id)
                 JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
-                WHERE m.issuer=%s AND m.subject=%s FOR UPDATE OF m,g,u''',
-                (claims['issuer'],claims['subject'])).fetchone()
+                WHERE m.issuer=%s AND m.subject=%s AND m.organization_id=%s AND m.user_id=%s
+                FOR UPDATE OF g,u''',
+                (claims['issuer'],claims['subject'],initial['organization_id'],initial['user_id'])).fetchone() if initial else None
             if not row or not row['membership_active'] or not row['user_active']:
                 _audit(conn,'identity.federated_login_failed')
             else:

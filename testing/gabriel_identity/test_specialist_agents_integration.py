@@ -218,9 +218,10 @@ def test_workbench_stop_is_not_blocked_by_agent_provider_io(tenant,cases,case,ev
     from io import BytesIO
     from threading import Event
     from urllib.parse import urlencode
-    from gabriel.identity.workbench import Workbench,COOKIE,ticket_hash
+    from gabriel.identity.workbench import Workbench,ticket_hash
     app=Workbench(cases,setup['token'],dict(endpoint='https://localhost:8444',ticket_digest=ticket_hash('gwt1_'+'a'*43)),provider_vault=setup['vault'])
-    app._cookie='generated-agent-ui-cookie';app._claimed=True
+    app._claimed=True
+    session_cookie=app._set_session_cookie(setup['token']).split(';',1)[0]
     active=Event();release=Event()
     def slow(*args,**kwargs):
         active.set();assert release.wait(10)
@@ -232,7 +233,7 @@ def test_workbench_stop_is_not_blocked_by_agent_provider_io(tenant,cases,case,ev
         raw=urlencode(dict(csrf=app._csrf,**fields)).encode();observed=[]
         env=dict(REQUEST_METHOD='POST',PATH_INFO=path,CONTENT_TYPE='application/x-www-form-urlencoded',
             CONTENT_LENGTH=str(len(raw)),HTTP_HOST='localhost:8444',HTTP_ORIGIN='https://localhost:8444',
-            HTTP_COOKIE=COOKIE+'='+app._cookie,**{'wsgi.url_scheme':'https','wsgi.input':BytesIO(raw)})
+            HTTP_COOKIE=session_cookie,**{'wsgi.url_scheme':'https','wsgi.input':BytesIO(raw)})
         app(env,lambda status,headers:observed.append(status))
         return observed[0]
     with ThreadPoolExecutor(max_workers=2) as pool:

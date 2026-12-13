@@ -105,7 +105,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && useradd --uid "$LAB_UID" --create-home browserlab
 COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/
 COPY testing/gabriel_browser/ /repo/testing/gabriel_browser/
-COPY testing/gabriel_identity/tls_lab.py /repo/testing/gabriel_identity/
+COPY testing/gabriel_identity/tls_lab.py testing/gabriel_identity/hunt_fixture.py /repo/testing/gabriel_identity/
 COPY tooling/scripts/gabriel_extension_package.py /repo/tooling/scripts/
 ENV PYTHONPATH=/app:/repo
 WORKDIR /repo

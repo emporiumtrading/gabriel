@@ -5,6 +5,7 @@ from pathlib import Path
 import secrets
 import sys
 from uuid import uuid4
+from hunt_fixture import approve_generated_hunts
 
 from gabriel.identity.cases import CaseService
 from gabriel.identity.cli import read_secret
@@ -23,6 +24,7 @@ def main():
         password=secrets.token_urlsafe(32)
         org,_=provision_organization(read_secret('/run/secrets/owner_dsn'),'Generated presentation lab','demo-owner',password)
         token=IdentityService(app).login(org,'demo-owner',password).token
+        approve_generated_hunts(service,org,token,'authentication-risk')
         case=service.create_case(token,'Generated Wazuh browser replay demonstration')
         case['id']=str(case['id'])
         raw=(root/'browser.json').read_bytes()
@@ -41,7 +43,7 @@ def main():
         events=service.acquire(token,case['id'],uuid4(),canonical(security).decode(),
             'Generated replay native event projection',approved=True,parent_id=original['id'])
         attack_request=str(uuid4())
-        attack=service.run_attack_review(token,case['id'],attack_request,events['id'])
+        attack=service.run_attack_review(token,case['id'],attack_request,events['id'],playbook_id='authentication-risk')
         assert attack['result']['unique_event_count']==12
         assert [item['family'] for item in attack['result']['findings']]==['brute_force']
         requests={role:str(uuid4()) for role in ROLES}
@@ -69,7 +71,7 @@ def main():
         assert len(list_runs(service,token,state['case_id'])['runs'])==13
         attack=service.get_attack_review(token,state['case_id'],state['attack_id'])
         assert attack['result_digest']==state['attack_digest'] and not attack['grants_authority']
-        repeated=service.run_attack_review(token,state['case_id'],state['attack_request'],state['events_id'])
+        repeated=service.run_attack_review(token,state['case_id'],state['attack_request'],state['events_id'],playbook_id='authentication-risk')
         assert repeated['id']==attack['id'] and repeated['result_digest']==attack['result_digest']
         assert attack['result']['unique_event_count']==12
         assert len(service.list_attack_reviews(token,state['case_id'])['runs'])==1

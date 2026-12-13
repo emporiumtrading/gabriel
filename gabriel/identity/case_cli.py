@@ -100,6 +100,7 @@ def main():
     parser.add_argument('--case-id')
     parser.add_argument('--task-id')
     parser.add_argument('--evidence-id')
+    parser.add_argument('--playbook-id',default='all-local-patterns',help='Approved local playbook for attack-run')
     parser.add_argument('--ingestion-id')
     parser.add_argument('--content-file')
     parser.add_argument('--source-label')
@@ -252,7 +253,7 @@ def main():
         elif args.command=='coordinator-stop':
             result = service.stop_coordinator(token,args.run_id)
         elif args.command=='attack-run':
-            result = service.run_attack_review(token,args.case_id,args.request_id,args.evidence_id)
+            result = service.run_attack_review(token,args.case_id,args.request_id,args.evidence_id,playbook_id=args.playbook_id)
         elif args.command=='attack-get':
             result = service.get_attack_review(token,args.case_id,args.run_id)
         elif args.command=='attack-list':

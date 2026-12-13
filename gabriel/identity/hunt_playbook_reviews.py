@@ -44,6 +44,13 @@ def public(row):
         'state','rationale','decided_by','created_at')}
 
 
+def _eligible(conn,org,user):
+    return conn.execute("""SELECT 1 FROM gabriel_identity.memberships m
+        JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+        WHERE m.organization_id=%s AND m.user_id=%s AND u.active AND m.active
+        AND m.role IN ('owner','admin')""",(org,user)).fetchone() is not None
+
+
 def list_reviews(service,token):
     with connection(service._dsn) as conn:
         p=service._human(conn,token)
@@ -59,7 +66,8 @@ def list_reviews(service,token):
                     and row['manifest_digest']==sha256(canonical(current)).hexdigest())
             except InvalidIdentityInput:
                 matches=False
-            result.append(dict(public(row),current_manifest=matches))
+            result.append(dict(public(row),current_manifest=matches,
+                reviewer_eligible=_eligible(conn,p.organization_id,row['decided_by'])))
         return result
 
 
@@ -70,7 +78,8 @@ def require_approval(conn,principal,playbook):
         WHERE organization_id=%s AND playbook_id=%s
         ORDER BY created_at DESC,id DESC LIMIT 1""",(principal.organization_id,playbook['id'])).fetchone()
     if (not row or row['state']!='approved' or row['playbook_version']!=playbook['version']
-            or row['registry_version']!=playbook['registry_version'] or row['manifest_digest']!=bound):
+            or row['registry_version']!=playbook['registry_version'] or row['manifest_digest']!=bound
+            or not _eligible(conn,principal.organization_id,row['decided_by'])):
         raise AccessDenied('hunt_playbook_approval_required')
     if row['decided_by']==principal.user_id:
         raise AccessDenied('hunt_playbook_distinct_reviewer_required')

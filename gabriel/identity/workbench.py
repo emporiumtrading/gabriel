@@ -219,6 +219,8 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Case hunt review access was not confirmed</h2>'
                 '<p>This does not mean no hunt ran or its saved review is missing. Confirm access to this case, then inspect the local hunt record and audit activity. The run uses the approved exact playbook version and supplied case snapshot only.</p>'
                 '<p><a href="/cases/'+e(case_id)+'/attack-reviews">Reload this case’s hunt reviews</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if access_denied and re.fullmatch(r'/cases/('+ID+r')/(?:agents|hermes|gabriel)(?:/.*)?',path):
+        return recovery_guidance(path,method=method,access_denied=False)
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
@@ -967,7 +969,9 @@ class Workbench:
         if path=='/login':
             if not self._claimed:raise AccessDenied('workbench_claim_required')
             if method=='GET':
-                body='<p>Sign in with your organization identity provider.</p><p><a href="/oidc/start">Continue to organization sign-in</a></p>'
+                body='<p>Each sign-in has its own session. Disconnecting ends that session and leaves other team members signed in.</p>'
+                if self._oidc_flow is not None:
+                    body+='<p><a href="/oidc/start">Continue to organization sign-in</a></p>'
                 if self._identity_mode=='local':
                     fields_html=('<label>Organization ID<input name="organization_id" value="'+e(self._organization_id)+'" required autocomplete="off"></label>'
                         '<label>Username<input name="username" maxlength="80" required autocomplete="username"></label>'
@@ -1071,7 +1075,7 @@ class Workbench:
             if path!='/members' or method!='GET':raise AccessDenied('workbench_route_denied')
             rows=self.service.list_members(self._token)
             body='<p>Analysts investigate cases they are allowed to access and manage their own AI keys. Viewers can only review permitted case metadata. Organization keys and team access are restricted to owners and administrators.</p>'
-            body+='<p class="notice">Team members can sign in to this local workbench independently. Choose Switch account from a signed-in session, or use the sign-in page. Disconnect ends only that account’s workbench session. This pilot uses local passwords and does not provide SSO or MFA.</p>'
+            body+='<p class="notice">Team members can sign in to this local workbench independently. Choose Switch account or use the sign-in page. Disconnect ends only the current session. Other sessions remain active.</p>'
             body+='<p>Disabling an account ends its current Gabriel sessions and blocks sign-in; case records are kept. Enabling access again requires a fresh sign-in and does not restore old sessions.</p>'
             body+='<p><a href="/members/sessions">View local sign-in totals</a></p>'
             member_rows=[]
@@ -2379,6 +2383,8 @@ class Workbench:
                 row=reviews.get(item['id'])
                 current=bool(row and row['current_manifest'] is True)
                 state=states.get(row['state'],'Not reviewed') if current else 'Review required for this version'
+                if current and row['state']=='approved' and not row['reviewer_eligible']:
+                    state='New approval required because the reviewer is no longer an active administrator'
                 rows.append((e(item['title']),e(item['id']),e(item['version']),e(', '.join(item['required_sources'])),e(state),
                     e(row['decided_by']) if current else '—',e(row['created_at']) if current else '—'))
             body+=table(['Local playbook','ID','Version','Required source coverage','Latest review','Reviewer member ID','Reviewed (UTC)'],rows)
@@ -2434,7 +2440,7 @@ class Workbench:
                         eligible=[]
                         for item in plans:
                             row=approvals.get(item['id'])
-                            if (row and row['state']=='approved' and row['current_manifest'] is True
+                            if (row and row['state']=='approved' and row['current_manifest'] is True and row['reviewer_eligible']
                                     and row['decided_by']!=principal.user_id):
                                 eligible.append(item)
                         plan_options=''.join('<option value="'+e(item['id'])+'">'+e(item['title'])+' · v'+e(item['version'])+' · requires '+e(', '.join(item['required_sources']))+'</option>' for item in eligible)
@@ -2442,7 +2448,7 @@ class Workbench:
                             body+=self._form(base,'Run bounded local hunt','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Approved playbook<select name="playbook_id" required>'+plan_options+'</select></label><label>Event snapshot<select name="input_evidence_id" required>'+options+'</select></label>')
                         else:
                             body+='<p>No playbook version is approved by a different owner/admin for your account. Ask an owner/admin to review a playbook first.</p>'
-                        body+='<p>Accepts an approved security-events-v1 document whose source evidence belongs to this case. Each versioned playbook is limited to at most 256 events and 32 linked source records. It examines only the supplied snapshot; it sends no source query, model call or response action.</p>'
+                        body+='<p>Choose a security-events-v1 snapshot with source evidence in this case. Each playbook reviews up to 256 events and 32 linked source records with 0 console queries, 0 model calls and 0 external actions.</p>'
                 history=self.service.list_attack_reviews(self._token,case_id)
                 body+=table(['Recorded review'],[(f'<a href="{base}/{e(row["id"])}">{e(row["created_at"])}</a>',) for row in history['runs']]) if history['runs'] else '<p>No attack-pattern reviews recorded.</p>'
                 if history['truncated']: body+='<p>Showing the latest 32 reviews.</p>'

@@ -219,8 +219,9 @@ def test_thirteen_role_selector_persists_typed_review_and_shows_uncertainty(tena
 
 
 def test_attack_review_form_persists_hypothesis_and_source_links(tenant,cases,case,evidence,server):
-    from testing.gabriel_identity.test_attack_pattern_runs_integration import intake
-    document,holder=intake(tenant,cases,case,evidence)
+    from testing.gabriel_identity.test_attack_pattern_runs_integration import intake,event_document
+    generated=dict(event_document(case['id'],evidence),missing_sources=[])
+    document,holder=intake(tenant,cases,case,evidence,generated,plans=('all-local-patterns',))
     cookie,token,_=connect(server)
     path='/cases/'+str(case['id'])+'/attack-reviews'
     assert 'Attack pattern review' in call(server,'/cases/'+str(case['id']),cookie=cookie)[1]
@@ -234,7 +235,7 @@ def test_attack_review_form_persists_hypothesis_and_source_links(tenant,cases,ca
     code,html,_=call(server,headers['Location'],cookie=cookie)
     assert code==200 and 'Candidate patterns need urgent review' in html and 'brute force' in html
     assert 'Suspected; needs review' in html and 'Alternative explanation' in html and 'Missing source coverage' in html
-    assert 'All local event patterns' in html and 'version 1.0.0' in html
+    assert 'All local event patterns' in html and 'version 1.1.0' in html
     assert '/evidence/'+str(evidence['id']) in html and 'Model cost $0' in html
     assert document['events'][0]['actor_id'] not in html and tenant.token not in html
     assert len(cases.list_attack_reviews(tenant.token,case['id'])['runs'])==1
@@ -264,7 +265,7 @@ def test_spending_screen_changes_real_limits_and_pauses_reservations(tenant,serv
 def test_environment_profile_requires_explicit_content_view_and_separates_assessments(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_attack_pattern_runs_integration import intake
     document,holder=intake(tenant,cases,case,evidence)
-    cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+    cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     cookie,token,_=connect(server)
     path='/cases/'+str(case['id'])+'/environment'
     code,html,_=call(server,path,cookie=cookie)
@@ -279,6 +280,7 @@ def test_environment_profile_requires_explicit_content_view_and_separates_assess
     assert 'Source records and assessments' in html and 'unknown' in html and 'unverified' in html
     assert 'Save assessment for source '+str(evidence['id']) in html
     fields=dict(csrf=token,evidence_id=str(evidence['id']),owner='Generated SOC team',coverage='partial',
+        correction_reason='Initial generated source review',
         authority='limited',freshness='stale',effectiveness='partial',
         discrepancy_review='Compare against the secondary collector',
         recovery_dependencies='Restore the collector from the approved backup')
@@ -567,9 +569,11 @@ def test_case_form_persists_one_case_under_concurrent_replay(tenant,cases,server
     fields=dict(csrf=token,nonce=nonce,title='Generated <script>alert(1)</script> case')
     with ThreadPoolExecutor(max_workers=2) as pool:
         results=list(pool.map(lambda _:call(server,'/cases',fields,cookie=cookie),range(2)))
-    assert sorted(row[0] for row in results)==[303,403]
+    assert [row[0] for row in results]==[303,303]
     rows=cases.list_cases(tenant.token)
     assert len(rows)==1 and rows[0]['title']==fields['title']
+    assert all(row[2]['Location']=='/cases/'+str(rows[0]['id']) for row in results)
+    assert call(server,'/cases',dict(fields,title='Different generated case'),cookie=cookie)[0]==403
     code,html,_=call(server,'/cases/'+str(rows[0]['id']),cookie=cookie)
     assert code==200 and '<script>alert(1)</script>' not in html and '&lt;script&gt;' in html
 
@@ -818,7 +822,6 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     assert ticket not in html and OBSERVATION_TEXT not in html
 
 
-@pytest.mark.parametrize('boot',['viewer'],indirect=True)
 def test_parallel_member_pairings_route_offers_and_claims_by_ticket(tenant,cases,case,server,context):
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
 
@@ -861,6 +864,7 @@ def test_parallel_member_pairings_route_offers_and_claims_by_ticket(tenant,cases
     assert claims[0]['token']!=claims[1]['token']
 
 
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
 def test_viewer_cannot_open_workbench_pairing(tenant,cases,case,server):
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])
@@ -1108,7 +1112,7 @@ def test_team_access_changes_are_scoped_and_require_fresh_login(tenant,cases,ser
     foreign_token=cases.login(org,'foreign-owner',password).token
     foreign_viewer=cases.create_member(foreign_token,'foreign-viewer',password,'viewer')
     code,html,_=call(server,'/members',cookie=cookie)
-    assert code==200 and 'One active browser claim' in html and 'Disconnect alone does not sign out the CLI' in html
+    assert code==200 and 'Team members can sign in to this local workbench independently' in html and 'Disconnect ends only the current session' in html
     assert 'Disable pilot-analyst' in html and 'Disable pilot-viewer' in html
     assert 'Disable pilot-admin' not in html and 'foreign-viewer' not in html
     base='/members/'
@@ -1770,7 +1774,7 @@ def test_exact_evidence_overlap_is_admin_only_and_does_not_create_association(te
     assert not truncated and len(candidates)==1
     item=candidates[0]
     assert (item['local_evidence'],item['other_case'],item['other_title'],item['other_evidence'])==(
-        evidence['id'],str(other['id']),other['title'],duplicate['id'])
+        str(evidence['id']),str(other['id']),other['title'],str(duplicate['id']))
     assert item['meaning']=='verified_same_bytes_relationship_not_assessed'
     assert 'digest' not in item and CONTENT not in repr(item)
     with owner_connection(tenant.db) as conn:

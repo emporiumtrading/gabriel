@@ -209,7 +209,13 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
             finally:
                 stream.seek(offset);stream.write(original)
         assert not restored.compose('ps','--all','--quiet').strip()
-        assert restored.restore(backup,root)=={'restored':True,'requires_fresh_login':True,'production_admitted':False}
+        receipt=restored.restore(backup,root)
+        measurement=receipt.pop('recovery_measurement')
+        assert receipt=={'restored':True,'requires_fresh_login':True,'production_admitted':False}
+        assert measurement['scope']=='successful_local_fresh_restore' and measurement['elapsed_seconds']>=0
+        assert measurement['database_dump_bytes']==(backup/'database.dump').stat().st_size
+        assert measurement['evidence_archive_bytes']==(backup/'evidence.tar.gz').stat().st_size
+        assert measurement['evidence_objects']>0 and measurement['expanded_evidence_bytes']>0
         restore_denied(restored,backup,root,'fresh_restore_target_required')
         verify_database_tls(restored)
         original_cookie=cookie

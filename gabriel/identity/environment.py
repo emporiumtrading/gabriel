@@ -244,7 +244,7 @@ def view(service,token,case_id,*,include_identifiers=False):
             compliance_assessed=False,control_evidence_state='unknown_stale',ownership_state='unknown',
             recovery_dependencies_state='unknown',source_bytes_checked=False,identifiers_included=False,
             source_clock_ahead=None,snapshot_age_seconds=None,freshness_assessment='not_assessed',
-            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>20,
+            window='latest_reviewed_snapshot',older_snapshots_omitted=len(rows)>1,
             snapshot_history=[],snapshot_history_truncated=len(rows)>20,snapshot_history_unavailable=0,
             latest_snapshot_unavailable=False,
             assessment_history=[],assessment_history_truncated=False,controls=[],assets=[],identities=[],relationships=[],source_assessments=[],
@@ -269,6 +269,8 @@ def view(service,token,case_id,*,include_identifiers=False):
             try:
                 review=public(rows[0])
             except (AccessDenied,InvalidIdentityInput,ValueError,TypeError,KeyError):
+                if include_identifiers:
+                    raise AccessDenied('latest_environment_snapshot_unavailable') from None
                 result.update(status='latest_snapshot_unavailable',snapshot=None,missing_sources=sorted(GAPS),
                     latest_snapshot_unavailable=True)
             else:
