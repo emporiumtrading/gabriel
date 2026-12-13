@@ -80,7 +80,7 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
             (principal.organization_id, reviewer_id)).fetchone()
         if not reviewer or reviewer_id == principal.user_id:
             raise AccessDenied('independent_evaluation_reviewer_required')
-        lock_key = 'gabriel-evaluation-follow-up:' + str(principal.organization_id) + ':' + item['follow_up_id']
+        lock_key = 'gabriel-evaluation-follow-ups:' + str(principal.organization_id)
         conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,57193721))', (lock_key,))
         prior = conn.execute("""SELECT id,case_id,evaluator_case_id,priority,reasons,status,
                 corpus_sha256,configuration_sha256,runs_sha256,reviews_sha256,
