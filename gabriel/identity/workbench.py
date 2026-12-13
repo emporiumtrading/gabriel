@@ -1793,14 +1793,14 @@ class Workbench:
                     if result['correlated_bundles']:
                         bundle_rows=[]
                         for number,bundle in enumerate(result['correlated_bundles'],1):
-                            cases=[];sources=[]
+                            cases=[];sources=set()
                             for item in bundle['cases']:
                                 base='/cases/'+item['case_id']
-                                cases.append('<a href="'+base+'">Case '+str(number)+': '+e(item['case_id'])+'</a>')
-                                sources.extend('<a href="'+base+'/evidence/'+e(ref)+'">Inspect verified source receipt</a>' for ref in item['sources'])
+                                cases.append('<a href="'+base+'">Open case '+e(item['case_id'])+'</a>')
+                                sources.update('<a href="'+base+'/evidence/'+e(ref)+'">Inspect verified source receipt</a>' for ref in item['sources'])
                             bundle_rows.append(('Bundle '+str(number),e(bundle['shared_key_count']),
                                 e(', '.join(kind.replace('_',' ').title() for kind in bundle['fact_types'])),
-                                ' · '.join(cases),' · '.join(sources)))
+                                ' · '.join(cases),' · '.join(sorted(sources)))
                         body+=table(['Bundle','Exact key leads','Fact types','Cases','Verified source receipts'],bundle_rows)
                         if result['bundles_truncated']:body+='<p>Showing 20 bundles; additional pairs are omitted.</p>'
                     else:
