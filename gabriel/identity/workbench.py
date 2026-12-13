@@ -159,6 +159,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Operations access was not confirmed</h2>'
                 '<p>This does not mean the queue is empty or current. Check that you are signed in to the expected Gabriel organization and ask an owner to verify your role.</p>'
                 '<p><a href="/operations">Reload the operations overview</a></p></section>')
+    if access_denied and path=='/operations/entity-candidates':
+        return ('<section class="session-help"><h2>Evidence candidate scan access was not confirmed</h2>'
+                '<p>This is not a no-match result. The bounded scan is available to owners and administrators; ask one to confirm your organization and role, then inspect the scan and its source receipts.</p>'
+                '<p><a href="/operations/entity-candidates">Reload the candidate scan</a> · <a href="/operations">Return to operations</a> · <a href="/audit">Review audit activity</a></p></section>')
     if access_denied and (path=='/environment' or re.fullmatch(r'/cases/('+ID+r')/environment(?:/.*)?',path)):
         match=re.fullmatch(r'/cases/('+ID+r')/environment(?:/.*)?',path)
         link='/cases/'+e(match.group(1))+'/environment' if match else '/environment'
