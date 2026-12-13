@@ -267,3 +267,8 @@ The persisted review ledger now covers specialist answers as well as Hermes repo
 ## 13 December 2026 update — offline model follow-up inventory
 
 The offline model evaluator now emits digest-bound case follow-ups for missing results or reviews, reviewer disagreement/inadequate evidence, unacceptable decisions, missing required visibility gaps, budget overruns and critical cases not escalated. Critical misses have an urgent priority marker. This is a deterministic report output; it does not notify staff, create a live escalation or qualify a model. The remaining implementation is to route these follow-ups to an accountable human review queue. Code commit: `912e0952f2640206fbd89737c87aca46efdff9b2`. No tests were run.
+
+
+## 13 December 2026 update — local backup and restore measurements
+
+Successful local backup and fresh-restore commands now report elapsed time, database dump and evidence archive sizes, evidence object count, and expanded evidence bytes. These are per-operation measurements and do not establish an RPO/RTO target, failure-path downtime, scaled recovery, or external backup retention/deletion. The backup format is unchanged and keys remain separate. Code commit: `9940e695e5cbdb2f52ca2e346c5461aff4ba2fcf`. Static AST parsing passed; no tests or restore rehearsal were run.
