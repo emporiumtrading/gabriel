@@ -201,3 +201,8 @@ A newly prepared local installation now removes its partially created private ro
 ### 13 December 2026 implementation update — setup failure message
 
 The installer now reports a prepare-specific failure code and says cleanup of the newly created partial installation directory was attempted, matching the fresh-setup cleanup behavior. This avoids telling the operator that state was retained when the target directory may have been removed. Implemented in code commit `ffd3e38c9b19418987f0e573acab1f8b81cb2c3f`. No tests were run for this incremental change.
+
+
+### 13 December 2026 implementation update — route-specific denied states
+
+Workbench access-denied recovery now gives operations, environment and finding-escalation pages distinct guidance: an unavailable queue is not described as empty, environment access denial is not described as missing coverage, and escalation state is not assumed to be unchanged. Other routes receive a generic access recovery message that does not reference unrelated operations or escalation actions. Implemented in code commit `53b4f830bb787ceb2d22ee78b7d7441bee6a68a4`. No tests were run for this incremental UI change.
