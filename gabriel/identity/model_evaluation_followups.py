@@ -13,6 +13,7 @@ REVIEWER_ROLES = {'owner', 'admin'}
 HASH = re.compile(r'[a-f0-9]{64}\\Z')
 EVALUATION_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}\\Z')
 MAX_PENDING_PER_ORGANIZATION = 500
+MAX_ASSIGNMENT_REVISIONS = 128
 REASONS = {
     'critical_result_missing', 'result_missing', 'decision_outside_expected_set',
     'critical_case_not_escalated', 'required_visibility_gap_unreported',
@@ -119,6 +120,15 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
              item['configuration_sha256'],item['runs_sha256'],item['reviews_sha256'],
              item['run_sha256'],item['review_sha256'],principal.user_id,
              mapping_rationale,reviewer_id))
+        assignment_id, assignment_request = uuid4(), uuid4()
+        assignment_rationale = 'Initial independent review assignment at import.'
+        assignment_digest = digest(dict(item_id=str(item_id), reviewer_id=str(reviewer_id),
+                                        assigned_by=str(principal.user_id), rationale=assignment_rationale))
+        conn.execute("""INSERT INTO gabriel_identity.model_evaluation_followup_assignments
+            (organization_id,id,follow_up_id,revision,reviewer_id,assigned_by,request_id,request_digest,rationale)
+            VALUES (%s,%s,%s,1,%s,%s,%s,%s,%s)""",
+            (principal.organization_id,assignment_id,item_id,reviewer_id,principal.user_id,
+             assignment_request,assignment_digest,assignment_rationale))
         return dict(id=str(item_id), status='pending', duplicate=False)
 
 
@@ -133,13 +143,14 @@ def queue(service, token, *, limit=100):
                 q.priority,q.reasons,q.corpus_sha256,q.configuration_sha256,q.runs_sha256,
                 q.reviews_sha256,q.run_sha256,q.review_sha256,q.mapping_rationale,
                 q.mapped_by,mapper.username AS mapped_by_name,q.reviewer_id,
-                reviewer.username AS reviewer_name,q.status,q.revision,q.decision_rationale,
+                reviewer.username AS reviewer_name,(reviewer_membership.active AND reviewer.active) AS reviewer_available,q.status,q.revision,q.decision_rationale,
                 decider.username AS decided_by_name,q.created_at,q.decided_at,
                 (q.reviewer_id=%s) AS assigned_to_me
             FROM gabriel_identity.model_evaluation_followups q
             JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(q.organization_id,q.case_id)
             JOIN gabriel_identity.users mapper ON (mapper.organization_id,mapper.id)=(q.organization_id,q.mapped_by)
             JOIN gabriel_identity.users reviewer ON (reviewer.organization_id,reviewer.id)=(q.organization_id,q.reviewer_id)
+            JOIN gabriel_identity.memberships reviewer_membership ON (reviewer_membership.organization_id,reviewer_membership.user_id)=(q.organization_id,q.reviewer_id)
             LEFT JOIN gabriel_identity.users decider ON (decider.organization_id,decider.id)=(q.organization_id,q.decided_by)
             WHERE q.organization_id=%s AND (%s IN ('owner','admin') OR q.reviewer_id=%s OR q.mapped_by=%s)
             ORDER BY CASE q.status WHEN 'pending' THEN 0 ELSE 1 END,
@@ -151,6 +162,58 @@ def queue(service, token, *, limit=100):
         rows = rows[:limit]
         return dict(rows=rows, truncated=truncated)
 
+
+
+def reassign(service, token, item_id, expected_revision, reviewer_id, rationale, request_id):
+    item_id, reviewer_id, request_id = identifier(item_id), identifier(reviewer_id), identifier(request_id)
+    if type(expected_revision) is not int or not 1 <= expected_revision < MAX_ASSIGNMENT_REVISIONS:
+        raise InvalidIdentityInput('invalid_evaluation_follow_up_assignment_revision')
+    rationale = analyst_text(rationale, 1024)
+    with connection(service._dsn) as conn:
+        principal = service._human(conn, token, write=True, content=True)
+        if principal.role not in REVIEWER_ROLES:
+            raise AccessDenied('evaluation_follow_up_reassignment_not_permitted')
+        row = conn.execute("""SELECT * FROM gabriel_identity.model_evaluation_followups
+            WHERE organization_id=%s AND id=%s FOR UPDATE""",
+            (principal.organization_id,item_id)).fetchone()
+        if not row or row['status'] != 'pending':
+            raise AccessDenied('evaluation_follow_up_not_pending')
+        request_digest = digest(dict(item_id=str(item_id), reviewer_id=str(reviewer_id),
+                                     rationale=rationale, expected_revision=expected_revision))
+        prior = conn.execute("""SELECT revision,request_digest
+            FROM gabriel_identity.model_evaluation_followup_assignments
+            WHERE organization_id=%s AND follow_up_id=%s AND request_id=%s""",
+            (principal.organization_id,item_id,request_id)).fetchone()
+        if prior:
+            if prior['request_digest'] != request_digest:
+                raise AccessDenied('evaluation_follow_up_assignment_conflict')
+            return dict(id=str(item_id), revision=prior['revision'], duplicate=True)
+        current = conn.execute("""SELECT revision,reviewer_id
+            FROM gabriel_identity.model_evaluation_followup_assignments
+            WHERE organization_id=%s AND follow_up_id=%s ORDER BY revision DESC LIMIT 1""",
+            (principal.organization_id,item_id)).fetchone()
+        if not current or current['revision'] != expected_revision or current['reviewer_id'] != row['reviewer_id']:
+            raise AccessDenied('evaluation_follow_up_assignment_stale')
+        if reviewer_id in {row['mapped_by'],row['reviewer_id']}:
+            raise InvalidIdentityInput('evaluation_follow_up_reviewer_unchanged')
+        reviewer = conn.execute("""SELECT 1 FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            WHERE m.organization_id=%s AND m.user_id=%s AND m.active AND u.active
+              AND m.role IN ('owner','admin')""",
+            (principal.organization_id,reviewer_id)).fetchone()
+        if not reviewer:
+            raise AccessDenied('evaluation_follow_up_reviewer_not_eligible')
+        revision = current['revision'] + 1
+        _audit(conn,'model_evaluation.follow_up_reassigned',principal,item_id)
+        conn.execute("""INSERT INTO gabriel_identity.model_evaluation_followup_assignments
+            (organization_id,id,follow_up_id,revision,reviewer_id,assigned_by,request_id,request_digest,rationale)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (principal.organization_id,uuid4(),item_id,revision,reviewer_id,principal.user_id,
+             request_id,request_digest,rationale))
+        conn.execute("""UPDATE gabriel_identity.model_evaluation_followups
+            SET reviewer_id=%s WHERE organization_id=%s AND id=%s AND status='pending'""",
+            (reviewer_id,principal.organization_id,item_id))
+        return dict(id=str(item_id), revision=revision, duplicate=False)
 
 def decide(service, token, item_id, expected_revision, decision, rationale, request_id):
     item_id, request_id = identifier(item_id), identifier(request_id)
