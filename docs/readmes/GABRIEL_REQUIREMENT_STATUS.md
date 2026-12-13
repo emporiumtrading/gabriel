@@ -186,3 +186,8 @@ Both case and organization environment views now omit, count and explain saved e
 ### 13 December 2026 implementation update — TLS setup cleanup
 
 Failed or interrupted installer TLS credential setup now removes the incomplete generation directory and temporary receipt before publication. Once the receipt is switched, the generation remains available even if the final directory sync fails. This prevents partial setup attempts from consuming bounded TLS-history slots. Code commit: `b3c06badd9d680221ebb0d565b09ad7122b58b51`. No tests were run for this incremental change.
+
+
+### 13 December 2026 implementation follow-up — preserve TLS receipt integrity
+
+TLS setup cleanup now checks the active receipt before removing a generated directory, so an interruption immediately after receipt replacement cannot leave that receipt pointing to deleted credentials. Temporary receipt and directory cleanup is best-effort and preserves the original setup failure. Implemented in code commit `8e087d7582ba67a8ba4766b7bb0d525c28a418b5`. No tests were run for these incremental installer changes.

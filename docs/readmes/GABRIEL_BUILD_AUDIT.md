@@ -145,3 +145,8 @@ Both case and organization environment views now omit, count and explain saved e
 ### 13 December 2026 implementation update — installer TLS setup recovery
 
 Installer TLS credential publication now removes an incomplete database or Toolbus TLS generation, plus its temporary receipt, when setup fails or is interrupted before publication. After the receipt is switched, the generation is retained even if syncing the parent directory fails, avoiding a receipt that points to deleted files. This prevents failed attempts from consuming the bounded TLS-generation history. Implemented in code commit `b3c06badd9d680221ebb0d565b09ad7122b58b51`. No tests were run for this incremental change; the latest exact-head workflow status must be checked on the final PR head.
+
+
+### 13 December 2026 implementation follow-up — preserve TLS receipt integrity
+
+TLS setup cleanup now checks the active receipt before removing a generated directory, so an interruption immediately after receipt replacement cannot leave that receipt pointing to deleted credentials. Temporary receipt and directory cleanup is best-effort and preserves the original setup failure. Implemented in code commit `8e087d7582ba67a8ba4766b7bb0d525c28a418b5`. No tests were run for these incremental installer changes.
