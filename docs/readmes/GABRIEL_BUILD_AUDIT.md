@@ -194,4 +194,9 @@ The case-creation form nonce is now stored per signed-in session rather than in 
 
 ### 13 December 2026 implementation update — durable case-create idempotency
 
-Case creation now accepts the random form request ID, validates its format, and stores it with a digest of the normalized title and purpose on the created case. A transaction-scoped advisory lock serializes repeated use of the same organization/member/request ID. A retry with the same payload returns the original case without another audit event; reuse with different content is denied. Schema v55 adds a pair constraint and unique index, the migration runner includes v55, and the runtime image packages it. The workbench no longer relies on process-local form state, so the receipt survives a process restart. The ID is bound to the authenticated member and organization. Implemented in code commit `dd4f96496794e7ea36ea0ceec47aacac0d99733b`. No tests were run for this incremental change.
+Case creation validates the random form request ID, stores only its SHA-256 key plus a digest of normalized title and purpose on the created case, and scopes the key by organization and creator. A transaction-scoped advisory lock serializes repeated use. A retry with the same payload returns the original case without another audit event; reuse with different content is denied. Schema v55 adds the digest-pair constraint and unique index, the migration runner includes v55, and the runtime image packages it. The receipt survives process restart without storing the raw request token. Implemented in code commit `dd4f96496794e7ea36ea0ceec47aacac0d99733b`. No tests were run for this incremental change.
+
+
+### 13 December 2026 implementation follow-up — hash the request token
+
+The schema stores the SHA-256 hash of the form request ID rather than its raw value. The per-request payload digest remains separate and binds the normalized title and purpose. The DB constraint requires exactly 64 lowercase hex characters for both digests. Implemented in code commit `3c3db635951d45edc75821bb5fa50ca76b5446a4`; no tests were run.
