@@ -2330,6 +2330,18 @@ class Workbench:
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
             body+='<p>Profile checksum '+e(bundle['digest'])+'</p><p><a href="/cases/'+case_id+'">Back to case</a></p>'
             return '200 OK',self._page('Environment and control profile',body,principal),[]
+        export_disposition=re.fullmatch('/cases/('+ID+')/governance/export-disposition',path)
+        if export_disposition:
+            case_id=export_disposition[1]
+            if method!='POST' or set(fields)!={'csrf','export_id','expected_revision','disposition','rationale','confirm'}:
+                raise AccessDenied('invalid_export_disposition_form')
+            if fields['confirm']!='yes' or not re.fullmatch('[0-9]{1,4}',fields['expected_revision']):
+                raise AccessDenied('invalid_export_disposition_form')
+            from gabriel.identity.retention import RetentionService
+            RetentionService(self.service._dsn,self.service.store).record_external_copy_disposition(
+                self._token,case_id,fields['export_id'],int(fields['expected_revision']),
+                fields['disposition'],fields['rationale'])
+            return '303 See Other',b'',[('Location','/cases/'+case_id+'/governance')]
         governance=re.fullmatch('/cases/('+ID+')/governance',path)
         if governance:
             if method!='GET':raise AccessDenied('workbench_route_denied')
@@ -2360,12 +2372,23 @@ class Workbench:
             export_states={'prepared':'Prepared; export outcome not confirmed',
                 'completed':'Completed; external copy may exist',
                 'file_write_failed':'File write failed'}
-            body+='<h2>Evidence exports</h2><p>A completed export may have created a copy outside Gabriel. This page cannot locate or delete external copies.</p>'
+            body+='<h2>Evidence exports</h2><p>A completed export may have created a copy outside Gabriel. Owners/admins can record an operator-reported status, but Gabriel cannot locate, delete or independently verify those copies. “Reported disposed” is a self-report, not proof of deletion.</p>'
             if result['exports']:
-                body+=table(['Evidence','Export state','Prepared by (member ID)','Export prepared (UTC)'],[
-                    ('<a href="'+base+'/evidence/'+e(r['evidence_id'])+'">Inspect evidence metadata and custody</a>',
-                     e(export_states.get(r['state'],'Unrecognized state')),e(r['prepared_by']),e(r['created_at']))
-                    for r in result['exports']])
+                rows=[]
+                for export in result['exports']:
+                    disposition=export['disposition']
+                    disposition_label={'reported_disposed':'Reported disposed (not verified)',
+                        'retained':'Reported retained','unknown':'Unknown / not checked',None:'No status recorded'}.get(disposition,'Unrecognized status')
+                    status=e(disposition_label)
+                    if disposition:
+                        status+=' · revision '+e(export['disposition_revision'])+' · by '+e(export['recorded_by'])+' · '+e(export['disposition_created_at'])+' · '+e(export['rationale'])
+                    form=''
+                    if export['state'] in {'completed','file_write_failed'}:
+                        form=self._form(base+'/governance/export-disposition','Record self-reported status',
+                            '<input type="hidden" name="export_id" value="'+e(export['id'])+'"><input type="hidden" name="expected_revision" value="'+e(export['disposition_revision'] or 0)+'"><label>Status <select name="disposition"><option value="unknown">Unknown / not checked</option><option value="retained">Reported retained</option><option value="reported_disposed">Reported disposed</option></select></label><label>Reason or reference <input name="rationale" maxlength="400" required></label><label><input type="checkbox" name="confirm" value="yes" required>I am recording an operator report; Gabriel has not verified an external copy.</label>')
+                    rows.append(('<a href="'+base+'/evidence/'+e(export['evidence_id'])+'">Inspect evidence metadata and custody</a>',
+                        e(export_states.get(export['state'],'Unrecognized state')),e(export['prepared_by']),e(export['created_at']),status+('<br>'+form if form else '')))
+                body+=table(['Evidence','Export state','Prepared by (member ID)','Export prepared (UTC)','External-copy report'],rows)
             else:body+='<p>No evidence exports recorded for this case.</p>'
             if result['exports_truncated']:body+='<p>Showing the latest 20 export records.</p>'
             return '200 OK',self._page('Case data governance',body,principal),[]
