@@ -1,23 +1,33 @@
 const byId = id => document.getElementById(id);
 let observedAt = null;
+let previewId = null;
 let paired = false;
 let requestGeneration = 0;
 let foregroundRequests = 0;
 let heartbeat = null;
 const field = (id) => byId(id).value;
+function clearPreview() {
+  byId("preview-text").value = "";
+  byId("approved").checked = false;
+  observedAt = null;
+  previewId = null;
+}
 async function run(operation, extra = {}) {
   const revision = ++requestGeneration;
   byId("message").textContent = operation === "stop" ? "Stopping locally…" : "Working…";
   foregroundRequests++;
   try {
-    if (["select","stop"].includes(operation)) {
+    if (["select","stop","stop-tab"].includes(operation)) {
       byId("scope").textContent = "No paired organization, case or task.";
       byId("context").value = "";
     }
-    if (["stop","pause","select"].includes(operation)) paired = false;
-    if (["stop","pause","select"].includes(operation)) byId("ai-approved").checked = false;
-    if (["stop","pause","select","navigation-plan","navigation-run"].includes(operation)) {
-      byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null;
+    if (["stop","stop-tab","pause","monitor-stop","select"].includes(operation)) {
+      paired = false;
+      byId("ai-approved").checked = false;
+      byId("monitor-approved").checked = false;
+    }
+    if (["stop","stop-tab","pause","monitor-stop","select","navigation-plan","navigation-run","preview","pair"].includes(operation)) {
+      clearPreview();
       byId("navigation-approved").checked = false;
     }
     if (!["stop","stop-tab","pause","monitor-stop"].includes(operation) && heartbeat) {
@@ -59,10 +69,15 @@ async function run(operation, extra = {}) {
       byId("browser").value = result.context.browser;
       byId("account").value = result.context.account_label;
     }
-    if (result.content) { byId("preview-text").value = result.content; observedAt = result.observed_at; byId("approved").checked = false; }
+    if (result.content && !document.hidden) {
+      byId("preview-text").value = result.content;
+      observedAt = result.observed_at;
+      previewId = result.preview_id;
+      byId("approved").checked = false;
+    }
     if (result.plan) byId("navigation-sections").textContent = result.plan.destinations.join(" → ") + "; expires " + result.plan.expires_at;
     if (["stop","select"].includes(operation)) byId("navigation-sections").textContent = "";
-    if (operation === "share" || operation === "stop") { byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null; }
+    if (operation === "share" || operation === "stop") { clearPreview(); }
     byId("message").textContent = result.message || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Send it to your workbench, or use the standalone operator flow.");
     byId("result").textContent = result.receipt ? "Observation " + result.receipt.observation_id + "; evidence " + result.receipt.evidence_id : result.expires_at ? "Pairing expires: " + result.expires_at + (result.organization_id ? "; Organization " + result.organization_id + "; Case " + result.case_id + "; Task " + result.task_id : "") : "";
   } catch (error) { if (revision === requestGeneration) byId("message").textContent = error.message; }
@@ -73,14 +88,19 @@ byId("workbench-offer").onclick = () => { const ticket = field("ticket"); byId("
 byId("pair").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("pair", {endpoint: field("endpoint"), ticket}); };
 byId("preview").onclick = () => run("preview");
 byId("share").onclick = () => {
-  const attempt = {content: field("preview-text"), observed_at: observedAt, approved: byId("approved").checked};
+  if (!previewId || !observedAt) {
+    clearPreview();
+    byId("message").textContent = field("context") ? "Preview this page again before sharing." : "Select a page first.";
+    return;
+  }
+  const attempt = {content: field("preview-text"), observed_at: observedAt, preview_id: previewId, approved: byId("approved").checked};
   // Consume this approval before the request; a lost response must not leave it checked.
-  if (attempt.approved) { byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null; }
+  if (attempt.approved) { clearPreview(); }
   return run("share", attempt);
 };
 for (const operation of ["status", "receipts", "pause", "resume", "stop"]) byId(operation).onclick = () => run(operation);
 byId("channels").onchange = () => {
-  byId("preview-text").value = ""; byId("ticket").value = ""; observedAt = null; byId("approved").checked = false;
+  clearPreview(); byId("ticket").value = "";
   byId("navigation-approved").checked = false; byId("monitor-approved").checked = false; byId("ai-approved").checked = false;
   run("channel-select", {channel_id: field("channels")});
 };
@@ -98,7 +118,7 @@ byId("permission").onclick = async () => {
     byId("message").textContent = accepted ? "Permission granted only for this Gabriel origin. Pairing is still required." : "Permission declined.";
   } catch { byId("message").textContent = "Endpoint permission was not granted."; }
 };
-document.addEventListener("visibilitychange", () => { if (document.hidden) { byId("preview-text").value = ""; byId("ticket").value = ""; observedAt = null; byId("approved").checked = false; byId("navigation-approved").checked = false; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearPreview(); byId("ticket").value = ""; byId("navigation-approved").checked = false; } });
 setInterval(() => {
   if (!paired || document.hidden || foregroundRequests || heartbeat) return;
   // A background heartbeat must not replace an analyst operation or its result.

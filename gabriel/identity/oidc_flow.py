@@ -85,7 +85,7 @@ class OIDCFlow:
         self.issuer=issuer;self.client_id=client_id;self.redirect_uri=redirect_uri
         self.allowed_origins=allowed;self.allowed_amr=tuple(amr);self.allowed_acr=tuple(acr)
         self.max_auth_age_seconds=settings['max_auth_age_seconds']
-        self._opener=opener or build_opener(_NoRedirect())
+        self._opener=opener
         self._clock=clock;self._pending={};self._lock=RLock();self._metadata=None;self._metadata_at=0
 
     def _request_json(self,url,data=None):
@@ -93,6 +93,10 @@ class OIDCFlow:
         if data is not None: headers['Content-Type']='application/x-www-form-urlencoded'
         request=Request(url,data=data,headers=headers,method='POST' if data is not None else 'GET')
         try:
+            # Installation checks validate settings without initializing HTTP.
+            with self._lock:
+                if self._opener is None:
+                    self._opener=build_opener(_NoRedirect())
             with self._opener.open(request,timeout=5) as response:
                 if response.status!=200: raise OIDCAuthenticationDenied('federated_identity_denied')
                 body=response.read(MAX_RESPONSE_BYTES+1)

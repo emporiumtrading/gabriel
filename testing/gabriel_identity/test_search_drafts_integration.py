@@ -8,7 +8,8 @@ import pytest
 
 from gabriel.identity.search_drafts import SearchDraftService
 from gabriel.identity.service import AccessDenied, InvalidIdentityInput
-from testing.gabriel_identity.test_cases_integration import case, cases, tenant, owner_connection
+from testing.gabriel_identity.test_cases_integration import case, cases
+from testing.gabriel_identity.test_identity_integration import database, tenant, owner_connection
 
 pytestmark=pytest.mark.integration
 

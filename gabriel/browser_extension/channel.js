@@ -5,6 +5,8 @@ import {inspectEventSection} from "./events.js";
 export function createChannel(storage, tabId) {
 let busy = false;
 let generation = 0;
+// The worker keeps a one-use reference in memory. A restart invalidates the preview.
+let preview = null;
 let expectedMove = null;
 let stopping = null;
 const inflight = new Set();
@@ -66,6 +68,7 @@ async function request(session, operation, body) {
 
 async function stop() {
   generation++;
+  preview = null;
   expectedMove = null;
   for (const controller of inflight) controller.abort();
   if (stopping) return stopping;
@@ -92,12 +95,14 @@ async function handle(message) {
   }
   if (["pause","monitor-stop"].includes(message.operation)) {
     generation++;
+    preview = null;
     for (const controller of inflight) controller.abort();
     const {monitoring} = await storage.get("monitoring");
     await storage.set({paused: true, monitoring: monitoring ? {...monitoring, enabled: false, state: "paused"} : null});
     return {message: "Paused locally. In-flight capture outcomes may need receipt review; resume rechecks live scope."};
   }
   if (busy) throw new Error("Another operation is in progress.");
+  if (["select","pair","navigation-plan","navigation-run","preview"].includes(message.operation)) preview = null;
   busy = true;
   const revision = generation;
   let tourStarted = false;
@@ -288,10 +293,16 @@ async function handle(message) {
     if (message.operation === "preview") {
       if (pending) throw new Error("Previous capture outcome is unconfirmed. Inspect receipts first.");
       const view = await current(selected, true);
-      return {content: view.content, observed_at: new Date().toISOString(), gaps: view.gaps};
+      stillCurrent(revision);
+      preview = {id: crypto.randomUUID(), time: new Date().toISOString(), lease: session.lease_id, document: selected.document_id};
+      return {content: view.content, observed_at: preview.time, preview_id: preview.id, gaps: view.gaps};
     }
     if (!session.sharing_approved || pending || typeof message.content !== "string" || !message.content.length || new TextEncoder().encode(message.content).length > 65536 || message.approved !== true)
       throw new Error("Explicit sharing approval, reviewed text and a resolved previous capture are required.");
+    if (!preview || preview.id !== message.preview_id || preview.time !== message.observed_at ||
+        preview.lease !== session.lease_id || preview.document !== selected.document_id)
+      throw new Error("Preview this page again before sharing.");
+    preview = null;
     const observed = Date.parse(message.observed_at);
     if (!Number.isFinite(observed) || Date.now() - observed > 55000 || observed > Date.now() + 5000) throw new Error("Preview is stale. Capture a new preview.");
     const payload = {schema_version: 1, operation: "browser.observe", request_id: crypto.randomUUID(), sequence: session.sequence + 1,

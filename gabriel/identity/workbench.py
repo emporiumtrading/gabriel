@@ -462,11 +462,14 @@ def table(columns,rows):
 
 def hermes_preflight_summary(result):
     tabs=result['selected_tabs']
-    scope=table(['Case','Task','Tab ID','Browser','Account label','Read-only permission','Expires'],[
-        tuple(e(value) for value in (row['case_id'],row['task_id'],row['tab_id'],row['browser'],row['account_label'],
-            ', '.join(row['read_only_operations']),row['expires_at'])) for row in tabs])
-    if not tabs:
-        scope='<p>No live browser tab is selected; only the supplied case evidence is in scope.</p>'
+    if tabs:
+        scope=table(['Case','Task','Tab ID','Browser','Account label','Read-only permission','Expires'],[
+            tuple(e(value) for value in (row['case_id'],row['task_id'],row['tab_id'],row['browser'],row['account_label'],
+                ', '.join(row['read_only_operations']),row['expires_at'])) for row in tabs])
+    else:
+        scope='<p>No live browser tab is selected. Gabriel will use only the supplied case evidence.</p>'
+        scope+=table(['Case','Tab ID','Read-only permission','Expires'],[
+            (e(result['case_id']),'None selected','No browser access','No browser lease')])
     spending=result['spending']
     selected=result['selected_models']
     budget=table(['Budget period','Recorded use','Configured limit'],[
@@ -1428,7 +1431,7 @@ class Workbench:
                 if fields.get('review_operation')=='submit':
                     if run_id or operation:raise AccessDenied('invalid_model_review_form')
                     answer=self._save_model_answer_review(case_id,fields)
-                    return '303 See Other',b'',[('Location',base+'#run-'+str(answer['run_id']))]
+                    return '303 See Other',b'',[('Location','/cases/'+case_id+'/model-answers/'+str(answer['evidence_id']))]
                 if self._provider_vault is None:raise AccessDenied('provider_vault_not_configured')
                 if run_id:
                     if set(fields)!={'csrf'}:raise AccessDenied('invalid_hermes_form')
@@ -2218,7 +2221,7 @@ class Workbench:
                 rows=[]
                 for row in result['cases']:
                     base='/cases/'+row['id']
-                    state='<a href="'+base+'/gabriel/activity#run-'+e(row['run_id'])+'">'+e(row['run_state'])+'</a>' if row['run_id'] else e(row['run_state'])
+                    state='<a href="'+base+'/gabriel/activity/run/'+e(row['run_id'])+'">'+e(row['run_state'])+'</a>' if row['run_id'] else e(row['run_state'])
                     title='<a href="'+base+'">'+e(row['title'])+'</a>'
                     if row['purpose']=='performance_test': title+=' (performance test)'
                     priority='<a href="'+base+'/triage">'+e(row['priority'].title())+'</a>' if row['priority'] else 'Not recorded'

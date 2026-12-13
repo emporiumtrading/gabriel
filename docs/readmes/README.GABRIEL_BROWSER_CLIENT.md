@@ -11,7 +11,7 @@ Status: server/package component and actual Chrome for Testing/Brave generated-c
 5. Back in the case, check the account, site, scope and time limit. Approve read-only sharing if correct. In the same tab’s popup paste the same code and click **Pair** within one minute. If you lose the code, stop the connection and start again.
 6. Click **Preview selected text**, remove sensitive details, approve the individual share and choose **Share reviewed text**. Check the receipt and the case evidence. If confirmation is missing, inspect the receipts before retrying. **Stop or cancel this connection** in the case revokes the server lease.
 
-The case connection allows up to eight manual captures over five minutes. AI sharing, scheduled collection and navigation are off. A heartbeat only shows that the extension has contacted the workbench recently.
+The case connection allows up to eight manual captures over five minutes. AI sharing, scheduled collection and navigation are off. A heartbeat only shows that the extension has contacted the workbench recently. A preview is valid for one share on the selected document and connection. After switching tabs, pausing, or restarting the extension, preview again and approve only the text you intend to share.
 
 ## Standalone operator workflow
 

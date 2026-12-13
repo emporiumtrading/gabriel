@@ -57,6 +57,14 @@ def _syntax_review(query):
 
 
 class SearchDraftService(CaseService):
+    def _draft_member(self,conn,token,*,write=False):
+        try:
+            return self._human(conn,token,write=write,content=True)
+        except AccessDenied as error:
+            if str(error)!='operation_not_permitted':
+                raise
+            raise AccessDenied('search_draft_role_denied') from None
+
     def _query_bytes(self, row):
         sealed=bytes(row['query_ciphertext'])
         try:
@@ -92,9 +100,7 @@ class SearchDraftService(CaseService):
         plain=query_text.encode('utf-8')
         query_digest=sha256(plain).hexdigest()
         with connection(self._dsn) as conn:
-            p=self._human(conn,token,write=True,content=True)
-            if p.role not in {'owner','admin','analyst'}:
-                raise AccessDenied('search_draft_role_denied')
+            p=self._draft_member(conn,token,write=True)
             case=self._case(conn,p,case_id,open_only=True)
             lock_key=str(p.organization_id)+':'+str(request_id)
             conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(lock_key,))
@@ -131,9 +137,7 @@ class SearchDraftService(CaseService):
 
     def list_for_case(self, token, case_id):
         with connection(self._dsn) as conn:
-            p=self._human(conn,token,content=True)
-            if p.role not in {'owner','admin','analyst'}:
-                raise AccessDenied('search_draft_role_denied')
+            p=self._draft_member(conn,token)
             case=self._case(conn,p,case_id)
             rows=conn.execute('''SELECT * FROM gabriel_identity.search_drafts
                 WHERE organization_id=%s AND case_id=%s AND (%s OR created_by=%s)
@@ -145,7 +149,7 @@ class SearchDraftService(CaseService):
 
     def read(self, token, draft_id):
         with connection(self._dsn) as conn:
-            p=self._human(conn,token,content=True)
+            p=self._draft_member(conn,token)
             row=conn.execute('SELECT * FROM gabriel_identity.search_drafts WHERE organization_id=%s AND id=%s',
                 (p.organization_id,identifier(draft_id))).fetchone()
             if not row or (p.role not in {'owner','admin'} and row['created_by']!=p.user_id):

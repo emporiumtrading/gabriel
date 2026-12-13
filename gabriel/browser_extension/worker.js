@@ -5,7 +5,7 @@ const PREFIX = "gabriel.channel.";
 const MESSAGE_SCHEMA = Object.freeze({
   state: {}, select: {browser:"string",account:"string"}, "channel-select": {channel_id:"string"},
   offer: {endpoint:"string",ticket:"string"}, pair: {endpoint:"string",ticket:"string"},
-  preview: {}, share: {content:"string",observed_at:"string",approved:"boolean"}, status: {}, receipts: {},
+  preview: {}, share: {content:"string",observed_at:"string",preview_id:"string",approved:"boolean"}, status: {}, receipts: {},
   pause: {}, resume: {}, stop: {}, "stop-tab": {},
   "monitor-start": {mode:"string",approved:"boolean",ai_approved:"boolean"},
   "monitor-stop": {}, "navigation-plan": {}, "navigation-run": {approved:"boolean"}
