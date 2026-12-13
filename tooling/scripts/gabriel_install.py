@@ -602,7 +602,10 @@ def main():
         return 1
     except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError):
         result={'status':'denied','code':'installation_command_failed; existing state retained for inspection'}
-        if args.command=='backup':
+        if args.command=='prepare':
+            result['code']='installation_setup_failed'
+            result['guidance']='Cleanup of the new partial installation directory was attempted. Check the target path before retrying.'
+        elif args.command=='backup':
             result['guidance']='The incomplete backup directory was removed when possible. Check installation status before retrying; the workbench may remain stopped.'
         elif args.command=='restore':
             result['guidance']='The backup files are unchanged. Cleanup of resources created during this restore was attempted. Check that the target is fresh before retrying.'
