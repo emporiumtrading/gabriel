@@ -180,3 +180,8 @@ The privileged operations overview now also preserves its case snapshot and any 
 ### 13 December 2026 implementation update — candidate scan unavailable state
 
 The bounded owner/admin exact-key candidate scan now has route-specific recovery when its view fails to load. The page says the result is unavailable, not that the scan found no matches, and explains that any repeated-key result remains an unverified lead rather than proof of identity or causality. Implemented in code commit `12ffa1b3b03cbbee50ccebadb92005a4f666cdb0`. No tests were run for this incremental UI change.
+
+
+### 13 December 2026 implementation update — uncertain case-creation recovery
+
+When a case-creation POST fails before Gabriel can confirm the result, workbench recovery now directs the user to check Investigations before retrying, because a missing response does not prove that no case was created. This is recovery guidance, not durable create-case idempotency; a full request-keyed create receipt remains a separate implementation gap. Implemented in code commit `aa971476a8cdc2bceb6deaa572dce6a7503a9bfb`. No tests were run for this incremental UI change.
