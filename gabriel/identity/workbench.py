@@ -1568,12 +1568,16 @@ class Workbench:
             if fields['to'].strip():filters['to']=fields['to'].strip()
             if fields['limit'] not in {'25','50','100'}:
                 raise AccessDenied('invalid_console_query_plan_form')
+            if bool(filters.get('from')) != bool(filters.get('to')):
+                body='<p class="notice">A time range needs both a start and end value. No request was created or sent.</p><p><a href="/console-compatibility">Return to the query preview form</a></p>'
+                return '400 Bad Request',self._page('Query plan not created',body,principal),[]
             filters['limit']=int(fields['limit'])
             try:
                 plan=plan_read_only_query('wazuh-indexer','4.14.9','alert_list',filters)
                 request_plan=compile_wazuh_alert_search(plan)
             except InvalidCompatibilityPacket:
-                raise AccessDenied('invalid_console_query_plan') from None
+                body='<p class="notice">The time range or search text is invalid or too broad. Use UTC ISO timestamps for both bounds and keep the range within seven days. No request was created or sent.</p><p><a href="/console-compatibility">Return to the query preview form</a></p>'
+                return '400 Bad Request',self._page('Query plan not created',body,principal),[]
             body='<p><a href="/console-compatibility">Return to console compatibility</a></p><p class="notice">Preview only. Gabriel did not contact Wazuh and did not use credentials. This request template is limited to a single Wazuh Indexer alert-list page; it does not validate your account, console version, permissions, data coverage or results. The production adapter remains disabled.</p>'
             body+='<h2>Prepared read-only request</h2><pre>'+e(json.dumps(request_plan,sort_keys=True,indent=2))+'</pre>'
             return '200 OK',self._page('Wazuh query plan preview',body,principal),[]
@@ -1587,7 +1591,7 @@ class Workbench:
             body+='<p>Tested Gabriel source: <code>'+e(LAB_SOURCE)+'</code> · Hosted run '+e(LAB_RUN)+'.</p>'
             body+='<h2>Before accepting another console</h2><ol>'+''.join('<li>'+e(item)+'</li>' for item in REVIEW_REQUIREMENTS)+'</ol>'
             body+='<p>Unlisted consoles and pages are unverified. If a console changes or fails a check, stop any pairing and report the changed version, page and scope to the local administrator. Do not grant broader permissions as a workaround.</p>'
-            body+='<h2>Preview a Wazuh alert-list request</h2><p>This builds a bounded request template for the generated Wazuh Indexer 4.14.9 lab. It does not send it, read console data, or grant adapter authority. Keep searches free of secrets and identifying production values.</p>'
+            body+='<h2>Preview a Wazuh alert-list request</h2><p>This builds a bounded request template for the generated Wazuh Indexer 4.14.9 lab. It does not send it, read console data, or grant adapter authority. Keep searches free of secrets and identifying production values. Time filters need both UTC ISO bounds and are limited to seven days.</p>'
             query_form='<label>Search alert text (optional)<input name="search" maxlength="160"></label>'
             query_form+='<label>From (UTC, optional)<input name="from" placeholder="2026-12-01T00:00:00Z"></label>'
             query_form+='<label>To (UTC, optional)<input name="to" placeholder="2026-12-02T00:00:00Z"></label>'
