@@ -151,10 +151,24 @@ def e(value): return escape(str(value),quote=True)
 
 
 def recovery_guidance(path,*,access_denied=False):
+    if access_denied and path=='/operations':
+        return ('<section class="session-help"><h2>Operations access was not confirmed</h2>'
+                '<p>This does not mean the queue is empty or current. Check that you are signed in to the expected Gabriel organization and ask an owner to verify your role.</p>'
+                '<p><a href="/operations">Reload the operations overview</a></p></section>')
+    if access_denied and (path=='/environment' or re.fullmatch(r'/cases/('+ID+r')/environment(?:/.*)?',path)):
+        match=re.fullmatch(r'/cases/('+ID+r')/environment(?:/.*)?',path)
+        link='/cases/'+e(match.group(1))+'/environment' if match else '/environment'
+        return ('<section class="session-help"><h2>Environment access was not confirmed</h2>'
+                '<p>This does not mean source coverage is empty or controls are missing. Ask an owner to verify your organization role and case access; reported values remain unverified.</p>'
+                '<p><a href="'+link+'">Reload the environment profile</a></p></section>')
+    if access_denied and re.fullmatch(r'/escalations(?:/'+ID+r'(?:/.*)?)?',path):
+        return ('<section class="session-help"><h2>Finding review access was not confirmed</h2>'
+                '<p>Gabriel cannot confirm the escalation state from this response. Ask an owner to verify reviewer access, then reload the list and inspect the saved decision before retrying.</p>'
+                '<p><a href="/escalations">Reload finding escalations</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
-                '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access. An access message does not establish that an operations queue is empty or that an escalation action succeeded.</p>'
-                '<p>For an escalation action, reload the review list and inspect its saved state before retrying.</p></section>')
+                '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
+                '<p>Reload the page after access is confirmed. Do not infer that a record is absent from an access-denied response.</p></section>')
     if path=='/operations':
         return ('<section class="session-help"><h2>Operations overview unavailable</h2>'
                 '<p>Gabriel could not load the current operations records. This is an unavailable view, not an empty queue; saved priorities and escalation status are not current until the page loads successfully. Opening the read-only overview does not change case state.</p>'
