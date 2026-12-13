@@ -205,6 +205,16 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Browser health access was not confirmed</h2>'
                 '<p>This does not confirm that a browser is disconnected, healthy, or covering the expected source. Ask an owner to verify your organization access, then reload the connection status and last confirmed capture.</p>'
                 '<p><a href="/sources">Reload browser health</a> · <a href="/console-compatibility">Review console compatibility</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if access_denied and path=='/hunt-playbooks':
+        return ('<section class="session-help"><h2>Hunt playbook review access was not confirmed</h2>'
+                '<p>This does not mean the playbook registry or review history is empty. An owner or administrator records approval for an exact playbook version; a different member must run it. Ask an owner to verify your organization role before retrying.</p>'
+                '<p><a href="/hunt-playbooks">Reload playbook reviews</a> · <a href="/audit">Review audit activity</a></p></section>')
+    hunt_access_match=re.fullmatch(r'/cases/('+ID+r')/attack-reviews(?:/'+ID+r')?',path)
+    if access_denied and hunt_access_match:
+        case_id=hunt_access_match.group(1)
+        return ('<section class="session-help"><h2>Case hunt review access was not confirmed</h2>'
+                '<p>This does not mean no hunt ran or its saved review is missing. Confirm access to this case, then inspect the local hunt record and audit activity. The run uses the approved exact playbook version and supplied case snapshot only.</p>'
+                '<p><a href="/cases/'+e(case_id)+'/attack-reviews">Reload this case’s hunt reviews</a> · <a href="/cases/'+e(case_id)+'">Return to the case</a> · <a href="/audit">Review audit activity</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
                 '<p>Check that you are signed in to the expected Gabriel organization and ask an owner to verify the member role and current case access.</p>'
