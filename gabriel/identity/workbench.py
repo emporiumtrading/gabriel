@@ -518,7 +518,7 @@ def activity_status(record,roles):
         specialists=labels,report_evidence_id=record.get('report_answer_evidence_id'))
 
 
-def hermes_chat_answer(workbench,case_id,evidence_id):
+def model_answer_review_content(workbench,case_id,evidence_id):
     from gabriel.identity.model_answer_reviews import get as get_review_state
     review_state=get_review_state(workbench.service,workbench._token,case_id,evidence_id)
     answer=review_state['answer']
@@ -579,7 +579,9 @@ def hermes_chat_answer(workbench,case_id,evidence_id):
             fields_html+='<option value="yes"'+(' selected' if current is True else '')+'>Yes</option>'
             fields_html+='<option value="no"'+(' selected' if current is False else '')+'>No</option></select></label>'
         fields_html+='<label>Review rationale<textarea name="rationale" maxlength="1024" required>'+e(latest['rationale'] if latest else '')+'</textarea></label>'
-        body+=workbench._form('/cases/'+case_id+'/gabriel','Record independent review',fields_html)
+        review_path='/cases/'+case_id+'/model-answers/'+e(answer['evidence_id'])
+        body+=workbench._form(review_path,'Record independent review',fields_html)
+        body+='<p><a href="'+review_path+'">Open the standalone review page.</a></p>'
         body+='<p>Your review is saved as a new append-only revision. It does not change the model answer.</p>'
     elif review_state['reviewer_id']==answer['author_id']:
         body+='<p>The person who started this investigation cannot review its model answer; ask another analyst, owner or admin.</p>'
@@ -676,6 +678,33 @@ class Workbench:
         csrf=self._request_csrf.get() or self._csrf_for(self._token)
         return '<form method="post" action="'+path+'"><input type="hidden" name="csrf" value="'+e(csrf)+'">'+fields+'<button type="submit">'+e(label)+'</button></form>'
 
+    def _save_model_answer_review(self,case_id,fields):
+        from gabriel.identity.model_answer_reviews import get as get_review_state,submit as submit_review
+        review_state=get_review_state(self.service,self._token,case_id,fields.get('evidence_id',''))
+        answer=review_state['answer']
+        claim_ids={claim['id'] for claim in answer['result']['decision']['claims']}
+        required={'csrf','review_operation','evidence_id','run_id','answer_digest','expected_revision',
+            'alternatives_adequate','contradictions_adequate','uncertainty_adequate','decision_justified','rationale'}
+        expected=required|{'claim_'+claim_id for claim_id in claim_ids}
+        if set(fields)!=expected or fields.get('review_operation')!='submit' or not review_state['can_review']:
+            raise AccessDenied('invalid_model_review_form')
+        if (not re.fullmatch('[0-9]{1,4}',fields['expected_revision'])
+                or identifier(fields['run_id'])!=answer['run_id']):
+            raise AccessDenied('invalid_model_review_form')
+        def form_bool(name):
+            if fields[name] not in {'yes','no'}:raise AccessDenied('invalid_model_review_form')
+            return fields[name]=='yes'
+        verdicts={}
+        for claim_id in claim_ids:
+            value=fields['claim_'+claim_id]
+            if value not in {'supported','unsupported'}:raise AccessDenied('invalid_model_review_form')
+            verdicts[claim_id]=value=='supported'
+        submit_review(self.service,self._token,case_id,fields['evidence_id'],
+            int(fields['expected_revision']),fields['answer_digest'],verdicts,
+            form_bool('alternatives_adequate'),form_bool('contradictions_adequate'),
+            form_bool('uncertainty_adequate'),form_bool('decision_justified'),fields['rationale'])
+        return answer
+
     def _page(self,title,body,principal=None):
         descriptions={
             'Review inbox':'Inspect closure proposals and find evidence-linked escalations.',
@@ -695,6 +724,7 @@ class Workbench:
             'MCP connections':'Connect approved read-only security context sources with explicit specialist scope.',
             'Case provenance':'Follow the recorded links between your case, evidence and observations.',
             'Specialist assessments':'Review specialist findings alongside their evidence and limitations.',
+            'Review model answer':'Check an AI answer against its cited evidence and record an independent member review.',
             'Memory review':'Control what is proposed, reviewed and retained for later investigations.',
             'Local investigation plan':'Step through local checks and inspect the receipts behind each result.',
             'Environment and control profile':'Review reported assets, identities and the gaps in available evidence.',
@@ -1272,6 +1302,17 @@ class Workbench:
                 body+=self._form(base,'Submit response plan for review',form)
             body+='<p>Planning review preserves exact target, evidence and recovery details. A separate future product phase would be required for any execution.</p>'
             return '200 OK',self._page('Response proposals',body,principal),[]
+        model_answer_route=re.fullmatch('/cases/('+ID+')/model-answers/('+ID+')',path)
+        if model_answer_route:
+            case_id,evidence_id=model_answer_route.groups()
+            if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
+            if method=='POST':
+                answer=self._save_model_answer_review(case_id,fields)
+                return '303 See Other',b'',[('Location','/cases/'+case_id+'/model-answers/'+str(answer['evidence_id']))]
+            if method!='GET':raise AccessDenied('workbench_route_denied')
+            body='<p><a href="/cases/'+case_id+'/gabriel">Return to the case chat</a> · <a href="/cases/'+case_id+'/agents">Return to specialist results</a></p>'
+            body+=model_answer_review_content(self,case_id,evidence_id)
+            return '200 OK',self._page('Review model answer',body,principal),[]
         hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop))?',path)
         if hermes_path:
             from gabriel.identity import hermes_supervisor as hermes
@@ -1288,30 +1329,7 @@ class Workbench:
             if method=='POST':
                 if fields.get('review_operation')=='submit':
                     if run_id or operation:raise AccessDenied('invalid_model_review_form')
-                    from gabriel.identity.model_answer_reviews import get as get_review_state,submit as submit_review
-                    review_state=get_review_state(self.service,self._token,case_id,fields.get('evidence_id',''))
-                    answer=review_state['answer']
-                    claim_ids={claim['id'] for claim in answer['result']['decision']['claims']}
-                    required={'csrf','review_operation','evidence_id','run_id','answer_digest','expected_revision',
-                        'alternatives_adequate','contradictions_adequate','uncertainty_adequate','decision_justified','rationale'}
-                    expected=required|{'claim_'+claim_id for claim_id in claim_ids}
-                    if set(fields)!=expected or not review_state['can_review']:
-                        raise AccessDenied('invalid_model_review_form')
-                    if (not re.fullmatch('[0-9]{1,4}',fields['expected_revision'])
-                            or identifier(fields['run_id'])!=answer['run_id']):
-                        raise AccessDenied('invalid_model_review_form')
-                    def form_bool(name):
-                        if fields[name] not in {'yes','no'}:raise AccessDenied('invalid_model_review_form')
-                        return fields[name]=='yes'
-                    verdicts={}
-                    for claim_id in claim_ids:
-                        value=fields['claim_'+claim_id]
-                        if value not in {'supported','unsupported'}:raise AccessDenied('invalid_model_review_form')
-                        verdicts[claim_id]=value=='supported'
-                    submit_review(self.service,self._token,case_id,fields['evidence_id'],
-                        int(fields['expected_revision']),fields['answer_digest'],verdicts,
-                        form_bool('alternatives_adequate'),form_bool('contradictions_adequate'),
-                        form_bool('uncertainty_adequate'),form_bool('decision_justified'),fields['rationale'])
+                    answer=self._save_model_answer_review(case_id,fields)
                     return '303 See Other',b'',[('Location',base+'#run-'+str(answer['run_id']))]
                 if self._provider_vault is None:raise AccessDenied('provider_vault_not_configured')
                 if run_id:
@@ -1344,7 +1362,8 @@ class Workbench:
                     if result.get(key):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(result[key])+'">'+label+' — requires review</a></p>'
                 for row in result.get('agents',[]):
                     body+='<h2>'+e(row['role'].replace('_',' '))+'</h2><p>'+e(row['result']['state'].replace('_',' '))+'</p>'
-                    for step in row['result'].get('steps',[]):body+='<p><a href="/cases/'+case_id+'/evidence/'+e(step['answer_evidence_id'])+'">Review specialist answer, round '+e(step['round'])+'</a></p>'
+                    for step in row['result'].get('steps',[]):
+                        body+='<p><a href="/cases/'+case_id+'/evidence/'+e(step['answer_evidence_id'])+'">Review specialist answer, round '+e(step['round'])+'</a> · <a href="/cases/'+case_id+'/model-answers/'+e(step['answer_evidence_id'])+'">Record claim review</a></p>'
             elif method!='GET':raise AccessDenied('workbench_route_denied')
             body+='<p>Preflight verifies signed-in case access, stored source bytes, current selected-tab reads, the required Gabriel supervisor runtime, tool versions, key availability, spending limits and exact model qualification. Fresh text does not prove complete dashboard visibility. Unsupported or inaccessible dashboards remain blocked.</p>'
             body+='<p>The whole investigation shares a six-call limit and one spending allowance. Unfinished work remains visible when a limit is reached. Stop prevents further work; an already sent request may still incur a charge.</p>'
@@ -1367,7 +1386,7 @@ class Workbench:
                 body+='<section id="run-'+e(record['id'])+'"><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
                 body+='<p><a href="'+base+'/activity#run-'+e(record['id'])+'">Open this run in Live activity</a></p>'
                 if record.get('report_answer_evidence_id'):
-                    body+=hermes_chat_answer(self,case_id,record['report_answer_evidence_id'])
+                    body+=model_answer_review_content(self,case_id,record['report_answer_evidence_id'])
                     body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
                 else:body+='<p>Gabriel has not saved a final report for this turn. Follow its state in <a href="'+base+'/activity">Live activity</a>.</p>'
                 body+='</section>'
