@@ -1197,12 +1197,22 @@ class Workbench:
                 item=drafts.read(self._token,draft_id)
                 if item['case_id']!=case_id:raise AccessDenied('search_draft_not_accessible')
                 body+='<h2>'+e(item['source_label'])+'</h2><p>Saved '+e(item['created_at'])+' by '+e(item['created_by'])+'</p><p><strong>Purpose:</strong> '+e(item['purpose'])+'</p>'
-                body+='<p>State: saved local draft · Execution: unavailable · Sent externally: no</p><pre>'+e(item['query_text'])+'</pre>'
+                body+='<p>State: saved local draft · Execution: unavailable · Sent externally: no</p>'
+                syntax=item['syntax_review']
+                syntax_copy={'syntax_valid_subset':'Matches Gabriel’s narrow canonical-event syntax subset; no vendor engine was tested.',
+                    'invalid_syntax':'Does not match the supported syntax subset; kept as inert draft text.',
+                    'not_supported':'No local syntax check is available for this format; kept as inert draft text.'}
+                body+='<p><strong>Local syntax review:</strong> '+e(syntax_copy.get(syntax['status'],'Not checked'))+'</p>'
+                body+='<pre>'+e(item['query_text'])+'</pre>'
                 body+='<p>Digest: '+e(item['digest'])+'</p><p><a href="'+base+'">Back to search drafts</a></p>'
                 return '200 OK',self._page('Saved search draft',body,principal),[]
             records=drafts.list_for_case(self._token,case_id)
-            body+=table(['Source label','Purpose','Saved','State'],[(e(row['source_label']),e(row['purpose']),
-                '<a href="'+base+'/'+e(row['id'])+'">'+e(row['created_at'])+'</a>','draft only · not sent') for row in records]) if records else '<p>No search drafts have been saved for this case.</p>'
+            syntax_labels={'syntax_valid_subset':'subset match; engine untested',
+                'invalid_syntax':'not in subset','not_supported':'not checked'}
+            body+=table(['Source label','Purpose','Saved','Local syntax','State'],[(e(row['source_label']),e(row['purpose']),
+                '<a href="'+base+'/'+e(row['id'])+'">'+e(row['created_at'])+'</a>',
+                e(syntax_labels.get(row['syntax_review']['status'],'not checked')),
+                'draft only · not sent') for row in records]) if records else '<p>No search drafts have been saved for this case.</p>'
             if case['state']=='open':
                 form='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Source label<input name="source_label" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}" required></label><label>Purpose<textarea name="purpose" maxlength="300" required></textarea></label><label>Proposed query text<textarea name="query_text" maxlength="4096" required></textarea></label><p>This creates a private draft only. Do not include credentials, tokens, or one-time codes.</p>'
                 body+=self._form(base,'Save local draft',form)
