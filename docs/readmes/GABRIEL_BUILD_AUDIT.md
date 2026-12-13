@@ -170,3 +170,8 @@ Workbench access-denied recovery now gives operations, environment and finding-e
 ### 13 December 2026 implementation update — operations partial state
 
 If the operations snapshot loads but the finding-escalation query is unavailable, the page now keeps the saved case snapshot visible and labels the escalation queue unavailable instead of hiding the whole page or showing an empty queue. Other error paths and full operations workflow remain open. Implemented in code commit `9089fa40d402832c4957567d98c668ad4f3ae4d1`. No tests were run for this incremental UI change.
+
+
+### 13 December 2026 implementation update — candidate-link partial state
+
+The privileged operations overview now also preserves its case snapshot and any loaded escalation queue when the candidate case-link query is unavailable. It labels the links unavailable rather than displaying an empty list. Combined with the earlier escalation-queue fallback, this handles two independently loaded operations sections; other operations error paths and the full GAB-024–026 workflow remain open. Implemented in code commit `2b7c7976c4917e8a74673b9b68a1cba8d99c4411`. No tests were run for this incremental UI change.
