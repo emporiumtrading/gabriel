@@ -187,7 +187,7 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
                     '<p>This does not prove that the answer or its review is missing. Check that you are signed in to the expected organization and ask an owner to verify your case access.</p>'
                     '<p><a href="'+case_chat+'">Return to case activity</a></p></section>')
         return ('<section class="session-help"><h2>Model answer review status needs checking</h2>'
-                '<p>Gabriel could not confirm that the review page or submission completed. Open the saved answer again and inspect its review history before submitting again; each accepted review is an append-only revision.</p>'
+                '<p>Gabriel could not confirm that the review page or submission completed. Retry with the same form to receive its saved revision. If you open a fresh form, inspect the review history first because a new request records a new append-only revision.</p>'
                 '<p><a href="'+answer_page+'">Check answer and review history</a> · <a href="'+case_chat+'">Return to case activity</a></p></section>')
     if access_denied:
         return ('<section class="session-help"><h2>Access was not confirmed</h2>'
