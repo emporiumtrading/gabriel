@@ -41,6 +41,8 @@ def assess_source(service,token,case_id,evidence_id,*,owner,coverage,authority,f
         previous=conn.execute('''SELECT revision FROM gabriel_identity.environment_source_assessments
             WHERE organization_id=%s AND case_id=%s AND evidence_id=%s FOR UPDATE''',
             (p.organization_id,case['id'],evidence_id)).fetchone()
+        if previous and correction_reason is None:
+            raise AccessDenied('environment_correction_reason_required')
         reason=(correction_reason.strip() if correction_reason else
             'Initial source assessment' if not previous else 'Owner/admin reassessment; reason not supplied')
         saved=conn.execute('''INSERT INTO gabriel_identity.environment_source_assessments
@@ -96,6 +98,8 @@ def assess_control(service,token,case_id,evidence_id,*,control_key,control_name,
         previous=conn.execute('''SELECT revision FROM gabriel_identity.environment_control_assessments
             WHERE organization_id=%s AND case_id=%s AND evidence_id=%s AND control_key=%s FOR UPDATE''',
             (p.organization_id,case['id'],evidence_id,control_key)).fetchone()
+        if previous and correction_reason is None:
+            raise AccessDenied('environment_correction_reason_required')
         reason=(correction_reason.strip() if correction_reason else
             'Initial control assessment' if not previous else 'Owner/admin control reassessment; reason not supplied')
         saved=conn.execute('''INSERT INTO gabriel_identity.environment_control_assessments
