@@ -187,16 +187,20 @@ def prepare(root,port,image):
     run(['docker','compose','version'])
     image=build_image(image)
     root.mkdir(mode=0o700)
-    database_secrets(root/'database')
-    keyring(root/'provider')
-    keyring(root/'evidence',purpose='evidence-v1')
-    prepare_tls(root/'tls',image)
-    publish_toolbus_tls(root)
-    publish_database_tls(root,image)
-    manifest=dict(schema_version=1,purpose='gabriel-local-test-installation-v1',project='gabriel-install-'+uuid4().hex[:16],
-        port=port,image=image,source=run(['git','rev-parse','HEAD']).decode().strip(),production_admitted=False)
-    write(root/'installation.json',manifest)
-    return manifest
+    try:
+        database_secrets(root/'database')
+        keyring(root/'provider')
+        keyring(root/'evidence',purpose='evidence-v1')
+        prepare_tls(root/'tls',image)
+        publish_toolbus_tls(root)
+        publish_database_tls(root,image)
+        manifest=dict(schema_version=1,purpose='gabriel-local-test-installation-v1',project='gabriel-install-'+uuid4().hex[:16],
+            port=port,image=image,source=run(['git','rev-parse','HEAD']).decode().strip(),production_admitted=False)
+        write(root/'installation.json',manifest)
+        return manifest
+    except BaseException:
+        shutil.rmtree(root,ignore_errors=True)
+        raise
 
 
 class Installation:
