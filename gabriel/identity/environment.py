@@ -181,8 +181,13 @@ def organization_view(service,token):
         source_by_key={(item['case_id'],item['evidence_id']):item for item in source_inventory}
         assessed=set(source_by_key)
         reviewed_snapshots=[]
+        snapshot_history_unavailable=0
         for snapshot_row in snapshot_rows[:200]:
-            review=public(snapshot_row)
+            try:
+                review=public(snapshot_row)
+            except (AccessDenied,InvalidIdentityInput,ValueError,TypeError,KeyError):
+                snapshot_history_unavailable+=1
+                continue
             snapshot_id=str(snapshot_row['id'])
             snapshot_time=review['created_at']
             references=review['packet']['references']
@@ -216,6 +221,7 @@ def organization_view(service,token):
             source_inventory=source_inventory[:200],
             source_inventory_truncated=len(inventory)>200 or len(snapshot_rows)>200 or len(source_inventory)>200,
             reviewed_snapshots=reviewed_snapshots,reviewed_snapshots_truncated=len(snapshot_rows)>200,
+            reviewed_snapshots_unavailable=snapshot_history_unavailable,
             current_environment_verified=False,live_coverage_verified=False,
             security_effectiveness_validated=False,compliance_assessed=False,
             assessment_state='owner_reported_aggregate_unverified')

@@ -1706,6 +1706,7 @@ class Workbench:
                  e(row['observed_at']),e(row['position']),e(row['source_reference_count'])+' · <a href="/cases/'+e(row['case_id'])+'/attack-reviews/'+e(row['snapshot_id'])+'">Inspect saved review</a>')
                 for row in profile['reviewed_snapshots']]) if profile['reviewed_snapshots'] else '<p>No reviewed event snapshots have been recorded.</p>'
             if profile['reviewed_snapshots_truncated']:body+='<p>Showing 200 recent snapshots; older snapshot records are omitted from this page.</p>'
+            if profile['reviewed_snapshots_unavailable']:body+='<p>'+e(profile['reviewed_snapshots_unavailable'])+' saved snapshot records could not be verified and are omitted. Their source references are not included in this inventory.</p>'
             body+='<h2>Evidence-linked source inventory</h2><p>The inventory combines sources seen in the recent reviewed event snapshots with saved owner/admin assessments. Unassessed sources remain unknown and are not counted as covered.</p>'
             body+=table(['Case','Source record','Reported owner','Coverage / authority / freshness','Reported effectiveness','Controls','Assessment / revision','Updated / last seen'],[
                 ('<a href="/cases/'+e(row['case_id'])+'/environment">'+e(row['case_title'])+'</a> · '+e(row['case_state']),
