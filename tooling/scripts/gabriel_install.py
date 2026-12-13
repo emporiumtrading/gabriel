@@ -393,18 +393,25 @@ print(json.dumps({'migrated':True}))
         # No service or volume may already exist in a fresh restore target.
         if self.compose('ps','--all','--quiet').strip() or run(['docker','volume','ls','-q','--filter','label=com.docker.compose.project='+self.config['project']]).strip():
             raise ValueError('fresh_restore_target_required')
-        for name in ('provider','evidence'):
-            target=self.root/name/'keyring.json'
-            target.chmod(0o600)
-            with target.open('wb') as stream: stream.write((keys/name/'keyring.json').read_bytes())
-            target.chmod(0o444)
-        self.start_db()
-        self.check_network()
-        self.compose('exec','-T','identity-db','pg_restore','-U','postgres','--dbname=gabriel','--exit-on-error','--single-transaction',payload=(backup/'database.dump').read_bytes())
-        raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=(backup/'evidence.tar.gz').read_bytes())
-        if json.loads(raw).get('status')!='ok': raise ValueError('object_restore_denied')
-        self.operator('restore-receipt',manifest['identity'])
-        return {'restored':True,'requires_fresh_login':True,'production_admitted':False}
+        try:
+            for name in ('provider','evidence'):
+                target=self.root/name/'keyring.json'
+                target.chmod(0o600)
+                with target.open('wb') as stream: stream.write((keys/name/'keyring.json').read_bytes())
+                target.chmod(0o444)
+            self.start_db()
+            self.check_network()
+            self.compose('exec','-T','identity-db','pg_restore','-U','postgres','--dbname=gabriel','--exit-on-error','--single-transaction',payload=(backup/'database.dump').read_bytes())
+            raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=(backup/'evidence.tar.gz').read_bytes())
+            if json.loads(raw).get('status')!='ok': raise ValueError('object_restore_denied')
+            self.operator('restore-receipt',manifest['identity'])
+            return {'restored':True,'requires_fresh_login':True,'production_admitted':False}
+        except BaseException:
+            try:
+                self.compose('down','--volumes','--remove-orphans')
+            except BaseException:
+                pass
+            raise
 
 
 def build_image(image):
