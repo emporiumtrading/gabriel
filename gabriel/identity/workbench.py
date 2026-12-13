@@ -572,6 +572,7 @@ def model_answer_review_content(workbench,case_id,evidence_id):
     if review_state['can_review']:
         latest=history[0] if history else None
         fields_html='<input type="hidden" name="review_operation" value="submit">'
+        fields_html+='<input type="hidden" name="review_request_id" value="'+e(uuid4())+'">'
         fields_html+='<input type="hidden" name="evidence_id" value="'+e(answer['evidence_id'])+'">'
         fields_html+='<input type="hidden" name="run_id" value="'+e(answer['run_id'])+'">'
         fields_html+='<input type="hidden" name="answer_digest" value="'+e(answer['answer_digest'])+'">'
@@ -695,7 +696,7 @@ class Workbench:
         review_state=get_review_state(self.service,self._token,case_id,fields.get('evidence_id',''))
         answer=review_state['answer']
         claim_ids={claim['id'] for claim in answer['result']['decision']['claims']}
-        required={'csrf','review_operation','evidence_id','run_id','answer_digest','expected_revision',
+        required={'csrf','review_operation','review_request_id','evidence_id','run_id','answer_digest','expected_revision',
             'alternatives_adequate','contradictions_adequate','uncertainty_adequate','decision_justified','rationale'}
         expected=required|{'claim_'+claim_id for claim_id in claim_ids}
         if set(fields)!=expected or fields.get('review_operation')!='submit' or not review_state['can_review']:
@@ -714,7 +715,8 @@ class Workbench:
         submit_review(self.service,self._token,case_id,fields['evidence_id'],
             int(fields['expected_revision']),fields['answer_digest'],verdicts,
             form_bool('alternatives_adequate'),form_bool('contradictions_adequate'),
-            form_bool('uncertainty_adequate'),form_bool('decision_justified'),fields['rationale'])
+            form_bool('uncertainty_adequate'),form_bool('decision_justified'),fields['rationale'],
+            fields['review_request_id'])
         return answer
 
     def _page(self,title,body,principal=None):
