@@ -38,4 +38,4 @@ CREATE INDEX model_answer_review_history
         (organization_id,evidence_id,revision DESC);
 REVOKE ALL ON gabriel_identity.model_answer_review_revisions FROM PUBLIC;
 GRANT SELECT,INSERT ON gabriel_identity.model_answer_review_revisions TO gabriel_identity_app;
-REVOKE UPDATE,DELETE ON gabriel_identity.model_answer_review_revisions TO gabriel_identity_app;
+REVOKE UPDATE,DELETE ON gabriel_identity.model_answer_review_revisions FROM gabriel_identity_app;
