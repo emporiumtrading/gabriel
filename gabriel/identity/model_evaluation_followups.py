@@ -12,6 +12,7 @@ ROLES = {'owner', 'admin', 'analyst'}
 REVIEWER_ROLES = {'owner', 'admin'}
 HASH = re.compile(r'[a-f0-9]{64}\\Z')
 EVALUATION_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}\\Z')
+MAX_PENDING_PER_ORGANIZATION = 500
 REASONS = {
     'critical_result_missing', 'result_missing', 'decision_outside_expected_set',
     'critical_case_not_escalated', 'required_visibility_gap_unreported',
@@ -79,6 +80,8 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
             (principal.organization_id, reviewer_id)).fetchone()
         if not reviewer or reviewer_id == principal.user_id:
             raise AccessDenied('independent_evaluation_reviewer_required')
+        lock_key = 'gabriel-evaluation-follow-up:' + str(principal.organization_id) + ':' + item['follow_up_id']
+        conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,57193721))', (lock_key,))
         prior = conn.execute("""SELECT id,case_id,evaluator_case_id,priority,reasons,status,
                 corpus_sha256,configuration_sha256,runs_sha256,reviews_sha256,
                 run_sha256,review_sha256,mapped_by,reviewer_id,mapping_rationale
@@ -98,6 +101,12 @@ def import_follow_up(service, token, case_id, value, reviewer_id, mapping_ration
             if actual != expected:
                 raise AccessDenied('evaluation_follow_up_import_conflict')
             return dict(id=str(prior['id']), status=prior['status'], duplicate=True)
+        pending = conn.execute("""SELECT count(*) AS n
+            FROM gabriel_identity.model_evaluation_followups
+            WHERE organization_id=%s AND status='pending'""",
+            (principal.organization_id,)).fetchone()['n']
+        if pending >= MAX_PENDING_PER_ORGANIZATION:
+            raise AccessDenied('evaluation_follow_up_queue_capacity')
         item_id = uuid4()
         _audit(conn, 'model_evaluation.follow_up_imported', principal, item_id)
         conn.execute("""INSERT INTO gabriel_identity.model_evaluation_followups
