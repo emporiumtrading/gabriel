@@ -272,3 +272,8 @@ The offline model evaluator now emits digest-bound case follow-ups for missing r
 ## 13 December 2026 update — local backup and restore measurements
 
 Successful local backup and fresh-restore commands now report elapsed time, database dump and evidence archive sizes, evidence object count, and expanded evidence bytes. These are per-operation measurements and do not establish an RPO/RTO target, failure-path downtime, scaled recovery, or external backup retention/deletion. The backup format is unchanged and keys remain separate. Code commit: `9940e695e5cbdb2f52ca2e346c5461aff4ba2fcf`. Static AST parsing passed; no tests or restore rehearsal were run.
+
+
+## 13 December 2026 update — model review recovery
+
+Standalone model-answer review failures now direct users to case activity and explain how to verify that an append-only review revision was saved before trying again. Access denial no longer suggests the answer or review is missing. This improves contextual recovery but does not make submissions idempotent. Code: `42904c943b73fba5e29cf59bb760805115107cd5`. No tests or static parse were completed for this increment.
