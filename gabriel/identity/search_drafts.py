@@ -39,6 +39,23 @@ def _aad(org, case_id, draft_id, creator, source_label, purpose, query_digest):
         source_label,purpose,query_digest])
 
 
+def _syntax_review(query):
+    value=query.lstrip()
+    if value.startswith('Events | where '):
+        fmt='kql'
+    elif value.startswith('search '):
+        fmt='spl'
+    elif value.startswith('any where '):
+        fmt='eql'
+    elif any(value.startswith(key+':') for key in ('title','logsource','detection')):
+        fmt='sigma_yaml'
+    else:
+        return dict(format='unknown',status='not_supported',validator='none',engine_tested=False)
+    from gabriel.identity.catalog_detection_sources import validate_source_syntax
+    result=validate_source_syntax(fmt,query)
+    return dict(format=fmt,**result)
+
+
 class SearchDraftService(CaseService):
     def _query_bytes(self, row):
         sealed=bytes(row['query_ciphertext'])
@@ -58,9 +75,10 @@ class SearchDraftService(CaseService):
             str(row['created_by']),row['source_label'],row['purpose'],row['query_digest'],'draft_only'])).hexdigest()
         if expected!=row['draft_digest']:
             raise AccessDenied('search_draft_integrity_failed')
+        query_text=self._query_bytes(row).decode('utf-8')
         return dict(id=str(row['id']),request_id=str(row['request_id']),case_id=str(row['case_id']),
             created_by=str(row['created_by']),source_label=row['source_label'],purpose=row['purpose'],
-            query_text=self._query_bytes(row).decode('utf-8'),digest=row['draft_digest'],
+            query_text=query_text,syntax_review=_syntax_review(query_text),digest=row['draft_digest'],
             state='draft_only',external_submission=False,execution_state='not_available_in_this_workflow',
             created_at=iso(row['created_at']))
 
