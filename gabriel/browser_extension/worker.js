@@ -2,12 +2,13 @@ import {createChannel} from "./channel.js";
 
 const trusted = chrome.runtime.getURL("popup.html");
 const PREFIX = "gabriel.channel.";
-const MESSAGE_FIELDS = Object.freeze({
-  state: [], select: ["browser","account"], "channel-select": ["channel_id"],
-  offer: ["endpoint","ticket"], pair: ["endpoint","ticket"],
-  preview: [], share: ["content","observed_at","approved"], status: [], receipts: [],
-  pause: [], resume: [], stop: [], "stop-tab": [], "monitor-start": ["mode","approved","ai_approved"],
-  "monitor-stop": [], "navigation-plan": [], "navigation-run": ["approved"]
+const MESSAGE_SCHEMA = Object.freeze({
+  state: {}, select: {browser:"string",account:"string"}, "channel-select": {channel_id:"string"},
+  offer: {endpoint:"string",ticket:"string"}, pair: {endpoint:"string",ticket:"string"},
+  preview: {}, share: {content:"string",observed_at:"string",approved:"boolean"}, status: {}, receipts: {},
+  pause: {}, resume: {}, stop: {}, "stop-tab": {},
+  "monitor-start": {mode:"string",approved:"boolean",ai_approved:"boolean"},
+  "monitor-stop": {}, "navigation-plan": {}, "navigation-run": {approved:"boolean"}
 });
 const channels = new Map();
 let stopAllPending = null;
@@ -67,9 +68,11 @@ async function stopAll() {
 async function dispatch(message) {
   if (!message || typeof message !== "object" || Array.isArray(message) || typeof message.operation !== "string")
     throw new Error("Unsupported operation.");
-  const fields = Object.hasOwn(MESSAGE_FIELDS, message.operation) ? MESSAGE_FIELDS[message.operation] : null;
+  const schema = Object.hasOwn(MESSAGE_SCHEMA, message.operation) ? MESSAGE_SCHEMA[message.operation] : null;
   const keys = Object.keys(message);
-  if (!fields || keys.length !== fields.length + 1 || keys.some(key => key !== "operation" && !fields.includes(key)))
+  if (!schema || keys.length !== Object.keys(schema).length + 1 ||
+      keys.some(key => key !== "operation" && !Object.hasOwn(schema, key)) ||
+      Object.entries(schema).some(([key, type]) => typeof message[key] !== type))
     throw new Error("Unsupported operation.");
   if (message.operation==="stop") return stopAll();
   if (stopAllPending) throw new Error("Stopping all tabs. Wait before selecting another source.");
