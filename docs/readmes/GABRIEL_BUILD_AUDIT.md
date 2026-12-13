@@ -241,3 +241,8 @@ Workbench failures on a standalone model-answer review route now give access-den
 ### 13 December 2026 implementation update — idempotent model-review submissions
 
 Schema v58 adds an idempotency request ID and payload digest to each review revision, backfills old rows with their immutable row ID, and enforces unique organization/answer/reviewer/request keys. The reviewer form submits a UUID; the service serializes writes on the saved answer, returns the original revision for the same request and payload, and rejects reuse of the request ID with different content. Freshly rendered forms receive fresh request IDs and represent deliberate new revisions. Runtime schema packaging and migration registration are updated. The review page explains that a same-form retry is safe and that a fresh form creates a new revision. No tests were run for this increment; static AST parsing passed for the changed Python modules and GitHub exact-head CI remains pending.
+
+
+### 13 December 2026 implementation update — qualification input bounds
+
+The Hermes supervisor and 13-specialist offline qualification wrappers now reject non-list, oversized, non-object, missing/non-text generation-ID, duplicate-within-stage, and duplicate-across-stage run inputs before constructing disjoint-generation sets. This closes malformed-input paths that could raise an uncontrolled type error ahead of the core evaluator; it does not admit configurations or replace held-out evidence. Implemented in `95a347964238ab0c51d8bb2c247b0679c3b35d42` and `ac01a69c16f3102b7a3071a62298e1d779bce88d`. Static AST parsing passed for both files; no tests were run.
