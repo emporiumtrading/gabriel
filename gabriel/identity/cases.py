@@ -232,18 +232,34 @@ class CaseService(IdentityService):
         aad = object_aad(row)
         return verified_read(self.store,conn,storage_row(conn,row,aad),aad)
 
-    def create_case(self,token,title,*,purpose='investigation'):
+    def create_case(self,token,title,*,purpose='investigation',request_id=None):
         if type(purpose) is not str or purpose not in {'investigation','performance_test'}:raise InvalidIdentityInput('invalid_case_purpose')
         if not isinstance(title,str) or not 1<=len(title.strip())<=160 or any(ord(c)<32 or ord(c)==127 for c in title):
             raise InvalidIdentityInput('invalid_case_title')
+        title=title.strip()
+        if request_id is not None and (type(request_id) is not str or re.fullmatch(r'[A-Za-z0-9_-]{43}',request_id) is None):
+            raise InvalidIdentityInput('invalid_case_create_request')
+        request_digest=sha256(canonical({'title':title,'purpose':purpose})).hexdigest() if request_id else None
         with connection(self._dsn) as conn:
             principal = self._human(conn,token,write=True)
+            if request_id:
+                lock_key='gabriel-case-create:'+str(principal.organization_id)+':'+str(principal.user_id)+':'+request_id
+                conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(lock_key,))
+                existing=conn.execute('''SELECT * FROM gabriel_identity.cases
+                    WHERE organization_id=%s AND created_by=%s AND create_request_id=%s''',
+                    (principal.organization_id,principal.user_id,request_id)).fetchone()
+                if existing:
+                    if existing['create_request_digest']!=request_digest:
+                        raise AccessDenied('case_create_request_conflict')
+                    return existing
             count = conn.execute("SELECT count(*) AS n FROM gabriel_identity.cases WHERE organization_id=%s AND state='open'",
                 (principal.organization_id,)).fetchone()['n']
             if count>=100:
                 raise AccessDenied('open_case_limit')
-            row = conn.execute('''INSERT INTO gabriel_identity.cases (organization_id,id,title,created_by,purpose)
-                VALUES (%s,%s,%s,%s,%s) RETURNING *''',(principal.organization_id,uuid4(),title.strip(),principal.user_id,purpose)).fetchone()
+            row = conn.execute('''INSERT INTO gabriel_identity.cases
+                (organization_id,id,title,created_by,purpose,create_request_id,create_request_digest)
+                VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
+                (principal.organization_id,uuid4(),title,principal.user_id,purpose,request_id,request_digest)).fetchone()
             _audit(conn,'case.created',principal,row['id'])
             return row
 

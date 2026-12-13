@@ -542,7 +542,6 @@ class Workbench:
         self._started=time.monotonic()
         self._claimed=False
         self._csrf=secrets.token_urlsafe(32)
-        self._case_forms={}
         self._lock=RLock()
         self._browser_pairings={}
         self._browser_pairings[self._session_key(token)]=WorkbenchBrowser(
@@ -1866,19 +1865,12 @@ class Workbench:
             return '200 OK',self._page('Investigations',body,principal),[]
         if path=='/cases/new' and method=='GET':
             if principal.role=='viewer': raise AccessDenied('operation_not_permitted')
-            form_key=self._session_key(self._token)
             form_nonce=secrets.token_urlsafe(32)
-            with self._lock:self._case_forms[form_key]=form_nonce
             body=self._form('/cases','Create case','<input type="hidden" name="nonce" value="'+form_nonce+'"><label>Case title<input name="title" maxlength="160" required></label><label>Purpose<select name="purpose"><option value="investigation">Investigation</option><option value="performance_test">Performance test — learning disabled</option></select></label>')
             return '200 OK',self._page('New investigation',body,principal),[]
         if path=='/cases' and method=='POST':
             if set(fields)-{'purpose'}!={'csrf','nonce','title'}: raise AccessDenied('fresh_case_form_required')
-            form_key=self._session_key(self._token)
-            with self._lock:
-                form_nonce=self._case_forms.get(form_key)
-                if not form_nonce or not hmac.compare_digest(fields['nonce'],form_nonce): raise AccessDenied('fresh_case_form_required')
-                case=self.service.create_case(self._token,fields['title'],purpose=fields.get('purpose','investigation'))
-                self._case_forms.pop(form_key,None)
+            case=self.service.create_case(self._token,fields['title'],purpose=fields.get('purpose','investigation'),request_id=fields['nonce'])
             return '303 See Other',b'',[('Location','/cases/'+str(case['id']))]
         action=re.fullmatch('/cases/('+ID+')/(assign|question|answer)',path)
         if method=='POST' and action:
