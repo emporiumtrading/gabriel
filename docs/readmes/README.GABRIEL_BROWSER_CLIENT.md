@@ -13,6 +13,14 @@ Status: server/package component and actual Chrome for Testing/Brave generated-c
 
 The case connection allows up to eight manual captures over five minutes. AI sharing, scheduled collection and navigation are off. A heartbeat only shows that the extension has contacted the workbench recently. A preview is valid for one share on the selected document and connection. After switching tabs, pausing, or restarting the extension, preview again and approve only the text you intend to share.
 
+## Updating and recovering a connection
+
+The matching extension is **0.4.1**. Its permissions are unchanged. Stop each old pairing from Gabriel and the browser, check outstanding receipts, verify the new package checksum against the case download and reload the reviewed extension folder. Confirm its ID again. Prior lease receipts stay in the database. An earlier package cannot display the new recovery warnings.
+
+- **Lost capture reply.** Select **Check capture receipts**. Gabriel compares the lease, sequence and request ID. A missing, pending or different receipt leaves the attempt unresolved. Do not repeat it. Open the case and ask the operator to reconcile it.
+- **Closed tab, interrupted schedule or changed layout.** Inspect **Browser health**, stop the previous lease, check the account and read-only scope, and pair the intended page again. Only approved discovery checks visible headings, page title and link changes. Page labels are hints. Confirm the intended view manually.
+- **Browser restart.** The popup can report an earlier unconfirmed pairing or receipt. The warning uses random local markers and attempt times. It has no server token, case ID, address, account, page contents or preview. Warnings are limited to the latest 64 unresolved attempts within a day and pruned at status checks. An expired warning gives no evidence of revocation. Check the actual lease in Gabriel.
+
 ## Standalone operator workflow
 
 Use the identity/case image with its existing private application DSN, evidence keyring and encrypted evidence volume. The operator authenticates to Gabriel through its existing CLI. External-console sign-in remains entirely human. The initial gateway supports one approved lease per process, one worker, and at most its original five-minute expiry. Loss/restart of the process requires a fresh private bootstrap and pairing; a durable start marker prevents reuse.

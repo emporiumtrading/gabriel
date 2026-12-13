@@ -281,7 +281,7 @@ def navigation_journey(cdp,family,service,human,tls,root,env,console_target,cons
         cdp.evaluate(popup,'document.getElementById("account").value="Generated lab account";document.getElementById("browser").value='+json.dumps(family))
         click(cdp,popup,'select')
         scope=json.loads(wait_for(lambda:cdp.evaluate(popup,'document.getElementById("context").value') or None))
-        assert scope['extension_version']=='0.4.0'
+        assert scope['extension_version']=='0.4.1'
         assert scope['page_url']==console_origin+'/security'
         endpoint='https://localhost:'+str(port)
         assert cdp.evaluate(popup,'chrome.permissions.contains({origins:['+json.dumps(endpoint+'/*')+']})')
@@ -1245,7 +1245,7 @@ def run_browser(family,executable,output):
             executable_version=subprocess.run([executable,'--version'],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
             assert ('1.97.59' if family=='brave' else '155.0.8059.84') in executable_version
             report={'status':'PASS','browser_family':family,'browser_product':version,'executable_version':executable_version,'binary_sha256':sha256(Path(executable).read_bytes()).hexdigest(),
-                'extension_version':'0.4.0','extension_origin':origin,'ai_protocol_checks':ai_protocol_checks,'discovery_checks':discovery_checks,'monitoring_checks':monitoring_checks,'navigation_checks':navigation_checks,'checks':['native_action','always_visible_stop','real_document_binding','endpoint_permission',
+                'extension_version':'0.4.1','extension_origin':origin,'ai_protocol_checks':ai_protocol_checks,'discovery_checks':discovery_checks,'monitoring_checks':monitoring_checks,'navigation_checks':navigation_checks,'checks':['native_action','always_visible_stop','real_document_binding','endpoint_permission',
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','browser_process_relaunch_clears_selection_pairing_preview_and_consent','abrupt_browser_group_exit_clears_authority','abrupt_exit_retains_prior_receipt_without_new_capture','browser_restart_requires_fresh_pairing_for_reselected_url','explicit_server_revocation_after_process_exit','page_has_no_extension_channel','credential_log_exclusion'],
@@ -1277,7 +1277,7 @@ def main():
     mark('database-migrate')
     migrate(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']))
     mark('extension-package')
-    metadata=package(SOURCE,output/'gabriel-browser-0.4.0.zip')
+    metadata=package(SOURCE,output/'gabriel-browser-0.4.1.zip')
     (output/'package.json').write_text(json.dumps(metadata,indent=2))
     manager=subprocess.Popen(['openbox'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:

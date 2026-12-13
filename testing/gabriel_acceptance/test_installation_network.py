@@ -6,6 +6,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import MagicMock,patch
@@ -144,9 +145,9 @@ class NetworkCheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,patch.object(installer,'private'),patch.object(installer,'read',return_value=manifest),patch.object(installer,'digest',return_value='digest'):
             backup=Path(directory)
             (backup/'database.dump').write_bytes(b'fixture')
-            with installer.tarfile.open(backup/'evidence.tar.gz','w:gz') as archive:
+            with tarfile.open(backup/'evidence.tar.gz','w:gz') as archive:
                 body=b'x'*29
-                member=installer.tarfile.TarInfo('./'+'a'*32+'.gbe')
+                member=tarfile.TarInfo('./'+'a'*32+'.gbe')
                 member.size=len(body)
                 archive.addfile(member,io.BytesIO(body))
             with self.assertRaisesRegex(ValueError,'fresh_restore_target_required'): app.restore(backup,backup)

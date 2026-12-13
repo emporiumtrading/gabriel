@@ -1,5 +1,6 @@
 """Exercise the actual host controller, fresh Docker services and HTTPS UI privately."""
 import http.client
+import io
 import json
 import os
 from pathlib import Path
@@ -7,11 +8,12 @@ import re
 import secrets
 import ssl
 import sys
+import tarfile
 from urllib.parse import urlencode
 
 repo=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(repo/'tooling/scripts'))
-from gabriel_install import DockerOperationError,Installation,prepare
+from gabriel_install import DockerOperationError,Installation,prepare,checked_stream,digest,run
 
 
 def request(root,port,path,fields=None,cookie=None):
@@ -76,12 +78,41 @@ def restore_denied(app, backup, keys, expected):
         raise AssertionError('unsafe restore accepted: '+expected)
 
 
+def rehearsal_large_archive(directory,image):
+    """Use the actual non-root image with a disposable target, no keys or tenant volumes."""
+    source=directory/'synthetic.tar.gz'
+    with tarfile.open(source,'w:gz',compresslevel=1) as archive:
+        for index in range(4097):
+            member=tarfile.TarInfo(f'./{index:032x}.gbe')
+            member.size=32768
+            archive.addfile(member,io.BytesIO(index.to_bytes(4,'big')*8192))
+    program="""from pathlib import Path
+import json,sys
+from gabriel.identity.installation import restore_objects
+result=restore_objects(sys.stdin.buffer)
+target=Path('/restore')
+assert result=={'restored_objects':4097} and len(list(target.iterdir()))==4097
+for index in range(4097):
+    item=target/f'{index:032x}.gbe'
+    assert item.read_bytes()==index.to_bytes(4,'big')*8192 and item.stat().st_mode & 0o077 == 0
+print(json.dumps(result))
+"""
+    with checked_stream(source,digest(source)) as checked:
+        raw=run(['docker','run','--rm','-i','--network','none','--read-only','--cap-drop','ALL',
+                 '--security-opt','no-new-privileges','--tmpfs','/restore:rw,noexec,nosuid,nodev,size=192m,uid=10001,gid=10001,mode=0700',
+                 '-e','GABRIEL_EVIDENCE_ROOT=/restore','--entrypoint','python',image,'-c',program],payload=checked,timeout=120)
+    assert json.loads(raw)==dict(restored_objects=4097)
+    print('PASS: verified 4097 synthetic files and 134250496 expanded bytes in a fresh isolated volume',flush=True)
+    return dict(generated_files=4097,expanded_bytes=4097*32768,checked_bytes_and_permissions=True)
+
+
 def main():
     directory=Path(sys.argv[1]);directory.mkdir(mode=0o700)
     image=sys.argv[2]
     secret=secrets.token_urlsafe(32)
     apps=[]
     try:
+        large=rehearsal_large_archive(directory,image)
         root=directory/'original'
         prepare(root,18444,image)
         app=Installation(root);apps.append(app)
@@ -306,6 +337,7 @@ print('PASS')
             scope='generated fixtures on hosted Linux Docker only',
             distinct_project=True,original_keys_required=True,modified_backup_denied=True,
             authenticated_manifest=True,unauthenticated_downgrade_denied=True,backup_preflight=True,
+            generated_archive_rehearsal=large,
             prior_authority_retired=True,restored_memory_requires_new_review=True,
             existing_target_denied=True,prior_cookie_denied=True,custody_chain_preserved=True,
             active_hold_and_coverage_preserved=True,creator_hold_release_denied=True,historical_retention_floor_preserved=True,

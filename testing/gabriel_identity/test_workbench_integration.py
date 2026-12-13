@@ -238,6 +238,18 @@ def test_attack_review_form_persists_hypothesis_and_source_links(tenant,cases,ca
     assert 'All local event patterns' in html and 'version 1.1.0' in html
     assert '/evidence/'+str(evidence['id']) in html and 'Model cost $0' in html
     assert document['events'][0]['actor_id'] not in html and tenant.token not in html
+    search=headers['Location']+'/events'
+    assert search in html
+    query={'csrf':token,'event_type':'auth_failure','from':'','to':'','limit':'5'}
+    code,filtered,_=call(server,search,query,cookie=cookie)
+    assert code==200 and 'Distinct events matched · 10 · Omitted by limit · 5' in filtered
+    assert filtered.count('Inspect receipt</a>')==5 and 'No external query was sent' in filtered
+    assert document['events'][0]['actor_id'] not in filtered and document['events'][0]['event_id'] not in filtered
+    window=dict(query,**{'from':'2026-10-20T12:09:00Z','to':'2026-10-20T12:09:02Z'})
+    assert 'Distinct events matched · 2' in call(server,search,window,cookie=cookie)[1]
+    assert call(server,search,dict(query,event_type='invalid'),cookie=cookie)[0]==403
+    assert call(server,search,dict(query,program='unsupported'),cookie=cookie)[0]==403
+    assert call(server,search,dict(window,to='2026-11-20T12:09:02Z'),cookie=cookie)[0]==403
     assert len(cases.list_attack_reviews(tenant.token,case['id'])['runs'])==1
 
 

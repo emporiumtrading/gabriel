@@ -862,7 +862,7 @@ class Workbench:
             if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
             if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
             if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Organization case report':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
+            active={'Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Local reminders':'/operations','Organization case report':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
                 'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
@@ -995,6 +995,9 @@ class Workbench:
                 context=pairing.context
                 body+=browser_capture_preflight_summary(self.service,self._provider_vault,self._token,principal,snapshot['case'],context,max(0,int(pairing._deadline-time.monotonic())),**route_selection)
                 body+='<p>Extension: '+e(context['extension_version'])+'. No page text has been captured yet.</p>'
+                from gabriel.identity.browser_sessions import VERSION
+                if context['extension_version']!=VERSION:
+                    body+='<p role="alert">This tab reports an earlier extension. Stop the pairing and install the matching download for interruption warnings and layout checks.</p>'
                 from gabriel.identity import hermes_supervisor as hermes
                 from gabriel.identity import specialist_agents as agents
                 from gabriel.identity.specialist_contracts import ROLES
@@ -2636,6 +2639,32 @@ class Workbench:
                         '<label>Reason for review<textarea name="rationale" maxlength="500" required></textarea></label>')
             body+='<p><a href="/cases">Return to investigations</a></p>'
             return '200 OK',self._page('Hunt playbook reviews',body,principal),[]
+        filtered=re.fullmatch('/cases/('+ID+')/attack-reviews/('+ID+')/events',path)
+        if filtered:
+            from gabriel.identity.attack_pattern_runs import filter_snapshot
+            if (method!='POST' or set(fields)!={'csrf','event_type','from','to','limit'}
+                    or fields['limit'] not in {'5','25','50','100'}):
+                raise AccessDenied('invalid_snapshot_filter')
+            case_id,run_id=filtered.groups()
+            filters=dict(event_type=fields['event_type'],limit=int(fields['limit']))
+            filters.update({key:fields[key] for key in ('from','to') if fields[key]})
+            body='<p><a href="/cases/'+case_id+'/attack-reviews/'+run_id+'">Return to the saved review</a></p>'
+            try:
+                result=filter_snapshot(self.service,self._token,case_id,run_id,filters)
+            except (InvalidIdentityInput,EvidenceError,AccessDenied):
+                body+='<p role="alert">Filter unavailable. Check the event type, dates, active playbook approval, your role and the cited receipts. No result can be inferred.</p>'
+                return '403 Forbidden',self._page('Snapshot unavailable',body,principal),[]
+            body+='<p>Saved input as of '+e(result['as_of'])+'. Source accuracy is unverified. No external query was sent.</p>'
+            body+='<p>Distinct events matched · '+e(result['matched'])+' · Omitted by limit · '+e(result['omitted'])+'</p>'
+            body+='<p>Reported source gaps · '+e(', '.join(result['missing_sources']) or 'None declared')+'</p>'
+            if result['rows']:
+                body+=table(['Reported time','Event type','Reported authorization','Source receipts'],[
+                    (e(r['time']),e(r['kind']),e(r['authorization']),' · '.join(
+                        '<a href="/cases/'+case_id+'/'+e(ref)+'">Inspect receipt</a>' for ref in r['references']))
+                    for r in result['rows']])
+            else:
+                body+='<p>No matches in this snapshot. Activity outside its coverage is unknown.</p>'
+            return '200 OK',self._page('Filtered snapshot events',body,principal),[]
         attack=re.fullmatch('/cases/('+ID+')/attack-reviews(?:/('+ID+'))?',path)
         if attack:
             case_id,run_id=attack.groups()
@@ -2664,6 +2693,13 @@ class Workbench:
                 else: body+='<p>Legacy review used the all-pattern local event kernel. It did not query a console or invoke a model.</p>'
                 body+='<p id="attack-review-priority">'+('Candidate patterns need urgent review.' if result['findings'] else 'No candidate pattern matched. This does not establish that activity is safe.')+'</p>'
                 body+='<p>'+e(result['unique_event_count'])+' distinct supplied events; '+e(result['forwarded_duplicate_count'])+' repeated copies excluded.</p>'
+                if playbook and principal.role!='viewer':
+                    from gabriel.identity.attack_patterns import KINDS
+                    options=''.join('<option value="'+kind+'">'+e(kind.replace('_',' '))+'</option>' for kind in sorted(KINDS))
+                    body+='<details><summary>Filter this saved snapshot</summary><p>Requires current playbook approval from a different member. Optional ISO timestamps must include a time zone and span at most seven days. The end is exclusive. No live console access.</p>'
+                    body+=self._form(path+'/events','Filter saved events','<label>Event type<select name="event_type">'+options+'</select></label>'
+                        '<label>From<input name="from" maxlength="40"></label><label>To<input name="to" maxlength="40"></label>'
+                        '<label>Limit<select name="limit"><option>5</option><option>25</option><option>50</option><option>100</option></select></label>')+'</details>'
                 if result['findings'] and principal.role!='viewer':
                     body+='<p><a href="/cases/'+case_id+'/triage/'+e(run['packet']['input_evidence_id'])+'">Record human triage for this candidate, then route a local escalation to an owner/admin if needed</a>. This does not confirm an incident or send an external action.</p>'
                 for finding in result['findings']:
@@ -3305,7 +3341,7 @@ class Workbench:
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
         live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity(?:/run/'+ID+'|(?:/search/[A-Za-z0-9_-]{1,108})?(?:/after/'+ID+')?)',environ.get('PATH_INFO','')))
         extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
-        if re.fullmatch('/(?:operations(?:/reminders)?|(?:reviews|escalations)(?:/'+ID+')?)',environ.get('PATH_INFO','')):
+        if re.fullmatch('/(?:operations(?:/reminders)?|reviews(?:/model-evaluation-follow-ups|/'+ID+'(?:/assign)?)?|escalations(?:/'+ID+')?)',environ.get('PATH_INFO','')):
             extra_csp=" 'sha256-"+ALERT_SCRIPT_HASH+"'; connect-src 'self'"
         headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'"+extra_csp+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'

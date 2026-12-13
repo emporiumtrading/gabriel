@@ -21,7 +21,7 @@ def reviewed_manifest(data):
     # Additional entry points, background code and optional permissions require review.
     manifest=json.loads(data.decode('utf-8'),object_pairs_hook=_unique)
     if (type(manifest) is not dict or set(manifest)!=MANIFEST_KEYS
-            or manifest['manifest_version']!=3 or manifest['version']!='0.4.0'
+            or manifest['manifest_version']!=3 or manifest['version']!='0.4.1'
             or manifest['minimum_chrome_version']!='120'
             or manifest['permissions']!=['activeTab','scripting','storage','alarms']
             or manifest['optional_host_permissions']!=['https://*/*']

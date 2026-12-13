@@ -441,7 +441,16 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v62(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=62').fetchone():
+        conn.execute('ALTER TABLE gabriel_identity.browser_leases DROP CONSTRAINT browser_leases_extension_version_check')
+        conn.execute("""ALTER TABLE gabriel_identity.browser_leases ADD CONSTRAINT browser_leases_extension_version_check
+            CHECK (extension_version IN ('0.1.0','0.2.0','0.3.0','0.4.0'))""")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=62')
+
+
 def remove_v61(conn):
+    remove_v62(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=61').fetchone():
         conn.execute('''ALTER TABLE gabriel_identity.retention_policies
             DROP COLUMN case_days, DROP COLUMN audit_days, DROP COLUMN backup_days, DROP COLUMN memory_days''')

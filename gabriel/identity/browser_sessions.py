@@ -11,8 +11,8 @@ from gabriel.identity.service import (AccessDenied,AuthenticationDenied,InvalidI
     _audit,_digest,connection,identifier)
 from gabriel.identity.tasks import task_record,available
 
-VERSION = '0.4.0'
-SUPPORTED_VERSIONS = frozenset({'0.1.0','0.2.0','0.3.0',VERSION})
+VERSION = '0.4.1'
+SUPPORTED_VERSIONS = frozenset({'0.1.0','0.2.0','0.3.0','0.4.0',VERSION})
 CONTEXT_FIELDS = {'browser','extension_version','installation_id','tab_id','document_id','page_url','account_label'}
 
 
@@ -42,7 +42,7 @@ def checked_page_url(page_url,extension_version):
         decoded = following
     if unquote(decoded,errors='strict')!=decoded:
         raise ValueError
-    modern=extension_version=='0.4.0'
+    modern=extension_version in {'0.4.0',VERSION}
     if modern:
         sensitive=re.compile(r'(?:token|password|passwd|secret|auth|session|cookie|signature|api.?key|otp|^code$|^key$|^action$|^method$|^operation$)',re.I)
         parameters=parse_qsl(url.query,keep_blank_values=True,max_num_fields=16)+parse_qsl(url.fragment.split('?',1)[-1] if '?' in url.fragment else '',keep_blank_values=True,max_num_fields=16)

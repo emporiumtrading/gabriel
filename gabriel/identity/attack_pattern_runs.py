@@ -234,6 +234,56 @@ def run(service,token,case_id,request_id,input_evidence_id,*,playbook_id='all-lo
         _audit(conn,'attack.review_completed',p,row['id']);return public(row)
 
 
+def filter_snapshot(service,token,case_id,run_id,filters):
+    """Run a fixed event filter on the verified input of an approved case review."""
+    from gabriel.identity.attack_patterns import KINDS
+    from gabriel.identity.console_compatibility import InvalidCompatibilityPacket,plan_read_only_query
+    if (type(filters) is not dict or set(filters)-{'event_type','from','to','limit'}
+            or type(filters.get('event_type')) is not str or filters['event_type'] not in KINDS):
+        raise InvalidIdentityInput('invalid_snapshot_filter')
+    try:
+        plan=plan_read_only_query('gabriel-snapshot','security-events-v1','event_view',filters)
+    except (InvalidCompatibilityPacket,OverflowError):
+        raise InvalidIdentityInput('invalid_snapshot_filter') from None
+    bounds=plan['filters']
+    start,end=timestamp(bounds.get('from')),timestamp(bounds.get('to'))
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,content=True)
+        case=service._case(conn,p,case_id)
+        row=conn.execute("""SELECT * FROM gabriel_identity.attack_pattern_runs
+            WHERE organization_id=%s AND case_id=%s AND id=%s""",
+            (p.organization_id,case['id'],identifier(run_id))).fetchone()
+        if not row or case['purpose']!='investigation':
+            raise AccessDenied('attack_review_not_accessible')
+        saved=public(row)
+        packet=saved['packet']
+        if 'approval' not in packet or require_approval(conn,p,packet['hunt_playbook'])!=packet['approval']:
+            raise AccessDenied('snapshot_approval_changed')
+        hashes={}
+        for ref in packet['references']:
+            source=service._evidence(conn,p,ref['record_id'])
+            if source['case_id']!=case['id'] or source['digest']!=ref['digest']:
+                raise AccessDenied('snapshot_source_changed')
+            data=service._verify(conn,source)
+            service._custody(conn,p,source,'accessed')
+            if ref['record_id']==packet['input_evidence_id']:
+                document=decode(data.decode('utf-8'))
+            else:
+                hashes[ref['record_id']]=source['digest']
+        events=normalized(document,case['id'])
+        if (hashes!={r['evidence_id']:r['evidence_digest'] for r in document['events']}
+                or packet['events_digest']!=digest(document['events']) or document['as_of']!=packet['as_of']
+                or len(events)!=saved['result']['unique_event_count']):
+            raise AccessDenied('snapshot_source_changed')
+        matches=[dict(time=r['event_time'],kind=r['kind'],authorization=r['authorization'],references=r['references'])
+                 for r in events if r['kind']==bounds['event_type']
+                 and (start is None or start<=at(r['event_time'])<end)]
+        _audit(conn,'attack.snapshot_filtered',p,row['id'])
+        return dict(as_of=document['as_of'],rows=matches[:plan['max_records']],matched=len(matches),
+                    omitted=max(0,len(matches)-plan['max_records']),missing_sources=document['missing_sources'],
+                    source_verified=False,external_query_made=False)
+
+
 def get(service,token,case_id,run_id):
     with connection(service._dsn) as conn:
         p=service._human(conn,token);case=service._case(conn,p,case_id)

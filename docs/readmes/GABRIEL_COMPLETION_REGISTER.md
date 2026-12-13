@@ -2,7 +2,13 @@
 
 **Baseline:** December 6, 2026, default branch `372769608de39b19c29c513b469bf646b0804030`. This is a release checklist, not a declaration of production readiness. **Built** means code exists; **verified** names the environment and result; **accepted** requires the exact release build and its named reviewers.
 
-## Workbench completion list
+## Current integrated review
+
+[PR #192](https://github.com/emporiumtrading/gabriel/pull/192) combines the engineering changes. Use the [current status](GABRIEL_REQUIREMENT_STATUS.md) and [68-row register](GABRIEL_IMPLEMENTATION_REVIEW.md) before consulting this historical checklist. The candidate includes automatic local reminders, timed reviewer escalation, source-linked event timelines, approved snapshot filters, interruption recovery in extension 0.4.1, retention previews and streamed fresh-target restore. The database upgrade preserves schema 60, adds review windows in 61 and recognizes the new extension in 62.
+
+The separate acceptance inventory covers Windows and native Mac validation, signed review evidence, approved console adapters, representative operating workloads, independently qualified models and authority to release. External response remains outside this phase. Historical limitations and PR numbers below describe their own revisions.
+
+## Historical Workbench completion list
 
 | Priority / PRD | What Gabriel still needs to do | Starting point and proof of completion |
 | --- | --- | --- |

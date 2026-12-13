@@ -10,7 +10,7 @@ The [implementation and acceptance review](GABRIEL_IMPLEMENTATION_REVIEW.md) lin
 
 ## Changes to the local workflow
 
-- In an open investigation, **Check the next snapshot** inspects at most eight recent eligible inputs after consent. Gabriel selects one supported event snapshot and its matching playbook. A separate member must have approved that exact plan. Missing required coverage stops the run. A retry with the same request ID reuses its result.
+- In an open investigation, **Check the next snapshot** inspects at most eight recent eligible inputs after consent. Gabriel selects one supported event snapshot and its matching playbook. A separate member must have approved that exact plan. Missing required coverage stops the run. A retry with the same request ID reuses its result. **Filter this saved snapshot** checks the current approval and source receipts, then filters by event type, optional time range and record limit. It reports omitted rows and known gaps. The filter cannot contact a vendor service.
 - Operations lists up to 50 older untriaged hunt results for review. A triage decision about another input leaves the match visible. No incident, external notification or automatic response follows.
 - Owners and admins can download aggregated organization activity for 1, 7, 30 or 90 days, alongside current workload, storage, holds and policy counts. Each report includes a digest and an audited receipt ID. The report excludes case text and evidence contents.
 - The [installation guide](GABRIEL_TEST_INSTALLATION.md) explains backup authentication and the new requirement for a separately trusted checksum when restoring a legacy manifest. The [console lab guide](GABRIEL_CONSOLE_LAB_RUNNER.md) covers the isolated read-only comparison.
@@ -21,7 +21,7 @@ The [implementation and acceptance review](GABRIEL_IMPLEMENTATION_REVIEW.md) lin
 
 The image build retries an interrupted Alpine security upgrade twice, after 3 and 9 seconds. If the upgrade still fails, the image build stops. Package signatures, TLS checks and the security scan remain required.
 
-The image includes local hunt plans and organization sign-in validation. Schema 61 adds separate retention settings. Schema 60 adds reviewer assignment history while preserving the original schema 59 checksum and the first reviewer on existing records. The upgrade rehearsal starts at schema 28 and checks retained accounts, keys and encrypted evidence. Fresh recovery checks also inspect elapsed time, backup sizes and restored evidence counts.
+The image includes local hunt plans and organization sign-in validation. Schema 62 accepts extension 0.4.1 and keeps older lease receipts. Schema 61 adds separate retention settings. Schema 60 adds reviewer assignment history while preserving the original schema 59 checksum and the first reviewer on existing records. The upgrade rehearsal starts at schema 28 and checks retained accounts, keys and encrypted evidence. Fresh recovery checks also inspect elapsed time, backup sizes and restored evidence counts.
 
 A hunt now saves the approving reviewer, review time and exact plan digest. Only a different team member may run the approved version. The generated browser lab uses the authentication plan for sign-in events and refuses missing required sources. A real sign-in or verification challenge still stops collection. The workbench shows separate states for expired access, closed cases, exhausted tasks and missing heartbeats.
 
