@@ -199,7 +199,7 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
                 '<p><a href="'+case_link+'">Reload environment profile</a></p></section>')
     if path=='/escalations/routine-batch':
         return ('<section class="session-help"><h2>Routine review batch result needs checking</h2>'
-                '<p>Gabriel could not confirm the batch response. The batch is atomic: either every selected acknowledgment was saved or none were. Review the escalation list and each selected decision before retrying; do not assume a missing response means nothing was saved.</p>'
+                '<p>Gabriel could not confirm the batch response. The batch is atomic: either every selected decision was saved or none were. Review the escalation list and each selected decision before retrying; do not assume a missing response means nothing was saved.</p>'
                 '<p><a href="/escalations">Review finding escalations</a></p></section>')
     if re.fullmatch(r'/escalations(?:/'+ID+r'(?:/.*)?)?',path):
         return ('<section class="session-help"><h2>Finding review state unavailable</h2>'
@@ -1534,10 +1534,10 @@ class Workbench:
                 if inbox['truncated']: body+='<p>Showing 50 entries. Additional requests are omitted.</p>'
             return '200 OK',self._page('Review inbox',body,principal),[]
         if path=='/escalations/routine-batch':
-            from gabriel.identity.case_workflow import acknowledge_routine_escalations
+            from gabriel.identity.case_workflow import decide_routine_escalations
             item_keys=[key for key in fields if re.fullmatch(r'item_[0-9]',key)]
             if (method!='POST' or principal.role not in {'owner','admin'}
-                    or set(fields)!={'csrf','rationale','confirm',*item_keys}
+                    or set(fields)!={'csrf','rationale','decision','confirm',*item_keys}
                     or fields.get('confirm')!='yes' or not 1<=len(item_keys)<=10):
                 raise AccessDenied('explicit_routine_escalation_batch_required')
             items=[]
@@ -1546,7 +1546,7 @@ class Workbench:
                 if len(parts)!=2 or not re.fullmatch('[1-9][0-9]?',parts[1]):
                     raise InvalidIdentityInput('invalid_routine_escalation_batch')
                 items.append(dict(id=parts[0],assignment_revision=int(parts[1])))
-            acknowledge_routine_escalations(self.service,self._token,items,fields['rationale'])
+            decide_routine_escalations(self.service,self._token,items,fields['decision'],fields['rationale'])
             return '303 See Other',b'',[('Location','/escalations')]
         escalation=re.fullmatch('/escalations(?:/('+ID+'))?',path)
         if escalation:
@@ -1616,15 +1616,15 @@ class Workbench:
                         and row['reviewer_eligible'] and row['reviewer_id']==principal.user_id and not row['overdue']]
                     routine_batch=routine_batch[:10]
                     if routine_batch:
-                        batch_fields='<p>Select up to ten pending routine reviews assigned to you. One shared rationale is recorded separately on each selected item.</p>'
+                        batch_fields='<p>Select up to ten pending routine reviews assigned to you. One shared decision and rationale are recorded separately on each selected item.</p><label>Decision<select name="decision"><option value="acknowledged">Acknowledge receipt</option><option value="declined">Decline review</option></select></label>'
                         for index,row in enumerate(routine_batch):
                             value=e(str(row['id']))+'|'+e(str(row['assignment_revision']))
-                            batch_fields+='<label><input type="checkbox" name="item_'+str(index)+'" value="'+value+'"> Acknowledge receipt: '+e(row['title'])+'</label>'
+                            batch_fields+='<label><input type="checkbox" name="item_'+str(index)+'" value="'+value+'"> Record decision for: '+e(row['title'])+'</label>'
                         batch_fields+='<label>Shared rationale<textarea name="rationale" required maxlength="400"></textarea></label>'
-                        batch_fields+='<label><input type="checkbox" name="confirm" value="yes" required> I reviewed every selected item and acknowledge receipt only.</label>'
-                        body+=self._form('/escalations/routine-batch','Acknowledge selected routine reviews',batch_fields)
+                        batch_fields+='<label><input type="checkbox" name="confirm" value="yes" required> I reviewed every selected item and authorize the selected decision for each one.</label>'
+                        body+=self._form('/escalations/routine-batch','Record selected routine decisions',batch_fields)
                     else:
-                        body+='<p>No pending routine reviews assigned to you are eligible for batch acknowledgment.</p>'
+                        body+='<p>No pending routine reviews assigned to you are eligible for a batch decision.</p>'
             return '200 OK',self._page('Finding escalations',body,principal),[]
         escalation_submit=re.fullmatch('/cases/('+ID+')/triage/escalate',path)
         if escalation_submit:
