@@ -554,6 +554,11 @@ def model_answer_review_content(workbench,case_id,evidence_id):
         body+='<h3>'+title+'</h3>'+(''.join('<p>'+e(str(item))+'</p>' for item in values) if values else '<p>None recorded.</p>')
     body+='<h3>Independent analyst review</h3><p>Review every claim against its cited evidence, then assess alternatives, contradictions, uncertainty and the overall decision. A review records a human judgment; it does not establish source truth or qualify the model.</p>'
     history=review_state['history']
+    latest=history[0] if history else None
+    if latest and (any(value is False for value in latest['claim_verdicts'].values())
+            or any(latest[key] is False for key in
+                   ('alternatives_adequate','contradictions_adequate','uncertainty_adequate','decision_justified'))):
+        body+='<section class="notice"><h3>Independent review recorded a concern</h3><p>Review the cited evidence and decide whether a human case triage assessment is needed. This review does not declare an incident, assign urgency, or trigger an action.</p><p><a href="/cases/'+case_id+'/triage">Review case triage</a></p></section>'
     if history:
         def verdict_summary(row):
             verdicts=row['claim_verdicts']
@@ -570,7 +575,6 @@ def model_answer_review_content(workbench,case_id,evidence_id):
     else:
         body+='<p>No independent analyst review is recorded yet.</p>'
     if review_state['can_review']:
-        latest=history[0] if history else None
         fields_html='<input type="hidden" name="review_operation" value="submit">'
         fields_html+='<input type="hidden" name="review_request_id" value="'+e(uuid4())+'">'
         fields_html+='<input type="hidden" name="evidence_id" value="'+e(answer['evidence_id'])+'">'
