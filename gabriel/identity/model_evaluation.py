@@ -201,7 +201,7 @@ def review_template(corpus, configuration, runs):
     require(isinstance(configuration['parameters'],dict)
             and len(canonical(configuration['parameters']))<=4096,'invalid_parameters')
     config_hash=digest(configuration)
-    require(isinstance(runs,list) and len(runs)<=2000,'invalid_results')
+    require(isinstance(runs,list) and 1<=len(runs)<=2000,'invalid_results')
     selected={case['id'] for case in corpus['cases'] if case['split']=='held_out'}
     inputs={packet['case_id']:packet for packet in packets(corpus,'held_out')}
     seen_cases=set()
@@ -231,7 +231,11 @@ def review_template(corpus, configuration, runs):
             'rationale':''
         })
     return {'version':VERSION,'configuration_sha256':config_hash,
+            'template_status':'incomplete_requires_human_review',
             'reviewer_identity_status':'not_authenticated_operator_supplied',
+            'production_admission':False,
+            'limitations':['Blank verdicts and reviewer fields must be completed before evaluation.',
+                           'This offline template does not authenticate reviewers or qualify a model.'],
             'reviews':reviews}
 
 def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
