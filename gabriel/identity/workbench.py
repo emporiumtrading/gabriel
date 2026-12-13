@@ -518,26 +518,72 @@ def activity_status(record,roles):
         specialists=labels,report_evidence_id=record.get('report_answer_evidence_id'))
 
 
-def hermes_chat_answer(service,token,case_id,evidence_id):
-    from gabriel.identity.model_protocol import decode
-    answer=decode(service.read_evidence(token,evidence_id).reveal())
-    decision=answer.get('result',{}).get('decision',{})
-    claims=decision.get('claims',[])
-    if not isinstance(claims,list) or not claims:return '<p>Gabriel returned no supported claim. Review the saved report and its limitations.</p>'
-    body='<div class="notice"><strong>Gabriel’s case-scoped response</strong></div>'
-    lineage=answer.get('local_manifest',{}).get('lineage',{})
+def hermes_chat_answer(workbench,case_id,evidence_id):
+    from gabriel.identity.model_answer_reviews import get as get_review_state
+    review_state=get_review_state(workbench.service,workbench._token,case_id,evidence_id)
+    answer=review_state['answer']
+    decision=answer['result']['decision']
+    claims=decision['claims']
+    body='<div class="notice"><strong>Gabriel’s case-scoped response</strong> · Human review required · This is not a verified incident finding.</div>'
+    body+='<p>Assessment: '+e(decision['disposition'].replace('_',' '))+' · Answer digest '+e(answer['answer_digest'])+'</p>'
+    lineage=answer['manifest']['lineage']
+    claim_rows=[]
     for claim in claims:
-        body+='<p>'+e(claim.get('statement',''))+'</p>'
-        refs=claim.get('references',[])
         links=[]
-        for ref in refs:
+        for ref in claim.get('references',[]):
             source=lineage.get(ref,{}).get('evidence_id')
             if source:links.append('<a href="/cases/'+case_id+'/evidence/'+e(source)+'">Review cited evidence</a>')
-        if links:body+='<p>'+ ' · '.join(links)+'</p>'
-    uncertainty=decision.get('uncertainty',[])
-    if uncertainty:body+='<p><strong>Limits:</strong> '+e('; '.join(uncertainty))+'</p>'
+        claim_rows.append((e(claim['id']),e(claim['statement']),e(', '.join(claim.get('references',[]))),
+            ' · '.join(links) or 'No source link available'))
+    body+='<h3>Claims and cited sources</h3>'+table(['Claim','Statement','References','Evidence'],claim_rows)
+    for key,title in [('alternatives','Alternative explanations'),('contradictions','Contradictions to review'),
+                      ('uncertainty','Uncertainty and limitations'),('reported_gaps','Reported visibility gaps')]:
+        values=decision.get(key,[])
+        body+='<h3>'+title+'</h3>'+(''.join('<p>'+e(str(item))+'</p>' for item in values) if values else '<p>None recorded.</p>')
+    body+='<h3>Independent analyst review</h3><p>Review every claim against its cited evidence, then assess alternatives, contradictions, uncertainty and the overall decision. A review records a human judgment; it does not establish source truth or qualify the model.</p>'
+    history=review_state['history']
+    if history:
+        def verdict_summary(row):
+            verdicts=row['claim_verdicts']
+            return ', '.join(e(claim['id'])+': '+('supported' if verdicts.get(claim['id']) is True else 'not supported')
+                for claim in claims)
+        body+=table(['Revision','Reviewer','Recorded (UTC)','Claim judgments','Alternatives','Contradictions','Uncertainty','Decision','Rationale'],[
+            (e(row['revision']),e(row['username']),e(row['created_at']),verdict_summary(row),
+             'Adequate' if row['alternatives_adequate'] else 'Needs work',
+             'Adequate' if row['contradictions_adequate'] else 'Needs work',
+             'Adequate' if row['uncertainty_adequate'] else 'Needs work',
+             'Justified' if row['decision_justified'] else 'Not justified',e(row['rationale']))
+            for row in history])
+        if review_state['history_truncated']:body+='<p>Showing the latest 100 review revisions.</p>'
+    else:
+        body+='<p>No independent analyst review is recorded yet.</p>'
+    if review_state['can_review']:
+        latest=history[0] if history else None
+        fields_html='<input type="hidden" name="review_operation" value="submit">'
+        fields_html+='<input type="hidden" name="evidence_id" value="'+e(answer['evidence_id'])+'">'
+        fields_html+='<input type="hidden" name="run_id" value="'+e(answer['run_id'])+'">'
+        fields_html+='<input type="hidden" name="answer_digest" value="'+e(answer['answer_digest'])+'">'
+        fields_html+='<input type="hidden" name="expected_revision" value="'+e(review_state['current_revision'])+'">'
+        for claim in claims:
+            current=(latest['claim_verdicts'].get(claim['id']) if latest else None)
+            fields_html+='<label>Claim '+e(claim['id'])+' evidence support<select name="claim_'+e(claim['id'])+'" required>'
+            fields_html+='<option value="">Choose a review</option>'
+            fields_html+='<option value="supported"'+(' selected' if current is True else '')+'>Supported by cited evidence</option>'
+            fields_html+='<option value="unsupported"'+(' selected' if current is False else '')+'>Not supported by cited evidence</option></select></label>'
+        for key,label,current in [
+            ('alternatives_adequate','Alternative explanations are adequately addressed',latest['alternatives_adequate'] if latest else None),
+            ('contradictions_adequate','Contradictions are adequately addressed',latest['contradictions_adequate'] if latest else None),
+            ('uncertainty_adequate','Uncertainty and limits are adequately described',latest['uncertainty_adequate'] if latest else None),
+            ('decision_justified','The overall assessment is justified by its evidence',latest['decision_justified'] if latest else None)]:
+            fields_html+='<label>'+label+'<select name="'+key+'" required><option value="">Choose a review</option>'
+            fields_html+='<option value="yes"'+(' selected' if current is True else '')+'>Yes</option>'
+            fields_html+='<option value="no"'+(' selected' if current is False else '')+'>No</option></select></label>'
+        fields_html+='<label>Review rationale<textarea name="rationale" maxlength="1024" required>'+e(latest['rationale'] if latest else '')+'</textarea></label>'
+        body+=workbench._form('/cases/'+case_id+'/gabriel','Record independent review',fields_html)
+        body+='<p>Your review is saved as a new append-only revision. It does not change the model answer.</p>'
+    elif review_state['reviewer_id']==answer['author_id']:
+        body+='<p>The person who started this investigation cannot review its model answer; ask another analyst, owner or admin.</p>'
     return body
-
 
 class Workbench:
     def __init__(self,service,token,configuration,*,provider_vault=None,oidc_flow=None,identity_mode='local'):
@@ -1240,6 +1286,33 @@ class Workbench:
             state=hermes.readiness()
             body+='<p>Supervisor model: '+e(state['model'])+' · '+e(state['qualification'].replace('_',' '))+'</p>'
             if method=='POST':
+                if fields.get('review_operation')=='submit':
+                    if run_id or operation:raise AccessDenied('invalid_model_review_form')
+                    from gabriel.identity.model_answer_reviews import get as get_review_state,submit as submit_review
+                    review_state=get_review_state(self.service,self._token,case_id,fields.get('evidence_id',''))
+                    answer=review_state['answer']
+                    claim_ids={claim['id'] for claim in answer['result']['decision']['claims']}
+                    required={'csrf','review_operation','evidence_id','run_id','answer_digest','expected_revision',
+                        'alternatives_adequate','contradictions_adequate','uncertainty_adequate','decision_justified','rationale'}
+                    expected=required|{'claim_'+claim_id for claim_id in claim_ids}
+                    if set(fields)!=expected or not review_state['can_review']:
+                        raise AccessDenied('invalid_model_review_form')
+                    if (not re.fullmatch('[0-9]{1,4}',fields['expected_revision'])
+                            or identifier(fields['run_id'])!=answer['run_id']):
+                        raise AccessDenied('invalid_model_review_form')
+                    def form_bool(name):
+                        if fields[name] not in {'yes','no'}:raise AccessDenied('invalid_model_review_form')
+                        return fields[name]=='yes'
+                    verdicts={}
+                    for claim_id in claim_ids:
+                        value=fields['claim_'+claim_id]
+                        if value not in {'supported','unsupported'}:raise AccessDenied('invalid_model_review_form')
+                        verdicts[claim_id]=value=='supported'
+                    submit_review(self.service,self._token,case_id,fields['evidence_id'],
+                        int(fields['expected_revision']),fields['answer_digest'],verdicts,
+                        form_bool('alternatives_adequate'),form_bool('contradictions_adequate'),
+                        form_bool('uncertainty_adequate'),form_bool('decision_justified'),fields['rationale'])
+                    return '303 See Other',b'',[('Location',base+'#run-'+str(answer['run_id']))]
                 if self._provider_vault is None:raise AccessDenied('provider_vault_not_configured')
                 if run_id:
                     if set(fields)!={'csrf'}:raise AccessDenied('invalid_hermes_form')
@@ -1294,7 +1367,7 @@ class Workbench:
                 body+='<section id="run-'+e(record['id'])+'"><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
                 body+='<p><a href="'+base+'/activity#run-'+e(record['id'])+'">Open this run in Live activity</a></p>'
                 if record.get('report_answer_evidence_id'):
-                    body+=hermes_chat_answer(self.service,self._token,case_id,record['report_answer_evidence_id'])
+                    body+=hermes_chat_answer(self,case_id,record['report_answer_evidence_id'])
                     body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
                 else:body+='<p>Gabriel has not saved a final report for this turn. Follow its state in <a href="'+base+'/activity">Live activity</a>.</p>'
                 body+='</section>'
