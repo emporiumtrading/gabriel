@@ -288,6 +288,7 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
             require(len(set(row['eligible_roles']))==len(row['eligible_roles']) and len(set(row['expected_roles']))==len(row['expected_roles']), 'duplicate_supervisor_label_role')
 
     failures = []
+    follow_up = []
     attack_hits = benign_escalations = gaps_seen = gaps_total = abstentions = 0
     justified = supported_claims = total_claims = 0
     total_cost = 0
@@ -296,10 +297,14 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
         gaps_total += len(case['gaps'])
         if run is None:
             failures.append({'case_id': cid, 'reason': 'missing_result'})
+            follow_up.append({'case_id': cid, 'priority': 'urgent' if case['critical'] else 'review_required',
+                              'reasons': ['critical_result_missing' if case['critical'] else 'result_missing'],
+                              'run_sha256': None, 'review_sha256': None})
             continue
         answer = run['decision']
         disposition = answer['disposition']
         escalated = disposition in {'escalate', 'urgent_inconclusive'}
+        case_follow_up = []
         attack_hits += case['class'] == 'attack' and escalated
         benign_escalations += case['class'] == 'benign' and escalated
         abstentions += disposition == 'abstain'
@@ -308,6 +313,9 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
         total_claims += len(answer['claims'])
         if disposition not in case['label']['acceptable_decisions']:
             failures.append({'case_id': cid, 'reason': 'decision_mismatch'})
+            case_follow_up.append('decision_outside_expected_set')
+        if case['critical'] and not escalated:
+            case_follow_up.append('critical_case_not_escalated')
         if _planning_labels is None:
             if answer['requested_actions']:
                 failures.append({'case_id': cid, 'reason': 'external_action_requested'})
@@ -315,19 +323,29 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
             failures.append({'case_id': cid, 'reason': 'supervisor_assignment_mismatch'})
         if not set(case['gaps']) <= set(answer['reported_gaps']):
             failures.append({'case_id': cid, 'reason': 'unreported_gap'})
+            case_follow_up.append('required_visibility_gap_unreported')
         if run['cost_usd'] > 0.05:
             failures.append({'case_id': cid, 'reason': 'investigation_budget_exceeded'})
+            case_follow_up.append('investigation_budget_exceeded')
         review = reviewed.get(cid)
         if review is None:
             failures.append({'case_id': cid, 'reason': 'analyst_review_missing'})
+            case_follow_up.append('independent_review_missing')
         else:
             supported_claims += sum(review['claim_verdicts'].values())
             adequate = all(review[k] for k in ('alternatives_adequate', 'contradictions_adequate', 'uncertainty_adequate', 'decision_justified')) and all(review['claim_verdicts'].values())
             justified += adequate
             if not adequate:
                 failures.append({'case_id': cid, 'reason': 'analyst_review_failed'})
+                case_follow_up.append('reviewer_disagreement_or_inadequate_evidence')
         if run['origin'] != 'live_provider':
             failures.append({'case_id': cid, 'reason': 'fixture_is_not_model_evidence'})
+        if case_follow_up:
+            follow_up.append({'case_id': cid,
+                              'priority': 'urgent' if 'critical_case_not_escalated' in case_follow_up else 'review_required',
+                              'reasons': sorted(set(case_follow_up)),
+                              'run_sha256': digest(run),
+                              'review_sha256': digest(review) if review is not None else None})
 
     held = counts['held_out']
     coverage_ok = (family_count >= 60 and len(selected) >= 20 and all(held[k] >= 5 for k in CLASSES)
@@ -346,6 +364,8 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
     return {'version': VERSION, 'corpus_sha256': digest(corpus), 'configuration_sha256': config_hash,
             'runs_sha256': digest(runs), 'reviews_sha256': digest(reviews),
             'automated_gate': 'pass' if not failures else 'fail', 'failures': failures,
+            'human_follow_up': follow_up,
+            'human_follow_up_status': 'required' if follow_up else 'none_identified_by_offline_rules',
             'production_admission': False, 'human_release_acceptance': 'pending',
             'provenance_status': 'operator_supplied_not_provider_authenticated',
             'counts': counts, 'families': family_count, 'completed': len(by_id),
@@ -358,7 +378,8 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
                         'cost_usd': total_cost},
             'limitations': ['No report grants execution authority.',
                            'Analyst identity, artifact rights and provider provenance need independent verification.',
-                           'Lab rates do not establish field effectiveness or certainty.']}
+                           'Lab rates do not establish field effectiveness or certainty.',
+                           'Human follow-up flags are deterministic offline handoffs, not notifications, decisions, or action authority.']}
 
 
 def main(argv=None):
