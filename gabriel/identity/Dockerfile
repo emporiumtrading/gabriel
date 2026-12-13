@@ -9,14 +9,20 @@ FROM ${IDENTITY_BASE} AS runtime
 LABEL org.gabriel.installation-db-tls="v1"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
-COPY --from=extension-package /build/gabriel-browser.zip /build/gabriel-browser.json /app/gabriel/identity/
-# Upgrade Alpine v3.24 security packages after pinning the multi-arch base.
-# Keep the Grype high/critical release threshold unchanged.
-RUN apk upgrade --no-cache \
-    && apk info -e zlib \
-    && apk info -e krb5-libs
+# apk can lose its second index fetch after upgrading itself. Retry the signed
+# upgrade twice, then fail the layer if the repository is still unavailable.
+RUN set -eu; \
+    delay=3; \
+    until apk upgrade --no-cache; do \
+        [ "$delay" -le 9 ] || exit 1; \
+        sleep "$delay"; \
+        delay=$((delay * 3)); \
+    done; \
+    apk info -e zlib; \
+    apk info -e krb5-libs
 COPY gabriel/identity/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY --from=extension-package /build/gabriel-browser.zip /build/gabriel-browser.json /app/gabriel/identity/
 COPY gabriel/__init__.py gabriel/capabilities.py /app/gabriel/
 COPY gabriel/identity/__init__.py gabriel/identity/service.py gabriel/identity/machine.py gabriel/identity/tasks.py gabriel/identity/cli.py gabriel/identity/vault.py gabriel/identity/vault_cli.py gabriel/identity/retention.py gabriel/identity/hunt_playbook_reviews.py gabriel/identity/actions.py gabriel/identity/cases.py gabriel/identity/evidence_store.py gabriel/identity/case_cli.py gabriel/identity/schema.sql gabriel/identity/schema_v2.sql gabriel/identity/schema_v3.sql gabriel/identity/schema_v4.sql gabriel/identity/schema_v5.sql gabriel/identity/schema_v6.sql gabriel/identity/schema_v7.sql gabriel/identity/schema_v8.sql /app/gabriel/identity/
 RUN mkdir -p /var/lib/gabriel-evidence /intake && chown 10001:10001 /var/lib/gabriel-evidence
