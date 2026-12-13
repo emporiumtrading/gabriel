@@ -491,8 +491,10 @@ def decide_finding_escalation(service,token,item_id,decision,rationale,*,expecte
 
 
 
-def acknowledge_routine_escalations(service,token,items,rationale):
-    """Atomically acknowledge up to ten reviewed routine handoffs assigned to the caller."""
+def decide_routine_escalations(service,token,items,decision,rationale):
+    """Atomically record up to ten routine decisions assigned to the caller."""
+    if decision not in {'acknowledged','declined'}:
+        raise InvalidIdentityInput('invalid_routine_escalation_decision')
     if type(items) is not list or not 1<=len(items)<=10:
         raise InvalidIdentityInput('invalid_routine_escalation_batch')
     rationale=text(rationale,400)
@@ -519,13 +521,16 @@ def acknowledge_routine_escalations(service,token,items,rationale):
         for row in rows:
             result=conn.execute("""INSERT INTO gabriel_identity.finding_escalation_decisions
                 (organization_id,escalation_id,reviewer_id,decision,rationale,assignment_revision)
-                VALUES (%s,%s,%s,'acknowledged',%s,%s)
+                VALUES (%s,%s,%s,%s,%s,%s)
                 ON CONFLICT (organization_id,escalation_id) DO NOTHING RETURNING escalation_id""",
-                (p.organization_id,row['id'],p.user_id,rationale,row['assignment_revision'])).fetchone()
+                (p.organization_id,row['id'],p.user_id,decision,rationale,row['assignment_revision'])).fetchone()
             if not result:
                 raise AccessDenied('routine_escalation_batch_item_changed')
-            _audit(conn,'case.escalation_acknowledged',p,row['id'])
+            _audit(conn,'case.escalation_'+decision,p,row['id'])
     return len(rows)
+
+def acknowledge_routine_escalations(service,token,items,rationale):
+    return decide_routine_escalations(service,token,items,'acknowledged',rationale)
 
 def compare_reported_artifact_indicators(service,token,case_id,input_id,other_case,other_input):
     """Compare two selected reports, without joining identities or returning raw indicators."""
