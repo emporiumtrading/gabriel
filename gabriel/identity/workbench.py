@@ -150,7 +150,11 @@ def prepare_workbench(service,token,target,directory):
 def e(value): return escape(str(value),quote=True)
 
 
-def recovery_guidance(path,*,access_denied=False):
+def recovery_guidance(path,*,access_denied=False,method='GET'):
+    if path=='/cases' and method=='POST' and not access_denied:
+        return ('<section class="session-help"><h2>Case creation result needs checking</h2>'
+                '<p>Gabriel could not confirm the result of case creation. Check Investigations for a recently created case before submitting again; a missing response does not prove that no case was saved. If the result is still unclear, ask an owner before retrying to avoid creating a duplicate.</p>'
+                '<p><a href="/cases">Review investigations</a> · <a href="/cases/new">Open a new case form</a></p></section>')
     if access_denied and path=='/operations':
         return ('<section class="session-help"><h2>Operations access was not confirmed</h2>'
                 '<p>This does not mean the queue is empty or current. Check that you are signed in to the expected Gabriel organization and ask an owner to verify your role.</p>'
@@ -2697,10 +2701,10 @@ class Workbench:
             if str(exc)=='workbench_session_required':
                 body=self._page('Sign in to Gabriel','<section class="session-help"><h2>This Gabriel session is no longer active.</h2><p>It may have expired, been disconnected, or been disabled by an administrator. Sign in again with a local team account. Your case data remains in this installation.</p><p><a href="/login">Open sign in</a></p></section>')
             else:
-                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Review the recovery steps for this screen before continuing.</p>'+recovery_guidance(environ.get('PATH_INFO',''),access_denied=True))
+                body=self._page('Access unavailable','<p>Gabriel could not confirm access to this page. Review the recovery steps for this screen before continuing.</p>'+recovery_guidance(environ.get('PATH_INFO',''),access_denied=True,method=environ.get('REQUEST_METHOD','GET')))
         except IdentityUnavailable:
             status='503 Service Unavailable'
-            body=self._page('Temporarily unavailable','<p>The request could not be confirmed.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
+            body=self._page('Temporarily unavailable','<p>The request could not be confirmed.</p>'+recovery_guidance(environ.get('PATH_INFO',''),method=environ.get('REQUEST_METHOD','GET')))
         except (IdentityError,ValueError,TypeError,KeyError,UnicodeError,OSError,RecursionError) as exc:
             status='500 Internal Server Error'
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
@@ -2708,7 +2712,7 @@ class Workbench:
                 frame=traceback.extract_tb(exc.__traceback__)[-1]
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
-            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
+            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO',''),method=environ.get('REQUEST_METHOD','GET')))
         except Exception as exc:
             status='500 Internal Server Error'
             if os.environ.get('GABRIEL_WORKBENCH_TEST_DIAGNOSTICS')=='1':
@@ -2716,7 +2720,7 @@ class Workbench:
                 frame=traceback.extract_tb(exc.__traceback__)[-1]
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
-            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO','')))
+            body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO',''),method=environ.get('REQUEST_METHOD','GET')))
         self._request_token.set(None)
         self._request_csrf.set(None)
         start_response(status,headers+[('Content-Length',str(len(body)))])
