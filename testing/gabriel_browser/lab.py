@@ -1129,6 +1129,9 @@ def run_browser(family,executable,output):
             log.flush(); gateway_log.flush()
             assert all(secret not in (root/'browser.log').read_text()+(root/'gateway.log').read_text() for secret in (human,peer,ticket))
             workbench_journey(cdp,family,service,human,case,tls,root,env,output,preview,target,origin)
+            # Disconnect revokes the underlying session. The remaining journeys
+            # need a fresh sign-in, including when run in the same browser.
+            human=service.login(org,'owner',password).token
             gateway.terminate();gateway.wait(timeout=10);gateway=None
             navigation_checks=navigation_journey(cdp,family,service,human,tls,root,env,target,console,
                 'https://localhost:'+str(server.server_port),origin,gateway_port)
