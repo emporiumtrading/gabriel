@@ -1789,6 +1789,22 @@ class Workbench:
                             sources=' · '.join('<a href="'+base+'/evidence/'+e(ref)+'">Source receipt</a>' for ref in item['sources'])
                             rows.append(('Lead '+str(number),e(candidate['kind'].replace('_',' ').title()),'<a href="'+base+'">Open case</a>',reports,sources,e(item['first_time'])+' to '+e(item['last_time'])))
                     body+=table(['Unverified lead','Fact type','Case','Fact reports','Verified sources','Reported time range'],rows)
+                    body+='<h2>Multi-key case bundles</h2><p>These navigation groups contain case pairs with at least two distinct exact supplied entity-key leads in the bounded scan. The keys stay hidden. A bundle is not a verified identity, incident, cause or confidence score; no case link is saved.</p>'
+                    if result['correlated_bundles']:
+                        bundle_rows=[]
+                        for number,bundle in enumerate(result['correlated_bundles'],1):
+                            cases=[];sources=[]
+                            for item in bundle['cases']:
+                                base='/cases/'+item['case_id']
+                                cases.append('<a href="'+base+'">Case '+str(number)+': '+e(item['case_id'])+'</a>')
+                                sources.extend('<a href="'+base+'/evidence/'+e(ref)+'">Inspect verified source receipt</a>' for ref in item['sources'])
+                            bundle_rows.append(('Bundle '+str(number),e(bundle['shared_key_count']),
+                                e(', '.join(kind.replace('_',' ').title() for kind in bundle['fact_types'])),
+                                ' · '.join(cases),' · '.join(sources)))
+                        body+=table(['Bundle','Exact key leads','Fact types','Cases','Verified source receipts'],bundle_rows)
+                        if result['bundles_truncated']:body+='<p>Showing 20 bundles; additional pairs are omitted.</p>'
+                    else:
+                        body+='<p>No case pair met the two-key bundle display threshold in this bounded scan.</p>'
                 if result['unavailable_candidates']: body+='<p>'+e(result['unavailable_candidates'])+' candidate groups were hidden because their sources could not be verified.</p>'
                 if result['truncated']: body+='<p>Scan limits were reached; older cases, artifacts or leads may be omitted.</p>'
                 body+='<h2>Limitations</h2>'+''.join('<p>'+e(item)+'</p>' for item in result['limitations'])
