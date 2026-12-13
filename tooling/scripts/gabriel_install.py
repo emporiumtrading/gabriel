@@ -309,7 +309,7 @@ class Installation:
                 key_fingerprints={name:digest(self.root/name/'keyring.json') for name in ('provider','evidence')})
             write(destination/'backup.json',manifest)
             return {'backup_complete':True,'workbench_stopped':True,'keys_included':False}
-        except Exception:
+        except BaseException:
             shutil.rmtree(destination,ignore_errors=True)
             raise
 
