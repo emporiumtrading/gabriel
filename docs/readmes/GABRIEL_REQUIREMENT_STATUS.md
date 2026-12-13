@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, implementation source head `e63594315f37d974d9cace7b355e6dda72761d29`. The Wazuh alert-list preview is non-executing and the production adapter registry remains empty. At that source head 13 Actions workflows were queued and none completed; Vercel was pending. No passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
+**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, exact source head `9e66ff22636139564d1a5118651f4b3f74dcb549`. The Wazuh alert-list preview is non-executing; the production adapter registry remains empty. At this exact head 14 pull-request Actions workflows are visible (12 queued, 2 pending, none completed); Vercel reports success. No passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -317,3 +317,8 @@ Pending offline evaluation follow-ups now support owner/admin reassignment to a 
 ## 13 December 2026 update — offline follow-up recovery guidance
 
 The workbench now gives route-specific access-denied and uncertain-result guidance for the offline model-follow-up queue. It tells members that denied access is not evidence of an empty/missing item, directs them to verify the queue and audit record, and explains that repeating the same import row or rendered decision/reassignment form is idempotent. Added in workbench commit `ba8332dccfc1d650a94127e6b7a1d0a0ae7f1fbc`. Static AST parsing passed for the complete recovery-guidance function and the changed route block; no tests were run.
+
+
+## Exact-head verification — 13 December 2026
+
+At head `9e66ff22636139564d1a5118651f4b3f74dcb549`, 14 pull-request Actions workflows are visible: 12 queued, 2 pending, none completed. Vercel reports success. Therefore this is not a completed exact-head CI build. External access and Mac UAT remain separate from implementation status; no open implementation item is recategorized as acceptance-only by lack of access.
