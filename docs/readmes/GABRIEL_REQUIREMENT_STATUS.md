@@ -1,7 +1,7 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, audit source head `cb1c0c0683c2c8da089f9833e498565b4ab3d96c`. At this exact source head all 15 pull-request GitHub Actions workflows are queued or pending and none has completed; Vercel is pending. No passing exact-head Actions matrix is claimed. Status inventory includes pending/elevated escalation ordering, reviewer display, atomic routine-review acknowledgment, exact-key case-pair bundles, and OIDC member-link recovery.
+**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, implementation code head `3783c9c7dd7876319642657e66d494e1e5018803`. At this exact code head all 15 pull-request GitHub Actions workflows are queued and none has completed; Vercel is pending. No passing exact-head Actions matrix is claimed. Schema v56 is registered and included in the runtime image. Its owner/admin external-export status form appends audited, versioned self-reports and does not claim external copy deletion or verification.
 
 **How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
 
@@ -32,7 +32,7 @@
 | WB-021 | Partial: compatibility packet validation and generated labs exist; real authorized versioned adapters, unfamiliar-console semantics and rollback remain. |
 | WB-022 | Built for planning/review only: evidence-bound proposals can be reviewed; no external response dispatch or effect reconciliation exists. |
 
-A local detection proposal flow is also implemented in this candidate: case-bound Sigma YAML or query text, evidence digests and custody heads, distinct owner/admin planning review, expiry, audit records, and no validation or deployment route. It is planning only; external connector and engine checks remain open. Encrypted local search drafts are also implemented in this candidate: they are case-scoped, bounded, creator-visible (owner/admin can review all), integrity checked, and have no send/execute route. The runtime image packages schemas v50–v55. The queue-priority UI/ordering, routine batch acknowledgment/decline, and multi-key bundle display have not been integration-tested; exact-head Actions runs are still pending.
+A local detection proposal flow is also implemented in this candidate: case-bound Sigma YAML or query text, evidence digests and custody heads, distinct owner/admin planning review, expiry, audit records, and no validation or deployment route. It is planning only; external connector and engine checks remain open. Encrypted local search drafts are also implemented in this candidate: they are case-scoped, bounded, creator-visible (owner/admin can review all), integrity checked, and have no send/execute route. The runtime image packages schemas v50–v56. The queue-priority UI/ordering, routine batch acknowledgment/decline, and multi-key bundle display have not been integration-tested; exact-head Actions runs are still pending.
 
 ## Original PRD implementation gaps, excluding Mac user testing
 
@@ -241,3 +241,7 @@ Case creation validates the random form request ID, stores only its SHA-256 key 
 ### 13 December 2026 implementation follow-up — hash the request token
 
 The schema stores the SHA-256 hash of the form request ID rather than its raw value. The per-request payload digest remains separate and binds the normalized title and purpose. The DB constraint requires exactly 64 lowercase hex characters for both digests. Implemented in code commit `3c3db635951d45edc75821bb5fa50ca76b5446a4`; no tests were run.
+
+## 13 December 2026 implementation update — external export copies
+
+The v56 schema, migration registration and runtime image packaging are present. The owner/admin case governance view now allows an append-only report for each completed or failed export: reported disposed, retained, or unknown, with rationale and author/time. The server checks the export belongs to the case and organization, requires the expected current revision, and records a retention/audit event. These values are self-reported; external copies cannot be found, deleted, or independently verified by Gabriel. This closes the app-side tracking/reporting portion of the export governance gap; organization retention/disposal policy, external inventory/deletion, and tenant-boundary acceptance remain open. No tests were run for this increment.
