@@ -295,11 +295,10 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
 
     def follow_up_item(case_id, priority, reasons, run_hash, review_hash):
         item = {'case_id': case_id, 'priority': priority, 'reasons': sorted(set(reasons)),
-                'run_sha256': run_hash, 'review_sha256': review_hash}
-        item['follow_up_id'] = digest({'version': VERSION, 'corpus_sha256': corpus_hash,
-                                       'configuration_sha256': config_hash,
-                                       'runs_sha256': runs_hash, 'reviews_sha256': reviews_hash,
-                                       **item})
+                'run_sha256': run_hash, 'review_sha256': review_hash,
+                'corpus_sha256': corpus_hash, 'configuration_sha256': config_hash,
+                'runs_sha256': runs_hash, 'reviews_sha256': reviews_hash}
+        item['follow_up_id'] = digest({'version': VERSION, **item})
         return item
     attack_hits = benign_escalations = gaps_seen = gaps_total = abstentions = 0
     justified = supported_claims = total_claims = 0
