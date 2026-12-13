@@ -380,9 +380,11 @@ def finding_escalations(service,token):
               JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(f.organization_id,assignment.reviewer_id)
               LEFT JOIN gabriel_identity.finding_escalation_decisions d ON (d.organization_id,d.escalation_id)=(f.organization_id,f.id)
               WHERE f.organization_id=%s AND (%s OR f.requester_id=%s)) queue
-            ORDER BY overdue DESC,reviewer_unavailable DESC,
-              (queue.decision IS NULL AND queue.priority='urgent') DESC,
-              (queue.decision IS NOT NULL),queue.created_at DESC,queue.id LIMIT 51""",
+            ORDER BY (queue.decision IS NOT NULL),
+              CASE queue.priority WHEN 'urgent' THEN 0 WHEN 'elevated' THEN 1
+                WHEN 'routine' THEN 2 ELSE 3 END,
+              overdue DESC,reviewer_unavailable DESC,queue.review_due_at ASC NULLS LAST,
+              queue.created_at DESC,queue.id LIMIT 51""",
             (p.organization_id,p.role in {'owner','admin'},p.user_id)).fetchall()
         return rows[:50],len(rows)>50
 
