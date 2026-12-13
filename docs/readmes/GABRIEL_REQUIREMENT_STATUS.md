@@ -216,3 +216,8 @@ If the operations snapshot loads but the finding-escalation query is unavailable
 ### 13 December 2026 implementation update — candidate-link partial state
 
 The privileged operations overview now also preserves its case snapshot and any loaded escalation queue when the candidate case-link query is unavailable. It labels the links unavailable rather than displaying an empty list. Combined with the earlier escalation-queue fallback, this handles two independently loaded operations sections; other operations error paths and the full GAB-024–026 workflow remain open. Implemented in code commit `2b7c7976c4917e8a74673b9b68a1cba8d99c4411`. No tests were run for this incremental UI change.
+
+
+### 13 December 2026 implementation update — candidate scan unavailable state
+
+The bounded owner/admin exact-key candidate scan now has route-specific recovery when its view fails to load. The page says the result is unavailable, not that the scan found no matches, and explains that any repeated-key result remains an unverified lead rather than proof of identity or causality. Implemented in code commit `12ffa1b3b03cbbee50ccebadb92005a4f666cdb0`. No tests were run for this incremental UI change.
