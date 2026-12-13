@@ -1557,6 +1557,26 @@ class Workbench:
             else:
                 body+='<p>Ask your owner or administrator to change spending controls.</p>'
             return '200 OK',self._page('AI spending',body,principal),[]
+        if path=='/console-compatibility/query-plan':
+            if method!='POST' or set(fields)!={'csrf','search','from','to','limit'}:
+                raise AccessDenied('invalid_console_query_plan_form')
+            from gabriel.identity.console_compatibility import (
+                InvalidCompatibilityPacket,compile_wazuh_alert_search,plan_read_only_query)
+            filters={}
+            if fields['search'].strip():filters['search']=fields['search']
+            if fields['from'].strip():filters['from']=fields['from'].strip()
+            if fields['to'].strip():filters['to']=fields['to'].strip()
+            if fields['limit'] not in {'25','50','100'}:
+                raise AccessDenied('invalid_console_query_plan_form')
+            filters['limit']=int(fields['limit'])
+            try:
+                plan=plan_read_only_query('wazuh-indexer','4.14.9','alert_list',filters)
+                request_plan=compile_wazuh_alert_search(plan)
+            except InvalidCompatibilityPacket:
+                raise AccessDenied('invalid_console_query_plan') from None
+            body='<p><a href="/console-compatibility">Return to console compatibility</a></p><p class="notice">Preview only. Gabriel did not contact Wazuh and did not use credentials. This request template is limited to a single Wazuh Indexer alert-list page; it does not validate your account, console version, permissions, data coverage or results. The production adapter remains disabled.</p>'
+            body+='<h2>Prepared read-only request</h2><pre>'+e(json.dumps(request_plan,sort_keys=True,indent=2))+'</pre>'
+            return '200 OK',self._page('Wazuh query plan preview',body,principal),[]
         if path=='/console-compatibility':
             if method!='GET':raise AccessDenied('workbench_route_denied')
             from gabriel.identity.console_compatibility import LAB_SOURCE,LAB_RUN,LAB_CANDIDATES,REGISTRY_VERSION,REVIEW_REQUIREMENTS
@@ -1567,6 +1587,12 @@ class Workbench:
             body+='<p>Tested Gabriel source: <code>'+e(LAB_SOURCE)+'</code> · Hosted run '+e(LAB_RUN)+'.</p>'
             body+='<h2>Before accepting another console</h2><ol>'+''.join('<li>'+e(item)+'</li>' for item in REVIEW_REQUIREMENTS)+'</ol>'
             body+='<p>Unlisted consoles and pages are unverified. If a console changes or fails a check, stop any pairing and report the changed version, page and scope to the local administrator. Do not grant broader permissions as a workaround.</p>'
+            body+='<h2>Preview a Wazuh alert-list request</h2><p>This builds a bounded request template for the generated Wazuh Indexer 4.14.9 lab. It does not send it, read console data, or grant adapter authority. Keep searches free of secrets and identifying production values.</p>'
+            query_form='<label>Search alert text (optional)<input name="search" maxlength="160"></label>'
+            query_form+='<label>From (UTC, optional)<input name="from" placeholder="2026-12-01T00:00:00Z"></label>'
+            query_form+='<label>To (UTC, optional)<input name="to" placeholder="2026-12-02T00:00:00Z"></label>'
+            query_form+='<label>Maximum alerts<select name="limit"><option>25</option><option selected>50</option><option>100</option></select></label>'
+            body+=self._form('/console-compatibility/query-plan','Build request preview',query_form)
             return '200 OK',self._page('Console compatibility',body,principal),[]
         if method=='GET' and path=='/sources':
             result=source_health(self.service,self._token)
