@@ -181,3 +181,8 @@ The owner's twelve product decisions are recorded in the [pilot addendum](GABRIE
 ### 13 December 2026 implementation update
 
 Both case and organization environment views now omit, count and explain saved event snapshots that fail integrity or version validation. The case page reports the latest snapshot as unavailable and links to the saved hunt history; the organization page retains other inventory rows and excludes references from invalid snapshots. This closes the failure where one invalid historical record could make an entire environment view unavailable. Implemented at code commit `4913a46f5b17b20c5ad5cc8b6ec8d19656eef667`. No tests were run for this incremental change; exact-head Actions results remain pending.
+
+
+### 13 December 2026 implementation update — TLS setup cleanup
+
+Failed or interrupted installer TLS credential setup now removes the incomplete generation directory and temporary receipt before publication. Once the receipt is switched, the generation remains available even if the final directory sync fails. This prevents partial setup attempts from consuming bounded TLS-history slots. Code commit: `b3c06badd9d680221ebb0d565b09ad7122b58b51`. No tests were run for this incremental change.

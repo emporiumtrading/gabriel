@@ -140,3 +140,8 @@ The organization environment inventory now tolerates an unverifiable saved event
 ### 13 December 2026 implementation update
 
 Both case and organization environment views now omit, count and explain saved event snapshots that fail integrity or version validation. The case page reports the latest snapshot as unavailable and links to the saved hunt history; the organization page retains other inventory rows and excludes references from invalid snapshots. This closes the failure where one invalid historical record could make an entire environment view unavailable. Implemented at code commit `4913a46f5b17b20c5ad5cc8b6ec8d19656eef667`. No tests were run for this incremental change; exact-head Actions results remain pending.
+
+
+### 13 December 2026 implementation update — installer TLS setup recovery
+
+Installer TLS credential publication now removes an incomplete database or Toolbus TLS generation, plus its temporary receipt, when setup fails or is interrupted before publication. After the receipt is switched, the generation is retained even if syncing the parent directory fails, avoiding a receipt that points to deleted files. This prevents failed attempts from consuming the bounded TLS-generation history. Implemented in code commit `b3c06badd9d680221ebb0d565b09ad7122b58b51`. No tests were run for this incremental change; the latest exact-head workflow status must be checked on the final PR head.
