@@ -109,7 +109,7 @@ def get(service,token,case_id,evidence_id):
 
 def submit(service,token,case_id,evidence_id,expected_revision,answer_digest,
            claim_verdicts,alternatives_adequate,contradictions_adequate,
-           uncertainty_adequate,decision_justified,rationale):
+           uncertainty_adequate,decision_justified,rationale,request_id):
     if type(expected_revision) is not int or not 0<=expected_revision<MAX_REVISIONS:
         raise InvalidIdentityInput('invalid_model_review_revision')
     if any(type(value) is not bool for value in
@@ -118,6 +118,7 @@ def submit(service,token,case_id,evidence_id,expected_revision,answer_digest,
     if not isinstance(claim_verdicts,dict) or any(type(value) is not bool for value in claim_verdicts.values()):
         raise InvalidIdentityInput('invalid_model_claim_verdicts')
     rationale=analyst_text(rationale,1024)
+    request_id=identifier(request_id)
     with connection(service._dsn) as conn:
         p=service._human(conn,token,write=True,content=True)
         if p.role not in ROLES:
@@ -130,6 +131,22 @@ def submit(service,token,case_id,evidence_id,expected_revision,answer_digest,
         claim_ids={claim['id'] for claim in answer['result']['decision']['claims']}
         if set(claim_verdicts)!=claim_ids:
             raise InvalidIdentityInput('incomplete_model_claim_review')
+        request_digest=digest(dict(
+            case_id=str(answer['case_id']),evidence_id=str(answer['evidence_id']),
+            expected_revision=expected_revision,answer_digest=answer_digest,
+            claim_verdicts=claim_verdicts,alternatives_adequate=alternatives_adequate,
+            contradictions_adequate=contradictions_adequate,
+            uncertainty_adequate=uncertainty_adequate,decision_justified=decision_justified,
+            rationale=rationale))
+        prior=conn.execute("""SELECT revision,request_digest
+            FROM gabriel_identity.model_answer_review_revisions
+            WHERE organization_id=%s AND evidence_id=%s AND reviewed_by=%s AND request_id=%s""",
+            (p.organization_id,answer['evidence_id'],p.user_id,request_id)).fetchone()
+        if prior:
+            if prior['request_digest']!=request_digest:
+                raise AccessDenied('model_answer_review_request_conflict')
+            return dict(revision=prior['revision'],evidence_id=str(answer['evidence_id']),
+                        answer_digest=answer['answer_digest'],replayed=True)
         latest=conn.execute("""SELECT COALESCE(max(revision),0) AS revision
             FROM gabriel_identity.model_answer_review_revisions
             WHERE organization_id=%s AND evidence_id=%s""",
@@ -140,12 +157,12 @@ def submit(service,token,case_id,evidence_id,expected_revision,answer_digest,
         conn.execute("""INSERT INTO gabriel_identity.model_answer_review_revisions
             (organization_id,id,case_id,reservation_id,run_id,evidence_id,revision,reviewed_by,
              answer_digest,claim_verdicts,alternatives_adequate,contradictions_adequate,
-             uncertainty_adequate,decision_justified,rationale)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+             uncertainty_adequate,decision_justified,rationale,request_id,request_digest)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (p.organization_id,uuid4(),answer['case_id'],answer['reservation_id'],
              answer['run_id'],answer['evidence_id'],revision,p.user_id,answer['answer_digest'],
              Jsonb(claim_verdicts),alternatives_adequate,contradictions_adequate,
-             uncertainty_adequate,decision_justified,rationale))
+             uncertainty_adequate,decision_justified,rationale,request_id,request_digest))
         _audit(conn,'model_answer.review_recorded',p,answer['evidence_id'])
         return dict(revision=revision,evidence_id=str(answer['evidence_id']),
                     answer_digest=answer['answer_digest'])
