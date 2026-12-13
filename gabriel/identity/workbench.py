@@ -1516,6 +1516,21 @@ class Workbench:
                          e(attention(item)),e(item['expires_at'])) for item in inbox['rows']])
                 if inbox['truncated']: body+='<p>Showing 50 entries. Additional requests are omitted.</p>'
             return '200 OK',self._page('Review inbox',body,principal),[]
+        if path=='/escalations/routine-batch':
+            from gabriel.identity.case_workflow import acknowledge_routine_escalations
+            item_keys=[key for key in fields if re.fullmatch(r'item_[0-9]',key)]
+            if (method!='POST' or principal.role not in {'owner','admin'}
+                    or set(fields)!={'csrf','rationale','confirm',*item_keys}
+                    or fields.get('confirm')!='yes' or not 1<=len(item_keys)<=10):
+                raise AccessDenied('explicit_routine_escalation_batch_required')
+            items=[]
+            for key in sorted(item_keys,key=lambda value:int(value.split('_')[1])):
+                parts=fields[key].split('|')
+                if len(parts)!=2 or not re.fullmatch('[1-9][0-9]?',parts[1]):
+                    raise InvalidIdentityInput('invalid_routine_escalation_batch')
+                items.append(dict(id=parts[0],assignment_revision=int(parts[1])))
+            acknowledge_routine_escalations(self.service,self._token,items,fields['rationale'])
+            return '303 See Other',b'',[('Location','/escalations')]
         escalation=re.fullmatch('/escalations(?:/('+ID+'))?',path)
         if escalation:
             from gabriel.identity.case_workflow import decide_finding_escalation,finding_escalations,read_finding_escalation,reassign_finding_reviewer
@@ -1579,6 +1594,20 @@ class Workbench:
                      e(row['decision'].title() if row['decision'] else 'Pending'),e(attention(row)),
                      e(iso(row['review_due_at']) or 'None selected'),e(iso(row['created_at']))) for row in rows]) if rows else '<p>No finding escalations are visible to this account.</p>'
                 if truncated:body+='<p>Showing 50 escalations, with pending urgent/elevated items first, then overdue and unavailable-reviewer items.</p>'
+                if principal.role in {'owner','admin'}:
+                    routine_batch=[row for row in rows if row['decision'] is None and row['priority']=='routine'
+                        and row['reviewer_eligible'] and row['reviewer_id']==principal.user_id and not row['overdue']]
+                    routine_batch=routine_batch[:10]
+                    if routine_batch:
+                        batch_fields='<p>Select up to ten pending routine reviews assigned to you. One shared rationale is recorded separately on each selected item.</p>'
+                        for index,row in enumerate(routine_batch):
+                            value=e(str(row['id']))+'|'+e(str(row['assignment_revision']))
+                            batch_fields+='<label><input type="checkbox" name="item_'+str(index)+'" value="'+value+'"> Acknowledge receipt: '+e(row['title'])+'</label>'
+                        batch_fields+='<label>Shared rationale<textarea name="rationale" required maxlength="400"></textarea></label>'
+                        batch_fields+='<label><input type="checkbox" name="confirm" value="yes" required> I reviewed every selected item and acknowledge receipt only.</label>'
+                        body+=self._form('/escalations/routine-batch','Acknowledge selected routine reviews',batch_fields)
+                    else:
+                        body+='<p>No pending routine reviews assigned to you are eligible for batch acknowledgment.</p>'
             return '200 OK',self._page('Finding escalations',body,principal),[]
         escalation_submit=re.fullmatch('/cases/('+ID+')/triage/escalate',path)
         if escalation_submit:
