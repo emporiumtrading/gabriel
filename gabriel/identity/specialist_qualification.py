@@ -22,8 +22,13 @@ def evaluate_agents(submissions):
         expected=digest(configuration(role,packet['model']))
         if packet['runtime_configuration_digest']!=expected:
             raise InvalidIdentityInput('stale_agent_qualification_configuration')
-        current_generations={run.get('generation_id') for run in packet['runs']}
-        if generations & current_generations:raise InvalidIdentityInput('agent_qualification_generation_reused')
+        runs=packet['runs']
+        if (type(runs) is not list or len(runs)>2000
+                or any(type(run) is not dict or not isinstance(run.get('generation_id'),str) for run in runs)):
+            raise InvalidIdentityInput('invalid_agent_qualification_runs')
+        current_generations={run['generation_id'] for run in runs}
+        if len(current_generations)!=len(runs) or generations & current_generations:
+            raise InvalidIdentityInput('agent_qualification_generation_reused')
         generations.update(current_generations)
         report=evaluate(packet['corpus'],evaluation_configuration(role,packet['model']),packet['runs'],packet['reviews'])
         reports[role]=dict(report,runtime_configuration_digest=expected)
