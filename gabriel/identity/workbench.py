@@ -205,6 +205,10 @@ def recovery_guidance(path,*,access_denied=False,method='GET'):
         return ('<section class="session-help"><h2>Browser health access was not confirmed</h2>'
                 '<p>This does not confirm that a browser is disconnected, healthy, or covering the expected source. Ask an owner to verify your organization access, then reload the connection status and last confirmed capture.</p>'
                 '<p><a href="/sources">Reload browser health</a> · <a href="/console-compatibility">Review console compatibility</a> · <a href="/audit">Review audit activity</a></p></section>')
+    if access_denied and path=='/console-compatibility/query-plan':
+        return ('<section class="session-help"><h2>Query preview was not confirmed</h2>'
+                '<p>No request was sent to a console. Reload the compatibility page and submit the bounded preview form again; the production adapter remains disabled.</p>'
+                '<p><a href="/console-compatibility">Return to console compatibility</a> · <a href="/audit">Review audit activity</a></p></section>')
     if access_denied and path=='/hunt-playbooks':
         return ('<section class="session-help"><h2>Hunt playbook review access was not confirmed</h2>'
                 '<p>This does not mean the playbook registry or review history is empty. An owner or administrator records approval for an exact playbook version; a different member must run it. Ask an owner to verify your organization role before retrying.</p>'
