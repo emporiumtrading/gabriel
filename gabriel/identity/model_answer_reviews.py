@@ -49,7 +49,8 @@ def _answer(service, conn, p, case_id, evidence_id, *, lock=False):
         raise AccessDenied('model_report_answer_payload_invalid')
     result=payload['result']
     manifest=payload['local_manifest']
-    if (not isinstance(result,dict) or result.get('input_sha256')!=staged['input_digest']
+    if (not isinstance(result,dict) or result.get('origin')!='live_provider'
+            or result.get('input_sha256')!=staged['input_digest']
             or result.get('configuration_sha256')!=staged['configuration_digest']
             or not isinstance(manifest,dict) or not isinstance(manifest.get('lineage'),dict)):
         raise AccessDenied('model_report_answer_digest_invalid')
