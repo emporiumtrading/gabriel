@@ -120,24 +120,42 @@ def publish_database_tls(root,image):
     if len(list(root.glob('database-tls-*')))>=16:
         raise ValueError('database_tls_history_limit_requires_operator_review')
     name='database-tls-'+uuid4().hex
-    prepare_tls(root/name,image,database=True)
-    fsync_directory(root/name)
+    directory=root/name
     temporary=root/('pending-'+uuid4().hex+'.json')
-    write(temporary,{'directory':name})
-    os.replace(temporary,root/DB_TLS_RECEIPT)
-    fsync_directory(root)
+    published=False
+    try:
+        prepare_tls(directory,image,database=True)
+        fsync_directory(directory)
+        write(temporary,{'directory':name})
+        os.replace(temporary,root/DB_TLS_RECEIPT)
+        published=True
+        fsync_directory(root)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        if not published:
+            shutil.rmtree(directory,ignore_errors=True)
+        raise
 
 
 def publish_toolbus_tls(root):
     if len(list(root.glob('toolbus-tls-*')))>=16:
         raise ValueError('toolbus_tls_history_limit_requires_operator_review')
     name='toolbus-tls-'+uuid4().hex
-    toolbus_secrets(root/name)
-    fsync_directory(root/name)
+    directory=root/name
     temporary=root/('pending-'+uuid4().hex+'.json')
-    write(temporary,{'directory':name})
-    os.replace(temporary,root/TOOLBUS_TLS_RECEIPT)
-    fsync_directory(root)
+    published=False
+    try:
+        toolbus_secrets(directory)
+        fsync_directory(directory)
+        write(temporary,{'directory':name})
+        os.replace(temporary,root/TOOLBUS_TLS_RECEIPT)
+        published=True
+        fsync_directory(root)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        if not published:
+            shutil.rmtree(directory,ignore_errors=True)
+        raise
 
 
 def fsync_directory(directory):
