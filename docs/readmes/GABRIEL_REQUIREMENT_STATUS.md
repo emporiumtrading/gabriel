@@ -312,3 +312,8 @@ Schema v59 and a local workbench route now support importing one deterministic m
 ## 13 December 2026 update — follow-up reviewer recovery
 
 Pending offline evaluation follow-ups now support owner/admin reassignment to a different active owner/admin when the current reviewer is unavailable or should no longer own the item. Schema v59 stores append-only assignment revisions with rationale and request digest; the server serializes reassignment against review decisions, checks the expected assignment revision, and makes same-request retries idempotent. The queue displays whether the assigned member is active and offers reassignment controls. This records a local routing change and sends no notice. Reviewer identity verification, staffed outage handling and external acceptance remain separate. Static AST parsing passed for the queue service and workbench route block; no tests were run. Source code commit at this increment: `f8f2b4801d23f1cb7b401c95b36c872736e4d90c`.
+
+
+## 13 December 2026 update — offline follow-up recovery guidance
+
+The workbench now gives route-specific access-denied and uncertain-result guidance for the offline model-follow-up queue. It tells members that denied access is not evidence of an empty/missing item, directs them to verify the queue and audit record, and explains that repeating the same import row or rendered decision/reassignment form is idempotent. Added in workbench commit `ba8332dccfc1d650a94127e6b7a1d0a0ae7f1fbc`. Static AST parsing passed for the complete recovery-guidance function and the changed route block; no tests were run.
