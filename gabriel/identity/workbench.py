@@ -20,7 +20,7 @@ from gabriel.identity.browser_gateway import endpoint
 from gabriel.identity.analyst_views import audit_history,last_case_capture,operations_overview,report_history,source_health
 from gabriel.identity.cases import CaseService,iso
 from gabriel.identity.browser_observations import BrowserObservationService
-from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser
+from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser, extension_package
 from gabriel.identity.checkpoints import _invalid_number,_unique,read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceError,EvidenceKeys,LocalEvidenceStore
@@ -50,7 +50,7 @@ const status = document.getElementById('live-updates-status');
 const checked = document.getElementById('live-updates-checked');
 const results = document.getElementById('live-updates-results');
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const evidenceBase = location.pathname.replace(/\/gabriel\/activity(?:\/search\/[A-Za-z0-9_-]+)?(?:\/after\/[0-9a-f-]{36})?$/, '/evidence/');
+const evidenceBase = location.pathname.replace(/\/gabriel\/activity(?:\/.*)?$/, '/evidence/');
 let enabled = false;
 let timer;
 let request;
@@ -562,6 +562,20 @@ def activity_status(record,roles):
         specialists=labels,report_evidence_id=record.get('report_answer_evidence_id'))
 
 
+def saved_run_evidence(case_id,record):
+    base='/cases/'+e(case_id)
+    body='<p><a href="'+base+'/evidence/'+e(record['input_evidence_id'])+'">Review the evidence used for this run</a></p>'
+    if record['specialist_answers']:
+        rows=[]
+        for answer in record['specialist_answers']:
+            evidence_id=e(answer['evidence_id'])
+            rows.append((e(answer['role'].replace('_',' ')),e(answer['round']),
+                '<a href="'+base+'/evidence/'+evidence_id+'">Saved answer</a> · '
+                '<a href="'+base+'/model-answers/'+evidence_id+'">Review claims</a>'))
+        body+=table(['Specialist','Round','Evidence and review'],rows)
+    return body
+
+
 def model_answer_review_content(workbench,case_id,evidence_id):
     from gabriel.identity.model_answer_reviews import get as get_review_state
     review_state=get_review_state(workbench.service,workbench._token,case_id,evidence_id)
@@ -839,6 +853,16 @@ class Workbench:
         route_selection=dict(supervisor_provider='openrouter',specialist_model=agents.DEFAULT_MODEL,
             specialist_provider='openrouter',key_scope='personal')
         if method=='POST':
+            if operation=='extension' and set(fields)=={'csrf'}:
+                package=extension_package()
+                if not package:
+                    return '503 Service Unavailable',self._page('Extension unavailable',
+                        '<p>Gabriel could not verify the extension in this installation. Ask your operator to rebuild the local image.</p>'
+                        '<p><a href="'+path+'">Return to this case connection</a></p>',principal),[]
+                version,_,data=package
+                self._audit('browser.extension_download_requested')
+                return '200 OK',data,[('Content-Type','application/zip'),
+                    ('Content-Disposition','attachment; filename="gabriel-browser-'+version+'.zip"')]
             if operation=='start' and set(fields)=={'csrf','extension_id'}:
                 if pairing.case_id is not None:
                     raise AccessDenied('stop_current_browser_pairing_first')
@@ -924,7 +948,16 @@ class Workbench:
         elif snapshot['case']['state']!='open':
             body+='<p>This case is closed. Start a new investigation to connect a browser tab.</p>'
         else:
-            body+='<p>Install the Gabriel extension in Chrome or Brave. Copy its 32-letter extension ID from your browser’s Extensions page. Then generate a connection code for this case.</p>'
+            package=extension_package()
+            body+='<h2>Set up Chrome or Brave</h2>'
+            if package:
+                version,checksum,_=package
+                body+=self._form(path+'/extension','Download Gabriel extension '+e(version))
+                body+='<details><summary>Package checksum (SHA-256)</summary><code>'+e(checksum)+'</code></details>'
+                body+='<ol><li>Unzip the package into a folder you can keep. Use a dedicated browser profile.</li><li>Open <code>chrome://extensions</code> or <code>brave://extensions</code>. If your organization permits local extensions, enable Developer mode and choose <strong>Load unpacked</strong>. Select the folder containing <code>manifest.json</code>.</li><li>Copy the 32-letter ID from the Gabriel extension card. Only allow access to this workbench address when prompted.</li></ol>'
+            else:
+                body+='<p class="notice">The matching download is unavailable. Ask your operator for the reviewed Gabriel extension. Copy its 32-letter ID from the browser’s Extensions page.</p>'
+            body+='<h2>Connect one tab to this case</h2><p>Sign in to the console yourself. Keep your password and verification codes out of Gabriel.</p>'
             body+=self._form(path+'/start','Generate a connection code','<label>Gabriel extension ID<input name="extension_id" minlength="32" maxlength="32" pattern="[a-p]{32}" required autocomplete="off"></label>')
         receipt=last_case_capture(self.service,self._token,case_id)
         body+='<section aria-labelledby="capture-recovery"><h2 id="capture-recovery">Last confirmed capture in this case</h2>'
@@ -1009,7 +1042,7 @@ class Workbench:
                 return '403 Forbidden',self._page('Organization sign-in unavailable','<p>Gabriel could not confirm this organization sign-in. Start again or ask an administrator to check the identity-provider setup.</p>'),[('Set-Cookie',clear),('Cache-Control','no-store')]
             return '303 See Other',b'',[('Location','/cases'),('Set-Cookie',self._set_session_cookie(grant.token)),('Set-Cookie',clear),('Cache-Control','no-store')]
         principal=self._authenticate(environ)
-        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(start|route-check|approve|stop))?',path)
+        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(extension|start|route-check|approve|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
         if path=='/members/sessions':
@@ -1163,14 +1196,14 @@ class Workbench:
             result=inspect(self.service,self._token,case_id,fields['input_evidence_id'],parts[0],parts[1],fields['request_id'])
             body='<p>Local tool report saved. No model call was made. Review tool status, coverage and limits before drawing conclusions.</p><p><a href="/cases/'+case_id+'/evidence/'+e(result['report_evidence_id'])+'">Review encrypted tool report</a> · <a href="/cases/'+case_id+'/agents">Back to specialists and tools</a></p>'
             return '200 OK',self._page('Investigation tool report',body,principal),[]
-        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity(?:/search/([A-Za-z0-9_-]{1,108}))?(?:/after/('+ID+'))?(?:/(status))?',path)
+        activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity(?:/run/('+ID+')|(?:/search/([A-Za-z0-9_-]{1,108}))?(?:/after/('+ID+'))?)(?:/(status))?',path)
         if activity_path:
             from gabriel.identity import hermes_supervisor as hermes
             from gabriel.identity.specialist_contracts import ROLES
-            case_id,search_token,after,operation=activity_path.groups()
+            case_id,focus,search_token,after,operation=activity_path.groups()
             if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
             if method=='POST':
-                if search_token or after or set(fields)!={'csrf','search'}:raise AccessDenied('invalid_hermes_history_search_form')
+                if focus or search_token or after or set(fields)!={'csrf','search'}:raise AccessDenied('invalid_hermes_history_search_form')
                 search=fields['search'].strip()
                 hermes.history_page(self.service,self._token,case_id,search=search)
                 token=base64.urlsafe_b64encode(search.encode('utf-8')).decode('ascii').rstrip('=')
@@ -1181,7 +1214,8 @@ class Workbench:
                 try:
                     search=base64.urlsafe_b64decode(search_token+'='*((-len(search_token))%4)).decode('utf-8')
                 except (ValueError,UnicodeError):raise AccessDenied('invalid_hermes_history_search') from None
-            page=hermes.history_page(self.service,self._token,case_id,after=after,search=search)
+            page=hermes.history_page(self.service,self._token,case_id,after=after,search=search,
+                run_id=focus,include_evidence=operation!='status')
             records=page['runs']
             states=[activity_status(record,ROLES) for record in records]
             if operation=='status':
@@ -1190,7 +1224,7 @@ class Workbench:
                     next_after=page['next_after'],truncated=page['truncated'])).encode()
                 return '200 OK',data,[('Content-Type','application/json')]
             base='/cases/'+case_id+'/gabriel'
-            activity_url=base+'/activity'+('/search/'+search_token if search_token else '')+('/after/'+after if after else '')
+            activity_url=path
             body='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'"><strong>Chat with Gabriel</strong><span>Ask about this case and review Gabriel’s evidence-linked answer.</span></a><a href="'+base+'/activity" aria-current="page"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
             body+='<p class="notice">This page shows a searchable, cursor-paginated history of saved investigation runs. Each page has at most thirty-two runs. Live updates are off by default and only refresh the current page.</p>'
             body+=self._form(base+'/activity','Search run history','<label>Username, model, or run state contains<input name="search" maxlength="80" value="'+e(search)+'" autocomplete="off"></label>')
@@ -1202,7 +1236,8 @@ class Workbench:
                 body+=table(['Specialist','Run state'],[(e(role.replace('_',' ')),'<span data-specialist="'+e(role)+'">'+e(label)+'</span>') for role,label in state['specialists'].items()])
                 report=state['report_evidence_id']
                 body+='<p'+('' if report else ' hidden')+'><a data-saved-report'+(' href="/cases/'+case_id+'/evidence/'+e(report)+'"' if report else '')+'>Review Gabriel’s saved report</a></p>'
-                body+='<p><a href="'+base+'#run-'+run+'">Open this run in Chat with Gabriel</a></p>'
+                body+=saved_run_evidence(case_id,record)
+                body+='<p><a href="'+base+'/'+run+'/turn">Open this run in Chat with Gabriel</a></p>'
                 if record['requested_by']==str(principal.user_id) and record['state'] in ACTIVE_RUN_STATES:body+=self._form(base+'/'+run+'/stop','Stop this investigation')
                 body+='</section>'
             if not records and (search or after):body+='<p>No investigation runs match this search on this page.</p>'
@@ -1375,10 +1410,11 @@ class Workbench:
             body='<p><a href="/cases/'+case_id+'/gabriel">Return to the case chat</a> · <a href="/cases/'+case_id+'/agents">Return to specialist results</a></p>'
             body+=model_answer_review_content(self,case_id,evidence_id)
             return '200 OK',self._page('Review model answer',body,principal),[]
-        hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop))?',path)
+        hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop|turn))?',path)
         if hermes_path:
             from gabriel.identity import hermes_supervisor as hermes
             case_id,run_id,operation=hermes_path.groups()
+            if run_id and (method=='GET')!=(operation=='turn'):raise AccessDenied('workbench_route_denied')
             if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
             snapshot=self.service.get_case(self._token,case_id)
             base='/cases/'+case_id+'/gabriel'
@@ -1435,7 +1471,7 @@ class Workbench:
                 p=self.service._human(conn,self._token)
                 owned=[str(r['id']) for r in conn.execute("SELECT id FROM gabriel_identity.browser_leases WHERE organization_id=%s AND case_id=%s AND issued_by=%s AND state='active' ORDER BY id LIMIT 9",(p.organization_id,identifier(case_id),p.user_id)).fetchall()]
             if sources:body+=table(['Selected browser session','Connection','Visibility'],[(e(x['id']),e(x['health'].replace('_',' ')),e(x['page_visibility'])) for x in sources])
-            if snapshot['case']['state']=='open':
+            if snapshot['case']['state']=='open' and operation!='turn':
                 inputs=''.join('<option value="'+e(r['id'])+'">'+e(r['id'])+'</option>' for r in snapshot['evidence'] if r['state']=='ready' and r['storage_state']=='active')
                 if inputs:
                     tab_options='<option value="local">Local typed evidence only</option>'+''.join('<option value="'+e(v)+'">Selected session '+e(str(i+1))+'</option>' for i,v in enumerate(owned))
@@ -1444,9 +1480,12 @@ class Workbench:
                     chat_fields=common+'<label>Your question for Gabriel<textarea name="question" maxlength="1024" required placeholder="What does the selected evidence show? What should I review next?"></textarea></label>'
                     body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
                     body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')
-            for record in reversed(hermes.history(self.service,self._token,case_id)):
+            turns=hermes.history_page(self.service,self._token,case_id,
+                run_id=run_id if operation=='turn' else None,include_evidence=True)
+            for record in reversed(turns['runs']):
                 body+='<section id="run-'+e(record['id'])+'"><h2>'+e(record.get('question') or 'Earlier Gabriel investigation')+'</h2><p>'+e(record['username'])+' · '+e(record['created_at'])+' · '+e(record['state'].replace('_',' '))+'</p>'
-                body+='<p><a href="'+base+'/activity#run-'+e(record['id'])+'">Open this run in Live activity</a></p>'
+                body+='<p><a href="'+base+'/activity/run/'+e(record['id'])+'">Open this run in Live activity</a></p>'
+                body+=saved_run_evidence(case_id,record)
                 if record.get('report_answer_evidence_id'):
                     body+=model_answer_review_content(self,case_id,record['report_answer_evidence_id'])
                     body+='<p><a href="/cases/'+case_id+'/evidence/'+e(record['report_answer_evidence_id'])+'">Review full report and provenance</a></p>'
@@ -3052,7 +3091,7 @@ class Workbench:
                 ('X-Content-Type-Options','nosniff'),('Content-Length',str(len(denied)))])
             return [denied]
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
-        live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity',environ.get('PATH_INFO','')))
+        live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity(?:/run/'+ID+'|(?:/search/[A-Za-z0-9_-]{1,108})?(?:/after/'+ID+')?)',environ.get('PATH_INFO','')))
         extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
         headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'"+extra_csp+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'

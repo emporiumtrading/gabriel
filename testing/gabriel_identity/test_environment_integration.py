@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 
 from gabriel.identity.evidence_store import EvidenceError
+from gabriel.identity.specialist_contracts import digest
 from gabriel.identity.service import AccessDenied,IdentityUnavailable,provision_organization
 from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence,row_and_file,audit_permission
@@ -53,7 +54,12 @@ def test_metadata_and_explicit_content_views_keep_source_boundaries(tenant,cases
         and item['discrepancy_review']=='not_assessed' and item['recovery_dependencies']=='unknown'
         for item in profile['source_assessments'])
     assert profile['snapshot']['input_evidence_id']==str(holder['id']) and profile['snapshot']['review_id']==run['id']
-    assert cases.environment_profile(tenant.token,case['id'],include_identifiers=True)==one
+    reread=cases.environment_profile(tenant.token,case['id'],include_identifiers=True)
+    assert all(record['digest']==digest(record['profile']) for record in (one,reread))
+    # Age is measured at read time. The immutable snapshot must remain identical.
+    later=reread['profile']
+    assert later['snapshot_age_seconds']>=profile['snapshot_age_seconds']
+    assert dict(later,snapshot_age_seconds=profile['snapshot_age_seconds'])==profile
 
 
 def test_owner_reported_source_assessments_are_versioned_and_unverified(tenant,cases,case,evidence,reviewed):

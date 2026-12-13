@@ -1,8 +1,15 @@
 ARG IDENTITY_BASE=python:3.11.18-alpine3.24@sha256:8b92101d156b060d6999d3382bbe98f6851fbbf7c4bddbe3833818f3565d2b4c
+FROM ${IDENTITY_BASE} AS extension-package
+WORKDIR /build
+COPY gabriel/browser_extension/ ./extension/
+COPY tooling/scripts/gabriel_extension_package.py ./
+RUN python gabriel_extension_package.py extension gabriel-browser.zip > gabriel-browser.json
+
 FROM ${IDENTITY_BASE} AS runtime
 LABEL org.gabriel.installation-db-tls="v1"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
+COPY --from=extension-package /build/gabriel-browser.zip /build/gabriel-browser.json /app/gabriel/identity/
 # Upgrade Alpine v3.24 security packages after pinning the multi-arch base.
 # Keep the Grype high/critical release threshold unchanged.
 RUN apk upgrade --no-cache \

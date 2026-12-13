@@ -146,6 +146,10 @@ class WorkbenchRelayHandler(BaseHTTPRequestHandler):
         try:
             upstream.request(self.command,self.path,body=body,headers=headers)
             reply=upstream.getresponse()
+            if self.path=='/v1/browser/workbench-offer':
+                site=self.headers.get('Sec-Fetch-Site')
+                if site not in {'none','same-site','same-origin','cross-site'}:site='other'
+                print('LAB: workbench offer',self.command,reply.status,'fetch-site',site,flush=True)
             data=reply.read()
             cut=upload and self.server.observe_posts==1 and reply.status==200 and json.loads(data)['status']=='ok'
             self.send_response_only(reply.status)

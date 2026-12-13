@@ -1,21 +1,21 @@
 # Gabriel PRD requirement reconciliation
 # Current integrated candidate status — 13 December 2026
 
-**Implementation snapshot:** draft PR #192 on `codex/gabriel-final-integrated`, observed source head `56bd261cd93a8246203ed0b818e9309bd7e0b0a3`. The Wazuh alert-list preview is non-executing; the production adapter registry remains empty. At that exact head 15 pull-request Actions workflows were visible (14 queued, 1 pending, none completed); Vercel reported success. No passing exact-head Actions matrix is claimed. Schema v59 is registered and included in the runtime image.
+[PR #192](https://github.com/emporiumtrading/gabriel/pull/192) contains the integrated candidate. Check [the build for the current revision](https://github.com/emporiumtrading/gabriel/pull/192/checks) before relying on the results. The Wazuh query preview sends no request. The production console registry is empty.
 
-**How to read this status:** “Built” means code exists; “partial” means only a bounded pilot slice exists; “open” means the required product behavior is not present end to end. External access, independent qualification, release sign-off and Mac UAT are tracked separately. They do not stop implementation work.
+“Built” means the feature is implemented. “Partial” means some product behavior remains unfinished. “Open” means the end-to-end feature is missing. Real account access, independent qualification, release sign-off and Mac user testing are separate acceptance decisions. Development can proceed locally.
 
 ## Workbench requirements (WB-001–WB-022)
 
 | ID | Current implementation status |
 | --- | --- |
 | WB-001 | Built: case-scoped browser connection entry point exists. |
-| WB-002 | Partial: workbench pairing/capture flow exists; extension installation, extension-ID entry and bootstrap remain manual. |
+| WB-002 | Built locally. The signed-in analyst can download the image’s matching extension from an open case, pair a selected tab and review each capture. The browser still requires user approval for installation and permissions. |
 | WB-003 | Built locally: one-use short-lived pairing tickets and leases are bound to organization, member, case, task, extension origin, browser, tab, document, account label and expiry. Backend rejects context drift, stale documents, replay, expired/revoked authority, exhausted step limits and tenant/case/task mismatch; the general human session token never reaches the extension. The status page explains recovery for expired, disconnected, revoked, closed-case, stopped/expired/step-limited task and changed-scope states. Integration coverage checks approved context mismatches. Browser suspension/crash and full operator/browser acceptance remain. |
 | WB-004 | Partial: before capture, analysts can preview a selected supervisor provider, specialist model/provider and key scope; Gabriel reports exact configuration qualification for the supervisor and all 13 specialist roles, local key-record status and budget without inference or provider calls. Capture remains independently available when an AI route is blocked, and later case chat rechecks its actual route, key, evidence and budget before dispatch. The extension stops on visible authentication or verification challenges and requires manual access restoration. Browser interruption and native browser acceptance remain. |
 | WB-005 | Built locally: page capture consent is separate from AI-sharing consent. AI approval is persisted per run with case, source evidence, selected browser leases, model/provider and key scope; a distinct grant audit event is recorded. Stop records withdrawal and blocks further run work. Cross-case access and browser interruption/revocation still need supported-browser acceptance; data already sent to a provider cannot be recalled. |
 | WB-006 | Built locally: persisted supervisor/specialist activity views exist; full interruption/error-state operator acceptance remains. |
-| WB-007 | Partial: persisted cases, runs, evidence and chat are linked; complete cross-view/refresh acceptance remains. |
+| WB-007 | Built locally. Chat and activity can open one persisted case run by ID. The two views share source evidence, specialist answer receipts by role and round, and the saved report. The live status endpoint omits the question and specialist evidence details. |
 | WB-008 | Built locally: Pause/Resume/Stop paths exist; browser suspension/crash, authority-loss and ambiguous-revocation acceptance remains. |
 | WB-009 | Built locally: key, route, budget and admission are distinct; no model route is admitted for production. |
 | WB-010 | Built fail-closed: versioned packets/labs exist; production console adapter registry is empty. |
@@ -317,8 +317,3 @@ Pending offline evaluation follow-ups now support owner/admin reassignment to a 
 ## 13 December 2026 update — offline follow-up recovery guidance
 
 The workbench now gives route-specific access-denied and uncertain-result guidance for the offline model-follow-up queue. It tells members that denied access is not evidence of an empty/missing item, directs them to verify the queue and audit record, and explains that repeating the same import row or rendered decision/reassignment form is idempotent. Added in workbench commit `ba8332dccfc1d650a94127e6b7a1d0a0ae7f1fbc`. Static AST parsing passed for the complete recovery-guidance function and the changed route block; no tests were run.
-
-
-## Exact-head verification — 13 December 2026
-
-At observed head `56bd261cd93a8246203ed0b818e9309bd7e0b0a3`, 15 pull-request Actions workflows were visible: 14 queued, 1 pending, none completed. Vercel reported success. Therefore this is not a completed exact-head CI build. External access and Mac UAT remain separate from implementation status; no open implementation item is recategorized as acceptance-only by lack of access.

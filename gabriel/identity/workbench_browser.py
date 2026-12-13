@@ -1,18 +1,37 @@
 """Single-tab browser pairing for the private loopback workbench."""
 import hmac
+from hashlib import sha256
 import json
+from pathlib import Path
 import re
 import secrets
 import time
 from urllib.parse import urlsplit
 
 from gabriel.identity.browser_gateway import BrowserGateway, extension_origin, ticket_digest
-from gabriel.identity.browser_sessions import approved_context
+from gabriel.identity.browser_sessions import VERSION, approved_context
 from gabriel.identity.checkpoints import _unique
 from gabriel.identity.service import AccessDenied, IdentityError, IdentityUnavailable
 
 OFFER = '/v1/browser/workbench-offer'
 LOCAL_OPERATIONS = frozenset({'claim', 'heartbeat', 'observe', 'status', 'receipts', 'disconnect'})
+
+
+def extension_package():
+    """Only distribute the matching package produced by this image's build."""
+    try:
+        meta=json.loads(Path(__file__).with_name('gabriel-browser.json').read_text(encoding='utf-8'))
+        archive=Path(__file__).with_name('gabriel-browser.zip')
+        if (not isinstance(meta,dict) or meta.get('schema_version')!=1 or meta.get('version')!=VERSION
+                or not 0<archive.stat().st_size<=2*1024*1024):
+            return None
+        data=archive.read_bytes()
+        checksum=sha256(data).hexdigest()
+        if meta.get('sha256')!=checksum:
+            return None
+        return VERSION,checksum,data
+    except (OSError,ValueError):
+        return None
 
 
 class WorkbenchBrowser:
@@ -93,7 +112,9 @@ class WorkbenchBrowser:
         status, result = '403 Forbidden', {'status': 'denied'}
         try:
             if (not accepted_origin or environ.get('wsgi.url_scheme') != 'https'
-                    or environ.get('HTTP_SEC_FETCH_SITE') not in {None, 'cross-site'}
+                    # Chromium may label a permitted extension fetch as "none".
+                    # The exact registered extension Origin is still mandatory.
+                    or environ.get('HTTP_SEC_FETCH_SITE') not in {None, 'none', 'cross-site'}
                     or environ.get('HTTP_HOST') != urlsplit(self.target).netloc
                     or environ.get('QUERY_STRING') or environ.get('HTTP_COOKIE')
                     or environ.get('HTTP_FORWARDED') or any(k.startswith('HTTP_X_FORWARDED_') for k in environ)

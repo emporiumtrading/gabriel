@@ -773,7 +773,8 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     code,html,_=call(server,path,cookie=cookie)
     assert code==200 and 'Before you approve this capture' in html and ticket not in html
     assert 'Signed-in role:' in html and 'Selected source:' in html and 'read-only browser.observe' in html
-    assert 'Connection code expires in about' in html and 'Default route:' in html
+    assert 'Connection code expires in about' in html and 'Selected AI route check' in html
+    assert 'Check selected AI route' in html and 'Configuration fingerprint' in html
     assert 'Budget period' in html and 'Capture consent is not yet granted' in html
     assert 'Separate AI-sharing consent is not granted' in html and 'No model call or external action' in html
     assert OBSERVATION_TEXT not in html
@@ -811,8 +812,8 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
             WHERE organization_id=%s AND case_id=%s""",(tenant.org,case['id']))
         conn.execute('ALTER TABLE gabriel_identity.browser_leases ENABLE TRIGGER require_browser_lease_transition')
     code,html,_=call(server,path,cookie=cookie)
-    assert code==200 and 'Stale; fresh pairing needed' in html
-    assert 'Stop or cancel this connection before generating a fresh code' in html and 'href="'+evidence_path+'"' in html
+    assert code==200 and 'No recent heartbeat' in html
+    assert 'Stop or cancel this connection' in html and 'pair a fresh tab' in html and 'href="'+evidence_path+'"' in html
     assert call(server,path+'/start',fields,cookie=cookie)[0]==403
     assert call(server,path+'/stop',{'csrf':csrf_token},cookie=cookie)[0]==303
     assert extension_call(server,'observe',payload,peer)[0]==403
@@ -841,11 +842,11 @@ def test_parallel_member_pairings_route_offers_and_claims_by_ticket(tenant,cases
     pairs=[]
     for cookie,token in ((owner_cookie,owner_csrf),(admin_cookie,admin_csrf)):
         path='/cases/'+str(case['id'])+'/connect-tab'
-        code,_,headers=call(server,path+'/start',dict(csrf=token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+        code,html,headers=call(server,path+'/start',dict(csrf=token,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
         assert code==200 and headers['Cache-Control']=='no-store'
-        code,html,_=call(server,path,cookie=cookie)
-        assert code==200
         ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        code,html,_=call(server,path,cookie=cookie)
+        assert code==200 and ticket not in html
         payload={'ticket':ticket,'context':context}
         code,response,_=extension_call(server,'workbench-offer',payload)
         assert code==200 and response['status']=='ok'

@@ -481,7 +481,49 @@ def history(service,token,case_id):
     return history_page(service,token,case_id)['runs']
 
 
-def history_page(service,token,case_id,*,after=None,search=''):
+def _attach_case_evidence(conn,org,case_id,rows,runs):
+    """Resolve saved specialist rounds from their job and answer receipts, never from model text."""
+    from gabriel.identity.specialist_agents import MAX_ROUNDS
+    by_id={row['id']:run for row,run in zip(rows,runs)}
+    for row,run in zip(rows,runs):
+        run['input_evidence_id']=str(row['input_evidence_id'])
+        run['specialist_answers']=[]
+    if not runs:return
+    jobs=conn.execute('''SELECT j.id,j.role,j.supervisor_run_id,j.request_id
+        FROM gabriel_identity.specialist_agent_jobs j
+        JOIN gabriel_identity.hermes_runs h ON (h.organization_id,h.run_id,h.input_evidence_id)=
+            (j.organization_id,j.supervisor_run_id,j.input_evidence_id)
+        JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.case_id,c.id,c.requested_by)=
+            (j.organization_id,j.case_id,j.supervisor_run_id,j.requested_by)
+        WHERE j.organization_id=%s AND j.case_id=%s AND j.supervisor_run_id=ANY(%s)
+        ORDER BY j.created_at,j.id LIMIT 128''',(org,case_id,list(by_id))).fetchall()
+    rounds={}
+    for job in jobs:
+        run_id,role=job['supervisor_run_id'],job['role']
+        if role not in ROLES or job['request_id']!=uuid5(run_id,'specialist/'+role):continue
+        for step in range(1,MAX_ROUNDS+1):
+            request=uuid5(job['id'],'round/'+str(step))
+            rounds[(run_id,request)]=(role,step)
+    if not rounds:return
+    answers=conn.execute('''SELECT i.request_id AS run_id,r.request_id,a.evidence_id
+        FROM gabriel_identity.model_investigations i
+        JOIN gabriel_identity.model_reservations r ON (r.organization_id,r.investigation_id)=(i.organization_id,i.id)
+        JOIN gabriel_identity.model_answer_intents t ON (t.organization_id,t.case_id,t.reservation_id,t.created_by)=
+            (i.organization_id,i.case_id,r.id,i.requested_by)
+        JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.case_id,c.id,c.request_id,c.requested_by)=
+            (t.organization_id,t.case_id,t.coordinator_run_id,r.request_id,t.created_by)
+        JOIN gabriel_identity.model_answer_receipts a ON (a.organization_id,a.case_id,a.reservation_id)=
+            (t.organization_id,t.case_id,t.reservation_id)
+        WHERE i.organization_id=%s AND i.case_id=%s AND i.request_id=ANY(%s) AND c.plan_version=%s
+        ORDER BY i.request_id,r.attempt''',(org,case_id,list(by_id),coordinator.SPECIALIST_AI_PLAN)).fetchall()
+    for answer in answers:
+        key=(answer['run_id'],answer['request_id'])
+        if key in rounds:
+            role,step=rounds[key]
+            by_id[key[0]]['specialist_answers'].append(dict(role=role,round=step,evidence_id=str(answer['evidence_id'])))
+
+
+def history_page(service,token,case_id,*,after=None,search='',run_id=None,include_evidence=False):
     if (type(search) is not str or len(search.strip())>80
             or any(ord(char)<32 or ord(char)==127 for char in search)):
         raise InvalidIdentityInput('invalid_hermes_history_search')
@@ -490,6 +532,10 @@ def history_page(service,token,case_id,*,after=None,search=''):
         p=service._human(conn,token,content=True);case=service._case(conn,p,case_id)
         clauses=['c.organization_id=%s','c.case_id=%s']
         params=[p.organization_id,case['id']]
+        if run_id is not None:
+            if search or after is not None:raise InvalidIdentityInput('invalid_hermes_run_filter')
+            clauses.append('c.id=%s')
+            params.append(identifier(run_id))
         if search:
             clauses.append('''(strpos(lower(u.username),lower(%s))>0 OR strpos(lower(h.model),lower(%s))>0 OR
                 strpos(lower(CASE WHEN h.state IN ('queued','planning','delegating','reporting') AND h.updated_at<clock_timestamp()-interval '3 minutes' THEN 'needs_review' ELSE h.state END),lower(%s))>0)''')
@@ -502,7 +548,7 @@ def history_page(service,token,case_id,*,after=None,search=''):
             if not cursor:raise AccessDenied('hermes_history_cursor_not_accessible')
             clauses.append('(c.created_at,c.id)<(%s,%s)')
             params.extend((cursor['created_at'],cursor['id']))
-        rows=conn.execute('''SELECT c.id,c.created_at,c.requested_by,u.username,h.model,
+        rows=conn.execute('''SELECT c.id,c.created_at,c.requested_by,u.username,h.model,h.input_evidence_id,
             CASE WHEN h.state IN ('queued','planning','delegating','reporting') AND h.updated_at<clock_timestamp()-interval '3 minutes' THEN 'needs_review' ELSE h.state END AS state,
             h.activity,h.analyst_question,h.report_answer_evidence_id,h.updated_at FROM gabriel_identity.hermes_runs h
             JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.id)=(h.organization_id,h.run_id)
@@ -511,5 +557,7 @@ def history_page(service,token,case_id,*,after=None,search=''):
         runs=[dict(id=str(r['id']),requested_by=str(r['requested_by']),username=r['username'],model=r['model'],state=r['state'],
             activity=r['activity'],question=r['analyst_question'],report_answer_evidence_id=str(r['report_answer_evidence_id']) if r['report_answer_evidence_id'] else None,
             created_at=r['created_at'].isoformat(),updated_at=r['updated_at'].isoformat()) for r in rows[:32]]
+        if run_id is not None and not runs:raise AccessDenied('hermes_run_not_accessible')
+        if include_evidence:_attach_case_evidence(conn,p.organization_id,case['id'],rows[:32],runs)
         return dict(runs=runs,next_after=runs[-1]['id'] if len(rows)>32 else None,
             truncated=len(rows)>32,limit=32,search=search)
