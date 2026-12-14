@@ -1,0 +1,1367 @@
+{
+  "version": "1c03763f",
+  "head": "1c03763f50260a84550e78f04b840ef9906fe0ea",
+  "base": "a3bd4edc8d55e523edf23a4a5b0fe91f86906bd2",
+  "preview": "e63095a314b831028c4fc89d071f1c560749c0f4",
+  "date": "2026-12-13",
+  "verified": true,
+  "hosted_preview": "success",
+  "tests": 1859,
+  "focused": 148,
+  "runtime": 49,
+  "foundation": 21,
+  "extension": {
+    "version": "0.4.1",
+    "sha256": "21e589fb350174854fb3d039c9337645e80cee40fae4ad2452bd751fa77bbaa2"
+  },
+  "database_schema": 62,
+  "expiry_timezone": "America/Chicago",
+  "expiry": "2026-12-27",
+  "evidence_scope": "Implementation and generated-data CI on the PR merge preview. A passing build provides no authority for production, real customer data or external response.",
+  "verification_date": "2026-12-13",
+  "verification_timezone": "America/Chicago",
+  "jobs": [
+    {
+      "name": "software",
+      "workflow": "Gabriel bounded provider probe and ARM64 build",
+      "id": 151280887657,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055852/job/151280887657",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        43
+      ]
+    },
+    {
+      "name": "arm64",
+      "workflow": "Gabriel bounded provider probe and ARM64 build",
+      "id": 151280887918,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055852/job/151280887918",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        148,
+        1859,
+        49,
+        21
+      ]
+    },
+    {
+      "name": "live-generated-probe",
+      "workflow": "Gabriel bounded provider probe and ARM64 build",
+      "id": 151282270781,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055852/job/151282270781",
+      "result": "skipped",
+      "checked_out_merge_preview": false,
+      "passed_gates": []
+    },
+    {
+      "name": "export",
+      "workflow": "Gabriel browser AI offline trial packet",
+      "id": 151280887132,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055791/job/151280887132",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "packet",
+      "workflow": "Gabriel proposed release compatibility packet",
+      "id": 151280887678,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055854/job/151280887678",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "runtime",
+      "workflow": "Gabriel defensive runtime",
+      "id": 151280887694,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055777/job/151280887694",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        49,
+        21
+      ]
+    },
+    {
+      "name": "core-image (ubuntu-24.04-arm, arm64)",
+      "workflow": "Gabriel defensive image security",
+      "id": 151280887604,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055767/job/151280887604",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "core-image (ubuntu-24.04, amd64)",
+      "workflow": "Gabriel defensive image security",
+      "id": 151280887854,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055767/job/151280887854",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "context (ubuntu-24.04)",
+      "workflow": "Gabriel reviewed AI memory context",
+      "id": 151280888087,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055856/job/151280888087",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        99
+      ]
+    },
+    {
+      "name": "context (ubuntu-24.04-arm)",
+      "workflow": "Gabriel reviewed AI memory context",
+      "id": 151280888411,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055856/job/151280888411",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        99
+      ]
+    },
+    {
+      "name": "consoles (wazuh)",
+      "workflow": "Gabriel real console lab",
+      "id": 151280887528,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055877/job/151280887528",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "consoles (iris)",
+      "workflow": "Gabriel real console lab",
+      "id": 151280887824,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055877/job/151280887824",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "rebuild (ubuntu-24.04)",
+      "workflow": "Gabriel existing installation rebuild",
+      "id": 151280887403,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055832/job/151280887403",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "rebuild (ubuntu-24.04-arm)",
+      "workflow": "Gabriel existing installation rebuild",
+      "id": 151280887633,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055832/job/151280887633",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "agents",
+      "workflow": "Gabriel specialist agents and personal keys",
+      "id": 151280887411,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055873/job/151280887411",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        199
+      ]
+    },
+    {
+      "name": "supervision (ubuntu-24.04)",
+      "workflow": "Gabriel required Hermes supervision",
+      "id": 151280887645,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055850/job/151280887645",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        44,
+        2,
+        260,
+        44
+      ]
+    },
+    {
+      "name": "supervision (ubuntu-24.04-arm)",
+      "workflow": "Gabriel required Hermes supervision",
+      "id": 151280887946,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055850/job/151280887946",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        44,
+        2,
+        260,
+        44
+      ]
+    },
+    {
+      "name": "installation (ubuntu-24.04)",
+      "workflow": "Gabriel private Docker installation",
+      "id": 151280887352,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055825/job/151280887352",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "installation (ubuntu-24.04-arm)",
+      "workflow": "Gabriel private Docker installation",
+      "id": 151280887593,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055825/job/151280887593",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "browser",
+      "workflow": "Gabriel packaged browser lab",
+      "id": 151280887611,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055800/job/151280887611",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": []
+    },
+    {
+      "name": "tools (ubuntu-24.04)",
+      "workflow": "Gabriel open-source investigation tools and skills",
+      "id": 151280887202,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055709/job/151280887202",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        44,
+        1,
+        654,
+        44
+      ]
+    },
+    {
+      "name": "tools (ubuntu-24.04-arm)",
+      "workflow": "Gabriel open-source investigation tools and skills",
+      "id": 151280887482,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055709/job/151280887482",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        44,
+        1,
+        654,
+        44
+      ]
+    },
+    {
+      "name": "isolation (ubuntu-24.04)",
+      "workflow": "Gabriel performance-test learning isolation",
+      "id": 151280994973,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055845/job/151280994973",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        244
+      ]
+    },
+    {
+      "name": "isolation (ubuntu-24.04-arm)",
+      "workflow": "Gabriel performance-test learning isolation",
+      "id": 151280995302,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055845/job/151280995302",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        244
+      ]
+    },
+    {
+      "name": "identity",
+      "workflow": "Gabriel database identity",
+      "id": 151280984580,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055779/job/151280984580",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        148,
+        1859,
+        49,
+        21
+      ]
+    },
+    {
+      "name": "candidate (ubuntu-24.04)",
+      "workflow": "Gabriel minimal base acceptance",
+      "id": 151280988864,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055808/job/151280988864",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        148,
+        1859
+      ]
+    },
+    {
+      "name": "candidate (ubuntu-24.04-arm)",
+      "workflow": "Gabriel minimal base acceptance",
+      "id": 151280989285,
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055808/job/151280989285",
+      "result": "success",
+      "checked_out_merge_preview": true,
+      "passed_gates": [
+        148,
+        1859
+      ]
+    }
+  ],
+  "test_counts_scope": "Per architecture. Focused gates overlap the full suite. Never total individual gates as unique tests.",
+  "restore_exercise": {
+    "generated_files": 4097,
+    "expanded_bytes": 134250496,
+    "comparison": "Every file and its permissions on both native Linux runners",
+    "production_capacity_demonstrated": false
+  },
+  "checks": [
+    {
+      "name": "bounded provider probe and ARM64 build",
+      "id": 49177055852,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055852"
+    },
+    {
+      "name": "browser AI offline trial packet",
+      "id": 49177055791,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055791"
+    },
+    {
+      "name": "proposed release compatibility packet",
+      "id": 49177055854,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055854"
+    },
+    {
+      "name": "defensive runtime",
+      "id": 49177055777,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055777"
+    },
+    {
+      "name": "defensive image security",
+      "id": 49177055767,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055767"
+    },
+    {
+      "name": "reviewed AI memory context",
+      "id": 49177055856,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055856"
+    },
+    {
+      "name": "real console lab",
+      "id": 49177055877,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055877"
+    },
+    {
+      "name": "existing installation rebuild",
+      "id": 49177055832,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055832"
+    },
+    {
+      "name": "specialist agents and personal keys",
+      "id": 49177055873,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055873"
+    },
+    {
+      "name": "required Hermes supervision",
+      "id": 49177055850,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055850"
+    },
+    {
+      "name": "private Docker installation",
+      "id": 49177055825,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055825"
+    },
+    {
+      "name": "packaged browser lab",
+      "id": 49177055800,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055800"
+    },
+    {
+      "name": "open-source investigation tools and skills",
+      "id": 49177055709,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055709"
+    },
+    {
+      "name": "performance-test learning isolation",
+      "id": 49177055845,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055845"
+    },
+    {
+      "name": "database identity",
+      "id": 49177055779,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055779"
+    },
+    {
+      "name": "minimal base acceptance",
+      "id": 49177055808,
+      "result": "success",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055808"
+    }
+  ],
+  "artifacts": [
+    {
+      "match": true,
+      "name": "gabriel-arm64-evidence",
+      "bytes": 335091,
+      "digest": "sha256:a35fb8b362b2313fa220495f9a6742563982a4f42c7ef439d5e031a7fa4254f1",
+      "id": 16704386102,
+      "job": 151280887918,
+      "expires_at": "2026-12-27T23:48:32Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055852/artifacts/16704386102"
+    },
+    {
+      "match": true,
+      "name": "gabriel-core-candidate-arm64",
+      "bytes": 95321806,
+      "digest": "sha256:f276cade325bb14aa81c1716732c8cffeb3166390be6fd336616e97e9ff12aa9",
+      "id": 16703689723,
+      "job": 151280887918,
+      "expires_at": "2026-12-27T23:48:31Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055852/artifacts/16703689723"
+    },
+    {
+      "match": true,
+      "name": "gabriel-browser-ai-trial-packet",
+      "bytes": 3843,
+      "digest": "sha256:571e70a715861df6c856b1f9dbf168c2b7db2a6dfb00f349be84d46fe08f9250",
+      "id": 16702701619,
+      "job": 151280887132,
+      "expires_at": "2026-12-27T23:11:08Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055791/artifacts/16702701619"
+    },
+    {
+      "match": true,
+      "name": "gabriel-proposed-release-compatibility-packet",
+      "bytes": 18901,
+      "digest": "sha256:4937a556093cd807551fe917035840dfbcf5874518cee7ce3fe09e49a608a196",
+      "id": 16702433186,
+      "job": 151280887678,
+      "expires_at": "2026-12-27T23:11:29Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055854/artifacts/16702433186"
+    },
+    {
+      "match": true,
+      "name": "gabriel-runtime-evidence",
+      "bytes": 329862,
+      "digest": "sha256:ab57a008c3fac784d2d89fa124f2bb31d5ad4be41b93ce337a5949937ef14b24",
+      "id": 16701943302,
+      "job": 151280887694,
+      "expires_at": "2026-12-27T23:13:47Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055777/artifacts/16701943302"
+    },
+    {
+      "match": true,
+      "name": "gabriel-core-security-arm64",
+      "bytes": 200786,
+      "digest": "sha256:b4b33f9e53801b370073946fa063fe665e8459b1b1c289a9fa1e8bfa8e1479db",
+      "id": 16702488502,
+      "job": 151280887604,
+      "expires_at": "2026-12-27T23:14:13Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055767/artifacts/16702488502"
+    },
+    {
+      "match": true,
+      "name": "gabriel-core-security-amd64",
+      "bytes": 201097,
+      "digest": "sha256:e0281f8c1d1a978281151b122524fb94253f12e0f1a7dcaa73e74d6cac80f6f3",
+      "id": 16702133863,
+      "job": 151280887854,
+      "expires_at": "2026-12-27T23:13:23Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055767/artifacts/16702133863"
+    },
+    {
+      "match": true,
+      "name": "gabriel-console-wazuh",
+      "bytes": 119984,
+      "digest": "sha256:df10088351c6a395c94623993015a37716a50f88bc06bbfe6285aaf745803a41",
+      "id": 16702801957,
+      "job": 151280887528,
+      "expires_at": "2026-12-27T23:15:21Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055877/artifacts/16702801957"
+    },
+    {
+      "match": true,
+      "name": "gabriel-console-iris",
+      "bytes": 2972,
+      "digest": "sha256:c742b9ebdfe0144103ec18f9d3092edfff7dfa9ac3379b082ada72be1048cf2e",
+      "id": 16702288030,
+      "job": 151280887824,
+      "expires_at": "2026-12-27T23:12:20Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055877/artifacts/16702288030"
+    },
+    {
+      "match": true,
+      "name": "gabriel-rebuild-ubuntu-24.04",
+      "bytes": 741,
+      "digest": "sha256:57019038bf622e815ad71eae2f3459aaef884018486f7a6c50ddbfe693d31fc7",
+      "id": 16703055688,
+      "job": 151280887403,
+      "expires_at": "2026-12-27T23:15:30Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055832/artifacts/16703055688"
+    },
+    {
+      "match": true,
+      "name": "gabriel-rebuild-ubuntu-24.04-arm",
+      "bytes": 741,
+      "digest": "sha256:dd871e20898dd1e6d784b194ccf7d56f018990c14dd962fa01c5c94821f0be8b",
+      "id": 16702621544,
+      "job": 151280887633,
+      "expires_at": "2026-12-27T23:14:53Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055832/artifacts/16702621544"
+    },
+    {
+      "match": true,
+      "name": "gabriel-qualification-configurations-ubuntu-24.04",
+      "bytes": 7198,
+      "digest": "sha256:6c105e3bf670965431efaf2602f274ab4eac08c969b139a04e09d000ea00c3d8",
+      "id": 16703211748,
+      "job": 151280887645,
+      "expires_at": "2026-12-27T23:25:37Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055850/artifacts/16703211748"
+    },
+    {
+      "match": true,
+      "name": "gabriel-qualification-configurations-ubuntu-24.04-arm",
+      "bytes": 7198,
+      "digest": "sha256:13e4ef49315730e549fb34b216e29e0baff10c637ce7d01e82973302a37fb7bd",
+      "id": 16702894867,
+      "job": 151280887946,
+      "expires_at": "2026-12-27T23:28:23Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055850/artifacts/16702894867"
+    },
+    {
+      "match": true,
+      "name": "gabriel-installation-ubuntu-24.04-arm",
+      "bytes": 2034,
+      "digest": "sha256:19bb8ddc48aaf609105fc921f54d0739cbe1f2bfa965334645202a913286f70d",
+      "id": 16702234125,
+      "job": 151280887593,
+      "expires_at": "2026-12-27T23:16:31Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055825/artifacts/16702234125"
+    },
+    {
+      "match": true,
+      "name": "gabriel-installation-ubuntu-24.04",
+      "bytes": 2035,
+      "digest": "sha256:202139d3698161bcf90e327c5386924e614a2d55abedd39c8a8e5247b3e5224e",
+      "id": 16702158229,
+      "job": 151280887352,
+      "expires_at": "2026-12-27T23:18:04Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055825/artifacts/16702158229"
+    },
+    {
+      "match": true,
+      "name": "gabriel-browser-evidence",
+      "bytes": 7875509,
+      "digest": "sha256:47454056a28eb8bb3087d49a7b060aae5317deda055797a80e0cd97ae6c89f2c",
+      "id": 16703056439,
+      "job": 151280887611,
+      "expires_at": "2026-12-27T23:19:59Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055800/artifacts/16703056439"
+    },
+    {
+      "match": true,
+      "name": "gabriel-core-candidate-amd64",
+      "bytes": 93998093,
+      "digest": "sha256:d29ef67c6d01f8d9c2ad7d49e4333660f5b4567111e2ae2985ea229260469048",
+      "id": 16704516497,
+      "job": 151280984580,
+      "expires_at": "2026-12-28T00:00:09Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055779/artifacts/16704516497"
+    },
+    {
+      "match": true,
+      "name": "gabriel-identity-evidence",
+      "bytes": 335205,
+      "digest": "sha256:9c26cb011f2689b76da688892a4980f3d410abe0ffa6bcda3a0b5b7e3f8b66ce",
+      "id": 16704003274,
+      "job": 151280984580,
+      "expires_at": "2026-12-28T00:00:11Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055779/artifacts/16704003274"
+    },
+    {
+      "match": true,
+      "name": "gabriel-minimal-base-ubuntu-24.04-arm",
+      "bytes": 206711,
+      "digest": "sha256:ca1531f8b36e2eebfd4d3f9a25b006075b62e206170db79a3000445a1afbc178",
+      "id": 16704811053,
+      "job": 151280989285,
+      "expires_at": "2026-12-27T23:56:50Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055808/artifacts/16704811053"
+    },
+    {
+      "match": true,
+      "name": "gabriel-minimal-base-ubuntu-24.04",
+      "bytes": 207004,
+      "digest": "sha256:9ed216aea5584e673e059ae6333a06deee61a5373bd6d25efa7dfbf71362557a",
+      "id": 16704657855,
+      "job": 151280988864,
+      "expires_at": "2026-12-28T00:06:24Z",
+      "url": "https://github.com/emporiumtrading/gabriel/actions/runs/49177055808/artifacts/16704657855"
+    }
+  ],
+  "download_verification": "SHA-256 from GitHub artifact metadata matched to successful upload logs for the checked merge preview. No local binary download.",
+  "approval": "Draft PR. No production activation or external response.",
+  "references": {
+    "GAB-001": {
+      "references": [
+        "tooling/scripts/gabriel_inventory.py",
+        "tooling/scripts/gabriel_release_review.py"
+      ],
+      "remaining_checks": "Match tracked inputs to the permitted build stages. Dynamic dependencies need separate inspection.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Inventory and source disposition"
+    },
+    "GAB-002": {
+      "references": [
+        "gabriel/capabilities.py",
+        "tooling/scripts/gabriel_runtime_check.sh",
+        "gabriel/identity/mcp_gateway.py"
+      ],
+      "remaining_checks": "The packaged runtime rejects inherited capability names. Verify deployment isolation again for any new surface.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Defensive runtime"
+    },
+    "GAB-003": {
+      "references": [
+        "gabriel/identity/service.py",
+        "gabriel/identity/cases.py",
+        "gabriel/identity/case_graph.py",
+        "testing/gabriel_identity/test_workbench_integration.py"
+      ],
+      "remaining_checks": "Check membership at access. Independently assess tenant separation, downloads, jobs and streamed updates.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Organization and session boundaries"
+    },
+    "GAB-004": {
+      "references": [
+        "gabriel/identity/service.py",
+        "gabriel/identity/vault.py",
+        "gabriel/identity/personal_providers.py"
+      ],
+      "remaining_checks": "Keep host keys separate. Recovery and custody depend on the organization.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Accounts, roles and encrypted keys"
+    },
+    "GAB-005": {
+      "references": [
+        "gabriel/identity/service.py",
+        "gabriel/identity/actions.py",
+        "gabriel/identity/evidence_store.py"
+      ],
+      "remaining_checks": "Database transactions bind changes to audit records. External effects stay unavailable.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Authority and durable audit"
+    },
+    "GAB-006": {
+      "references": [
+        "gabriel/identity/cases.py",
+        "gabriel/identity/tasks.py",
+        "gabriel/identity/case_graph.py"
+      ],
+      "remaining_checks": "Use PostgreSQL for decisions. Graphs are projections from stored case data.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Authoritative case and task state"
+    },
+    "GAB-007": {
+      "references": [
+        "gabriel/identity/evidence_store.py",
+        "gabriel/identity/browser_observations.py",
+        "gabriel/identity/source_events.py"
+      ],
+      "remaining_checks": "Verify record hashes and disclose observation gaps. Source truth remains unverified.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Observation lineage and custody"
+    },
+    "GAB-008": {
+      "references": [
+        "tooling/scripts/gabriel_install.py",
+        "testing/gabriel_identity/installation_journey.py",
+        "testing/gabriel_identity/restart_probe.py"
+      ],
+      "remaining_checks": "Fresh-target recovery checks the manifest, keys and source. No external writers are enabled.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Install, migrate and recover"
+    },
+    "GAB-009": {
+      "references": [
+        "tooling/scripts/gabriel_extension_package.py",
+        "gabriel/browser_extension/popup.html",
+        "gabriel/browser_extension/worker.js"
+      ],
+      "remaining_checks": "A user installs the matching package and chooses what to share.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Chrome and Brave package"
+    },
+    "GAB-010": {
+      "references": [
+        "gabriel/identity/browser_sessions.py",
+        "gabriel/identity/browser_gateway.py",
+        "gabriel/browser_extension/channel.js"
+      ],
+      "remaining_checks": "A changed account, tab or document needs new authority or an approved navigation receipt.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Per-tab authority"
+    },
+    "GAB-011": {
+      "references": [
+        "gabriel/browser_extension/collector.js",
+        "gabriel/identity/browser_observations.py"
+      ],
+      "remaining_checks": "Preview the reduced fields. Screenshot and storage collection are excluded.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Capture minimization"
+    },
+    "GAB-012": {
+      "references": [
+        "gabriel/browser_extension/worker.js",
+        "gabriel/identity/browser_gateway.py",
+        "testing/gabriel_identity/test_browser_gateway_integration.py"
+      ],
+      "remaining_checks": "Messages and pairing are restricted to the local workflow. Verify hostile-page resistance independently.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Pairing and sender controls"
+    },
+    "GAB-013": {
+      "references": [
+        "gabriel/identity/browser_navigation.py",
+        "gabriel/browser_extension/navigator.js",
+        "testing/gabriel_console/browser.py"
+      ],
+      "remaining_checks": "The analyst signs in. Only approved observation and bounded navigation are available. Generated consoles demonstrate a subset.",
+      "scope": "Limited",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Investigation through a signed-in tab"
+    },
+    "GAB-014": {
+      "references": [
+        "gabriel/identity/console_compatibility.py",
+        "gabriel/identity/wazuh_reader.py",
+        "tooling/scripts/gabriel_console_lab.py",
+        "gabriel/identity/attack_pattern_runs.py"
+      ],
+      "remaining_checks": "Filter a saved local snapshot by event type and time after approval and receipt checks. The Wazuh service search is isolated to the generated lab. No general vendor queries.",
+      "scope": "Limited",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Read-only searches"
+    },
+    "GAB-015": {
+      "references": [
+        "gabriel/identity/search_drafts.py",
+        "gabriel/identity/detection_proposals.py",
+        "gabriel/identity/response_proposals.py"
+      ],
+      "remaining_checks": "Drafts stay inside the case. Syntax checks cover a limited subset.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Keep drafts private"
+    },
+    "GAB-016": {
+      "references": [
+        "gabriel/identity/console_compatibility.py",
+        "gabriel/identity/console_orientation.py",
+        "gabriel/identity/browser_navigation.py"
+      ],
+      "remaining_checks": "Unsupported console operations stay denied. No deployed vendor versions have been approved.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Finite console contracts"
+    },
+    "GAB-017": {
+      "references": [
+        "gabriel/identity/browser_navigation.py",
+        "gabriel/browser_extension/channel.js"
+      ],
+      "remaining_checks": "Unresolved moves block additional navigation until the source is reconciled.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Navigation leases and receipts"
+    },
+    "GAB-018": {
+      "references": [
+        "gabriel/browser_extension/worker.js",
+        "gabriel/browser_extension/channel.js",
+        "gabriel/identity/workbench_browser.py"
+      ],
+      "remaining_checks": "Require a fresh preview after suspension and new pairing after browser restart. People handle sign-in challenges.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Safe reconnect and challenge handoff"
+    },
+    "GAB-019": {
+      "references": [
+        "tooling/scripts/gabriel_extension_package.py",
+        "gabriel/identity/browser_sessions.py",
+        "gabriel/identity/workbench_browser.py"
+      ],
+      "remaining_checks": "Check package identity, permissions and revocation. Managed rollout requires a trusted distribution decision.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Companion packaging and upgrade boundary"
+    },
+    "GAB-020": {
+      "references": [
+        "gabriel/identity/environment.py",
+        "gabriel/identity/analyst_views.py"
+      ],
+      "remaining_checks": "Time-stamped revisions list reported controls, source gaps and corrections. Live validation is separate.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Environment and control profile"
+    },
+    "GAB-021": {
+      "references": [
+        "gabriel/identity/attack_pattern_runs.py",
+        "gabriel/identity/hunt_playbooks.py",
+        "gabriel/identity/operations.py"
+      ],
+      "remaining_checks": "After consent choose one eligible snapshot. Stop at missing coverage, missing approval or input limits.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Hunt without an alert"
+    },
+    "GAB-022": {
+      "references": [
+        "gabriel/identity/case_workflow.py",
+        "gabriel/identity/case_graph.py",
+        "gabriel/identity/reports.py"
+      ],
+      "remaining_checks": "Match evidence hashes and typed references. Human review establishes the association.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Timeline and correlated evidence"
+    },
+    "GAB-023": {
+      "references": [
+        "gabriel/identity/model_answer_reviews.py",
+        "gabriel/identity/specialist_analysis.py",
+        "gabriel/identity/model_evaluation_followups.py"
+      ],
+      "remaining_checks": "Record concerns against the exact answer and route them to review. Accuracy needs independent evaluation.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Claim review and revision"
+    },
+    "GAB-024": {
+      "references": [
+        "gabriel/identity/operations.py",
+        "gabriel/identity/case_workflow.py",
+        "gabriel/identity/workbench.py"
+      ],
+      "remaining_checks": "Reminders escalate unattended reviews locally. Only eligible routine handoffs can be batched. No external paging or staffing guarantee.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Prioritized review inbox"
+    },
+    "GAB-025": {
+      "references": [
+        "gabriel/identity/workbench.py",
+        "gabriel/identity/workbench_browser.py",
+        "testing/gabriel_identity/test_workbench_integration.py"
+      ],
+      "remaining_checks": "Show empty, unavailable, denied and stale states. Accessibility and all-screen UAT remain acceptance work.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Workbench navigation and status"
+    },
+    "GAB-026": {
+      "references": [
+        "gabriel/identity/analyst_views.py",
+        "gabriel/identity/operations.py"
+      ],
+      "remaining_checks": "Priority, exposure and confidence have distinct fields. Compliance is explicitly unassessed.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Separate risk dimensions"
+    },
+    "GAB-027": {
+      "references": [
+        "gabriel/identity/specialist_contracts.py",
+        "gabriel/identity/specialist_agents.py",
+        "gabriel/identity/skill_catalog.py"
+      ],
+      "remaining_checks": "The Workbench roster has thirteen roles. Independent qualification is required per enabled role and skill.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Specialist roles and tools"
+    },
+    "GAB-028": {
+      "references": [
+        "gabriel/identity/coordinator.py",
+        "gabriel/identity/hermes_supervisor.py",
+        "gabriel/identity/specialist_collaboration.py"
+      ],
+      "remaining_checks": "Keep shared scope, task limits, cancellation and disagreements visible.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Bounded coordination"
+    },
+    "GAB-029": {
+      "references": [
+        "gabriel/identity/model_routes.py",
+        "gabriel/identity/model_transport.py",
+        "gabriel/identity/provider_onboarding.py"
+      ],
+      "remaining_checks": "Block unapproved routes including fallback. A saved key never confers qualification.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Model routing and provider readiness"
+    },
+    "GAB-030": {
+      "references": [
+        "gabriel/identity/hunt_playbooks.py",
+        "gabriel/identity/hunt_playbook_reviews.py"
+      ],
+      "remaining_checks": "The exact manifest needs a distinct reviewer before a member runs it.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Versioned hunt reviews"
+    },
+    "GAB-031": {
+      "references": [
+        "gabriel/identity/memory.py",
+        "gabriel/identity/reviewed_memory.py",
+        "gabriel/identity/retention.py"
+      ],
+      "remaining_checks": "Review fact sources, validity and corrections. Backups retain historical data under separate custody.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Scoped learning and correction"
+    },
+    "GAB-032": {
+      "references": [
+        "gabriel/identity/reviewed_memory.py",
+        "gabriel/identity/browser_memory.py",
+        "testing/gabriel_identity/test_reviewed_memory_integration.py"
+      ],
+      "remaining_checks": "Limit reuse to approved context. Independently measure poisoning and suppression risks.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Memory safety"
+    },
+    "GAB-033": {
+      "references": [
+        "gabriel/identity/model_evaluation.py",
+        "gabriel/identity/specialist_qualification.py",
+        "gabriel/identity/hermes_qualification.py",
+        "gabriel/identity/review_provenance.py"
+      ],
+      "remaining_checks": "An offline score grants no runtime authority. Record independent evaluation before any rollout.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Qualification and promotion boundary"
+    },
+    "GAB-034": {
+      "references": [
+        "gabriel/identity/console_compatibility.py",
+        "tooling/scripts/gabriel_console_lab.py"
+      ],
+      "remaining_checks": "Pin generated lab versions. Credentials, health, license, ownership and upgrade proof are per integration.",
+      "scope": "Limited",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Optional integration review"
+    },
+    "GAB-035": {
+      "references": [
+        "gabriel/identity/detection_proposals.py"
+      ],
+      "remaining_checks": "Planning review cannot declare deployment or effectiveness. No production executor is available.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Detection changes"
+    },
+    "GAB-036": {
+      "references": [
+        "gabriel/identity/response_proposals.py"
+      ],
+      "remaining_checks": "Requests and distinct planning review are local. Execution approval needs a separately authorized phase.",
+      "scope": "Deferred",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Exact response approval"
+    },
+    "GAB-037": {
+      "references": [
+        "gabriel/identity/response_proposals.py",
+        "gabriel/identity/actions.py"
+      ],
+      "remaining_checks": "Local decisions persist. No external action is attempted or treated as verified.",
+      "scope": "Deferred",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Unknown external effects"
+    },
+    "GAB-038": {
+      "references": [
+        "gabriel/identity/response_proposals.py",
+        "gabriel/identity/tasks.py"
+      ],
+      "remaining_checks": "Local task stop remains available. External dispatch is absent.",
+      "scope": "Deferred",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Stop at external dispatch"
+    },
+    "GAB-039": {
+      "references": [
+        "gabriel/identity/model_budget.py",
+        "tooling/scripts/gabriel_install.py",
+        "gabriel/identity/backup_archive.py"
+      ],
+      "remaining_checks": "The installer streams checked files and stages up to 32,768 encrypted objects with 2 GiB input and expanded bounds. Snapshot age and recovery duration are measured. Real service recovery objectives require a load drill.",
+      "scope": "Limited",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Operating limits and recovery targets"
+    },
+    "GAB-040": {
+      "references": [
+        "tooling/scripts/gabriel_release_review.py",
+        "tooling/scripts/gabriel_candidate_export.py",
+        "tooling/scripts/gabriel_image_scan.sh",
+        "gabriel/identity/review_provenance.py"
+      ],
+      "remaining_checks": "Check the source, images, scans and requirement coverage together. Release decisions remain independent.",
+      "scope": "Local",
+      "source": "docs/readmes/PRD_GABRIEL_DEFENDER.md",
+      "workflow": "Build evidence and release decisions"
+    },
+    "GAB-041": {
+      "references": [
+        "tooling/scripts/gabriel_install.py",
+        "testing/gabriel_identity/installation_journey.py",
+        "testing/gabriel_identity/installation_network_journey.py"
+      ],
+      "remaining_checks": "Fresh-target restore avoids database downgrade. The operator keeps the matching source, image and original keys.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_PILOT_DECISIONS.md",
+      "workflow": "Docker deployment and recovery"
+    },
+    "GAB-042": {
+      "references": [
+        "testing/gabriel_browser/lab.py",
+        "tooling/scripts/gabriel_extension_package.py"
+      ],
+      "remaining_checks": "Linux journeys exercise packaged Chrome and Brave. Windows qualification remains open. Native Mac UAT is outside this build.",
+      "scope": "Limited",
+      "source": "docs/readmes/GABRIEL_PILOT_DECISIONS.md",
+      "workflow": "Browser and OS combinations"
+    },
+    "GAB-043": {
+      "references": [
+        "gabriel/identity/console_orientation.py",
+        "gabriel/identity/console_compatibility.py",
+        "gabriel/browser_extension/navigator.js",
+        "gabriel/identity/review_provenance.py"
+      ],
+      "remaining_checks": "Headings suggest possible types of view. Ambiguous account labels, changed discovery layouts and changed signed review inputs require renewed review. Hints grant no authority.",
+      "scope": "Limited",
+      "source": "docs/readmes/GABRIEL_PILOT_DECISIONS.md",
+      "workflow": "Console recognition and drift"
+    },
+    "GAB-044": {
+      "references": [
+        "gabriel/identity/model_input.py",
+        "gabriel/identity/browser_ai.py",
+        "testing/gabriel_identity/test_browser_ai_projection.py"
+      ],
+      "remaining_checks": "Check projection, privacy, contradictions and fallback equivalence before approving any provider.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_PILOT_DECISIONS.md",
+      "workflow": "Minimized model inputs"
+    },
+    "GAB-045": {
+      "references": [
+        "gabriel/identity/model_budget.py",
+        "gabriel/identity/budget_cli.py"
+      ],
+      "remaining_checks": "Use durable reservations and usage accounting. Actual provider invoices and pricing need owner reconciliation.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_PILOT_DECISIONS.md",
+      "workflow": "Spending ledger and pacing"
+    },
+    "GAB-046": {
+      "references": [
+        "gabriel/identity/retention.py",
+        "gabriel/identity/model_evaluation.py",
+        "tooling/scripts/gabriel_install.py",
+        "gabriel/identity/review_provenance.py"
+      ],
+      "remaining_checks": "Enforce retention and hold rules in the primary store. Qualify a rights-cleared, independently held corpus and track copies outside the store.",
+      "scope": "Limited",
+      "source": "docs/readmes/GABRIEL_PILOT_DECISIONS.md",
+      "workflow": "Retention and evaluation corpus"
+    },
+    "WB-001": {
+      "references": [
+        "gabriel/identity/workbench.py",
+        "gabriel/identity/workbench_browser.py"
+      ],
+      "remaining_checks": "Start from an open investigation or its chat.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Connect a browser tab"
+    },
+    "WB-002": {
+      "references": [
+        "gabriel/identity/workbench_browser.py",
+        "gabriel/identity/browser_gateway.py",
+        "gabriel/browser_extension/popup.js"
+      ],
+      "remaining_checks": "Install the case-provided package, choose the tab and use the one-time code.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Pairing and gateway lifecycle"
+    },
+    "WB-003": {
+      "references": [
+        "gabriel/identity/browser_sessions.py",
+        "testing/gabriel_identity/test_browser_sessions_integration.py"
+      ],
+      "remaining_checks": "The grant belongs to one member, organization, case, task and browser context.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Scope and expiry"
+    },
+    "WB-004": {
+      "references": [
+        "gabriel/identity/workbench_browser.py",
+        "gabriel/identity/provider_onboarding.py"
+      ],
+      "remaining_checks": "Inspect scope, expiry, key status, readiness, budget and gaps before sharing.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Preflight"
+    },
+    "WB-005": {
+      "references": [
+        "gabriel/browser_extension/channel.js",
+        "gabriel/identity/browser_ai.py",
+        "gabriel/identity/workbench.py"
+      ],
+      "remaining_checks": "Approval of one preview does not authorize model sharing.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Separate consent"
+    },
+    "WB-006": {
+      "references": [
+        "gabriel/identity/workbench.py",
+        "gabriel/identity/hermes_supervisor.py"
+      ],
+      "remaining_checks": "Read persisted progress for each supervisor and specialist run.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Live activity"
+    },
+    "WB-007": {
+      "references": [
+        "gabriel/identity/workbench.py",
+        "gabriel/identity/specialist_analysis_runs.py"
+      ],
+      "remaining_checks": "Follow the same case, run and evidence through history, chat and activity.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Chat and activity links"
+    },
+    "WB-008": {
+      "references": [
+        "gabriel/browser_extension/worker.js",
+        "gabriel/identity/browser_sessions.py",
+        "gabriel/identity/tasks.py",
+        "gabriel/identity/schema_v62.sql"
+      ],
+      "remaining_checks": "Pause consumes the preview. Resume checks current scope. Stop clears local authority and requests server revocation. After an interruption the extension flags unconfirmed outcomes and checks the pending request, sequence and lease before clearing a lost capture response.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Pause, resume and stop"
+    },
+    "WB-009": {
+      "references": [
+        "gabriel/identity/model_routes.py",
+        "gabriel/identity/personal_providers.py"
+      ],
+      "remaining_checks": "Explain missing keys, restricted access and unavailable configurations separately.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Readiness apart from key presence"
+    },
+    "WB-010": {
+      "references": [
+        "gabriel/identity/console_compatibility.py",
+        "gabriel/identity/workbench.py"
+      ],
+      "remaining_checks": "Describe the empty production registry and any limited observation authority.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Unsupported consoles"
+    },
+    "WB-011": {
+      "references": [
+        "gabriel/identity/specialist_contracts.py",
+        "gabriel/identity/specialist_agents.py"
+      ],
+      "remaining_checks": "Thirteen role views share the supervisor and case context.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Specialist roster"
+    },
+    "WB-012": {
+      "references": [
+        "gabriel/identity/operations.py",
+        "gabriel/identity/analyst_views.py"
+      ],
+      "remaining_checks": "Operations separates owner, priority, exposure, confidence, freshness and unassessed compliance. Verified local hunt results suggest urgent review without altering the analyst’s judgment. Visible Operations and review views check for local reminders every 30 seconds.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Operations overview"
+    },
+    "WB-013": {
+      "references": [
+        "gabriel/identity/case_workflow.py",
+        "gabriel/identity/operations.py",
+        "gabriel/identity/model_evaluation_followups.py"
+      ],
+      "remaining_checks": "The review inbox links to evidence, human handoffs and evaluator follow-ups. At deadline or loss of reviewer access, the reminder goes to owners and admins. The named reviewer keeps decision authority. Batch decisions are limited to ten eligible routine reviews. External paging and staffed response require separate arrangements.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Triage, escalation and inbox"
+    },
+    "WB-014": {
+      "references": [
+        "gabriel/identity/case_workflow.py",
+        "testing/gabriel_console/persist_demo.py"
+      ],
+      "remaining_checks": "Owners and admins can compare receipts, exact references and event pairs across cases. Timeline candidates require a shared supplied identity or service, different fact types and different source contents within 15 minutes. No automatic association, identity confirmation or causal verdict follows.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Cross-case provenance"
+    },
+    "WB-015": {
+      "references": [
+        "gabriel/identity/evidence_store.py",
+        "gabriel/identity/reports.py",
+        "gabriel/identity/workbench.py"
+      ],
+      "remaining_checks": "Use bounded pages, filter and export by role. Track reported external dispositions.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Evidence and report history"
+    },
+    "WB-016": {
+      "references": [
+        "gabriel/identity/workbench.py",
+        "gabriel/identity/model_budget.py"
+      ],
+      "remaining_checks": "Distinguish available routes, reserved funds and recorded use.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Model and spending explanation"
+    },
+    "WB-017": {
+      "references": [
+        "gabriel/identity/workbench.py",
+        "gabriel/identity/workbench_browser.py"
+      ],
+      "remaining_checks": "Route-specific recovery links and receipt checks cover stale or failed operations. The extension shows interrupted scheduling, unresolved captures and restart warnings. Recheck browser health and case receipts before new consent.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Recovery guidance"
+    },
+    "WB-018": {
+      "references": [
+        "gabriel/identity/service.py",
+        "gabriel/identity/workbench.py"
+      ],
+      "remaining_checks": "Manage members, roles and access revocation under organization authority.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Local team workflow"
+    },
+    "WB-019": {
+      "references": [
+        "gabriel/identity/oidc_flow.py",
+        "gabriel/identity/oidc_validation.py",
+        "testing/gabriel_identity/test_oidc_flow_integration.py"
+      ],
+      "remaining_checks": "Map verified issuer and subject to active memberships. The identity owner must verify MFA and recovery.",
+      "scope": "Local",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Organization sign-in"
+    },
+    "WB-020": {
+      "references": [
+        "gabriel/identity/operations.py",
+        "gabriel/identity/retention.py",
+        "tooling/scripts/gabriel_install.py",
+        "gabriel/identity/schema_v61.sql"
+      ],
+      "remaining_checks": "Administrators preview record counts, review periods, hold counts and the evidence floor. An audited revision controls memory expiry, evidence minimums and separate case, audit and backup review ages. Backup assessment checks snapshot age, primary removals, holds and later invalidations. External copies need owner review.",
+      "scope": "Limited",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Organization policy and reporting"
+    },
+    "WB-021": {
+      "references": [
+        "gabriel/identity/console_compatibility.py",
+        "gabriel/identity/wazuh_reader.py",
+        "testing/gabriel_console/browser.py",
+        "gabriel/identity/review_provenance.py"
+      ],
+      "remaining_checks": "Discovery suggests page types from visible headings and stops when a known layout changes. Offline verification compares a new console packet with a signed baseline. Generated Wazuh and DFIR-IRIS labs exercise restricted read access. The production registry stays empty pending version-specific approval.",
+      "scope": "Limited",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "Versioned console registry"
+    },
+    "WB-022": {
+      "references": [
+        "gabriel/identity/response_proposals.py"
+      ],
+      "remaining_checks": "Planning only. The Workbench PRD requires separate authorization before implementing external execution.",
+      "scope": "Deferred",
+      "source": "docs/readmes/GABRIEL_WORKBENCH_PRD.md",
+      "workflow": "External response"
+    }
+  },
+  "file_counts": {
+    "isolate": 3945,
+    "retain": 488
+  },
+  "scope_counts": {
+    "Deferred": 4,
+    "Limited": 9,
+    "Local": 55
+  },
+  "source_inventory_sha256": "02c76a1a974cdf179db584259d70571bdbc291f168e1df5edeec87df3ea1db57"
+}
