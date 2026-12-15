@@ -181,7 +181,11 @@ def main():
         optional=Installation(root)
         optional.command.extend(['--file',str(repo/'compose.gabriel-specialist-ai.yml')])
         ai_config=json.loads(optional.compose('--profile','operator','config','--format','json'))
-        assert set(ai_config['services']['workbench']['networks'])=={'private','toolbus','ai_egress'}
+        assert set(ai_config['services']['workbench']['networks'])=={'private','toolbus','ai_proxy'}
+        assert ai_config['services']['workbench']['environment'].get('GABRIEL_AI_EGRESS_PROXY')=='ai-egress-proxy:8085'
+        assert set(ai_config['services']['ai-egress-proxy']['networks'])=={'ai_proxy','ai_egress'}
+        assert ai_config['networks']['ai_proxy']['internal'] is True
+        assert not ai_config['networks']['ai_egress'].get('internal')
         assert set(ai_config['services']['investigation-tools']['networks'])=={'toolbus'}
         assert set(ai_config['services']['identity-db']['networks'])=={'private'}
 

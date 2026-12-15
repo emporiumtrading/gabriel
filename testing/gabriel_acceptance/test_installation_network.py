@@ -25,6 +25,7 @@ class NetworkCheckTests(unittest.TestCase):
         app.config={'project':'gabriel-install-'+'a'*16}
         app.env={}
         app.base_command=['docker','compose']
+        app.command=app.base_command.copy()
         app.database_tls=True
         app.toolbus_tls_format='current'
         app.compose=MagicMock(return_value=json.dumps(report()).encode())
@@ -127,6 +128,12 @@ class NetworkCheckTests(unittest.TestCase):
         app.compose.assert_any_call('stop','local-entry','workbench')
         app.operator.assert_called_once_with('revoke')
         app.check_network.assert_not_called()
+
+    def test_ai_egress_shutdown_includes_only_the_overlay_proxy(self):
+        app=self.app()
+        app.command.extend(['--file',str(installer.REPO/'compose.gabriel-specialist-ai.yml')])
+        app.stop_entry()
+        app.compose.assert_called_once_with('stop','local-entry','workbench','ai-egress-proxy')
 
     def test_migration_failure_after_network_success_is_not_a_network_denial(self):
         with tempfile.TemporaryDirectory() as root,patch.object(installer,'Installation') as constructor,patch.object(installer,'password',return_value='generated-test-password'),patch.object(sys,'argv',['install','initialize',root]),contextlib.redirect_stdout(io.StringIO()) as output:

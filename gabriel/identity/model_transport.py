@@ -1,9 +1,12 @@
 """Single-attempt fixed-host model transports; no arbitrary hosts or redirects."""
 import http.client
+import os
 import ssl
 
 from gabriel.identity.model_evaluation import canonical
 from gabriel.identity.model_protocol import ProbeError,decode
+
+AI_EGRESS_PROXY='ai-egress-proxy:8085'
 
 
 def _credential(value):
@@ -11,6 +14,18 @@ def _credential(value):
     if not isinstance(secret,str) or not 20<=len(secret)<=512 or not secret.isascii() or any(c.isspace() for c in secret):
         raise ProbeError('provider_credential_invalid')
     return secret
+
+
+def _connection(host):
+    context=ssl.create_default_context()
+    proxy=os.environ.get('GABRIEL_AI_EGRESS_PROXY','')
+    if not proxy:
+        return http.client.HTTPSConnection(host,443,timeout=30,context=context)
+    if proxy!=AI_EGRESS_PROXY:
+        raise ProbeError('ai_egress_proxy_invalid')
+    client=http.client.HTTPSConnection('ai-egress-proxy',8085,timeout=30,context=context)
+    client.set_tunnel(host,443)
+    return client
 
 
 def _request(host,secret,method,path,payload,allowed,headers,*,response_limit=131072):
@@ -21,7 +36,7 @@ def _request(host,secret,method,path,payload,allowed,headers,*,response_limit=13
     body=canonical(payload) if payload is not None else None
     if body is not None and len(body)>7000:
         raise ProbeError('model_transport_input_limit')
-    client=http.client.HTTPSConnection(host,443,timeout=30,context=ssl.create_default_context())
+    client=_connection(host)
     try:
         client.request(method,path,body=body,headers=headers)
         response=client.getresponse()

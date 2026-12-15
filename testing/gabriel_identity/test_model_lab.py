@@ -2,14 +2,14 @@
 from copy import deepcopy
 import json
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import ANY,patch
 
 import pytest
 
 from gabriel.identity.model_evaluation import digest,load_json
 from gabriel.identity.model_lab import CASES,CORPUS_DIGEST,compare,preflight
 from gabriel.identity.model_routes import ROUTES,RouteError,eligible,parameters
-from gabriel.identity.model_transport import OpenRouterTransport
+from gabriel.identity.model_transport import DeepInfraTransport,OpenRouterTransport
 from gabriel.identity.model_protocol import ProbeError
 from gabriel.identity.model_protocol import PROMPT,PROMPT_V2
 from gabriel.identity.model_lab import invalid_identifier_fields
@@ -125,6 +125,44 @@ def test_transport_rejects_unapproved_endpoints_before_opening_connection():
             with pytest.raises(ProbeError): client.request(method,path)
         with pytest.raises(ProbeError): client.request('POST','/api/v1/chat/completions',{'value':'x'*8000})
         connection.assert_not_called()
+
+
+@pytest.mark.parametrize('transport,host,path',[
+    (OpenRouterTransport,'openrouter.ai','/api/v1/key'),
+    (DeepInfraTransport,'api.deepinfra.com','/v1/me/gpu_limit')])
+def test_transport_uses_only_fixed_connect_proxy_when_overlay_is_enabled(monkeypatch,transport,host,path):
+    class Credential:
+        def reveal(self): return 'generated-fixture-credential-value'
+    monkeypatch.setenv('GABRIEL_AI_EGRESS_PROXY','ai-egress-proxy:8085')
+    with patch('gabriel.identity.model_transport.http.client.HTTPSConnection') as connection:
+        conn=connection.return_value;conn.getresponse.return_value.status=403
+        with pytest.raises(ProbeError,match='provider_http_403'):
+            transport(Credential()).request('GET',path)
+        connection.assert_called_once_with('ai-egress-proxy',8085,timeout=30,context=ANY)
+        conn.set_tunnel.assert_called_once_with(host,443)
+
+
+@pytest.mark.parametrize('value',['localhost:8085','ai-egress-proxy:9999','https://proxy.invalid'])
+def test_transport_rejects_unapproved_proxy_endpoints_before_connecting(monkeypatch,value):
+    class Credential:
+        def reveal(self): return 'generated-fixture-credential-value'
+    monkeypatch.setenv('GABRIEL_AI_EGRESS_PROXY',value)
+    with patch('gabriel.identity.model_transport.http.client.HTTPSConnection') as connection:
+        with pytest.raises(ProbeError,match='ai_egress_proxy_invalid'):
+            OpenRouterTransport(Credential()).request('GET','/api/v1/key')
+        connection.assert_not_called()
+
+
+def test_transport_without_overlay_opens_only_the_fixed_provider_connection(monkeypatch):
+    class Credential:
+        def reveal(self): return 'generated-fixture-credential-value'
+    monkeypatch.delenv('GABRIEL_AI_EGRESS_PROXY',raising=False)
+    with patch('gabriel.identity.model_transport.http.client.HTTPSConnection') as connection:
+        conn=connection.return_value;conn.getresponse.return_value.status=403
+        with pytest.raises(ProbeError,match='provider_http_403'):
+            OpenRouterTransport(Credential()).request('GET','/api/v1/key')
+        connection.assert_called_once_with('openrouter.ai',443,timeout=30,context=ANY)
+        conn.set_tunnel.assert_not_called()
 
 
 def test_transport_does_not_follow_redirects_or_expose_response_or_key():
