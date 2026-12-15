@@ -18,7 +18,11 @@ MODEL='openai/gpt-oss-120b'
 
 
 def runtime_digest():
-    return sha256(b''.join((Path(__file__).parents[1]/'hermes'/name).read_bytes() for name in ('runtime.py','server.py','prepare_runtime.py','Dockerfile','requirements.lock'))).hexdigest()
+    root=Path(__file__).parents[1]
+    parts=[(root/'hermes'/name).read_bytes() for name in ('runtime.py','server.py')]
+    parts.append((root/'toolbus.py').read_bytes())
+    parts.extend((root/'hermes'/name).read_bytes() for name in ('prepare_runtime.py','Dockerfile','requirements.lock'))
+    return sha256(b''.join(parts)).hexdigest()
 
 
 def request(path,packet=None):

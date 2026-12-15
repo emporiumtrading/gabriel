@@ -33,6 +33,7 @@ RUN python -m venv /opt/hermes/.venv \
     && test ! -e /usr/lib/libsqlite3.so.3.53.4 \
     && ! command -v sqlite3
 COPY gabriel/hermes/runtime.py gabriel/hermes/server.py gabriel/hermes/prepare_runtime.py gabriel/hermes/Dockerfile /opt/gabriel-hermes/
+COPY gabriel/toolbus.py /opt/gabriel-hermes/toolbus.py
 USER 10001:10001
 WORKDIR /opt/gabriel-hermes
 ENTRYPOINT ["/opt/hermes/.venv/bin/python", "/opt/gabriel-hermes/server.py"]

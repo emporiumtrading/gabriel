@@ -3,14 +3,15 @@ import base64
 from hashlib import sha256
 import hmac
 import http.client
-from http.server import BaseHTTPRequestHandler,HTTPServer
+from http.server import BaseHTTPRequestHandler
 from importlib.metadata import version
 import json
 import os
 from pathlib import Path
 import ssl
-import subprocess
 import sys
+
+from gabriel.toolbus import BoundedServer,bounded_process
 
 MAX_WIRE=1500000
 TOOLS={'scan_artifacts','inspect_packets','inspect_logs'}
@@ -49,20 +50,12 @@ class Handler(BaseHTTPRequestHandler):
             if type(doc) is not dict or set(doc)!={'tool','data'} or doc['tool'] not in TOOLS:raise ValueError
             data=base64.b64decode(doc['data'],validate=True)
             if not 1<=len(data)<=1048576:raise ValueError
-            completed=subprocess.run([sys.executable,'-I',str(ENGINE),doc['tool']],input=data,
-                capture_output=True,timeout=5,check=False,close_fds=True,
+            stdout,code=bounded_process([sys.executable,'-I',str(ENGINE),doc['tool']],data,8192,5,
                 env={'PYTHONDONTWRITEBYTECODE':'1'},cwd='/tmp')
-            if len(completed.stdout)>8192 or completed.returncode not in {0,2}:raise ValueError
-            result=json.loads(completed.stdout)
+            if code not in {0,2}:raise ValueError
+            result=json.loads(stdout)
             self.reply(200,result)
         except Exception:self.reply(422,dict(status='analysis_failed'))
-
-
-class BoundedServer(HTTPServer):
-    def get_request(self):
-        sock,address=super().get_request()
-        sock.settimeout(5)
-        return sock,address
 
 
 def main():
