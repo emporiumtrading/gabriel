@@ -116,6 +116,9 @@ def main():
         root=directory/'original'
         prepare(root,18444,image)
         app=Installation(root);apps.append(app)
+        assert app.config['schema_version']==2 and app.config['operator_supplied_image'] is True
+        assert app.config['source_commit'] is None and app.config['source_tree_sha1'] is None
+        assert len(app.config['image_config_sha256'])==64 and app.config['provenance_override'] is None
         readiness=json.loads(app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator',
             '-m','gabriel.identity.gateway_cli','ai-readiness','--ai-model','openai/gpt-oss-120b'))
         assert readiness['projection_version']=='browser-candidate-ai-v1'
@@ -243,6 +246,10 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         assert not coverage['disposal_authorized'] and not inventory['deletion_performed']
         assert evidence['case'] not in json.dumps(inventory) and evidence['evidence'] not in json.dumps(inventory)
         assert set(p.name for p in backup.iterdir())=={'database.dump','evidence.tar.gz','backup.json'}
+        backup_manifest=json.loads((backup/'backup.json').read_text())
+        assert backup_manifest['schema_version']==3 and backup_manifest['operator_supplied_image'] is True
+        assert backup_manifest['source_commit'] is None and backup_manifest['source_tree_sha1'] is None
+        assert backup_manifest['image_config_sha256']==app.config['image_config_sha256']
         target=directory/'restored';prepare(target,18445,image)
         restored=Installation(target);apps.append(restored)
         restore_denied(restored,backup,target,'original_keys_required')
@@ -261,7 +268,7 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
             changed.pop('manifest_hmac_sha256')
             changed.update(schema_version=1,purpose='gabriel-quiesced-test-backup-v1')
             descriptor.write_text(json.dumps(changed))
-            restore_denied(restored,backup,root,'legacy_backup_origin_required')
+            restore_denied(restored,backup,root,'matching_source_backup_required')
         finally:
             descriptor.write_bytes(trusted)
         # Alter generated data without changing the manifest, then restore the fixture byte.

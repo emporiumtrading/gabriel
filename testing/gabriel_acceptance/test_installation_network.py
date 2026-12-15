@@ -26,6 +26,7 @@ class NetworkCheckTests(unittest.TestCase):
         app.env={}
         app.base_command=['docker','compose']
         app.database_tls=True
+        app.toolbus_tls_format='current'
         app.compose=MagicMock(return_value=json.dumps(report()).encode())
         return app
 
