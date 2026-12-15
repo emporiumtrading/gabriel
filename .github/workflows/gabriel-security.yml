@@ -36,11 +36,14 @@ jobs:
           docker image inspect gabriel-security-candidate --format '{{.Architecture}}' > "$RUNNER_TEMP/gabriel-security/image-architecture.txt"
           test "$(cat "$RUNNER_TEMP/gabriel-security/image-architecture.txt")" = "${{ matrix.architecture }}"
           docker save gabriel-security-candidate -o "$RUNNER_TEMP/gabriel-security/core.tar"
-      - name: Resolve versioned scanner images to exact registry digests
+      - name: Pull immutable scanner images and record exact digests
         run: |
-          for tool in anchore/syft:v1.55.0 anchore/grype:v0.121.0 ghcr.io/gitleaks/gitleaks:v8.30.1; do
-            docker pull "$tool"
-            docker image inspect "$tool" --format '{{index .RepoDigests 0}}' >> "$RUNNER_TEMP/gabriel-security/scanners.txt"
+          for tool in \
+            anchore/syft@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a \
+            anchore/grype@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f; do
+            printf '%s\n' "$tool" >> "$RUNNER_TEMP/gabriel-security/scanners.txt"
+            docker image inspect "$tool" >/dev/null 2>&1 || docker pull "$tool"
           done
       - name: Generate an offline SBOM without host Docker access
         run: |
