@@ -66,13 +66,42 @@ export function approvedURL(value) {
   return value;
 }
 
+const READ_ONLY_ACTIONS=new Set("logout signout delete remove disable enable execute apply save create reset reboot shutdown terminate block unblock approve revoke edit settings configuration".split(" "));
+const CONTROL_KEY_WORDS=new Set([...READ_ONLY_ACTIONS,..."action method operation command cmd confirm submit do exec run".split(" ")]);
+const COMPACT_CONTROL_WORDS="logout signout delete remove disable enable execute apply save create reset reboot shutdown terminate block unblock approve revoke action method operation command cmd confirm submit".split(" ");
+
+function decodedRepeated(value) {
+  let decoded=value;
+  for (let i=0;i<4;i++) {
+    const following=decodeURIComponent(decoded);
+    if (following===decoded) break;
+    decoded=following;
+  }
+  return decoded;
+}
+
+function routeWords(value) {
+  return new Set(value.replace(/(?<=[a-z0-9])(?=[A-Z])/g," ").replace(/(?<=[A-Z])(?=[A-Z][a-z])/g," ").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+}
+
+function dangerousRouteText(value) {
+  for (const word of routeWords(decodedRepeated(value))) if (READ_ONLY_ACTIONS.has(word)) return true;
+  return false;
+}
+
+function dangerousControlKey(value) {
+  const decoded=decodedRepeated(value);
+  for (const word of routeWords(decoded)) if (CONTROL_KEY_WORDS.has(word)) return true;
+  const compact=decoded.toLowerCase().replace(/[^a-z0-9]+/g,"");
+  return COMPACT_CONTROL_WORDS.some(word=>compact.includes(word));
+}
+
 export function readOnlyURL(value) {
   approvedURL(value);
   const url=new URL(value);
-  let route=url.pathname+"#"+url.hash;
-  for (let i=0;i<4;i++) route=decodeURIComponent(route);
-  route=route.toLowerCase();
-  if (/(?:^|[/?#._-])(?:logout|signout|delete|remove|disable|enable|execute|apply|save|create|reset|reboot|shutdown|terminate|block|unblock|approve|revoke|edit|settings|configuration)(?:$|[/?#._-])/.test(route))
+  const fragmentQuery=url.hash.includes("?") ? url.hash.split("?").slice(1).join("?") : "";
+  const parameters=[...url.searchParams,...new URLSearchParams(fragmentQuery)];
+  if (dangerousRouteText(url.pathname) || dangerousRouteText(url.search) || dangerousRouteText(url.hash) || parameters.some(([key])=>dangerousControlKey(key)))
     throw new Error("This page is outside read-only navigation scope.");
   return value;
 }

@@ -99,6 +99,12 @@ class CDP:
     def close(self): self.ws.close()
 
 
+def close_popup(cdp,target_id):
+    try: cdp.send('Target.closeTarget',{'targetId':target_id})
+    except AssertionError:
+        if any(t['targetId']==target_id for t in cdp.targets()): raise
+
+
 class QuietHandler(WSGIRequestHandler):
     def log_message(self,*args): pass
 
@@ -174,7 +180,8 @@ class WorkbenchRelayHandler(BaseHTTPRequestHandler):
 
 def console_app(environ,start_response):
     path=environ.get('PATH_INFO','/')
-    CONSOLE_REQUESTS.append((environ['REQUEST_METHOD'],path))
+    query=environ.get('QUERY_STRING','')
+    CONSOLE_REQUESTS.append((environ['REQUEST_METHOD'],path+('?' + query if query else '')))
     if CONSOLE_MODES.get(path)=='slow': time.sleep(2)
     if CONSOLE_MODES.get(path)=='redirect':
         start_response('302 Found',[('Location','/outside'),('Content-Length','0')]);return [b'']
@@ -182,6 +189,8 @@ def console_app(environ,start_response):
         body=('<!doctype html><html><head><title>Harbor Security Workspace</title></head><body><p>Generated lab account</p>'
             '<h1>Investigation overview</h1><p>Failed login for generated-user</p>'
             '<a href="/unfamiliar-audit?view=recent">Recent activity</a> '
+            '<a href="/unfamiliar-audit?delete=1">Delete activity</a> '
+            '<a href="/unfamiliar-audit?confirmDelete=true">Confirm deletion</a> '
             '<a href="/configuration">Settings</a> <a href="/logout">Sign out</a> '
             '<a href="https://outside.invalid/read">External</a></body></html>').encode()
         start_response('200 OK',[('Content-Type','text/html'),('Content-Length',str(len(body))),('Cache-Control','no-store')]);return [body]
@@ -463,7 +472,7 @@ def ai_journey(cdp,family,service,human,tls,root,console_origin,extension_origin
         provider_onboarding.CustomerProviders(ProviderVault(service._dsn,ring)).configure(human,'openrouter',secret)
         CONSOLE_MODES['/unfamiliar-dashboard']='agnostic'
         for old in cdp.targets():
-            if old.get('url')==extension_origin+'/popup.html':cdp.send('Target.closeTarget',{'targetId':old['targetId']})
+            if old.get('url')==extension_origin+'/popup.html':close_popup(cdp,old['targetId'])
         tab=cdp.send('Target.createTarget',{'url':console_origin+'/unfamiliar-dashboard'})['targetId']
         page=cdp.attach(tab)
         wait_for(lambda:cdp.evaluate(page,'document.readyState')=='complete')
@@ -497,7 +506,7 @@ def ai_journey(cdp,family,service,human,tls,root,console_origin,extension_origin
         assert not posts and len(navigation.list_browser_observations(human,enrolled['lease_id'])['observations'])==1
         mark(family+':browser-ai-alarm-resume')
         for target in cdp.targets():
-            if target.get('url')==extension_origin+'/popup.html':cdp.send('Target.closeTarget',{'targetId':target['targetId']})
+            if target.get('url')==extension_origin+'/popup.html':close_popup(cdp,target['targetId'])
         wait_for(lambda:len(posts)==1,50)
         popup=native_popup(cdp,tab,extension_origin)
         snapshot=wait_for(lambda:(lambda s:s if ((s.get('monitoring') or {}).get('ai') or {}).get('model_used') else None)(state()))
@@ -527,7 +536,7 @@ def discovery_journey(cdp,family,service,human,tls,root,env,console_origin,exten
     CONSOLE_MODES['/unfamiliar-dashboard']='agnostic'
     CONSOLE_MODES['/unfamiliar-audit']='agnostic'
     for old in cdp.targets():
-        if old.get('url')==extension_origin+'/popup.html':cdp.send('Target.closeTarget',{'targetId':old['targetId']})
+        if old.get('url')==extension_origin+'/popup.html':close_popup(cdp,old['targetId'])
     tab=cdp.send('Target.createTarget',{'url':console_origin+'/unfamiliar-dashboard'})['targetId']
     session=cdp.attach(tab);wait_for(lambda:cdp.evaluate(session,'location.href')==console_origin+'/unfamiliar-dashboard' and cdp.evaluate(session,'document.readyState')=='complete')
     cdp.send('Target.activateTarget',{'targetId':tab})
@@ -578,6 +587,9 @@ def discovery_journey(cdp,family,service,human,tls,root,env,console_origin,exten
                 (output/(family+'-discovery-diagnostic.json')).write_text(json.dumps(diagnostic,sort_keys=True))
                 raise AssertionError('discovery_monitoring_interrupted')
             assert state['monitoring']['interface_title']=='Harbor Security Workspace'
+            assert not any('delete' in link.lower() for link in state['monitoring'].get('queue',[]))
+            validation=cdp.evaluate(popup,"import(chrome.runtime.getURL('navigator.js')).then(m=>['https://generated.invalid/alerts?view=recent','https://generated.invalid/alerts?delete=1','https://generated.invalid/alerts?confirmDelete=true','https://generated.invalid/alerts?confirmdelete=true','https://generated.invalid/alerts?filter=delete','https://generated.invalid/alerts?cmd=list'].map(u=>{try{m.readOnlyURL(u);return true}catch{return false}}))")
+            assert validation==[True,False,False,False,False,False]
             assert state['tour']['sections'][-1]['text_review']['candidate_count']==1
             assert state['monitoring']['candidate_count']==1
             assert state['monitoring']['learning']['proposal_state']=='proposed'
@@ -602,7 +614,7 @@ def discovery_journey(cdp,family,service,human,tls,root,env,console_origin,exten
             stopped=cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"stop"})')
             assert stopped['ok'] and navigation.get_browser_lease(human,enrolled['lease_id'])['state']=='disconnected'
             return ['unrecognized_console_without_vendor_selection','unmarked_DOM_interface_identification','automatic_same_origin_link_discovery',
-                'nonsecret_query_route_binding','automatic_evidence_linked_text_review','action_and_external_links_excluded','candidate_is_not_incident_verdict',
+                'nonsecret_query_route_binding','automatic_evidence_linked_text_review','action_and_external_links_excluded','dangerous_query_links_excluded','candidate_is_not_incident_verdict',
                 'automatic_learning_proposal_not_approved','visible_reviewed_learning_status','layout_change_stops_before_recapture']
         finally:
             process.terminate();process.wait(timeout=5)
@@ -619,7 +631,7 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
     enrollments=[];tabs=[];contexts=[];logs=[]
     for index,path in enumerate(('/security','/traffic')):
         for old in cdp.targets():
-            if old.get('url')==extension_origin+'/popup.html':cdp.send('Target.closeTarget',{'targetId':old['targetId']})
+            if old.get('url')==extension_origin+'/popup.html':close_popup(cdp,old['targetId'])
         tab=cdp.send('Target.createTarget',{'url':console_origin+path})['targetId'];tabs.append(tab)
         session=cdp.attach(tab)
         wait_for(lambda:cdp.evaluate(session,'location.href')==console_origin+path and cdp.evaluate(session,'document.readyState')=='complete')
@@ -662,7 +674,7 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
             assert len(snapshot['channels'])==2 and all(row['paired'] and row['monitoring']['enabled'] for row in snapshot['channels'])
             # Close the real action popup: alarm-driven capture must not rely on popup timers.
             popup_target=next(t['targetId'] for t in cdp.targets() if t.get('url')==extension_origin+'/popup.html')
-            cdp.send('Target.closeTarget',{'targetId':popup_target})
+            close_popup(cdp,popup_target)
             def observations(index):return navigation.list_browser_observations(human,enrollments[index]['lease_id'])['observations']
             wait_for(lambda:len(observations(0))==len(observations(1))==1,40)
             cdp.evaluate(cdp.attach(tabs[0]),'document.querySelector("h1").textContent="Generated changed authentication view";true')
@@ -677,7 +689,7 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
             cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"channel-select",channel_id:'+json.dumps(str(contexts[1]['tab_id']))+'})')
             cdp.evaluate(popup,'chrome.alarms.clear("gabriel-review")')
             popup_target=next(t['targetId'] for t in cdp.targets() if t.get('url')==extension_origin+'/popup.html')
-            cdp.send('Target.closeTarget',{'targetId':popup_target})
+            close_popup(cdp,popup_target)
             time.sleep(47)
             popup=native_popup(cdp,tabs[1],extension_origin)
             assert state()['monitoring']['scheduling_gap']
@@ -1168,7 +1180,7 @@ def run_browser(family,executable,output):
                 restart_session=cdp.attach(restart_tab)
                 wait_for(lambda:cdp.evaluate(restart_session,'document.title')=='Generated Gabriel Lab Console')
                 for item in cdp.targets():
-                    if item.get('url')==origin+'/popup.html':cdp.send('Target.closeTarget',{'targetId':item['targetId']})
+                    if item.get('url')==origin+'/popup.html':close_popup(cdp,item['targetId'])
                 popup=native_popup(cdp,restart_tab,origin)
                 cdp.evaluate(popup,'document.getElementById("account").value="Generated relaunch fixture";document.getElementById("browser").value='+json.dumps(family))
                 click(cdp,popup,'select')

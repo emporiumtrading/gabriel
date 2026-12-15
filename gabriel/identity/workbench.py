@@ -25,7 +25,7 @@ from gabriel.identity.checkpoints import _invalid_number,_unique,read_document,w
 from gabriel.identity.cli import read_secret
 from gabriel.identity.evidence_store import EvidenceError,EvidenceKeys,LocalEvidenceStore
 from gabriel.identity.model_budget import ModelBudgetService
-from gabriel.identity.service import AccessDenied,AuthenticationDenied,IdentityError,IdentityUnavailable,InvalidIdentityInput,_audit,connection,identifier
+from gabriel.identity.service import AccessDenied,AuthenticationDenied,IdentityError,IdentityUnavailable,InvalidIdentityInput,_audit,_digest,connection,identifier
 
 COOKIE='__Host-gabriel_workbench'
 STYLE='''
@@ -509,6 +509,25 @@ def budget_amount(value):
     return int(whole)*1000000+int(fraction.ljust(6,'0'))
 
 
+def selected_hermes_leases(value):
+    if value=='local':
+        return []
+    leases=value.split(',')
+    if not 1<=len(leases)<=8 or len(set(leases))!=len(leases) or any(re.fullmatch(ID,item) is None for item in leases):
+        raise AccessDenied('invalid_hermes_tab_selection')
+    return leases
+
+
+def hermes_tab_choices(tabs,selected,*,include_local=True):
+    options='<option value="local">Local typed evidence only</option>' if include_local else ''
+    options+=''.join('<option value="'+e(tab['id'])+'"'+(' selected' if str(tab['id']) in selected else '')+'>'
+        +e(tab['browser'].title())+' tab '+e(tab['tab_id'])+' ('+e(str(tab['id'])[:8])+')</option>' for tab in tabs)
+    size=min(9,max(2,len(tabs)+(1 if include_local else 0)))
+    guidance='Select Local typed evidence only, or up to eight approved browser sessions.' if include_local else 'Select up to eight approved browser sessions.'
+    return ('<label>Investigation scope<select name="selected_leases" multiple size="'+e(size)+'" required>'
+        +options+'</select><small>'+guidance+'</small></label>')
+
+
 def table(columns,rows):
     return '<div class="table-scroll" role="region" aria-label="'+e(' / '.join(columns))+'" tabindex="0"><table><thead><tr>'+''.join('<th scope="col">'+e(c)+'</th>' for c in columns)+'</tr></thead><tbody>'+''.join(
         '<tr>'+''.join('<td>'+value+'</td>' for value in row)+'</tr>' for row in rows)+'</tbody></table></div>'
@@ -886,9 +905,26 @@ class Workbench:
             raise AccessDenied('invalid_workbench_form')
         raw=environ['wsgi.input'].read(int(length))
         if len(raw)!=int(length): raise AccessDenied('invalid_workbench_form')
-        pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',max_num_fields=16)
-        if len(dict(pairs))!=len(pairs): raise AccessDenied('duplicate_form_field')
-        fields=dict(pairs)
+        path_info=environ.get('PATH_INFO','')
+        hermes_form=re.fullmatch('/cases/'+ID+'/(?:hermes|gabriel)',path_info) is not None
+        pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',
+            max_num_fields=24 if hermes_form else 16)
+        fields={};selected_tabs=[]
+        for key,value in pairs:
+            if hermes_form and key=='selected_leases':
+                selected_tabs.append(value)
+            elif key in fields:
+                raise AccessDenied('duplicate_form_field')
+            else:
+                fields[key]=value
+        if selected_tabs:
+            if 'local' in selected_tabs:
+                if selected_tabs!=['local']: raise AccessDenied('invalid_hermes_tab_selection')
+                fields['selected_leases']='local'
+            else:
+                if not 1<=len(selected_tabs)<=8 or len(set(selected_tabs))!=len(selected_tabs) or any(re.fullmatch(ID,item) is None for item in selected_tabs):
+                    raise AccessDenied('invalid_hermes_tab_selection')
+                fields['selected_leases']=','.join(selected_tabs)
         if environ.get('PATH_INFO') in {'/claim','/login'}:
             expected=self._csrf
         else:
@@ -1515,7 +1551,7 @@ class Workbench:
             return '200 OK',self._page('Review model answer',body,principal),[]
         hermes_path=re.fullmatch('/cases/('+ID+')/(?:hermes|gabriel)(?:/('+ID+')/(resume|stop|turn))?',path)
         if hermes_path:
-            from gabriel.identity import hermes_supervisor as hermes
+            from gabriel.identity import browser_hermes,hermes_supervisor as hermes
             case_id,run_id,operation=hermes_path.groups()
             if run_id and (method=='GET')!=(operation=='turn'):raise AccessDenied('workbench_route_denied')
             if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('operation_not_permitted')
@@ -1527,35 +1563,48 @@ class Workbench:
             body+='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'" aria-current="page"><strong>Chat with Gabriel</strong><span>Ask a question about this case and receive an evidence-linked response.</span></a><a href="'+base+'/activity"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
             state=hermes.readiness()
             body+='<p>Supervisor model: '+e(state['model'])+' · '+e(state['qualification'].replace('_',' '))+'</p>'
+            selected_input=None
+            selected_tabs=set()
             if method=='POST':
                 if fields.get('review_operation')=='submit':
                     if run_id or operation:raise AccessDenied('invalid_model_review_form')
                     answer=self._save_model_answer_review(case_id,fields)
                     return '303 See Other',b'',[('Location','/cases/'+case_id+'/model-answers/'+str(answer['evidence_id']))]
-                if self._provider_vault is None:raise AccessDenied('provider_vault_not_configured')
-                if run_id:
-                    if set(fields)!={'csrf'}:raise AccessDenied('invalid_hermes_form')
-                    result=hermes.stop(self.service,self._token,run_id) if operation=='stop' else hermes.resume(self.service,self._provider_vault,self._token,run_id)
+                if not run_id and fields.get('operation')=='prepare_tabs':
+                    if set(fields)!={'csrf','operation','selected_leases'}:raise AccessDenied('invalid_hermes_form')
+                    leases=selected_hermes_leases(fields['selected_leases'])
+                    if not leases:raise AccessDenied('invalid_hermes_tab_selection')
+                    prepared=browser_hermes.prepare(self.service,self._token,case_id,leases)
+                    selected_input=prepared['facts_evidence_id']
+                    selected_tabs=set(prepared['selected_leases'])
+                    result=dict(state='Selected tab receipts prepared. No model call was made.')
+                    body+='<p><a href="/cases/'+case_id+'/evidence/'+e(prepared['facts_evidence_id'])+'">Review the frozen capture integrity and visibility evidence</a></p>'
+                    snapshot=self.service.get_case(self._token,case_id)
                 else:
-                    required={'csrf','request_id','input_evidence_id','model','specialist_model','key_scope','selected_leases','operation','question'}
-                    provider_fields={'provider','specialist_provider'}
-                    submitted=set(fields)-{'approved'}
-                    if submitted!=required and submitted!=required|provider_fields:raise AccessDenied('invalid_hermes_form')
-                    leases=[] if fields['selected_leases']=='local' else fields['selected_leases'].split(',')
-                    options=dict(model=fields['model'],provider=fields.get('provider','openrouter'),specialist_model=fields['specialist_model'],specialist_provider=fields.get('specialist_provider','openrouter'),key_scope=fields['key_scope'],lease_ids=leases)
-                    if fields['operation']=='preflight':
-                        result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
-                        body+='<h2>Investigation readiness</h2>'+table(['Check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])
-                        body+=hermes_preflight_summary(result)
-                        body+='<p>'+('Technical checks pass; separately approve AI sharing before dispatch.' if result['ready'] else 'Investigation is blocked until every required check passes.')+' No inference was performed by this preflight.</p>'
-                    elif fields['operation']=='start' and fields.get('approved')=='yes':
-                        try:
-                            result=hermes.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],approved=True,analyst_question=fields['question'],background=True,**options)
-                        except AccessDenied as error:
-                            if str(error)!='hermes_preflight_blocked':raise
+                    if self._provider_vault is None:raise AccessDenied('provider_vault_not_configured')
+                    if run_id:
+                        if set(fields)!={'csrf'}:raise AccessDenied('invalid_hermes_form')
+                        result=hermes.stop(self.service,self._token,run_id) if operation=='stop' else hermes.resume(self.service,self._provider_vault,self._token,run_id)
+                    else:
+                        required={'csrf','request_id','input_evidence_id','model','specialist_model','key_scope','selected_leases','operation','question'}
+                        provider_fields={'provider','specialist_provider'}
+                        submitted=set(fields)-{'approved'}
+                        if submitted!=required and submitted!=required|provider_fields:raise AccessDenied('invalid_hermes_form')
+                        leases=selected_hermes_leases(fields['selected_leases'])
+                        options=dict(model=fields['model'],provider=fields.get('provider','openrouter'),specialist_model=fields['specialist_model'],specialist_provider=fields.get('specialist_provider','openrouter'),key_scope=fields['key_scope'],lease_ids=leases)
+                        if fields['operation']=='preflight':
                             result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
-                            body+='<h2>Gabriel is not ready to answer yet</h2>'+table(['Readiness check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])+hermes_preflight_summary(result)+'<p>Your question was not sent to a model. Resolve the blocked checks, then submit again.</p>'
-                    else:raise AccessDenied('hermes_ai_export_consent_required')
+                            body+='<h2>Investigation readiness</h2>'+table(['Check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])
+                            body+=hermes_preflight_summary(result)
+                            body+='<p>'+('Technical checks pass; separately approve AI sharing before dispatch.' if result['ready'] else 'Investigation is blocked until every required check passes.')+' No inference was performed by this preflight.</p>'
+                        elif fields['operation']=='start' and fields.get('approved')=='yes':
+                            try:
+                                result=hermes.start(self.service,self._provider_vault,self._token,case_id,fields['request_id'],fields['input_evidence_id'],approved=True,analyst_question=fields['question'],background=True,**options)
+                            except AccessDenied as error:
+                                if str(error)!='hermes_preflight_blocked':raise
+                                result=hermes.preflight(self.service,self._provider_vault,self._token,case_id,fields['input_evidence_id'],**options)
+                                body+='<h2>Gabriel is not ready to answer yet</h2>'+table(['Readiness check','Status'],[(e(c['check'].replace('_',' ')),e(c['status'].replace('_',' '))) for c in result['checks']])+hermes_preflight_summary(result)+'<p>Your question was not sent to a model. Resolve the blocked checks, then submit again.</p>'
+                        else:raise AccessDenied('hermes_ai_export_consent_required')
                 body+='<p id="hermes-result">'+e(result.get('state','Stopped.' if result.get('stopped') else 'Preflight complete.'))+'</p>'
                 if result.get('run_id') and result.get('state')=='hermes_investigation_queued':body+='<p class="notice">Gabriel is working on this case in the background. <a href="'+base+'/activity">Open live activity</a> to follow the supervisor and specialist statuses; this case session remains active while the container runs.</p>'
                 elif result.get('state')=='hermes_worker_capacity_reached':body+='<p class="notice">Gabriel could not start another background run because the local workspace is at its safe two-run limit. This request is saved for review; return to the case activity page after an active run finishes.</p>'
@@ -1572,14 +1621,18 @@ class Workbench:
             owned=[]
             with connection(self.service._dsn) as conn:
                 p=self.service._human(conn,self._token)
-                owned=[str(r['id']) for r in conn.execute("SELECT id FROM gabriel_identity.browser_leases WHERE organization_id=%s AND case_id=%s AND issued_by=%s AND state='active' ORDER BY id LIMIT 9",(p.organization_id,identifier(case_id),p.user_id)).fetchall()]
+                owned=conn.execute("""SELECT id,browser,tab_id FROM gabriel_identity.browser_leases
+                    WHERE organization_id=%s AND case_id=%s AND issued_by=%s AND human_session_digest=%s
+                    AND state='active' AND intake_enabled ORDER BY created_at DESC,id LIMIT 8""",
+                    (p.organization_id,identifier(case_id),p.user_id,_digest(self._token))).fetchall()
             if sources:body+=table(['Selected browser session','Connection','Visibility'],[(e(x['id']),e(x['health'].replace('_',' ')),e(x['page_visibility'])) for x in sources])
             if snapshot['case']['state']=='open' and operation!='turn':
-                inputs=''.join('<option value="'+e(r['id'])+'">'+e(r['id'])+'</option>' for r in snapshot['evidence'] if r['state']=='ready' and r['storage_state']=='active')
+                if owned:
+                    body+='<h2>Prepare browser evidence</h2><p>Freeze selected tab receipts into case evidence before asking Gabriel. The frozen record asserts capture integrity and missing visibility only; it does not export visible text or prove the console contents.</p>'
+                    body+=self._form(base,'Prepare selected tab evidence',hermes_tab_choices(owned,set(),include_local=False)+'<input type="hidden" name="operation" value="prepare_tabs">')
+                inputs=''.join('<option value="'+e(r['id'])+'"'+(' selected' if str(r['id'])==selected_input else '')+'>'+e(r['id'])+'</option>' for r in snapshot['evidence'] if r['state']=='ready' and r['storage_state']=='active')
                 if inputs:
-                    tab_options='<option value="local">Local typed evidence only</option>'+''.join('<option value="'+e(v)+'">Selected session '+e(str(i+1))+'</option>' for i,v in enumerate(owned))
-                    if 2<=len(owned)<=8:tab_options+='<option value="'+e(','.join(owned))+'">All '+e(len(owned))+' selected sessions in this case</option>'
-                    common='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed evidence with source links<select name="input_evidence_id">'+inputs+'</select></label><label>Investigation scope<select name="selected_leases">'+tab_options+'</select></label><label>Gabriel model<select name="model"><option>'+e(hermes.DEFAULT_MODEL)+'</option></select></label><label>Gabriel provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Specialist model<select name="specialist_model">'+''.join('<option'+(' selected' if m==hermes.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in hermes.model_routes.ROUTES)+'</select></label><label>Specialist provider<select name="specialist_provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
+                    common='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed evidence with source links<select name="input_evidence_id">'+inputs+'</select></label>'+hermes_tab_choices(owned,selected_tabs)+'<label>Gabriel model<select name="model"><option>'+e(hermes.DEFAULT_MODEL)+'</option></select></label><label>Gabriel provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Specialist model<select name="specialist_model">'+''.join('<option'+(' selected' if m==hermes.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in hermes.model_routes.ROUTES)+'</select></label><label>Specialist provider<select name="specialist_provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
                     chat_fields=common+'<label>Your question for Gabriel<textarea name="question" maxlength="1024" required placeholder="What does the selected evidence show? What should I review next?"></textarea></label>'
                     body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
                     body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')

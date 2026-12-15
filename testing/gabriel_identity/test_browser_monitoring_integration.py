@@ -184,7 +184,7 @@ def test_discovery_is_explicit_and_binds_discovered_query_routes_to_original_ori
         content='Generated lab account\nFailed login for generated-user'))
     assert captured['evidence_id']
     assert browser.review_browser_text(tenant.token,lease.token,moved,captured['observation_id'])['candidate_count']==1
-    for denied in [url+'&token=generated',url+'&action=delete','https://outside.invalid/alerts']:
+    for denied in [url+'&token=generated',url+'&action=delete',url+'&delete=1',url+'&confirmDelete=true','https://outside.invalid/alerts']:
         with pytest.raises((AccessDenied,AuthenticationDenied,InvalidIdentityInput)):
             browser.prepare_navigation(tenant.token,lease.token,uuid4(),denied)
 
@@ -200,7 +200,18 @@ def test_generic_filters_allow_encoded_spaces_but_not_nested_action_routes(conte
     from gabriel.identity.browser_navigation import readonly_page
     context=dict(context,extension_version='0.4.0',page_url='https://generated-console.invalid/alerts?q=failed%20login')
     assert approved_context(context)['page_url'].endswith('failed%20login')
-    with pytest.raises(AccessDenied):readonly_page('https://generated-console.invalid/%252564elete')
+    for safe in ('https://generated-console.invalid/alerts?q=failed%20login',
+                 'https://generated-console.invalid/alerts?view=recent'):
+        readonly_page(safe)
+    for denied in ('https://generated-console.invalid/%252564elete',
+                   'https://generated-console.invalid/alerts?delete=1',
+                   'https://generated-console.invalid/alerts?confirmDelete=true',
+                   'https://generated-console.invalid/alerts?confirmdelete=true',
+                   'https://generated-console.invalid/alerts?filter=delete',
+                   'https://generated-console.invalid/alerts?redirect=%252Fdelete',
+                   'https://generated-console.invalid/alerts?cmd=list',
+                   'https://generated-console.invalid/alerts#/events?delete=1'):
+        with pytest.raises(AccessDenied):readonly_page(denied)
 
 
 def test_database_discovery_receipts_reject_other_origins_and_enforce_page_budget(tenant,cases,case,context):

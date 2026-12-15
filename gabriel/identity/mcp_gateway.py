@@ -52,7 +52,7 @@ def normalize_endpoint(value):
 
 def _roles(value):
     if isinstance(value, str):
-        value = [v for v in value.split(',') if v]
+        value = [v.strip() for v in value.split(',') if v.strip()]
     if not isinstance(value, (list, tuple, set)) or not 1 <= len(value) <= len(ROLES):
         raise InvalidIdentityInput('invalid_mcp_roles')
     result = sorted(set(value))
@@ -143,9 +143,11 @@ class McpTransport:
         self.session_id = None
         self._request_id = 0
 
-    def request(self, method, params=None):
-        self._request_id += 1
-        payload = dict(jsonrpc='2.0', id=self._request_id, method=method)
+    def request(self, method, params=None, *, notification=False):
+        payload = dict(jsonrpc='2.0', method=method)
+        if not notification:
+            self._request_id += 1
+            payload['id'] = self._request_id
         if params is not None:
             payload['params'] = params
         body = canonical(payload)
@@ -167,6 +169,8 @@ class McpTransport:
             if len(raw) > MAX_RESULT_BYTES:
                 raise ProbeError('mcp_response_limit')
             content_type = response.getheader('Content-Type', '').lower()
+            if notification:
+                return {}
             if 'text/event-stream' in content_type:
                 data = next((line[5:].strip() for line in raw.decode('utf-8').splitlines() if line.startswith('data:')), '')
                 if not data:
@@ -182,15 +186,39 @@ class McpTransport:
         finally:
             client.close()
 
+    def notify(self, method, params=None):
+        return self.request(method, params, notification=True)
+
     def manifest(self):
         initialize = self.request('initialize', dict(protocolVersion=PROTOCOL_VERSION, capabilities={},
             clientInfo=dict(name='Gabriel', version=VERSION)))
         if not isinstance(initialize, dict) or not isinstance(initialize.get('result'), dict):
             raise ProbeError('mcp_initialize_invalid')
-        listing = self.request('tools/list', dict(cursor=None))
-        if not isinstance(listing, dict) or not isinstance(listing.get('result'), dict):
-            raise ProbeError('mcp_tools_invalid')
-        return safe_manifest(listing['result'].get('tools'))
+        self.notify('notifications/initialized')
+        tools = []
+        cursor = None
+        seen_cursors = set()
+        for _ in range(16):
+            params = None if cursor is None else dict(cursor=cursor)
+            listing = self.request('tools/list', params)
+            if not isinstance(listing, dict) or not isinstance(listing.get('result'), dict):
+                raise ProbeError('mcp_tools_invalid')
+            page = listing['result'].get('tools')
+            if not isinstance(page, list):
+                raise ProbeError('mcp_tools_invalid')
+            tools.extend(page)
+            if len(tools) > MAX_MANIFEST_TOOLS:
+                raise ProbeError('mcp_manifest_invalid')
+            next_cursor = listing['result'].get('nextCursor')
+            if next_cursor is None or next_cursor == '':
+                return safe_manifest(tools)
+            if (not isinstance(next_cursor, str) or len(next_cursor) > 256
+                    or any(ord(c) < 32 or ord(c) == 127 for c in next_cursor)
+                    or next_cursor in seen_cursors):
+                raise ProbeError('mcp_tools_invalid')
+            seen_cursors.add(next_cursor)
+            cursor = next_cursor
+        raise ProbeError('mcp_pagination_limit')
 
     def call(self, tool, arguments):
         if not isinstance(arguments, dict) or len(canonical(arguments)) > MAX_ARGUMENT_BYTES:
@@ -207,6 +235,12 @@ class McpGateway:
             raise ValueError('provider_vault_required')
         self.vault = vault
 
+    def _operator(self, conn, token, *, write=False):
+        principal = self.vault._principal(conn, token, lock=True)
+        if write and principal.role not in {'owner','admin','analyst'}:
+            raise AccessDenied('operation_not_permitted')
+        return principal
+
     def _secret(self, conn, row):
         secret = conn.execute('''SELECT * FROM gabriel_identity.mcp_connection_secrets
             WHERE organization_id=%s AND connection_id=%s AND revoked_at IS NULL''',
@@ -216,7 +250,7 @@ class McpGateway:
         try:
             self.vault._register_key(conn, secret['key_id'])
             return AESGCM(self.vault._ring._key(secret['key_id'])).decrypt(
-                bytes(secret['nonce']), bytes(secret['ciphertext']), _aad(secret, secret['key_id'])).decode('utf-8')
+                bytes(secret['nonce']), bytes(secret['ciphertext']), _aad(dict(secret,id=secret['connection_id']), secret['key_id'])).decode('utf-8')
         except (InvalidTag, UnicodeError, ValueError, TypeError):
             raise SecretUnavailable('mcp_secret_integrity_failed') from None
 
@@ -248,7 +282,7 @@ class McpGateway:
 
     def list(self, token):
         with connection(self.vault._dsn) as conn:
-            principal = self.vault._human(conn, token)
+            principal = self._operator(conn, token)
             rows = conn.execute('''SELECT id,name,endpoint,roles,auth_mode,status,tool_manifest,tool_manifest_digest,
                     checked_at,created_at,revoked_at FROM gabriel_identity.mcp_connections
                 WHERE organization_id=%s ORDER BY name LIMIT 64''', (principal.organization_id,)).fetchall()
@@ -296,7 +330,7 @@ class McpGateway:
     def read(self, token, connection_id, role, tool, arguments):
         role_name(role)
         with connection(self.vault._dsn) as conn:
-            principal = self.vault._human(conn, token, write=True, content=True)
+            principal = self._operator(conn, token, write=True)
             row = conn.execute('''SELECT * FROM gabriel_identity.mcp_connections
                 WHERE organization_id=%s AND id=%s AND revoked_at IS NULL''',
                 (principal.organization_id, str(connection_id))).fetchone()
@@ -308,6 +342,6 @@ class McpGateway:
             secret = self._secret(conn, row)
         result = McpTransport(row['endpoint'], secret).call(tool, arguments)
         with connection(self.vault._dsn) as conn:
-            principal = self.vault._human(conn, token, write=True, content=True)
+            principal = self._operator(conn, token, write=True)
             _audit(conn, 'mcp.read_completed', principal, row['id'])
         return dict(connection_id=str(row['id']), connection_name=row['name'], role=role, tool=tool, **result)

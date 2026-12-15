@@ -14,12 +14,12 @@ No new supervisor or specialist configuration is production admitted. Both Herme
 
 ## Preflight and workflow
 
-Open a case's **Hermes supervisor** page, select typed evidence and either local evidence scope or the explicitly paired selected tab sessions, then choose **Check readiness**. This makes no inference call.
+Open a case's **Chat with Gabriel** page. For browser scope, first select up to eight explicitly paired sessions under **Prepare browser evidence** and freeze their current capture receipts into typed case evidence; this local step makes no inference call and exports no visible text. Then select that evidence and the same sessions, or select local typed-evidence scope, and choose **Check chat readiness**.
 
 The preflight checks:
 
 1. Current analyst identity, open-case access and verified stored source bytes.
-2. For every selected tab: current owner-bound lease, active task/session, fresh heartbeat, a completed visible-text capture within 120 seconds, and typed facts linked to that current capture. A heartbeat alone is insufficient. Common explicit access walls block the check; wall recognition is limited and does not establish complete visibility.
+2. For every selected tab: current owner-bound lease, active task/session, fresh heartbeat, no unresolved navigation, a completed post-navigation capture within 120 seconds, and typed facts exactly matching those current captures. Browser receipt facts assert capture integrity and missing semantic visibility only; legacy `visible_text_only` facts remain bound to their captures. A heartbeat alone is insufficient. Common explicit access walls block the check; wall recognition is limited and does not establish complete visibility.
 3. The required pinned Hermes runtime and exact local adapter fingerprint.
 4. Actual packaged tool versions and skill/configuration identities.
 5. Current checked personal or explicitly selected organization key, available reservation capacity and spending limits. Provider funding/route checks run again immediately before dispatch.
@@ -43,7 +43,7 @@ The native Hermes test job runs on x86 and ARM with actual PostgreSQL, local eng
 
 ## Current limits
 
-The browser companion's existing scoped capture/navigation mechanisms remain separate. This integration does not give Hermes unrestricted control over arbitrary analyst tabs, automatically authenticate dashboards, turn generic screen text into independently verified telemetry, or renew expired analyst authority. Browser-bound supervision requires validated typed facts linked to current captures. Unsupported console semantics and incomplete visibility remain explicit; universal dashboard understanding and unattended indefinite monitoring are not established by this change.
+The browser companion's existing scoped capture/navigation mechanisms remain separate. This integration does not give Hermes unrestricted control over arbitrary analyst tabs, automatically authenticate dashboards, turn generic screen text into independently verified telemetry, or renew expired analyst authority. Browser-bound supervision requires validated typed facts linked to current captures. Packaged captures are normally partial: their frozen receipt facts document artifact integrity and missing semantic visibility without exporting visible text. Unsupported console semantics and incomplete visibility remain explicit; universal dashboard understanding and unattended indefinite monitoring are not established by this change.
 
 Hermes drafts findings and reports for review. It cannot perform vendor containment/remediation, approve its own response actions, promote unreviewed claims into trusted memory or treat agent agreement as independent corroboration. External response connectors, live model qualification, upstream-image security acceptance and deployment/UAT remain release gates.
 

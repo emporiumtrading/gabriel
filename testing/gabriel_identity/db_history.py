@@ -441,7 +441,19 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v63(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=63').fetchone():
+        conn.execute('ALTER TABLE gabriel_identity.mcp_connections DROP CONSTRAINT mcp_connections_roles_check')
+        conn.execute("""ALTER TABLE gabriel_identity.mcp_connections ADD CONSTRAINT mcp_connections_roles_check
+            CHECK (cardinality(roles) BETWEEN 1 AND 12 AND roles <@ ARRAY[
+                'telemetry_health','alert_triage','incident_scoping','threat_intelligence','threat_hunting',
+                'dfir_evidence','detection_engineering','exposure_vulnerability','identity_access',
+                'cloud_supply_chain','response_remediation','recovery_learning']::text[])""")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=63')
+
+
 def remove_v62(conn):
+    remove_v63(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=62').fetchone():
         conn.execute('ALTER TABLE gabriel_identity.browser_leases DROP CONSTRAINT browser_leases_extension_version_check')
         conn.execute("""ALTER TABLE gabriel_identity.browser_leases ADD CONSTRAINT browser_leases_extension_version_check

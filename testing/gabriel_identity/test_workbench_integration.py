@@ -195,6 +195,22 @@ def test_customer_provider_screen_stores_nvidia_privately_and_requires_csrf(tena
     assert '<td>NVIDIA</td><td>Removed</td><td>Revoked; not usable</td>' in html
 
 
+def test_mcp_connection_screen_registers_generated_connection(tenant,server):
+    cookie,token,_=connect(server)
+    code,html,_=call(server,'/mcp',cookie=cookie)
+    assert code==200 and 'No MCP connections yet' in html
+    bearer='generated-workbench-mcp-'+secrets.token_urlsafe(32)
+    fields=dict(csrf='wrong',name='generated_mcp',endpoint='https://mcp.example.test/mcp',
+        roles='alert_triage, malware_memory_exploit',bearer_token=bearer)
+    assert call(server,'/mcp/register',fields,cookie=cookie)[0]==403
+    fields['csrf']=token
+    code,body,headers=call(server,'/mcp/register',fields,cookie=cookie)
+    assert code==303 and headers['Location']=='/mcp' and bearer not in body+repr(headers)
+    code,html,_=call(server,'/mcp',cookie=cookie)
+    assert code==200 and 'generated_mcp' in html and 'alert_triage' in html and 'malware_memory_exploit' in html
+    assert 'https://mcp.example.test/mcp' in html and bearer not in html
+
+
 def test_thirteen_role_selector_persists_typed_review_and_shows_uncertainty(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_specialist_analysis_integration import intake
     _,holder=intake(tenant,cases,case,evidence)
