@@ -54,6 +54,7 @@ class InstallationNetworkError(ValueError):
 DB_TLS_COMPOSE=REPO/'compose.gabriel-installation-db-tls.yml'
 DB_TLS_RECEIPT='database-tls.json'
 TOOLBUS_TLS_RECEIPT='toolbus-tls.json'
+WEB_TLS_RECEIPT='web-tls.json'
 
 
 class InstallationDatabaseTlsRequired(ValueError):
@@ -237,6 +238,25 @@ def publish_toolbus_tls(root):
         raise
 
 
+def publish_web_tls(root,image):
+    if len(list(root.glob('web-tls-*')))>=16:
+        raise ValueError('web_tls_history_limit_requires_operator_review')
+    name='web-tls-'+uuid4().hex
+    directory=root/name
+    temporary=root/('pending-'+uuid4().hex+'.json')
+    published=False
+    try:
+        prepare_tls(directory,image)
+        fsync_directory(directory)
+        write(temporary,{'directory':name})
+        os.replace(temporary,root/WEB_TLS_RECEIPT)
+        published=True
+        fsync_directory(root)
+    except BaseException:
+        cleanup_incomplete_tls(directory,temporary,root/WEB_TLS_RECEIPT,name,published)
+        raise
+
+
 def fsync_directory(directory):
     fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
     try: os.fsync(fd)
@@ -300,8 +320,27 @@ class Installation:
         if not common_valid or not (legacy_valid or current_valid):
             raise ValueError('invalid_installation')
         self.env=dict(os.environ,GABRIEL_INSTALL_ROOT=str(root),GABRIEL_INSTALL_PORT=str(c['port']),GABRIEL_INSTALL_IMAGE=c['image'],GABRIEL_HERMES_IMAGE=c['project']+'-hermes:local')
+        self.configure_web_tls()
         self.configure_toolbus_tls()
         self.configure_database_tls()
+
+    def configure_web_tls(self):
+        expected={'ca.pem','server.pem','server.key'}
+        try: receipt=read(self.root/WEB_TLS_RECEIPT)
+        except FileNotFoundError:
+            directory=self.root/'tls'
+            generation=None
+        else:
+            if (type(receipt) is not dict or set(receipt)!={'directory'} or type(receipt['directory']) is not str
+                    or re.fullmatch(r'web-tls-[0-9a-f]{32}',receipt['directory']) is None):
+                raise ValueError('invalid_web_tls_receipt')
+            directory=self.root/receipt['directory']
+            generation=receipt['directory']
+        private(directory)
+        if set(p.name for p in directory.iterdir())!=expected:
+            raise ValueError('invalid_web_tls_directory')
+        self.env['GABRIEL_WEB_TLS_DIR']=str(directory)
+        self.web_tls_generation=generation
 
     def configure_toolbus_tls(self):
         receipt=read(self.root/TOOLBUS_TLS_RECEIPT)
@@ -479,6 +518,14 @@ class Installation:
         self.stop_entry()
         self.compose('stop','hermes','investigation-tools')
         return {'toolbus_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True}
+
+    def renew_web_tls(self):
+        image=self.config['image']
+        validate_installation_image(image)
+        self.stop_entry()
+        publish_web_tls(self.root,image)
+        self.configure_web_tls()
+        return {'web_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True,'browser_trust_update_required':True}
 
     def rebuild(self,backup,image=None,*,allow_unverified_source=False):
         if backup.exists(): raise ValueError('new_backup_directory_required')
@@ -748,7 +795,7 @@ def compare_recovery_targets(result,args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','diagnose'))
+    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','renew-web-tls','diagnose'))
     parser.add_argument('directory')
     parser.add_argument('--port',type=int,default=8444)
     parser.add_argument('--image')
@@ -822,6 +869,7 @@ def main():
                 elif args.command=='rebuild': result=installation.rebuild(external(args.backup),args.image,allow_unverified_source=args.allow_unverified_source)
                 elif args.command=='renew-database-tls': result=installation.renew_database_tls()
                 elif args.command=='renew-toolbus-tls': result=installation.renew_toolbus_tls()
+                elif args.command=='renew-web-tls': result=installation.renew_web_tls()
                 else:
                     action=installation.verify_backup if args.command=='verify-backup' else installation.restore
                     result=action(external(args.backup),external(args.keys_from),

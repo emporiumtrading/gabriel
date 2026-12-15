@@ -16,8 +16,16 @@ sys.path.insert(0,str(repo/'tooling/scripts'))
 from gabriel_install import DockerOperationError,Installation,prepare,checked_stream,digest,run
 
 
-def request(root,port,path,fields=None,cookie=None):
-    client=http.client.HTTPSConnection('localhost',port,context=ssl.create_default_context(cafile=str(root/'tls/ca.pem')),timeout=10)
+def browser_ca(root):
+    receipt=root/'web-tls.json'
+    if receipt.exists():
+        value=json.loads(receipt.read_text())
+        return root/value['directory']/'ca.pem'
+    return root/'tls/ca.pem'
+
+
+def request(root,port,path,fields=None,cookie=None,cafile=None):
+    client=http.client.HTTPSConnection('localhost',port,context=ssl.create_default_context(cafile=str(cafile or browser_ca(root))),timeout=10)
     headers={'Origin':'https://localhost:'+str(port)}
     if fields is not None: headers['Content-Type']='application/x-www-form-urlencoded'
     if cookie: headers['Cookie']=cookie
@@ -140,7 +148,14 @@ def main():
         assert {s['source'] for s in hermes['secrets']}=={'toolbus_ca','toolbus_hermes_certificate','toolbus_hermes_key','toolbus_hermes_token'}
         assert hermes['read_only'] and hermes['cap_drop']==['ALL'] and hermes['user']=='10001:10001'
         assert 'hermes' in config['services']['workbench']['depends_on']
-        assert not config['services']['identity-db'].get('ports')
+        database=config['services']['identity-db']
+        assert database['read_only'] and database['cap_drop']==['ALL'] and database['user']=='70:70'
+        assert 'no-new-privileges:true' in database['security_opt']
+        assert set(database['tmpfs'])=={
+            '/run/postgresql:rw,noexec,nosuid,nodev,size=8m,mode=1770,uid=70,gid=70',
+            '/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777',
+            '/run/gabriel-db-tls:rw,noexec,nosuid,nodev,size=1m,mode=700,uid=70,gid=70'}
+        assert not database.get('ports')
         assert not config['services']['workbench'].get('ports')
         assert config['services']['local-entry']['ports'][0]['host_ip']=='127.0.0.1'
         assert not config['services']['local-entry'].get('secrets') and not config['services']['local-entry'].get('volumes')
@@ -268,7 +283,7 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         assert request(root,18444,'/cases',cookie=old_cookie)[0]==403
         assert 'Generated persistent installation case' in request(root,18444,'/cases',cookie=cookie)[1]
         original_ca=Path(app.env['GABRIEL_DB_TLS_DIR'])/'ca.pem'
-        browser_ca=(root/'tls'/'ca.pem').read_bytes()
+        original_browser_ca=(root/'tls'/'ca.pem').read_bytes()
         assert app.renew_database_tls()['requires_fresh_login']
         before=app.env['GABRIEL_TOOLBUS_TLS_DIR']
         renewed=app.renew_toolbus_tls()
@@ -277,8 +292,18 @@ print(json.dumps({'case':str(case),'evidence':str(row['id']),'hold':str(hold['id
         assert not app.compose('ps','--status','running','--quiet','hermes','investigation-tools','workbench','local-entry').strip()
         app=Installation(root);apps[0]=app
         assert (Path(app.env['GABRIEL_DB_TLS_DIR'])/'ca.pem').read_bytes()!=original_ca.read_bytes()
-        assert (root/'tls'/'ca.pem').read_bytes()==browser_ca
+        assert (root/'tls'/'ca.pem').read_bytes()==original_browser_ca
+        assert app.renew_web_tls()=={'web_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True,'browser_trust_update_required':True}
+        app=Installation(root);apps[0]=app
+        assert app.web_tls_generation is not None
+        assert (Path(app.env['GABRIEL_WEB_TLS_DIR'])/'ca.pem').read_bytes()!=original_browser_ca
         cookie,csrf=connect(root,app,secret)
+        try:
+            request(root,18444,'/cases',cafile=root/'tls/ca.pem')
+        except ssl.SSLError:
+            pass
+        else:
+            raise AssertionError('retired browser TLS authority still trusted')
         assert 'Generated persistent installation case' in request(root,18444,'/cases',cookie=cookie)[1]
         verify_database_tls(app)
         backup=directory/'backup';app.backup(backup)
