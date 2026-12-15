@@ -388,9 +388,8 @@ class Installation:
         self.compose('up','-d','--wait','identity-db')
 
     def stop_entry(self):
-        services=['local-entry','workbench']
-        if str(REPO/'compose.gabriel-specialist-ai.yml') in self.command:services.append('ai-egress-proxy')
-        self.compose('stop',*services)
+        self.compose('stop','local-entry','workbench')
+        run(self.base_command+['--file',str(REPO/'compose.gabriel-specialist-ai.yml'),'stop','ai-egress-proxy'],env=self.env,timeout=30)
 
     def stop(self):
         self.stop_entry()

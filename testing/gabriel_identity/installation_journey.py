@@ -189,6 +189,46 @@ def main():
         assert set(ai_config['services']['investigation-tools']['networks'])=={'toolbus'}
         assert set(ai_config['services']['identity-db']['networks'])=={'private'}
 
+        ai_open=app.open(secret,ai_egress=True)
+        code,html,_=request(root,18444,'/claim');assert code==200
+        form_csrf=re.search(r'name="csrf" value="([A-Za-z0-9_-]+)"',html)[1]
+        code,_,headers=request(root,18444,'/claim',dict(csrf=form_csrf,ticket=ai_open['ticket']));assert code==303
+        ai_cookie=headers['Set-Cookie'].split(';',1)[0]
+        assert request(root,18444,'/cases',cookie=ai_cookie)[0]==200
+        egress_probe="""import http.client,os,socket
+assert os.environ.get('GABRIEL_AI_EGRESS_PROXY')=='ai-egress-proxy:8085'
+try:
+    socket.create_connection(('openrouter.ai',443),timeout=2)
+except OSError:
+    pass
+else:
+    raise AssertionError('direct provider egress admitted')
+client=http.client.HTTPConnection('ai-egress-proxy',8085,timeout=3)
+client.request('GET','/health')
+response=client.getresponse();response.read()
+assert response.status==200
+client.close()
+client=http.client.HTTPConnection('ai-egress-proxy',8085,timeout=3)
+client.set_tunnel('example.com',443)
+try:
+    client.connect()
+except OSError as exc:
+    assert '403' in str(exc)
+else:
+    raise AssertionError('unreviewed CONNECT target admitted')
+print('PASS')
+"""
+        output=app.compose('exec','-T','workbench','python','-c',egress_probe)
+        assert output.strip()==b'PASS'
+        cookie,csrf=connect(root,app,secret)
+        proxy_name=app.config['project']+'-ai-egress-proxy-1'
+        assert run(['docker','inspect','--format','{{.State.Running}}',proxy_name]).strip()==b'false'
+        (directory/'ai-egress-proxy.json').write_text(json.dumps(dict(
+            fixed_proxy_environment=True,workbench_https_live=True,proxy_health=True,
+            direct_provider_connection_denied=True,unreviewed_connect_denied=True,
+            ordinary_open_proxy_stopped=True,
+            provider_networks={'workbench':['private','toolbus','ai_proxy'],'proxy':['ai_proxy','ai_egress']}),indent=2)+'\n')
+
         code,html,_=request(root,18444,'/cases/new',cookie=cookie);assert code==200
         nonce=re.search(r'name="nonce" value="([A-Za-z0-9_-]+)"',html)[1]
         code,_,headers=request(root,18444,'/cases',dict(csrf=csrf,nonce=nonce,title='Generated persistent installation case'),cookie)
