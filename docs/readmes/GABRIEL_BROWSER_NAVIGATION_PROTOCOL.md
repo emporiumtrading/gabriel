@@ -1,18 +1,35 @@
-# Browser navigation transition protocol — candidate, not admitted
+# Browser navigation transition protocol
 
-This increment adds a PostgreSQL-backed service protocol. It does not drive a
-browser. The installed 0.1.0 extension still disconnects on navigation. The
-network gateway exposes only prepare/complete transitions, not browser driving
-or grant creation. No production console
-contract is registered: `browser_navigation.CONTRACTS` is empty.
+This document describes the PostgreSQL-backed navigation authority used by the
+current browser client. The backend records and validates bounded transitions;
+it does not authenticate to an external console and does not expose a general
+browser-driving primitive. The production generated-console contract catalog
+`browser_navigation.CONTRACTS` remains empty. The only generated-console client
+adapter is test-only; production images do not admit it.
 
-## Authority and transitions
+## Authority and read-only destinations
 
 The original signed-in Gabriel operator may grant an active paired observation
-lease one immutable navigation contract, an exact same-origin destination list
-(at most 20), and at most 20 moves. A contract must already exist in reviewed
-local code. Neither the model nor page content can register one. A grant cannot
-extend the original lease, human session, task, case, installation or tab scope.
+lease one immutable navigation grant, an exact same-origin destination list of
+at most 20 HTTPS URLs, and bounded moves. Manual navigation is limited to 20
+moves; a scheduled lease can approve at most 1000. The operator-reviewed list
+uses `operator-reviewed-pages-v1`. Scheduled discovery uses
+`operator-discovered-readonly-v1` and may add visible same-origin links found
+during review. Neither the model nor page content can register a contract,
+extend the original lease, human session, task, case, installation or tab
+scope, or exceed its move limit.
+
+Read-only destinations are checked before authority is recorded or used.
+Gabriel rejects common action/configuration/authentication words in the path,
+query or fragment, repeated encoded variants, dangerous query-control keys and
+overlong query sets. It navigates by exact browser URL, never by page-supplied
+executable instructions, arbitrary form submission, script, click tool,
+sign-in, Commit or Apply operation. Recognized secret-bearing keys and exact action/method/operation control keys
+are outside the admitted read-only scope. These checks are conservative routing
+controls, not proof that every unsafe action shape is impossible or that a
+destination is vendor-supported.
+
+## Transition transaction
 
 Each move has an immutable preparation intent with a 30-second maximum lifetime.
 Preparation records authority and the previous context but performs no external
@@ -27,30 +44,37 @@ credentials cannot directly update the lease URL/document or insert a commit.
 Replaying a completed move returns its historical receipt without rewinding the
 current page. Grants and moves are serialized with existing tenant locks.
 
-These are unverified browser claims. Keeping the same account label is not
-proof of the actual external console account or session. No telemetry or
-attack-detection quality claim follows from a navigation receipt.
+These remain browser claims. Keeping the same account label is not proof of the
+actual external console account or session. No telemetry, vendor compatibility
+or attack-detection quality claim follows from a navigation receipt.
 
-## Verification and remaining integration
+## Client integration and coverage
 
-Generated PostgreSQL integration tests cover bounded transitions, concurrent
-replay, stale-page denial, unresolved/expired outcomes, audit rollback, current
-authority, immutable scope, restricted database privileges and atomic upgrade
-from schema 20 to 21. Docker CI execution is required; authored tests alone are
-not acceptance evidence. The physical restart/restore fixture also checks a
-completed receipt, an unresolved second move, capture denial and terminal Stop;
-execution evidence for these new checks is pending.
+The packaged extension can display an assigned destination plan, require a
+separate operator approval for navigation and automatic sharing, execute the
+bounded tour in the originally paired tab, and complete each move through this
+protocol. It checks the current tab/document and declared account label before
+capture. Redirects, account changes, permission removal, expiry, Stop or an
+uncertain outcome stop further work. Hidden navigation, frames, unloaded rows,
+script-only controls and covered content remain visibility gaps.
 
 The gateway updates its context only from a committed receipt linked to its
-original configuration anchor and the current reviewed contract. Stale captures
-are denied; Disconnect remains available after contract withdrawal or missing
-receipt. Process restart still invalidates the original bootstrap rather than
-resuming authority automatically. New route tests exercise WSGI boundaries and
-real PostgreSQL, while existing native-TLS regressions cover the HTTPS server.
+original configuration anchor and the current reviewed authority. Stale captures
+are denied; Disconnect remains available after withdrawal or a missing receipt.
+Process restart invalidates the original bootstrap rather than resuming
+authority automatically.
 
-Next: wire a local executor and extension handling, provide a private operator
-grant UI/CLI, then admit a simulated console adapter with page/account checks and
-postconditions. Real Palo Alto support requires its own adapter and testing.
-Configuration writes, Commit/Apply actions and external sign-in remain outside
-this read-only navigation protocol. There is no arbitrary Playwright/CDP port
-or general-purpose click tool exposed to a model.
+## Verification status and remaining work
+
+PostgreSQL integration tests cover bounded transitions, concurrent replay,
+stale-page denial, unresolved/expired outcomes, audit rollback, authority,
+immutable scope, database privileges and migration behavior. Packaged Chrome
+and Brave generated-console journeys exercise client integration, including
+consent denials, fresh document bindings, wrong-account denial, redirects and
+Stop. These generated tests do not qualify a vendor adapter.
+
+Vendor-agnostic operator-reviewed and discovery navigation exist only within
+the read-only limits above. Real Palo Alto navigation, pagination, filters and
+vendor semantics require a reviewed adapter, console-version evidence and
+end-to-end acceptance. There is no arbitrary Playwright/CDP port or
+general-purpose click tool exposed to a model.
