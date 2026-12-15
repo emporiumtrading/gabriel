@@ -56,6 +56,21 @@ def test_policy_is_required_and_only_real_local_operation_is_proposed(tenant,act
         actions.approve(tenant.token,row['id'],row['digest'])
 
 
+def test_policy_revision_binding_rejects_stale_or_invalid_expected_revisions(tenant,actions):
+    with pytest.raises(InvalidIdentityInput,match='invalid_action_policy'):
+        actions.set_policy(tenant.token,expected_revision=True)
+    with pytest.raises(AccessDenied,match='action_policy_changed'):
+        actions.set_policy(tenant.token,expected_revision=1)
+    first=actions.set_policy(tenant.token,expected_revision=0)
+    assert first['revision']==1
+    with pytest.raises(AccessDenied,match='action_policy_changed'):
+        actions.set_policy(tenant.token,expected_revision=0)
+    second=actions.set_policy(tenant.token,distinct_approver=False,approval_ttl=600,expected_revision=1)
+    assert second['revision']==2 and second['distinct_approver'] is False and second['approval_ttl']==600
+    with pytest.raises(AccessDenied,match='action_policy_changed'):
+        actions.set_policy(tenant.token,expected_revision=1)
+
+
 def test_database_denies_old_closure_sql_even_with_an_approved_request(tenant,actions,case,approved):
     with psycopg.connect(tenant.db.app) as conn:
         conn.execute("UPDATE gabriel_identity.action_requests SET state='dispatching' WHERE organization_id=%s AND id=%s",(tenant.org,approved.request['id']))

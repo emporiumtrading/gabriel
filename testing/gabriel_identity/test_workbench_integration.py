@@ -974,6 +974,46 @@ def test_evidence_inventory_pages_metadata_without_loading_bodies(tenant,cases,c
     assert call(server,case_path+'/evidence/'+ordered[0],cookie=cookie)[0]==200
 
 
+def test_workbench_acquires_exact_consented_text_evidence(tenant,cases,case,evidence,server):
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'Acquire evidence' in html and 'unverified case evidence' in html
+    ingestion=str(uuid4())
+    content='Generated pasted evidence\nwith unicode ✓'
+    fields=dict(csrf=token,ingestion_id=ingestion,source_label='Analyst supplied paste',
+        source_event_time='2026-01-02T03:04:05+00:00',redaction_state='user_declared_redacted',
+        parent_id=str(evidence['id']),content=content,confirm='yes')
+    for denied in (dict(fields,confirm='no'),dict(fields,ingestion_id='not-a-uuid'),
+                   dict(fields,source_event_time='2026-01-02 03:04:05'),dict(fields,parent_id=str(uuid4()))):
+        assert call(server,base+'/acquire',denied,cookie=cookie)[0]==403
+    code,_,headers=call(server,base+'/acquire',fields,cookie=cookie)
+    assert code==303
+    location=headers['Location']
+    assert location.startswith(base+'/evidence/')
+    artifact_id=location.rsplit('/',1)[1]
+    artifact=cases.read_evidence(tenant.token,artifact_id)
+    assert artifact.reveal().decode()==content
+    row=next(row for row in cases.get_case(tenant.token,case['id'])['evidence'] if str(row['id'])==artifact_id)
+    assert row['source_label']=='Analyst supplied paste' and row['parent_id']==evidence['id']
+    assert row['redaction_state']=='user_declared_redacted' and row['source_verified'] is False
+    assert call(server,base+'/acquire',fields,cookie=cookie)[2]['Location']==location
+    assert call(server,base+'/acquire',dict(fields,content=content+' changed'),cookie=cookie)[0]==403
+    assert content not in call(server,base,cookie=cookie)[1]
+    code,html,_=call(server,location,cookie=cookie)
+    assert code==200 and 'Custody event' in html and content not in html
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_acquire_workbench_evidence(case,server):
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'Acquire evidence' not in html
+    assert call(server,base+'/acquire',dict(csrf=token,ingestion_id=str(uuid4()),source_label='Viewer denied',
+        source_event_time='',redaction_state='not_redacted',parent_id='',content='denied',confirm='yes'),cookie=cookie)[0]==403
+
+
 @pytest.mark.parametrize('boot',['owner','viewer'],indirect=True)
 def test_sanitized_case_report_limits_fields_and_verifies_custody(tenant,cases,case,server,request):
     from hashlib import sha256
@@ -1115,6 +1155,69 @@ def test_review_inbox_displays_local_proposal_without_approving_it(tenant,cases,
     assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
     actions.set_policy(tenant.token,distinct_approver=False)
     assert 'Blocked: policy or requester changed' in call(server,path,cookie=cookie)[1]
+
+
+def test_workbench_case_closure_review_execution_and_replay(tenant,cases,case,evidence,server):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    actions.set_policy(tenant.token,distinct_approver=True)
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'Propose case closure' in html
+    proposal_fields=dict(csrf=token,request_id=str(uuid4()),rationale='Generated reviewed case closure',confirm='yes')
+    assert call(server,base+'/close/propose',dict(proposal_fields,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,base+'/close/propose',dict(proposal_fields,rationale=''),cookie=cookie)[0]==403
+    code,_,headers=call(server,base+'/close/propose',proposal_fields,cookie=cookie)
+    assert code==303 and headers['Location'].startswith(base+'/close/')
+    detail_path=headers['Location']
+    assert call(server,base+'/close/propose',proposal_fields,cookie=cookie)[2]['Location']==detail_path
+    assert call(server,base+'/close/propose',dict(proposal_fields,rationale='Changed rationale'),cookie=cookie)[0]==403
+    code,html,_=call(server,detail_path,cookie=cookie)
+    assert code==200 and 'Submit for human review' in html and 'Generated reviewed case closure' in html
+    digest=re.search(r'name="digest" value="([a-f0-9]{64})"',html)[1]
+    action_id=detail_path.rsplit('/',1)[1]
+    submit=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,detail_path+'/submit',dict(submit,digest='0'*64),cookie=cookie)[0]==403
+    assert call(server,detail_path+'/submit',dict(submit,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,detail_path+'/submit',submit,cookie=cookie)[0]==303
+    assert actions.get_action(tenant.token,action_id)['state']=='pending_approval'
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'closure-review-admin',password,'admin')
+    code,login_html,_=call(server,'/login')
+    assert code==200
+    code,_,headers=call(server,'/login',dict(csrf=csrf(login_html),organization_id=str(tenant.org),
+        username='closure-review-admin',password=password))
+    assert code==303
+    reviewer_cookie=headers['Set-Cookie'].split(';',1)[0]
+    review_path='/reviews/'+action_id
+    code,review_html,_=call(server,review_path,cookie=reviewer_cookie)
+    assert code==200 and 'Approve this proposal' in review_html
+    reviewer_token=csrf(review_html)
+    code,html,_=call(server,review_path,dict(csrf=reviewer_token,digest=digest,decision='approve',confirm='yes'),cookie=reviewer_cookie)
+    assert code==200 and 'Decision recorded: approved' in html
+    code,html,_=call(server,detail_path,cookie=cookie)
+    assert code==200 and 'Close this Gabriel case' in html
+    execute=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,detail_path+'/execute',dict(execute,digest='f'*64),cookie=cookie)[0]==403
+    assert call(server,detail_path+'/execute',execute,cookie=cookie)[0]==303
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='closed'
+    assert call(server,detail_path+'/execute',execute,cookie=cookie)[0]==303
+    code,html,_=call(server,detail_path,cookie=cookie)
+    assert code==200 and 'Execution receipt' in html and 'Result state: closed' in html
+    with owner_connection(tenant.db) as conn:
+        count=conn.execute("SELECT count(*) AS n FROM gabriel_identity.audit_events WHERE event='case.closed' AND target_id=%s",(case['id'],)).fetchone()['n']
+    assert count==1
+    assert cases.read_evidence(tenant.token,evidence['id']).reveal()==CONTENT.encode()
+
+
+@pytest.mark.parametrize('boot',['viewer'],indirect=True)
+def test_viewer_cannot_use_case_closure_controls(case,server):
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'Propose case closure' not in html
+    assert call(server,base+'/close/propose',dict(csrf=token,request_id=str(uuid4()),rationale='Viewer denied',confirm='yes'),cookie=cookie)[0]==403
 
 
 @pytest.mark.parametrize('boot',['viewer','analyst'],indirect=True)
@@ -1635,6 +1738,49 @@ def test_case_governance_uses_real_policy_and_hold_records_without_disclosing_re
     assert code==200 and 'Active holds: 0' in html and str(hold['id']) not in html
 
 
+def test_workbench_places_and_releases_legal_hold_with_distinct_admin(tenant,cases,case,evidence,server):
+    from gabriel.identity.retention import RetentionService
+    retention=RetentionService(tenant.db.app,cases.store)
+    cookie,token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/governance'
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Place legal hold' in html
+    fields=dict(csrf=token,hold_reason='Generated litigation preservation notice',confirm='yes')
+    assert call(server,path+'/hold/place',dict(fields,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,path+'/hold/place',dict(fields,hold_reason=''),cookie=cookie)[0]==403
+    assert call(server,path+'/hold/place',fields,cookie=cookie)[0]==303
+    governance=retention.governance(tenant.token,case['id'])
+    assert len(governance['holds'])==1 and governance['holds'][0]['state']=='active'
+    hold=governance['holds'][0]
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Active holds: 1' in html and str(hold['id']) in html
+    assert 'Generated litigation preservation notice' not in html and 'Release hold' not in html
+    release=dict(csrf=token,digest=hold['digest'],release_reason='Owner must not self-release',confirm='yes')
+    assert call(server,path+'/hold/'+str(hold['id'])+'/release',release,cookie=cookie)[0]==403
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'hold-release-admin',password,'admin')
+    code,login_html,_=call(server,'/login')
+    assert code==200
+    code,_,headers=call(server,'/login',dict(csrf=csrf(login_html),organization_id=str(tenant.org),
+        username='hold-release-admin',password=password))
+    assert code==303
+    admin_cookie=headers['Set-Cookie'].split(';',1)[0]
+    code,html,_=call(server,path,cookie=admin_cookie)
+    assert code==200 and 'Release hold '+str(hold['id']) in html
+    digest=re.search(r'name="digest" value="([a-f0-9]{64})"',html)[1]
+    assert digest==hold['digest']
+    code,html,_=call(server,path,cookie=admin_cookie)
+    admin_token=csrf(html)
+    release=dict(csrf=admin_token,digest=digest,release_reason='Generated independent release review',confirm='yes')
+    assert call(server,path+'/hold/'+str(hold['id'])+'/release',dict(release,digest='0'*64),cookie=admin_cookie)[0]==403
+    assert call(server,path+'/hold/'+str(hold['id'])+'/release',dict(release,confirm='no'),cookie=admin_cookie)[0]==403
+    assert call(server,path+'/hold/'+str(hold['id'])+'/release',release,cookie=admin_cookie)[0]==303
+    assert retention.governance(tenant.token,case['id'])['holds'][0]['state']=='released'
+    code,html,_=call(server,path,cookie=cookie)
+    assert code==200 and 'Active holds: 0' in html and 'Released' in html
+    assert 'Generated independent release review' not in html
+
+
 @pytest.mark.parametrize('boot',['analyst','viewer'],indirect=True)
 def test_case_governance_requires_current_privileged_role(case,server):
     cookie,token,_=connect(server)
@@ -1687,6 +1833,129 @@ def test_case_governance_and_evidence_view_follow_disposition_and_deny_reappeari
     assert code==410 and CONTENT not in html
 
 
+def test_workbench_purge_workflow_cancels_approves_prepares_executes_and_reconciles(tenant,cases,retention,aged,server):
+    cookie,token,_=connect(server)
+    case_id=str(aged.case['id'])
+    evidence_id=str(aged.evidence['id'])
+    evidence_path='/cases/'+case_id+'/evidence/'+evidence_id
+    code,html,_=call(server,evidence_path,cookie=cookie)
+    assert code==200 and 'Propose primary-object purge' in html
+    proposal=dict(csrf=token,request_id=str(uuid4()),reason='Generated approved retention disposal',confirm='yes')
+    wrong_case=cases.create_case(tenant.token,'Generated wrong purge case scope')
+    wrong_path='/cases/'+str(wrong_case['id'])+'/evidence/'+evidence_id
+    assert call(server,wrong_path+'/purge/propose',proposal,cookie=cookie)[0]==403
+    with owner_connection(tenant.db) as conn:
+        count=conn.execute('SELECT count(*) AS n FROM gabriel_identity.purge_requests WHERE organization_id=%s AND evidence_id=%s',(tenant.org,aged.evidence['id'])).fetchone()['n']
+    assert count==0
+    assert call(server,evidence_path+'/purge/propose',dict(proposal,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,evidence_path+'/purge/propose',dict(proposal,reason=''),cookie=cookie)[0]==403
+    code,_,headers=call(server,evidence_path+'/purge/propose',proposal,cookie=cookie)
+    assert code==303 and headers['Location'].startswith(evidence_path+'/purge/')
+    cancelled_path=headers['Location']
+    assert call(server,evidence_path+'/purge/propose',proposal,cookie=cookie)[2]['Location']==cancelled_path
+    assert call(server,evidence_path+'/purge/propose',dict(proposal,reason='Changed rationale'),cookie=cookie)[0]==403
+    code,html,_=call(server,cancelled_path,cookie=cookie)
+    digest=re.search(r'name="digest" value="([a-f0-9]{64})"',html)[1]
+    cancel=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,cancelled_path+'/cancel',dict(cancel,digest='0'*64),cookie=cookie)[0]==403
+    assert call(server,cancelled_path+'/cancel',cancel,cookie=cookie)[0]==303
+    cancelled_id=cancelled_path.rsplit('/',1)[1]
+    assert retention.get_purge(tenant.token,cancelled_id)['state']=='cancelled'
+
+    proposal=dict(csrf=token,request_id=str(uuid4()),reason='Generated approved retention disposal',confirm='yes')
+    code,_,headers=call(server,evidence_path+'/purge/propose',proposal,cookie=cookie)
+    detail_path=headers['Location']
+    request_id=detail_path.rsplit('/',1)[1]
+    code,html,_=call(server,detail_path,cookie=cookie)
+    assert code==200 and 'Generated approved retention disposal' in html
+    assert 'Approve this exact purge request' not in html and 'Prepare the deletion attempt' not in html
+    digest=re.search(r'name="digest" value="([a-f0-9]{64})"',html)[1]
+    approve_denied=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,detail_path+'/approve',approve_denied,cookie=cookie)[0]==403
+
+    password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'purge-approval-admin',password,'admin')
+    viewer_password=secrets.token_urlsafe(24)
+    cases.create_member(tenant.token,'purge-metadata-viewer',viewer_password,'viewer')
+    def sign_in(username,password):
+        code,login_html,_=call(server,'/login')
+        assert code==200
+        code,_,headers=call(server,'/login',dict(csrf=csrf(login_html),organization_id=str(tenant.org),username=username,password=password))
+        assert code==303
+        return headers['Set-Cookie'].split(';',1)[0]
+    admin_cookie=sign_in('purge-approval-admin',password)
+    viewer_cookie=sign_in('purge-metadata-viewer',viewer_password)
+    assert call(server,detail_path,cookie=viewer_cookie)[0]==403
+    code,viewer_cases,_=call(server,'/cases',cookie=viewer_cookie)
+    assert code==200
+    assert call(server,detail_path+'/approve',dict(approve_denied,csrf=csrf(viewer_cases)),cookie=viewer_cookie)[0]==403
+
+    code,html,_=call(server,detail_path,cookie=admin_cookie)
+    assert code==200 and 'Approve this exact purge request' in html
+    admin_token=csrf(html)
+    approve=dict(csrf=admin_token,digest=digest,confirm='yes')
+    assert call(server,detail_path+'/approve',dict(approve,digest='f'*64),cookie=admin_cookie)[0]==403
+    assert call(server,detail_path+'/approve',approve,cookie=admin_cookie)[0]==303
+    assert retention.get_purge(tenant.token,request_id)['state']=='approved'
+    assert aged.path.exists()
+    code,html,_=call(server,detail_path,cookie=cookie)
+    assert 'Prepare the deletion attempt' in html
+    prepare=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,detail_path+'/prepare',dict(prepare,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,detail_path+'/prepare',prepare,cookie=cookie)[0]==303
+    request=retention.get_purge(tenant.token,request_id)
+    attempt_id=str(request['attempt']['id'])
+    assert call(server,evidence_path+'/content',dict(csrf=token),cookie=cookie)[0]==409
+    code,html,_=call(server,detail_path,cookie=cookie)
+    assert 'Delete the encrypted primary object' in html and 'Confirm the object is absent' in html
+    execute_path=detail_path+'/attempt/'+attempt_id+'/execute'
+    execute=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,execute_path,dict(execute,digest='0'*64),cookie=cookie)[0]==403
+    assert call(server,execute_path,execute,cookie=cookie)[0]==303
+    assert not aged.path.exists()
+    assert retention.get_purge(tenant.token,request_id)['state']=='completed'
+    assert call(server,execute_path,execute,cookie=cookie)[0]==403
+    reconcile=dict(csrf=token,digest=digest,confirm='yes')
+    assert call(server,detail_path+'/attempt/'+attempt_id+'/reconcile',reconcile,cookie=cookie)[0]==303
+    assert retention.get_purge(tenant.token,request_id)['attempt']['outcome']=='removed'
+    code,html,_=call(server,'/cases/'+case_id+'/governance',cookie=cookie)
+    assert code==200 and detail_path in html and 'Primary disposition recorded' in html
+    assert 'Generated approved retention disposal' not in html
+    assert call(server,evidence_path+'/content',dict(csrf=token),cookie=cookie)[0]==410
+
+
+def test_workbench_purge_abort_requires_exact_consent_and_preserves_verified_content(tenant,retention,aged,server):
+    cookie,token,_=connect(server)
+    evidence_path='/cases/'+str(aged.case['id'])+'/evidence/'+str(aged.evidence['id'])
+    request=retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Generated abort review')
+    retention.approve_purge(aged.token,request['id'],request['digest'])
+    attempt=retention.prepare_purge(tenant.token,request['id'])
+    detail_path=evidence_path+'/purge/'+str(request['id'])
+    fields=dict(csrf=token,digest=request['digest'],confirm='yes')
+    assert call(server,detail_path+'/attempt/'+str(attempt['id'])+'/abort',dict(fields,digest='0'*64),cookie=cookie)[0]==403
+    assert call(server,detail_path+'/attempt/'+str(attempt['id'])+'/abort',dict(fields,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,detail_path+'/attempt/'+str(attempt['id'])+'/abort',fields,cookie=cookie)[0]==303
+    saved=retention.get_purge(tenant.token,request['id'])
+    assert saved['state']=='cancelled' and saved['attempt']['state']=='aborted' and aged.path.exists()
+    assert call(server,evidence_path+'/content',dict(csrf=token),cookie=cookie)[0]==200
+
+
+def test_workbench_purge_reconcile_records_only_confirmed_absence(tenant,retention,aged,server):
+    cookie,token,_=connect(server)
+    evidence_path='/cases/'+str(aged.case['id'])+'/evidence/'+str(aged.evidence['id'])
+    request=retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Generated reconciliation review')
+    retention.approve_purge(aged.token,request['id'],request['digest'])
+    attempt=retention.prepare_purge(tenant.token,request['id'])
+    detail_path=evidence_path+'/purge/'+str(request['id'])
+    fields=dict(csrf=token,digest=request['digest'],confirm='yes')
+    assert call(server,detail_path+'/attempt/'+str(attempt['id'])+'/reconcile',fields,cookie=cookie)[0]==403
+    aged.path.unlink()
+    assert call(server,detail_path+'/attempt/'+str(attempt['id'])+'/reconcile',fields,cookie=cookie)[0]==303
+    saved=retention.get_purge(tenant.token,request['id'])
+    assert saved['state']=='completed' and saved['attempt']['outcome']=='absence_confirmed'
+    assert call(server,evidence_path+'/content',dict(csrf=token),cookie=cookie)[0]==410
+
+
 def test_local_review_inbox_surfaces_time_and_reviewer_availability_without_mutation(tenant,cases,case,evidence,server):
     from gabriel.identity.actions import ActionService
     from testing.gabriel_identity.test_cases_integration import intake
@@ -1730,6 +1999,28 @@ def test_owner_sets_audited_org_retention_policy_from_governance(tenant,retentio
     assert code==303 and headers['Location']=='/data-governance'
     policy=retention.get_retention(tenant.token)
     assert policy['revision']==1 and policy['days']==30 and policy['floor_days']==30
+
+
+def test_owner_sets_revision_bound_local_approval_policy_from_governance(tenant,cases,server):
+    from gabriel.identity.actions import ActionService
+    actions=ActionService(tenant.db.app,cases.store)
+    cookie,token,_=connect(server)
+    code,html,_=call(server,'/data-governance',cookie=cookie)
+    assert code==200 and 'No local approval policy configured' in html
+    fields=dict(csrf=token,revision='0',distinct_approver='yes',approval_ttl='300',confirm='yes')
+    assert call(server,'/data-governance/action-policy',dict(fields,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,'/data-governance/action-policy',dict(fields,approval_ttl='59'),cookie=cookie)[0]==403
+    assert call(server,'/data-governance/action-policy',fields,cookie=cookie)[0]==303
+    policy=actions.get_policy(tenant.token)
+    assert policy['revision']==1 and policy['distinct_approver'] is True and policy['approval_ttl']==300
+    assert call(server,'/data-governance/action-policy',fields,cookie=cookie)[0]==403
+    update=dict(fields,revision='1',approval_ttl='600')
+    assert call(server,'/data-governance/action-policy',dict(update,revision='0'),cookie=cookie)[0]==403
+    assert call(server,'/data-governance/action-policy',update,cookie=cookie)[0]==303
+    policy=actions.get_policy(tenant.token)
+    assert policy['revision']==2 and policy['approval_ttl']==600
+    code,html,_=call(server,'/data-governance',cookie=cookie)
+    assert code==200 and 'Policy revision 2' in html and 'A different owner/administrator must approve' in html
 
 
 def test_lifecycle_preview_is_revision_bound_and_memory_cannot_be_revived(tenant,retention,cases,case,evidence,server):

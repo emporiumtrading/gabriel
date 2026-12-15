@@ -266,7 +266,7 @@ class RetentionService(ActionService):
                 if str(exc)!='retention_policy_required':
                     raise
                 policy=None
-            holds=conn.execute("""SELECT id,state,created_at FROM gabriel_identity.legal_holds
+            holds=conn.execute("""SELECT id,state,created_by,digest,created_at FROM gabriel_identity.legal_holds
                 WHERE organization_id=%s AND case_id=%s
                 ORDER BY (state='active') DESC,created_at DESC,id LIMIT 21""",
                 (p.organization_id,case['id'])).fetchall()
@@ -275,6 +275,12 @@ class RetentionService(ActionService):
                   ON (e.organization_id,e.id)=(a.organization_id,a.evidence_id)
                 WHERE e.organization_id=%s AND e.case_id=%s
                 ORDER BY a.created_at DESC,a.id LIMIT 21""",
+                (p.organization_id,case['id'])).fetchall()
+            purge_requests=conn.execute("""SELECT r.id,r.evidence_id,r.state,r.digest,r.created_at,r.expires_at
+                FROM gabriel_identity.purge_requests r JOIN gabriel_identity.evidence_objects e
+                  ON (e.organization_id,e.id)=(r.organization_id,r.evidence_id)
+                WHERE e.organization_id=%s AND e.case_id=%s
+                ORDER BY r.created_at DESC,r.id LIMIT 21""",
                 (p.organization_id,case['id'])).fetchall()
             exports=conn.execute("""SELECT x.id,x.evidence_id,x.state,x.prepared_by,x.created_at,
                     d.revision AS disposition_revision,d.disposition,d.rationale,
@@ -306,9 +312,10 @@ class RetentionService(ActionService):
                 (p.organization_id,case['id'])).fetchone()['n']
             return dict(policy=None if not policy else {k:policy[k] for k in ('revision','days','floor_days')},
                 active_holds=active,holds=holds[:20],dispositions=attempts[:20],exports=exports[:20],
-                export_disposition_history=export_disposition_history[:100],
+                purge_requests=purge_requests[:20],export_disposition_history=export_disposition_history[:100],
                 export_disposition_history_truncated=len(export_disposition_history)>100,
-                holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20,exports_truncated=len(exports)>20)
+                holds_truncated=len(holds)>20,dispositions_truncated=len(attempts)>20,exports_truncated=len(exports)>20,
+                purge_requests_truncated=len(purge_requests)>20)
 
     def record_external_copy_disposition(self,token,case_id,export_id,expected_revision,disposition,rationale):
         """Append an owner/admin self-report about a copy created by an evidence export."""

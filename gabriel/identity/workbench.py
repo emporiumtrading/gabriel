@@ -23,7 +23,7 @@ from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser, extension_package
 from gabriel.identity.checkpoints import _invalid_number,_unique,read_document,write_document
 from gabriel.identity.cli import read_secret
-from gabriel.identity.evidence_store import EvidenceError,EvidenceKeys,LocalEvidenceStore
+from gabriel.identity.evidence_store import EvidenceError,EvidenceKeys,LocalEvidenceStore,MAX_BYTES
 from gabriel.identity.model_budget import ModelBudgetService
 from gabriel.identity.service import AccessDenied,AuthenticationDenied,IdentityError,IdentityUnavailable,InvalidIdentityInput,_audit,_digest,connection,identifier
 
@@ -900,12 +900,14 @@ class Workbench:
 
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
-        if (environ.get('CONTENT_TYPE')!='application/x-www-form-urlencoded' or not re.fullmatch('[0-9]{1,5}',length)
-                or not 1<=int(length)<=16384 or environ.get('HTTP_CONTENT_ENCODING') or environ.get('HTTP_TRANSFER_ENCODING')):
+        path_info=environ.get('PATH_INFO','')
+        acquisition_form=re.fullmatch('/cases/'+ID+'/acquire',path_info) is not None
+        form_limit=400000 if acquisition_form else 16384
+        if (environ.get('CONTENT_TYPE')!='application/x-www-form-urlencoded' or not re.fullmatch('[0-9]{1,6}',length)
+                or not 1<=int(length)<=form_limit or environ.get('HTTP_CONTENT_ENCODING') or environ.get('HTTP_TRANSFER_ENCODING')):
             raise AccessDenied('invalid_workbench_form')
         raw=environ['wsgi.input'].read(int(length))
         if len(raw)!=int(length): raise AccessDenied('invalid_workbench_form')
-        path_info=environ.get('PATH_INFO','')
         hermes_form=re.fullmatch('/cases/'+ID+'/(?:hermes|gabriel)',path_info) is not None
         pairs=parse_qsl(raw.decode('utf-8'),keep_blank_values=True,strict_parsing=True,encoding='utf-8',errors='strict',
             max_num_fields=24 if hermes_form else 16)
@@ -1961,7 +1963,7 @@ class Workbench:
                 body+='<p>Request '+e(result['request_id'])+' · <a href="/cases/'+e(result['case_id'])+'">Open case</a> · <a href="/reviews">Return to review inbox</a></p>'
                 return '200 OK',self._page('Review inbox',body,principal),[]
             if method!='GET':raise AccessDenied('workbench_route_denied')
-            body='<p><a href="/escalations">Review finding escalations</a> · <a href="/reviews/model-evaluation-follow-ups">Review offline model-evaluation follow-ups</a></p><p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision. This workbench does not execute closures or contact external systems.</p>'
+            body='<p><a href="/escalations">Review finding escalations</a> · <a href="/reviews/model-evaluation-follow-ups">Review offline model-evaluation follow-ups</a></p><p class="notice">These proposals can close a case only inside Gabriel. Viewing a proposal does not record a decision, and recording a decision does not execute closure; execution is a separate controlled action. This workbench does not contact external systems.</p>'
             if request_id:
                 item=actions.read_pending_local_review(self._token,request_id)
                 base='/cases/'+item['case_id']
@@ -2217,6 +2219,19 @@ class Workbench:
                            dict(policy,revision=revision,approval=signature).items())
             body+=self._form(path,'Save reviewed policy',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Record this revision for my organization.</label>')
             return '200 OK',self._page('Organization data governance',body,principal),[]
+        if path=='/data-governance/action-policy':
+            if method!='POST' or principal.role not in {'owner','admin'}:
+                raise AccessDenied('workbench_route_denied')
+            if (set(fields)!={'csrf','revision','distinct_approver','approval_ttl','confirm'}
+                    or fields['confirm']!='yes' or fields['distinct_approver'] not in {'yes','no'}
+                    or not re.fullmatch('[0-9]{1,4}',fields['revision'])
+                    or not re.fullmatch('[0-9]{2,3}',fields['approval_ttl'])):
+                raise AccessDenied('invalid_action_policy_form')
+            from gabriel.identity.actions import ActionService
+            ActionService(self.service._dsn,self.service.store).set_policy(self._token,
+                distinct_approver=fields['distinct_approver']=='yes',approval_ttl=int(fields['approval_ttl']),
+                expected_revision=int(fields['revision']))
+            return '303 See Other',b'',[('Location','/data-governance')]
         if path=='/data-governance/retention':
             if method!='POST' or principal.role not in {'owner','admin'}:
                 raise AccessDenied('workbench_route_denied')
@@ -2227,6 +2242,7 @@ class Workbench:
             return '303 See Other',b'',[('Location','/data-governance')]
         if path=='/data-governance':
             if method!='GET':raise AccessDenied('workbench_route_denied')
+            from gabriel.identity.actions import ActionService
             from gabriel.identity.retention import RetentionService
             retention=RetentionService(self.service._dsn,self.service.store)
             result=retention.workbench_organization_attention(self._token)
@@ -2235,6 +2251,11 @@ class Workbench:
             except AccessDenied as exc:
                 if str(exc)!='retention_policy_required':raise
                 policy=None
+            try:
+                action_policy=ActionService(self.service._dsn,self.service.store).get_policy(self._token)
+            except AccessDenied as exc:
+                if str(exc)!='action_policy_required':raise
+                action_policy=None
             body='<p><a href="/operations">Back to operations</a> · <a href="/data-governance">Refresh organization governance</a></p>'
             body+='<p class="notice">Policy changes are audited. This view shows active holds and primary-store dispositions awaiting an outcome. A prepared disposition is not removal. This view does not establish the status of backups or other copies.</p>'
             body+='<h2>Organization retention policy</h2>'
@@ -2242,7 +2263,18 @@ class Workbench:
                 body+='<p>Policy revision '+e(policy['revision'])+' · Configured: '+e(policy['days'])+' days · Historical floor: '+e(policy['floor_days'])+' days.</p><p>Lowering the current setting does not shorten this historical floor. Meeting the floor alone does not authorize deletion.</p>'
             else:
                 body+='<p>No retention policy configured. Evidence disposition is not permitted without a policy.</p>'
+            body+='<h2>Local approval policy</h2>'
+            if action_policy:
+                distinct='A different owner/administrator must approve' if action_policy['distinct_approver'] else 'The requester may approve'
+                body+='<p>Policy revision '+e(action_policy['revision'])+' · '+e(distinct)+' · Approval validity '+e(action_policy['approval_ttl'])+' seconds.</p>'
+            else:
+                body+='<p>No local approval policy configured. Case-closure proposals are not admitted without one.</p>'
             if principal.role in {'owner','admin'}:
+                action_inputs=('<input type="hidden" name="revision" value="'+e(action_policy['revision'] if action_policy else 0)+'">'
+                    '<label>Distinct approver<select name="distinct_approver"><option value="yes"'+(' selected' if not action_policy or action_policy['distinct_approver'] else '')+'>Required</option><option value="no"'+(' selected' if action_policy and not action_policy['distinct_approver'] else '')+'>Not required</option></select></label>'
+                    '<label>Approval validity (seconds)<input name="approval_ttl" type="number" min="60" max="900" step="1" value="'+e(action_policy['approval_ttl'] if action_policy else 300)+'" required></label>'
+                    '<label><input type="checkbox" name="confirm" value="yes" required> Replace the organization approval policy. This invalidates pending case-closure consent.</label>')
+                body+=self._form('/data-governance/action-policy','Set local approval policy',action_inputs)
                 body+=self._form('/data-governance/retention','Set organization retention policy',
                     '<label>Retention period (days)<input name="days" type="number" min="1" max="3650" step="1" value="'+e(policy['days'] if policy else '')+'" required></label><p>Changes create an audited revision. The longest configured period remains the historical minimum; legal holds and separate disposition approval still apply.</p>')
                 from gabriel.identity.retention import POLICY_DEFAULTS
@@ -2509,6 +2541,53 @@ class Workbench:
             if set(fields)-{'purpose'}!={'csrf','nonce','title'}: raise AccessDenied('fresh_case_form_required')
             case=self.service.create_case(self._token,fields['title'],purpose=fields.get('purpose','investigation'),request_id=fields['nonce'])
             return '303 See Other',b'',[('Location','/cases/'+str(case['id']))]
+        close=re.fullmatch('/cases/('+ID+')/close/(propose|'+ID+')(?:/(submit|execute|cancel))?',path)
+        if close:
+            from gabriel.identity.actions import ActionService
+            case_id,target,operation=close.groups()
+            actions=ActionService(self.service._dsn,self.service.store)
+            detail_path='/cases/'+case_id+'/close/'+target
+            if target=='propose':
+                if (operation or method!='POST' or principal.role=='viewer'
+                        or set(fields)!={'csrf','request_id','rationale','confirm'} or fields['confirm']!='yes'):
+                    raise AccessDenied('explicit_case_closure_proposal_required')
+                proposal=actions.propose_close(self._token,case_id,fields['request_id'],fields['rationale'])
+                return '303 See Other',b'',[('Location','/cases/'+case_id+'/close/'+str(proposal['id']))]
+            row=actions.get_action(self._token,target)
+            if method=='POST':
+                if (operation not in {'submit','execute','cancel'} or set(fields)!={'csrf','digest','confirm'}
+                        or fields['confirm']!='yes' or not re.fullmatch('[a-f0-9]{64}',fields['digest'])
+                        or fields['digest']!=row['digest']):
+                    raise AccessDenied('explicit_case_closure_action_required')
+                if operation=='submit':
+                    actions.submit(self._token,target)
+                elif operation=='execute':
+                    actions.execute(self._token,target)
+                else:
+                    actions.end(self._token,target,'cancelled')
+                return '303 See Other',b'',[('Location',detail_path)]
+            if method!='GET' or operation:
+                raise AccessDenied('workbench_route_denied')
+            base='/cases/'+case_id
+            body='<p><a href="'+base+'">Return to case</a> · <a href="/reviews">Open review inbox</a></p>'
+            body+='<p class="notice">Case closure affects only this Gabriel case record. It does not declare an incident outcome, erase evidence, close external tickets or authorize response.</p>'
+            body+='<h2>Closure request</h2><p>State: '+e(row['effective_state'])+' · Recorded state: '+e(row['state'])+' · Expires '+e(iso(row['expires_at']))+'</p>'
+            body+='<p><strong>Rationale:</strong> '+e(row['payload']['rationale'])+'</p>'
+            if row['state']=='pending_approval':
+                body+='<p><a href="/reviews/'+e(row['id'])+'">Open the pending human review</a></p>'
+            body+='<h3>Evidence bound at proposal</h3><ul>'
+            body+=''.join('<li><a href="'+base+'/evidence/'+e(item['id'])+'">'+e(item['id'])+'</a></li>' for item in row['payload']['evidence'])+'</ul>'
+            if row['execution']:
+                body+='<h3>Execution receipt</h3>'+table(['Executor','Digest','Recorded (UTC)'],[(e(row['execution']['executor_id']),e(row['execution']['digest']),e(iso(row['execution']['created_at'])))])
+                body+='<p>Result state: '+e(row['execution']['result'].get('state','unrecorded'))+'</p>'
+            hidden='<input type="hidden" name="digest" value="'+e(row['digest'])+'">'
+            if row['state']=='proposed' and row['effective_state']=='proposed' and row['requested_by']==principal.user_id:
+                body+=self._form(detail_path+'/submit','Submit for human review',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Submit this exact closure proposal for review.</label>')
+            if row['state']=='approved' and row['effective_state']=='approved' and principal.role in {'owner','admin'}:
+                body+=self._form(detail_path+'/execute','Close this Gabriel case',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Execute the approved local case closure. Evidence and custody are retained.</label>')
+            if row['state'] in {'proposed','pending_approval','approved'} and (principal.role in {'owner','admin'} or row['requested_by']==principal.user_id):
+                body+=self._form(detail_path+'/cancel','Cancel this closure request',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Cancel this exact closure request before execution.</label>')
+            return '200 OK',self._page('Case closure',body,principal),[]
         action=re.fullmatch('/cases/('+ID+')/(assign|question|answer)',path)
         if method=='POST' and action:
             case_id,operation=action.groups()
@@ -2952,6 +3031,87 @@ class Workbench:
             body+='<h2>Visibility gaps and unknowns</h2>'+(''.join('<p>'+('Reported missing: ' if snapshot else 'Not established: ')+e(item.title())+'</p>' for item in profile['missing_sources']) or '<p>No gaps were declared by the source. Completeness remains unverified.</p>')
             body+='<p>Profile checksum '+e(bundle['digest'])+'</p><p><a href="/cases/'+case_id+'">Back to case</a></p>'
             return '200 OK',self._page('Environment and control profile',body,principal),[]
+        purge_attempt=re.fullmatch('/cases/('+ID+')/evidence/('+ID+')/purge/('+ID+')/attempt/('+ID+')/(execute|reconcile|abort)',path)
+        if purge_attempt:
+            from gabriel.identity.retention import RetentionService
+            case_id,evidence_id,request_id,attempt_id,operation=purge_attempt.groups()
+            if (method!='POST' or principal.role not in {'owner','admin'}
+                    or set(fields)!={'csrf','digest','confirm'} or fields['confirm']!='yes'
+                    or not re.fullmatch('[a-f0-9]{64}',fields['digest'])):
+                raise AccessDenied('explicit_purge_reconciliation_required')
+            retention=RetentionService(self.service._dsn,self.service.store)
+            request=retention.get_purge(self._token,request_id)
+            if (str(request['evidence_id'])!=evidence_id or request['payload']['case_id']!=case_id
+                    or fields['digest']!=request['digest'] or not request['attempt']
+                    or str(request['attempt']['id'])!=attempt_id):
+                raise AccessDenied('purge_attempt_context_mismatch')
+            if operation=='execute':
+                retention.execute_purge(self._token,attempt_id)
+            else:
+                retention.reconcile_purge(self._token,attempt_id,abort=operation=='abort')
+            return '303 See Other',b'',[('Location','/cases/'+case_id+'/evidence/'+evidence_id+'/purge/'+request_id)]
+        purge=re.fullmatch('/cases/('+ID+')/evidence/('+ID+')/purge/(propose|'+ID+')(?:/(approve|prepare|cancel))?',path)
+        if purge:
+            from gabriel.identity.retention import RetentionService
+            case_id,evidence_id,target,operation=purge.groups()
+            retention=RetentionService(self.service._dsn,self.service.store)
+            if target=='propose':
+                if (operation or method!='POST' or principal.role not in {'owner','admin'}
+                        or set(fields)!={'csrf','request_id','reason','confirm'} or fields['confirm']!='yes'):
+                    raise AccessDenied('explicit_purge_proposal_required')
+                case=self.service.get_case(self._token,case_id)
+                if not any(str(row['id'])==evidence_id for row in case['evidence']):
+                    raise AccessDenied('case_evidence_not_accessible')
+                request=retention.propose_purge(self._token,evidence_id,fields['request_id'],fields['reason'])
+                return '303 See Other',b'',[('Location','/cases/'+case_id+'/evidence/'+evidence_id+'/purge/'+str(request['id']))]
+            detail_path='/cases/'+case_id+'/evidence/'+evidence_id+'/purge/'+target
+            request=retention.get_purge(self._token,target)
+            if str(request['evidence_id'])!=evidence_id or request['payload']['case_id']!=case_id:
+                raise AccessDenied('purge_request_context_mismatch')
+            if principal.role not in {'owner','admin'}:
+                raise AccessDenied('purge_review_role_required')
+            if method=='POST':
+                if (operation not in {'approve','prepare','cancel'} or set(fields)!={'csrf','digest','confirm'}
+                        or fields['confirm']!='yes' or not re.fullmatch('[a-f0-9]{64}',fields['digest'])
+                        or fields['digest']!=request['digest']):
+                    raise AccessDenied('explicit_purge_action_required')
+                if operation=='approve':
+                    retention.approve_purge(self._token,target,fields['digest'])
+                elif operation=='prepare':
+                    retention.prepare_purge(self._token,target)
+                else:
+                    retention.cancel_purge(self._token,target)
+                return '303 See Other',b'',[('Location',detail_path)]
+            if method!='GET' or operation:
+                raise AccessDenied('workbench_route_denied')
+            evidence_path='/cases/'+case_id+'/evidence/'+evidence_id
+            body='<p><a href="'+evidence_path+'">Return to evidence</a> · <a href="/cases/'+case_id+'/governance">Review case governance</a></p>'
+            body+='<p class="notice">This workflow can remove only the encrypted object in the configured primary evidence store. It does not erase metadata, custody, approvals, exports, backups, replicas, memory or external copies.</p>'
+            body+='<h2>Purge request</h2><p>State: '+e(request['effective_state'])+' · Recorded state: '+e(request['state'])+' · Expires '+e(iso(request['expires_at']))+'</p>'
+            payload=request['payload']
+            body+='<p><strong>Rationale:</strong> '+e(payload['rationale'])+'</p>'
+            body+=table(['Evidence','Retention floor reached','Policy revision','Custody sequence'],[(
+                '<a href="'+evidence_path+'">'+e(evidence_id)+'</a>',e(payload['retain_until']),e(payload['policy_revision']),e(payload['custody_sequence']))])
+            if request['approval']:
+                body+='<h3>Approval</h3><p>Approved by '+e(request['approval']['approved_by'])+' · Approval expires '+e(iso(request['approval']['expires_at']))+'</p>'
+            attempt=request['attempt']
+            hidden='<input type="hidden" name="digest" value="'+e(request['digest'])+'">'
+            if attempt:
+                body+='<h3>Prepared attempt</h3>'+table(['Attempt','State','Outcome','Prepared by'],[(
+                    e(attempt['id']),e(attempt['state']),e((attempt['outcome'] or 'unconfirmed').replace('_',' ')),e(attempt['prepared_by']))])
+            if request['effective_state']=='proposed' and request['requested_by']!=principal.user_id:
+                body+=self._form(detail_path+'/approve','Approve this exact purge request',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Approve deletion of only this encrypted primary-store object. Metadata and custody remain.</label>')
+            if request['effective_state']=='approved' and not attempt:
+                body+=self._form(detail_path+'/prepare','Prepare the deletion attempt',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Commit a prepared deletion attempt before any byte removal.</label>')
+            if request['effective_state'] in {'proposed','approved'} and not attempt:
+                body+=self._form(detail_path+'/cancel','Cancel this purge request',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Cancel this exact purge request before preparation.</label>')
+            if attempt and attempt['state']=='prepared':
+                attempt_base=detail_path+'/attempt/'+e(attempt['id'])
+                if attempt['prepared_by']==principal.user_id:
+                    body+=self._form(attempt_base+'/execute','Delete the encrypted primary object',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Execute deletion after the final integrity, approval, retention and store checks.</label>')
+                body+=self._form(attempt_base+'/reconcile','Confirm the object is absent',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> I inspected the outcome and confirm only that the primary object is absent.</label>')
+                body+=self._form(attempt_base+'/abort','Abort; content is verified present',hidden+'<label><input type="checkbox" name="confirm" value="yes" required> Abort because the authentic encrypted object is still present and must be retained.</label>')
+            return '200 OK',self._page('Evidence purge review',body,principal),[]
         export_disposition=re.fullmatch('/cases/('+ID+')/governance/export-disposition',path)
         if export_disposition:
             case_id=export_disposition[1]
@@ -2964,6 +3124,23 @@ class Workbench:
                 self._token,case_id,fields['export_id'],int(fields['expected_revision']),
                 fields['disposition'],fields['rationale'])
             return '303 See Other',b'',[('Location','/cases/'+case_id+'/governance')]
+        hold_action=re.fullmatch('/cases/('+ID+')/governance/hold/(place|'+ID+')(?:/(release))?',path)
+        if hold_action:
+            from gabriel.identity.retention import RetentionService
+            case_id,target,operation=hold_action.groups()
+            if method!='POST':
+                raise AccessDenied('explicit_hold_action_required')
+            retention=RetentionService(self.service._dsn,self.service.store)
+            if target=='place':
+                if operation or set(fields)!={'csrf','hold_reason','confirm'} or fields['confirm']!='yes':
+                    raise AccessDenied('explicit_hold_placement_required')
+                retention.place_hold(self._token,case_id,fields['hold_reason'])
+            else:
+                if (operation!='release' or set(fields)!={'csrf','digest','release_reason','confirm'}
+                        or fields['confirm']!='yes' or not re.fullmatch('[a-f0-9]{64}',fields['digest'])):
+                    raise AccessDenied('explicit_hold_release_required')
+                retention.release_hold(self._token,target,fields['digest'],fields['release_reason'])
+            return '303 See Other',b'',[('Location','/cases/'+case_id+'/governance')]
         governance=re.fullmatch('/cases/('+ID+')/governance',path)
         if governance:
             if method!='GET':raise AccessDenied('workbench_route_denied')
@@ -2972,14 +3149,25 @@ class Workbench:
             result=RetentionService(self.service._dsn,self.service.store).workbench_summary(self._token,case_id)
             base='/cases/'+case_id
             body='<p><a href="'+base+'">Return to case</a> · <a href="/audit">Review recorded audit activity</a></p>'
-            body+='<p class="notice">Read-only governance view. This page cannot change policy, release a hold, delete content, or verify backups. A completed primary-store disposition does not prove other copies were removed.</p><h2>Organization retention policy</h2>'
+            body+='<p class="notice">Governance controls here affect only Gabriel metadata and the configured primary evidence store. They cannot verify backups or locate external copies. A completed primary-store disposition does not prove other copies were removed.</p><h2>Organization retention policy</h2>'
             policy=result['policy']
             if policy:
                 body+='<p>Policy revision '+e(policy['revision'])+' · Configured: '+e(policy['days'])+' days · Historical floor: '+e(policy['floor_days'])+' days.</p><p>Lowering the current setting does not shorten this historical floor. Meeting the floor alone does not authorize deletion.</p>'
             else:body+='<p>No retention policy configured. Evidence disposition is not permitted without a policy.</p>'
             body+='<h2>Case holds</h2><p>Active holds: '+e(result['active_holds'])+'. These records do not establish that every copy is available or preserved.</p>'
+            hold_fields=('<label>Hold reason<textarea name="hold_reason" maxlength="400" required></textarea></label>'
+                '<label><input type="checkbox" name="confirm" value="yes" required> Place a legal hold covering current and later evidence in this case. Reads remain permitted; primary deletion is denied.</label>')
+            body+=self._form(base+'/governance/hold/place','Place legal hold',hold_fields)
             if result['holds']:
                 body+=table(['Hold ID','Recorded state','Recorded time (UTC)'],[(e(r['id']),e(r['state'].title()),e(r['created_at'])) for r in result['holds']])
+                releasable=[row for row in result['holds'] if row['state']=='active' and row['created_by']!=principal.user_id]
+                if releasable:
+                    body+='<h3>Release an active hold</h3><p>Release requires a different current owner/administrator than the member who placed the hold. It never revives earlier deletion consent.</p>'
+                    for row in releasable:
+                        release_fields=('<input type="hidden" name="digest" value="'+e(row['digest'])+'">'
+                            '<label>Release reason<textarea name="release_reason" maxlength="400" required></textarea></label>'
+                            '<label><input type="checkbox" name="confirm" value="yes" required> Release hold '+e(row['id'])+' after independent review.</label>')
+                        body+=self._form(base+'/governance/hold/'+e(row['id'])+'/release','Release hold '+e(row['id']),release_fields)
             else:body+='<p>No holds recorded for this case.</p>'
             if result['holds_truncated']:body+='<p>Showing up to 20 hold records, active first.</p>'
             states={'prepared':'Prepared; removal not confirmed','completed':'Primary disposition recorded','aborted':'Aborted'}
@@ -2991,6 +3179,15 @@ class Workbench:
                     for r in result['dispositions']])
             else:body+='<p>No primary disposition attempts recorded for this case.</p>'
             if result['dispositions_truncated']:body+='<p>Showing the latest 20 disposition attempts.</p>'
+            body+='<h2>Purge requests</h2><p>Requests expire quickly and bind the exact evidence context, retention revision, hold generation, custody prefix and store identity. Open a request for its controlled approval and execution steps.</p>'
+            if result['purge_requests']:
+                body+=table(['Request','Evidence','Recorded state','Created (UTC)','Expires (UTC)'],[
+                    ('<a href="'+base+'/evidence/'+e(row['evidence_id'])+'/purge/'+e(row['id'])+'">'+e(row['id'])+'</a>',
+                     '<a href="'+base+'/evidence/'+e(row['evidence_id'])+'">'+e(row['evidence_id'])+'</a>',
+                     e(row['state'].replace('_',' ')),e(row['created_at']),e(row['expires_at']))
+                    for row in result['purge_requests']])
+            else:body+='<p>No purge requests recorded for this case.</p>'
+            if result['purge_requests_truncated']:body+='<p>Showing the latest 20 purge requests.</p>'
             export_states={'prepared':'Prepared; export outcome not confirmed',
                 'completed':'Completed; external copy may exist',
                 'file_write_failed':'File write failed'}
@@ -3227,6 +3424,17 @@ class Workbench:
             if after: body+='<p><a href="'+route+query+'">Back to first page</a></p>'
             if result['next_after']: body+='<p><a href="'+route+query+'/after/'+e(result['next_after'])+'">Next report history page</a></p>'
             return '200 OK',self._page('Report generation history',body,principal),[]
+        acquisition=re.fullmatch('/cases/('+ID+')/acquire',path)
+        if acquisition:
+            required={'csrf','ingestion_id','source_label','source_event_time','redaction_state','parent_id','content','confirm'}
+            if (method!='POST' or set(fields)!=required or fields['confirm']!='yes'
+                    or principal.role=='viewer'):
+                raise AccessDenied('explicit_evidence_acquisition_required')
+            artifact=self.service.acquire(self._token,acquisition[1],fields['ingestion_id'],fields['content'],
+                fields['source_label'].strip(),approved=True,
+                event_time=fields['source_event_time'].strip() or None,
+                redaction_state=fields['redaction_state'],parent_id=fields['parent_id'] or None)
+            return '303 See Other',b'',[('Location','/cases/'+acquisition[1]+'/evidence/'+str(artifact['id']))]
         inventory=re.fullmatch('/cases/('+ID+')/evidence-inventory(?:/(all|ready|pending|quarantined)(?:/search/([A-Za-z0-9_-]{1,108}))?(?:/after/('+ID+'))?)?',path)
         if inventory:
             case_id,state,search_token,after=inventory.groups()
@@ -3294,6 +3502,16 @@ class Workbench:
                 body='<p>Source: '+e(artifact['source_label'])+' · Storage: '+e(artifact['storage_state'])+'</p>'
                 body+=table(['Sequence','Custody event','Server time','Event hash'],[(e(row['sequence']),e(row['event']),e(row['created_at']),e(row['event_hash'])) for row in chain])
                 if principal.role!='viewer' and artifact['storage_state']=='active': body+=self._form(path+'/content','View evidence content')
+                if principal.role in {'owner','admin'} and artifact['storage_state']=='active':
+                    body+='<h2>Primary evidence disposition</h2><p>Deletion is unavailable while the case is open, any hold is active, the retention floor has not elapsed, an export is unresolved, or the store/context changed. Removal affects only the encrypted primary object and never erases metadata or custody.</p>'
+                    body+='<p><a href="/cases/'+case_id+'/governance">Review holds, requests and disposition state</a></p>'
+                    if case['case']['state']=='closed':
+                        purge_fields=('<input type="hidden" name="request_id" value="'+str(uuid4())+'">'
+                            '<label>Deletion rationale<textarea name="reason" maxlength="400" required></textarea></label>'
+                            '<label><input type="checkbox" name="confirm" value="yes" required> Create an exact purge proposal for separate approval. This does not delete content.</label>')
+                        body+=self._form(path+'/purge/propose','Propose primary-object purge',purge_fields)
+                    else:
+                        body+='<p>The case must be closed before a purge proposal can be admitted.</p>'
             return '200 OK',self._page('Evidence and custody',body,principal),[]
         if method!='GET': raise AccessDenied('workbench_route_denied')
         if report and principal.role=='viewer':raise AccessDenied('detailed_report_role_required')
@@ -3322,6 +3540,24 @@ class Workbench:
             body+=self._form(path+'/assign','Update assignment','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Assign to<select name="assigned_to">'+options+'</select></label>')
         elif writable and (not current or current['assigned_to'] in {None,str(principal.user_id)}):
             body+=self._form(path+'/assign','Assign to me','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><input type="hidden" name="assigned_to" value="'+e(principal.user_id)+'">')
+        if writable:
+            from gabriel.identity.actions import ActionService
+            body+='<h2>Case closure</h2><p>Closure is a separate reviewed local workflow. It does not erase evidence, declare an incident outcome or authorize response.</p>'
+            try:
+                ActionService(self.service._dsn,self.service.store).get_policy(self._token)
+                closure_policy=True
+            except AccessDenied as exc:
+                if str(exc)!='action_policy_required':raise
+                closure_policy=False
+            if not closure_policy:
+                body+='<p>No local approval policy is configured. An owner or administrator must configure one in <a href="/data-governance">organization data governance</a> before closure can be proposed.</p>'
+            elif snapshot['evidence']:
+                closure_fields=('<input type="hidden" name="request_id" value="'+str(uuid4())+'">'
+                    '<label>Closure rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
+                    '<label><input type="checkbox" name="confirm" value="yes" required> Create an exact local closure proposal for separate human review.</label>')
+                body+=self._form(path+'/close/propose','Propose case closure',closure_fields)
+            else:
+                body+='<p>At least one verified evidence record is required before closure can be proposed.</p>'
         body+='<h2>Investigation questions</h2><p>Answers are evidence-linked analyst comments. They do not validate source truth or enter learned memory. The metadata report covers evidence/custody; workflow comments are available here and through the workflow CLI.</p>'
         if workflow['questions_restricted']: body+='<p>Analyst comments require an analyst, admin or owner role.</p>'
         if writable:
@@ -3335,7 +3571,21 @@ class Workbench:
                 if options:
                     body+=self._form(path+'/answer','Record analyst answer','<input type="hidden" name="question_id" value="'+e(question['id'])+'"><label>Supporting evidence<select name="evidence_id" required>'+options+'</select></label><label>Analyst answer<input name="answer" maxlength="1024" required></label>')
             body+='</section>'
-        body+='<h2>Evidence</h2><p><a href="'+path+'/evidence-inventory">Browse and filter evidence records</a></p>'+table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
+        body+='<h2>Evidence</h2><p><a href="'+path+'/evidence-inventory">Browse and filter evidence records</a></p>'
+        if writable:
+            parent_options='<option value="">No parent evidence</option>'+''.join(
+                '<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>'
+                for row in snapshot['evidence'] if row['state']=='ready' and row['storage_state']=='active')
+            acquisition_fields=('<input type="hidden" name="ingestion_id" value="'+str(uuid4())+'">'
+                '<label>Source label<input name="source_label" maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9 ._:/-]{0,127}" required autocomplete="off"></label>'
+                '<label>Source event time (ISO 8601 with timezone, optional)<input name="source_event_time" maxlength="64" placeholder="2026-01-01T00:00:00+00:00" autocomplete="off"></label>'
+                '<label>Redaction state<select name="redaction_state" required><option value="not_redacted">Not redacted</option><option value="user_declared_redacted">User-declared redacted</option></select></label>'
+                '<label>Parent evidence (optional)<select name="parent_id">'+parent_options+'</select></label>'
+                '<label>Evidence text<textarea name="content" maxlength="'+e(MAX_BYTES)+'" required></textarea></label>'
+                '<label><input type="checkbox" name="confirm" value="yes" required> I approve storing this exact pasted text as unverified case evidence. I have removed credentials, secrets and unnecessary personal data.</label>')
+            body+=self._form(path+'/acquire','Acquire evidence',acquisition_fields)
+            body+='<p>Manual acquisition accepts pasted UTF-8 text up to '+e(MAX_BYTES)+' bytes. Use the audited case CLI for approved file intake. The stored artifact remains unverified source evidence.</p>'
+        body+=table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
         text_reviews=[row for row in snapshot['evidence'] if row['source_label']=='Browser text candidate passages - unqualified']
         if text_reviews:
             body+='<h2>Browser candidate reviews</h2><p>These source-linked local reviews identify candidate passages, not confirmed incidents. Open a review to inspect its quoted evidence and limitations.</p>'+table(['Review evidence','Source','Storage'],[('<a href="'+path+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_label']),e(row['storage_state'])) for row in text_reviews])
