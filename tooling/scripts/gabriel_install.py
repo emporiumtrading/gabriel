@@ -60,6 +60,10 @@ class InstallationDatabaseTlsRequired(ValueError):
     pass
 
 
+class InstallationToolbusTlsRenewalRequired(ValueError):
+    pass
+
+
 class DockerOperationError(ValueError):
     def __init__(self,completed):
         super().__init__('docker_operation_failed; inspect the local Docker service and installation state')
@@ -276,10 +280,18 @@ class Installation:
             raise ValueError('invalid_toolbus_tls_receipt')
         directory=self.root/receipt['directory']
         private(directory)
-        if set(p.name for p in directory.iterdir())!={'ca.pem','server.pem','server.key','token'}:
+        names=set(p.name for p in directory.iterdir())
+        legacy={'ca.pem','server.pem','server.key','token'}
+        current={'ca.pem','hermes.pem','hermes.key','hermes.token','tools.pem','tools.key','tools.token'}
+        if names not in (legacy,current):
             raise ValueError('invalid_toolbus_tls_directory')
+        self.toolbus_tls_format='legacy' if names==legacy else 'current'
         self.env['GABRIEL_TOOLBUS_TLS_DIR']=str(directory)
         self.toolbus_tls=receipt
+
+    def require_current_toolbus_tls(self):
+        if self.toolbus_tls_format!='current':
+            raise InstallationToolbusTlsRenewalRequired('legacy_toolbus_tls_renewal_required')
 
     def configure_database_tls(self):
         self.base_command=['docker','compose','--project-name',self.config['project'],'--file',str(COMPOSE)]
@@ -358,6 +370,7 @@ class Installation:
 
     def open(self,password,*,ai_egress=False,username=None,identity_mode='local',oidc_setup=False):
         if type(ai_egress) is not bool:raise ValueError('invalid_ai_egress_option')
+        self.require_current_toolbus_tls()
         if identity_mode not in {'local','oidc'} or type(oidc_setup) is not bool or (oidc_setup and identity_mode!='local'):
             raise ValueError('invalid_identity_mode')
         self.command=self.base_command.copy()
@@ -425,10 +438,10 @@ class Installation:
         return {'database_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True}
 
     def renew_toolbus_tls(self):
-        self.stop_entry()
-        self.compose('stop','hermes','investigation-tools')
         publish_toolbus_tls(self.root)
         self.configure_toolbus_tls()
+        self.stop_entry()
+        self.compose('stop','hermes','investigation-tools')
         return {'toolbus_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True}
 
     def rebuild(self,backup,image=None):
@@ -726,6 +739,8 @@ def main():
         return 0
     except InstallationDatabaseTlsRequired as exc:
         return denied({'status':'denied','code':str(exc),'guidance':'Rebuild the installation with a current image or prepare a fresh lab.'})
+    except InstallationToolbusTlsRenewalRequired as exc:
+        return denied({'status':'denied','code':str(exc),'guidance':'Run renew-toolbus-tls for this installation, then open it again.'})
     except InstallationNetworkError as exc:
         return denied({'status':'denied','code':'installation_network_check_failed','phase':exc.phase,
             'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'})

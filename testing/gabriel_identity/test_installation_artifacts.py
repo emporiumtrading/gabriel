@@ -40,25 +40,32 @@ def test_installation_tls_names_usage_and_no_signing_key_retained(tmp_path):
     with pytest.raises(ValueError): tls(tmp_path)
 
 
-def test_toolbus_tls_has_strict_ca_and_server_certificate_profiles(tmp_path):
+def test_toolbus_tls_has_strict_ca_and_distinct_service_certificate_profiles(tmp_path):
     directory=toolbus_tls(tmp_path/'toolbus')
+    assert set(p.name for p in directory.iterdir())=={'ca.pem','hermes.pem','hermes.key','hermes.token','tools.pem','tools.key','tools.token'}
     ca=x509.load_pem_x509_certificate((directory/'ca.pem').read_bytes())
-    leaf=x509.load_pem_x509_certificate((directory/'server.pem').read_bytes())
     ca_constraints=ca.extensions.get_extension_for_class(x509.BasicConstraints)
     ca_usage=ca.extensions.get_extension_for_class(x509.KeyUsage)
-    leaf_constraints=leaf.extensions.get_extension_for_class(x509.BasicConstraints)
-    leaf_usage=leaf.extensions.get_extension_for_class(x509.KeyUsage)
     assert ca_constraints.critical and ca_constraints.value.ca and ca_constraints.value.path_length==0
     assert ca_usage.critical and ca_usage.value.key_cert_sign and ca_usage.value.crl_sign
-    assert leaf_constraints.critical and not leaf_constraints.value.ca
-    assert leaf_usage.critical and leaf_usage.value.digital_signature and leaf_usage.value.key_encipherment
-    assert ExtendedKeyUsageOID.SERVER_AUTH in leaf.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
-    names=leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-    assert names.get_values_for_type(x509.DNSName)==['hermes','investigation-tools','localhost']
-    assert str(names.get_values_for_type(x509.IPAddress)[0])=='127.0.0.1'
-    verified=subprocess.run(['openssl','verify','-x509_strict','-purpose','sslserver',
-        '-CAfile',str(directory/'ca.pem'),str(directory/'server.pem')],capture_output=True,text=True)
-    assert verified.returncode==0,verified.stderr
+    public_keys=[]
+    for service,dns_name in (('hermes','hermes'),('tools','investigation-tools')):
+        leaf=x509.load_pem_x509_certificate((directory/(service+'.pem')).read_bytes())
+        leaf_constraints=leaf.extensions.get_extension_for_class(x509.BasicConstraints)
+        leaf_usage=leaf.extensions.get_extension_for_class(x509.KeyUsage)
+        assert leaf_constraints.critical and not leaf_constraints.value.ca
+        assert leaf_usage.critical and leaf_usage.value.digital_signature and leaf_usage.value.key_encipherment
+        assert ExtendedKeyUsageOID.SERVER_AUTH in leaf.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
+        names=leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        assert names.get_values_for_type(x509.DNSName)==[dns_name,'localhost']
+        assert str(names.get_values_for_type(x509.IPAddress)[0])=='127.0.0.1'
+        public_keys.append(leaf.public_key().public_numbers().n)
+        verified=subprocess.run(['openssl','verify','-x509_strict','-purpose','sslserver',
+            '-CAfile',str(directory/'ca.pem'),str(directory/(service+'.pem'))],capture_output=True,text=True)
+        assert verified.returncode==0,verified.stderr
+    assert len(set(public_keys))==2
+    tokens=[(directory/'hermes.token').read_text().strip(),(directory/'tools.token').read_text().strip()]
+    assert len(tokens[0])==len(tokens[1])==64 and tokens[0]!=tokens[1]
 
 
 def test_encrypted_objects_restore_exactly_and_refuse_nonempty_target(tmp_path,monkeypatch):

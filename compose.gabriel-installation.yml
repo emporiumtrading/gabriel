@@ -77,8 +77,9 @@ services:
       GABRIEL_IDENTITY_MODE: ${GABRIEL_IDENTITY_MODE:-local}
       GABRIEL_OIDC_SETTINGS_FILE: ${GABRIEL_OIDC_SETTINGS_FILE:-}
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [app_dsn, provider_keyring, evidence_keyring, tls_certificate, tls_key, tls_ca, toolbus_ca, toolbus_token]
+      GABRIEL_TOOLBUS_HERMES_TOKEN_FILE: /run/secrets/toolbus_hermes_token
+      GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE: /run/secrets/toolbus_tools_token
+    secrets: [app_dsn, provider_keyring, evidence_keyring, tls_certificate, tls_key, tls_ca, toolbus_ca, toolbus_hermes_token, toolbus_tools_token]
     healthcheck:
       test: [CMD, python, -m, gabriel.identity.installation, health]
       interval: 5s
@@ -100,10 +101,10 @@ services:
     tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=256m']
     environment:
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_certificate
-      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_key
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [toolbus_ca, toolbus_certificate, toolbus_key, toolbus_token]
+      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_hermes_certificate
+      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_hermes_key
+      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_hermes_token
+    secrets: [toolbus_ca, toolbus_hermes_certificate, toolbus_hermes_key, toolbus_hermes_token]
     healthcheck:
       test: [CMD, /opt/hermes/.venv/bin/python, /opt/gabriel-hermes/server.py, health]
       interval: 3s
@@ -123,10 +124,10 @@ services:
     entrypoint: [python, -m, gabriel.toolbox.server]
     environment:
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_certificate
-      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_key
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [toolbus_ca, toolbus_certificate, toolbus_key, toolbus_token]
+      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_tools_certificate
+      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_tools_key
+      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_tools_token
+    secrets: [toolbus_ca, toolbus_tools_certificate, toolbus_tools_key, toolbus_tools_token]
     healthcheck:
       test: [CMD, python, -m, gabriel.toolbox.server, health]
       interval: 3s
@@ -183,9 +184,15 @@ secrets:
     file: ${GABRIEL_INSTALL_ROOT}/tls/ca.pem
   toolbus_ca:
     file: ${GABRIEL_TOOLBUS_TLS_DIR:?Tool-bus TLS directory required}/ca.pem
-  toolbus_certificate:
-    file: ${GABRIEL_TOOLBUS_TLS_DIR}/server.pem
-  toolbus_key:
-    file: ${GABRIEL_TOOLBUS_TLS_DIR}/server.key
-  toolbus_token:
-    file: ${GABRIEL_TOOLBUS_TLS_DIR}/token
+  toolbus_hermes_certificate:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/hermes.pem
+  toolbus_hermes_key:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/hermes.key
+  toolbus_hermes_token:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/hermes.token
+  toolbus_tools_certificate:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/tools.pem
+  toolbus_tools_key:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/tools.key
+  toolbus_tools_token:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/tools.token

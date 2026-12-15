@@ -188,7 +188,7 @@ def remote(name,data=None):
     try:
         context=ssl.create_default_context(cafile=os.environ['GABRIEL_TOOLBUS_CA_FILE'])
         client=http.client.HTTPSConnection('investigation-tools',8450,context=context,timeout=7)
-        headers={'Authorization':'Bearer '+Path(os.environ['GABRIEL_TOOLBUS_TOKEN_FILE']).read_text().strip()}
+        headers={'Authorization':'Bearer '+Path(os.environ['GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE']).read_text().strip()}
         if name=='inspect_toolkit':client.request('GET','/health',headers=headers)
         else:client.request('POST','/analyze',body=canonical(dict(tool=name,data=base64.b64encode(data).decode())),headers=dict(headers,**{'Content-Type':'application/json'}))
         response=client.getresponse();raw=response.read(8193)

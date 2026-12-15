@@ -119,6 +119,6 @@ def test_mcp_context_compaction_is_bounded_and_digest_bound():
 
 def test_missing_toolbus_credentials_fail_closed(monkeypatch):
     monkeypatch.delenv('GABRIEL_TOOLBUS_CA_FILE',raising=False)
-    monkeypatch.delenv('GABRIEL_TOOLBUS_TOKEN_FILE',raising=False)
+    monkeypatch.delenv('GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE',raising=False)
     assert tools.remote('inspect_toolkit')==dict(status='tool_unavailable',
         required_action='check_private_toolbox_service',automatic_installation=False)

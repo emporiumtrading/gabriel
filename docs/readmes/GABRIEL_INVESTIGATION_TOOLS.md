@@ -55,7 +55,7 @@ Each skill explains when to select its tool, accepted inputs, interpretation and
 
 ## Docker isolation
 
-The installation starts `investigation-tools` from the same immutable image as Gabriel. The tool service has its own internal `toolbus` network, shared only with the workbench. It has no published port, database network, provider key, database credential, evidence-volume mount or outbound network. The normal workbench remains on private networks; the optional AI-egress overlay adds provider connectivity only to the workbench.
+The installation starts `investigation-tools` from the same immutable image as Gabriel. The tool service has its own internal `toolbus` network, shared only with the workbench. It has no published port, database network, provider key, database credential, evidence-volume mount or outbound network. Its server certificate and bearer token are distinct from the Hermes service credentials, so one tool service credential cannot authenticate to the other service. The normal workbench remains on private networks; the optional AI-egress overlay adds provider connectivity only to the workbench.
 
 Only case-authorized, digest-verified source bytes are sent to that local service. Fixed subprocesses receive bounded stdin with a stripped environment, closed inherited file descriptors and CPU, memory, output and wall-time limits. They do not execute evidence or user-authored commands/rules. Provider-visible summaries accept only registered identifiers, counts and closed statuses: no file contents, packet payloads, addresses or raw log identities.
 

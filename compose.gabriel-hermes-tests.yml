@@ -3,8 +3,8 @@ services:
     environment:
       GABRIEL_REQUIRE_HERMES: '1'
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [toolbus_ca, toolbus_token]
+      GABRIEL_TOOLBUS_HERMES_TOKEN_FILE: /run/secrets/toolbus_hermes_token
+    secrets: [toolbus_ca, toolbus_hermes_token]
   hermes:
     build:
       context: .
@@ -20,12 +20,21 @@ services:
     tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=256m']
     environment:
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_certificate
-      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_key
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [toolbus_ca, toolbus_certificate, toolbus_key, toolbus_token]
+      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_hermes_certificate
+      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_hermes_key
+      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_hermes_token
+    secrets: [toolbus_ca, toolbus_hermes_certificate, toolbus_hermes_key, toolbus_hermes_token]
     healthcheck:
       test: [CMD, /opt/hermes/.venv/bin/python, /opt/gabriel-hermes/server.py, health]
       interval: 3s
       timeout: 3s
       retries: 20
+secrets:
+  toolbus_ca:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR:?Prepare an external tool-bus TLS directory}/ca.pem
+  toolbus_hermes_certificate:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/hermes.pem
+  toolbus_hermes_key:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/hermes.key
+  toolbus_hermes_token:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/hermes.token

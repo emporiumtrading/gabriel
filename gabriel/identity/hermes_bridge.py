@@ -28,7 +28,7 @@ def request(path,packet=None):
         client=http.client.HTTPSConnection('hermes',8451,context=context,timeout=40)
         client.request('GET' if packet is None else 'POST',path,
             body=canonical(packet) if packet is not None else None,headers={'Content-Type':'application/json',
-                'Authorization':'Bearer '+Path(os.environ['GABRIEL_TOOLBUS_TOKEN_FILE']).read_text().strip()})
+                'Authorization':'Bearer '+Path(os.environ['GABRIEL_TOOLBUS_HERMES_TOKEN_FILE']).read_text().strip()})
         response=client.getresponse();raw=response.read(32769)
         if len(raw)>32768:raise ValueError
         result=json.loads(raw)
