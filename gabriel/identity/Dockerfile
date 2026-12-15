@@ -9,11 +9,17 @@ FROM ${IDENTITY_BASE} AS runtime
 LABEL org.gabriel.installation-db-tls="v1"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
-# apk can lose its second index fetch after upgrading itself. Retry the signed
-# upgrade twice, then fail the layer if the repository is still unavailable.
+# Exact signed package versions make the layer reproducible; a newer repository
+# publication fails closed until this reviewed pin is advanced. Retry only the
+# transient apk self-upgrade index failure, then fail the layer.
 RUN set -eu; \
     delay=3; \
-    until apk upgrade --no-cache; do \
+    until apk add --no-cache \
+        apk-tools=3.0.12-r0 libapk=3.0.12-r0 \
+        busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+        libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
+        xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs=3.54.1-r0 \
+        zlib=1.4-r0; do \
         [ "$delay" -le 9 ] || exit 1; \
         sleep "$delay"; \
         delay=$((delay * 3)); \
@@ -71,8 +77,9 @@ ENTRYPOINT ["python", "-m", "gabriel.identity.cli"]
 
 FROM runtime AS test
 USER 0:0
-RUN apk add --no-cache openssl
-RUN pip install --no-cache-dir pytest==8.3.5 pytest-cov==6.0.0 pytest-asyncio==0.25.3
+RUN apk add --no-cache openssl=3.5.10-r0
+COPY gabriel/identity/requirements-test.txt /tmp/requirements-test.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-test.txt
 ENV PYTHONPATH=/app:/repo
 WORKDIR /repo
 COPY conftest.py pytest.ini /repo/
@@ -91,17 +98,18 @@ ENTRYPOINT ["python", "tooling/scripts/pytest_isolated.py", "all", "testing/gabr
 FROM ${IDENTITY_BASE} AS checkpoint-signer
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
-RUN pip install --no-cache-dir cryptography==50.0.2
+COPY gabriel/identity/requirements-signer.txt /tmp/requirements-signer.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-signer.txt
 COPY gabriel/__init__.py /app/gabriel/
 COPY gabriel/identity/__init__.py gabriel/identity/checkpoints.py gabriel/identity/checkpoint_cli.py /app/gabriel/identity/
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "gabriel.identity.checkpoint_cli"]
 
 # Browser binaries require glibc; this test harness installs its own Debian dependencies.
-FROM python:3.11-slim AS browser-lab
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS browser-lab
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
-COPY gabriel/identity/requirements.txt /tmp/requirements.txt
+COPY gabriel/identity/requirements.txt gabriel/identity/requirements-browser.txt /tmp/
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY --from=runtime /app/gabriel /app/gabriel
 USER 0:0
@@ -114,8 +122,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && apt-get update \
     && apt-get install -y --no-install-recommends /tmp/brave.deb \
     && curl --fail --location --proto '=https' --tlsv1.2 https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/linux64/chrome-linux64.zip -o /tmp/chrome.zip \
+    && echo 'cf0f049892dea22e6a6db26d47ed0d7776b7158edcbec4634086633df8bafcbc  /tmp/chrome.zip' | sha256sum -c - \
     && unzip -q /tmp/chrome.zip -d /opt \
-    && pip install --no-cache-dir websocket-client==1.9.0 \
+    && pip install --no-cache-dir -r /tmp/requirements-browser.txt \
     && useradd --uid "$LAB_UID" --create-home browserlab
 COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/
 COPY testing/gabriel_browser/ /repo/testing/gabriel_browser/

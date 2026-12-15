@@ -19,7 +19,7 @@ The [implementation and acceptance review](GABRIEL_IMPLEMENTATION_REVIEW.md) lin
 
 ## Build and recovery
 
-The image build retries an interrupted Alpine security upgrade twice, after 3 and 9 seconds. If the upgrade still fails, the image build stops. Package signatures, TLS checks and the security scan remain required.
+The image build installs exact signed Alpine package versions rather than a mutable upgrade set; a newer repository publication fails closed until the reviewed pin is advanced. Python runtime, signer, test and browser-harness dependencies are exact-version and SHA-256 locked for their supported platforms, and the browser test download is SHA-256 checked. Scanner images are pulled by immutable digest and recorded before use. Package signatures, TLS checks and the security scan remain required.
 
 The image includes local hunt plans and organization sign-in validation. Schema 62 accepts extension 0.4.1 and keeps older lease receipts. Schema 61 adds separate retention settings. Schema 60 adds reviewer assignment history while preserving the original schema 59 checksum and the first reviewer on existing records. The upgrade rehearsal starts at schema 28 and checks retained accounts, keys and encrypted evidence. Fresh recovery checks also inspect elapsed time, backup sizes and restored evidence counts.
 

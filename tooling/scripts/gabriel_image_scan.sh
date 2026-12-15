@@ -28,9 +28,16 @@ git rev-parse HEAD > "$report/source-sha.txt"
 docker image inspect "$image_id" --format '{{.Id}}' > "$report/image-id.txt"
 docker save "$image_id" -o "$report/core.tar"
 sha256sum "$report/core.tar" > "$report/image-archive.sha256"
-for scanner in anchore/syft:v1.55.0 anchore/grype:v0.121.0 ghcr.io/gitleaks/gitleaks:v8.30.1; do
-    docker pull "$scanner" >/dev/null
-    docker image inspect "$scanner" --format '{{index .RepoDigests 0}}' >> "$report/scanners.txt"
+# Pull immutable scanner digests rather than resolving a mutable tag after the
+# fact. Record the exact input before use so the report cannot drift from it.
+scanners=(
+    anchore/syft@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a
+    anchore/grype@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea
+    ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+)
+for scanner in "${scanners[@]}"; do
+    printf '%s\n' "$scanner" >> "$report/scanners.txt"
+    docker image inspect "$scanner" >/dev/null 2>&1 || docker pull "$scanner" >/dev/null
 done
 scanner=$(sed -n '1p' "$report/scanners.txt")
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
