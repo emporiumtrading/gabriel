@@ -11,7 +11,7 @@ from pathlib import Path
 import ssl
 import sys
 
-from gabriel.toolbus import BoundedServer,bounded_process
+from gabriel.toolbus import BoundedServer,bounded_process,start_child_reaper
 
 MAX_WIRE=1500000
 TOOLS={'scan_artifacts','inspect_packets','inspect_logs'}
@@ -67,6 +67,7 @@ def main():
             response=client.getresponse();response.read()
             raise SystemExit(0 if response.status==200 else 1)
         finally: client.close()
+    start_child_reaper()
     server=BoundedServer(('0.0.0.0',8450),Handler)
     context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(os.environ['GABRIEL_TOOLBUS_CERT_FILE'],os.environ['GABRIEL_TOOLBUS_KEY_FILE'])

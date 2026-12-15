@@ -12,9 +12,9 @@ import tempfile
 from runtime import VERSION,UPSTREAM
 
 try:
-    from toolbus import BoundedServer,bounded_process
+    from toolbus import BoundedServer,bounded_process,start_child_reaper
 except ModuleNotFoundError:
-    from gabriel.toolbus import BoundedServer,bounded_process
+    from gabriel.toolbus import BoundedServer,bounded_process,start_child_reaper
 
 
 def secret(name):
@@ -81,6 +81,7 @@ if __name__=='__main__':
             response=client.getresponse();response.read()
             raise SystemExit(0 if response.status==200 else 1)
         finally: client.close()
+    start_child_reaper()
     server=BoundedServer(('0.0.0.0',8451),Handler)
     server.timeout=40
     context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2

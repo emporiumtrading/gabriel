@@ -1,5 +1,6 @@
 """Bounded toolbus process collection and worker concurrency."""
 import http.client
+import os
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler
 import importlib.util
@@ -10,6 +11,7 @@ import threading
 import pytest
 
 from gabriel.identity import hermes_bridge as bridge
+import gabriel.toolbus as toolbus
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -37,6 +39,26 @@ def test_shared_process_helper_is_bound_into_hermes_runtime_digest():
     parts.append((root/'toolbus.py').read_bytes())
     parts.extend((root/'hermes'/name).read_bytes() for name in ('prepare_runtime.py','Dockerfile','requirements.lock'))
     assert bridge.runtime_digest()==sha256(b''.join(parts)).hexdigest()
+
+
+def test_child_reaper_skips_active_bounded_processes(monkeypatch):
+    monkeypatch.setattr(toolbus,'zombie_child_pids',lambda:[10,11])
+    waits=[]
+    def waitpid(pid,options):
+        waits.append((pid,options))
+        return pid,0
+    monkeypatch.setattr(toolbus.os,'waitpid',waitpid)
+    with toolbus._process_lock:toolbus._active_processes.add(10)
+    try: assert toolbus.reap_zombie_children()==1
+    finally:
+        with toolbus._process_lock:toolbus._active_processes.discard(10)
+    assert waits==[(11,os.WNOHANG)]
+
+
+@pytest.mark.parametrize('server',SERVERS)
+def test_service_main_starts_orphan_reaper_before_listening(server):
+    source=(ROOT/'gabriel'/('toolbox' if server is toolbox else 'hermes')/'server.py').read_text()
+    assert 'start_child_reaper()\n    server=BoundedServer' in source
 
 
 @pytest.mark.parametrize('server',SERVERS)
