@@ -104,6 +104,35 @@ def test_every_specialist_reasons_uses_local_tool_and_persists_answer(tenant,cas
     assert status['usage']==dict(held_slots=0,day_used=bucket_total(day),month_used=bucket_total(month))
 
 
+def test_model_loop_uses_fixed_mcp_template_without_model_controlled_endpoint_or_arguments(
+        tenant,cases,case,evidence,setup,monkeypatch):
+    from gabriel.identity.mcp_gateway import McpGateway,McpTransport
+    _,holder=intake(tenant,cases,case,evidence)
+    bearer='generated-mcp-loop-bearer-'+secrets.token_urlsafe(24)
+    gateway=McpGateway(setup['vault'])
+    row=gateway.register(tenant.token,'model_loop_context','https://mcp.example.test/mcp',['alert_triage'],bearer_token=bearer)
+    manifest=[{'name':'search_alerts','description':'Read alerts','annotations':{'readOnlyHint':True,'destructiveHint':False},'inputSchema':{'type':'object','properties':{'limit':{'type':'integer','minimum':1},'window':{'type':'string','maxLength':64}},'additionalProperties':False}}]
+    monkeypatch.setattr(McpTransport,'manifest',lambda transport:manifest)
+    assert gateway.refresh(tenant.token,row['id'])['status']=='ready'
+    fixed={'limit':1,'window':'generated'}
+    gateway.create_template(tenant.token,row['id'],'alert_context','search_alerts',fixed,approved=True)
+    calls=[]
+    def call(transport,tool,arguments,output_schema=None):
+        calls.append((transport.target,transport.credential,tool,arguments))
+        return dict(status='read_only_result',result={'summary':'Generated external context'},
+            result_digest='d'*64,raw_result_exported=False)
+    monkeypatch.setattr(McpTransport,'call',call)
+    setup['client'].chosen_tool='read_mcp_context'
+    result=start(setup,cases,case,holder)
+    assert result['state']=='completed_requires_review' and len(setup['posts'])==2
+    assert calls==[('https://mcp.example.test/mcp',bearer,'search_alerts',fixed)]
+    second=json.loads(setup['posts'][1]['messages'][1]['content'])
+    read=next(item for item in second['tool_results'] if item['tool']=='read_mcp_context')
+    assert read['result']['reads'][0]['result']['summary']=='Generated external context'
+    wire=json.dumps(setup['posts'])
+    assert bearer not in wire and 'https://mcp.example.test/mcp' not in wire
+
+
 def test_over_budget_followup_reports_scope_review_and_preserves_first_round(
         tenant,cases,case,evidence,setup,monkeypatch):
     _,holder=intake(tenant,cases,case,evidence)

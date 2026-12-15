@@ -211,6 +211,39 @@ def test_mcp_connection_screen_registers_generated_connection(tenant,server):
     assert 'https://mcp.example.test/mcp' in html and bearer not in html
 
 
+def test_mcp_fixed_read_template_screen_creates_and_revokes_exact_binding(tenant,server):
+    cookie,token,_=connect(server)
+    fields=dict(csrf=token,name='generated_mcp_templates',endpoint='https://mcp.example.test/mcp',
+        roles='alert_triage',bearer_token='')
+    assert call(server,'/mcp/register',fields,cookie=cookie)[0]==303
+    with owner_connection(tenant.db) as conn:
+        row=conn.execute("SELECT id FROM gabriel_identity.mcp_connections WHERE organization_id=%s AND name='generated_mcp_templates'",(tenant.org,)).fetchone()
+        manifest=json.dumps([{'name':'search_alerts','description':'Read alerts','annotations':{'readOnlyHint':True,'destructiveHint':False},'inputSchema':{'type':'object','properties':{'limit':{'type':'integer','minimum':1},'window':{'type':'string','maxLength':64}},'additionalProperties':False}}])
+        conn.execute("""UPDATE gabriel_identity.mcp_connections SET tool_manifest=%s,tool_manifest_digest=%s,
+            status='ready',checked_at=clock_timestamp() WHERE organization_id=%s AND id=%s""",
+            (manifest,'f'*64,tenant.org,row['id']))
+    code,html,_=call(server,'/mcp',cookie=cookie)
+    assert code==200 and 'Approve fixed read for generated_mcp_templates' in html and 'search_alerts' in html
+    assert 'Review admitted input/output schema bounds before approval' in html and '&quot;maxLength&quot;:64' in html
+    create=dict(csrf=token,connection_id=str(row['id']),name='alert_context',tool='search_alerts',
+        arguments='{"limit":1,"window":"generated"}',confirm='yes')
+    assert call(server,'/mcp/template/create',dict(create,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,'/mcp/template/create',dict(create,arguments='{"token":"abc"}'),cookie=cookie)[0]==403
+    assert call(server,'/mcp/template/create',create,cookie=cookie)[0]==303
+    with owner_connection(tenant.db) as conn:
+        template=conn.execute('SELECT * FROM gabriel_identity.mcp_read_templates WHERE organization_id=%s',(tenant.org,)).fetchone()
+    assert template['tool']=='search_alerts' and template['revoked_at'] is None
+    code,html,_=call(server,'/mcp',cookie=cookie)
+    assert code==200 and 'Approved fixed reads' in html and 'alert_context' in html and template['argument_digest'] in html
+    revoke_path='/mcp/template/'+str(template['id'])+'/revoke'
+    revoke=dict(csrf=token,digest=template['argument_digest'],confirm='yes')
+    assert call(server,revoke_path,dict(revoke,confirm='no'),cookie=cookie)[0]==403
+    assert call(server,revoke_path,dict(revoke,digest='0'*64),cookie=cookie)[0]==403
+    assert call(server,revoke_path,revoke,cookie=cookie)[0]==303
+    code,html,_=call(server,'/mcp',cookie=cookie)
+    assert code==200 and 'Revoked' in html and 'Revoke fixed read alert_context' not in html
+
+
 def test_thirteen_role_selector_persists_typed_review_and_shows_uncertainty(tenant,cases,case,evidence,server):
     from testing.gabriel_identity.test_specialist_analysis_integration import intake
     _,holder=intake(tenant,cases,case,evidence)

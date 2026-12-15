@@ -441,8 +441,17 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v64(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=64').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.mcp_read_templates')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=64')
+
+
 def remove_v63(conn):
+    remove_v64(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=63').fetchone():
+        # A synthetic downgrade cannot preserve rows using the v63-only role.
+        conn.execute("DELETE FROM gabriel_identity.mcp_connections WHERE 'malware_memory_exploit'=ANY(roles)")
         conn.execute('ALTER TABLE gabriel_identity.mcp_connections DROP CONSTRAINT mcp_connections_roles_check')
         conn.execute("""ALTER TABLE gabriel_identity.mcp_connections ADD CONSTRAINT mcp_connections_roles_check
             CHECK (cardinality(roles) BETWEEN 1 AND 12 AND roles <@ ARRAY[

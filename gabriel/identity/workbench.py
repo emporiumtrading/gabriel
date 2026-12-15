@@ -1270,11 +1270,15 @@ class Workbench:
             body+=self._form('/members/create','Add team member','<label>Username<input name="username" required maxlength="64"></label><label>Initial password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label><label>Role<select name="role"><option value="analyst">Analyst</option><option value="viewer">Viewer</option></select></label>')
             return '200 OK',self._page('Team members',body,principal),[]
         mcp_path=re.fullmatch('/mcp(?:/(register|refresh|revoke))?(?:/('+ID+'))?',path)
-        if mcp_path:
-            from gabriel.identity.mcp_gateway import McpGateway
+        template_revoke=re.fullmatch('/mcp/template/('+ID+')/revoke',path)
+        if mcp_path or path=='/mcp/template/create' or template_revoke:
+            from gabriel.identity.mcp_gateway import McpGateway,parse_arguments_json
             if self._provider_vault is None: raise AccessDenied('provider_vault_not_configured')
-            operation,connection_id=mcp_path.groups()
-            if operation in {'register','refresh','revoke'} and principal.role not in {'owner','admin'}:
+            operation,connection_id=mcp_path.groups() if mcp_path else (None,None)
+            template_id=template_revoke[1] if template_revoke else None
+            if path=='/mcp/template/create':operation='create_template'
+            if template_revoke:operation='revoke_template'
+            if operation in {'register','refresh','revoke','create_template','revoke_template'} and principal.role not in {'owner','admin'}:
                 raise AccessDenied('operation_not_permitted')
             gateway=McpGateway(self._provider_vault)
             if method=='POST':
@@ -1288,19 +1292,58 @@ class Workbench:
                 elif operation=='revoke' and connection_id:
                     if set(fields)!={'csrf'}: raise AccessDenied('invalid_mcp_form')
                     gateway.revoke(self._token,connection_id)
+                elif operation=='create_template':
+                    expected={'csrf','connection_id','name','tool','arguments','confirm'}
+                    if set(fields)!=expected or fields['confirm']!='yes': raise AccessDenied('explicit_mcp_template_required')
+                    gateway.create_template(self._token,fields['connection_id'],fields['name'],fields['tool'],
+                        parse_arguments_json(fields['arguments']),approved=True)
+                elif operation=='revoke_template' and template_id:
+                    if (set(fields)!={'csrf','digest','confirm'} or fields['confirm']!='yes'
+                            or not re.fullmatch('[a-f0-9]{64}',fields['digest'])):
+                        raise AccessDenied('explicit_mcp_template_revocation_required')
+                    gateway.revoke_template(self._token,template_id,fields['digest'])
                 else: raise AccessDenied('invalid_mcp_route')
                 return '303 See Other',b'',[('Location','/mcp')]
-            if method!='GET' or operation or connection_id: raise AccessDenied('workbench_route_denied')
+            if method!='GET' or operation or connection_id or template_id or path!='/mcp': raise AccessDenied('workbench_route_denied')
             rows=gateway.list(self._token)
+            templates=gateway.list_templates(self._token)
             body='<p>Only HTTPS MCP endpoints with explicitly read-only tool annotations are admitted. Gabriel stores bearer credentials encrypted, keeps tool manifests bounded, strips sensitive fields from results, and never forwards browser cookies, auth headers or raw page contents through this gateway.</p>'
-            body+='<div class="notice">MCP tools are untrusted input. A connection is not usable until its manifest is refreshed and its tool is explicitly marked read-only. Write, destructive and action-oriented tools are rejected.</div>'
-            body+=table(['Connection','Status','Roles','Tools','Manifest','Last checked'],[(e(row['name'])+'<br><small>'+e(row['endpoint'])+'</small>',e(row['status']),e(', '.join(row['roles'])),e(row['tool_count']),e(row['tool_manifest_digest'] or '—'),e(row['checked_at'] or '—')) for row in rows]) if rows else '<div class="empty-state"><span class="empty-mark">⇄</span><h2>No MCP connections yet</h2><p>Start with a read-only, vendor-neutral source such as a SIEM, identity, cloud or ticketing context server.</p></div>'
+            body+='<div class="notice">MCP tools are untrusted input. A connection is not usable until its manifest is refreshed and its tool is explicitly marked read-only. Write, destructive and action-oriented tools are rejected. Specialists can use only the fixed read templates approved here; they cannot choose a server, tool or argument value.</div>'
+            body+=table(['Connection','Status','Roles','Tools','Manifest','Last checked'],[(e(row['name'])+'<br><small>'+e(row['endpoint'])+'</small>',e(row['status']),e(', '.join(row['roles'])),e(str(row['tool_count'])+': '+', '.join(row['tools']) if row['tools'] else '0'),e(row['tool_manifest_digest'] or '—'),e(row['checked_at'] or '—')) for row in rows]) if rows else '<div class="empty-state"><span class="empty-mark">⇄</span><h2>No MCP connections yet</h2><p>Start with a read-only, vendor-neutral source such as a SIEM, identity, cloud or ticketing context server.</p></div>'
+            if templates:
+                def template_state(row):
+                    if row['revoked']:return 'Revoked'
+                    if row['connection_revoked'] or row['connection_status']!='ready':return 'Unavailable: connection '+e(row['connection_status'])
+                    return 'Active'
+                body+='<h2>Approved fixed reads</h2><p>These immutable name/tool/argument bindings are the only MCP reads specialists can request. Arguments must not contain credentials or case-specific values; create a new template instead of editing one.</p>'
+                body+=table(['Template','Connection','Tool','Fixed arguments','Digest','State'],[(
+                    e(row['name']),e(row['connection_name']),e(row['tool']),
+                    '<code>'+e(json.dumps(row['arguments'],sort_keys=True,separators=(',',':'),ensure_ascii=False))+'</code>' if row['arguments'] is not None else 'Restricted to owner/admin review',
+                    '<code>'+e(row['argument_digest'])+'</code>',template_state(row)) for row in templates])
             if principal.role in {'owner','admin'}:
                 body+=self._form('/mcp/register','Register read-only MCP connection','<label>Name<input name="name" maxlength="64" pattern="[a-z][a-z0-9_.-]{2,63}" required></label><label>HTTPS endpoint<input name="endpoint" type="url" placeholder="https://host.example/mcp" maxlength="512" required></label><label>Specialist roles (comma-separated)<input name="roles" placeholder="alert_triage,threat_hunting" maxlength="512" required></label><label>Bearer token (optional; encrypted at rest)<input name="bearer_token" type="password" autocomplete="new-password" maxlength="8192"></label>')
                 for row in rows:
                     if not row['revoked']:
                         body+=self._form('/mcp/refresh/'+e(row['id']),'Refresh '+e(row['name'])+' manifest')
                         body+=self._form('/mcp/revoke/'+e(row['id']),'Revoke '+e(row['name']))
+                    if row['status']=='ready' and row['tools'] and not row['revoked']:
+                        options=''.join('<option value="'+e(tool)+'">'+e(tool)+'</option>' for tool in row['tools'])
+                        schema_items=''.join('<li><strong>'+e(tool['name'])+'</strong>: '+e(tool.get('description',''))
+                            +' <code>'+e(json.dumps(tool.get('inputSchema'),sort_keys=True,separators=(',',':'),ensure_ascii=False))+'</code>'
+                            +(' <span class="badge">output schema declared</span>' if 'outputSchema' in tool else ' <span class="badge">output schema absent</span>')+'</li>'
+                            for tool in row['tool_manifest'])
+                        schema_review=('<details><summary>Review admitted input/output schema bounds before approval</summary><ul>'+schema_items+'</ul></details>')
+                        template_fields=('<input type="hidden" name="connection_id" value="'+e(row['id'])+'">'
+                            '<label>Template name<input name="name" maxlength="64" pattern="[a-z][a-z0-9_.-]{2,63}" required></label>'
+                            '<label>Read-only tool<select name="tool" required>'+options+'</select></label>'
+                            '<label>Fixed arguments JSON<textarea name="arguments" maxlength="4096" required>{}</textarea></label>'
+                            '<label><input type="checkbox" name="confirm" value="yes" required> I approve this exact fixed read for the scoped specialists. It contains no credentials or model-controlled values.</label>')
+                        body+=schema_review
+                        body+=self._form('/mcp/template/create','Approve fixed read for '+e(row['name']),template_fields)
+                for row in templates:
+                    if not row['revoked']:
+                        body+=self._form('/mcp/template/'+e(row['id'])+'/revoke','Revoke fixed read '+e(row['name']),
+                            '<input type="hidden" name="digest" value="'+e(row['argument_digest'])+'"><label><input type="checkbox" name="confirm" value="yes" required> Stop future specialist use of this exact fixed read. In-flight external results cannot be recalled.</label>')
             return '200 OK',self._page('MCP connections',body,principal),[]
         if path in {'/personal-providers','/personal-providers/save','/personal-providers/revoke'}:
             if principal.role not in {'owner','admin','analyst'}:raise AccessDenied('personal_provider_writer_required')
@@ -1334,7 +1377,7 @@ class Workbench:
             parts=fields['role_tool'].split('/')
             if len(parts)!=2:raise AccessDenied('invalid_tool_selection')
             case_id=tool_path.group(1)
-            result=inspect(self.service,self._token,case_id,fields['input_evidence_id'],parts[0],parts[1],fields['request_id'])
+            result=inspect(self.service,self._token,case_id,fields['input_evidence_id'],parts[0],parts[1],fields['request_id'],vault=self._provider_vault)
             body='<p>Local tool report saved. No model call was made. Review tool status, coverage and limits before drawing conclusions.</p><p><a href="/cases/'+case_id+'/evidence/'+e(result['report_evidence_id'])+'">Review encrypted tool report</a> · <a href="/cases/'+case_id+'/agents">Back to specialists and tools</a></p>'
             return '200 OK',self._page('Investigation tool report',body,principal),[]
         activity_path=re.fullmatch('/cases/('+ID+')/gabriel/activity(?:/run/('+ID+')|(?:/search/([A-Za-z0-9_-]{1,108}))?(?:/after/('+ID+'))?)(?:/(status))?',path)

@@ -65,7 +65,7 @@ def test_accounts_hashes_sessions_and_migration_persist(tenant):
         assert digest == sha256(tenant.token.encode()).hexdigest()
         assert digest != tenant.token
         versions = conn.execute('SELECT version FROM gabriel_identity.migrations ORDER BY version').fetchall()
-        assert [row['version'] for row in versions] == list(range(1, 64))
+        assert [row['version'] for row in versions] == list(range(1, 65))
     assert IdentityService(tenant.db.app).whoami(tenant.token).organization_id == tenant.org
 
 
