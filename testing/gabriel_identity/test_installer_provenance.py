@@ -130,6 +130,9 @@ def test_versioned_backup_allows_less_specific_compatible_target_provenance(tmp_
 def installation_root(tmp_path,config):
     root=tmp_path/'installation';root.mkdir(mode=0o700);root.chmod(0o700)
     installer.write(root/'installation.json',config)
+    web=root/'tls';web.mkdir(mode=0o700);web.chmod(0o700)
+    for name in ('ca.pem','server.pem','server.key'):
+        (web/name).write_text('generated browser TLS artifact\n')
     generation='toolbus-tls'+'-'+('0'*32)
     directory=root/generation;directory.mkdir(mode=0o700);directory.chmod(0o700)
     for name in ('ca.pem','hermes.pem','hermes.key','hermes.token','tools.pem','tools.key','tools.token'):

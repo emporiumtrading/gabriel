@@ -27,12 +27,12 @@ from gabriel.identity.specialist_analysis import ROLE_TYPES,analyze
 from gabriel.identity.specialist_analysis_runs import verified_input
 from gabriel.identity.specialist_contracts import ROLES,role_name
 
-VERSION='gabriel-investigation-toolkit-v3'
+VERSION='gabriel-investigation-toolkit-v4'
 SKILLS=Path(__file__).with_name('investigation_skills')
 REMOTE={'scan_artifacts','inspect_packets','inspect_logs'}
 MAX_MCP_READS=2
 MAX_MCP_RESULT_BYTES=512
-CATALOG_RUNTIME_GUIDANCE=('Catalog tools review supplied case-bound typed facts only. Source, clock, entity, baseline and authorization assertions remain unverified. No external actions; analyst review required.')
+CATALOG_RUNTIME_GUIDANCE=('Catalog tools use case-bound typed facts. Source, clock, entity, baseline and authorization are unverified. No external actions; analyst review required.')
 EXTRA={
     'telemetry_health':('correlate_events','inspect_logs','assess_visibility_gaps','map_source_coverage')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='telemetry_health'),
     'alert_triage':('inspect_logs','correlate_events','scan_artifacts','find_duplicate_facts','prioritize_escalation_queue')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='alert_triage'),
@@ -158,7 +158,7 @@ def skill_digest(name):
 def runtime_description(name):
     prefix='Use '+name+': '
     boundary=(' Fixed administrator-approved read-only input; no write or external action; analyst review required.'
-        if name=='read_mcp_context' else ' Case-bound input only; no external action; analyst review required.')
+        if name=='read_mcp_context' else ' Case-bound input; no external action; analyst review required.')
     budget=138-len(prefix)-len(boundary)
     purpose=CATALOG[name][2]
     if len(purpose)>budget:

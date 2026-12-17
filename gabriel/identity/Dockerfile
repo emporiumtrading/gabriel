@@ -16,9 +16,9 @@ RUN set -eu; \
     delay=3; \
     until apk add --no-cache \
         apk-tools=3.0.12-r0 libapk=3.0.12-r0 \
-        busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+        busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
         libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
-        xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs=3.54.1-r0 \
+        xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs=3.54.1-r1 \
         zlib=1.4-r0; do \
         [ "$delay" -le 9 ] || exit 1; \
         sleep "$delay"; \
@@ -87,6 +87,9 @@ COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare
 COPY testing/gabriel_identity/ /repo/testing/gabriel_identity/
 COPY testing/gabriel_model_lab/ /repo/testing/gabriel_model_lab/
 COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/
+COPY gabriel/toolbus.py /repo/gabriel/toolbus.py
+COPY gabriel/toolbox/server.py /repo/gabriel/toolbox/server.py
+COPY gabriel/hermes/ /repo/gabriel/hermes/
 COPY tooling/scripts/gabriel_extension_package.py tooling/scripts/gabriel_candidate_export.py /repo/tooling/scripts/
 COPY gabriel/identity/checkpoint_cli.py /app/gabriel/identity/
 COPY gabriel/identity/provider_probe.py gabriel/identity/model_lab.py /app/gabriel/identity/

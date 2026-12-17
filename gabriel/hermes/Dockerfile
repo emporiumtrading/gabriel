@@ -7,7 +7,15 @@ RUN /opt/hermes/.venv/bin/python /prepare-runtime.py
 FROM python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e AS sqlite-build
 ARG SQLITE_AUTOCONF_VERSION=3540100
 ARG SQLITE_SHA3_256=b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4
-RUN apk add --no-cache build-base curl \
+RUN apk add --no-cache \
+        libgcc=15.2.0-r5 jansson=2.15.0-r0 libstdc++=15.2.0-r5 zstd-libs=1.6.0-r1 \
+        binutils=2.45.1-r1 libmagic=5.47-r2 file=5.47-r2 libgcc-static=15.2.0-r5 \
+        libgomp=15.2.0-r5 libatomic=15.2.0-r5 gmp=6.3.0-r4 isl26=0.26-r2 \
+        mpfr4=4.2.2-r0 mpc1=1.3.1-r1 gcc=15.2.0-r5 libstdc++-dev=15.2.0-r5 \
+        musl-dev=1.2.6-r3 g++=15.2.0-r5 make=4.4.1-r4 fortify-headers=3.0.1-r2 \
+        patch=2.8.1-r0 build-base=0.5-r4 brotli-libs=1.2.1-r0 c-ares=1.34.9-r0 \
+        libunistring=1.4.2-r0 libidn2=2.3.8-r0 nghttp2-libs=1.70.0-r0 libpsl=0.21.5-r3 \
+        libcurl=8.23.0-r0 curl=8.23.0-r0 \
     && curl --fail --location --proto '=https' --tlsv1.2 \
         "https://sqlite.org/2026/sqlite-autoconf-${SQLITE_AUTOCONF_VERSION}.tar.gz" -o /tmp/sqlite.tar.gz \
     && python -c "import hashlib,pathlib; p=pathlib.Path('/tmp/sqlite.tar.gz'); assert hashlib.sha3_256(p.read_bytes()).hexdigest()=='${SQLITE_SHA3_256}'" \
@@ -20,7 +28,13 @@ RUN apk add --no-cache build-base curl \
 
 FROM python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 HOME=/tmp HERMES_HOME=/tmp HERMES_DISABLE_LAZY_INSTALLS=1
-RUN apk upgrade --no-cache \
+# sqlite-libs stays at the base package version in the metadata because its
+# packaged library is removed below and replaced with the verified build.
+RUN apk add --no-cache \
+        apk-tools=3.0.12-r0 libapk=3.0.12-r0 \
+        busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
+        libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
+        xz-libs=5.8.5-r0 zlib=1.4-r0 \
     && rm -f /usr/lib/libsqlite3.so /usr/lib/libsqlite3.so.0 /usr/lib/libsqlite3.so.3.53.4
 COPY --from=sqlite-build /opt/sqlite-fixed/lib/libsqlite3.so* /usr/lib/
 COPY --from=upstream /payload/hermes /opt/hermes
