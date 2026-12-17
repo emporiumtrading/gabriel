@@ -475,7 +475,7 @@ def provider_readiness(rows, choices, *, personal=False):
         'validation_pending': 'Validation pending',
         'setup_required': 'Current key has not passed setup',
         'funding_verified': 'Key and funding checked at setup',
-        'inference_verified': 'Key and account metadata checked; no model run',
+        'account_metadata_checked': 'Authenticated account metadata checked; no model run',
     }
     candidates = {'openrouter': len(model_routes.ROUTES),
                   'deepinfra': len(model_routes.DEEPINFRA_MODELS), 'nvidia': 0}
@@ -1361,12 +1361,12 @@ class Workbench:
             if method!='GET' or path!='/personal-providers':raise AccessDenied('workbench_route_denied')
             rows=providers.status(self._token)
             body='<p>Your personal provider keys are encrypted in the database and can only be used by your own signed-in agent runs. Organization keys remain separate. No automatic fallback or shared development key is used.</p>'
-            body+='<p>OpenRouter requires its dedicated $18/month funding check. DeepInfra validates the authenticated account-limit endpoint; its external balance is not independently attested by Gabriel. Organization spending limits still apply. Adding a key does not admit an unqualified model.</p>'
+            body+='<p>OpenRouter requires its dedicated $18/month funding check. DeepInfra keys must permit the read-only account rate-limit endpoint; validation checks only authenticated metadata shape. Inference, external balance, retention terms and model quality are not verified. Organization spending limits still apply. Adding a key does not admit an unqualified model.</p>'
             choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'))
             body+=provider_readiness(rows,choices,personal=True)
             body+='<p>A saved key and a listed route do not make a case ready. Run preflight from case chat to check the exact route, model, permissions and spending limits.</p>'
             for provider,label in choices:
-                body+=self._form('/personal-providers/save','Save and verify my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><label>Personal '+label+' API key<input type="password" name="api_key" autocomplete="off" maxlength="512" required></label>')
+                body+=self._form('/personal-providers/save','Save and check my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><label>Personal '+label+' API key<input type="password" name="api_key" autocomplete="off" maxlength="512" required></label>')
                 body+=self._form('/personal-providers/revoke','Revoke my '+label+' key','<input type="hidden" name="provider" value="'+provider+'"><p>Future dispatches using this key will be denied.</p>')
             return '200 OK',self._page('My AI key',body,principal),[]
         tool_path=re.fullmatch('/cases/('+ID+')/tools',path)
@@ -1752,7 +1752,7 @@ class Workbench:
             rows=providers.status(self._token)
             body='<p>Use your organization’s own provider accounts. Gabriel has no shared API key and does not top up accounts automatically.</p>'
             body+='<p>OpenRouter setup requires at least $18 account credit and $18 remaining on a dedicated inference key capped at $18 per month. After setup, normal usage may reduce the balance; daily and investigation limits still apply.</p>'
-            body+='<p class="notice">Adding a key does not enable an unqualified model. NVIDIA validation and production routing remain pending. DeepInfra account validation does not provide an independent balance attestation; Gabriel still enforces its own spending ceilings.</p>'
+            body+='<p class="notice">Adding a key does not enable an unqualified model. NVIDIA validation and production routing remain pending. DeepInfra account metadata validation requires read-only account access but is not inference or an independent balance attestation; Gabriel still enforces its own spending ceilings.</p>'
             choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'),('nvidia','NVIDIA'))
             body+=provider_readiness(rows,choices)
             body+='<p>Key checks describe the saved revision, not current availability or credit. Use <a href="/spending">AI spending</a> for local allowances and case-chat preflight to see what blocks a specific investigation.</p>'

@@ -441,7 +441,31 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v65(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=65').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.provider_onboarding_checks
+            DROP CONSTRAINT IF EXISTS provider_onboarding_checks_status_check,
+            DROP CONSTRAINT IF EXISTS provider_onboarding_checks_check''')
+        conn.execute("""UPDATE gabriel_identity.provider_onboarding_checks
+            SET status='inference_verified'
+            WHERE provider='deepinfra' AND status='account_metadata_checked'""")
+        conn.execute('''ALTER TABLE gabriel_identity.provider_onboarding_checks
+            ADD CONSTRAINT provider_onboarding_checks_status_check
+                CHECK (status IN ('funding_verified','inference_verified','validation_pending')),
+            ADD CONSTRAINT provider_onboarding_checks_check CHECK (
+                (provider='openrouter' AND status='funding_verified'
+                    AND account_available_microusd IS NOT NULL AND account_available_microusd>=18000000
+                    AND key_available_microusd IS NOT NULL AND key_available_microusd>=18000000)
+                OR (provider='deepinfra' AND status='inference_verified'
+                    AND account_available_microusd IS NULL AND key_available_microusd IS NULL)
+                OR (provider='nvidia' AND status='validation_pending'
+                    AND account_available_microusd IS NULL AND key_available_microusd IS NULL)
+            )''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=65')
+
+
 def remove_v64(conn):
+    remove_v65(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=64').fetchone():
         conn.execute('DROP TABLE gabriel_identity.mcp_read_templates')
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=64')

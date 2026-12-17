@@ -129,7 +129,7 @@ def test_transport_rejects_unapproved_endpoints_before_opening_connection():
 
 @pytest.mark.parametrize('transport,host,path',[
     (OpenRouterTransport,'openrouter.ai','/api/v1/key'),
-    (DeepInfraTransport,'api.deepinfra.com','/v1/me/gpu_limit')])
+    (DeepInfraTransport,'api.deepinfra.com','/v1/me/rate_limit')])
 def test_transport_uses_only_fixed_connect_proxy_when_overlay_is_enabled(monkeypatch,transport,host,path):
     class Credential:
         def reveal(self): return 'generated-fixture-credential-value'

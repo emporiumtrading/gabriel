@@ -80,4 +80,4 @@ class DeepInfraTransport:
             path='/v1/openai/chat/completions'
         headers={'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+self._secret}
         return _request('api.deepinfra.com',self._secret,method,path,payload,
-            {('GET','/v1/me/gpu_limit'),('GET','/v1/openai/models'),('POST','/v1/openai/chat/completions')},headers)
+            {('GET','/v1/me/rate_limit'),('GET','/v1/openai/models'),('POST','/v1/openai/chat/completions')},headers)
