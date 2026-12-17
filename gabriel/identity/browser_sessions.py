@@ -11,8 +11,8 @@ from gabriel.identity.service import (AccessDenied,AuthenticationDenied,InvalidI
     _audit,_digest,connection,identifier)
 from gabriel.identity.tasks import task_record,available
 
-VERSION = '0.4.0'
-SUPPORTED_VERSIONS = frozenset({'0.1.0','0.2.0','0.3.0',VERSION})
+VERSION = '0.4.1'
+SUPPORTED_VERSIONS = frozenset({'0.1.0','0.2.0','0.3.0','0.4.0',VERSION})
 CONTEXT_FIELDS = {'browser','extension_version','installation_id','tab_id','document_id','page_url','account_label'}
 
 
@@ -42,7 +42,7 @@ def checked_page_url(page_url,extension_version):
         decoded = following
     if unquote(decoded,errors='strict')!=decoded:
         raise ValueError
-    modern=extension_version=='0.4.0'
+    modern=extension_version in {'0.4.0',VERSION}
     if modern:
         sensitive=re.compile(r'(?:token|password|passwd|secret|auth|session|cookie|signature|api.?key|otp|^code$|^key$|^action$|^method$|^operation$)',re.I)
         parameters=parse_qsl(url.query,keep_blank_values=True,max_num_fields=16)+parse_qsl(url.fragment.split('?',1)[-1] if '?' in url.fragment else '',keep_blank_values=True,max_num_fields=16)
@@ -224,9 +224,28 @@ class BrowserSessionService(EvidenceKeyService):
         case = self._case(conn,p,row['case_id'])
         now = conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
         result = lease_metadata(row)
-        result['authorization_current'] = bool(session and row['expires_at']>now and row['state']!='disconnected'
-            and task['creator_authorized'] and not task['expired'] and task['state'] in {'active','exhausted'} and case['state']=='open'
-            and task['resource']=='browser-observation-v1' and task['operations']==['browser.observe'])
+        if row['state']=='disconnected':
+            reason='disconnected'
+        elif row['expires_at']<=now:
+            reason='lease_expired'
+        elif not session:
+            reason='member_session_revoked'
+        elif case['state']!='open':
+            reason='case_closed'
+        elif not task['creator_authorized']:
+            reason='creator_membership_revoked'
+        elif task['expired']:
+            reason='task_expired'
+        elif task['state']=='exhausted' or task['used_steps']>=task['max_steps']:
+            reason='task_step_limit'
+        elif task['state']!='active':
+            reason='task_stopped'
+        elif task['resource']!='browser-observation-v1' or task['operations']!=['browser.observe']:
+            reason='task_scope_changed'
+        else:
+            reason=None
+        result['authorization_reason']=reason
+        result['authorization_current']=reason is None
         result['heartbeat_fresh'] = bool(row['last_seen'] and 0<=(now-row['last_seen']).total_seconds()<=45)
         result['page_content_received'] = False
         return result

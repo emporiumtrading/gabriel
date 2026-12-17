@@ -20,16 +20,16 @@ def result(*, urgency='review', assessment='abstained'):
     )
 
 
-def test_all_twelve_roles_are_combined_with_handoffs_and_attention_order():
+def test_all_registered_roles_are_combined_with_handoffs_and_attention_order():
     records=[dict(role=role,result=result(urgency='urgent_review' if role=='threat_hunting' else 'review'))
              for role in ROLES]
     value=synthesize(records)
     assert value['version']==VERSION
     assert value['status']=='complete'
-    assert value['completed_role_count']==12
+    assert value['completed_role_count']==13
     assert value['missing_roles']==[]
     assert value['attention_order']==['threat_hunting']
-    assert len(value['handoffs'])==12
+    assert len(value['handoffs'])==13
     assert value['external_actions_authorized'] is False
     assert value['decision_made'] is False
     assert value['confidence']=='unqualified'

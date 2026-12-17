@@ -101,6 +101,17 @@ def test_source_digest_and_unsupported_query_fail_closed():
     assert result['accepted_subset_count']==0 and result['rejected_or_unsupported_count']==1
 
 
+def test_detection_proposal_syntax_check_is_narrow_and_never_runs_an_engine():
+    valid_sigma=SOURCES['validate_sigma_subset'][1]
+    valid_kql=SOURCES['validate_kql_subset'][1]
+    assert catalog_detection_sources.validate_source_syntax('sigma_yaml',valid_sigma)==dict(
+        status='syntax_valid_subset',validator='gabriel-canonical-event-subset-v1',engine_tested=False)
+    assert catalog_detection_sources.validate_source_syntax('kql',valid_kql)['status']=='syntax_valid_subset'
+    assert catalog_detection_sources.validate_source_syntax('query_text','status: open')['status']=='not_supported'
+    malformed=catalog_detection_sources.validate_source_syntax('sigma_yaml','title: arbitrary\ndetection: true')
+    assert malformed['status']=='invalid_syntax' and malformed['engine_tested'] is False
+
+
 def test_yara_child_has_resource_and_environment_bounds(monkeypatch):
     def timeout(args,**kwargs):
         assert args[:2]==[sys.executable,'-I']

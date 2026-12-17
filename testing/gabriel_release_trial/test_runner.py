@@ -42,12 +42,12 @@ class Runner(unittest.TestCase):
         for packet,approval in [(self.packet,'wrong'),(dict(self.packet,model='changed'),self.approval)]:
             with self.assertRaises(runner.ProbeError):runner.run(client,packet,approval,lambda _:None)
         self.assertEqual(client.gets+client.posts,[])
-    def test_exactly_26_bodies_and_no_followup_or_qualification(self):
+    def test_exactly_28_bodies_and_no_followup_or_qualification(self):
         client=Client();journal=[]
         result=runner.run(client,self.packet,self.approval,journal.append)
-        self.assertEqual(result['failures'],[]);self.assertEqual(result['validated_calls'],26)
+        self.assertEqual(result['failures'],[]);self.assertEqual(result['validated_calls'],28)
         self.assertEqual(client.posts,[r['body'] for r in self.packet['requests']])
-        self.assertEqual(len(journal),52);self.assertFalse(result['production_admission'])
+        self.assertEqual(len(journal),56);self.assertFalse(result['production_admission'])
         self.assertNotIn('statement',json.dumps(result));self.assertEqual(result['independent_review'],'pending')
     def test_uncertain_dispatch_and_contract_errors_stop_without_retry(self):
         def bad_ref(reply):reply['choices'][0]['message']['content']=reply['choices'][0]['message']['content'].replace('o1','unknown')
@@ -79,7 +79,7 @@ class Runner(unittest.TestCase):
             with patch.dict(os.environ,{'OPENROUTER_API_KEY':'dummy-offline-credential'}),patch.object(runner,'OpenRouterTransport',return_value=client),contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(runner.main(args),0)
                 with self.assertRaises(FileExistsError):runner.main(args)
-            self.assertEqual(len(client.posts),26)
+            self.assertEqual(len(client.posts),28)
             self.assertEqual(root.stat().st_mode&0o777,0o700)
             journal=root/'events.jsonl';self.assertEqual(journal.stat().st_mode&0o777,0o600)
             self.assertNotIn('dummy-offline-credential',journal.read_text())

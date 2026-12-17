@@ -2,15 +2,19 @@
 from hashlib import sha256
 import hmac
 import http.client
-from http.server import BaseHTTPRequestHandler,HTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 import os
 from pathlib import Path
-import subprocess
-import tempfile
 import ssl
+import tempfile
 
 from runtime import VERSION,UPSTREAM
+
+try:
+    from toolbus import BoundedServer,bounded_process,start_child_reaper
+except ModuleNotFoundError:
+    from gabriel.toolbus import BoundedServer,bounded_process,start_child_reaper
 
 
 def secret(name):
@@ -18,7 +22,7 @@ def secret(name):
 
 
 def fingerprint():
-    return sha256(b''.join((Path('/opt/gabriel-hermes')/name).read_bytes() for name in ('runtime.py','server.py','prepare_runtime.py','Dockerfile','requirements.lock'))).hexdigest()
+    return sha256(b''.join((Path('/opt/gabriel-hermes')/name).read_bytes() for name in ('runtime.py','server.py','toolbus.py','prepare_runtime.py','Dockerfile','requirements.lock'))).hexdigest()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -58,11 +62,10 @@ class Handler(BaseHTTPRequestHandler):
             with tempfile.TemporaryDirectory(prefix='hermes-') as home:
                 env=dict(PATH='/opt/hermes/.venv/bin:/usr/bin:/bin',HOME=home,HERMES_HOME=home,
                     PYTHONDONTWRITEBYTECODE='1',PYTHONUNBUFFERED='1',HERMES_DISABLE_LAZY_INSTALLS='1')
-                result=subprocess.run(['/opt/hermes/.venv/bin/python','/opt/gabriel-hermes/runtime.py'],input=raw,
-                    stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=env,cwd=home,timeout=35,close_fds=True)
-            if len(result.stdout)>32768:raise ValueError
-            body=json.loads(result.stdout)
-            if result.returncode:
+                stdout,code=bounded_process(['/opt/hermes/.venv/bin/python','/opt/gabriel-hermes/runtime.py'],raw,32768,35,
+                    env=env,cwd=home)
+            body=json.loads(stdout)
+            if code:
                 return self.reply(503,{k:body[k] for k in ('error','stage','error_type','code','frames','native_calls','stream','request_metadata') if k in body})
             if body.get('version')!=VERSION:raise ValueError
             self.reply(200,body)
@@ -78,7 +81,8 @@ if __name__=='__main__':
             response=client.getresponse();response.read()
             raise SystemExit(0 if response.status==200 else 1)
         finally: client.close()
-    server=HTTPServer(('0.0.0.0',8451),Handler)
+    start_child_reaper()
+    server=BoundedServer(('0.0.0.0',8451),Handler)
     server.timeout=40
     context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(os.environ['GABRIEL_TOOLBUS_CERT_FILE'],os.environ['GABRIEL_TOOLBUS_KEY_FILE'])

@@ -17,7 +17,7 @@ from gabriel.identity.model_transport import DeepInfraTransport,OpenRouterTransp
 from gabriel.identity.model_protocol import PROMPT_V2 as PROMPT,ProbeError,budget_check,decode,money
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 from gabriel.identity.vault import ProviderVault
-from gabriel.identity.provider_onboarding import CustomerProviders,require_checked,dispatch_credit
+from gabriel.identity.provider_onboarding import CustomerProviders,require_checked,dispatch_credit,deepinfra_account_metadata
 
 QUESTION='Assess only the supplied partial typed observations. Disclose missing context and source uncertainty.'
 
@@ -178,9 +178,8 @@ class ModelWorker:
             dispatch_credit(client.request('GET','/api/v1/credits'),held['reserved_microusd'])
         else:
             model_routes.deepinfra_eligible(client.request('GET','/v1/openai/models'),quote['model'])
-            account=client.request('GET','/v1/me/gpu_limit')
-            if not isinstance(account,dict) or not isinstance(account.get('limits'),dict):
-                raise ProbeError('deepinfra_account_metadata_missing')
+            account=client.request('GET','/v1/me/rate_limit')
+            deepinfra_account_metadata(account)
         def guard(conn,p):
             self._credential_guard(conn,p,credential_binding,provider)
             job=investigation(conn,p,held['investigation_id'],active=True)

@@ -5,8 +5,8 @@ services:
     environment:
       GABRIEL_REQUIRE_TOOLBOX: '1'
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [toolbus_ca, toolbus_token]
+      GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE: /run/secrets/toolbus_tools_token
+    secrets: [toolbus_ca, toolbus_tools_token]
   investigation-tools:
     image: gabriel-toolbox-tests:dev
     build:
@@ -27,10 +27,10 @@ services:
     entrypoint: [python, -m, gabriel.toolbox.server]
     environment:
       GABRIEL_TOOLBUS_CA_FILE: /run/secrets/toolbus_ca
-      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_certificate
-      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_key
-      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_token
-    secrets: [toolbus_ca, toolbus_certificate, toolbus_key, toolbus_token]
+      GABRIEL_TOOLBUS_CERT_FILE: /run/secrets/toolbus_tools_certificate
+      GABRIEL_TOOLBUS_KEY_FILE: /run/secrets/toolbus_tools_key
+      GABRIEL_TOOLBUS_TOKEN_FILE: /run/secrets/toolbus_tools_token
+    secrets: [toolbus_ca, toolbus_tools_certificate, toolbus_tools_key, toolbus_tools_token]
     healthcheck:
       test: [CMD, python, -m, gabriel.toolbox.server, health]
       interval: 2s
@@ -42,9 +42,9 @@ networks:
 secrets:
   toolbus_ca:
     file: ${GABRIEL_TOOLBUS_TLS_DIR:?Prepare an external tool-bus TLS directory}/ca.pem
-  toolbus_certificate:
-    file: ${GABRIEL_TOOLBUS_TLS_DIR}/server.pem
-  toolbus_key:
-    file: ${GABRIEL_TOOLBUS_TLS_DIR}/server.key
-  toolbus_token:
-    file: ${GABRIEL_TOOLBUS_TLS_DIR}/token
+  toolbus_tools_certificate:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/tools.pem
+  toolbus_tools_key:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/tools.key
+  toolbus_tools_token:
+    file: ${GABRIEL_TOOLBUS_TLS_DIR}/tools.token

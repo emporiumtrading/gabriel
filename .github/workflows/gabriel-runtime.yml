@@ -7,6 +7,8 @@ on:
       - 'gabriel.sh'
       - 'compose.gabriel.yml'
       - 'tooling/scripts/gabriel_inventory.py'
+      - 'tooling/scripts/gabriel_release_review.py'
+      - 'docs/readmes/GABRIEL_IMPLEMENTATION_REVIEW.md'
       - 'tooling/scripts/gabriel_runtime_check.sh'
       - 'testing/gabriel_runtime/**'
       - '.github/workflows/gabriel-runtime.yml'
@@ -16,9 +18,19 @@ on:
       - 'gabriel.sh'
       - 'compose.gabriel.yml'
       - 'tooling/scripts/gabriel_inventory.py'
+      - 'tooling/scripts/gabriel_release_review.py'
+      - 'tooling/scripts/gabriel_extension_package.py'
+      - 'docs/readmes/GABRIEL_IMPLEMENTATION_REVIEW.md'
+      - 'docs/readmes/PRD_GABRIEL_DEFENDER.md'
+      - 'docs/readmes/GABRIEL_PILOT_DECISIONS.md'
+      - 'docs/readmes/GABRIEL_WORKBENCH_PRD.md'
       - 'tooling/scripts/gabriel_runtime_check.sh'
       - 'testing/gabriel_runtime/**'
       - '.github/workflows/gabriel-runtime.yml'
+      - 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md'
+      - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
+      - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
+      - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'
   workflow_dispatch:
 permissions:
   contents: read

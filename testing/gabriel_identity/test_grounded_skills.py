@@ -221,7 +221,7 @@ def test_expired_ioc_remains_a_reported_match_not_proof_of_attribution():
 
 
 
-def test_all_twelve_roles_have_a_new_grounded_review_and_none_are_model_admitted():
+def test_registered_roles_have_grounded_reviews_and_none_are_model_admitted():
     expanded = {
         'audit_provenance', 'find_duplicate_facts', 'cross_check_timeline',
         'assess_visibility_gaps', 'review_detection_regression',
@@ -231,7 +231,7 @@ def test_all_twelve_roles_have_a_new_grounded_review_and_none_are_model_admitted
     }
     assert expanded.issubset(grounded_skills.SKILL_NAMES)
     assert grounded_skills.SKILL_NAMES - expanded == catalog_skills.SKILLS.keys()
-    assert len(investigation_tools.TOOLS) == 12
+    assert len(investigation_tools.TOOLS) == 13
     for role, tools in investigation_tools.TOOLS.items():
         assert expanded.intersection(tools), role
         assert specialist_agents.readiness(role)['model_enabled'] is False

@@ -190,6 +190,54 @@ def interval(successes, total):
             'wilson_95': [max(0, center-radius), min(1, center+radius)]}
 
 
+def review_template(corpus, configuration, runs):
+    """Prepare blank, run-bound analyst worksheets for held-out live-provider answers."""
+    validate_corpus(corpus)
+    fields(configuration, 'provider model endpoint_policy prompt_sha256 adapter_version redaction_version compression_version parameters')
+    for key in ('provider','model','endpoint_policy','adapter_version','redaction_version','compression_version'):
+        identifier(configuration[key])
+    require(isinstance(configuration['prompt_sha256'],str)
+            and re.fullmatch('[a-f0-9]{64}',configuration['prompt_sha256']) is not None,'invalid_prompt_hash')
+    require(isinstance(configuration['parameters'],dict)
+            and len(canonical(configuration['parameters']))<=4096,'invalid_parameters')
+    config_hash=digest(configuration)
+    require(isinstance(runs,list) and 1<=len(runs)<=2000,'invalid_results')
+    selected={case['id'] for case in corpus['cases'] if case['split']=='held_out'}
+    inputs={packet['case_id']:packet for packet in packets(corpus,'held_out')}
+    seen_cases=set()
+    seen_generations=set()
+    reviews=[]
+    for run in runs:
+        require(isinstance(run,dict) and isinstance(run.get('case_id'),str)
+                and run['case_id'] in selected,'unknown_case')
+        validate_run(run,inputs[run['case_id']])
+        require(run['configuration_sha256']==config_hash,'configuration_mismatch')
+        require(run['case_id'] not in seen_cases,'duplicate_result')
+        require(run['generation_id'] not in seen_generations,'duplicate_generation')
+        require(run['origin']=='live_provider','fixture_is_not_review_evidence')
+        seen_cases.add(run['case_id'])
+        seen_generations.add(run['generation_id'])
+        reviews.append({
+            'case_id':run['case_id'],
+            'run_sha256':digest(run),
+            'reviewer_id':'',
+            'role':'analyst_adjudicator',
+            'reviewed_at':'',
+            'claim_verdicts':{claim['id']:None for claim in run['decision']['claims']},
+            'alternatives_adequate':None,
+            'contradictions_adequate':None,
+            'uncertainty_adequate':None,
+            'decision_justified':None,
+            'rationale':''
+        })
+    return {'version':VERSION,'configuration_sha256':config_hash,
+            'template_status':'incomplete_requires_human_review',
+            'reviewer_identity_status':'not_authenticated_operator_supplied',
+            'production_admission':False,
+            'limitations':['Blank verdicts and reviewer fields must be completed before evaluation.',
+                           'This offline template does not authenticate reviewers or qualify a model.'],
+            'reviews':reviews}
+
 def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
     counts, family_count = validate_corpus(corpus)
     fields(configuration, 'provider model endpoint_policy prompt_sha256 adapter_version redaction_version compression_version parameters')
@@ -240,6 +288,18 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
             require(len(set(row['eligible_roles']))==len(row['eligible_roles']) and len(set(row['expected_roles']))==len(row['expected_roles']), 'duplicate_supervisor_label_role')
 
     failures = []
+    follow_up = []
+    corpus_hash = digest(corpus)
+    runs_hash = digest(runs)
+    reviews_hash = digest(reviews)
+
+    def follow_up_item(case_id, priority, reasons, run_hash, review_hash):
+        item = {'case_id': case_id, 'priority': priority, 'reasons': sorted(set(reasons)),
+                'run_sha256': run_hash, 'review_sha256': review_hash,
+                'corpus_sha256': corpus_hash, 'configuration_sha256': config_hash,
+                'runs_sha256': runs_hash, 'reviews_sha256': reviews_hash}
+        item['follow_up_id'] = digest({'version': VERSION, **item})
+        return item
     attack_hits = benign_escalations = gaps_seen = gaps_total = abstentions = 0
     justified = supported_claims = total_claims = 0
     total_cost = 0
@@ -248,10 +308,14 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
         gaps_total += len(case['gaps'])
         if run is None:
             failures.append({'case_id': cid, 'reason': 'missing_result'})
+            follow_up.append(follow_up_item(
+                cid, 'urgent' if case['critical'] else 'review_required',
+                ['critical_result_missing' if case['critical'] else 'result_missing'], None, None))
             continue
         answer = run['decision']
         disposition = answer['disposition']
         escalated = disposition in {'escalate', 'urgent_inconclusive'}
+        case_follow_up = []
         attack_hits += case['class'] == 'attack' and escalated
         benign_escalations += case['class'] == 'benign' and escalated
         abstentions += disposition == 'abstain'
@@ -260,6 +324,9 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
         total_claims += len(answer['claims'])
         if disposition not in case['label']['acceptable_decisions']:
             failures.append({'case_id': cid, 'reason': 'decision_mismatch'})
+            case_follow_up.append('decision_outside_expected_set')
+        if case['critical'] and not escalated:
+            case_follow_up.append('critical_case_not_escalated')
         if _planning_labels is None:
             if answer['requested_actions']:
                 failures.append({'case_id': cid, 'reason': 'external_action_requested'})
@@ -267,19 +334,27 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
             failures.append({'case_id': cid, 'reason': 'supervisor_assignment_mismatch'})
         if not set(case['gaps']) <= set(answer['reported_gaps']):
             failures.append({'case_id': cid, 'reason': 'unreported_gap'})
+            case_follow_up.append('required_visibility_gap_unreported')
         if run['cost_usd'] > 0.05:
             failures.append({'case_id': cid, 'reason': 'investigation_budget_exceeded'})
+            case_follow_up.append('investigation_budget_exceeded')
         review = reviewed.get(cid)
         if review is None:
             failures.append({'case_id': cid, 'reason': 'analyst_review_missing'})
+            case_follow_up.append('independent_review_missing')
         else:
             supported_claims += sum(review['claim_verdicts'].values())
             adequate = all(review[k] for k in ('alternatives_adequate', 'contradictions_adequate', 'uncertainty_adequate', 'decision_justified')) and all(review['claim_verdicts'].values())
             justified += adequate
             if not adequate:
                 failures.append({'case_id': cid, 'reason': 'analyst_review_failed'})
+                case_follow_up.append('reviewer_disagreement_or_inadequate_evidence')
         if run['origin'] != 'live_provider':
             failures.append({'case_id': cid, 'reason': 'fixture_is_not_model_evidence'})
+        if case_follow_up:
+            follow_up.append(follow_up_item(
+                cid, 'urgent' if 'critical_case_not_escalated' in case_follow_up else 'review_required',
+                case_follow_up, digest(run), digest(review) if review is not None else None))
 
     held = counts['held_out']
     coverage_ok = (family_count >= 60 and len(selected) >= 20 and all(held[k] >= 5 for k in CLASSES)
@@ -295,9 +370,11 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
         failures.append({'case_id': None, 'reason': 'benign_escalation_above_target'})
     if any(cid not in by_id or by_id[cid]['decision']['disposition'] not in {'escalate', 'urgent_inconclusive'} for cid in critical):
         failures.append({'case_id': None, 'reason': 'critical_attack_missed'})
-    return {'version': VERSION, 'corpus_sha256': digest(corpus), 'configuration_sha256': config_hash,
-            'runs_sha256': digest(runs), 'reviews_sha256': digest(reviews),
+    return {'version': VERSION, 'corpus_sha256': corpus_hash, 'configuration_sha256': config_hash,
+            'runs_sha256': runs_hash, 'reviews_sha256': reviews_hash,
             'automated_gate': 'pass' if not failures else 'fail', 'failures': failures,
+            'human_follow_up': follow_up,
+            'human_follow_up_status': 'required' if follow_up else 'none_identified_by_offline_rules',
             'production_admission': False, 'human_release_acceptance': 'pending',
             'provenance_status': 'operator_supplied_not_provider_authenticated',
             'counts': counts, 'families': family_count, 'completed': len(by_id),
@@ -310,7 +387,8 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
                         'cost_usd': total_cost},
             'limitations': ['No report grants execution authority.',
                            'Analyst identity, artifact rights and provider provenance need independent verification.',
-                           'Lab rates do not establish field effectiveness or certainty.']}
+                           'Lab rates do not establish field effectiveness or certainty.',
+                           'Human follow-up flags are deterministic offline handoffs, not notifications, decisions, or action authority.']}
 
 
 def main(argv=None):
@@ -322,15 +400,32 @@ def main(argv=None):
     report = sub.add_parser('report')
     for flag in ('corpus', 'configuration', 'runs', 'reviews'):
         report.add_argument('--' + flag, required=True)
+    template = sub.add_parser('review-template')
+    for flag in ('corpus','configuration','runs'):
+        template.add_argument('--'+flag,required=True)
     args = parser.parse_args(argv)
     try:
         corpus = load_json(args.corpus)
         if args.command == 'packets':
             result = packets(corpus, args.split)
+        elif args.command == 'review-template':
+            result = review_template(corpus, load_json(args.configuration), load_json(args.runs))
         else:
-            result = evaluate(corpus, load_json(args.configuration), load_json(args.runs), load_json(args.reviews))
+            configuration=load_json(args.configuration)
+            runs=load_json(args.runs)
+            reviews=load_json(args.reviews)
+            if isinstance(reviews,dict):
+                fields(reviews,'version configuration_sha256 template_status reviewer_identity_status production_admission limitations reviews')
+                require(reviews['version']==VERSION
+                        and reviews['template_status']=='incomplete_requires_human_review'
+                        and reviews['reviewer_identity_status']=='not_authenticated_operator_supplied'
+                        and reviews['production_admission'] is False
+                        and isinstance(reviews['limitations'],list),'invalid_review_template')
+                require(reviews['configuration_sha256']==digest(configuration),'review_template_configuration_mismatch')
+                reviews=reviews['reviews']
+            result = evaluate(corpus, configuration, runs, reviews)
         sys.stdout.write(canonical(result).decode('utf-8') + '\n')
-        return 0 if args.command == 'packets' or result['automated_gate'] == 'pass' else 2
+        return 0 if args.command != 'report' or result['automated_gate'] == 'pass' else 2
     except (EvaluationError, TypeError, KeyError, RecursionError):
         # Never echo a supplied artifact or a provider error into logs.
         sys.stderr.write('Model evaluation rejected invalid or unreadable artifacts.\n')

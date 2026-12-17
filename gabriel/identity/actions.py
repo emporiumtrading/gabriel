@@ -26,11 +26,16 @@ class ActionService(CaseService):
             raise AccessDenied('action_policy_required')
         return row
 
-    def set_policy(self,token,*,distinct_approver=True,approval_ttl=300):
-        if type(distinct_approver) is not bool or type(approval_ttl) is not int or not 60<=approval_ttl<=900:
+    def set_policy(self,token,*,distinct_approver=True,approval_ttl=300,expected_revision=None):
+        if (type(distinct_approver) is not bool or type(approval_ttl) is not int or not 60<=approval_ttl<=900
+                or (expected_revision is not None and (type(expected_revision) is not int or not 0<=expected_revision<1024))):
             raise InvalidIdentityInput('invalid_action_policy')
         with connection(self._dsn) as conn:
             p = self._admin(conn,token)
+            current = conn.execute('SELECT revision FROM gabriel_identity.action_policy_state WHERE organization_id=%s',
+                (p.organization_id,)).fetchone()
+            if expected_revision is not None and (current['revision'] if current else 0)!=expected_revision:
+                raise AccessDenied('action_policy_changed')
             revision = conn.execute('SELECT COALESCE(max(revision),0)+1 AS n FROM gabriel_identity.action_policies WHERE organization_id=%s',
                 (p.organization_id,)).fetchone()['n']
             if revision>1024:

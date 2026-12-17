@@ -13,6 +13,18 @@ report_dir="$(mktemp -d "$report_root/run.XXXXXX")"
 printf 'Evidence directory: %s\n' "$report_dir"
 git rev-parse HEAD > "$report_dir/source-sha.txt"
 python3 tooling/scripts/gabriel_inventory.py --ref HEAD > "$report_dir/inventory.json"
+python3 tooling/scripts/gabriel_release_review.py --ref HEAD > "$report_dir/implementation-review.json"
+python3 - "$report_dir" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+inventory = json.loads((root / 'inventory.json').read_text())
+review = json.loads((root / 'implementation-review.json').read_text())
+if (review['source_commit'] != inventory['source_commit']
+        or {k: v['object_id'] for k, v in review['files'].items()}
+        != {row['path']: row['object_id'] for row in inventory['files']}):
+    raise SystemExit('Source inventories disagree')
+print('Checked PRD references', review['scope_counts'], 'and static build inputs', review['file_counts'])
+PY
 compose=(docker compose --project-name gabriel-runtime-check --file compose.gabriel.yml)
 "${compose[@]}" config --format json > "$report_dir/compose.json"
 python3 - "$report_dir/compose.json" <<'PY'

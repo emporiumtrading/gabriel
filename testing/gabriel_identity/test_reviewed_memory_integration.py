@@ -14,6 +14,7 @@ from testing.gabriel_identity.test_cases_integration import cases,case,evidence
 from testing.gabriel_identity.test_specialist_agents_integration import setup,start
 from testing.gabriel_identity.test_specialist_analysis_integration import intake
 from testing.gabriel_identity.test_specialist_analysis import CASES
+from gabriel.identity.specialist_analysis import fact_data_for_model
 
 pytestmark=pytest.mark.integration
 
@@ -40,7 +41,7 @@ def test_each_specialist_can_use_reviewed_typed_history_without_exporting_identi
     memory=next(t['result'] for t in packet['tool_results'] if t['tool']=='review_memory')
     assert memory['state']=='historical_references' and not memory['independent_corroboration']
     assert not memory['model_training_performed'] and not memory['free_text_exported']
-    assert memory['historical_assertions']==[dict(id='h1',type=kind,event_time='2026-10-19T11:00:00Z',entity='e1',data=data)]
+    assert memory['historical_assertions']==[dict(id='h1',type=kind,event_time='2026-10-19T11:00:00Z',entity='e1',data=fact_data_for_model(dict(type=kind,data=data)))]
     wire=json.dumps(setup['posts'])
     for private in [row['id'],row['evidence_id'],prior['facts'][0]['id'],doc['facts'][0]['entity_id'],setup['secret']]:assert private not in wire
     assert '_reviewed_memory' not in wire

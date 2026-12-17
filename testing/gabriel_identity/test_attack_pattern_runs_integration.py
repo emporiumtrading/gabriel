@@ -10,6 +10,7 @@ import psycopg
 import pytest
 
 from gabriel.identity.attack_pattern_runs import validate
+from testing.gabriel_identity.hunt_fixture import approve_generated_hunts
 from gabriel.identity.cases import CaseService
 from gabriel.identity.evidence_store import EvidenceError
 from gabriel.identity.service import AccessDenied,InvalidIdentityInput,IdentityUnavailable,migrate
@@ -29,16 +30,37 @@ def event_document(case_id,source,count=10):
             authorization='approved') for i in range(count)])
 
 
-def intake(tenant,cases,case,evidence,document=None):
+def intake(tenant,cases,case,evidence,document=None,*,plans=('authentication-risk',)):
+    approve_generated_hunts(cases,tenant.org,tenant.token,*plans)
     document=document or event_document(case['id'],evidence)
     holder=cases.acquire(tenant.token,case['id'],uuid4(),json.dumps(document),'Generated security event snapshot',approved=True)
     return document,holder
 
 
+def test_selected_local_playbook_is_versioned_and_bounded_to_its_rules(tenant,cases,case,evidence):
+    document=event_document(case['id'],evidence)
+    document['missing_sources'].remove('process')
+    document,holder=intake(tenant,cases,case,evidence,document,plans=('authentication-risk','remote-execution-spread'))
+    remote=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='remote-execution-spread')
+    plan=remote['packet']['hunt_playbook']
+    assert remote['packet']['version']=='attack-pattern-input-v2'
+    assert plan['id']=='remote-execution-spread' and plan['version']=='1.1.0'
+    assert plan['source_scope']=='supplied_case_events_only' and plan['max_events']==256 and plan['max_source_evidence']==32
+    assert plan['network_queries']==plan['model_calls']==plan['external_actions']==0
+    assert remote['result']['unique_event_count']==len(document['events']) and remote['result']['findings']==[]
+    auth=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
+    assert [item['rule_id'] for item in auth['result']['findings']]==['repeated-account-failures-10-in-300s']
+    finding=auth['result']['findings'][0]
+    assert finding['alternative'] and not finding['source_verified'] and finding['confidence']=='unqualified'
+    assert all(item['rule_id'] in auth['packet']['hunt_playbook']['rule_ids'] for item in auth['result']['findings'])
+    with pytest.raises(InvalidIdentityInput,match='unknown_hunt_playbook'):
+        cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='unbounded-query')
+
+
 def test_review_binds_source_bytes_and_retains_hypotheses_not_authority(tenant,cases,case,evidence):
     document,holder=intake(tenant,cases,case,evidence)
     request=uuid4()
-    run=cases.run_attack_review(tenant.token,case['id'],request,holder['id'])
+    run=cases.run_attack_review(tenant.token,case['id'],request,holder['id'],playbook_id='authentication-risk')
     assert [row['family'] for row in run['result']['findings']]==['brute_force']
     finding=run['result']['findings'][0]
     assert finding['reported_approved_event_count']==10 and finding['references']==['evidence/'+str(evidence['id'])]
@@ -47,17 +69,17 @@ def test_review_binds_source_bytes_and_retains_hypotheses_not_authority(tenant,c
     assert run['model_cost_usd']=='0' and run['packet']['input_digest']==holder['digest']
     assert all(row['content_integrity']=='verified_at_review' for row in run['packet']['references'])
     assert document['events'][0]['actor_id'] not in json.dumps(run) and document['events'][0]['event_id'] not in json.dumps(run)
-    assert cases.run_attack_review(tenant.token,case['id'],request,holder['id'])==run
+    assert cases.run_attack_review(tenant.token,case['id'],request,holder['id'],playbook_id='authentication-risk')==run
     assert CaseService(tenant.db.app,cases.store).get_attack_review(tenant.token,case['id'],run['id'])==run
 
 
 def test_concurrent_replays_converge_and_changed_input_is_denied(tenant,cases,case,evidence):
     _,holder=intake(tenant,cases,case,evidence);request=uuid4()
     with ThreadPoolExecutor(max_workers=3) as pool:
-        runs=list(pool.map(lambda _:cases.run_attack_review(tenant.token,case['id'],request,holder['id']),range(3)))
+        runs=list(pool.map(lambda _:cases.run_attack_review(tenant.token,case['id'],request,holder['id'],playbook_id='authentication-risk'),range(3)))
     assert all(run==runs[0] for run in runs) and len(cases.list_attack_reviews(tenant.token,case['id'])['runs'])==1
     _,other=intake(tenant,cases,case,evidence)
-    with pytest.raises(AccessDenied,match='request_conflict'): cases.run_attack_review(tenant.token,case['id'],request,other['id'])
+    with pytest.raises(AccessDenied,match='request_conflict'): cases.run_attack_review(tenant.token,case['id'],request,other['id'],playbook_id='authentication-risk')
 
 
 @pytest.mark.parametrize('attack',['foreign_source','foreign_input','digest','ciphertext','duplicate_json','model_source','conflicting_digest'])
@@ -82,15 +104,16 @@ def test_unverified_or_wrongly_bound_inputs_never_publish(tenant,cases,case,evid
                 (tenant.org,evidence['id']))
     elif attack=='conflicting_digest': document['events'][1]['evidence_digest']='f'*64
     if holder is None: _,holder=intake(tenant,cases,case,evidence,document)
+    else: approve_generated_hunts(cases,tenant.org,tenant.token,'authentication-risk')
     with pytest.raises((AccessDenied,InvalidIdentityInput,EvidenceError)) as denial:
-        cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+        cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     if attack=='model_source': assert str(denial.value)=='model_answer_is_not_attack_source'
     assert not cases.list_attack_reviews(tenant.token,case['id'])['runs']
 
 
 def test_viewer_reads_history_but_cannot_run_and_audit_failure_rolls_back(tenant,cases,case,evidence):
     _,holder=intake(tenant,cases,case,evidence)
-    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     password=secrets.token_urlsafe(24)
     cases.create_member(tenant.token,'generated-attack-viewer',password,'viewer')
     viewer=cases.login(tenant.org,'generated-attack-viewer',password).token
@@ -98,7 +121,7 @@ def test_viewer_reads_history_but_cannot_run_and_audit_failure_rolls_back(tenant
     with pytest.raises(AccessDenied): cases.run_attack_review(viewer,case['id'],uuid4(),holder['id'])
     audit_permission(tenant,False)
     try:
-        with pytest.raises(IdentityUnavailable): cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+        with pytest.raises(IdentityUnavailable): cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     finally: audit_permission(tenant,True)
     assert len(cases.list_attack_reviews(tenant.token,case['id'])['runs'])==1
 
@@ -106,7 +129,7 @@ def test_viewer_reads_history_but_cannot_run_and_audit_failure_rolls_back(tenant
 @pytest.mark.parametrize('tamper',['authority','source_truth','quality','reference','alternative'])
 def test_stored_claim_contract_rejects_invented_authority_or_support(tenant,cases,case,evidence,tamper):
     _,holder=intake(tenant,cases,case,evidence)
-    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id']);result=deepcopy(run['result'])
+    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk');result=deepcopy(run['result'])
     if tamper=='authority': result['external_actions_authorized']=True
     elif tamper=='source_truth': result['findings'][0]['source_verified']=True
     elif tamper=='quality': result['quality_qualified']=True
@@ -117,7 +140,7 @@ def test_stored_claim_contract_rejects_invented_authority_or_support(tenant,case
 
 def test_no_match_retains_unknown_quality_and_explicit_coverage_gaps(tenant,cases,case,evidence):
     _,holder=intake(tenant,cases,case,evidence,event_document(case['id'],evidence,1))
-    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'])
+    run=cases.run_attack_review(tenant.token,case['id'],uuid4(),holder['id'],playbook_id='authentication-risk')
     assert not run['result']['findings'] and run['result']['coverage']=='partial'
     assert run['result']['missing_sources']==['process','file','kernel','boot'] and not run['result']['live_detection_accepted']
 

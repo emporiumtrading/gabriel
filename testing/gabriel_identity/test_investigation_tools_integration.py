@@ -71,7 +71,7 @@ def test_unowned_case_and_disallowed_role_tools_do_not_contact_worker(tenant,cas
 
 def test_worker_refuses_unknown_commands_and_never_returns_source_text():
     context=ssl.create_default_context(cafile=os.environ['GABRIEL_TOOLBUS_CA_FILE'])
-    token=Path(os.environ['GABRIEL_TOOLBUS_TOKEN_FILE']).read_text().strip()
+    token=Path(os.environ['GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE']).read_text().strip()
     client=http.client.HTTPSConnection('investigation-tools',8450,context=context,timeout=8)
     client.request('POST','/analyze',body=json.dumps(dict(tool='shell',data=base64.b64encode(b'private generated source').decode())),
         headers={'Content-Type':'application/json','Authorization':'Bearer '+token})

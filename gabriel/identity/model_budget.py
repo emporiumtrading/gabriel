@@ -66,8 +66,10 @@ def usage(conn, org, at):
 def investigation(conn, principal, investigation_id, *, active=False):
     row = conn.execute('''SELECT i.*,c.state AS case_state,
         (u.active AND m.active AND m.role IN ('owner','admin','analyst')) AS creator_current,
-        EXISTS(SELECT 1 FROM gabriel_identity.model_investigation_stops x
-          WHERE (x.organization_id,x.investigation_id)=(i.organization_id,i.id)) AS stopped
+        (EXISTS(SELECT 1 FROM gabriel_identity.model_investigation_stops x
+          WHERE (x.organization_id,x.investigation_id)=(i.organization_id,i.id))
+         OR EXISTS(SELECT 1 FROM gabriel_identity.audit_events a WHERE a.organization_id=i.organization_id
+          AND a.event='recovery.authority_reset' AND a.created_at>=i.created_at)) AS stopped
         FROM gabriel_identity.model_investigations i
         JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(i.organization_id,i.case_id)
         JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(i.organization_id,i.requested_by)

@@ -29,11 +29,11 @@ def load():
     doc = json.loads(raw)
     if type(doc) is not dict or set(doc) != {'schema_version', 'source_document', 'catalog_total', 'roles', 'skills'}:
         raise InvalidSkillCatalog('invalid_catalog_schema')
-    if (doc['schema_version'] != VERSION or doc['catalog_total'] != 240 or doc['roles'] != 12
+    if (doc['schema_version'] != VERSION or doc['catalog_total'] != 260 or doc['roles'] != 13
             or doc['source_document'] != 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'):
         raise InvalidSkillCatalog('invalid_catalog_count')
     rows = doc['skills']
-    if type(rows) is not list or len(rows) != 240:
+    if type(rows) is not list or len(rows) != 260:
         raise InvalidSkillCatalog('invalid_catalog_rows')
     ids = set()
     per_role = Counter()
@@ -74,7 +74,7 @@ def load():
             registered.add(implementation_name)
         if row['evidence_contract'] != 'case-bound typed source refs and digests required':
             raise InvalidSkillCatalog('unsupported_evidence_contract')
-    if set(role for role, _ in per_role) != set(ROLE_TYPES) or len(per_role) != 240:
+    if set(role for role, _ in per_role) != set(ROLE_TYPES) or len(per_role) != 260:
         raise InvalidSkillCatalog('incomplete_specialist_catalog')
     if registered != set(IMPLEMENTED):
         raise InvalidSkillCatalog('missing_or_unmapped_implementation')
