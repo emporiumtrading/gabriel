@@ -30,9 +30,17 @@ FROM python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b9
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 HOME=/tmp HERMES_HOME=/tmp HERMES_DISABLE_LAZY_INSTALLS=1
 # sqlite-libs stays at the base package version in the metadata because its
 # packaged library is removed below and replaced with the verified build.
-RUN apk add --no-cache \
+# Alpine publishes BusyBox revisions to x86_64 and aarch64 at different times.
+ARG TARGETARCH
+RUN set -eu; \
+    case "$TARGETARCH" in \
+        amd64) busybox_pin=1.37.0-r34 ;; \
+        arm64) busybox_pin=1.37.0-r32 ;; \
+        *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    apk add --no-cache \
         apk-tools=3.0.12-r0 libapk=3.0.12-r0 \
-        busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
+        busybox="$busybox_pin" busybox-binsh="$busybox_pin" ssl_client="$busybox_pin" \
         libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
         xz-libs=5.8.5-r0 zlib=1.4-r0 \
     && rm -f /usr/lib/libsqlite3.so /usr/lib/libsqlite3.so.0 /usr/lib/libsqlite3.so.3.53.4
