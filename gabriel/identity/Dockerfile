@@ -168,5 +168,70 @@ RUN set -eux; \
     rm /tmp/gabriel-python-sonames
 RUN python -m pip uninstall --yes setuptools wheel pip \
     && python -c "from importlib.util import find_spec; assert all(find_spec(name) is None for name in ('setuptools','wheel','pip')); import psycopg, argon2, cryptography, gunicorn, yara, dpkt"
-USER 10001:10001
+# Backport CPython PR 163473 (d32fe73bd161a7512e7f1450948b2f0142d5398c).
+# Bind both ends to upstream bytes so a base change requires fresh review.
+RUN python - <<'PYTHON'
+from hashlib import sha256
+from pathlib import Path
+import sysconfig
 
+client = Path(sysconfig.get_path("stdlib")) / "http/client.py"
+source = client.read_bytes()
+if sha256(source).hexdigest() != "1d41c7caf2d3b263a6e1e313120db4c8fc5021c0c9783ee861bf1a43c9cde5d8":
+    raise SystemExit("Review the HTTP backport against this Python base")
+lines = source.decode().splitlines(keepends=True)
+lines[376:387] = r'''        lengths_csv = ",".join(self.headers.get_all("content-length", ()))
+        # RFC 9112, section 5.1: optional whitespace (SP / HTAB) around
+        # the field value is not part of the value.
+        lengths = [v.strip(' \t') for v in lengths_csv.split(",")]
+        length = lengths.pop() if lengths else ""
+        if self.chunked:
+            # NOTE: RFC 2616, S4.4, #3 says we ignore this if tr_enc is "chunked"
+            self.length = None
+        elif not all(v == length for v in lengths):
+            # RFC 9112, section 6.3: An invalid Content-Length is an
+            # unrecoverable error unless it's a comma-separated list of all
+            # the same value.
+            raise HTTPException(f"got conflicting Content-Length values")
+        elif _is_legal_content_length(length):
+            self.length = int(length)
+'''
+lines[166:166] = r'''
+# RFC 9112: Content-Length = 1*DIGIT and chunk-size = 1*HEXDIG.
+# int() is more permissive, so we match against the grammar before calling it.
+_is_legal_content_length = re.compile(r'[0-9]+').fullmatch
+'''
+patched = "".join(lines).encode()
+if sha256(patched).hexdigest() != "e75b0e91bdac1085aef409b33761d6ec3e2de8b013593b45765464ef3447daff":
+    raise SystemExit("Unexpected CPython backport")
+client.write_bytes(patched)
+for cache in (client.parent / "__pycache__").glob("client.*.pyc"):
+    cache.unlink()
+PYTHON
+
+RUN python - <<'PYTHON'
+from http.client import HTTPResponse, HTTPException
+from io import BytesIO
+class Reply:
+    def makefile(self, *args):
+        return BytesIO(b"HTTP/1.1 200 OK\r\n"+headers+b"\r\n\r\nok")
+for values, reject in [(("2",),False),(("2","2"),False),(("2, 2",),False),(("2","3"),True),(("2, 3",),True)]:
+    headers=b"\r\n".join(b"Content-Length: "+v.encode() for v in values)
+    response=HTTPResponse(Reply())
+    try:
+        response.begin()
+    except HTTPException as error:
+        assert reject and "conflicting" in str(error), values
+    else:
+        assert not reject and response.length==2 and response.read()==b"ok", values
+print("5 response parsing checks passed")
+PYTHON
+
+# Production uses exec-form Python entrypoints. Keep the trust bundle and
+# account data without the shell-dependent certificate updater or init scripts.
+RUN apk add --no-network ca-certificates-bundle alpine-baselayout-data && \
+    apk del --no-network ca-certificates alpine-baselayout busybox busybox-binsh ssl_client
+# alpine-baselayout owns empty mount points, including the writable temp dir.
+RUN ["python", "-c", "import os; os.makedirs('/run', exist_ok=True); os.makedirs('/tmp', exist_ok=True); os.chmod('/tmp', 0o1777)"]
+USER 10001:10001
+RUN ["python", "-c", "import os, ssl, tempfile, gabriel.identity.cli; assert os.getuid() == 10001; assert ssl.create_default_context().get_ca_certs(); assert not any(os.path.lexists(p) for p in ('/bin/sh','/bin/busybox','/usr/bin/ssl_client')); tempfile.TemporaryFile().close()"]
