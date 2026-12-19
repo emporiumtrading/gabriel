@@ -476,7 +476,16 @@ class Installation:
             with (destination/'database.dump').open('xb') as stream:
                 self.compose('exec','-T','identity-db','pg_dump','-U','postgres','-d','gabriel','--format=custom',output=stream)
             with (destination/'evidence.tar.gz').open('xb') as stream:
-                self.compose('run','--rm','--no-deps','-T','--entrypoint','tar','operator','-czf','-','-C','/var/lib/gabriel-evidence','.',output=stream)
+                # The shell-free image has no tar executable. USTAR keeps the
+                # flat headers required by the bounded evidence reader.
+                archive_program = (
+                    "import sys, tarfile\n"
+                    "with tarfile.open(fileobj=sys.stdout.buffer, mode='w|gz', "
+                    "format=tarfile.USTAR_FORMAT) as archive:\n"
+                    "    archive.add('/var/lib/gabriel-evidence', arcname='.')\n"
+                )
+                self.compose('run','--rm','--no-deps','-T','--entrypoint','python',
+                             'operator','-c',archive_program,output=stream)
             archive=validate_backup_files(destination)
             common=dict(snapshot_at=snapshot_at,image=self.config['image'],
                 identity=receipt,files={name:digest(destination/name) for name in ('database.dump','evidence.tar.gz')},
