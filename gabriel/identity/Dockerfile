@@ -28,7 +28,10 @@ RUN set -eu; \
         libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
         xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs="$sqlite_pin" \
         zlib=1.4-r0; do \
-        [ "$delay" -le 9 ] || exit 1; \
+        if [ "$delay" -gt 9 ]; then \
+            apk policy --no-cache busybox apk-tools libapk sqlite-libs || true; \
+            exit 1; \
+        fi; \
         sleep "$delay"; \
         delay=$((delay * 3)); \
     done; \
@@ -166,3 +169,4 @@ RUN set -eux; \
 RUN python -m pip uninstall --yes setuptools wheel pip \
     && python -c "from importlib.util import find_spec; assert all(find_spec(name) is None for name in ('setuptools','wheel','pip')); import psycopg, argon2, cryptography, gunicorn, yara, dpkt"
 USER 10001:10001
+
