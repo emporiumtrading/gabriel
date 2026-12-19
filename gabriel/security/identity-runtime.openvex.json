@@ -2,8 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://gabriel.security/vex/identity-runtime/2026-12-17",
   "author": "Gabriel Security Review",
-  "timestamp": "2026-12-17T00:55:00Z",
-  "version": 1,
+  "timestamp": "2026-12-19T20:20:00Z",
+  "version": 2,
   "statements": [
     {
       "vulnerability": {
@@ -243,6 +243,19 @@
       "justification": "vulnerable_code_not_in_execute_path",
       "impact_statement": "The upstream report is disputed as a documentation issue, and neither Gabriel nor its installed runtime dependencies call pkgutil.get_data.",
       "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-147483"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "fixed",
+      "timestamp": "2026-12-19T20:20:00Z",
+      "action_statement": "Only for the Gabriel identity production stage. The Dockerfile applies CPython 3.11 backport d32fe73bd161a7512e7f1450948b2f0142d5398c, verifies http/client.py SHA256 e75b0e91bdac1085aef409b33761d6ec3e2de8b013593b45765464ef3447daff and tests conflicting Content-Length rejection. Unmodified Python 3.11.18 is still affected."
     }
   ]
 }
