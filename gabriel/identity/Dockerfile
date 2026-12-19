@@ -171,13 +171,13 @@ RUN python -m pip uninstall --yes setuptools wheel pip \
 # Backport CPython PR 163473 (d32fe73bd161a7512e7f1450948b2f0142d5398c).
 # Bind both ends to upstream bytes so a base change requires fresh review.
 RUN python - <<'PYTHON'
-from hashlib import sha256
-from pathlib import Path
+import hashlib
+import pathlib
 import sysconfig
 
-client = Path(sysconfig.get_path("stdlib")) / "http/client.py"
+client = pathlib.Path(sysconfig.get_path("stdlib")) / "http/client.py"
 source = client.read_bytes()
-if sha256(source).hexdigest() != "1d41c7caf2d3b263a6e1e313120db4c8fc5021c0c9783ee861bf1a43c9cde5d8":
+if hashlib.sha256(source).hexdigest() != "1d41c7caf2d3b263a6e1e313120db4c8fc5021c0c9783ee861bf1a43c9cde5d8":
     raise SystemExit("Review the HTTP backport against this Python base")
 lines = source.decode().splitlines(keepends=True)
 lines[376:387] = r'''        lengths_csv = ",".join(self.headers.get_all("content-length", ()))
@@ -202,7 +202,7 @@ lines[166:166] = r'''
 _is_legal_content_length = re.compile(r'[0-9]+').fullmatch
 '''
 patched = "".join(lines).encode()
-if sha256(patched).hexdigest() != "e75b0e91bdac1085aef409b33761d6ec3e2de8b013593b45765464ef3447daff":
+if hashlib.sha256(patched).hexdigest() != "e75b0e91bdac1085aef409b33761d6ec3e2de8b013593b45765464ef3447daff":
     raise SystemExit("Unexpected CPython backport")
 client.write_bytes(patched)
 for cache in (client.parent / "__pycache__").glob("client.*.pyc"):
@@ -210,17 +210,17 @@ for cache in (client.parent / "__pycache__").glob("client.*.pyc"):
 PYTHON
 
 RUN python - <<'PYTHON'
-from http.client import HTTPResponse, HTTPException
-from io import BytesIO
+import http.client
+import io
 class Reply:
     def makefile(self, *args):
-        return BytesIO(b"HTTP/1.1 200 OK\r\n"+headers+b"\r\n\r\nok")
+        return io.BytesIO(b"HTTP/1.1 200 OK\r\n"+headers+b"\r\n\r\nok")
 for values, reject in [(("2",),False),(("2","2"),False),(("2, 2",),False),(("2","3"),True),(("2, 3",),True)]:
     headers=b"\r\n".join(b"Content-Length: "+v.encode() for v in values)
-    response=HTTPResponse(Reply())
+    response=http.client.HTTPResponse(Reply())
     try:
         response.begin()
-    except HTTPException as error:
+    except http.client.HTTPException as error:
         assert reject and "conflicting" in str(error), values
     else:
         assert not reject and response.length==2 and response.read()==b"ok", values
