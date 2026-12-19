@@ -11,19 +11,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 # Exact signed package versions make the layer reproducible; a newer repository
 # publication fails closed until this reviewed pin is advanced. Alpine publishes
-# BusyBox and SQLite revisions to x86_64 and aarch64 at different times, so the
+# apk-tools, BusyBox and SQLite revisions to x86_64 and aarch64 at different times, so the
 # exact reviewed revision is architecture-specific. Retry only the transient
 # apk self-upgrade index failure, then fail the layer.
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-        amd64) busybox_pin=1.37.0-r34 sqlite_pin=3.54.1-r1 ;; \
-        arm64) busybox_pin=1.37.0-r32 sqlite_pin=3.54.1-r0 ;; \
+        amd64) apk_pin=3.0.13-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 ;; \
+        arm64) apk_pin=3.0.12-r0 busybox_pin=1.37.0-r32 sqlite_pin=3.54.1-r0 ;; \
         *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     delay=3; \
     until apk add --no-cache \
-        apk-tools=3.0.12-r0 libapk=3.0.12-r0 \
+        apk-tools="$apk_pin" libapk="$apk_pin" \
         busybox="$busybox_pin" busybox-binsh="$busybox_pin" ssl_client="$busybox_pin" \
         libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
         xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs="$sqlite_pin" \
