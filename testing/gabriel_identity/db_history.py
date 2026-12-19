@@ -271,9 +271,9 @@ def remove_v30(conn):
 
 
 def remove_v31(conn):
-    # v32 and v33 were added after this historical fixture was written.  Roll
-    # those descendants back first so the migration table remains a contiguous
-    # prefix while the test exercises a v31 upgrade.
+    # Roll newer schema descendants back first so historical migration fixtures
+    # leave a contiguous prefix, including recently added case-dependent tables.
+    remove_v35(conn)
     remove_v34(conn)
     remove_v33(conn)
     remove_v32(conn)
@@ -346,7 +346,234 @@ def remove_v35(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=35')
 
 
+def remove_v47(conn):
+    remove_v48(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=47').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.search_drafts')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=47')
+
+
+def remove_v48(conn):
+    remove_v49(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=48').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.detection_proposal_decisions,gabriel_identity.detection_proposals')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=48')
+
+
+def remove_v49(conn):
+    remove_v50(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=49').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.oidc_subject_mappings')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=49')
+
+
+def remove_v50(conn):
+    remove_v51(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=50').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.ai_sharing_consents')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=50')
+
+
+def remove_v51(conn):
+    remove_v52(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=51').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.environment_source_assessments')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=51')
+
+
+def remove_v52(conn):
+    remove_v53(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=52').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.environment_control_assessments')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=52')
+
+
+def remove_v53(conn):
+    remove_v54(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=53').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.environment_assessment_history')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=53')
+
+
+def remove_v54(conn):
+    remove_v55(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=54').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.hunt_playbook_reviews')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=54')
+
+
+def remove_v55(conn):
+    remove_v56(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=55').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.cases
+            DROP COLUMN create_request_key, DROP COLUMN create_request_digest''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=55')
+
+
+def remove_v56(conn):
+    remove_v57(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=56').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.evidence_export_dispositions')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=56')
+
+
+def remove_v57(conn):
+    remove_v58(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=57').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.model_answer_review_revisions')
+        conn.execute('ALTER TABLE gabriel_identity.model_answer_intents DROP CONSTRAINT model_answer_intent_review_target')
+        conn.execute('ALTER TABLE gabriel_identity.model_answer_receipts DROP CONSTRAINT model_answer_receipt_review_target')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=57')
+
+
+def remove_v58(conn):
+    remove_v59(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=58').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.model_answer_review_revisions
+            DROP COLUMN request_id, DROP COLUMN request_digest''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=58')
+
+
+def remove_v59(conn):
+    remove_v60(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=59').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.model_evaluation_followups')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
+
+
+def remove_v65(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=65').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.provider_onboarding_checks
+            DROP CONSTRAINT IF EXISTS provider_onboarding_checks_status_check,
+            DROP CONSTRAINT IF EXISTS provider_onboarding_checks_check''')
+        conn.execute("""UPDATE gabriel_identity.provider_onboarding_checks
+            SET status='inference_verified'
+            WHERE provider='deepinfra' AND status='account_metadata_checked'""")
+        conn.execute('''ALTER TABLE gabriel_identity.provider_onboarding_checks
+            ADD CONSTRAINT provider_onboarding_checks_status_check
+                CHECK (status IN ('funding_verified','inference_verified','validation_pending')),
+            ADD CONSTRAINT provider_onboarding_checks_check CHECK (
+                (provider='openrouter' AND status='funding_verified'
+                    AND account_available_microusd IS NOT NULL AND account_available_microusd>=18000000
+                    AND key_available_microusd IS NOT NULL AND key_available_microusd>=18000000)
+                OR (provider='deepinfra' AND status='inference_verified'
+                    AND account_available_microusd IS NULL AND key_available_microusd IS NULL)
+                OR (provider='nvidia' AND status='validation_pending'
+                    AND account_available_microusd IS NULL AND key_available_microusd IS NULL)
+            )''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=65')
+
+
+def remove_v64(conn):
+    remove_v65(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=64').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.mcp_read_templates')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=64')
+
+
+def remove_v63(conn):
+    remove_v64(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=63').fetchone():
+        # A synthetic downgrade cannot preserve rows using the v63-only role.
+        conn.execute("DELETE FROM gabriel_identity.mcp_connections WHERE 'malware_memory_exploit'=ANY(roles)")
+        conn.execute('ALTER TABLE gabriel_identity.mcp_connections DROP CONSTRAINT mcp_connections_roles_check')
+        conn.execute("""ALTER TABLE gabriel_identity.mcp_connections ADD CONSTRAINT mcp_connections_roles_check
+            CHECK (cardinality(roles) BETWEEN 1 AND 12 AND roles <@ ARRAY[
+                'telemetry_health','alert_triage','incident_scoping','threat_intelligence','threat_hunting',
+                'dfir_evidence','detection_engineering','exposure_vulnerability','identity_access',
+                'cloud_supply_chain','response_remediation','recovery_learning']::text[])""")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=63')
+
+
+def remove_v62(conn):
+    remove_v63(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=62').fetchone():
+        conn.execute('ALTER TABLE gabriel_identity.browser_leases DROP CONSTRAINT browser_leases_extension_version_check')
+        conn.execute("""ALTER TABLE gabriel_identity.browser_leases ADD CONSTRAINT browser_leases_extension_version_check
+            CHECK (extension_version IN ('0.1.0','0.2.0','0.3.0','0.4.0'))""")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=62')
+
+
+def remove_v61(conn):
+    remove_v62(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=61').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.retention_policies
+            DROP COLUMN case_days, DROP COLUMN audit_days, DROP COLUMN backup_days, DROP COLUMN memory_days''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=61')
+
+
+def remove_v60(conn):
+    remove_v61(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=60').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.model_evaluation_followup_assignments')
+        conn.execute('REVOKE UPDATE(reviewer_id) ON gabriel_identity.model_evaluation_followups FROM gabriel_identity_app')
+        conn.execute('REVOKE USAGE ON SEQUENCE gabriel_identity.environment_assessment_history_id_seq FROM gabriel_identity_app')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=60')
+
+
+def remove_v46(conn):
+    remove_v47(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=46').fetchone():
+        conn.execute('DROP INDEX gabriel_identity.audit_events_report_history')
+        conn.execute('DROP INDEX gabriel_identity.audit_events_tenant_history')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=46')
+
+
+def remove_v45(conn):
+    remove_v46(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=45').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.response_proposal_decisions,gabriel_identity.response_proposals')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=45')
+
+
+def remove_v44(conn):
+    remove_v45(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=44').fetchone():
+        conn.execute('ALTER TABLE gabriel_identity.specialist_runs DROP CONSTRAINT specialist_runs_engine_version_check')
+        conn.execute("DELETE FROM gabriel_identity.specialist_runs WHERE role='malware_memory_exploit'")
+        conn.execute("ALTER TABLE gabriel_identity.specialist_runs ADD CONSTRAINT specialist_runs_engine_version_check CHECK ((role='telemetry_health' AND engine_version='telemetry-health-v1') OR (engine_version='specialist-rules-v1' AND role IN ('telemetry_health','alert_triage','incident_scoping','threat_intelligence','threat_hunting','dfir_evidence','detection_engineering','exposure_vulnerability','identity_access','cloud_supply_chain','response_remediation','recovery_learning')))")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=44')
+
+def remove_v43(conn):
+    remove_v44(conn)
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=43').fetchone():
+        unsupported_runs = """SELECT organization_id,id FROM gabriel_identity.coordinator_runs
+            WHERE plan_version='local-specialist-coordinator-v2' AND max_steps=13"""
+        conn.execute(f'''DELETE FROM gabriel_identity.model_answer_receipts r
+            USING gabriel_identity.model_answer_intents i
+            WHERE (r.organization_id,r.case_id,r.reservation_id)=(i.organization_id,i.case_id,i.reservation_id)
+            AND (i.organization_id,i.coordinator_run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.model_answer_intents i
+            WHERE (i.organization_id,i.coordinator_run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.specialist_agent_jobs j
+            USING gabriel_identity.hermes_runs h
+            WHERE (j.organization_id,j.supervisor_run_id)=(h.organization_id,h.run_id)
+            AND (h.organization_id,h.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.hermes_runs h
+            WHERE (h.organization_id,h.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_results r
+            USING gabriel_identity.coordinator_claims c
+            WHERE (r.organization_id,r.run_id,r.sequence)=(c.organization_id,c.run_id,c.sequence)
+            AND (c.organization_id,c.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_claims c
+            WHERE (c.organization_id,c.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_stops s
+            WHERE (s.organization_id,s.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_sources s
+            WHERE (s.organization_id,s.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_steps s
+            WHERE (s.organization_id,s.run_id) IN ({unsupported_runs})''')
+        conn.execute(f'''DELETE FROM gabriel_identity.coordinator_runs r
+            WHERE (r.organization_id,r.id) IN ({unsupported_runs})''')
+        conn.execute('ALTER TABLE gabriel_identity.coordinator_runs DROP CONSTRAINT coordinator_plan_bounds')
+        conn.execute("ALTER TABLE gabriel_identity.coordinator_runs ADD CONSTRAINT coordinator_plan_bounds CHECK ((plan_version='local-coordinator-v1' AND input_evidence_id IS NULL AND max_steps BETWEEN 1 AND 2) OR (plan_version='local-specialist-coordinator-v2' AND input_evidence_id IS NOT NULL AND max_steps=12) OR (plan_version='browser-ai-coordinator-v1' AND input_evidence_id IS NOT NULL AND max_steps=1))")
+        conn.execute('ALTER TABLE gabriel_identity.coordinator_steps DROP CONSTRAINT coordinator_operation_bounds')
+        conn.execute("ALTER TABLE gabriel_identity.coordinator_steps ADD CONSTRAINT coordinator_operation_bounds CHECK ((sequence=1 AND operation IN ('evidence_inventory','telemetry_health')) OR (sequence=2 AND operation IN ('telemetry_health','alert_triage')) OR (sequence BETWEEN 3 AND 12 AND operation IN ('incident_scoping','threat_intelligence','threat_hunting','dfir_evidence','detection_engineering','exposure_vulnerability','identity_access','cloud_supply_chain','response_remediation','recovery_learning')))")
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=43')
+
+
 def remove_v36(conn):
+    remove_v43(conn)
     conn.execute('DROP TABLE IF EXISTS gabriel_identity.finding_escalation_decisions,gabriel_identity.finding_escalation_assignments,gabriel_identity.finding_escalations')
     conn.execute('DELETE FROM gabriel_identity.migrations WHERE version IN (40,41,42)')
     conn.execute('DROP TABLE IF EXISTS gabriel_identity.case_associations')

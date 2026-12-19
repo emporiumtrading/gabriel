@@ -12,13 +12,13 @@ pytestmark=pytest.mark.integration
 
 def services():
     rows=[]
-    if os.environ.get('GABRIEL_REQUIRE_TOOLBOX')=='1': rows.append(('investigation-tools',8450))
-    if os.environ.get('GABRIEL_REQUIRE_HERMES')=='1': rows.append(('hermes',8451))
+    if os.environ.get('GABRIEL_REQUIRE_TOOLBOX')=='1': rows.append(('investigation-tools',8450,'GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE','GABRIEL_TOOLBUS_HERMES_TOKEN_FILE'))
+    if os.environ.get('GABRIEL_REQUIRE_HERMES')=='1': rows.append(('hermes',8451,'GABRIEL_TOOLBUS_HERMES_TOKEN_FILE','GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE'))
     return rows
 
 
-@pytest.mark.parametrize('host,port',services())
-def test_plaintext_and_unauthenticated_requests_are_denied(host,port):
+@pytest.mark.parametrize('host,port,token_env,other_token_env',services())
+def test_plaintext_unauthenticated_and_cross_service_requests_are_denied(host,port,token_env,other_token_env):
     with socket.create_connection((host,port),timeout=3) as client:
         client.sendall(b'GET /health HTTP/1.1\r\nHost: '+host.encode()+b'\r\nConnection: close\r\n\r\n')
         try: raw=client.recv(128)
@@ -33,10 +33,19 @@ def test_plaintext_and_unauthenticated_requests_are_denied(host,port):
         assert response.status==403
     finally: client.close()
 
-    token=Path(os.environ['GABRIEL_TOOLBUS_TOKEN_FILE']).read_text().strip()
+    token=Path(os.environ[token_env]).read_text().strip()
     client=http.client.HTTPSConnection(host,port,context=context,timeout=3)
     try:
         client.request('GET','/health',headers={'Authorization':'Bearer '+token})
         response=client.getresponse();response.read()
         assert response.status==200
     finally: client.close()
+
+    if other_token_env in os.environ:
+        other=Path(os.environ[other_token_env]).read_text().strip()
+        client=http.client.HTTPSConnection(host,port,context=context,timeout=3)
+        try:
+            client.request('GET','/health',headers={'Authorization':'Bearer '+other})
+            response=client.getresponse();response.read()
+            assert response.status==403
+        finally: client.close()

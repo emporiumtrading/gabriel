@@ -8,6 +8,10 @@ on:
       - 'gabriel/identity/**'
       - 'compose.gabriel-identity.yml'
       - '.github/workflows/gabriel-console-lab.yml'
+      - 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md'
+      - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
+      - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
+      - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,12 +64,12 @@ jobs:
             --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/$LAB_BROWSER_CREDENTIALS,dst=/run/lab/credentials.json,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/tls/server.pem,dst=/run/lab/server.pem,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" "${LAB_REPLAY_MOUNT[@]}" gabriel-console-browser
-      - name: Reconcile browser-visible native event against generated manager alert bytes
+      - name: Match browser, manager and read-only indexer results for the generated alerts
         if: matrix.tool == 'wazuh'
         run: |
           python3 testing/gabriel_console/reconciliation_controls.py "$RUNNER_TEMP/gabriel-console-wazuh" "$RUNNER_TEMP/gabriel-console-output/browser.json"
           python3 tooling/scripts/gabriel_console_lab.py reconcile wazuh "$RUNNER_TEMP/gabriel-console-wazuh" --browser-report "$RUNNER_TEMP/gabriel-console-output/browser.json"
-      - name: Review observed event with twelve local specialist kernels
+      - name: Review the observed event with thirteen local specialists
         if: matrix.tool == 'wazuh'
         run: |
           docker build --target runtime -f gabriel/identity/Dockerfile -t gabriel-specialist-demo .
@@ -73,7 +77,7 @@ jobs:
             --user "$(id -u):$(id -g)" --env PYTHONPATH=/app --entrypoint python \
             --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_bridge.py,dst=/bridge.py,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-specialist-demo /bridge.py
-      - name: Persist generated case and twelve receipts and verify PostgreSQL restart
+      - name: Persist the case and thirteen receipts and verify PostgreSQL restart
         if: matrix.tool == 'wazuh'
         run: bash tooling/scripts/gabriel_console_persist.sh "$RUNNER_TEMP/gabriel-console-output"
       - name: Render and verify the offline presentation report

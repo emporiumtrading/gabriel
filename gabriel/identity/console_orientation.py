@@ -14,7 +14,7 @@ from gabriel.identity.browser_navigation import readonly_page
 from gabriel.identity.browser_sessions import VERSION as BROWSER_VERSION, checked_page_url
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 
-VERSION = 'gabriel-console-orientation-v1'
+VERSION = 'gabriel-console-orientation-v2'
 DISCOVERY_KEYS = frozenset({'title','headings','links','identification','coverage'})
 MAX_LINKS = 100
 MAX_CANDIDATES = 20
@@ -100,8 +100,18 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
         if url != source_url and candidate(url, origin) and url not in admitted:
             admitted.append(url)
     admitted=admitted[:MAX_CANDIDATES]
+    labels=' '.join([snapshot['title'],*snapshot['headings']]).lower()
+    hints=[family for family,pattern in (
+        ('alert_list',r'\b(?:alerts?|detections?)\b'),
+        ('case_list',r'\b(?:cases?|incidents?)\b'),
+        ('event_view',r'\b(?:events?|audit|activity|logs?)\b'),
+        ('evidence_list',r'\b(?:evidence|artifacts?)\b'))
+        if re.search(pattern,labels)]
     return dict(
         version=VERSION,
+        reported_page_candidates=hints,
+        identification='ambiguous' if len(hints)>1 else 'tentative' if hints else 'unknown',
+        capability_scope='observation_only_pending_contract_review',
         case_id=case_id,
         evidence_id=evidence_id,
         evidence_digest=evidence_digest,

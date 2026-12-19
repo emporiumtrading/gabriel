@@ -7,6 +7,8 @@ from gabriel.identity.attack_patterns import FIELDS,normalized
 from gabriel.identity.attack_pattern_runs import GAPS,run as review
 from gabriel.identity.cases import timestamp
 from gabriel.identity.evidence_store import canonical
+from gabriel.identity.hunt_playbook_reviews import require_approval
+from gabriel.identity.hunt_playbooks import manifest
 from gabriel.identity.model_protocol import decode
 from gabriel.identity.service import AccessDenied,InvalidIdentityInput,_audit,connection,identifier
 from gabriel.identity.specialist_analysis import at,require,uid
@@ -89,6 +91,14 @@ def process(service,human,peer,context,observation_id):
             missing_sources=sorted(set().union(*(set(value['missing_sources']) for value in values),GAPS if omitted else set())),
             events=[event for value in values for event in value['events']])
         normalized(combined,lease['case_id'])
+        # A login-only capture cannot establish file, process or kernel coverage.
+        # Choose by evidence type, never by whichever approval happens to exist.
+        kinds={event['kind'] for event in combined['events']}
+        plan=manifest('authentication-risk' if kinds<={'auth_failure','auth_success'} else 'all-local-patterns')
+        if not set(plan['required_sources']).isdisjoint(combined['missing_sources']):
+            raise AccessDenied('hunt_source_coverage_incomplete')
+        if not old:
+            require_approval(conn,p,plan)
         if old:
             if verified_refs!=old['source_refs']: raise AccessDenied('browser_event_snapshot_integrity_failed')
         else:
@@ -101,7 +111,8 @@ def process(service,human,peer,context,observation_id):
     with connection(service._dsn) as conn: bound(conn)
     holder=service.acquire(human,case_id,uuid5(observation_id,VERSION),canonical(combined).decode('utf-8'),
         'Generated browser event normalization',approved=True,parent_id=parent_id,redaction_state='user_declared_redacted')
-    result=review(service,human,case_id,uuid5(observation_id,VERSION+'/review'),holder['id'],_admission=bound)
+    result=review(service,human,case_id,uuid5(observation_id,VERSION+'/review'),holder['id'],
+        playbook_id=plan['id'],_admission=bound)
     elapsed=(timestamp(result['created_at'])-received).total_seconds()
     return dict(review_id=result['id'],case_id=str(case_id),normalized_evidence_id=str(holder['id']),
         candidate_count=len(result['result']['findings']),families=sorted({item['family'] for item in result['result']['findings']}),

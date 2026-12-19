@@ -13,6 +13,10 @@ on:
       - 'testing/gabriel_identity/test_provider_probe.py'
       - 'testing/gabriel_identity/test_model_input.py'
       - '.github/workflows/gabriel-provider-probe.yml'
+      - 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md'
+      - 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md'
+      - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
+      - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +34,8 @@ jobs:
         run: docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m gabriel-probe-tests
   arm64:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 40
+    # Leave the same time for recovery and image export as the AMD64 identity job.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

@@ -8,7 +8,7 @@ Migration 6 adds immutable policy revisions, canonical requests, human approvals
 
 Existing valid cases now require an approved request to close. The previous direct operator/service closure path denies without that approval. A database trigger additionally rejects older runtime closure SQL lacking the new transaction-local request context, matching dispatch state, current policy and unexpired approval. Application credentials cannot remove that trigger. This protects the version boundary; it does not make the shared server database credential a client/tenant authorization boundary. Cases with missing/invalid evidence still report integrity failure and retain a blocked-closure audit event. Closure remains a record-management operation, never proof of attacker containment.
 
-Owners/admins configure policy, approve and execute. Analysts may propose, submit and cancel their own requests. Viewers inspect scoped metadata. Workers cannot manage actions. The default policy requires a different approver. An administrator may explicitly configure self-approval for this low-impact local operation; changing policy invalidates earlier proposals/approvals. This setting cannot enable external or high-impact operations.
+Owners/admins configure policy, approve and execute. Analysts may propose, submit and cancel their own requests. Viewers inspect scoped metadata. Workers cannot manage actions. The default policy requires a different approver. An administrator may explicitly configure self-approval for this low-impact local operation; changing policy invalidates earlier proposals/approvals. This setting cannot enable external or high-impact operations. Workbench policy changes are bound to the exact current policy revision so a stale browser form cannot replace a newer revision unnoticed.
 
 Requests bind the exact case, resource creation version, rationale, evidence set, authenticated provenance digests, custody-prefix sequence/hash, policy revision/content digest and lifetime. Evidence bodies and raw session tokens are not persisted in requests. Approvers must supply the exact reviewed request digest. A matching request key replays its original proposal; changed caller, target, rationale or lifetime conflicts. Replay never silently refreshes the original snapshot or consent. Use a new key after reviewing a changed case.
 
@@ -31,7 +31,9 @@ bash gabriel.sh case-data action-get --approval-id ACTION_UUID
 bash gabriel.sh case-data action-submit --approval-id ACTION_UUID
 ```
 
-The separate owner/admin reviews the payload, snapshot and digest before consenting:
+The workbench exposes the same flow under **Organization data governance** for policy configuration, the case detail page for closure proposal/submission, the review inbox for the distinct human decision, and the closure receipt page for execution/cancellation. It never treats closing the local case as incident resolution or evidence deletion.
+
+For CLI use, the separate owner/admin reviews the payload, snapshot and digest before consenting:
 
 ```bash
 bash gabriel.sh case-data action-approve --approval-id ACTION_UUID --expected-digest REVIEWED_SHA256

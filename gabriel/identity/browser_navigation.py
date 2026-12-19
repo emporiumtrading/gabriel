@@ -5,7 +5,7 @@ paired observation task. This service never drives a browser or authenticates
 to an external system; completion is an unverified browser context claim.
 """
 import re
-from urllib.parse import urlsplit,unquote
+from urllib.parse import urlsplit,unquote,parse_qsl
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
@@ -22,12 +22,53 @@ OPERATOR_PAGES='operator-reviewed-pages-v1'
 DISCOVERED_PAGES='operator-discovered-readonly-v1'
 
 
+ACTION_WORDS=frozenset('logout signout delete remove disable enable execute apply save create reset reboot shutdown terminate block unblock approve revoke edit settings configuration'.split())
+CONTROL_KEY_WORDS=ACTION_WORDS|frozenset('action method operation command cmd confirm submit do exec run'.split())
+COMPACT_CONTROL_WORDS=frozenset('logout signout delete remove disable enable execute apply save create reset reboot shutdown terminate block unblock approve revoke action method operation command cmd confirm submit'.split())
+
+
+def decoded_repeated(value):
+    decoded=value
+    try:
+        for _ in range(4):
+            following=unquote(decoded,errors='strict')
+            if following==decoded:break
+            decoded=following
+    except (UnicodeError,ValueError):
+        raise AccessDenied('navigation_readonly_route_required') from None
+    return decoded
+
+
+def route_words(value):
+    value=re.sub(r'(?<=[a-z0-9])(?=[A-Z])',' ',value)
+    value=re.sub(r'(?<=[A-Z])(?=[A-Z][a-z])',' ',value)
+    return frozenset(part for part in re.split(r'[^a-z0-9]+',value.lower()) if part)
+
+
+def dangerous_route_text(value):
+    return bool(route_words(decoded_repeated(value))&ACTION_WORDS)
+
+
+def dangerous_control_key(value):
+    decoded=decoded_repeated(value)
+    if route_words(decoded)&CONTROL_KEY_WORDS:return True
+    compact=re.sub(r'[^a-z0-9]+','',decoded.lower())
+    return any(word in compact for word in COMPACT_CONTROL_WORDS)
+
+
+def query_parameters(parsed):
+    fragment_query=parsed.fragment.split('?',1)[1] if '?' in parsed.fragment else ''
+    try:
+        return (parse_qsl(parsed.query,keep_blank_values=True,max_num_fields=16)+
+            parse_qsl(fragment_query,keep_blank_values=True,max_num_fields=16))
+    except ValueError:
+        raise AccessDenied('navigation_readonly_route_required') from None
+
+
 def readonly_page(url):
     parsed=urlsplit(url)
-    decoded=parsed.path+'#'+parsed.fragment
-    for _ in range(4):decoded=unquote(decoded)
-    decoded=decoded.lower()
-    if re.search(r'(?:^|[/?#._-])(?:logout|signout|delete|remove|disable|enable|execute|apply|save|create|reset|reboot|shutdown|terminate|block|unblock|approve|revoke|edit|settings|configuration)(?:$|[/?#._-])',decoded):
+    if (dangerous_route_text(parsed.path) or dangerous_route_text(parsed.query) or dangerous_route_text(parsed.fragment)
+            or any(dangerous_control_key(key) for key,_ in query_parameters(parsed))):
         raise AccessDenied('navigation_readonly_route_required')
 
 

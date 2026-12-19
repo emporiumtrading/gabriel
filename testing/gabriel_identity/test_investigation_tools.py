@@ -11,6 +11,7 @@ import pytest
 
 from gabriel.toolbox import engine
 from gabriel.identity import investigation_tools as tools,specialist_agents as agents
+from gabriel.identity.evidence_store import canonical
 from gabriel.identity.model_protocol import ProbeError
 from testing.gabriel_identity.test_specialist_analysis import document
 
@@ -97,8 +98,27 @@ def test_parser_output_rejects_unregistered_text_and_raw_identifiers():
     assert tools.minimized('inspect_logs',dict(status='unknown injected state'))=={'status':'analysis_failed'}
 
 
+def test_mcp_context_compaction_is_bounded_and_digest_bound():
+    source={'text':'x'*2000,'rows':[{'value':'y'*5} for _ in range(20)],'nested':{'deep':'z'*5},'api_key':'generated-secret'}
+    compacted=tools._compact_mcp_result(dict(status='read_only_result',result=source,
+        result_digest='a'*64,raw_result_exported=False))
+    assert compacted['status']=='read_only_result' and compacted['result_summary_exported'] is True
+    assert compacted['source_result_digest']=='a'*64 and len(compacted['exported_result_digest'])==64
+    assert len(canonical(compacted['result']))<=tools.MAX_MCP_RESULT_BYTES
+    assert 'x'*201 not in json.dumps(compacted) and len(compacted['result']['rows'])<=8
+    assert compacted['result']['api_key']=='[hidden]' and 'generated-secret' not in json.dumps(compacted)
+    assert compacted['output_schema_validated'] is False
+    validated=tools._compact_mcp_result(dict(status='read_only_result',result={'count':1},result_digest='c'*64,
+        raw_result_exported=False,output_schema_validated=True))
+    assert validated['output_schema_validated'] is True
+    huge={'field'+str(index):'x'*160 for index in range(16)}
+    oversized=tools._compact_mcp_result(dict(status='read_only_result',result=huge,
+        result_digest='b'*64,raw_result_exported=False))
+    assert oversized['status']=='result_summary_too_large' and 'result' not in oversized
+
+
 def test_missing_toolbus_credentials_fail_closed(monkeypatch):
     monkeypatch.delenv('GABRIEL_TOOLBUS_CA_FILE',raising=False)
-    monkeypatch.delenv('GABRIEL_TOOLBUS_TOKEN_FILE',raising=False)
+    monkeypatch.delenv('GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE',raising=False)
     assert tools.remote('inspect_toolkit')==dict(status='tool_unavailable',
         required_action='check_private_toolbox_service',automatic_installation=False)

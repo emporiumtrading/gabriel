@@ -9,7 +9,7 @@ from pathlib import Path
 import ssl
 import sys
 import re
-import tarfile
+from tempfile import TemporaryDirectory
 import select
 import socket
 import socketserver
@@ -17,6 +17,7 @@ from threading import BoundedSemaphore
 import time
 from uuid import UUID,uuid4
 
+from gabriel.identity.backup_archive import MAX_EVIDENCE_OBJECTS, evidence_inventory
 from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.cli import read_secret
 from gabriel.identity.cases import CaseService
@@ -132,6 +133,33 @@ def open_workbench(payload):
     return {'ticket':read_document(directory/'claim.json',private=True)['ticket'],'session_lifetime':'workbench_process'}
 
 
+def _validated_oidc_settings(settings,port):
+    if type(port) is not int or not 1024<=port<=65535:
+        raise ValueError('invalid_oidc_callback_port')
+    callback='https://localhost:'+str(port)+'/oidc/callback'
+    if type(settings) is not dict or settings.get('redirect_uri')!=callback:
+        raise ValueError('oidc_callback_uri_mismatch')
+    from gabriel.identity.oidc_flow import OIDCFlow
+    OIDCFlow(settings)
+    return settings
+
+
+def configure_oidc(payload):
+    if type(payload) is not dict or set(payload)!={'port','settings'}:
+        raise ValueError('invalid_oidc_configuration')
+    settings=_validated_oidc_settings(payload['settings'],payload['port'])
+    publish(ROOT/'oidc-settings.json',settings)
+    return {'configured':True,'callback':settings['redirect_uri'],'network_requests':0}
+
+
+def check_oidc(payload):
+    if type(payload) is not dict or set(payload)!={'port'}:
+        raise ValueError('invalid_oidc_configuration_check')
+    settings=read_document(ROOT/'oidc-settings.json',private=True)
+    _validated_oidc_settings(settings,payload['port'])
+    return {'configured':True,'callback':settings['redirect_uri'],'network_requests':0}
+
+
 def health():
     directory=active()
     config=read_document(directory/'workbench.json',private=True)
@@ -150,23 +178,102 @@ def health():
 def restore_objects(stream):
     root=Path(os.environ['GABRIEL_EVIDENCE_ROOT'])
     if any(root.iterdir()): raise ValueError('empty_evidence_target_required')
-    objects={}
-    total=0
-    with tarfile.open(fileobj=stream,mode='r|gz') as archive:
-        for member in archive:
-            if member.name=='.' and member.isdir(): continue
-            if (not member.isfile() or re.fullmatch(r'\./[0-9a-f]{32}\.gbe',member.name) is None
-                    or member.name in objects or not 29<=member.size<=128*1024+28 or len(objects)>=4096):
-                raise ValueError('invalid_evidence_archive')
-            total+=member.size
-            if total>128*1024*1024: raise ValueError('restore_limit')
-            body=archive.extractfile(member).read(member.size+1)
-            if len(body)!=member.size: raise ValueError('truncated_object')
-            objects[member.name]=body
-    for name,body in objects.items():
-        fd=os.open(root/Path(name).name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
-        with os.fdopen(fd,'wb') as output: output.write(body);output.flush();os.fsync(output.fileno())
+    with TemporaryDirectory(prefix='.restore-',dir=root) as directory:
+        staging=Path(directory)
+        def stage(name,body):
+            fd=os.open(staging/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+            with os.fdopen(fd,'wb') as output:
+                output.write(body)
+                output.flush()
+                os.fsync(output.fileno())
+        objects,_=evidence_inventory(stream,stage=stage)
+        if any(path!=staging for path in root.iterdir()):
+            raise ValueError('empty_evidence_target_required')
+        published=[]
+        try:
+            for object_id in objects:
+                name=object_id+'.gbe'
+                os.link(staging/name,root/name,follow_symlinks=False)
+                published.append(name)
+            fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            try: os.fsync(fd)
+            finally: os.close(fd)
+        except BaseException:
+            for name in published:
+                if (staging/name).samefile(root/name):
+                    (root/name).unlink()
+            raise
     return {'restored_objects':len(objects)}
+
+
+def backup_coverage(payload):
+    """Compare archived object IDs to the current installation without exposing case data."""
+    receipt=read_document(ROOT/'installation.json',private=True)
+    if (type(payload) is not dict or set(payload)!={'identity','objects','snapshot_at'}
+            or payload['identity']!=receipt or type(payload['objects']) is not list
+            or len(payload['objects'])>MAX_EVIDENCE_OBJECTS or any(type(i) is not str or not re.fullmatch('[a-f0-9]{32}',i)
+                                                   for i in payload['objects'])
+            or len(set(payload['objects']))!=len(payload['objects'])):
+        raise ValueError('invalid_backup_inventory')
+    instant=datetime.fromisoformat(payload['snapshot_at'])
+    if instant.utcoffset() is None or instant>datetime.now(timezone.utc):
+        raise ValueError('invalid_snapshot')
+    org=UUID(receipt['organization_id'])
+    with connection(service()._dsn) as conn:
+        reference=uuid4()
+        conn.execute("""INSERT INTO gabriel_identity.audit_events(id,organization_id,event)
+                        VALUES (%s,%s,'recovery.backup_assessed')""",(reference,org))
+        counts=conn.execute("""
+            WITH scope AS (SELECT %s::uuid AS org,%s::timestamptz AS snapshot),
+            policy AS (SELECT max(days) AS floor_days,
+                      (array_agg(backup_days ORDER BY revision DESC))[1] AS backup_days
+                      FROM gabriel_identity.retention_policies,scope WHERE organization_id=scope.org),
+            matched AS (
+                SELECT e.id,e.observed_at,e.state,p.state AS disposition,
+                    EXISTS (SELECT 1 FROM gabriel_identity.legal_holds h
+                        WHERE h.organization_id=e.organization_id AND h.case_id=e.case_id
+                        AND h.state='active') AS held
+                FROM unnest(%s::uuid[]) AS input(object_id) CROSS JOIN scope s
+                LEFT JOIN gabriel_identity.evidence_objects e
+                    ON e.organization_id=s.org AND e.object_id=input.object_id
+                LEFT JOIN gabriel_identity.purge_attempts p
+                    ON p.organization_id=s.org AND p.evidence_id=e.id AND p.state IN ('prepared','completed')
+            )
+            SELECT floor_days,backup_days,
+                s.snapshot+backup_days*interval '24 hours'<=statement_timestamp() AS backup_review_due,
+                (SELECT count(*) FROM matched WHERE id IS NULL OR state<>'ready') AS unknown_or_unready,
+                (SELECT count(*) FROM matched WHERE held) AS held_objects,
+                (SELECT count(*) FROM matched WHERE disposition='prepared') AS pending_disposition,
+                (SELECT count(*) FROM matched WHERE disposition='completed') AS removed_from_primary,
+                (SELECT count(*) FROM matched WHERE observed_at+floor_days*interval '24 hours'>statement_timestamp())
+                    AS inside_retention_floor,
+                (SELECT count(*) FROM gabriel_identity.memory_invalidations
+                    WHERE organization_id=s.org AND created_at>s.snapshot) AS later_memory_invalidations,
+                (SELECT count(*) FROM gabriel_identity.memory_resets
+                    WHERE organization_id=s.org AND created_at>s.snapshot) AS later_memory_resets,
+                (SELECT count(*) FROM gabriel_identity.legal_holds
+                    WHERE organization_id=s.org AND state='active') AS current_active_holds
+            FROM scope s CROSS JOIN policy
+        """,(org,instant,[UUID(x) for x in payload['objects']])).fetchone()
+        return dict(audit_id=str(reference),archived_objects=len(payload['objects']),**counts,
+                    review_required=True,disposal_authorized=False,external_deletion_verified=False)
+
+
+def retire_restored_authority(conn):
+    # Snapshot data may predate a revocation or a request to forget a reference.
+    # Record the recovery boundary as a system event, never as an owner's decision.
+    conn.execute("""INSERT INTO gabriel_identity.audit_events (id,organization_id,event,created_at)
+        SELECT gen_random_uuid(),o.id,'recovery.authority_reset',
+            greatest(clock_timestamp(),
+                (SELECT max(created_at) FROM gabriel_identity.memory_records WHERE organization_id=o.id),
+                (SELECT max(created_at) FROM gabriel_identity.coordinator_runs WHERE organization_id=o.id),
+                (SELECT max(created_at) FROM gabriel_identity.specialist_agent_jobs WHERE organization_id=o.id),
+                (SELECT max(created_at) FROM gabriel_identity.model_investigations WHERE organization_id=o.id))
+        FROM gabriel_identity.organizations o""")
+    conn.execute("UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE revoked_at IS NULL")
+    conn.execute("UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE revoked_at IS NULL")
+    conn.execute("UPDATE gabriel_identity.browser_leases SET state='disconnected' WHERE state IN ('active','pending')")
+    conn.execute("UPDATE gabriel_identity.investigation_tasks SET state='cancelled' WHERE state='active'")
 
 
 def relay():
@@ -205,7 +312,7 @@ def relay():
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('tls','database-tls','initialize','open','serve','health','receipt','restore-receipt','revoke','restore-objects','relay'))
+    parser.add_argument('command',choices=('tls','database-tls','initialize','open','oidc-config','oidc-check','serve','health','receipt','restore-receipt','revoke','restore-objects','backup-coverage','relay'))
     parser.add_argument('--directory')
     args=parser.parse_args()
     try:
@@ -223,12 +330,16 @@ def main():
                 except AuthenticationDenied: pass
             result={'revoked':True}
         else:
-            raw=sys.stdin.buffer.read(8193)
-            if len(raw)>8192: raise ValueError('input_limit')
+            limit=MAX_EVIDENCE_OBJECTS*36+8192 if args.command=='backup-coverage' else 8192
+            raw=sys.stdin.buffer.read(limit+1)
+            if len(raw)>limit: raise ValueError('input_limit')
             from gabriel.identity.cli import _unique
             payload=json.loads(raw,object_pairs_hook=_unique)
             if args.command=='initialize': result=initialize(payload)
             elif args.command=='open': result=open_workbench(payload)
+            elif args.command=='oidc-config': result=configure_oidc(payload)
+            elif args.command=='oidc-check': result=check_oidc(payload)
+            elif args.command=='backup-coverage': result=backup_coverage(payload)
             else:
                 if set(payload)!={'organization_id','user_id','username'}: raise ValueError('invalid_receipt')
                 migrate(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']))
@@ -236,11 +347,12 @@ def main():
                     row=conn.execute('SELECT username FROM gabriel_identity.users WHERE organization_id=%s AND id=%s',
                         (str(UUID(payload['organization_id'])),str(UUID(payload['user_id'])))).fetchone()
                     if not row or row['username']!=payload['username']: raise ValueError('restore_identity_mismatch')
+                    retire_restored_authority(conn)
                 write_document(ROOT/'installation.json',payload)
                 result={'restored_identity':True}
         print(json.dumps({'status':'ok','result':result}))
         return 0
-    except (IdentityError,OSError,ValueError,TypeError,KeyError,tarfile.TarError) as exc:
+    except (IdentityError,OSError,ValueError,TypeError,KeyError) as exc:
         print(json.dumps({'status':'denied','code':'installation_operation_denied','phase':PHASE,'kind':type(exc).__name__}))
         return 1
 

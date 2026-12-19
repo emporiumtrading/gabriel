@@ -12,12 +12,14 @@ digest is in the reviewed production-admission set.
 OpenRouter uses the existing candidate registry and its explicit no-fallback,
 data-collection-deny and zero-data-retention request parameters. DeepInfra uses
 its fixed OpenAI-compatible host and only the bounded direct model IDs in the
-registry. DeepInfra account-limit and model-catalog checks are performed at
-dispatch, but an API key cannot prove a provider's retention or training terms;
-that policy must be separately reviewed before a production configuration is
-admitted. ChatGPT/OpenAI, Anthropic Claude, DeepSeek and Kimi can be added as
-separate fixed-host adapters later. A ChatGPT consumer subscription is not an
-API credential, and Gabriel must never accept an arbitrary endpoint or model ID.
+registry. DeepInfra authenticated rate-limit metadata (requiring read-only account
+access) and model-catalog checks are performed at onboarding/dispatch, but an
+API key cannot prove inference quality, funding or a provider's retention or
+training terms; that policy must be separately reviewed before a production
+configuration is admitted. ChatGPT/OpenAI, Anthropic Claude, DeepSeek and Kimi
+can be added as separate fixed-host adapters later. A ChatGPT consumer
+subscription is not an API credential, and Gabriel must never accept an
+arbitrary endpoint or model ID.
 
 Autonomous assignment is allowed only inside the reviewed registry: Hermes may
 select an eligible role, while the provider/model policy supplies an allowlisted

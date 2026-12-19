@@ -45,10 +45,10 @@ def bootstrap(tenant,browser,task,case,context,tmp_path,monkeypatch):
         port=port,tls=certificates(tmp_path))
 
 
-def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust=True,discard_response=False):
+def call(boot,operation,body,token=None,*,origin=ORIGIN,host=None,raw=None,trust=True,discard_response=False,sec_fetch_site='cross-site'):
     context=ssl.create_default_context(cafile=str(boot['tls']['ca.pem'])) if trust else ssl.create_default_context()
     client=http.client.HTTPSConnection('localhost',boot['port'],context=context,timeout=8)
-    headers={'Content-Type':'application/json','Origin':origin}
+    headers={'Content-Type':'application/json','Origin':origin,'Sec-Fetch-Site':sec_fetch_site}
     if host: headers['Host']=host
     if token: headers['Authorization']='Bearer '+token
     try:
@@ -121,14 +121,21 @@ def test_concurrent_claim_consumes_exactly_once(server,context):
     assert sorted(r[0] for r in results)==[200,403]
 
 
-@pytest.mark.parametrize('change',['origin','host','scope','ticket','duplicate_json','unknown_operation'])
+@pytest.mark.parametrize('change',['origin','host','scope','document','page','account','browser','extension_version','installation','ticket','duplicate_json','unknown_operation'])
 def test_tls_boundary_denials_do_not_consume_valid_claim(server,context,change):
     body={'ticket':server['ticket'],'context':context}
     kwargs={}
     operation='claim'
     if change=='origin': kwargs['origin']='https://hostile-generated.invalid'
     elif change=='host': kwargs['host']='outside-generated.invalid'
-    elif change=='scope': body['context']=dict(context,tab_id=900)
+    elif change in {'scope','document','page','account','browser','extension_version','installation'}:
+        fields={'scope':('tab_id',900),'document':('document_id','00000000-0000-4000-8000-000000000001'),
+            'page':('page_url','https://changed-generated.invalid/'),'account':('account_label','Different generated account'),
+            'browser':('browser','brave' if context['browser']=='chrome' else 'chrome'),
+            'extension_version':('extension_version','0.3.0' if context['extension_version']!='0.3.0' else '0.2.0'),
+            'installation':('installation_id','00000000-0000-4000-8000-000000000002')}
+        field,value=fields[change]
+        body['context']=dict(context,**{field:value})
     elif change=='ticket': body['ticket']='gbc1_'+'x'*43
     elif change=='unknown_operation': operation='login'
     else: kwargs['raw']=b'{"ticket":"bad","ticket":"duplicate","context":{}}'

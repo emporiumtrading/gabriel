@@ -8,7 +8,7 @@ from gabriel.identity.service import InvalidIdentityInput,identifier
 
 ROLES=('telemetry_health','alert_triage','incident_scoping','threat_intelligence','threat_hunting',
     'dfir_evidence','detection_engineering','exposure_vulnerability','identity_access','cloud_supply_chain',
-    'response_remediation','recovery_learning')
+    'response_remediation','recovery_learning','malware_memory_exploit')
 CONTRACT_VERSION='specialist-metadata-v1'
 
 

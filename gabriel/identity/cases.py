@@ -111,9 +111,17 @@ class CaseService(IdentityService):
         from gabriel.identity.specialists import run_specialist
         return run_specialist(self,token,case_id,request_id,role,input_evidence_id=input_evidence_id)
 
-    def run_attack_review(self,token,case_id,request_id,input_evidence_id):
+    def run_attack_review(self,token,case_id,request_id,input_evidence_id,*,playbook_id='all-local-patterns'):
         from gabriel.identity.attack_pattern_runs import run
-        return run(self,token,case_id,request_id,input_evidence_id)
+        return run(self,token,case_id,request_id,input_evidence_id,playbook_id=playbook_id)
+
+    def review_hunt_playbook(self,token,playbook_id,playbook_version,decision,rationale):
+        from gabriel.identity.hunt_playbook_reviews import review
+        return review(self,token,playbook_id,playbook_version,decision,rationale)
+
+    def list_hunt_playbook_reviews(self,token):
+        from gabriel.identity.hunt_playbook_reviews import list_reviews
+        return list_reviews(self,token)
 
     def get_attack_review(self,token,case_id,run_id):
         from gabriel.identity.attack_pattern_runs import get
@@ -224,18 +232,35 @@ class CaseService(IdentityService):
         aad = object_aad(row)
         return verified_read(self.store,conn,storage_row(conn,row,aad),aad)
 
-    def create_case(self,token,title,*,purpose='investigation'):
+    def create_case(self,token,title,*,purpose='investigation',request_id=None):
         if type(purpose) is not str or purpose not in {'investigation','performance_test'}:raise InvalidIdentityInput('invalid_case_purpose')
         if not isinstance(title,str) or not 1<=len(title.strip())<=160 or any(ord(c)<32 or ord(c)==127 for c in title):
             raise InvalidIdentityInput('invalid_case_title')
+        title=title.strip()
+        if request_id is not None and (type(request_id) is not str or re.fullmatch(r'[A-Za-z0-9_-]{43}',request_id) is None):
+            raise InvalidIdentityInput('invalid_case_create_request')
+        request_key=sha256(request_id.encode()).hexdigest() if request_id else None
+        request_digest=sha256(canonical({'title':title,'purpose':purpose})).hexdigest() if request_id else None
         with connection(self._dsn) as conn:
             principal = self._human(conn,token,write=True)
+            if request_id:
+                lock_key='gabriel-case-create:'+str(principal.organization_id)+':'+str(principal.user_id)+':'+request_key
+                conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(lock_key,))
+                existing=conn.execute('''SELECT * FROM gabriel_identity.cases
+                    WHERE organization_id=%s AND created_by=%s AND create_request_key=%s''',
+                    (principal.organization_id,principal.user_id,request_key)).fetchone()
+                if existing:
+                    if existing['create_request_digest']!=request_digest:
+                        raise AccessDenied('case_create_request_conflict')
+                    return existing
             count = conn.execute("SELECT count(*) AS n FROM gabriel_identity.cases WHERE organization_id=%s AND state='open'",
                 (principal.organization_id,)).fetchone()['n']
             if count>=100:
                 raise AccessDenied('open_case_limit')
-            row = conn.execute('''INSERT INTO gabriel_identity.cases (organization_id,id,title,created_by,purpose)
-                VALUES (%s,%s,%s,%s,%s) RETURNING *''',(principal.organization_id,uuid4(),title.strip(),principal.user_id,purpose)).fetchone()
+            row = conn.execute('''INSERT INTO gabriel_identity.cases
+                (organization_id,id,title,created_by,purpose,create_request_key,create_request_digest)
+                VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
+                (principal.organization_id,uuid4(),title,principal.user_id,purpose,request_key,request_digest)).fetchone()
             _audit(conn,'case.created',principal,row['id'])
             return row
 
@@ -245,18 +270,22 @@ class CaseService(IdentityService):
             return conn.execute('SELECT * FROM gabriel_identity.cases WHERE organization_id=%s ORDER BY created_at DESC,id LIMIT 100',
                 (principal.organization_id,)).fetchall()
 
-    def case_report(self,token,case_id):
+    def case_report(self,token,case_id,*,audit_generation=True):
         from gabriel.identity.reports import case_report
-        return case_report(self,token,case_id)
+        return case_report(self,token,case_id,audit_generation=audit_generation)
 
     def case_graph(self,token,case_id):
         from gabriel.identity.case_graph import case_graph
         return case_graph(self,token,case_id)
 
-    def evidence_inventory(self,token,case_id,*,state='all',after=None):
+    def evidence_inventory(self,token,case_id,*,state='all',after=None,search=''):
         """Read a bounded case inventory. Never fetch evidence bytes or key identifiers."""
         if state not in ('all','ready','pending','quarantined'):
             raise InvalidIdentityInput('invalid_inventory_state')
+        if (type(search) is not str or len(search.strip())>80
+                or any(ord(char)<32 or ord(char)==127 for char in search)):
+            raise InvalidIdentityInput('invalid_inventory_search')
+        search=search.strip()
         with connection(self._dsn) as conn:
             principal = self._human(conn,token)
             case = self._case(conn,principal,case_id)
@@ -266,6 +295,9 @@ class CaseService(IdentityService):
             if state!='all':
                 clauses.append('state=%s')
                 params.append(state)
+            if search:
+                clauses.append('(strpos(lower(id::text),lower(%s))>0 OR strpos(lower(source_kind),lower(%s))>0 OR strpos(lower(source_label),lower(%s))>0)')
+                params.extend((search,search,search))
             if after is not None:
                 cursor = conn.execute(
                     'SELECT observed_at,id FROM gabriel_identity.evidence_objects '

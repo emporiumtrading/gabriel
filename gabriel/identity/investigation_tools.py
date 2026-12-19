@@ -22,15 +22,17 @@ from gabriel.identity.catalog_skills import SKILLS as CATALOG_SKILLS
 from gabriel.identity.catalog_telemetry_triage import SKILLS as TELEMETRY_TRIAGE_SKILLS
 from gabriel.identity.grounded_skills import SKILL_NAMES as GROUNDED_SKILLS, evaluate as grounded_evaluate
 from gabriel.identity.model_evaluation import digest
-from gabriel.identity.service import AccessDenied,_audit,connection,identifier
+from gabriel.identity.service import AccessDenied,IdentityError,_audit,connection,identifier
 from gabriel.identity.specialist_analysis import ROLE_TYPES,analyze
 from gabriel.identity.specialist_analysis_runs import verified_input
 from gabriel.identity.specialist_contracts import ROLES,role_name
 
-VERSION='gabriel-investigation-toolkit-v3'
+VERSION='gabriel-investigation-toolkit-v4'
 SKILLS=Path(__file__).with_name('investigation_skills')
 REMOTE={'scan_artifacts','inspect_packets','inspect_logs'}
-CATALOG_RUNTIME_GUIDANCE=('Catalog tools review only supplied case-bound typed facts. Verify sources, clocks, entity binding, baselines and authorization. Treat source authenticity and current posture as unverified. Never perform external actions; every result requires analyst review.')
+MAX_MCP_READS=2
+MAX_MCP_RESULT_BYTES=512
+CATALOG_RUNTIME_GUIDANCE=('Catalog tools use case-bound typed facts. Source, clock, entity, baseline and authorization are unverified. No external actions; analyst review required.')
 EXTRA={
     'telemetry_health':('correlate_events','inspect_logs','assess_visibility_gaps','map_source_coverage')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='telemetry_health'),
     'alert_triage':('inspect_logs','correlate_events','scan_artifacts','find_duplicate_facts','prioritize_escalation_queue')+tuple(name for name,role in TELEMETRY_TRIAGE_SKILLS.items() if role=='alert_triage'),
@@ -46,14 +48,16 @@ EXTRA={
     'cloud_supply_chain':('scan_artifacts','correlate_events','review_cloud_change_assertions','assess_cloud_storage_exposure')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='cloud_supply_chain')+tuple(name for name,role in EXPOSURE_CLOUD_SKILLS.items() if role=='cloud_supply_chain'),
     'response_remediation':('assess_exposure','correlate_events','review_response_dependencies','analyze_response_dependencies')+tuple(name for name,role in HARDENING_SKILLS.items() if role=='response_remediation')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='response_remediation'),
     'recovery_learning':('correlate_events','review_recovery_baselines','review_incident_closure_evidence','review_recovery_point','review_recovery_time')+tuple(name for name,role in RESPONSE_RECOVERY_SKILLS.items() if role=='recovery_learning'),
+    'malware_memory_exploit':('review_malware_memory_artifacts','review_memory_dump_integrity','review_malware_artifact_custody','review_memory_artifact_custody','review_memory_artifact_scope','review_exploit_authorization_context','review_reported_malware_indicators','review_binary_analysis_coverage','review_memory_analysis_coverage','review_malware_timeline_assertions','review_memory_timeline_assertions','review_malware_tool_provenance','review_memory_tool_provenance','review_reported_persistence_indicators','review_reported_injection_indicators','review_exploit_claim_provenance','review_malware_benign_lookalikes','review_memory_benign_lookalikes','review_artifact_source_gaps','review_artifact_review_reconciliation','audit_provenance','scan_artifacts'),
 }
-TOOLS={r:('verify_sources','review_rules','review_memory')+(() if r=='recovery_learning' else ('inspect_timeline',))+('inspect_toolkit',)+EXTRA[r] for r in ROLES}
+TOOLS={r:('verify_sources','review_rules','review_memory')+(() if r=='recovery_learning' else ('inspect_timeline',))+('inspect_toolkit','read_mcp_context')+EXTRA[r] for r in ROLES}
 CATALOG={
     'verify_sources':('Gabriel','MIT','Check stored evidence integrity; this does not authenticate its origin.'),
     'review_rules':('Gabriel','MIT','Apply role-specific rules when supplied facts need prioritization.'),
     'inspect_timeline':('Gabriel','MIT','Inspect supplied event times; never assume clocks are verified.'),
     'review_memory':('Gabriel','MIT','Compare approved typed historical assertions; free text and performance-test memory stay excluded.'),
     'inspect_toolkit':('Gabriel','MIT','Check installed tool versions and skills when a capability is missing.'),
+    'read_mcp_context':('Gabriel','MIT','Read administrator-approved fixed MCP context templates; external data remains unverified and read-only.'),
     'correlate_events':('Gabriel','MIT','Group supplied facts by entity and outcome; overlapping counts are not unique events.'),
     'assess_exposure':('Gabriel','MIT','Prioritize reachable unmitigated high/critical exposures independently of exploitation.'),
     'scan_artifacts':('yara-python','Apache-2.0 AND BSD-3-Clause','Match three bundled behavioral text rules on source files; no match never proves clean.'),
@@ -108,6 +112,14 @@ CATALOG={
     'review_privileged_access_changes':('Gabriel','MIT','Review reported privilege grants and MFA changes with uncertain authorization; no account mutation.'),
     'analyze_response_dependencies':('Gabriel','MIT','Check reported target binding, dependencies and recovery before proposing action; execution remains denied.'),
     'review_incident_closure_evidence':('Gabriel','MIT','Review reported restore, service and control checks; never independently certify recovery or close incidents.'),
+    'review_malware_memory_artifacts':('Gabriel','MIT','Summarize supplied malware and memory artifact metadata, integrity and custody assertions; never execute samples or inspect artifact bytes.'),
+    'review_memory_dump_integrity':('Gabriel','MIT','Review integrity and custody assertions for supplied memory dump metadata only; never inspect artifact bytes.'),
+    'review_malware_artifact_custody':('Gabriel','MIT','Review typed reported malware custody assertions and conflicts only; do not verify source custody or inspect artifact bytes.'),
+    'review_memory_artifact_custody':('Gabriel','MIT','Review typed reported memory-dump custody assertions and conflicts only; do not verify source custody or inspect artifact bytes.'),
+    'review_memory_artifact_scope':('Gabriel','MIT','Review reported memory artifact state and record counts only; process scope and coverage remain unverified.'),
+    'review_exploit_authorization_context':('Gabriel','MIT','Review typed reported authorization assertions and conflicts only; do not treat them as permission or execute samples or exploits.'),
+    'review_reported_malware_indicators':('Gabriel','MIT','Review case-bound reported malware indicator match and validity assertions without exposing indicator values, verifying reputation, or attributing activity.'),
+    'review_binary_analysis_coverage':('Gabriel','MIT','Review typed assertions about binary analysis stages and limitations; do not inspect binary bytes or attest tool identity.'),
 }
 
 
@@ -130,7 +142,7 @@ IMPLEMENTATION_PATHS=(Path(__file__),Path(__file__).parents[1]/'toolbox'/'engine
     Path(__file__).with_name('catalog_intel_hunt.py'),Path(__file__).with_name('catalog_exposure_cloud_extended.py'),
     Path(__file__).with_name('catalog_response_recovery.py'),Path(__file__).with_name('catalog_dfir_artifacts.py'),
     Path(__file__).with_name('catalog_scope_extended.py'),Path(__file__).with_name('dfir_bounded_parsers.py'),
-    Path(__file__).with_name('specialist_analysis.py'))
+    Path(__file__).with_name('specialist_analysis.py'),Path(__file__).with_name('mcp_gateway.py'))
 
 
 @lru_cache(maxsize=1)
@@ -145,7 +157,8 @@ def skill_digest(name):
 
 def runtime_description(name):
     prefix='Use '+name+': '
-    boundary=' Case-bound input only; no external action; analyst review required.'
+    boundary=(' Fixed administrator-approved read-only input; no write or external action; analyst review required.'
+        if name=='read_mcp_context' else ' Case-bound input; no external action; analyst review required.')
     budget=138-len(prefix)-len(boundary)
     purpose=CATALOG[name][2]
     if len(purpose)>budget:
@@ -175,7 +188,7 @@ def remote(name,data=None):
     try:
         context=ssl.create_default_context(cafile=os.environ['GABRIEL_TOOLBUS_CA_FILE'])
         client=http.client.HTTPSConnection('investigation-tools',8450,context=context,timeout=7)
-        headers={'Authorization':'Bearer '+Path(os.environ['GABRIEL_TOOLBUS_TOKEN_FILE']).read_text().strip()}
+        headers={'Authorization':'Bearer '+Path(os.environ['GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE']).read_text().strip()}
         if name=='inspect_toolkit':client.request('GET','/health',headers=headers)
         else:client.request('POST','/analyze',body=canonical(dict(tool=name,data=base64.b64encode(data).decode())),headers=dict(headers,**{'Content-Type':'application/json'}))
         response=client.getresponse();raw=response.read(8193)
@@ -228,6 +241,9 @@ def facts_for(document,role):
 def native(name,document,role,ref_count,*,verified_refs=None):
     facts=document['facts']
     if name in GROUNDED_SKILLS:return grounded_evaluate(name,document,verified_refs=verified_refs)
+    if name in CATALOG_SKILLS:
+        from gabriel.identity.catalog_skills import evaluate as catalog_evaluate
+        return catalog_evaluate(name,document,verified_refs=verified_refs)
     if name=='verify_sources':return dict(verified_artifact_count=ref_count-1,source_authenticity='unverified')
     if name=='inspect_timeline':
         times=sorted((f['event_time'] for f in facts),key=lambda t:datetime.fromisoformat(t.replace('Z','+00:00')))
@@ -250,7 +266,79 @@ def native(name,document,role,ref_count,*,verified_refs=None):
     raise AccessDenied('specialist_tool_not_admitted')
 
 
-def execute(service,token,case_id,input_evidence_id,role,name,*,job_id=None):
+def _compact_mcp_value(value, depth=0, key=''):
+    from gabriel.identity.mcp_gateway import SENSITIVE_KEY
+    if SENSITIVE_KEY.search(key):
+        return '[hidden]'
+    if depth > 5:
+        return '[truncated]'
+    if isinstance(value, dict):
+        return {str(child_key)[:48]: _compact_mcp_value(child, depth + 1, str(child_key)) for child_key, child in list(value.items())[:16]}
+    if isinstance(value, list):
+        return [_compact_mcp_value(child, depth + 1, key) for child in value[:8]]
+    if isinstance(value, str):
+        return value[:160]
+    return value
+
+
+def _compact_mcp_result(result):
+    entry=dict(status=result['status'],source_result_digest=result['result_digest'],raw_result_exported=False,
+        output_schema_validated=result.get('output_schema_validated') is True)
+    if result['status']!='read_only_result':
+        return entry
+    compacted=_compact_mcp_value(result.get('result'))
+    encoded=canonical(compacted)
+    if len(encoded)>MAX_MCP_RESULT_BYTES:
+        entry.update(status='result_summary_too_large',result_summary_exported=False)
+        return entry
+    entry.update(result=compacted,exported_result_digest=sha256(encoded).hexdigest(),result_summary_exported=True)
+    return entry
+
+
+def _mcp_context(service,token,role,vault=None,unchanged=None):
+    try:
+        if vault is None:
+            from gabriel.identity.vault import ProviderKeyRing,ProviderVault
+            vault=ProviderVault(service._dsn,ProviderKeyRing.from_file(os.environ.get('GABRIEL_PROVIDER_KEYRING_FILE')))
+        from gabriel.identity.mcp_gateway import McpGateway
+        gateway=McpGateway(vault)
+    except IdentityError as exc:
+        return dict(status='mcp_gateway_unavailable',error=str(exc)[:96],reads=[],omitted_template_count=0,
+            read_limit=MAX_MCP_READS,external_context='unavailable',raw_result_exported=False)
+    from gabriel.identity.model_protocol import ProbeError
+    from gabriel.identity.vault import SecretUnavailable
+    rows=gateway.templates_for_role(token,role,limit=MAX_MCP_READS)
+    selected=rows[:MAX_MCP_READS]
+    reads=[]
+    for row in selected:
+        base=dict(template=row['name'],connection=row['connection_name'],tool=row['tool'],argument_digest=row['argument_digest'],
+            source_authenticity='unverified',freshness='current_unverified',external_actions_authorized=False)
+        if unchanged is not None:unchanged()
+        try:
+            result=gateway.read_template(token,row['id'],role)
+            reads.append(dict(base,**_compact_mcp_result(result)))
+        except (ProbeError,SecretUnavailable) as exc:
+            reads.append(dict(base,status='read_failed',error=str(exc)[:96],result_summary_exported=False))
+        except AccessDenied as exc:
+            if str(exc) not in {'mcp_connection_scope_denied','mcp_tool_not_admitted','mcp_template_arguments_not_admitted'}:
+                raise
+            reads.append(dict(base,status='read_no_longer_admitted',error=str(exc),result_summary_exported=False))
+    omitted=(int(rows[0]['total_count'])-len(selected)) if rows else 0
+    successes=sum(row['status']=='read_only_result' for row in reads)
+    if not rows:
+        status='no_admitted_templates'
+    elif successes==len(selected) and successes:
+        status='completed'
+    elif successes:
+        status='partially_available'
+    else:
+        status='reads_unavailable'
+    return dict(status=status,
+        reads=reads,omitted_template_count=omitted,read_limit=MAX_MCP_READS,
+        external_context='unverified',raw_result_exported=False)
+
+
+def execute(service,token,case_id,input_evidence_id,role,name,*,job_id=None,vault=None):
     role_name(role)
     if name not in TOOLS[role]:raise AccessDenied('specialist_tool_not_admitted')
     def scope(conn):
@@ -290,6 +378,12 @@ def execute(service,token,case_id,input_evidence_id,role,name,*,job_id=None):
                 outputs.append(dict(remote(name,data),references=references))
             result=dict(artifacts=outputs,coverage='selected_sources_only')
         else:result=readiness
+    elif name=='read_mcp_context':
+        def unchanged():
+            with connection(service._dsn) as conn:
+                _,_,current,_=scope(conn)
+                if digest(current)!=binding:raise AccessDenied('tool_source_changed')
+        result=_mcp_context(service,token,role,vault=vault,unchanged=unchanged)
     elif name=='review_memory':
         from gabriel.identity.reviewed_memory import build
         with connection(service._dsn) as conn:
@@ -310,8 +404,8 @@ def execute(service,token,case_id,input_evidence_id,role,name,*,job_id=None):
     return value
 
 
-def inspect(service,token,case_id,input_evidence_id,role,name,request_id):
-    result=execute(service,token,case_id,input_evidence_id,role,name)
+def inspect(service,token,case_id,input_evidence_id,role,name,request_id,*,vault=None):
+    result=execute(service,token,case_id,input_evidence_id,role,name,vault=vault)
     artifact=service.acquire(token,case_id,request_id,canonical(dict(version=VERSION,role=role,
         input_evidence_id=str(input_evidence_id),tool_result=result,requires_review=True)).decode(),
         'Local investigation tool report',approved=True,parent_id=input_evidence_id)

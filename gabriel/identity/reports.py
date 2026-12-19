@@ -10,7 +10,8 @@ from gabriel.identity.service import AccessDenied,_audit,connection
 MAX_TIMELINE = 4096
 
 
-def case_report(service,token,case_id):
+def case_report(service,token,case_id,*,audit_generation=True):
+    if type(audit_generation) is not bool: raise AccessDenied('invalid_report_audit_mode')
     with connection(service._dsn) as conn:
         principal = service._human(conn,token)
         case = service._case(conn,principal,case_id)
@@ -80,21 +81,26 @@ def case_report(service,token,case_id):
                 'Source times and browser observations are unverified; clock skew is not corrected.',
                 'Custody hash validation does not authenticate the source or verify stored content bytes.',
                 'No evidence bodies, credentials, object paths or encryption key identifiers are included.'])
-        _audit(conn,'case.report_generated',principal,case['id'])
+        if audit_generation: _audit(conn,'case.report_generated',principal,case['id'])
         return dict(snapshot=snapshot,digest=sha256(canonical(snapshot)).hexdigest(),digest_scope='canonical_snapshot_utf8')
 
 
 def sanitized_case_report(service,token,case_id):
     """Allowlist the fields in a portable case record; audit using the existing report path."""
     source = case_report(service,token,case_id)['snapshot']
-    evidence = [{key: record[key] for key in (
-        'id','state','storage_state','source_kind','collected_at','custody_chain','content_integrity')
-        } for record in source['evidence']]
+    retained_evidence_keys = ('id','state','storage_state','source_kind','collected_at','custody_chain','content_integrity')
+    evidence = [{key: record[key] for key in retained_evidence_keys} for record in source['evidence']]
+    custody_events = [event for event in source['timeline'] if event['kind'].startswith('custody_')]
     timeline = [{key: event[key] for key in ('evidence_id','kind','time','time_basis','sequence','event_hash')}
-                for event in source['timeline'] if event['kind'].startswith('custody_')]
+                for event in custody_events]
+    omissions = dict(case_fields=['title','state','purpose','created_at'],organization_fields=['organization_id'],
+        evidence_metadata_fields=sum(max(0,len(record)-len(retained_evidence_keys)) for record in source['evidence']),
+        browser_observations=len(source['browser_observations']),task_ids=len(source['task_ids']),
+        non_custody_timeline_events=len(source['timeline'])-len(custody_events),
+        identical_artifact_groups=len(source['identical_artifacts']))
     snapshot = dict(schema_version=1,purpose='sanitized-case-metadata-v1',report_id=source['report_id'],
         case_id=source['case']['id'],generated_at=source['generated_at'],evidence=evidence,custody=timeline,
-        coverage='partial',limitations=[
+        omissions=omissions,coverage='partial',limitations=[
             'Record identifiers and timestamps can be sensitive; review before sharing.',
             'Evidence contents, source labels, case titles, personal and organization identifiers, '
             'browser and task metadata, content checksums, and storage internals are omitted.',

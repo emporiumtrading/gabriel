@@ -2,7 +2,26 @@
 
 Status: server/package component and actual Chrome for Testing/Brave generated-console journeys verified; independent and pilot acceptance pending. Original server source `35d2d38da6241ad2e17a1c0a48c3aedb8936a4ca` passed 579 tests plus actual restart/restore; the subsequent 589-case gate adds compact-ID and report regression. Browser source `1fecd75d8c0d99ba8f956b23943fd0c6d2a4ce71` passed 19 journey checks per browser in hosted PR run `39218948832` and its push run, including consent/pause denials, receipt inspection and persistent paired scope. See the ledger for exact source/package/image/artifact evidence and repair history. This adds a real Manifest V3 extension and a finite HTTPS gateway to the existing observation service. It does not establish accepted B0 review, actual console compatibility, autonomous hunting or release readiness. The [requirement reconciliation](GABRIEL_REQUIREMENT_STATUS.md) tracks all forty PRD requirements.
 
-## Operator workflow
+## Connect one tab from a case
+
+1. Sign in to the local workbench as an owner, administrator or analyst. Open a case and select **Connect a browser tab**. The download is the Gabriel extension packaged with this installation. The workbench checks its version and SHA-256 before serving it.
+2. If local extensions are allowed, unzip the package in a folder you can keep. Use a dedicated profile. Go to **chrome://extensions** or **brave://extensions**, enable **Developer mode** and use **Load unpacked** on the folder with the manifest. If the download is unavailable or your organization manages extensions, ask your operator for the reviewed package.
+3. Copy the 32-letter extension ID into the case and choose **Generate a connection code**. Keep it private. You see it once and need it for both steps of this pairing.
+4. Sign into the console yourself. In the Gabriel popup, choose the browser, enter a non-secret account label and click **Select current page**. Enter your exact local workbench HTTPS address, allow that address, paste the code and choose **Send selected tab to workbench** within three minutes.
+5. Back in the case, check the account, site, scope and time limit. Approve read-only sharing if correct. In the same tab’s popup paste the same code and click **Pair** within one minute. If you lose the code, stop the connection and start again.
+6. Click **Preview selected text**, remove sensitive details, approve the individual share and choose **Share reviewed text**. Check the receipt and the case evidence. If confirmation is missing, inspect the receipts before retrying. **Stop or cancel this connection** in the case revokes the server lease.
+
+The case connection allows up to eight manual captures over five minutes. AI sharing, scheduled collection and navigation are off. A heartbeat only shows that the extension has contacted the workbench recently. A preview is valid for one share on the selected document and connection. After switching tabs, pausing, or restarting the extension, preview again and approve only the text you intend to share.
+
+## Updating and recovering a connection
+
+The matching extension is **0.4.1**. Its permissions are unchanged. Stop each old pairing from Gabriel and the browser, check outstanding receipts, verify the new package checksum against the case download and reload the reviewed extension folder. Confirm its ID again. Prior lease receipts stay in the database. An earlier package cannot display the new recovery warnings.
+
+- **Lost capture reply.** Select **Check capture receipts**. Gabriel compares the lease, sequence and request ID. A missing, pending or different receipt leaves the attempt unresolved. Do not repeat it. Open the case and ask the operator to reconcile it.
+- **Closed tab, interrupted schedule or changed layout.** Inspect **Browser health**, stop the previous lease, check the account and read-only scope, and pair the intended page again. Only approved discovery checks visible headings, page title and link changes. Page labels are hints. Confirm the intended view manually.
+- **Browser restart.** The popup can report an earlier unconfirmed pairing or receipt. The warning uses random local markers and attempt times. It has no server token, case ID, address, account, page contents or preview. Warnings are limited to the latest 64 unresolved attempts within a day and pruned at status checks. An expired warning gives no evidence of revocation. Check the actual lease in Gabriel.
+
+## Standalone operator workflow
 
 Use the identity/case image with its existing private application DSN, evidence keyring and encrypted evidence volume. The operator authenticates to Gabriel through its existing CLI. External-console sign-in remains entirely human. The initial gateway supports one approved lease per process, one worker, and at most its original five-minute expiry. Loss/restart of the process requires a fresh private bootstrap and pairing; a durable start marker prevents reuse.
 

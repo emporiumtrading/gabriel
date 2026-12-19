@@ -8,7 +8,7 @@ from pathlib import Path
 import stat
 
 from gabriel.identity.cli import read_secret
-from gabriel.identity.service import IdentityError,InvalidIdentityInput
+from gabriel.identity.service import AccessDenied,IdentityError,InvalidIdentityInput
 from gabriel.identity.cases import CaseService
 from gabriel.identity.actions import ActionService
 from gabriel.identity.retention import RetentionService
@@ -100,6 +100,7 @@ def main():
     parser.add_argument('--case-id')
     parser.add_argument('--task-id')
     parser.add_argument('--evidence-id')
+    parser.add_argument('--playbook-id',default='all-local-patterns',help='Approved local playbook for attack-run')
     parser.add_argument('--ingestion-id')
     parser.add_argument('--content-file')
     parser.add_argument('--source-label')
@@ -232,8 +233,12 @@ def main():
         elif args.command=='get':
             result = service.get_case(token,args.case_id)
         elif args.command=='report':
+            if service.whoami(token).role=='viewer':
+                raise AccessDenied('detailed_report_role_required')
             result = service.case_report(token,args.case_id)
         elif args.command=='graph':
+            if service.whoami(token).role=='viewer':
+                raise AccessDenied('detailed_report_role_required')
             result = service.case_graph(token,args.case_id)
         elif args.command=='environment-get':
             result = service.environment_profile(token,args.case_id,include_identifiers=args.include_identifiers)
@@ -248,7 +253,7 @@ def main():
         elif args.command=='coordinator-stop':
             result = service.stop_coordinator(token,args.run_id)
         elif args.command=='attack-run':
-            result = service.run_attack_review(token,args.case_id,args.request_id,args.evidence_id)
+            result = service.run_attack_review(token,args.case_id,args.request_id,args.evidence_id,playbook_id=args.playbook_id)
         elif args.command=='attack-get':
             result = service.get_attack_review(token,args.case_id,args.run_id)
         elif args.command=='attack-list':

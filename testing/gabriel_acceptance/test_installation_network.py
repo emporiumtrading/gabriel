@@ -6,6 +6,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import MagicMock,patch
@@ -22,8 +23,11 @@ class NetworkCheckTests(unittest.TestCase):
     def app(self):
         app=installer.Installation.__new__(installer.Installation)
         app.config={'project':'gabriel-install-'+'a'*16}
+        app.env={}
         app.base_command=['docker','compose']
+        app.command=app.base_command.copy()
         app.database_tls=True
+        app.toolbus_tls_format='current'
         app.compose=MagicMock(return_value=json.dumps(report()).encode())
         return app
 
@@ -106,24 +110,36 @@ class NetworkCheckTests(unittest.TestCase):
         app=self.app();app.start_db=MagicMock();app.operator=MagicMock()
         app.config['project']='gabriel-install-'+'a'*16
         app.check_network=MagicMock(side_effect=installer.InstallationNetworkError('database_tcp'))
-        with self.assertRaises(installer.InstallationNetworkError): app.open('generated-test-password')
+        with patch.object(installer,'run') as host_run:
+            with self.assertRaises(installer.InstallationNetworkError): app.open('generated-test-password')
         app.operator.assert_not_called()
         app.compose.assert_called_once_with('stop','local-entry','workbench')
+        host_run.assert_called_once_with(app.base_command+['--file',str(installer.REPO/'compose.gabriel-specialist-ai.yml'),'stop','ai-egress-proxy'],env=app.env,timeout=30)
 
     def test_later_login_failure_is_not_reclassified_as_network_failure(self):
         app=self.app();app.start_db=MagicMock();app.check_network=MagicMock(return_value=report())
         app.config['port']=8444
         app.operator=MagicMock(side_effect=ValueError('installation denied at authentication'))
-        with self.assertRaisesRegex(ValueError,'installation denied at authentication') as raised: app.open('generated-test-password')
+        with patch.object(installer,'run'):
+            with self.assertRaisesRegex(ValueError,'installation denied at authentication') as raised: app.open('generated-test-password')
         self.assertNotIsInstance(raised.exception,installer.InstallationNetworkError)
 
     def test_stop_does_not_depend_on_new_connectivity_probe(self):
         app=self.app();app.start_db=MagicMock();app.operator=MagicMock()
         app.check_network=MagicMock(side_effect=AssertionError('must not block shutdown'))
-        app.stop()
+        with patch.object(installer,'run') as host_run:
+            app.stop()
         app.compose.assert_any_call('stop','local-entry','workbench')
         app.operator.assert_called_once_with('revoke')
         app.check_network.assert_not_called()
+        host_run.assert_called_once_with(app.base_command+['--file',str(installer.REPO/'compose.gabriel-specialist-ai.yml'),'stop','ai-egress-proxy'],env=app.env,timeout=30)
+
+    def test_ai_egress_shutdown_includes_only_the_overlay_proxy(self):
+        app=self.app()
+        with patch.object(installer,'run') as host_run:
+            app.stop_entry()
+        app.compose.assert_called_once_with('stop','local-entry','workbench')
+        host_run.assert_called_once_with(app.base_command+['--file',str(installer.REPO/'compose.gabriel-specialist-ai.yml'),'stop','ai-egress-proxy'],env=app.env,timeout=30)
 
     def test_migration_failure_after_network_success_is_not_a_network_denial(self):
         with tempfile.TemporaryDirectory() as root,patch.object(installer,'Installation') as constructor,patch.object(installer,'password',return_value='generated-test-password'),patch.object(sys,'argv',['install','initialize',root]),contextlib.redirect_stdout(io.StringIO()) as output:
@@ -143,9 +159,9 @@ class NetworkCheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,patch.object(installer,'private'),patch.object(installer,'read',return_value=manifest),patch.object(installer,'digest',return_value='digest'):
             backup=Path(directory)
             (backup/'database.dump').write_bytes(b'fixture')
-            with installer.tarfile.open(backup/'evidence.tar.gz','w:gz') as archive:
+            with tarfile.open(backup/'evidence.tar.gz','w:gz') as archive:
                 body=b'x'*29
-                member=installer.tarfile.TarInfo('./'+'a'*32+'.gbe')
+                member=tarfile.TarInfo('./'+'a'*32+'.gbe')
                 member.size=len(body)
                 archive.addfile(member,io.BytesIO(body))
             with self.assertRaisesRegex(ValueError,'fresh_restore_target_required'): app.restore(backup,backup)

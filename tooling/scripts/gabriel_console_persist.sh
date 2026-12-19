@@ -25,6 +25,7 @@ for phase in before after; do
     fi
     "${compose[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" --entrypoint python -e PYTHONPATH=/app \
         -v "$GITHUB_WORKSPACE/testing/gabriel_console/persist_demo.py:/persist.py:ro" \
+        -v "$GITHUB_WORKSPACE/testing/gabriel_identity/hunt_fixture.py:/hunt_fixture.py:ro" \
         -v "$output:/output" -v "$work/state:/state" -v "$work/objects:/objects" \
         -v "$work/secrets/app_dsn:/run/demo/app_dsn:ro" \
         -v "$work/evidence-keys/keyring.json:/run/demo/evidence-keyring.json:ro" \

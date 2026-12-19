@@ -51,6 +51,8 @@ bash gabriel.sh case-data purge-execute --attempt-id PREPARED_ATTEMPT_UUID
 
 Preparation and execution use the same preparing current owner/admin. `purge-cancel --approval-id ...` cancels a proposal/approval before preparation. For a prepared attempt use `purge-abort --attempt-id ...` only when authentic content is still present, or `purge-reconcile --attempt-id ...` to record confirmed absence. These reconciliation operations require a current owner/admin but do not recreate the original deletion authority. Changes in holds/policy require a fresh proposal and a fresh distinct approval before deletion. `governance` returns all current holds/dispositions within the 64-artifact/hold bounds plus bounded recent history, with total counts and truncation flags.
 
+The analyst workbench exposes the same backend workflow without weakening its checks: organization governance configures retention, case governance places/releases holds, evidence detail creates a purge proposal for a closed case, and the purge review page performs exact-digest approval, preparation, execution, cancellation, abort and absence reconciliation. The interface repeats that primary-object removal does not erase metadata, custody, approvals, exports, backups, memory or external copies.
+
 There is no automatic destructive scheduler, bulk purge, metadata-erasure command, backup/export deletion or cloud-object enforcement. No inert schedule configuration or simulated deletion integration is exposed. Those remain explicit acceptance work in CV-05; external custody checkpoints remain CV-04.
 
 ## Verification and rollback
