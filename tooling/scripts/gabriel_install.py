@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 """Local Docker test installation controller. Requires Python 3 and Docker Compose v2."""
 import argparse
+import base64
+from datetime import datetime, timezone
 import fcntl
 import getpass
+import hmac
+from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import re
 import stat
+import shutil
 import subprocess
 import sys
-import tarfile
+from time import monotonic
+from tempfile import TemporaryFile
 import webbrowser
 from uuid import uuid4
 
@@ -21,9 +27,8 @@ from gabriel_toolbus_prepare import prepare as toolbus_secrets
 
 REPO=Path(__file__).resolve().parents[2]
 COMPOSE=REPO/'compose.gabriel-installation.yml'
-MAX_BACKUP_BYTES=128*1024*1024
-MAX_EVIDENCE_OBJECTS=4096
-EVIDENCE_MEMBER=re.compile(r'\./[0-9a-f]{32}\.gbe')
+sys.path.insert(0,str(REPO))
+from gabriel.identity.backup_archive import MAX_BACKUP_BYTES, evidence_inventory
 NETWORK_CHECK="""import json,socket
 result={'version':'gabriel-install-network-v1','dns_resolves':False,'tcp_reachable':False}
 try:
@@ -49,10 +54,23 @@ class InstallationNetworkError(ValueError):
 DB_TLS_COMPOSE=REPO/'compose.gabriel-installation-db-tls.yml'
 DB_TLS_RECEIPT='database-tls.json'
 TOOLBUS_TLS_RECEIPT='toolbus-tls.json'
+WEB_TLS_RECEIPT='web-tls.json'
 
 
 class InstallationDatabaseTlsRequired(ValueError):
     pass
+
+
+class InstallationToolbusTlsRenewalRequired(ValueError):
+    pass
+
+
+class InstallationUnverifiedSourceRequired(ValueError):
+    pass
+
+
+PROVENANCE_KEYS=('source_commit','source_tree_sha1','operator_supplied_image','image_config_sha256','provenance_override')
+PROVENANCE_OVERRIDES={'uncommitted_source_accepted','unknown_source_accepted'}
 
 
 class DockerOperationError(ValueError):
@@ -63,7 +81,8 @@ class DockerOperationError(ValueError):
 
 
 def run(command,*,env=None,payload=None,output=None,timeout=None):
-    completed=subprocess.run(command,cwd=REPO,env=env,input=payload,stdout=output if output is not None else subprocess.PIPE,
+    source={'stdin':payload} if hasattr(payload,'fileno') else {'input':payload}
+    completed=subprocess.run(command,cwd=REPO,env=env,**source,stdout=output if output is not None else subprocess.PIPE,
         stderr=subprocess.PIPE,check=False,timeout=timeout)
     if completed.returncode:
         try:
@@ -100,6 +119,51 @@ def read(path):
     return json.loads(data,object_pairs_hook=unique)
 
 
+def backup_mac(manifest,keys):
+    # Derive a key for the manifest only. The public keyring fingerprint is not a secret.
+    ring=read(keys/'evidence'/'keyring.json')
+    if ring.get('purpose')!='evidence-v1':
+        raise ValueError('invalid_evidence_keyring')
+    key=base64.b64decode(ring['keys'][ring['active']],validate=True)
+    if len(key)!=32: raise ValueError('invalid_evidence_keyring')
+    signing=hmac.digest(key,b'gabriel/backup/v2/manifest',sha256)
+    data=json.dumps(manifest,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    return hmac.digest(signing,data,sha256).hex()
+
+
+def verified_payload(path,expected,limit):
+    # Restore precisely the checked bytes even if a file changes after preflight.
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,'rb') as stream:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError('regular_file_required')
+        data=stream.read(limit+1)
+    if len(data)>limit or sha256(data).hexdigest()!=expected:
+        raise ValueError('backup_digest_mismatch')
+    return data
+
+
+@contextmanager
+def checked_stream(path,expected=None):
+    # A changed backup cannot replace verified bytes between preflight and
+    # Docker reading stdin. Only the private temporary file is passed through.
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,'rb') as source, TemporaryFile() as checked:
+        info=os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=MAX_BACKUP_BYTES:
+            raise ValueError('backup_file_limit')
+        digest=sha256()
+        for chunk in iter(lambda:source.read(1024*1024),b''):
+            if checked.tell()+len(chunk)>info.st_size:
+                raise ValueError('backup_digest_mismatch')
+            digest.update(chunk)
+            checked.write(chunk)
+        if checked.tell()!=info.st_size or (expected is not None and not hmac.compare_digest(digest.hexdigest(),expected)):
+            raise ValueError('backup_digest_mismatch')
+        checked.seek(0)
+        yield checked
+
+
 def external(path):
     path=Path(path).absolute()
     if path!=path.resolve() or path==REPO or REPO in path.parents or '\n' in str(path) or '$' in str(path):
@@ -115,28 +179,82 @@ def prepare_tls(directory,image,*,database=False):
         'database-tls' if database else 'tls','--directory','/tls'])
 
 
+def cleanup_incomplete_tls(directory,temporary,receipt_path,name,published):
+    try:
+        temporary.unlink(missing_ok=True)
+    except BaseException:
+        pass
+    if published:
+        return
+    try:
+        receipt=read(receipt_path)
+    except FileNotFoundError:
+        receipt={}
+    except BaseException:
+        return
+    if type(receipt) is dict and receipt.get('directory')==name:
+        return
+    try:
+        shutil.rmtree(directory,ignore_errors=True)
+    except BaseException:
+        pass
+
+
 def publish_database_tls(root,image):
     if len(list(root.glob('database-tls-*')))>=16:
         raise ValueError('database_tls_history_limit_requires_operator_review')
     name='database-tls-'+uuid4().hex
-    prepare_tls(root/name,image,database=True)
-    fsync_directory(root/name)
+    directory=root/name
     temporary=root/('pending-'+uuid4().hex+'.json')
-    write(temporary,{'directory':name})
-    os.replace(temporary,root/DB_TLS_RECEIPT)
-    fsync_directory(root)
+    published=False
+    try:
+        prepare_tls(directory,image,database=True)
+        fsync_directory(directory)
+        write(temporary,{'directory':name})
+        os.replace(temporary,root/DB_TLS_RECEIPT)
+        published=True
+        fsync_directory(root)
+    except BaseException:
+        cleanup_incomplete_tls(directory,temporary,root/DB_TLS_RECEIPT,name,published)
+        raise
 
 
 def publish_toolbus_tls(root):
     if len(list(root.glob('toolbus-tls-*')))>=16:
         raise ValueError('toolbus_tls_history_limit_requires_operator_review')
     name='toolbus-tls-'+uuid4().hex
-    toolbus_secrets(root/name)
-    fsync_directory(root/name)
+    directory=root/name
     temporary=root/('pending-'+uuid4().hex+'.json')
-    write(temporary,{'directory':name})
-    os.replace(temporary,root/TOOLBUS_TLS_RECEIPT)
-    fsync_directory(root)
+    published=False
+    try:
+        toolbus_secrets(directory)
+        fsync_directory(directory)
+        write(temporary,{'directory':name})
+        os.replace(temporary,root/TOOLBUS_TLS_RECEIPT)
+        published=True
+        fsync_directory(root)
+    except BaseException:
+        cleanup_incomplete_tls(directory,temporary,root/TOOLBUS_TLS_RECEIPT,name,published)
+        raise
+
+
+def publish_web_tls(root,image):
+    if len(list(root.glob('web-tls-*')))>=16:
+        raise ValueError('web_tls_history_limit_requires_operator_review')
+    name='web-tls-'+uuid4().hex
+    directory=root/name
+    temporary=root/('pending-'+uuid4().hex+'.json')
+    published=False
+    try:
+        prepare_tls(directory,image)
+        fsync_directory(directory)
+        write(temporary,{'directory':name})
+        os.replace(temporary,root/WEB_TLS_RECEIPT)
+        published=True
+        fsync_directory(root)
+    except BaseException:
+        cleanup_incomplete_tls(directory,temporary,root/WEB_TLS_RECEIPT,name,published)
+        raise
 
 
 def fsync_directory(directory):
@@ -145,22 +263,43 @@ def fsync_directory(directory):
     finally: os.close(fd)
 
 
-def prepare(root,port,image):
+def valid_provenance_fields(row):
+    return ((row.get('source_commit') is None or re.fullmatch(r'[a-f0-9]{40}',row['source_commit']) is not None)
+        and (row.get('source_tree_sha1') is None or re.fullmatch(r'[a-f0-9]{40}',row['source_tree_sha1']) is not None)
+        and type(row.get('operator_supplied_image')) is bool
+        and re.fullmatch(r'[a-f0-9]{64}',row.get('image_config_sha256','')) is not None
+        and row.get('provenance_override') in PROVENANCE_OVERRIDES|{None})
+
+
+def provenance_compatible(backup,config):
+    if backup['image_config_sha256']!=config['image_config_sha256']:
+        return False
+    for key in ('source_commit','source_tree_sha1'):
+        if backup[key] is not None and config[key] is not None and backup[key]!=config[key]:
+            return False
+    return True
+
+
+def prepare(root,port,image,*,allow_unverified_source=False):
     if root.exists() or type(port) is not int or not 1024<=port<=65535: raise ValueError('new_directory_and_local_port_required')
     run(['docker','info'])
     run(['docker','compose','version'])
-    image=build_image(image)
+    image,provenance=build_image(image,allow_unverified_source=allow_unverified_source)
     root.mkdir(mode=0o700)
-    database_secrets(root/'database')
-    keyring(root/'provider')
-    keyring(root/'evidence',purpose='evidence-v1')
-    prepare_tls(root/'tls',image)
-    publish_toolbus_tls(root)
-    publish_database_tls(root,image)
-    manifest=dict(schema_version=1,purpose='gabriel-local-test-installation-v1',project='gabriel-install-'+uuid4().hex[:16],
-        port=port,image=image,source=run(['git','rev-parse','HEAD']).decode().strip(),production_admitted=False)
-    write(root/'installation.json',manifest)
-    return manifest
+    try:
+        database_secrets(root/'database')
+        keyring(root/'provider')
+        keyring(root/'evidence',purpose='evidence-v1')
+        prepare_tls(root/'tls',image)
+        publish_toolbus_tls(root)
+        publish_database_tls(root,image)
+        manifest=dict(schema_version=2,purpose='gabriel-local-test-installation-v1',project='gabriel-install-'+uuid4().hex[:16],
+            port=port,image=image,production_admitted=False,**provenance)
+        write(root/'installation.json',manifest)
+        return manifest
+    except BaseException:
+        shutil.rmtree(root,ignore_errors=True)
+        raise
 
 
 class Installation:
@@ -169,15 +308,39 @@ class Installation:
         self.root=root
         self.config=read(root/'installation.json')
         c=self.config
-        if (set(c)!={'schema_version','purpose','project','port','image','source','production_admitted'} or c['schema_version']!=1
-                or c['purpose']!='gabriel-local-test-installation-v1' or c['production_admitted'] is not False
-                or re.fullmatch(r'gabriel-install-[a-f0-9]{16}',c['project']) is None
-                or re.fullmatch(r'sha256:[a-f0-9]{64}',c['image']) is None
-                or re.fullmatch(r'[a-f0-9]{40}',c['source']) is None or type(c['port']) is not int or not 1024<=c['port']<=65535):
+        common_valid=(c.get('purpose')=='gabriel-local-test-installation-v1' and c.get('production_admitted') is False
+            and re.fullmatch(r'gabriel-install-[a-f0-9]{16}',c.get('project','')) is not None
+            and re.fullmatch(r'sha256:[a-f0-9]{64}',c.get('image','')) is not None
+            and type(c.get('port')) is int and 1024<=c['port']<=65535)
+        legacy_keys={'schema_version','purpose','project','port','image','source','production_admitted'}
+        current_keys={'schema_version','purpose','project','port','image','production_admitted',*PROVENANCE_KEYS}
+        legacy_valid=(set(c)==legacy_keys and c.get('schema_version')==1
+            and re.fullmatch(r'[a-f0-9]{40}',c.get('source','')) is not None)
+        current_valid=set(c)==current_keys and c.get('schema_version')==2 and valid_provenance_fields(c)
+        if not common_valid or not (legacy_valid or current_valid):
             raise ValueError('invalid_installation')
         self.env=dict(os.environ,GABRIEL_INSTALL_ROOT=str(root),GABRIEL_INSTALL_PORT=str(c['port']),GABRIEL_INSTALL_IMAGE=c['image'],GABRIEL_HERMES_IMAGE=c['project']+'-hermes:local')
+        self.configure_web_tls()
         self.configure_toolbus_tls()
         self.configure_database_tls()
+
+    def configure_web_tls(self):
+        expected={'ca.pem','server.pem','server.key'}
+        try: receipt=read(self.root/WEB_TLS_RECEIPT)
+        except FileNotFoundError:
+            directory=self.root/'tls'
+            generation=None
+        else:
+            if (type(receipt) is not dict or set(receipt)!={'directory'} or type(receipt['directory']) is not str
+                    or re.fullmatch(r'web-tls-[0-9a-f]{32}',receipt['directory']) is None):
+                raise ValueError('invalid_web_tls_receipt')
+            directory=self.root/receipt['directory']
+            generation=receipt['directory']
+        private(directory)
+        if set(p.name for p in directory.iterdir())!=expected:
+            raise ValueError('invalid_web_tls_directory')
+        self.env['GABRIEL_WEB_TLS_DIR']=str(directory)
+        self.web_tls_generation=generation
 
     def configure_toolbus_tls(self):
         receipt=read(self.root/TOOLBUS_TLS_RECEIPT)
@@ -186,10 +349,18 @@ class Installation:
             raise ValueError('invalid_toolbus_tls_receipt')
         directory=self.root/receipt['directory']
         private(directory)
-        if set(p.name for p in directory.iterdir())!={'ca.pem','server.pem','server.key','token'}:
+        names=set(p.name for p in directory.iterdir())
+        legacy={'ca.pem','server.pem','server.key','token'}
+        current={'ca.pem','hermes.pem','hermes.key','hermes.token','tools.pem','tools.key','tools.token'}
+        if names not in (legacy,current):
             raise ValueError('invalid_toolbus_tls_directory')
+        self.toolbus_tls_format='legacy' if names==legacy else 'current'
         self.env['GABRIEL_TOOLBUS_TLS_DIR']=str(directory)
         self.toolbus_tls=receipt
+
+    def require_current_toolbus_tls(self):
+        if self.toolbus_tls_format!='current':
+            raise InstallationToolbusTlsRenewalRequired('legacy_toolbus_tls_renewal_required')
 
     def configure_database_tls(self):
         self.base_command=['docker','compose','--project-name',self.config['project'],'--file',str(COMPOSE)]
@@ -238,6 +409,15 @@ class Installation:
         if value.get('status')!='ok': raise ValueError('operator_operation_denied')
         return value['result']
 
+    def configure_oidc(self,settings_path):
+        self.command=self.base_command.copy()
+        info=settings_path.stat(follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode & 0o077:
+            raise ValueError('private_operator_owned_oidc_settings_required')
+        settings=read(settings_path)
+        if not isinstance(settings,dict):raise ValueError('invalid_oidc_settings_file')
+        return self.operator('oidc-config',dict(port=self.config['port'],settings=settings))
+
     def require_database_tls(self):
         if not self.database_tls:
             raise InstallationDatabaseTlsRequired('database_tls_rebuild_required')
@@ -248,6 +428,7 @@ class Installation:
 
     def stop_entry(self):
         self.compose('stop','local-entry','workbench')
+        run(self.base_command+['--file',str(REPO/'compose.gabriel-specialist-ai.yml'),'stop','ai-egress-proxy'],env=self.env,timeout=30)
 
     def stop(self):
         self.stop_entry()
@@ -257,10 +438,20 @@ class Installation:
                 self.operator('revoke')
         finally: self.compose('stop','hermes','investigation-tools','identity-db')
 
-    def open(self,password,*,ai_egress=False,username=None):
+    def open(self,password,*,ai_egress=False,username=None,identity_mode='local',oidc_setup=False):
         if type(ai_egress) is not bool:raise ValueError('invalid_ai_egress_option')
+        self.require_current_toolbus_tls()
+        if identity_mode not in {'local','oidc'} or type(oidc_setup) is not bool or (oidc_setup and identity_mode!='local'):
+            raise ValueError('invalid_identity_mode')
         self.command=self.base_command.copy()
+        self.env['GABRIEL_IDENTITY_MODE']=identity_mode
+        if oidc_setup or identity_mode=='oidc':
+            self.env['GABRIEL_OIDC_SETTINGS_FILE']='/var/lib/gabriel-workbench/oidc-settings.json'
+        else:
+            self.env.pop('GABRIEL_OIDC_SETTINGS_FILE',None)
         if ai_egress:self.command.extend(['--file',str(REPO/'compose.gabriel-specialist-ai.yml')])
+        if oidc_setup or identity_mode=='oidc':
+            self.operator('oidc-check',{'port':self.config['port']})
         self.stop_entry()
         self.start_db()
         self.check_network()
@@ -272,28 +463,56 @@ class Installation:
         return dict(endpoint='https://localhost:'+str(self.config['port'])+'/claim',ai_egress=ai_egress,**ticket)
 
     def backup(self,destination):
+        started=monotonic()
         self.require_database_tls()
         if destination.exists(): raise ValueError('new_backup_directory_required')
         destination.mkdir(mode=0o700)
-        self.stop_entry()
-        self.start_db()
-        self.operator('revoke')
-        receipt=self.operator('receipt')
-        with (destination/'database.dump').open('xb') as stream:
-            self.compose('exec','-T','identity-db','pg_dump','-U','postgres','-d','gabriel','--format=custom',output=stream)
-        with (destination/'evidence.tar.gz').open('xb') as stream:
-            self.compose('run','--rm','--no-deps','-T','--entrypoint','tar','operator','-czf','-','-C','/var/lib/gabriel-evidence','.',output=stream)
-        validate_backup_files(destination)
-        manifest=dict(schema_version=1,purpose='gabriel-quiesced-test-backup-v1',image=self.config['image'],source=self.config['source'],
-            identity=receipt,files={name:digest(destination/name) for name in ('database.dump','evidence.tar.gz')},
-            key_fingerprints={name:digest(self.root/name/'keyring.json') for name in ('provider','evidence')})
-        write(destination/'backup.json',manifest)
-        return {'backup_complete':True,'workbench_stopped':True,'keys_included':False}
+        try:
+            self.stop_entry()
+            self.start_db()
+            self.operator('revoke')
+            receipt=self.operator('receipt')
+            snapshot_at=datetime.now(timezone.utc).isoformat()
+            with (destination/'database.dump').open('xb') as stream:
+                self.compose('exec','-T','identity-db','pg_dump','-U','postgres','-d','gabriel','--format=custom',output=stream)
+            with (destination/'evidence.tar.gz').open('xb') as stream:
+                # The shell-free image has no tar executable. USTAR keeps the
+                # flat headers required by the bounded evidence reader.
+                archive_program = (
+                    "import sys, tarfile\n"
+                    "with tarfile.open(fileobj=sys.stdout.buffer, mode='w|gz', "
+                    "format=tarfile.USTAR_FORMAT) as archive:\n"
+                    "    archive.add('/var/lib/gabriel-evidence', arcname='.')\n"
+                )
+                self.compose('run','--rm','--no-deps','-T','--entrypoint','python',
+                             'operator','-c',archive_program,output=stream)
+            archive=validate_backup_files(destination)
+            common=dict(snapshot_at=snapshot_at,image=self.config['image'],
+                identity=receipt,files={name:digest(destination/name) for name in ('database.dump','evidence.tar.gz')},
+                key_fingerprints={name:digest(self.root/name/'keyring.json') for name in ('provider','evidence')})
+            if self.config['schema_version']==2:
+                provenance={key:self.config[key] for key in PROVENANCE_KEYS}
+                manifest=dict(schema_version=3,purpose='gabriel-quiesced-test-backup-v3',**common,**provenance)
+            else:
+                manifest=dict(schema_version=2,purpose='gabriel-quiesced-test-backup-v2',source=self.config['source'],**common)
+            manifest['manifest_hmac_sha256']=backup_mac(manifest,self.root)
+            write(destination/'backup.json',manifest)
+            fsync_directory(destination)
+            return {'backup_complete':True,'workbench_stopped':True,'keys_included':False,
+                'measurement':dict(scope='successful_local_backup',snapshot_at=snapshot_at,
+                    manifest_sha256=digest(destination/'backup.json'),elapsed_seconds=round(monotonic()-started,3),
+                    database_dump_bytes=(destination/'database.dump').stat().st_size,
+                    evidence_archive_bytes=(destination/'evidence.tar.gz').stat().st_size,
+                    evidence_objects=archive['evidence_objects'],expanded_evidence_bytes=archive['expanded_bytes'])}
+        except BaseException:
+            shutil.rmtree(destination,ignore_errors=True)
+            raise
 
 
     def renew_database_tls(self):
         self.require_database_tls()
-        image=build_image(self.config['image'])
+        image=self.config['image']
+        validate_installation_image(image)
         self.stop_entry()
         self.compose('stop','identity-db')
         publish_database_tls(self.root,image)
@@ -303,23 +522,32 @@ class Installation:
         return {'database_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True}
 
     def renew_toolbus_tls(self):
-        self.stop_entry()
-        self.compose('stop','hermes','investigation-tools')
         publish_toolbus_tls(self.root)
         self.configure_toolbus_tls()
+        self.stop_entry()
+        self.compose('stop','hermes','investigation-tools')
         return {'toolbus_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True}
 
-    def rebuild(self,backup,image=None):
+    def renew_web_tls(self):
+        image=self.config['image']
+        validate_installation_image(image)
+        self.stop_entry()
+        publish_web_tls(self.root,image)
+        self.configure_web_tls()
+        return {'web_tls_renewed':True,'services_stopped':True,'requires_fresh_login':True,'browser_trust_update_required':True}
+
+    def rebuild(self,backup,image=None,*,allow_unverified_source=False):
         if backup.exists(): raise ValueError('new_backup_directory_required')
         if len(list(self.root.glob('rebuild-*.json')))>=32:
             raise ValueError('rebuild_history_limit_requires_operator_review')
-        candidate=build_image(image)
+        candidate,provenance=build_image(image,allow_unverified_source=allow_unverified_source)
         readiness=json.loads(run(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
             '--security-opt','no-new-privileges','--entrypoint','python',candidate,
             '-m','gabriel.identity.gateway_cli','ai-readiness','--ai-model','openai/gpt-oss-120b']))
         if readiness.get('projection_version')!='browser-candidate-ai-v1':
             raise ValueError('browser_ai_installation_image_required')
-        new=dict(self.config,image=candidate,source=run(['git','rev-parse','HEAD']).decode().strip())
+        new=dict(schema_version=2,purpose=self.config['purpose'],project=self.config['project'],port=self.config['port'],
+            image=candidate,production_admitted=False,**provenance)
         before=self
         if not self.database_tls:
             self.stop()
@@ -349,50 +577,159 @@ print(json.dumps({'migrated':True}))
             raise ValueError('rebuild_identity_verification_failed')
         if any(digest(self.root/name/'keyring.json')!=value for name,value in previous['key_fingerprints'].items()):
             raise ValueError('rebuild_key_identity_changed')
-        return dict(rebuilt=True,image=candidate,source=new['source'],backup=str(backup),
+        return dict(rebuilt=True,image=candidate,source_commit=new['source_commit'],source_tree_sha1=new['source_tree_sha1'],
+            operator_supplied_image=new['operator_supplied_image'],image_config_sha256=new['image_config_sha256'],
+            provenance_override=new['provenance_override'],backup=str(backup),
             original_identity_retained=True,original_keys_retained=True,requires_fresh_login=True,
             production_admitted=False,browser_ai=readiness)
 
-    def restore(self,backup,keys):
-        self.require_database_tls()
+    def _checked_backup(self,backup,keys,legacy_manifest_sha256,*,inventory=None):
         private(backup);private(keys)
         manifest=read(backup/'backup.json')
-        if (set(manifest)!={'schema_version','purpose','image','source','identity','files','key_fingerprints'}
-                or manifest['schema_version']!=1 or manifest['purpose']!='gabriel-quiesced-test-backup-v1'
-                or manifest['image']!=self.config['image'] or manifest['source']!=self.config['source']
+        version=manifest['schema_version']
+        if self.config['schema_version']==2:
+            fields={'schema_version','purpose','image','identity','files','key_fingerprints',*PROVENANCE_KEYS}
+            versions=(3,)
+            provenance_match=valid_provenance_fields(manifest) and provenance_compatible(manifest,self.config)
+        else:
+            fields={'schema_version','purpose','image','source','identity','files','key_fingerprints'}
+            versions=(1,2)
+            provenance_match=manifest.get('source')==self.config['source']
+        if version in (2,3):
+            fields.update(('snapshot_at','manifest_hmac_sha256'))
+        if (type(version) is not int or version not in versions or set(manifest)!=fields
+                or manifest['purpose']!='gabriel-quiesced-test-backup-v'+str(version)
+                or manifest['image']!=self.config['image'] or not provenance_match
                 or set(manifest['files'])!={'database.dump','evidence.tar.gz'} or set(manifest['key_fingerprints'])!={'provider','evidence'}):
             raise ValueError('matching_source_backup_required')
-        validate_backup_files(backup)
-        for name,value in manifest['files'].items():
-            if digest(backup/name)!=value: raise ValueError('backup_digest_mismatch')
         for name,value in manifest['key_fingerprints'].items():
             if digest(keys/name/'keyring.json')!=value: raise ValueError('original_keys_required')
+        age=None
+        if version in (2,3):
+            mac=manifest.pop('manifest_hmac_sha256')
+            if (legacy_manifest_sha256 is not None or type(mac) is not str
+                    or not hmac.compare_digest(mac,backup_mac(manifest,keys))):
+                raise ValueError('invalid_backup_authentication')
+            snapshot=datetime.fromisoformat(manifest['snapshot_at'])
+            if snapshot.utcoffset() is None: raise ValueError('invalid_backup_time')
+            age=(datetime.now(timezone.utc)-snapshot).total_seconds()
+            if age<0: raise ValueError('backup_time_in_future')
+        else:
+            # Old backups have no MAC. Require a digest kept outside the backup.
+            if not legacy_manifest_sha256: raise ValueError('legacy_backup_origin_required')
+            raw=verified_payload(backup/'backup.json',legacy_manifest_sha256,65536)
+            if json.loads(raw)!=manifest: raise ValueError('legacy_backup_manifest_changed')
+        for name,value in manifest['files'].items():
+            if not 0<(backup/name).lstat().st_size<=MAX_BACKUP_BYTES or digest(backup/name)!=value:
+                raise ValueError('backup_digest_mismatch')
+        archive=validate_backup_files(backup,inventory=inventory,expected=manifest['files']['evidence.tar.gz'])
+        details={}
+        if version==3:
+            details['backup_provenance']={key:manifest[key] for key in PROVENANCE_KEYS}
+        return manifest,dict(snapshot_age_seconds=None if age is None else round(age,3),
+            authentication='evidence_key_hmac_v2' if version in (2,3) else 'external_manifest_digest_v1',
+            **details,
+            database_dump_bytes=(backup/'database.dump').stat().st_size,
+            evidence_archive_bytes=(backup/'evidence.tar.gz').stat().st_size,
+            evidence_objects=archive['evidence_objects'],expanded_evidence_bytes=archive['expanded_bytes'])
+
+    def verify_backup(self,backup,keys,*,legacy_manifest_sha256=None):
+        _,details=self._checked_backup(backup,keys,legacy_manifest_sha256)
+        return dict(backup_verified=True,restore_performed=False,measurement=details)
+
+    def assess_backup(self,backup):
+        self.require_database_tls()
+        objects=[]
+        manifest,details=self._checked_backup(backup,self.root,None,inventory=objects)
+        coverage=self.operator('backup-coverage',dict(identity=manifest['identity'],objects=objects,
+                                                     snapshot_at=manifest['snapshot_at']))
+        return dict(coverage=coverage,snapshot_at=manifest['snapshot_at'],measurement=details,
+                    files=manifest['files'],restore_performed=False,deletion_performed=False)
+
+    def restore(self,backup,keys,*,legacy_manifest_sha256=None):
+        started=monotonic()
+        self.require_database_tls()
         # No service or volume may already exist in a fresh restore target.
         if self.compose('ps','--all','--quiet').strip() or run(['docker','volume','ls','-q','--filter','label=com.docker.compose.project='+self.config['project']]).strip():
             raise ValueError('fresh_restore_target_required')
-        for name in ('provider','evidence'):
-            target=self.root/name/'keyring.json'
-            target.chmod(0o600)
-            with target.open('wb') as stream: stream.write((keys/name/'keyring.json').read_bytes())
-            target.chmod(0o444)
-        self.start_db()
-        self.check_network()
-        self.compose('exec','-T','identity-db','pg_restore','-U','postgres','--dbname=gabriel','--exit-on-error','--single-transaction',payload=(backup/'database.dump').read_bytes())
-        raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=(backup/'evidence.tar.gz').read_bytes())
-        if json.loads(raw).get('status')!='ok': raise ValueError('object_restore_denied')
-        self.operator('restore-receipt',manifest['identity'])
-        return {'restored':True,'requires_fresh_login':True,'production_admitted':False}
+        manifest,details=self._checked_backup(backup,keys,legacy_manifest_sha256)
+        try:
+            for name in ('provider','evidence'):
+                key_bytes=verified_payload(keys/name/'keyring.json',manifest['key_fingerprints'][name],65536)
+                target=self.root/name/'keyring.json'
+                target.chmod(0o600)
+                try:
+                    with target.open('wb') as stream: stream.write(key_bytes)
+                finally: target.chmod(0o444)
+            self.start_db()
+            self.check_network()
+            with checked_stream(backup/'database.dump',manifest['files']['database.dump']) as payload:
+                self.compose('exec','-T','identity-db','pg_restore','-U','postgres','--dbname=gabriel','--exit-on-error','--single-transaction',payload=payload)
+            with checked_stream(backup/'evidence.tar.gz',manifest['files']['evidence.tar.gz']) as payload:
+                raw=self.compose('run','--rm','--no-deps','-T','operator','restore-objects',payload=payload)
+            receipt=json.loads(raw)
+            if receipt.get('status')!='ok' or receipt.get('result',{}).get('restored_objects')!=details['evidence_objects']:
+                raise ValueError('object_restore_denied')
+            self.operator('restore-receipt',manifest['identity'])
+            return {'restored':True,'requires_fresh_login':True,'production_admitted':False,
+                'recovery_measurement':dict(scope='successful_local_fresh_restore',elapsed_seconds=round(monotonic()-started,3),**details)}
+        except BaseException:
+            try:
+                self.compose('down','--volumes','--remove-orphans')
+            except BaseException:
+                pass
+            raise
 
 
-def build_image(image):
-    if image is None:
-        image=run(['docker','build','--quiet','-f','gabriel/identity/Dockerfile','--target','production','.']).decode().strip().splitlines()[-1]
-    if re.fullmatch(r'sha256:[a-f0-9]{64}',image) is None: raise ValueError('exact_local_image_id_required')
+def git_output(*arguments):
+    completed=subprocess.run(['git',*arguments],cwd=REPO,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=False,timeout=10)
+    if completed.returncode: raise ValueError('git_source_unavailable')
+    return completed.stdout.decode().strip()
+
+
+def source_provenance(allow_unverified_source=False):
+    try:
+        commit=git_output('rev-parse','HEAD')
+        if re.fullmatch(r'[a-f0-9]{40}',commit) is None: raise ValueError('invalid_git_source')
+        status=git_output('status','--porcelain=v1','--untracked-files=all')
+    except (OSError,ValueError,subprocess.SubprocessError):
+        if not allow_unverified_source:
+            raise InstallationUnverifiedSourceRequired('unknown_source_provenance') from None
+        return dict(source_commit=None,source_tree_sha1=None,provenance_override='unknown_source_accepted')
+    if status:
+        if not allow_unverified_source:
+            raise InstallationUnverifiedSourceRequired('uncommitted_source_provenance')
+        return dict(source_commit=commit,source_tree_sha1=None,provenance_override='uncommitted_source_accepted')
+    tree=git_output('rev-parse','HEAD^{tree}')
+    if re.fullmatch(r'[a-f0-9]{40}',tree) is None: raise ValueError('invalid_git_source_tree')
+    return dict(source_commit=commit,source_tree_sha1=tree,provenance_override=None)
+
+
+def validate_installation_image(image):
+    if re.fullmatch(r'sha256:[a-f0-9]{64}',image or '') is None: raise ValueError('exact_local_image_id_required')
     inspected=json.loads(run(['docker','image','inspect',image]))[0]
-    if inspected['Config']['User']!='10001:10001': raise ValueError('non_root_image_required')
-    if (inspected['Config'].get('Labels') or {}).get('org.gabriel.installation-db-tls')!='v1':
+    config=inspected.get('Config')
+    if type(config) is not dict: raise ValueError('invalid_image_configuration')
+    if config['User']!='10001:10001': raise ValueError('non_root_image_required')
+    if (config.get('Labels') or {}).get('org.gabriel.installation-db-tls')!='v1':
         raise InstallationDatabaseTlsRequired('database_tls_image_required')
-    return image
+    encoded=json.dumps(config,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    return sha256(encoded).hexdigest()
+
+
+def build_image(image=None,*,allow_unverified_source=False):
+    if image is None:
+        provenance=source_provenance(allow_unverified_source)
+        image=run(['docker','build','--quiet','-f','gabriel/identity/Dockerfile','--target','production','.']).decode().strip().splitlines()[-1]
+        if source_provenance(allow_unverified_source)!=provenance:
+            raise ValueError('source_changed_during_build')
+        operator_supplied=False
+    else:
+        provenance=dict(source_commit=None,source_tree_sha1=None,provenance_override=None)
+        operator_supplied=True
+    config_digest=validate_installation_image(image)
+    provenance.update(operator_supplied_image=operator_supplied,image_config_sha256=config_digest)
+    return image,provenance
 
 
 def digest(path):
@@ -404,24 +741,15 @@ def digest(path):
     return value.hexdigest()
 
 
-def validate_backup_files(directory):
+def validate_backup_files(directory,*,inventory=None,expected=None):
     for name in ('database.dump','evidence.tar.gz'):
         info=(directory/name).lstat()
         if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=MAX_BACKUP_BYTES:
             raise ValueError('test_backup_file_limit')
-    objects=set();expanded=0
-    try:
-        with tarfile.open(directory/'evidence.tar.gz',mode='r:gz') as archive:
-            for member in archive:
-                if member.name=='.' and member.isdir(): continue
-                if (not member.isfile() or EVIDENCE_MEMBER.fullmatch(member.name) is None
-                        or member.name in objects or not 29<=member.size<=128*1024+28
-                        or len(objects)>=MAX_EVIDENCE_OBJECTS):
-                    raise ValueError('invalid_evidence_archive')
-                objects.add(member.name);expanded+=member.size
-                if expanded>MAX_BACKUP_BYTES: raise ValueError('test_backup_expanded_limit')
-    except tarfile.TarError:
-        raise ValueError('invalid_evidence_archive') from None
+    with checked_stream(directory/'evidence.tar.gz',expected) as checked:
+        objects,expanded=evidence_inventory(checked)
+    if inventory is not None:
+        inventory.extend(objects)
     return {'evidence_objects':len(objects),'expanded_bytes':expanded}
 
 
@@ -464,24 +792,60 @@ def launch_workbench(result):
         print('Open the displayed local workbench endpoint in your browser.',file=sys.stderr)
 
 
+def compare_recovery_targets(result,args):
+    measurement=result.get('recovery_measurement',result.get('measurement',{}))
+    for flag,field,label in ((args.max_snapshot_minutes,'snapshot_age_seconds','snapshot_age'),
+                             (args.max_restore_minutes,'elapsed_seconds','restore_duration')):
+        if flag is None: continue
+        seconds=measurement.get(field)
+        measurement[label+'_target']=dict(minutes=flag,
+            status='unavailable' if seconds is None else 'within' if seconds<=flag*60 else 'exceeded')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('prepare','initialize','open','status','stop','backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','diagnose'))
+    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','renew-web-tls','diagnose'))
     parser.add_argument('directory')
     parser.add_argument('--port',type=int,default=8444)
     parser.add_argument('--image')
+    parser.add_argument('--allow-unverified-source',action='store_true',help='Permit a local build when Git cannot prove a clean exact source; the override is recorded')
     parser.add_argument('--organization',default='Gabriel private lab')
     parser.add_argument('--username')
     parser.add_argument('--password-file')
     parser.add_argument('--backup')
     parser.add_argument('--keys-from')
+    parser.add_argument('--legacy-manifest-sha256',help='Previously trusted backup.json digest for a legacy v1 backup only')
+    parser.add_argument('--max-snapshot-minutes',type=int,help='Compare snapshot age with this target during verification or restore')
+    parser.add_argument('--max-restore-minutes',type=int,help='Compare local restore duration with this target')
     parser.add_argument('--ai-egress',action='store_true',help='Allow the opened workbench to reach its fixed AI provider; requires qualified configuration and own key')
+    parser.add_argument('--settings-file',help='Private JSON settings file for configure-oidc')
+    parser.add_argument('--identity-mode',choices=('local','oidc'),default='local',help='Use local pilot accounts or require OIDC for workbench sign-in')
+    parser.add_argument('--oidc-setup',action='store_true',help='Open local sign-in with OIDC member-linking enabled before switching to OIDC mode')
     args=parser.parse_args()
     os.umask(0o077)
+    started=monotonic()
+    def denied(result):
+        if args.command in {'backup','restore','verify-backup','assess-backup','rebuild'}:
+            result['failed_operation']=dict(operation=args.command,elapsed_seconds=round(monotonic()-started,3))
+        print(json.dumps(result))
+        return 1
     try:
+        if any(v is not None and v<1 for v in (args.max_snapshot_minutes,args.max_restore_minutes)):
+            raise ValueError('invalid_recovery_target')
+        if args.max_restore_minutes is not None and args.command!='restore':
+            raise ValueError('restore_target_only_for_restore')
+        if ((args.max_snapshot_minutes is not None or args.legacy_manifest_sha256 is not None)
+                and args.command not in {'verify-backup','restore'}):
+            raise ValueError('backup_check_only')
+        if args.allow_unverified_source and args.command not in {'prepare','rebuild'}:
+            raise ValueError('source_override_only_for_prepare_or_rebuild')
         if args.ai_egress and args.command!='open':raise ValueError('ai_egress_only_for_open')
+        if args.settings_file and args.command!='configure-oidc':raise ValueError('settings_file_only_for_oidc_configuration')
+        if args.command=='configure-oidc' and not args.settings_file:raise ValueError('oidc_settings_file_required')
+        if args.identity_mode!='local' and args.command!='open':raise ValueError('identity_mode_only_for_open')
+        if args.oidc_setup and args.command!='open':raise ValueError('oidc_setup_only_for_open')
         root=external(args.directory)
-        if args.command=='prepare': result=prepare(root,args.port,args.image)
+        if args.command=='prepare': result=prepare(root,args.port,args.image,allow_unverified_source=args.allow_unverified_source)
         else:
             private(root)
             fd=os.open(root/'operation.lock',os.O_WRONLY|os.O_CREAT|os.O_NOFOLLOW,0o600)
@@ -496,34 +860,60 @@ def main():
                 elif args.command=='diagnose':
                     installation.start_db()
                     result=dict(network=installation.check_network(),production_admitted=False)
+                elif args.command=='configure-oidc':
+                    result=installation.configure_oidc(external(args.settings_file))
                 elif args.command=='open':
                     installation.require_database_tls()
                     secret=password(args)
                     print('Starting Gabriel workbench; this can take a few minutes…',file=sys.stderr)
-                    result=installation.open(secret,ai_egress=args.ai_egress,username=args.username)
+                    result=installation.open(secret,ai_egress=args.ai_egress,username=args.username,
+                        identity_mode=args.identity_mode,oidc_setup=args.oidc_setup)
                 elif args.command=='status':
                     raw=installation.compose('ps','--all','--format','json').decode().strip()
                     rows=json.loads(raw) if raw.startswith('[') else [json.loads(line) for line in raw.splitlines()]
                     result=dict(services=rows,production_admitted=False)
                 elif args.command=='stop': installation.stop();result={'stopped':True,'volumes_retained':True}
                 elif args.command=='backup': result=installation.backup(external(args.backup))
-                elif args.command=='rebuild': result=installation.rebuild(external(args.backup),args.image)
+                elif args.command=='assess-backup': result=installation.assess_backup(external(args.backup))
+                elif args.command=='rebuild': result=installation.rebuild(external(args.backup),args.image,allow_unverified_source=args.allow_unverified_source)
                 elif args.command=='renew-database-tls': result=installation.renew_database_tls()
                 elif args.command=='renew-toolbus-tls': result=installation.renew_toolbus_tls()
-                else: result=installation.restore(external(args.backup),external(args.keys_from))
+                elif args.command=='renew-web-tls': result=installation.renew_web_tls()
+                else:
+                    action=installation.verify_backup if args.command=='verify-backup' else installation.restore
+                    result=action(external(args.backup),external(args.keys_from),
+                                  legacy_manifest_sha256=args.legacy_manifest_sha256)
+                    compare_recovery_targets(result,args)
         print(json.dumps({'status':'ok','result':result}))
         if args.command=='open': launch_workbench(result)
         return 0
     except InstallationDatabaseTlsRequired as exc:
-        print(json.dumps({'status':'denied','code':str(exc),'guidance':'Rebuild the installation with a current image or prepare a fresh lab.'}))
-        return 1
+        return denied({'status':'denied','code':str(exc),'guidance':'Rebuild the installation with a current image or prepare a fresh lab.'})
+    except InstallationToolbusTlsRenewalRequired as exc:
+        return denied({'status':'denied','code':str(exc),'guidance':'Run renew-toolbus-tls for this installation, then open it again.'})
+    except InstallationUnverifiedSourceRequired as exc:
+        return denied({'status':'denied','code':str(exc),'guidance':'Use a clean checked-out source revision, or pass --allow-unverified-source after reviewing the unverified build provenance.'})
     except InstallationNetworkError as exc:
-        print(json.dumps({'status':'denied','code':'installation_network_check_failed','phase':exc.phase,
-            'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'}))
-        return 1
-    except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError):
-        print(json.dumps({'status':'denied','code':'installation_command_failed; existing state retained for inspection'}))
-        return 1
+        return denied({'status':'denied','code':'installation_network_check_failed','phase':exc.phase,
+            'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'})
+    except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
+        result={'status':'denied','code':'installation_command_failed; existing state retained for inspection'}
+        if args.command=='prepare':
+            result['code']='installation_setup_failed'
+            result['guidance']='Cleanup of the new partial installation directory was attempted. Check the target path before retrying.'
+        elif args.command=='backup':
+            result['guidance']='The incomplete backup directory was removed when possible. Check installation status before retrying; the workbench may remain stopped.'
+        elif args.command in {'verify-backup','restore'} and str(exc)=='legacy_backup_origin_required':
+            result['code']='legacy_backup_origin_required'
+            result['guidance']='Use --legacy-manifest-sha256 with a trusted digest retained independently when this v1 backup was created.'
+        elif args.command in {'verify-backup','restore'} and str(exc) in {
+                'invalid_backup_authentication','backup_digest_mismatch','matching_source_backup_required',
+                'original_keys_required','backup_time_in_future','fresh_restore_target_required'}:
+            result['code']=str(exc)
+            result['guidance']='Check the trusted backup, original keys, clock and matching installation. Restore only to a fresh project.'
+        elif args.command=='restore':
+            result['guidance']='The backup files are unchanged. Cleanup of resources created during this restore was attempted. Check that the target is fresh before retrying.'
+        return denied(result)
 
 
 if __name__=='__main__': raise SystemExit(main())

@@ -1,5 +1,6 @@
 """Real tenant/crypto/agent-loop tests; simulated responses never qualify a model."""
 from copy import deepcopy
+from datetime import timezone
 import json
 import secrets
 from uuid import uuid4
@@ -82,8 +83,54 @@ def test_every_specialist_reasons_uses_local_tool_and_persists_answer(tenant,cas
     replay=start(setup,cases,case,holder,role,request)
     assert all(s['historical'] for s in replay['steps']) and len(setup['posts'])==2
     from gabriel.identity.model_budget import ModelBudgetService
-    usage=ModelBudgetService(cases._dsn).status(setup['token'])['usage']
-    assert usage['held_slots']==0 and usage['day_used']==12608
+    status=ModelBudgetService(cases._dsn).status(setup['token'])
+    with connection(cases._dsn) as conn:
+        rows=conn.execute('''SELECT r.reserved_microusd,r.created_at AS reserved_at,
+                s.outcome,s.actual_microusd,s.created_at AS accounted_at
+            FROM gabriel_identity.model_reservations r
+            LEFT JOIN gabriel_identity.model_settlements s
+            ON (r.organization_id,r.id)=(s.organization_id,s.reservation_id)
+            WHERE r.organization_id=%s''',(tenant.org,)).fetchall()
+    # Both rounds cost exactly one reserved ceiling, but their UTC buckets can differ.
+    assert [(r['outcome'],r['reserved_microusd'],r['actual_microusd']) for r in rows]==[
+        ('completed_upper_bound',6304,6304),('completed_upper_bound',6304,6304)]
+    day=status['sampled_at'].astimezone(timezone.utc).date()
+    month=day.replace(day=1)
+
+    def bucket_total(start):
+        return sum(r['actual_microusd'] for r in rows if any(
+            r[field].astimezone(timezone.utc).date()>=start for field in ('reserved_at','accounted_at')))
+
+    assert status['usage']==dict(held_slots=0,day_used=bucket_total(day),month_used=bucket_total(month))
+
+
+def test_model_loop_uses_fixed_mcp_template_without_model_controlled_endpoint_or_arguments(
+        tenant,cases,case,evidence,setup,monkeypatch):
+    from gabriel.identity.mcp_gateway import McpGateway,McpTransport
+    _,holder=intake(tenant,cases,case,evidence)
+    bearer='generated-mcp-loop-bearer-'+secrets.token_urlsafe(24)
+    gateway=McpGateway(setup['vault'])
+    row=gateway.register(tenant.token,'model_loop_context','https://mcp.example.test/mcp',['alert_triage'],bearer_token=bearer)
+    manifest=[{'name':'search_alerts','description':'Read alerts','annotations':{'readOnlyHint':True,'destructiveHint':False},'inputSchema':{'type':'object','properties':{'limit':{'type':'integer','minimum':1},'window':{'type':'string','maxLength':64}},'additionalProperties':False}}]
+    monkeypatch.setattr(McpTransport,'manifest',lambda transport:manifest)
+    assert gateway.refresh(tenant.token,row['id'])['status']=='ready'
+    fixed={'limit':1,'window':'generated'}
+    gateway.create_template(tenant.token,row['id'],'alert_context','search_alerts',fixed,approved=True)
+    calls=[]
+    def call(transport,tool,arguments,output_schema=None):
+        calls.append((transport.target,transport.credential,tool,arguments))
+        return dict(status='read_only_result',result={'summary':'Generated external context'},
+            result_digest='d'*64,raw_result_exported=False)
+    monkeypatch.setattr(McpTransport,'call',call)
+    setup['client'].chosen_tool='read_mcp_context'
+    result=start(setup,cases,case,holder)
+    assert result['state']=='completed_requires_review' and len(setup['posts'])==2
+    assert calls==[('https://mcp.example.test/mcp',bearer,'search_alerts',fixed)]
+    second=json.loads(setup['posts'][1]['messages'][1]['content'])
+    read=next(item for item in second['tool_results'] if item['tool']=='read_mcp_context')
+    assert read['result']['reads'][0]['result']['summary']=='Generated external context'
+    wire=json.dumps(setup['posts'])
+    assert bearer not in wire and 'https://mcp.example.test/mcp' not in wire
 
 
 def test_over_budget_followup_reports_scope_review_and_preserves_first_round(
@@ -200,9 +247,10 @@ def test_workbench_stop_is_not_blocked_by_agent_provider_io(tenant,cases,case,ev
     from io import BytesIO
     from threading import Event
     from urllib.parse import urlencode
-    from gabriel.identity.workbench import Workbench,COOKIE,ticket_hash
+    from gabriel.identity.workbench import Workbench,ticket_hash
     app=Workbench(cases,setup['token'],dict(endpoint='https://localhost:8444',ticket_digest=ticket_hash('gwt1_'+'a'*43)),provider_vault=setup['vault'])
-    app._cookie='generated-agent-ui-cookie';app._claimed=True
+    app._claimed=True
+    session_cookie=app._set_session_cookie(setup['token']).split(';',1)[0]
     active=Event();release=Event()
     def slow(*args,**kwargs):
         active.set();assert release.wait(10)
@@ -214,7 +262,7 @@ def test_workbench_stop_is_not_blocked_by_agent_provider_io(tenant,cases,case,ev
         raw=urlencode(dict(csrf=app._csrf,**fields)).encode();observed=[]
         env=dict(REQUEST_METHOD='POST',PATH_INFO=path,CONTENT_TYPE='application/x-www-form-urlencoded',
             CONTENT_LENGTH=str(len(raw)),HTTP_HOST='localhost:8444',HTTP_ORIGIN='https://localhost:8444',
-            HTTP_COOKIE=COOKIE+'='+app._cookie,**{'wsgi.url_scheme':'https','wsgi.input':BytesIO(raw)})
+            HTTP_COOKIE=session_cookie,**{'wsgi.url_scheme':'https','wsgi.input':BytesIO(raw)})
         app(env,lambda status,headers:observed.append(status))
         return observed[0]
     with ThreadPoolExecutor(max_workers=2) as pool:

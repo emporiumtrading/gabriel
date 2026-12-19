@@ -1,0 +1,261 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://gabriel.security/vex/identity-runtime/2026-12-17",
+  "author": "Gabriel Security Review",
+  "timestamp": "2026-12-19T20:20:00Z",
+  "version": 2,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-107784"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The vulnerable behavior is Windows drive-relative archive extraction. Gabriel production images run on Linux and never use tarfile extract or extractall for untrusted archives.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2025-12781"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "inline_mitigations_already_exist",
+      "impact_statement": "Every URL-safe base64 value accepted across a Gabriel security boundary is first restricted to the URL-safe alphabet without embedded padding; standard-alphabet secrets and signatures use validate=True. The incompatible + and / characters cannot reach the decoder as valid alternate-alphabet input.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2025-15366"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Neither Gabriel nor its installed runtime dependencies import or call imaplib.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2025-15367"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Neither Gabriel nor its installed runtime dependencies import or call poplib.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-12345"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "impact_statement": "TemporaryDirectory trees are service-local scratch inside the isolated container filesystem or evidence volume. No Gabriel remote interface can replace those directories with symlinks during cleanup; that requires pre-existing local filesystem control.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2025-60876"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/busybox@1.37.0-r34?arch=x86_64&distro=alpine-3.24.4"
+        },
+        {
+          "@id": "pkg:apk/alpine/busybox-binsh@1.37.0-r34?arch=x86_64&distro=alpine-3.24.4&upstream=busybox"
+        },
+        {
+          "@id": "pkg:apk/alpine/ssl_client@1.37.0-r34?arch=x86_64&distro=alpine-3.24.4&upstream=busybox"
+        },
+        {
+          "@id": "pkg:apk/alpine/busybox@1.37.0-r32?arch=aarch64&distro=alpine-3.24.4"
+        },
+        {
+          "@id": "pkg:apk/alpine/busybox-binsh@1.37.0-r32?arch=aarch64&distro=alpine-3.24.4&upstream=busybox"
+        },
+        {
+          "@id": "pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=alpine-3.24.4&upstream=busybox"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Production services never invoke the BusyBox wget applet. Gabriel network clients use Python TLS, http.client, or urllib with fixed or operator-approved endpoints.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-124249"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Gabriel does not use http.cookiejar or rely on cookies. Its urllib openers do not install HTTPCookieProcessor, and its other HTTP clients do not implement cookie storage.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-116566"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "impact_statement": "Outbound host and port values are fixed constants or operator-provisioned configuration validated before use. Adversary-controlled request data is not used as a socket.getaddrinfo host or port.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-6019"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Gabriel and its installed runtime dependencies do not use http.cookies.Morsel or Morsel.js_output.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-115559"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Neither Gabriel nor its installed runtime dependencies use IMAP4 or IMAP4.starttls.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-3446"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "inline_mitigations_already_exist",
+      "impact_statement": "Gabriel URL-safe tokens exclude padding before decoding and standard-alphabet secrets, signatures, and tool payloads are decoded with validate=True, so trailing data after a padded quad is not accepted.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-16052"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Gabriel and its installed runtime dependencies do not use http.cookies.Morsel or emit cookie attributes.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-103995"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Every Gabriel http.client or urllib connection is closed after one bounded response and TLS remains end-to-end. There is no cache, shared persistent channel, or strict intermediary whose response framing could diverge; a malicious endpoint cannot gain more than control of that already untrusted response.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-115791"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Gabriel never runs the tarfile or zipfile command-line extractor and never calls extract or extractall. Backup handling parses flat tar headers manually and forensic ZIP handling reads metadata only.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-19552"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Gabriel and its installed runtime dependencies do not call ssl.get_server_certificate.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-3479"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The upstream report is disputed as a documentation issue, and neither Gabriel nor its installed runtime dependencies call pkgutil.get_data.",
+      "timestamp": "2026-12-17T00:55:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-147483"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/python@3.11.18"
+        }
+      ],
+      "status": "fixed",
+      "timestamp": "2026-12-19T20:20:00Z",
+      "action_statement": "Only for the Gabriel identity production stage. The Dockerfile applies CPython 3.11 backport d32fe73bd161a7512e7f1450948b2f0142d5398c, verifies http/client.py SHA256 e75b0e91bdac1085aef409b33761d6ec3e2de8b013593b45765464ef3447daff and tests conflicting Content-Length rejection. Unmodified Python 3.11.18 is still affected."
+    }
+  ]
+}

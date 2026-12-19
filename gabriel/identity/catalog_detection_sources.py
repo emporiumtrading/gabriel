@@ -68,6 +68,18 @@ def _correlation(source):
     return data
 
 
+def validate_source_syntax(fmt, source):
+    """Check the local canonical-event syntax subset; this never invokes an engine."""
+    formats={'sigma_yaml':'sigma','kql':'kql','spl':'spl','eql':'eql'}
+    if type(fmt) is not str or fmt=='query_text' or fmt not in formats:
+        return dict(status='not_supported',validator='none',engine_tested=False)
+    if type(source) is not str or len(source)>16384:
+        return dict(status='invalid_syntax',validator='gabriel-canonical-event-subset-v1',engine_tested=False)
+    parsed=_sigma(source) if fmt=='sigma_yaml' else _query(formats[fmt],source)
+    return dict(status='syntax_valid_subset' if parsed is not None else 'invalid_syntax',
+        validator='gabriel-canonical-event-subset-v1',engine_tested=False)
+
+
 def _compile_yara(source):
     if len(source) > 2048 or re.search(r'(?m)^\s*(?:import|include)\b', source):
         return 'unsupported_source'

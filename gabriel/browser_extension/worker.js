@@ -1,7 +1,15 @@
-import {createChannel} from "./channel.js";
+import {createChannel, recoveryStatus} from "./channel.js";
 
 const trusted = chrome.runtime.getURL("popup.html");
 const PREFIX = "gabriel.channel.";
+const MESSAGE_SCHEMA = Object.freeze({
+  state: {}, select: {browser:"string",account:"string"}, "channel-select": {channel_id:"string"},
+  offer: {endpoint:"string",ticket:"string"}, pair: {endpoint:"string",ticket:"string"},
+  preview: {}, share: {content:"string",observed_at:"string",preview_id:"string",approved:"boolean"}, status: {}, receipts: {},
+  pause: {}, resume: {}, stop: {}, "stop-tab": {},
+  "monitor-start": {mode:"string",approved:"boolean",ai_approved:"boolean"},
+  "monitor-stop": {}, "navigation-plan": {}, "navigation-run": {approved:"boolean"}
+});
 const channels = new Map();
 let stopAllPending = null;
 let epoch = 0;
@@ -58,8 +66,14 @@ async function stopAll() {
   try { return await work; } finally { if (stopAllPending===work) stopAllPending=null; }
 }
 async function dispatch(message) {
-  if (message?.monitorTick) throw new Error("Scheduled work is internal to the approved monitor.");
-  if (!message || typeof message.operation!=="string") throw new Error("Unsupported operation.");
+  if (!message || typeof message !== "object" || Array.isArray(message) || typeof message.operation !== "string")
+    throw new Error("Unsupported operation.");
+  const schema = Object.hasOwn(MESSAGE_SCHEMA, message.operation) ? MESSAGE_SCHEMA[message.operation] : null;
+  const keys = Object.keys(message);
+  if (!schema || keys.length !== Object.keys(schema).length + 1 ||
+      keys.some(key => key !== "operation" && !Object.hasOwn(schema, key)) ||
+      Object.entries(schema).some(([key, type]) => typeof message[key] !== type))
+    throw new Error("Unsupported operation.");
   if (message.operation==="stop") return stopAll();
   if (stopAllPending) throw new Error("Stopping all tabs. Wait before selecting another source.");
   const current = await records();
@@ -82,14 +96,17 @@ async function dispatch(message) {
   const {selectedChannel} = await chrome.storage.session.get("selectedChannel");
   if (message.operation==="state") {
     const result = selectedChannel ? await channel(selectedChannel).handle(message) : {};
-    return {...result, selected_channel: selectedChannel, channels:current.map(row=>({id:row.id,
+    return {...result, interruptions:await recoveryStatus(current), selected_channel: selectedChannel, channels:current.map(row=>({id:row.id,
       account_label:row.selected.account_label, page_url:row.selected.page_url, paired:Boolean(row.session),
       organization_id:row.session?.organization_id,case_id:row.session?.case_id,
       monitoring:row.monitoring ? {state:row.monitoring.state,enabled:row.monitoring.enabled,
         scheduling_gap:Boolean(row.monitoring.enabled && Date.now()-row.monitoring.last_tick>45000)} : null}))};
   }
   if (!selectedChannel) throw new Error("Select a page first.");
-  if (message.operation==="stop-tab") return channel(selectedChannel).stop();
+  if (message.operation==="stop-tab") {
+    const stopped=await channel(selectedChannel).stop();
+    return {...await dispatch({operation:"state"}),message:stopped.message};
+  }
   if (message.operation==="pause") {
     const results = await Promise.all(current.map(row=>channel(row.id).handle(message)));
     return {message: results[0]?.message || "Paused all selected tabs."};

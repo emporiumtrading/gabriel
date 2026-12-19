@@ -1,0 +1,199 @@
+"""Read-only review signals and an audited, count-only organization report."""
+from datetime import timedelta
+from hashlib import sha256
+from uuid import uuid4
+
+from gabriel.identity.attack_pattern_runs import public as verified_run
+from gabriel.identity.cases import iso, timestamp
+from gabriel.identity.case_workflow import CURRENT_ASSIGNMENT, REMINDER_DUE, REMINDER_MINUTES
+from gabriel.identity.evidence_store import canonical
+from gabriel.identity.service import AccessDenied, InvalidIdentityInput, _audit, connection
+
+
+def review_signals(service, token):
+    """Derive the inbox from saved runs. A review of another input cannot clear it."""
+    with connection(service._dsn) as conn:
+        member = service._human(conn, token, content=True)
+        return _signals(conn, member)
+
+
+def _signals(conn, member):
+    rows = conn.execute("""
+        SELECT r.*, c.title, e.state AS input_state, e.digest AS stored_digest,
+          EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a
+                  WHERE (a.organization_id,a.evidence_id)=(e.organization_id,e.id)
+                    AND a.state IN ('prepared','completed')) AS unavailable,
+          (SELECT assigned_to FROM gabriel_identity.case_assignments a
+           WHERE (a.organization_id,a.case_id)=(c.organization_id,c.id)
+           ORDER BY sequence DESC LIMIT 1) AS assigned_to
+        FROM gabriel_identity.attack_pattern_runs r
+        JOIN gabriel_identity.cases c
+          ON (c.organization_id,c.id)=(r.organization_id,r.case_id)
+        JOIN gabriel_identity.evidence_objects e
+          ON (e.organization_id,e.case_id,e.id)=(r.organization_id,r.case_id,r.input_evidence_id)
+        WHERE r.organization_id=%s AND c.state='open' AND c.purpose='investigation'
+          AND r.result->'findings' IS DISTINCT FROM '[]'::jsonb
+          AND NOT EXISTS (
+            SELECT 1 FROM gabriel_identity.case_triage t
+            WHERE (t.organization_id,t.case_id,t.evidence_id)=(r.organization_id,r.case_id,r.input_evidence_id)
+            AND t.created_at>=r.created_at)
+        ORDER BY r.created_at,r.id LIMIT 51
+    """, (member.organization_id,)).fetchall()
+    signals = []
+    unverifiable = 0
+    for row in rows[:50]:
+        try:
+            run = verified_run(row)
+            if (row['unavailable'] or row['input_state'] != 'ready' or run['packet']['input_digest'] != row['stored_digest']
+                    or not run['result']['findings']):
+                unverifiable += 1
+                continue
+        except (AccessDenied, InvalidIdentityInput, KeyError, TypeError, ValueError, OverflowError):
+            unverifiable += 1
+            continue
+        signals.append(dict(case_id=run['case_id'], title=row['title'], run_id=run['id'],
+                            can_triage=member.role in {'owner','admin'} or row['assigned_to']==member.user_id,
+                            input_id=run['packet']['input_evidence_id'], created_at=run['created_at'],
+                            findings=len(run['result']['findings']), as_of=run['packet']['as_of']))
+    return dict(rows=signals, truncated=len(rows)>50, unverifiable=unverifiable)
+
+
+def attention_queue(service, token):
+    """Escalate unhandled work to on-duty admins when its original clock expires."""
+    with connection(service._dsn) as conn:
+        # A visible queue must not keep an otherwise idle login alive.
+        member = service._principal(conn, token, lock=True, refresh=False)
+        if member.role not in {'owner','admin','analyst'}:
+            raise AccessDenied('operation_not_permitted')
+        admin = member.role in {'owner', 'admin'}
+        scope = dict(org=member.organization_id, actor=member.user_id, admin=admin)
+        now = conn.execute('SELECT statement_timestamp() AS now').fetchone()['now']
+        signals = _signals(conn, member)
+        pending = conn.execute(f"""
+            WITH latest AS (
+              SELECT DISTINCT ON (case_id) * FROM gabriel_identity.case_triage
+              WHERE organization_id=%(org)s ORDER BY case_id,revision DESC
+            ), reminders AS (
+              SELECT c.id AS case_id,c.title,t.priority,t.evidence_id AS item,'triage' AS kind,
+                     t.created_at + ({REMINDER_MINUTES}) * interval '1 minute' AS due,
+                     false AS unavailable,true AS personal
+              FROM latest t JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(t.organization_id,t.case_id)
+              WHERE c.purpose='investigation' AND c.state='open' AND t.priority IN ('urgent','elevated')
+                AND (%(admin)s OR %(actor)s=(SELECT assigned_to FROM gabriel_identity.case_assignments a
+                      WHERE (a.organization_id,a.case_id)=(c.organization_id,c.id) ORDER BY sequence DESC LIMIT 1))
+                AND NOT EXISTS (SELECT 1 FROM gabriel_identity.finding_escalations f
+                      WHERE (f.organization_id,f.case_id,f.triage_revision)=(t.organization_id,t.case_id,t.revision))
+              UNION ALL
+              SELECT c.id,c.title,t.priority,f.id,'handoff',{REMINDER_DUE},
+                     NOT (u.active AND m.active AND m.role IN ('owner','admin')),
+                     %(actor)s IN (assignment.reviewer_id,f.requester_id)
+              FROM gabriel_identity.finding_escalations f
+              {CURRENT_ASSIGNMENT}
+              JOIN gabriel_identity.cases c ON (c.organization_id,c.id)=(f.organization_id,f.case_id)
+              JOIN gabriel_identity.case_triage t
+                ON (t.organization_id,t.case_id,t.revision)=(f.organization_id,f.case_id,f.triage_revision)
+              JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(f.organization_id,assignment.reviewer_id)
+              JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(u.organization_id,u.id)
+              WHERE f.organization_id=%(org)s AND c.purpose='investigation'
+                AND (%(admin)s OR f.requester_id=%(actor)s)
+                AND NOT EXISTS (SELECT 1 FROM gabriel_identity.finding_escalation_decisions d
+                         WHERE (d.organization_id,d.escalation_id)=(f.organization_id,f.id))
+            )
+            SELECT * FROM reminders
+            WHERE unavailable OR due<=%(at)s OR (personal AND (priority IN ('urgent','elevated')
+                  OR due<=%(at)s + interval '5 minutes'))
+            ORDER BY unavailable DESC, (due<=%(at)s) DESC, due, item LIMIT 51
+        """, dict(scope, at=now)).fetchall()
+
+    for signal in signals['rows']:
+        if signal['can_triage']:
+            pending.append(dict(case_id=signal['case_id'], title=signal['title'], item=signal['run_id'],
+                                kind='hunt', priority='urgent review suggested', unavailable=False,
+                                due=timestamp(signal['created_at']) + timedelta(minutes=15)))
+    alerts = []
+    for row in pending:
+        due = row['due']
+        stage = ('reviewer unavailable' if row['unavailable'] else 'time elapsed' if now>=due
+                 else 'due soon' if due-now<=timedelta(minutes=5) else 'review requested')
+        alerts.append(dict(case_id=str(row['case_id']), title=row['title'], item=str(row['item']),
+                           kind=row['kind'], priority=row['priority'], due=iso(due), stage=stage,
+                           escalated=row['unavailable'] or now>=due))
+    alerts.sort(key=lambda item: (not item['escalated'], item['due'], item['item']))
+    return dict(rows=alerts[:50], truncated=signals['truncated'] or len(alerts)>50,
+                unverifiable=signals['unverifiable'], checked_at=iso(now))
+
+
+def alert_summary(queue):
+    rows = queue['rows']
+    return dict(count=len(rows), escalated=sum(item['escalated'] for item in rows),
+                incomplete=bool(queue['truncated'] or queue['unverifiable']),
+                revision=sha256(canonical(rows)).hexdigest())
+
+
+def organization_report(service, token, days):
+    """Use a single PostgreSQL snapshot across counts. Never export raw case fields."""
+    if type(days) is not int or days not in (1, 7, 30, 90):
+        raise InvalidIdentityInput('invalid_organization_report_window')
+    with connection(service._dsn) as conn:
+        member = service._admin(conn, token)
+        counts = conn.execute("""
+            WITH scope AS (
+              SELECT %s::uuid AS org, statement_timestamp() AS at_time,
+                     statement_timestamp() - %s::integer * interval '24 hours' AS since
+            ), investigations AS (
+              SELECT c.id, c.state, c.created_at FROM gabriel_identity.cases c, scope s
+              WHERE c.organization_id=s.org AND c.purpose='investigation'
+            ), activity AS (
+              SELECT e.id,e.byte_length,e.observed_at,
+                     CASE WHEN EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a
+                                      WHERE (a.organization_id,a.evidence_id)=(e.organization_id,e.id)
+                                      AND a.state IN ('prepared','completed'))
+                          THEN 'unavailable' ELSE e.state END AS state
+              FROM gabriel_identity.evidence_objects e, scope s
+              WHERE e.organization_id=s.org AND e.case_id IN (SELECT id FROM investigations)
+            ), last_triage AS (
+              SELECT DISTINCT ON (t.case_id) t.case_id,t.priority,t.exposure,t.confidence
+              FROM gabriel_identity.case_triage t, scope s
+              WHERE t.organization_id=s.org
+              ORDER BY t.case_id,t.revision DESC
+            )
+            SELECT s.at_time, s.since,
+              (SELECT count(*) FROM investigations WHERE created_at BETWEEN s.since AND s.at_time) AS opened,
+              (SELECT count(*) FROM activity WHERE observed_at BETWEEN s.since AND s.at_time) AS evidence_registered,
+              (SELECT count(*) FROM gabriel_identity.evidence_exports x
+                 WHERE x.organization_id=s.org AND x.evidence_id IN (SELECT id FROM activity)
+                   AND x.created_at BETWEEN s.since AND s.at_time AND x.state='completed') AS completed_exports,
+              (SELECT count(*) FROM gabriel_identity.attack_pattern_runs r
+                 WHERE r.organization_id=s.org AND r.case_id IN (SELECT id FROM investigations)
+                   AND r.created_at BETWEEN s.since AND s.at_time) AS local_reviews,
+              (SELECT count(*) FROM activity WHERE state='ready') AS ready_objects,
+              (SELECT COALESCE(sum(byte_length),0) FROM activity WHERE state='ready') AS ready_bytes,
+              (SELECT count(*) FROM gabriel_identity.model_evaluation_followups f
+                 WHERE f.organization_id=s.org AND f.status='pending'
+                   AND f.case_id IN (SELECT id FROM investigations)) AS pending_model_reviews,
+              (SELECT count(*) FROM gabriel_identity.legal_holds h
+                 WHERE h.organization_id=s.org AND h.state='active'
+                   AND h.case_id IN (SELECT id FROM investigations)) AS active_holds,
+              (SELECT days FROM gabriel_identity.retention_policies
+                 WHERE organization_id=s.org ORDER BY revision DESC LIMIT 1) AS configured_retention_days,
+              (SELECT max(days) FROM gabriel_identity.retention_policies
+                 WHERE organization_id=s.org) AS historical_policy_floor_days,
+              (SELECT jsonb_build_object(
+                  'open',count(*),'unassessed',count(*) FILTER (WHERE t.case_id IS NULL),
+                  'urgent_priority',count(*) FILTER (WHERE t.priority='urgent'),
+                  'broad_exposure',count(*) FILTER (WHERE t.exposure='broad'),
+                  'high_confidence',count(*) FILTER (WHERE t.confidence='high'))
+                FROM investigations c LEFT JOIN last_triage t ON t.case_id=c.id
+                WHERE c.state='open') AS open_cases
+            FROM scope s
+        """, (member.organization_id, days)).fetchone()
+        receipt = uuid4()
+        window = {k: counts.pop(k) for k in ('opened','evidence_registered','completed_exports','local_reviews')}
+        report = dict(version=1, receipt_id=str(receipt), scope='organization_investigations_only',
+                      generated_at=iso(counts.pop('at_time')), since=iso(counts.pop('since')),
+                      days=days, period=window, current=counts, compliance='not_assessed',
+                      external_copy_deletion_verified=False, source_coverage_verified=False,
+                      omitted=['performance cases', 'names and identities', 'raw evidence', 'model answers',
+                               'external copies and backup contents'])
+        _audit(conn, 'organization.report_generated', member, receipt)
+        return dict(report=report, sha256=sha256(canonical(report)).hexdigest())

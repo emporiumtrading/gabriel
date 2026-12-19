@@ -9,8 +9,8 @@ assert row['HostConfig']['ReadonlyRootfs'] and row['HostConfig']['CapDrop']==['A
 assert 'no-new-privileges:true' in row['HostConfig']['SecurityOpt']
 assert not row['HostConfig']['PortBindings']
 mounts={(m['Type'],m['Destination']):m for m in row['Mounts']}
-expected={('bind','/run/secrets/toolbus_ca'),('bind','/run/secrets/toolbus_certificate'),
-    ('bind','/run/secrets/toolbus_key'),('bind','/run/secrets/toolbus_token')}
+expected={('bind','/run/secrets/toolbus_ca'),('bind','/run/secrets/toolbus_hermes_certificate'),
+    ('bind','/run/secrets/toolbus_hermes_key'),('bind','/run/secrets/toolbus_hermes_token')}
 assert set(mounts)==expected
 tmpfs=row['HostConfig']['Tmpfs']
 assert set(tmpfs)=={'/tmp'} and {'rw','noexec','nosuid','nodev'}<=set(tmpfs['/tmp'].split(','))

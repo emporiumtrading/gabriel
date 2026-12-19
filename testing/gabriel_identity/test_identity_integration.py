@@ -64,7 +64,8 @@ def test_accounts_hashes_sessions_and_migration_persist(tenant):
         digest = conn.execute('SELECT token_digest FROM gabriel_identity.sessions WHERE organization_id=%s', (tenant.org,)).fetchone()['token_digest']
         assert digest == sha256(tenant.token.encode()).hexdigest()
         assert digest != tenant.token
-        assert conn.execute('SELECT count(*) AS n FROM gabriel_identity.migrations').fetchone()['n'] == 35
+        versions = conn.execute('SELECT version FROM gabriel_identity.migrations ORDER BY version').fetchall()
+        assert [row['version'] for row in versions] == list(range(1, 66))
     assert IdentityService(tenant.db.app).whoami(tenant.token).organization_id == tenant.org
 
 
@@ -150,6 +151,23 @@ def test_role_changes_disable_old_sessions_and_recheck_membership(tenant):
         tenant.service.whoami(token)
     with pytest.raises(AuthenticationDenied):
         tenant.service.login(tenant.org, 'analyst', secret)
+
+
+def test_oidc_subject_maps_only_to_preprovisioned_members_and_unlink_revokes_sessions(tenant):
+    member=tenant.service.create_member(tenant.token,'oidc-analyst',secrets.token_urlsafe(24),'analyst')
+    issuer='https://login.example.test/tenant';subject='directory-stable-subject-42'
+    link=tenant.service.link_oidc_identity(tenant.token,member,issuer,subject)
+    assert link==dict(organization_id=str(tenant.org),user_id=str(member))
+    rows=tenant.service.list_oidc_identities(tenant.token)
+    assert len(rows)==1 and rows[0]['issuer']==issuer and rows[0]['subject']==subject
+    claims=dict(issuer=issuer,subject=subject,client_id='gabriel-test-client',issued_at=1,
+        expires_at=2,auth_time=1,amr=('otp',),acr=None)
+    grant=tenant.service.login_oidc(claims)
+    assert tenant.service.whoami(grant.token).user_id==member
+    tenant.service.unlink_oidc_identity(tenant.token,member)
+    with pytest.raises(AuthenticationDenied): tenant.service.whoami(grant.token)
+    with pytest.raises(AuthenticationDenied): tenant.service.login_oidc(claims)
+
 
 
 def test_password_reset_revokes_sessions_and_rejects_old_password(tenant):

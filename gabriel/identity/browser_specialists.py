@@ -1,4 +1,4 @@
-"""Project captured event assertions into twelve local reviews without provider dispatch."""
+"""Project captured event assertions into registered local reviews without provider dispatch."""
 import time
 from uuid import uuid5
 
@@ -97,7 +97,7 @@ def process(service,human,peer,context,observation_id):
                     identifier(holder['id']),source_digest,digest(projected),VERSION) or digest(old['result'])!=old['result_digest']:
                 raise AccessDenied('browser_specialist_receipt_mismatch')
             saved=old['result']
-            if (set(saved.get('specialists',{}))!=set(ROLES) or saved.get('specialist_count')!=12
+            if (set(saved.get('specialists',{}))!=set(ROLES) or saved.get('specialist_count')!=len(ROLES)
                     or any(saved.get(key) is not False for key in ('source_verified','quality_qualified','external_actions_authorized'))
                     or saved.get('model_cost_usd')!='0' or saved.get('facts_evidence_id')!=str(holder['id'])
                     or saved.get('attack_review_id')!=review['review_id']

@@ -46,6 +46,8 @@ docker compose --project-name gabriel-identity -f compose.gabriel-identity.yml r
 
 For a redacted derivative use `--redaction-state user_declared_redacted --parent-id ORIGINAL_EVIDENCE_UUID`. This declaration is not a guarantee of successful redaction. Never admit provider keys, backend credentials or unrelated browser secrets as artifacts.
 
+The workbench case detail page also exposes manual pasted-text acquisition to owner/admin/analyst roles. It uses the same `acquire` service contract: explicit confirmation, durable ingestion ID, strict source label, optional event time/redaction state/parent, UTF-8 text bounded at 128 KiB before encoding, exact replay and encrypted custody-backed storage. The pasted artifact remains unverified user-supplied evidence. Use the audited file-intake command for reviewed files; do not paste credentials, secrets or unnecessary personal data.
+
 Exports commit a prepared receipt before releasing plaintext to a new absolute file; they never overwrite files. Explicitly mount the operator's private output directory. Using the operator UID owns the mode-0600 result. Protect the plaintext after export.
 
 ```bash

@@ -1,4 +1,4 @@
-"""Durable twelve-role local plans against disposable PostgreSQL and encrypted evidence."""
+"""Durable thirteen-role local plans against disposable PostgreSQL and encrypted evidence."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
@@ -28,11 +28,11 @@ def plan(tenant,cases,case,typed):
     return cases.begin_coordinator(tenant.token,case['id'],uuid4(),input_evidence_id=typed['id'])
 
 
-def test_all_twelve_complete_with_fixed_input_and_no_model_authority(tenant,cases,case,typed,plan):
-    assert plan['max_steps']==12 and plan['input_evidence_id']==str(typed['id'])
+def test_all_thirteen_complete_with_fixed_input_and_no_model_authority(tenant,cases,case,typed,plan):
+    assert plan['max_steps']==13 and plan['input_evidence_id']==str(typed['id'])
     assert [row['operation'] for row in plan['steps']]==list(ROLES)
     done=cases.complete_coordinator(tenant.token,plan['id'])
-    assert done['completed_steps']==12 and done['status']=='local_plan_complete'
+    assert done['completed_steps']==13 and done['status']=='local_plan_complete'
     assert not done['model_enabled'] and not done['external_actions_enabled']
     assert cases.complete_coordinator(tenant.token,plan['id'])==done
     for step in done['steps']:
@@ -40,17 +40,17 @@ def test_all_twelve_complete_with_fixed_input_and_no_model_authority(tenant,case
         assert run['role']==step['operation'] and run['packet']['input_evidence_id']==str(typed['id'])
         assert run['result_digest']==step['result']['specialist_result_digest']
         assert run['result']['execution']['model_cost_usd']=='0' and run['result']['confidence']=='unqualified'
-    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==12
+    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==13
 
 
-def test_cross_specialist_synthesis_links_all_twelve_roles(tenant,cases,case,typed,plan):
+def test_cross_specialist_synthesis_links_all_thirteen_roles(tenant,cases,case,typed,plan):
     cases.complete_coordinator(tenant.token,plan['id'])
     report=cases.collaborate_coordinator(tenant.token,plan['id'])
     assert report['status']=='complete'
-    assert report['completed_role_count']==12 and report['expected_role_count']==12
+    assert report['completed_role_count']==13 and report['expected_role_count']==13
     assert report['missing_roles']==[]
-    assert len(report['specialist_run_ids'])==12
-    assert len(report['handoffs'])==12
+    assert len(report['specialist_run_ids'])==13
+    assert len(report['handoffs'])==13
     assert report['source_digest']==plan['source_digest']
     assert report['grants_authority'] is False
     assert report['external_actions_authorized'] is False
@@ -63,8 +63,8 @@ def test_concurrent_drains_and_fresh_service_converge_without_duplicate_reviews(
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(lambda _:cases.complete_coordinator(tenant.token,plan['id']),range(3)))
     fresh=CaseService(tenant.db.app,cases.store)
-    assert fresh.complete_coordinator(tenant.token,plan['id'])['completed_steps']==12
-    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==12
+    assert fresh.complete_coordinator(tenant.token,plan['id'])['completed_steps']==13
+    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==13
 
 
 def test_receipt_failure_replays_original_role_then_resumes_remaining_roles(tenant,cases,case,plan,monkeypatch):
@@ -77,8 +77,8 @@ def test_receipt_failure_replays_original_role_then_resumes_remaining_roles(tena
         with pytest.raises(IdentityUnavailable): cases.complete_coordinator(tenant.token,plan['id'])
     assert cases.get_coordinator(tenant.token,plan['id'])['completed_steps']==0
     assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==1
-    assert cases.complete_coordinator(tenant.token,plan['id'])['completed_steps']==12
-    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==12
+    assert cases.complete_coordinator(tenant.token,plan['id'])['completed_steps']==13
+    assert len(cases.list_specialist_runs(tenant.token,case['id'])['runs'])==13
 
 
 def test_stop_before_specialist_writer_denies_both_result_and_completion(tenant,cases,case,plan,monkeypatch):
@@ -124,7 +124,7 @@ def test_input_replay_conflict_and_legacy_sequence_limit(tenant,cases,case,evide
     with pytest.raises(InvalidIdentityInput): cases.begin_coordinator(tenant.token,case['id'],uuid4(),input_evidence_id=typed['id'],max_steps=2)
     legacy=cases.begin_coordinator(tenant.token,case['id'],uuid4())
     with pytest.raises(InvalidIdentityInput): cases.advance_coordinator(tenant.token,legacy['id'],expected_sequence=3)
-    assert cases.advance_coordinator(tenant.token,first['id'],expected_sequence=12)['completed_steps']==0
+    assert cases.advance_coordinator(tenant.token,first['id'],expected_sequence=13)['completed_steps']==0
 
 
 def test_invalid_or_foreign_input_cannot_create_plan(tenant,cases,case,evidence):

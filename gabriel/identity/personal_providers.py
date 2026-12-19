@@ -1,7 +1,8 @@
 """Personal provider credentials are resolved only for their current human owner."""
 from uuid import uuid4
 
-from gabriel.identity.provider_onboarding import funding
+from gabriel.identity.provider_onboarding import funding,deepinfra_account_metadata
+from gabriel.identity.model_protocol import ProbeError
 from gabriel.identity.model_transport import DeepInfraTransport,OpenRouterTransport
 from gabriel.identity.service import AccessDenied,_audit,connection
 from gabriel.identity.vault import ProviderVault,ProviderCredential,_secret
@@ -30,10 +31,10 @@ class PersonalProviders:
             checked_status='funding_verified'
         else:
             client=DeepInfraTransport(ProviderCredential(value))
-            metadata=client.request('GET','/v1/me/gpu_limit')
-            if not isinstance(metadata,dict) or not isinstance(metadata.get('limits'),dict):
-                raise AccessDenied('deepinfra_account_metadata_missing')
-            checked_status='inference_verified'
+            metadata=client.request('GET','/v1/me/rate_limit')
+            try: deepinfra_account_metadata(metadata)
+            except ProbeError: raise AccessDenied('deepinfra_account_metadata_missing') from None
+            checked_status='account_metadata_checked'
         with connection(self.vault._dsn) as conn:
             p=self.principal(conn,token)
             row=conn.execute('''SELECT * FROM gabriel_identity.personal_provider_secrets
@@ -100,7 +101,7 @@ class PersonalProviders:
                 WHERE organization_id=%s AND user_id=%s''',(p.organization_id,p.user_id)).fetchall()
             _audit(conn,'personal_provider.status_read',p)
             return [dict(provider=r['provider'],revision=r['revision'],scope='personal',
-                status='revoked' if r['revoked_at'] else 'funding_verified' if r['checked'] and r['provider']=='openrouter' else 'inference_verified' if r['checked'] else 'validation_pending') for r in rows]
+                status='revoked' if r['revoked_at'] else 'funding_verified' if r['checked'] and r['provider']=='openrouter' else 'account_metadata_checked' if r['checked'] else 'validation_pending') for r in rows]
 
     def revoke(self,token,provider='openrouter'):
         if provider not in {'openrouter','deepinfra'}:raise AccessDenied('personal_provider_not_supported')

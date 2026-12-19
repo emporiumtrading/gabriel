@@ -29,6 +29,8 @@ def browser_document(document,offset=0,count=5):
 @pytest.fixture
 def admitted(tenant,browser,grant,context,monkeypatch):
     from gabriel.identity.browser_navigation import CONTRACTS
+    from testing.gabriel_identity.hunt_fixture import approve_generated_hunts
+    approve_generated_hunts(browser,tenant.org,tenant.token,'authentication-risk')
     monkeypatch.setitem(CONTRACTS,'generated-console-v1',{'/security#events','/security#traffic'})
     return browser.grant_navigation(tenant.token,grant.token,uuid4(),'generated-console-v1',
         ['https://generated-console.invalid/security#traffic'])

@@ -55,6 +55,10 @@ The next increment creates a fresh indexer user with read-only cluster/index/glo
 
 The server's self-signed API certificate is explicitly trusted for a fixed loopback setup connection; hostname matching is disabled only for that pinned local certificate. Indexer HTTPS retains its generated CA and hostname checks. This setup helper is never a production connector or a browser credential channel.
 
+## Read-only alert verification
+
+During reconciliation the pinned Wazuh 4.14.9 lab runs [the reader](../../gabriel/identity/wazuh_reader.py) on its isolated internal Docker network. It verifies the viewer account and roles before and after one fixed alert search over verified TLS. The search uses only the current generated marker and a window of at most 20 minutes. It accepts at most 25 records and 512 KiB. Timeouts, partial results, duplicate IDs, role changes and differences from the manager and browser records fail reconciliation. The local `indexer-read.json` receipt holds counts and digests. Viewer credentials and individual records stay private. This reader ships only in the lab client. The production registry stays closed.
+
 ## Cleanup command
 
 ```bash

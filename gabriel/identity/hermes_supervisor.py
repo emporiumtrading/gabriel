@@ -5,7 +5,7 @@ from threading import BoundedSemaphore,Thread
 from uuid import uuid5
 from psycopg.types.json import Jsonb
 
-from gabriel.identity import coordinator,hermes_bridge as bridge,model_routes
+from gabriel.identity import browser_hermes,coordinator,hermes_bridge as bridge,model_routes
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.investigation_tools import remote
 from gabriel.identity.model_budget import limits,usage,now
@@ -50,6 +50,7 @@ def configuration(stage='plan',model=DEFAULT_MODEL,provider='openrouter'):
         role_catalog_digest=digest({r:sorted(ROLE_TYPES[r]) for r in ROLES}),
         bridge_digest=sha256(Path(bridge.__file__).read_bytes()).hexdigest(),
         supervisor_digest=sha256(Path(__file__).read_bytes()).hexdigest(),
+        browser_snapshot_digest=sha256(Path(browser_hermes.__file__).read_bytes()).hexdigest(),
         max_selected_roles=MAX_SELECTED_ROLES,max_total_calls=6,independent_agent_context=True,local_working_context_tokens=65536)
 
 
@@ -91,44 +92,30 @@ def validate_actions(decision,document,stage):
         raise ProbeError('hermes_urgent_exposure_review_required')
 
 
-def browser_preflight(service,conn,p,token,case_id,lease_ids,document):
-    if type(lease_ids) not in {list,tuple} or len(lease_ids)>8 or len(set(map(str,lease_ids)))!=len(lease_ids):
-        raise InvalidIdentityInput('invalid_hermes_tab_selection')
-    sources={identifier(f['evidence_id']) for f in document['facts']}
-    from gabriel.identity.browser_navigation import BrowserNavigationService
-    browser=BrowserNavigationService(service._dsn,service.store)
-    checked=[]
-    for lease_id in lease_ids:
-        lease_id=identifier(lease_id)
-        row=conn.execute('SELECT * FROM gabriel_identity.browser_leases WHERE organization_id=%s AND id=%s',
-            (p.organization_id,lease_id)).fetchone()
-        if not row or row['case_id']!=case_id or row['issued_by']!=p.user_id:raise AccessDenied('hermes_selected_tab_not_owned')
-        state=browser._browser_lease_status(conn,p,row)
-        if not state['authorization_current'] or not state['heartbeat_fresh'] or row['state']!='active' or not row['intake_enabled']:
-            raise AccessDenied('hermes_selected_tab_not_current')
-        observation=conn.execute('''SELECT o.*,clock_timestamp()-o.observed_at AS age,clock_timestamp()-r.created_at AS capture_age
-            FROM gabriel_identity.browser_observations o JOIN gabriel_identity.browser_observation_receipts r
-            ON (r.organization_id,r.observation_id,r.evidence_id)=(o.organization_id,o.id,o.evidence_id)
-            WHERE o.organization_id=%s AND o.lease_id=%s AND o.state='captured'
-            ORDER BY o.sequence DESC LIMIT 1''',(p.organization_id,lease_id)).fetchone()
-        if not observation or not 0<=observation['age'].total_seconds()<=120 or not 0<=observation['capture_age'].total_seconds()<=120 or observation['visibility']!='visible_text_only':
+def browser_preflight(service,conn,p,token,case_id,lease_ids,document,*,receipt_only=False):
+    leases=browser_hermes.selection(lease_ids)
+    if not leases:
+        if receipt_only:raise AccessDenied('hermes_selected_tabs_required')
+        return []
+    captures=browser_hermes.current_captures(service,conn,p,token,case_id,leases)
+    if receipt_only:
+        if browser_hermes.receipt_document(case_id,captures)!=document:
+            raise AccessDenied('hermes_typed_facts_must_bind_current_tab_read')
+    else:
+        if any(row['visibility']!='visible_text_only' for row in captures):
             raise AccessDenied('hermes_fresh_tab_read_required')
-        if observation['evidence_id'] not in sources:raise AccessDenied('hermes_typed_facts_must_bind_current_tab_read')
-        artifact=service._evidence(conn,p,observation['evidence_id'])
-        content=service._verify(conn,artifact).decode('utf-8')
-        import re
-        if re.search(r'(?im)^\s*(?:sign in to continue|session expired|access denied|authentication required)\s*$',content):
-            raise AccessDenied('hermes_dashboard_access_wall')
-        checked.append(str(lease_id))
-    if lease_ids:
-        from gabriel.identity.cases import timestamp
-        sampled=conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
-        if not 0<=(sampled-timestamp(document['as_of'])).total_seconds()<=120:raise AccessDenied('hermes_fresh_dashboard_facts_required')
-    return checked
+        sources={identifier(f['evidence_id']) for f in document['facts']}
+        if any(row['evidence_id'] not in sources for row in captures):
+            raise AccessDenied('hermes_typed_facts_must_bind_current_tab_read')
+    from gabriel.identity.cases import timestamp
+    sampled=conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
+    if not 0<=(sampled-timestamp(document['as_of'])).total_seconds()<=120:
+        raise AccessDenied('hermes_fresh_dashboard_facts_required')
+    return list(map(str,leases))
 
 
-def check_tabs(service,conn,p,token,case_id,lease_ids,document):
-    return browser_preflight(service,conn,p,token,case_id,lease_ids,document)
+def check_tabs(service,conn,p,token,case_id,lease_ids,document,*,receipt_only=False):
+    return browser_preflight(service,conn,p,token,case_id,lease_ids,document,receipt_only=receipt_only)
 
 
 def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODEL,provider='openrouter',specialist_model=DEFAULT_MODEL,specialist_provider='openrouter',key_scope='personal',lease_ids=()):
@@ -137,8 +124,18 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
         p=service._human(conn,token,write=True,content=True)
         case=service._case(conn,p,case_id,open_only=True)
         if key_scope=='organization' and p.role not in {'owner','admin'}:raise AccessDenied('organization_provider_admin_required')
-        _,document,_=verified_input(service,conn,p,case,identifier(input_evidence_id))
-        tabs=check_tabs(service,conn,p,token,case['id'],lease_ids,document)
+        source,document,_=verified_input(service,conn,p,case,identifier(input_evidence_id))
+        tabs=check_tabs(service,conn,p,token,case['id'],lease_ids,document,
+            receipt_only=source['source_label']==browser_hermes.SOURCE_LABEL)
+        tab_scope=[]
+        for lease_id in tabs:
+            row=conn.execute('''SELECT id,case_id,task_id,browser,tab_id,account_label,expires_at FROM gabriel_identity.browser_leases
+                WHERE organization_id=%s AND id=%s AND state='active' AND intake_enabled AND expires_at>clock_timestamp()''',
+                (p.organization_id,identifier(lease_id))).fetchone()
+            if not row or row['case_id']!=case['id']:raise AccessDenied('hermes_selected_tab_not_current')
+            tab_scope.append(dict(lease_id=str(row['id']),case_id=str(row['case_id']),task_id=str(row['task_id']),
+                browser=row['browser'],tab_id=row['tab_id'],account_label=row['account_label'],expires_at=row['expires_at'].isoformat(),
+                read_only_operations=['browser.observe']))
         policy=limits(conn,p.organization_id);used=usage(conn,p.organization_id,now(conn))
         budget_ready=bool(policy['enabled'] and used['held_slots']<2 and used['day_used']+6304<=policy['day_microusd']
             and used['month_used']+6304<=policy['month_microusd'] and policy['investigation_microusd']>=6304)
@@ -147,8 +144,13 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
             else:require_checked(conn,p,provider)
             key_ready=True
         except AccessDenied:key_ready=False
-    checks=[dict(check='case_identity_and_verified_source_bytes',status='ready'),
+    checks=[dict(check='signed_in_member_and_open_case',status='ready'),
+        dict(check='verified_case_source_bytes',status='ready'),
         dict(check='selected_tabs_current_read_and_source_binding',status='ready' if tabs else 'local_evidence_only'),
+        dict(check='read_only_browser_scope',status='browser_observe_only' if tabs else 'case_evidence_only'),
+        dict(check='selected_tab_expiry_rechecked',status='current' if tabs else 'no_tabs_selected'),
+        dict(check='partial_source_coverage_and_unverified_source_truth',status='partial_unverified'),
+        dict(check='separate_ai_sharing_consent',status='required_before_dispatch'),
         dict(check='personal_or_organization_key',status='ready' if key_ready else 'blocked'),
         dict(check='spending_limits',status='ready' if budget_ready else 'blocked')]
     try:bridge.health();runtime_ready=True
@@ -162,9 +164,18 @@ def preflight(service,vault,token,case_id,input_evidence_id,*,model=DEFAULT_MODE
     qualified=supervisor['model_enabled'] and all(a['model_enabled'] for a in agents)
     checks.append(dict(check='exact_supervisor_and_specialist_qualification',status='ready' if qualified else 'blocked'))
     ready=key_ready and budget_ready and runtime_ready and tool_ready and qualified
+    spending=dict(enabled=bool(policy['enabled']),daily_limit_microusd=policy['day_microusd'],
+        daily_used_microusd=used['day_used'],monthly_limit_microusd=policy['month_microusd'],
+        monthly_used_microusd=used['month_used'],investigation_limit_microusd=policy['investigation_microusd'],
+        estimated_reservation_microusd=6304,concurrent_slots_used=used['held_slots'],concurrent_slots_limit=2)
     return dict(version=VERSION,ready=ready,required=True,checks=checks,hermes=supervisor,
+        identity_role=p.role,case_id=str(case['id']),case_state=case['state'],selected_tabs=tab_scope,
+        selected_models=dict(supervisor_model=model,supervisor_provider=provider,specialist_model=specialist_model,
+            specialist_provider=specialist_provider,key_scope=key_scope),
         eligible_roles=[a['role'] for a in agents],selected_leases=tabs,input_evidence_id=str(input_evidence_id),
         scope='selected_tabs_and_bound_typed_facts' if tabs else 'local_typed_evidence_only',
+        read_only_operations=['browser.observe'] if tabs else [],ai_export_consent='required_before_dispatch',
+        coverage='partial',source_authenticity='unverified',spending=spending,
         provider_funding_rechecked_at_dispatch=True,max_paid_calls=6,model_calls=0,
         limitation='Fresh visible text and typed assertions do not prove complete dashboard visibility or source truth.')
 
@@ -177,8 +188,9 @@ def active(service,conn,p,run_id,token):
         (p.organization_id,identifier(run_id))).fetchone()
     if not meta:raise AccessDenied('hermes_run_required')
     case=service._case(conn,p,root['case_id'],open_only=True)
-    _,document,_=verified_input(service,conn,p,case,meta['input_evidence_id'])
-    check_tabs(service,conn,p,token,case['id'],list(meta['selected_leases']),document)
+    source,document,_=verified_input(service,conn,p,case,meta['input_evidence_id'])
+    check_tabs(service,conn,p,token,case['id'],list(meta['selected_leases']),document,
+        receipt_only=source['source_label']==browser_hermes.SOURCE_LABEL)
     return root,meta,document
 
 
@@ -211,9 +223,7 @@ class HermesWorker(ModelWorker):
     def _quote(self,token,model,config,provider='openrouter'):
         return self.budget.quote(token,provider,model,digest(config),500000,3000000,_personal=self.key_scope=='personal')
     def _scope(self,conn,p,run_id,case_id=None,*,_exclude_ingestion=None):
-        root=coordinator.load(conn,p,self.root_id)
-        if root['requested_by']!=p.user_id:raise AccessDenied('hermes_run_not_owned')
-        coordinator.active(self.cases,conn,p,root)
+        root,_,_=active(self.cases,conn,p,self.root_id,self._current_token)
         return super()._scope(conn,p,run_id,root['case_id'],_exclude_ingestion=_exclude_ingestion)
     def _validate_actions(self,decision):validate_actions(decision,self.document,self.stage)
     def _input(self,token,run_id,evidence_id,model,provider=None):
@@ -299,6 +309,27 @@ def start(service,vault,token,case_id,request_id,input_evidence_id,*,model=DEFAU
             fields=('input_evidence_id','model','provider','specialist_model','specialist_provider','key_scope','selected_leases','analyst_question')
             conflicts=','.join(name for name,old,new in zip(fields,saved,requested) if old!=new)
             raise AccessDenied('hermes_request_conflict:'+conflicts)
+        consent_scope=dict(version='hermes-ai-sharing-v1',case_id=str(case['id']),input_evidence_id=str(input_evidence_id),
+            selected_lease_ids=sorted(str(identifier(v)) for v in checked['selected_leases']),
+            model=dict(name=model,provider=provider),specialist_model=dict(name=specialist_model,provider=specialist_provider),
+            key_scope=key_scope,analysis='minimized_case_evidence')
+        consent_digest=sha256(canonical(consent_scope)).hexdigest()
+        consent=conn.execute('''INSERT INTO gabriel_identity.ai_sharing_consents
+            (organization_id,run_id,case_id,granted_by,consent_version,consent_scope,scope_digest)
+            VALUES (%s,%s,%s,%s,'hermes-ai-sharing-v1',%s,%s)
+            ON CONFLICT DO NOTHING RETURNING run_id''',
+            (p.organization_id,identifier(root['id']),case['id'],p.user_id,Jsonb(consent_scope),consent_digest)).fetchone()
+        if consent:
+            _audit(conn,'hermes.ai_sharing_consent_granted',p,identifier(root['id']))
+        else:
+            saved_consent=conn.execute('''SELECT case_id,granted_by,consent_version,scope_digest,revoked_at
+                FROM gabriel_identity.ai_sharing_consents
+                WHERE organization_id=%s AND run_id=%s''',
+                (p.organization_id,identifier(root['id']))).fetchone()
+            if (saved_consent is None or saved_consent['case_id']!=case['id'] or saved_consent['granted_by']!=p.user_id
+                    or saved_consent['consent_version']!='hermes-ai-sharing-v1' or saved_consent['scope_digest']!=consent_digest
+                    or saved_consent['revoked_at'] is not None):
+                raise AccessDenied('hermes_ai_export_consent_conflict')
         _audit(conn,'hermes.started',p,identifier(root['id']))
     if background:
         if not BACKGROUND_SLOTS.acquire(blocking=False):
@@ -421,20 +452,99 @@ def stop(service,token,run_id):
         if not conn.execute('SELECT 1 FROM gabriel_identity.hermes_runs WHERE organization_id=%s AND run_id=%s',(p.organization_id,identifier(run_id))).fetchone():
             raise AccessDenied('hermes_run_required')
     service.stop_coordinator(token,run_id)
+    with connection(service._dsn) as conn:
+        p=service._human(conn,token,write=True,content=True)
+        revoked=conn.execute('''UPDATE gabriel_identity.ai_sharing_consents
+            SET revoked_at=clock_timestamp(),revoked_by=%s
+            WHERE organization_id=%s AND run_id=%s AND revoked_at IS NULL
+            RETURNING run_id''',(p.user_id,p.organization_id,identifier(run_id))).fetchone()
+        if revoked:
+            _audit(conn,'hermes.ai_sharing_consent_withdrawn',p,identifier(run_id))
     update_activity(service,token,run_id,'stopped')
     return dict(stopped=True,supervisor='Hermes')
 
 
 def history(service,token,case_id):
+    return history_page(service,token,case_id)['runs']
+
+
+def _attach_case_evidence(conn,org,case_id,rows,runs):
+    """Resolve saved specialist rounds from their job and answer receipts, never from model text."""
+    from gabriel.identity.specialist_agents import MAX_ROUNDS
+    by_id={row['id']:run for row,run in zip(rows,runs)}
+    for row,run in zip(rows,runs):
+        run['input_evidence_id']=str(row['input_evidence_id'])
+        run['specialist_answers']=[]
+    if not runs:return
+    jobs=conn.execute('''SELECT j.id,j.role,j.supervisor_run_id,j.request_id
+        FROM gabriel_identity.specialist_agent_jobs j
+        JOIN gabriel_identity.hermes_runs h ON (h.organization_id,h.run_id,h.input_evidence_id)=
+            (j.organization_id,j.supervisor_run_id,j.input_evidence_id)
+        JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.case_id,c.id,c.requested_by)=
+            (j.organization_id,j.case_id,j.supervisor_run_id,j.requested_by)
+        WHERE j.organization_id=%s AND j.case_id=%s AND j.supervisor_run_id=ANY(%s)
+        ORDER BY j.created_at,j.id LIMIT 128''',(org,case_id,list(by_id))).fetchall()
+    rounds={}
+    for job in jobs:
+        run_id,role=job['supervisor_run_id'],job['role']
+        if role not in ROLES or job['request_id']!=uuid5(run_id,'specialist/'+role):continue
+        for step in range(1,MAX_ROUNDS+1):
+            request=uuid5(job['id'],'round/'+str(step))
+            rounds[(run_id,request)]=(role,step)
+    if not rounds:return
+    answers=conn.execute('''SELECT i.request_id AS run_id,r.request_id,a.evidence_id
+        FROM gabriel_identity.model_investigations i
+        JOIN gabriel_identity.model_reservations r ON (r.organization_id,r.investigation_id)=(i.organization_id,i.id)
+        JOIN gabriel_identity.model_answer_intents t ON (t.organization_id,t.case_id,t.reservation_id,t.created_by)=
+            (i.organization_id,i.case_id,r.id,i.requested_by)
+        JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.case_id,c.id,c.request_id,c.requested_by)=
+            (t.organization_id,t.case_id,t.coordinator_run_id,r.request_id,t.created_by)
+        JOIN gabriel_identity.model_answer_receipts a ON (a.organization_id,a.case_id,a.reservation_id)=
+            (t.organization_id,t.case_id,t.reservation_id)
+        WHERE i.organization_id=%s AND i.case_id=%s AND i.request_id=ANY(%s) AND c.plan_version=%s
+        ORDER BY i.request_id,r.attempt''',(org,case_id,list(by_id),coordinator.SPECIALIST_AI_PLAN)).fetchall()
+    for answer in answers:
+        key=(answer['run_id'],answer['request_id'])
+        if key in rounds:
+            role,step=rounds[key]
+            by_id[key[0]]['specialist_answers'].append(dict(role=role,round=step,evidence_id=str(answer['evidence_id'])))
+
+
+def history_page(service,token,case_id,*,after=None,search='',run_id=None,include_evidence=False):
+    if (type(search) is not str or len(search.strip())>80
+            or any(ord(char)<32 or ord(char)==127 for char in search)):
+        raise InvalidIdentityInput('invalid_hermes_history_search')
+    search=search.strip()
     with connection(service._dsn) as conn:
         p=service._human(conn,token,content=True);case=service._case(conn,p,case_id)
-        rows=conn.execute('''SELECT c.id,c.created_at,c.requested_by,u.username,h.model,
+        clauses=['c.organization_id=%s','c.case_id=%s']
+        params=[p.organization_id,case['id']]
+        if run_id is not None:
+            if search or after is not None:raise InvalidIdentityInput('invalid_hermes_run_filter')
+            clauses.append('c.id=%s')
+            params.append(identifier(run_id))
+        if search:
+            clauses.append('''(strpos(lower(u.username),lower(%s))>0 OR strpos(lower(h.model),lower(%s))>0 OR
+                strpos(lower(CASE WHEN h.state IN ('queued','planning','delegating','reporting') AND h.updated_at<clock_timestamp()-interval '3 minutes' THEN 'needs_review' ELSE h.state END),lower(%s))>0)''')
+            params.extend((search,search,search))
+        if after is not None:
+            cursor=conn.execute('''SELECT c.id,c.created_at FROM gabriel_identity.coordinator_runs c
+                JOIN gabriel_identity.hermes_runs h ON (h.organization_id,h.run_id)=(c.organization_id,c.id)
+                WHERE c.organization_id=%s AND c.case_id=%s AND c.id=%s''',
+                (p.organization_id,case['id'],identifier(after))).fetchone()
+            if not cursor:raise AccessDenied('hermes_history_cursor_not_accessible')
+            clauses.append('(c.created_at,c.id)<(%s,%s)')
+            params.extend((cursor['created_at'],cursor['id']))
+        rows=conn.execute('''SELECT c.id,c.created_at,c.requested_by,u.username,h.model,h.input_evidence_id,
             CASE WHEN h.state IN ('queued','planning','delegating','reporting') AND h.updated_at<clock_timestamp()-interval '3 minutes' THEN 'needs_review' ELSE h.state END AS state,
             h.activity,h.analyst_question,h.report_answer_evidence_id,h.updated_at FROM gabriel_identity.hermes_runs h
             JOIN gabriel_identity.coordinator_runs c ON (c.organization_id,c.id)=(h.organization_id,h.run_id)
             JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(c.organization_id,c.requested_by)
-            WHERE c.organization_id=%s AND c.case_id=%s ORDER BY c.created_at DESC,c.id LIMIT 32''',
-            (p.organization_id,case['id'])).fetchall()
-        return [dict(id=str(r['id']),requested_by=str(r['requested_by']),username=r['username'],model=r['model'],state=r['state'],
+            WHERE '''+' AND '.join(clauses)+' ORDER BY c.created_at DESC,c.id DESC LIMIT 33',params).fetchall()
+        runs=[dict(id=str(r['id']),requested_by=str(r['requested_by']),username=r['username'],model=r['model'],state=r['state'],
             activity=r['activity'],question=r['analyst_question'],report_answer_evidence_id=str(r['report_answer_evidence_id']) if r['report_answer_evidence_id'] else None,
-            created_at=r['created_at'].isoformat(),updated_at=r['updated_at'].isoformat()) for r in rows]
+            created_at=r['created_at'].isoformat(),updated_at=r['updated_at'].isoformat()) for r in rows[:32]]
+        if run_id is not None and not runs:raise AccessDenied('hermes_run_not_accessible')
+        if include_evidence:_attach_case_evidence(conn,p.organization_id,case['id'],rows[:32],runs)
+        return dict(runs=runs,next_after=runs[-1]['id'] if len(rows)>32 else None,
+            truncated=len(rows)>32,limit=32,search=search)

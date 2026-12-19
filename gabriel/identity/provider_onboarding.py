@@ -1,4 +1,4 @@
-"""Tenant-owned credentials and read-only funding checks; no inference or fallback."""
+"""Tenant-owned credentials and read-only provider account checks; no inference or fallback."""
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
@@ -50,20 +50,30 @@ def dispatch_credit(credits_reply, required_microusd):
         raise ProbeError('customer_provider_credit_unavailable')
 
 
+def deepinfra_account_metadata(reply):
+    """Validate authenticated inference-rate metadata; this is not inference."""
+    if not isinstance(reply, dict):
+        raise ProbeError('deepinfra_account_metadata_missing')
+    for field in ('rate_limit', 'tpm_rate_limit'):
+        value = reply.get(field)
+        if type(value) is not int or not 0 < value <= 2147483647:
+            raise ProbeError('deepinfra_account_metadata_missing')
+
+
 def require_checked(conn, principal, provider=None, *, expected=None):
     if provider is None:
         selected=conn.execute('''SELECT provider FROM gabriel_identity.provider_secrets s
             WHERE s.organization_id=%s AND s.provider IN ('openrouter','deepinfra') AND s.revoked_at IS NULL
             AND EXISTS (SELECT 1 FROM gabriel_identity.provider_onboarding_checks c
               WHERE (c.organization_id,c.secret_id,c.secret_revision)=(s.organization_id,s.id,s.revision)
-              AND c.provider=s.provider AND c.status IN ('funding_verified','inference_verified'))
+              AND c.provider=s.provider AND c.status IN ('funding_verified','account_metadata_checked'))
             ORDER BY CASE s.provider WHEN 'openrouter' THEN 0 ELSE 1 END LIMIT 1''',(principal.organization_id,)).fetchone()
         provider=selected['provider'] if selected else None
     row = conn.execute('''SELECT s.id,s.revision FROM gabriel_identity.provider_secrets s
         WHERE s.organization_id=%s AND s.provider=%s AND s.revoked_at IS NULL
         AND EXISTS (SELECT 1 FROM gabriel_identity.provider_onboarding_checks c
           WHERE (c.organization_id,c.secret_id,c.secret_revision)=(s.organization_id,s.id,s.revision)
-          AND c.provider=s.provider AND c.status IN ('funding_verified','inference_verified'))''', (principal.organization_id, provider)).fetchone()
+          AND c.provider=s.provider AND c.status IN ('funding_verified','account_metadata_checked'))''', (principal.organization_id, provider)).fetchone()
     if not row or provider not in {'openrouter','deepinfra'} or (expected is not None and (row['id'], row['revision']) != expected):
         raise AccessDenied('customer_provider_onboarding_required')
     return row
@@ -90,10 +100,9 @@ class CustomerProviders:
             status = 'funding_verified'
         elif provider == 'deepinfra':
             client = DeepInfraTransport(ProviderCredential(value))
-            metadata = client.request('GET', '/v1/me/gpu_limit')
-            if not isinstance(metadata, dict) or not isinstance(metadata.get('limits'), dict):
-                raise ProbeError('deepinfra_account_metadata_missing')
-            status = 'inference_verified'
+            metadata = client.request('GET', '/v1/me/rate_limit')
+            deepinfra_account_metadata(metadata)
+            status = 'account_metadata_checked'
         # NVIDIA account/catalog visibility does not establish entitlement,
         # production terms or a dollar balance. Store privately, leave disabled.
         stored = self.vault.put(token, provider, value)
@@ -142,7 +151,7 @@ class CustomerProviders:
                 WHERE s.organization_id=%s AND s.provider IN ('openrouter','deepinfra') AND s.revoked_at IS NULL
                 AND EXISTS (SELECT 1 FROM gabriel_identity.provider_onboarding_checks c
                   WHERE (c.organization_id,c.secret_id,c.secret_revision)=(s.organization_id,s.id,s.revision)
-                  AND c.provider=s.provider AND c.status IN ('funding_verified','inference_verified'))
+                  AND c.provider=s.provider AND c.status IN ('funding_verified','account_metadata_checked'))
                 ORDER BY CASE s.provider WHEN 'openrouter' THEN 0 ELSE 1 END LIMIT 1''',(p.organization_id,)).fetchone()
             if not row:raise AccessDenied('customer_provider_onboarding_required')
             return row['provider']

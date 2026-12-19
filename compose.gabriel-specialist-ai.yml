@@ -1,6 +1,32 @@
-# Explicit operator opt-in. Model transport retains its fixed provider endpoint.
+# Explicit operator opt-in. The workbench can reach only the fixed CONNECT proxy;
+# provider TLS is still terminated and validated by the workbench transport.
 services:
   workbench:
-    networks: [private, toolbus, ai_egress]
+    networks: [private, toolbus, ai_proxy]
+    environment:
+      GABRIEL_AI_EGRESS_PROXY: ai-egress-proxy:8085
+    depends_on:
+      ai-egress-proxy:
+        condition: service_healthy
+  ai-egress-proxy:
+    image: ${GABRIEL_INSTALL_IMAGE}
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 64m
+    cpus: 0.25
+    networks: [ai_proxy, ai_egress]
+    entrypoint: [python, -m, gabriel.identity.ai_egress_proxy]
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'
+    healthcheck:
+      test: [CMD, python, -m, gabriel.identity.ai_egress_proxy, health]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 networks:
+  ai_proxy:
+    internal: true
   ai_egress: {}

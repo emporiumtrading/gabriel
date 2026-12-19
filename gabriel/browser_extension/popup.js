@@ -1,23 +1,45 @@
 const byId = id => document.getElementById(id);
 let observedAt = null;
+let previewId = null;
 let paired = false;
 let requestGeneration = 0;
 let foregroundRequests = 0;
 let heartbeat = null;
 const field = (id) => byId(id).value;
+function clearPreview() {
+  byId("preview-text").value = "";
+  byId("approved").checked = false;
+  observedAt = null;
+  previewId = null;
+}
+function showRecovery(text) {
+  byId("recovery").textContent = text;
+  byId("recovery").hidden = !text;
+}
+function invalidateView() {
+  paired = false;
+  clearPreview();
+  for (const id of ["navigation-approved","monitor-approved","ai-approved"]) byId(id).checked = false;
+  byId("ticket").value = "";
+  byId("navigation-sections").textContent = "";
+  byId("result").textContent = "";
+}
 async function run(operation, extra = {}) {
   const revision = ++requestGeneration;
   byId("message").textContent = operation === "stop" ? "Stopping locally…" : "Working…";
   foregroundRequests++;
   try {
-    if (["select","stop"].includes(operation)) {
+    if (["select","stop","stop-tab"].includes(operation)) {
       byId("scope").textContent = "No paired organization, case or task.";
       byId("context").value = "";
     }
-    if (["stop","pause","select"].includes(operation)) paired = false;
-    if (["stop","pause","select"].includes(operation)) byId("ai-approved").checked = false;
-    if (["stop","pause","select","navigation-plan","navigation-run"].includes(operation)) {
-      byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null;
+    if (["stop","stop-tab","pause","monitor-stop","select"].includes(operation)) {
+      paired = false;
+      byId("ai-approved").checked = false;
+      byId("monitor-approved").checked = false;
+    }
+    if (["stop","stop-tab","pause","monitor-stop","select","navigation-plan","navigation-run","preview","pair"].includes(operation)) {
+      clearPreview();
       byId("navigation-approved").checked = false;
     }
     if (!["stop","stop-tab","pause","monitor-stop"].includes(operation) && heartbeat) {
@@ -28,6 +50,19 @@ async function run(operation, extra = {}) {
     if (revision !== requestGeneration) return;
     if (!value?.ok) throw new Error(value?.error || "Connection lost. Nothing is confirmed.");
     const result = value.result;
+    if (result.interruptions) {
+      const prior = result.interruptions;
+      showRecovery([result.recovery, prior.count ?
+        "Earlier connection or receipt unconfirmed · "+prior.count+" in the last day. Latest pairing attempt "+new Date(prior.last).toLocaleString()+
+        ". In Gabriel, check Browser health, stop any old connection and inspect saved case receipts before pairing again. This warning cannot verify server revocation." : ""].filter(Boolean).join(" "));
+    }
+    if (["pair","receipts","resume"].includes(operation)) showRecovery("");
+    if (["state","channel-select"].includes(operation) && (!result.stored_pairing || result.paused)) {
+      invalidateView();
+      byId("context").value = "";
+      byId("scope").textContent = "No paired organization, case or task.";
+    }
+    if (result.workbench_endpoint && !field("endpoint")) byId("endpoint").value = result.workbench_endpoint;
     if (operation === "state" && !result.stored_pairing) byId("scope").textContent = "No paired organization, case or task.";
     if (result.channels) {
       const select = byId("channels");
@@ -44,6 +79,7 @@ async function run(operation, extra = {}) {
     if (operation === "state" || operation === "channel-select") {
       const state = result.monitoring;
       byId("monitor-state").textContent = state ? "Scheduled review: "+(state.scheduling_gap ? "coverage gap" : state.state)+
+        (state.page_hints?.length ? " · Possible view "+state.page_hints.join(" or ").replaceAll("_"," ")+" · confirm in the console" : "")+
         "; changed captures "+(state.captures || 0)+" of "+(state.max_captures || 8)+(state.last_checked ? "; last checked "+new Date(state.last_checked).toLocaleTimeString() : "")+
         (state.interface_title ? "; interface: "+state.interface_title+" (page-reported)" : "")+(Number.isInteger(state.candidate_count) ? "; latest captured page: "+state.candidate_count+" candidate passages requiring assessment" : "")+
         (Number.isInteger(state.orientation_candidate_count) ? "; console orientation: "+state.orientation_candidate_count+" read-only page candidates awaiting analyst review" : "")+
@@ -51,34 +87,58 @@ async function run(operation, extra = {}) {
     }
     if (result.organization_id) byId("scope").textContent = "Organization " + result.organization_id + "; Case " + result.case_id + "; Task " + result.task_id;
     if (["pair","resume"].includes(operation)) paired = true;
-    if (operation === "state") paired = result.stored_pairing && !result.paused;
+    if (operation === "state" || operation === "channel-select") paired = result.stored_pairing && !result.paused;
     if (result.context) {
       byId("context").value = JSON.stringify(result.context, null, 2);
       byId("extension-origin").textContent = result.extension_origin;
       byId("browser").value = result.context.browser;
       byId("account").value = result.context.account_label;
     }
-    if (result.content) { byId("preview-text").value = result.content; observedAt = result.observed_at; byId("approved").checked = false; }
+    if (result.content && !document.hidden) {
+      byId("preview-text").value = result.content;
+      observedAt = result.observed_at;
+      previewId = result.preview_id;
+      byId("approved").checked = false;
+    }
     if (result.plan) byId("navigation-sections").textContent = result.plan.destinations.join(" → ") + "; expires " + result.plan.expires_at;
     if (["stop","select"].includes(operation)) byId("navigation-sections").textContent = "";
-    if (operation === "share" || operation === "stop") { byId("preview-text").value = ""; byId("approved").checked = false; observedAt = null; }
-    byId("message").textContent = result.message || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Give this context to your Gabriel operator.");
+    if (operation === "share" || operation === "stop") { clearPreview(); }
+    byId("message").textContent = result.message || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Send it to your workbench, or use the standalone operator flow.");
     byId("result").textContent = result.receipt ? "Observation " + result.receipt.observation_id + "; evidence " + result.receipt.evidence_id : result.expires_at ? "Pairing expires: " + result.expires_at + (result.organization_id ? "; Organization " + result.organization_id + "; Case " + result.case_id + "; Task " + result.task_id : "") : "";
-  } catch (error) { if (revision === requestGeneration) byId("message").textContent = error.message; }
+  } catch (error) {
+    if (revision === requestGeneration) {
+      if (["status","resume","receipts"].includes(operation)) {
+        invalidateView();
+        showRecovery("Live scope or receipts could not be confirmed. Check Browser health and the saved case. Stop this tab before pairing again.");
+      }
+      byId("message").textContent = error.message;
+    }
+  }
   finally { foregroundRequests--; }
 }
 byId("select").onclick = () => run("select", {browser: field("browser"), account: field("account")});
+byId("workbench-offer").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("offer", {endpoint: field("endpoint"), ticket}); };
 byId("pair").onclick = () => { const ticket = field("ticket"); byId("ticket").value = ""; return run("pair", {endpoint: field("endpoint"), ticket}); };
 byId("preview").onclick = () => run("preview");
-byId("share").onclick = () => run("share", {content: field("preview-text"), observed_at: observedAt, approved: byId("approved").checked});
+byId("share").onclick = () => {
+  if (!previewId || !observedAt) {
+    clearPreview();
+    byId("message").textContent = field("context") ? "Preview this page again before sharing." : "Select a page first.";
+    return;
+  }
+  const attempt = {content: field("preview-text"), observed_at: observedAt, preview_id: previewId, approved: byId("approved").checked};
+  // Consume this approval before the request; a lost response must not leave it checked.
+  if (attempt.approved) { clearPreview(); }
+  return run("share", attempt);
+};
 for (const operation of ["status", "receipts", "pause", "resume", "stop"]) byId(operation).onclick = () => run(operation);
 byId("channels").onchange = () => {
-  byId("preview-text").value = ""; byId("ticket").value = ""; observedAt = null; byId("approved").checked = false;
+  clearPreview(); byId("ticket").value = "";
   byId("navigation-approved").checked = false; byId("monitor-approved").checked = false; byId("ai-approved").checked = false;
   run("channel-select", {channel_id: field("channels")});
 };
 byId("refresh-tabs").onclick = () => run("state");
-byId("stop-tab").onclick = () => run("stop-tab").then(()=>run("state"));
+byId("stop-tab").onclick = () => run("stop-tab");
 byId("monitor-start").onclick = () => run("monitor-start", {mode: field("monitor-mode"), approved: byId("monitor-approved").checked, ai_approved: byId("ai-approved").checked});
 byId("monitor-stop").onclick = () => run("monitor-stop");
 byId("navigation-plan").onclick = () => run("navigation-plan");
@@ -91,11 +151,17 @@ byId("permission").onclick = async () => {
     byId("message").textContent = accepted ? "Permission granted only for this Gabriel origin. Pairing is still required." : "Permission declined.";
   } catch { byId("message").textContent = "Endpoint permission was not granted."; }
 };
-document.addEventListener("visibilitychange", () => { if (document.hidden) { byId("preview-text").value = ""; byId("ticket").value = ""; observedAt = null; byId("approved").checked = false; byId("navigation-approved").checked = false; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearPreview(); byId("ticket").value = ""; byId("navigation-approved").checked = false; } });
 setInterval(() => {
   if (!paired || document.hidden || foregroundRequests || heartbeat) return;
   // A background heartbeat must not replace an analyst operation or its result.
+  const revision = requestGeneration;
   heartbeat = chrome.runtime.sendMessage({operation: "status"}).catch(() => null)
+    .then(reply => {
+      if (reply?.ok || revision !== requestGeneration) return;
+      invalidateView();
+      showRecovery("Heartbeat lost. Sharing is unconfirmed. Check receipts and use Resume and recheck, or stop this tab and pair again.");
+    })
     .finally(() => { heartbeat = null; });
 }, 20000);
 document.body.dataset.gabrielReady = "true";

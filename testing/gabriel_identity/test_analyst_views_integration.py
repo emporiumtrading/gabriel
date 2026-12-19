@@ -3,9 +3,9 @@ import secrets
 
 import pytest
 
-from gabriel.identity.analyst_views import audit_history,source_health
+from gabriel.identity.analyst_views import audit_history,report_history,source_health
 from gabriel.identity.browser_sessions import BrowserSessionService
-from gabriel.identity.service import AccessDenied,AuthenticationDenied,provision_organization
+from gabriel.identity.service import AccessDenied,AuthenticationDenied,InvalidIdentityInput,provision_organization
 from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
 from testing.gabriel_identity.test_cases_integration import cases,case
 from testing.gabriel_identity.test_browser_sessions_integration import context
@@ -56,10 +56,44 @@ def test_audit_and_sources_do_not_cross_tenants(tenant,cases,case,context):
     assert all(row['event']!='case.created' for row in events)
 
 
-def test_viewer_denied_audit_but_allowed_partial_health(tenant,cases):
+def test_viewer_denied_audit_and_report_history_but_allowed_partial_health(tenant,cases,case):
     password=secrets.token_urlsafe(24)
     cases.create_member(tenant.token,'audit-viewer',password,'viewer')
     token=cases.login(tenant.org,'audit-viewer',password).token
     assert source_health(cases,token)['coverage']=='partial'
     with pytest.raises(AccessDenied): audit_history(cases,token)
+    with pytest.raises(AccessDenied,match='report_history_role_required'):
+        report_history(cases,token,case['id'])
     assert any(row['event']=='identity.member_created' for row in audit_history(cases,tenant.token)['events'])
+
+
+def test_report_history_is_case_scoped_searchable_and_cursor_paginated(tenant,cases,case):
+    for _ in range(21):
+        cases.case_report(tenant.token,case['id'])
+    first=report_history(cases,tenant.token,case['id'])
+    assert len(first['entries'])==20 and first['next_after'] and first['truncated']
+    second=report_history(cases,tenant.token,case['id'],after=first['next_after'])
+    assert len(second['entries'])==1 and second['next_after'] is None
+    filtered=report_history(cases,tenant.token,case['id'],search=str(tenant.owner))
+    assert len(filtered['entries'])==20 and all(row['actor_id']==str(tenant.owner) for row in filtered['entries'])
+    other=cases.create_case(tenant.token,'Generated other report-history case')
+    with pytest.raises(AccessDenied,match='report_cursor_not_accessible'):
+        report_history(cases,tenant.token,other['id'],after=first['next_after'])
+    with pytest.raises(InvalidIdentityInput,match='invalid_report_search'):
+        report_history(cases,tenant.token,case['id'],search='x'*81)
+
+
+def test_audit_history_search_and_cursor_pages_are_tenant_scoped(tenant,cases,case):
+    for _ in range(51):
+        cases.case_report(tenant.token,case['id'])
+    first=audit_history(cases,tenant.token,search='case.report_generated')
+    assert len(first['events'])==50 and first['next_after'] and first['truncated']
+    second=audit_history(cases,tenant.token,after=first['next_after'],search='case.report_generated')
+    assert len(second['events'])==1 and second['next_after'] is None
+    with pytest.raises(InvalidIdentityInput,match='invalid_audit_search'):
+        audit_history(cases,tenant.token,search='x'*81)
+    password=secrets.token_urlsafe(24)
+    org,_=provision_organization(tenant.db.owner,'Generated other audit history tenant','owner',password)
+    other=cases.login(org,'owner',password).token
+    with pytest.raises(AccessDenied,match='audit_cursor_not_accessible'):
+        audit_history(cases,other,after=first['next_after'])

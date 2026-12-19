@@ -26,6 +26,9 @@ def test_unknown_vendor_labels_do_not_change_admission_and_never_grant_navigatio
     assert row['status']=='analyst_review_required'
     assert row['read_only_candidate_count']==2
     assert row['console_vendor']=='unknown'
+    assert row['identification']=='ambiguous'
+    assert set(row['reported_page_candidates'])=={'event_view','case_list'}
+    assert row['capability_scope']=='observation_only_pending_contract_review'
     assert row['console_semantics']=='unverified'
     assert not row['navigation_granted']
     assert not row['navigation_performed']

@@ -6,9 +6,20 @@ import os
 from pathlib import Path
 import secrets
 import sys
+from time import monotonic, sleep
 from types import SimpleNamespace
 from uuid import uuid4
 from psycopg.conninfo import make_conninfo
+
+
+def stable_environment_profile(value):
+    """Remove server-relative fields before comparing a snapshot across restart."""
+    profile=dict(value['profile'])
+    profile.pop('source_clock_ahead',None)
+    profile.pop('snapshot_age_seconds',None)
+    result=dict(value,profile=profile)
+    result.pop('digest',None)
+    return result
 
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import IdentityService, AuthenticationDenied, provision_organization
@@ -218,17 +229,17 @@ if sys.argv[1] == 'before':
     memory=cases.propose_memory(token,case['id'],evidence['id'],uuid4(),'fact','case','recovery.current',ttl_seconds=3600)
     cases.review_memory(token,memory['id'],'approved',memory['source_digest'],True)
     from testing.gabriel_identity.test_specialist_analysis import CASES as specialist_examples
-    typed_case=cases.create_case(token,'Generated twelve-specialist recovery case')
+    typed_case=cases.create_case(token,'Generated thirteen-specialist recovery case')
     typed_source=cases.acquire(token,typed_case['id'],uuid4(),'Generated specialist source bytes','Generated specialist source',approved=True)
     facts=[dict(id=str(uuid4()),type=kind,evidence_id=str(typed_source['id']),evidence_digest=typed_source['digest'],
         entity_id=str(uuid4()),event_time='2026-10-20T11:00:00Z',data=data)
         for _,kind,data,_,_ in specialist_examples]
     typed=cases.acquire(token,typed_case['id'],uuid4(),json.dumps(dict(version='specialist-facts-v1',case_id=str(typed_case['id']),
-        as_of='2026-10-20T12:00:00Z',facts=facts)),'Generated twelve-specialist recovery facts',approved=True)
+        as_of='2026-10-20T12:00:00Z',facts=facts)),'Generated thirteen-specialist recovery facts',approved=True)
     typed_specialists={}
     for role,_,_,_,_ in specialist_examples:
         run=cases.run_specialist(token,typed_case['id'],uuid4(),role,input_evidence_id=typed['id'])
-        typed_specialists[role]=dict(id=run['id'],digest=run['result_digest'])
+        typed_specialists[role]=dict(id=run['id'],digest=run['result_digest'],fact_count=run['packet']['fact_count'])
     specialist_plan=cases.begin_coordinator(token,typed_case['id'],uuid4(),input_evidence_id=typed['id'])
     for sequence in range(1,5):
         specialist_progress=cases.advance_coordinator(token,specialist_plan['id'],expected_sequence=sequence)
@@ -330,11 +341,14 @@ if sys.argv[1] == 'before':
     navigation.complete_navigation(observation_token,navigation_lease.token,navigation_intent['id'],navigation_context)
     navigation_pending=navigation.prepare_navigation(observation_token,navigation_lease.token,uuid4(),browser_context['page_url'])
     from testing.gabriel_identity.test_attack_pattern_runs_integration import event_document
+    from testing.gabriel_identity.hunt_fixture import approve_generated_hunts
+    approve_generated_hunts(cases,org,token,'authentication-risk')
+    approve_generated_hunts(navigation,observation_org,observation_token,'authentication-risk')
     attack_case=cases.create_case(token,'Separate generated attack review recovery case')
     attack_source=cases.acquire(token,attack_case['id'],uuid4(),'Generated attack review recovery bytes','Generated attack review source',approved=True)
     attack_input=cases.acquire(token,attack_case['id'],uuid4(),json.dumps(event_document(attack_case['id'],attack_source)),
         'Generated attack review snapshot',approved=True)
-    attack_review=cases.run_attack_review(token,attack_case['id'],uuid4(),attack_input['id'])
+    attack_review=cases.run_attack_review(token,attack_case['id'],uuid4(),attack_input['id'],playbook_id='authentication-risk')
     from testing.gabriel_identity.test_browser_events_integration import browser_document
     pipeline_case=navigation.create_case(observation_token,'Generated browser event pipeline recovery case')
     pipeline_task=navigation.create_browser_task(observation_token,'Generated pipeline recovery task',3600,10)
@@ -444,19 +458,22 @@ elif sys.argv[1] in {'after','restored'}:
     assert pipeline_review==saved['pipeline_review'] and pipeline_review['candidate_count']==1 and pipeline_review['model_cost_usd']=='0'
     assert len(navigation.list_attack_reviews(saved['observation_token'],saved['pipeline_case_id'])['runs'])==2
     suite=navigation.review_browser_specialists(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
-    assert suite==saved['pipeline_specialists'] and suite['specialist_count']==12 and suite['unique_event_count']==10
-    assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==24
+    assert suite==saved['pipeline_specialists'] and suite['specialist_count']==13 and suite['unique_event_count']==10
+    assert len(navigation.list_specialist_runs(saved['observation_token'],saved['pipeline_case_id'])['runs'])==26
     profile=navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)
-    assert profile==saved['pipeline_profile'] and profile['profile']['source_bytes_checked']
+    assert stable_environment_profile(profile)==stable_environment_profile(saved['pipeline_profile'])
+    assert profile['profile']['source_bytes_checked']
+    assert type(profile['profile']['snapshot_age_seconds']) is int and profile['profile']['snapshot_age_seconds']>=saved['pipeline_profile']['profile']['snapshot_age_seconds']
     assert len(profile['profile']['assets'])==2 and len(profile['profile']['identities'])==1
     assert not profile['profile']['security_effectiveness_validated'] and not profile['profile']['compliance_assessed']
     navigation.disconnect_browser(saved['pipeline_peer'])
-    assert navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)==profile
+    stopped_profile=navigation.environment_profile(saved['observation_token'],saved['pipeline_case_id'],include_identifiers=True)
+    assert stable_environment_profile(stopped_profile)==stable_environment_profile(profile)
     print('PASS: historical environment view rebuilt from verified source bytes after recovery and Stop; control effectiveness and compliance remained separately unassessed')
     try: navigation.review_browser_specialists(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
     except AuthenticationDenied: pass
     else: raise AssertionError('browser specialist replay survived terminal Stop')
-    print('PASS: browser event projection and twelve-role suite survived recovery with exact source/result bindings, no duplicate work or model charge; Stop denied replay')
+    print('PASS: browser event projection and thirteen-role suite survived recovery with exact source/result bindings, no duplicate work or model charge; Stop denied replay')
     try: navigation.review_browser_events(saved['observation_token'],saved['pipeline_peer'],saved['browser_context'],saved['pipeline_observation'])
     except AuthenticationDenied: pass
     else: raise AssertionError('browser event review survived terminal Stop')
@@ -480,10 +497,53 @@ elif sys.argv[1] in {'after','restored'}:
     except AuthenticationDenied: pass
     else: raise AssertionError('navigation Stop failed after recovery')
     print('PASS: navigation receipt replay and unresolved move survived recovery without dispatch, rewind or evidence capture; Stop remained terminal')
-    observations.heartbeat_browser(saved['observation_peer'],saved['browser_context'])
-    replay = observations.observe_browser(saved['observation_token'],saved['observation_peer'],saved['observation_payload'])
-    assert json.loads(json.dumps(replay,default=str))==saved['observation_receipt']
+    if sys.argv[1]=='restored':
+        # Wait for both generated leases to age through the normal database clock.
+        # Preserve the restored rows and keep the production authorization checks enabled.
+        restored_leases = (
+            (observations, saved['observation_token'], saved['observation_lease']),
+            (browsers, saved['token'], saved['browser_lease']),
+        )
+        deadline = monotonic() + 50
+        while any(service.get_browser_lease(human, lease_id)['heartbeat_fresh']
+                  for service, human, lease_id in restored_leases):
+            if monotonic() >= deadline:
+                raise AssertionError('restored browser heartbeats did not become stale')
+            sleep(0.5)
+
+    def check_recovered_heartbeat(service,human,peer,lease_id):
+        before=service.get_browser_lease(human,lease_id)
+        try:
+            beat=service.heartbeat_browser(peer,saved['browser_context'])
+        except AccessDenied as exc:
+            assert str(exc)=='browser_heartbeat_gap_repair_required'
+            assert service.get_browser_lease(human,lease_id)['last_seen']==before['last_seen']
+            return False
+        assert sys.argv[1]!='restored', 'stale restored heartbeat unexpectedly admitted'
+        assert beat['page_content_received'] is False
+        return True
+
+    recent=check_recovered_heartbeat(observations,saved['observation_token'],saved['observation_peer'],saved['observation_lease'])
+    if recent:
+        try:
+            replay=observations.observe_browser(saved['observation_token'],saved['observation_peer'],saved['observation_payload'])
+        except AccessDenied as exc:
+            # A runner pause can still cross the window after the heartbeat succeeded.
+            assert str(exc)=='browser_heartbeat_gap_repair_required'
+            recent=False
+        else:
+            assert json.loads(json.dumps(replay,default=str))==saved['observation_receipt']
+    if not recent:
+        try:
+            observations.observe_browser(saved['observation_token'],saved['observation_peer'],saved['observation_payload'])
+        except AccessDenied as exc:
+            assert str(exc)=='browser_heartbeat_gap_repair_required'
+        else:
+            raise AssertionError('stale peer replayed observation after database recovery')
     observations.revoke_browser_lease(saved['observation_token'],saved['observation_lease'])
+    replay=observations.reconcile_browser_observation(saved['observation_token'],saved['observation_receipt']['observation_id'])
+    assert json.loads(json.dumps(replay,default=str))==saved['observation_receipt']
+    print('PASS: archived receipt preserved; '+('fresh peer replay admitted under its existing window' if recent else 'stale peer denied and receipt reconciled by the engineer'))
     recovered = observations.reconcile_browser_observation(saved['observation_token'],saved['pending_observation'])
     assert recovered['mode']=='engineer_reconciled'
     assert observations.read_evidence(saved['observation_token'],recovered['evidence_id']).reveal()==b'Generated interrupted browser recovery evidence'
@@ -494,7 +554,7 @@ elif sys.argv[1] in {'after','restored'}:
         pass
     else:
         raise AssertionError('revoked browser observation delegation survived recovery')
-    assert browsers.heartbeat_browser(saved['browser_token'],saved['browser_context'])['page_content_received'] is False
+    check_recovered_heartbeat(browsers,saved['token'],saved['browser_token'],saved['browser_lease'])
     assert browsers.get_browser_lease(saved['token'],saved['browser_lease'])['authorization_current']
     rotated_store = LocalEvidenceStore(cases.store.root,EvidenceKeys.from_file('/checkpoint/evidence-rotated-keys.json'))
     rekeys = EvidenceKeyService(app_dsn,rotated_store)
@@ -540,17 +600,17 @@ elif sys.argv[1] in {'after','restored'}:
         run=cases.get_specialist_run(saved['token'],saved['typed_specialist_case'],expected['id'])
         assert run['role']==role and run['result_digest']==expected['digest']
         assert run['result']['attack_status']=='unknown' and not run['result']['external_actions_authorized']
-        assert run['packet']['fact_count']==12 and not run['grants_authority']
-    print('PASS: all twelve source-bound local specialist reviews survived recovery without external execution')
+        assert run['packet']['fact_count']==expected['fact_count'] and not run['grants_authority']
+    print('PASS: all thirteen source-bound local specialist reviews survived recovery without external execution')
     progress=cases.get_coordinator(saved['token'],saved['specialist_plan_id'])
     assert progress['completed_steps']==4 and progress['steps'][:4]==saved['specialist_plan_steps']
     completed=cases.complete_coordinator(saved['token'],saved['specialist_plan_id'])
-    assert completed['completed_steps']==12 and completed['status']=='local_plan_complete'
+    assert completed['completed_steps']==13 and completed['status']=='local_plan_complete'
     assert completed['steps'][:4]==saved['specialist_plan_steps']
     assert cases.complete_coordinator(saved['token'],completed['id'])==completed
     assert cases.complete_coordinator(saved['token'],saved['stopped_specialist_plan_id'])['status']=='stopped'
     assert not completed['model_enabled'] and not completed['external_actions_enabled']
-    print('PASS: twelve-specialist plan resumed four saved steps to twelve without duplicate reviews; terminal Stop survived recovery')
+    print('PASS: thirteen-specialist plan resumed four saved steps to twelve without duplicate reviews; terminal Stop survived recovery')
     specialist=cases.get_specialist_run(saved['token'],saved['case_id'],saved['specialist_id'])
     assert specialist['result_digest']==saved['specialist_digest'] and specialist['result']['attack_status']=='unknown'
     assert not specialist['grants_authority'] and specialist['result']['execution']['model'] is None

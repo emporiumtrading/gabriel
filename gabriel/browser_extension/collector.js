@@ -1,4 +1,28 @@
 export function inspectPage(collect = false) {
+  function visibleControl(node) {
+    for (let parent = node; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) === 0) return false;
+    }
+    const box = node.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0 || box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth) return false;
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return Boolean(hit && (hit === node || node.contains(hit)));
+  }
+
+  function refuseAuthenticationChallenge() {
+    const challengeControls = document.querySelectorAll('input[type="password"],input[autocomplete="current-password"],input[autocomplete="one-time-code"],iframe[src*="captcha" i],iframe[title*="captcha" i],[id*="captcha" i],[class*="captcha" i]');
+    if ([...challengeControls].some(visibleControl)) {
+      throw new Error("Authentication or verification challenge detected. Restore access manually, then select an approved page. Gabriel will not handle credentials or verification.");
+    }
+    const headings = [...document.querySelectorAll("h1")].filter(visibleControl).map(node => node.textContent.trim().slice(0, 200));
+    const challenge = /^(?:sign[\s-]?in|log[\s-]?in|choose (?:an )?account|authentication required|verify (?:your )?identity|confirm (?:your )?identity|enter (?:the )?(?:verification|security|one[- ]time) code|single sign[\s-]?on|multi[- ]factor authentication|two[- ]factor authentication)(?:\b|[:— -])/i;
+    if (challenge.test(document.title.trim()) || headings.some(value => challenge.test(value))) {
+      throw new Error("Authentication or verification challenge detected. Restore access manually, then select an approved page. Gabriel will not handle credentials or verification.");
+    }
+  }
+
+  refuseAuthenticationChallenge();
   const result = {page_url: location.href, content: "", visibility: "partial",
     gaps: ["Top frame only; unloaded rows, frames, images and covered content are not verified."]};
   if (!collect) return result;

@@ -18,7 +18,7 @@ ROLES = frozenset({'owner', 'admin', 'analyst', 'viewer'})
 HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
 DUMMY_HASH = HASHER.hash(secrets.token_urlsafe(32))
 AUDIENCE = 'gabriel-identity-v1'
-MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'))
+MIGRATION_FILES = ((1, 'schema.sql'), (2, 'schema_v2.sql'), (3, 'schema_v3.sql'), (4, 'schema_v4.sql'), (5, 'schema_v5.sql'), (6, 'schema_v6.sql'), (7, 'schema_v7.sql'), (8, 'schema_v8.sql'), (9, 'schema_v9.sql'), (10, 'schema_v10.sql'), (11, 'schema_v11.sql'), (12, 'schema_v12.sql'), (13, 'schema_v13.sql'), (14, 'schema_v14.sql'), (15, 'schema_v15.sql'), (16, 'schema_v16.sql'), (17, 'schema_v17.sql'), (18, 'schema_v18.sql'), (19, 'schema_v19.sql'), (20, 'schema_v20.sql'), (21, 'schema_v21.sql'), (22, 'schema_v22.sql'), (23, 'schema_v23.sql'), (24, 'schema_v24.sql'), (25, 'schema_v25.sql'), (26, 'schema_v26.sql'), (27, 'schema_v27.sql'), (28, 'schema_v28.sql'), (29, 'schema_v29.sql'), (30, 'schema_v30.sql'), (31, 'schema_v31.sql'), (32, 'schema_v32.sql'), (33, 'schema_v33.sql'), (34, 'schema_v34.sql'), (35, 'schema_v35.sql'), (36, 'schema_v36.sql'), (37, 'schema_v37.sql'), (38, 'schema_v38.sql'), (39, 'schema_v39.sql'), (40, 'schema_v40.sql'), (41, 'schema_v41.sql'), (42, 'schema_v42.sql'), (43, 'schema_v43.sql'), (44, 'schema_v44.sql'), (45, 'schema_v45.sql'), (46, 'schema_v46.sql'), (47, 'schema_v47.sql'), (48, 'schema_v48.sql'), (49, 'schema_v49.sql'), (50, 'schema_v50.sql'), (51, 'schema_v51.sql'), (52, 'schema_v52.sql'), (53, 'schema_v53.sql'), (54, 'schema_v54.sql'), (55, 'schema_v55.sql'), (56, 'schema_v56.sql'), (57, 'schema_v57.sql'), (58, 'schema_v58.sql'), (59, 'schema_v59.sql'), (60, 'schema_v60.sql'), (61, 'schema_v61.sql'), (62, 'schema_v62.sql'), (63, 'schema_v63.sql'), (64, 'schema_v64.sql'), (65, 'schema_v65.sql'))
 
 
 class IdentityError(Exception):
@@ -164,7 +164,7 @@ class IdentityService:
     def __init__(self, dsn):
         self._dsn = dsn
 
-    def _principal(self, conn, token, *, lock=False):
+    def _principal(self, conn, token, *, lock=False, refresh=True):
         query = '''SELECT s.organization_id,s.user_id,m.role FROM gabriel_identity.sessions s
             JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(s.organization_id,s.user_id)
             JOIN gabriel_identity.memberships m ON (m.organization_id,m.user_id)=(s.organization_id,s.user_id)
@@ -178,6 +178,8 @@ class IdentityService:
             row = conn.execute(query + ' FOR UPDATE OF s,u,m', parameters).fetchone()
         if not row:
             raise AuthenticationDenied('invalid_session')
+        if not refresh:
+            return Principal(**row)
         refreshed=conn.execute('''UPDATE gabriel_identity.sessions s SET expires_at=clock_timestamp()+interval '1 hour'
             FROM gabriel_identity.users u JOIN gabriel_identity.memberships m
               ON (m.organization_id,m.user_id)=(u.organization_id,u.id)
@@ -248,6 +250,98 @@ class IdentityService:
             raise AuthenticationDenied('invalid_credentials')
         return grant
 
+    def link_oidc_identity(self, token, user_id, issuer, subject):
+        """Attach one verified (issuer, subject) to a pre-provisioned member."""
+        from urllib.parse import urlsplit
+        if (type(issuer) is not str or not 1<=len(issuer)<=2048
+                or type(subject) is not str or not 1<=len(subject)<=512
+                or any(ord(c)<32 or ord(c)==127 for c in subject)):
+            raise InvalidIdentityInput('invalid_federated_identity')
+        try: parts=urlsplit(issuer)
+        except ValueError: raise InvalidIdentityInput('invalid_federated_identity') from None
+        if (parts.scheme!='https' or not parts.hostname or parts.username or parts.password
+                or parts.query or parts.fragment):
+            raise InvalidIdentityInput('invalid_federated_identity')
+        with connection(self._dsn) as conn:
+            principal=self._admin(conn,token)
+            target=self._target(conn,principal,user_id)
+            conn.execute('''INSERT INTO gabriel_identity.oidc_subject_mappings
+                (organization_id,issuer,subject,user_id,created_by)
+                VALUES (%s,%s,%s,%s,%s)''',
+                (principal.organization_id,issuer,subject,target['id'],principal.user_id))
+            _audit(conn,'identity.oidc_subject_linked',principal,target['id'])
+        return dict(organization_id=str(principal.organization_id),user_id=str(target['id']))
+
+    def list_oidc_identities(self,token):
+        with connection(self._dsn) as conn:
+            principal=self._admin(conn,token)
+            return conn.execute('''SELECT m.user_id,u.username,m.issuer,m.subject,m.created_at
+                FROM gabriel_identity.oidc_subject_mappings m JOIN gabriel_identity.users u
+                  ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+                WHERE m.organization_id=%s ORDER BY u.username''',(principal.organization_id,)).fetchall()
+
+    def unlink_oidc_identity(self,token,user_id):
+        with connection(self._dsn) as conn:
+            principal=self._admin(conn,token);target=self._target(conn,principal,user_id)
+            row=conn.execute('''DELETE FROM gabriel_identity.oidc_subject_mappings
+                WHERE organization_id=%s AND user_id=%s RETURNING user_id''',
+                (principal.organization_id,target['id'])).fetchone()
+            if not row: raise AccessDenied('federated_identity_not_found')
+            conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() '
+                'WHERE organization_id=%s AND user_id=%s',(principal.organization_id,target['id']))
+            _audit(conn,'identity.oidc_subject_unlinked',principal,target['id'])
+
+    def login_oidc(self, claims):
+        """Issue a normal revocable session for an already mapped, active identity.
+
+        Callers must pass only the minimized result of validate_oidc_id_token.
+        """
+        fields={'issuer','subject','client_id','issued_at','expires_at','auth_time','amr','acr'}
+        if (type(claims) is not dict or set(claims)!=fields or type(claims['issuer']) is not str
+                or type(claims['subject']) is not str or not claims['issuer'] or not claims['subject']):
+            raise AuthenticationDenied('federated_identity_denied')
+        identity_digest=sha256(('oidc|'+claims['issuer']+'|'+claims['subject']).encode()).hexdigest()
+        with connection(self._dsn) as conn:
+            count=conn.execute('''INSERT INTO gabriel_identity.login_attempts(identity_digest,attempts)
+                VALUES (%s,1) ON CONFLICT (identity_digest) DO UPDATE SET
+                attempts=CASE WHEN login_attempts.window_started<clock_timestamp()-interval '15 minutes'
+                    THEN 1 ELSE LEAST(login_attempts.attempts+1,6) END,
+                window_started=CASE WHEN login_attempts.window_started<clock_timestamp()-interval '15 minutes'
+                    THEN clock_timestamp() ELSE login_attempts.window_started END RETURNING attempts''',
+                (identity_digest,)).fetchone()['attempts']
+            _audit(conn,'identity.federated_login_admission')
+        if count>5: raise AuthenticationDenied('federated_identity_denied')
+        grant=None
+        with connection(self._dsn) as conn:
+            initial=conn.execute('''SELECT organization_id,user_id FROM gabriel_identity.oidc_subject_mappings
+                WHERE issuer=%s AND subject=%s''',(claims['issuer'],claims['subject'])).fetchone()
+            if initial:
+                conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,73582302))',
+                    (str(initial['organization_id']),))
+            # Link and unlink take the same organization lock. Recheck the exact
+            # mapping under it without requiring UPDATE on the insert/delete-only table.
+            row=conn.execute('''SELECT m.organization_id,m.user_id,g.role,g.active AS membership_active,
+                    u.active AS user_active FROM gabriel_identity.oidc_subject_mappings m
+                JOIN gabriel_identity.memberships g ON (g.organization_id,g.user_id)=(m.organization_id,m.user_id)
+                JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+                WHERE m.issuer=%s AND m.subject=%s AND m.organization_id=%s AND m.user_id=%s
+                FOR UPDATE OF g,u''',
+                (claims['issuer'],claims['subject'],initial['organization_id'],initial['user_id'])).fetchone() if initial else None
+            if not row or not row['membership_active'] or not row['user_active']:
+                _audit(conn,'identity.federated_login_failed')
+            else:
+                token='gb1_'+secrets.token_urlsafe(32)
+                expires=conn.execute('''INSERT INTO gabriel_identity.sessions
+                    (token_digest,organization_id,user_id,audience,expires_at)
+                    VALUES (%s,%s,%s,%s,clock_timestamp()+interval '1 hour') RETURNING expires_at''',
+                    (_digest(token),row['organization_id'],row['user_id'],AUDIENCE)).fetchone()['expires_at']
+                _audit(conn,'identity.federated_login_succeeded',Principal(row['organization_id'],row['user_id'],row['role']))
+                conn.execute('UPDATE gabriel_identity.login_attempts SET attempts=0,window_started=clock_timestamp() '
+                    'WHERE identity_digest=%s',(identity_digest,))
+                grant=SessionGrant(token,expires)
+        if grant is None: raise AuthenticationDenied('federated_identity_denied')
+        return grant
+
     def whoami(self, token):
         with connection(self._dsn) as conn:
             return self._principal(conn, token)
@@ -264,6 +358,25 @@ class IdentityService:
             principal = self._principal(conn, token, lock=True)
             _audit(conn, 'identity.session_revoked', principal)
             conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE token_digest=%s', (_digest(token),))
+
+    def pilot_session_overview(self, token):
+        """Return live local sign-in counts, never credentials or member identifiers."""
+        with connection(self._dsn) as conn:
+            p = self._admin(conn, token)
+            return conn.execute("""WITH valid_session_counts AS (
+                SELECT user_id,count(*) AS n FROM gabriel_identity.sessions
+                WHERE organization_id=%s AND audience=%s AND revoked_at IS NULL
+                    AND expires_at>statement_timestamp()
+                GROUP BY user_id
+            )
+            SELECT m.role,count(*) AS enabled_accounts,count(sc.user_id) AS accounts_with_sessions,
+                COALESCE(sum(sc.n),0)::bigint AS valid_sessions
+            FROM gabriel_identity.memberships m
+            JOIN gabriel_identity.users u ON (u.organization_id,u.id)=(m.organization_id,m.user_id)
+            LEFT JOIN valid_session_counts sc ON sc.user_id=m.user_id
+            WHERE m.organization_id=%s AND m.active AND u.active
+            GROUP BY m.role
+            """, (p.organization_id, AUDIENCE, p.organization_id)).fetchall()
 
     def list_members(self, token):
         with connection(self._dsn) as conn:
@@ -314,13 +427,29 @@ class IdentityService:
                     (principal.organization_id,)).fetchone()['n']
                 if count <= 1:
                     raise AccessDenied('last_owner_required')
-            _audit(conn, 'identity.membership_changed', principal, target['id'])
-            conn.execute('UPDATE gabriel_identity.memberships SET role=%s,active=%s WHERE organization_id=%s AND user_id=%s',
-                         (role, active, principal.organization_id, target['id']))
-            conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE organization_id=%s AND user_id=%s',
-                         (principal.organization_id, target['id']))
-            conn.execute('UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE organization_id=%s AND issued_by=%s',
-                         (principal.organization_id, target['id']))
+            self._apply_membership(conn, principal, target['id'], role, active)
+
+    def set_pilot_member_access(self, token, user_id, active):
+        """Change access without accepting a role from the local workbench."""
+        if type(active) is not bool:
+            raise InvalidIdentityInput('invalid_membership')
+        with connection(self._dsn) as conn:
+            principal = self._admin(conn, token)
+            target = self._target(conn, principal, user_id)
+            if target['role'] not in {'analyst', 'viewer'} or target['id'] == principal.user_id:
+                raise AccessDenied('operation_not_permitted')
+            if target['active'] != active:
+                self._apply_membership(conn, principal, target['id'], target['role'], active)
+
+    @staticmethod
+    def _apply_membership(conn, principal, user_id, role, active):
+        _audit(conn, 'identity.membership_changed', principal, user_id)
+        conn.execute('UPDATE gabriel_identity.memberships SET role=%s,active=%s WHERE organization_id=%s AND user_id=%s',
+                     (role, active, principal.organization_id, user_id))
+        conn.execute('UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE organization_id=%s AND user_id=%s',
+                     (principal.organization_id, user_id))
+        conn.execute('UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE organization_id=%s AND issued_by=%s',
+                     (principal.organization_id, user_id))
 
     def reset_password(self, token, user_id, secret):
         hashed = HASHER.hash(password(secret, creating=True))
