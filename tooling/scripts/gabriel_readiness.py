@@ -1,36 +1,18 @@
 """Build a self-contained, offline development review from a Git revision and optional test reports."""
 import argparse
-from collections import Counter
+import sys
 from html import escape
-import json
 from pathlib import Path
 
 from gabriel_release_review import review
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from gabriel.identity.component_report import MAX_BYTES, read_component
+
 
 def read_tests(path):
-    report = json.loads(path.read_text())
-    if report['schema_version'] != 1 or report['strict'] is not True or not report['files']:
-        raise ValueError('Expected a nonempty strict isolated-test report')
-    totals = Counter()
-    seen = set()
-    for row in report['files']:
-        name = row['path']
-        if name in seen:
-            raise ValueError('Duplicate test file')
-        seen.add(name)
-        counts = row['counts']
-        keys = {'collected', 'passed', 'failed', 'skipped', 'errors'}
-        if (set(counts) != keys or any(type(n) is not int or n < 0 for n in counts.values())
-                or counts['collected'] != sum(counts[k] for k in keys - {'collected'})):
-            raise ValueError('Inconsistent case counts')
-        totals.update(counts)
-        if report['status'] == 'PASS' and (row['exit_code'] != 0 or row['evidence_error']
-                or not counts['passed'] or counts['passed'] != counts['collected']):
-            raise ValueError('Unsupported pass claim')
-    if dict(totals) != report['counts']:
-        raise ValueError('Totals disagree with per-file results')
-    return report
+    with path.open('rb') as stream:
+        return read_component(stream.read(MAX_BYTES + 1), allow_failed=True)
 
 
 def render(audit, reports):

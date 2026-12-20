@@ -14,6 +14,7 @@ import sys
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+from gabriel.identity.component_report import MAX_BYTES, checked_counts, read_component
 from gabriel.identity.dependency_review import verify_inventory
 from gabriel.identity.checkpoints import _unique, _invalid_number
 from gabriel.identity.console_compatibility import validate_acceptance_packet
@@ -181,14 +182,9 @@ def release_evidence(directory, policy, trusted_review_sha256=None):
     reports = manifest['component_reports']
     require(len(reports) == len(REPORTS) and {r['name'] for r in reports} == REPORTS)
     for report in reports:
-        data = read(directory/report['name'], binary=True, limit=64*1024**2)
+        data = read(directory/report['name'], binary=True, limit=MAX_BYTES)
         require(sha256(data).hexdigest() == report['sha256'])
-        record = json.loads(data, object_pairs_hook=_unique, parse_constant=_invalid_number)
-        counts = record['counts']
-        require(record['strict'] is True and record['status'] == 'PASS' and counts == report['counts']
-                and all(type(counts[k]) is int for k in ('passed','collected','skipped','failed','errors'))
-                and counts['passed'] == counts['collected'] > 0
-                and all(counts[k] == 0 for k in ('skipped','failed','errors')))
+        require(read_component(data)['counts'] == checked_counts(report['counts']))
     require(read(directory/'image-id.txt', binary=True, limit=128).decode().strip() == core['image_id'])
     require(read(directory/'source-sha.txt', binary=True, limit=128).decode().strip() == policy['source_sha'])
     summary = read(directory/'summary.json')

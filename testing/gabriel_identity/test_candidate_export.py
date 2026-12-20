@@ -10,10 +10,58 @@ module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+def component():
+    one = dict(collected=1, passed=1, failed=0, errors=0, skipped=0)
+    return dict(schema_version=1, status='PASS', strict=True,
+                counts=dict(one, collected=2, passed=2),
+                files=[dict(path=f'test_{i}.py', counts=one.copy(), exit_code=0,
+                            evidence_error=None) for i in range(2)])
+
+
+def invalid_components():
+    data = component()
+    row = data['files'][0]
+    yield 'no-files', dict(data, files=[])
+    yield 'duplicate-file', dict(data, files=[row, row])
+    yield 'bad-version', dict(data, schema_version=True)
+    yield 'wrong-total', dict(data, counts=dict(data['counts'], collected=3, passed=3))
+    yield 'failed-coverage', dict(data, coverage={'exit_code':1})
+    for name, change in (
+        ('failed-file', dict(exit_code=1)),
+        ('boolean-exit', dict(exit_code=False)),
+        ('missing-path', dict(path=' ')),
+        ('evidence-error', dict(evidence_error='missing results')),
+        ('contradictory-counts', dict(counts=dict(row['counts'],passed=0,failed=1))),
+        ('skipped', dict(counts=dict(row['counts'],passed=0,skipped=1))),
+        ('empty-file', dict(counts=dict(row['counts'],passed=0,collected=0))),
+        ('boolean-count', dict(counts=dict(row['counts'],errors=False))),
+        ('unexpected-count', dict(counts=dict(row['counts'],extra=0))),
+    ):
+        yield name, dict(data,files=[dict(row,**change),data['files'][1]])
+
+
+@pytest.mark.parametrize('scenario,data', list(invalid_components()))
+def test_export_and_dashboard_reject_unsupported_pass(tmp_path,scenario,data):
+    from gabriel.identity.release_dashboard import inspect
+    path = report(tmp_path, **data)
+    with pytest.raises(ValueError):
+        module.checked_report(tmp_path,'identity-tests.json','a'*40)
+    path.rename(tmp_path/'evidence')
+    rows = inspect(tmp_path,'a'*40)
+    assert dict((name,state) for name,state,_ in rows)['identity-tests.json']=='failed', scenario
+
+
+def test_duplicate_json_key_rejected(tmp_path):
+    path = report(tmp_path)/'identity-tests.json'
+    path.write_bytes(b'{"files":[],'+path.read_bytes()[1:])
+    with pytest.raises(ValueError):
+        module.checked_report(tmp_path,'identity-tests.json','a'*40)
+
+
 def report(tmp_path,**updates):
     directory=tmp_path/'run.generated';directory.mkdir()
     (directory/'source-sha.txt').write_text('a'*40+'\n')
-    value=dict(status='PASS',strict=True,counts=dict(collected=2,passed=2,failed=0,errors=0,skipped=0))
+    value=component()
     value.update(updates)
     (directory/'identity-tests.json').write_text(json.dumps(value))
     return directory
@@ -53,9 +101,9 @@ def test_release_evidence_rechecks_archive_reports_and_scanned_image(tmp_path):
     baseline = sha256(original_review).hexdigest()
 
     evidence=[]
-    counts=dict(collected=1,passed=1,skipped=0,failed=0,errors=0)
+    counts=component()['counts']
     for name in sorted(REPORTS):
-        data=json.dumps(dict(status='PASS',strict=True,counts=counts)).encode()
+        data=json.dumps(component()).encode()
         (tmp_path/name).write_bytes(data)
         evidence.append(dict(name=name,sha256=sha256(data).hexdigest(),counts=counts))
     images=[dict(role=role,architecture='arm64',os='linux',image_id='sha256:'+str(i)*64)
@@ -122,6 +170,26 @@ def test_release_evidence_rechecks_archive_reports_and_scanned_image(tmp_path):
     import sys
     args = ['dashboard',str(root),'--source',source,'--trusted-review-sha256',baseline,
             '--trusted-policy-sha256',pin]
+    with patch.object(sys,'argv',args):
+        assert main()==0
+    # Match the manifest and policy to each bad input so a digest mismatch cannot mask it.
+    target = evidence_dir/'runtime-tests.json'
+    valid_report = target.read_bytes()
+    for scenario, bad in invalid_components():
+        raw = json.dumps(bad).encode()
+        target.write_bytes(raw)
+        reports = [dict(r, sha256=sha256(raw).hexdigest(), counts=bad['counts'])
+                   if r['name']==target.name else r for r in evidence]
+        altered = dict(manifest, component_reports=reports)
+        (evidence_dir/'manifest.json').write_text(json.dumps(altered))
+        bound = dict(policy, subject_sha256=digest(altered))
+        with pytest.raises(ValueError, match='invalid_component_report'):
+            review(evidence_dir,bound,digest(bound),trusted_review_sha256=baseline)
+        assert inspect(root,source,pin,baseline)[-2][1]=='failed', scenario
+        with patch.object(sys,'argv',args):
+            assert main()==2
+    target.write_bytes(valid_report)
+    (evidence_dir/'manifest.json').write_text(json.dumps(manifest))
     with patch.object(sys,'argv',args):
         assert main()==0
     for changed in (dict(document, files={}, source_inventory_sha256=inventory({}), file_counts={}),

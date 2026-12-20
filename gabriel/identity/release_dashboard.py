@@ -4,6 +4,7 @@ from html import escape
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
+from gabriel.identity.component_report import MAX_BYTES, read_component
 from gabriel.identity.review_provenance import REPORTS, checked_source, hex_value, read, require, review, release_evidence, digest
 
 
@@ -35,10 +36,8 @@ def inspect(root, source, pin=None, trusted_review_sha256=None):
         return '68 requirements and inventory matched the independent source review'
 
     def test(name):
-        packet = read(root/'evidence'/name, limit=64*1024**2)
-        counts = packet['counts']
-        require(packet['strict'] is True and packet['status']=='PASS' and type(counts['passed']) is int
-                and counts['passed']==counts['collected']>0 and all(counts[k]==0 for k in ('skipped','failed','errors')))
+        data = read(root/'evidence'/name, binary=True, limit=MAX_BYTES)
+        counts = read_component(data)['counts']
         return f"{counts['passed']} passed. File result only"
 
     def bundle():

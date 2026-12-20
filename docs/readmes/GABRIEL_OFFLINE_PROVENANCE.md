@@ -31,6 +31,12 @@ Canonical JSON uses UTF-8, sorted object keys, no extra spaces, no ASCII escapin
 
 A release review checks the core image identity and architecture, pinned Python dependencies in the SBOM, upgrade and rollback assertions, and measured recovery and snapshot age against positive limits. Generate rollback.json using the [recovery drill](GABRIEL_PHASE_D.md) with positive recovery, snapshot age and recovery point limits. Reviewers must assess those limits and inspect the actual drill and scan evidence. It is unsafe to substitute results from a rebuild of the same source if the image ID differs.
 
+### Check the four component reports
+
+Use the original schema 1 JSON outputs from the strict isolated test runner. The development viewer, release dashboard, exporter and offline verifier use the [same validator](../../gabriel/identity/component_report.py). A pass requires nonempty, unique file records with successful exits, no evidence errors and at least one passing test per file. No failed, errored or skipped tests are allowed. Counts must reconcile within each file and across the entire report. A failed coverage check also invalidates a pass.
+
+A summary alone cannot qualify, even when its digest matches the manifest. If evidence is missing or inconsistent, rerun the affected gate and export again. The development viewer may display an explicitly failed run for diagnosis. Release tools reject it.
+
 ### Independently verify the release inventory
 
 For releases, supply the original unmodified `implementation-review.json` next to the `evidence` directory. An independent reviewer runs the following in a trusted checkout using the full reviewed commit ID. Use a new private output path outside the checkout.
