@@ -166,6 +166,23 @@ def organization_report(service, token, days):
               (SELECT count(*) FROM gabriel_identity.attack_pattern_runs r
                  WHERE r.organization_id=s.org AND r.case_id IN (SELECT id FROM investigations)
                    AND r.created_at BETWEEN s.since AND s.at_time) AS local_reviews,
+              (SELECT count(*) FROM gabriel_identity.evidence_exports x
+                WHERE x.organization_id=s.org AND x.evidence_id IN (SELECT id FROM activity)
+                  AND x.state='prepared') AS pending_exports,
+              (SELECT count(*) FROM gabriel_identity.evidence_exports x
+                WHERE x.organization_id=s.org AND x.evidence_id IN (SELECT id FROM activity)
+                  AND x.state='completed' AND NOT EXISTS (
+                      SELECT 1 FROM gabriel_identity.evidence_export_dispositions d
+                      WHERE d.organization_id=s.org AND d.export_id=x.id)) AS exports_without_disposition,
+              (SELECT count(*) FROM gabriel_identity.purge_attempts a
+                WHERE a.organization_id=s.org AND a.evidence_id IN (SELECT id FROM activity)
+                  AND a.state='prepared') AS pending_purges,
+              (SELECT count(*) FROM gabriel_identity.purge_attempts a
+                JOIN gabriel_identity.evidence_objects e ON (a.organization_id,a.evidence_id)=(e.organization_id,e.id)
+                WHERE a.organization_id=s.org AND e.case_id IN (SELECT id FROM investigations)
+                  AND a.state='prepared' AND EXISTS (
+                      SELECT 1 FROM gabriel_identity.legal_holds h
+                      WHERE h.organization_id=s.org AND h.case_id=e.case_id AND h.state='active')) AS held_pending_purges,
               (SELECT count(*) FROM activity WHERE state='ready') AS ready_objects,
               (SELECT COALESCE(sum(byte_length),0) FROM activity WHERE state='ready') AS ready_bytes,
               (SELECT count(*) FROM gabriel_identity.model_evaluation_followups f

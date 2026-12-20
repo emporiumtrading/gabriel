@@ -3,6 +3,7 @@ import http.client
 import io
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import secrets
@@ -410,7 +411,8 @@ print('PASS')
         cookie,_=connect(target,restored,secret)
         assert request(target,18445,'/cases',cookie=cookie)[0]==200
         (directory/'restore-verification.json').write_text(json.dumps(dict(
-            scope='generated fixtures on hosted Linux Docker only',
+            scope='generated Docker recovery fixtures',
+            controller_os=platform.system(),controller_arch=platform.machine(),image=image,
             distinct_project=True,original_keys_required=True,modified_backup_denied=True,
             authenticated_manifest=True,unauthenticated_downgrade_denied=True,backup_preflight=True,
             generated_archive_rehearsal=large,

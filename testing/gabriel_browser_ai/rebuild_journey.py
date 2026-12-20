@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import os
+import platform
 import secrets
 import sys
 
@@ -74,7 +75,8 @@ print('PASS')
         assert app.operator('receipt')==owner
         report=dict(status='PASS',schema_from=28,schema_to=65,image=image,owner_retained=True,
             original_keys_retained=True,encrypted_evidence_retained=True,old_cookie_denied=True,
-            browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal; native Mac execution not established')
+            browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal',
+            controller_os=platform.system(),controller_arch=platform.machine(),native_operator_acceptance=False)
         (root/'rebuild-result.json').write_text(json.dumps(report,indent=2))
         print(f"PASS: existing project rebuilt; schema {report['schema_from']} to {report['schema_to']}; "
               "owner, keys and encrypted evidence retained; old cookie denied")

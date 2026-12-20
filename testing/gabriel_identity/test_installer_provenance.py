@@ -204,3 +204,31 @@ def test_legacy_installation_still_accepts_matching_legacy_backup(tmp_path):
     row=object.__new__(installer.Installation);row.config=config
     matched,details=row._checked_backup(backup,keys,None)
     assert matched['source']=='a'*40 and details['authentication']=='evidence_key_hmac_v2'
+
+
+def test_preflight_collects_redacted_failures_without_creating_state(tmp_path, monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise OSError("private host detail")
+    monkeypatch.setattr(installer, 'run', unavailable)
+    monkeypatch.setattr(installer, 'source_provenance', unavailable)
+    target = tmp_path / 'missing' / 'pilot'
+    result = installer.installation_preflight(target, 443, None)
+    assert not result['ready_for_prepare'] and not result['production_admitted']
+    assert {row['code'] for row in result['issues']} == {
+        'docker_unavailable', 'compose_unavailable', 'parent_unavailable',
+        'invalid_port', 'source_unverified'}
+    assert 'private host detail' not in str(result)
+    assert not target.parent.exists()
+
+
+def test_preflight_checks_port_and_version_without_changing_existing_target(tmp_path, monkeypatch):
+    import socket
+    monkeypatch.setattr(installer, 'run', lambda *args, **kwargs: b'1.29.2')
+    with socket.socket() as listener:
+        listener.bind(('127.0.0.1', 0))
+        result = installer.installation_preflight(tmp_path, listener.getsockname()[1], 'bad')
+    assert {row['code'] for row in result['issues']} == {
+        'port_unavailable', 'target_exists', 'compose_unavailable', 'image_unavailable'}
+    assert not list(tmp_path.iterdir())
+    assert result['parent_free_bytes'] >= 0
+    assert result['next_step'].startswith(result['issues'][0]['guidance'])

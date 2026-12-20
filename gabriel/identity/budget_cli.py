@@ -2,8 +2,9 @@
 import argparse
 import json
 import os
+import sys
 
-from gabriel.identity.cli import read_secret
+from gabriel.identity.cli import read_secret, _unique
 from gabriel.identity.model_budget import ModelBudgetService
 from gabriel.identity.service import IdentityError
 
@@ -13,6 +14,7 @@ def main(argv=None):
     parser.add_argument('--token-file',required=True)
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('status')
+    sub.add_parser('compare-invoice')
     policy=sub.add_parser('configure')
     policy.add_argument('--pause',action='store_true')
     for name in ('month-microusd','day-microusd','investigation-microusd'):
@@ -44,13 +46,19 @@ def main(argv=None):
     try:
         token=read_secret(args.pop('token_file'),128)
         service=ModelBudgetService(read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE']))
+        if command=='compare-invoice':
+            raw = sys.stdin.buffer.read(262145)
+            if len(raw) > 262144:
+                raise ValueError()
+            args['lines'] = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+            command = 'compare_invoice'
         if command=='configure':
             args['enabled']=not args.pop('pause')
             args={key:value for key,value in args.items() if value is not None}
         result=getattr(service,command)(token,**args)
         print(json.dumps(dict(status='ok',result=result),default=str))
         return 0
-    except (IdentityError,OSError,ValueError,TypeError,KeyError):
+    except (IdentityError,OSError,ValueError,TypeError,RecursionError,KeyError):
         print(json.dumps(dict(status='denied',code='model_budget_operation_denied')))
         return 1
 

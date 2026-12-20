@@ -327,6 +327,35 @@ class ModelBudgetService(IdentityService):
             _audit(conn,'model_budget.operator_settlement',principal,row['id'])
             return public(reservation(conn,principal,row['id']))
 
+    def compare_invoice(self, token, lines):
+        """Compare supplied receipts only. Never infer a zero cost for missing rows."""
+        if not isinstance(lines, list) or not 1 <= len(lines) <= 1000:
+            raise InvalidIdentityInput('invalid_invoice')
+        expected, receipts = {}, set()
+        for item in lines:
+            if not isinstance(item, dict) or set(item) != {'reservation_id', 'receipt_digest', 'actual_microusd'}:
+                raise InvalidIdentityInput('invalid_invoice_line')
+            key = identifier(item['reservation_id'])
+            receipt = fingerprint(item['receipt_digest'])
+            if key in expected or receipt in receipts:
+                raise InvalidIdentityInput('duplicate_invoice_line')
+            receipts.add(receipt)
+            expected[key] = (receipt, integer(item['actual_microusd'], 0, 100000000))
+        with connection(self._dsn) as conn:
+            member = self._admin(conn, token)
+            rows = conn.execute("""SELECT reservation_id, receipt_digest, actual_microusd
+                FROM gabriel_identity.model_settlements
+                WHERE organization_id=%s AND reservation_id=ANY(%s) AND outcome='operator_reported'""",
+                (member.organization_id, list(expected))).fetchall()
+        recorded = {r['reservation_id']: (r['receipt_digest'], r['actual_microusd']) for r in rows}
+        problems = []
+        for index, (key, pair) in enumerate(expected.items(), 1):
+            if key not in recorded:
+                problems.append(dict(line=index, reason='missing_or_unsettled'))
+            elif recorded[key] != pair:
+                problems.append(dict(line=index, reason='receipt_or_amount_mismatch'))
+        return dict(scope='submitted_lines_only', matched=len(lines)-len(problems), differences=problems)
+
     def stop(self, token, investigation_id):
         with connection(self._dsn) as conn:
             principal=self._principal(conn,token,lock=True)

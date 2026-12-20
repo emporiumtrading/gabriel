@@ -140,3 +140,33 @@ def test_malformed_or_injected_snapshot_fails_closed():
         review(valid,'https://console.example.org/home?access_token=abc')
     with pytest.raises(InvalidConsoleOrientation):
         review(valid,'https://console.example.org/settings')
+
+
+@pytest.mark.parametrize('headings,expected', [
+    ([], 'unknown'),
+    (['Workspace', 'Résumé'], 'unknown'),
+    (['ALERTS', 'Detections'], 'tentative'),
+    (['Audit', 'Cases', 'Artifacts'], 'ambiguous'),
+])
+def test_generated_layout_changes_never_inherit_previous_authority(headings, expected):
+    original = visible('https://console.example.org/events', title='Workspace')
+    changed = dict(original, headings=headings)
+    before, after = review(original), review(changed)
+    assert before['snapshot_sha256'] != after['snapshot_sha256']
+    assert after['identification'] == expected
+    assert after['console_semantics'] == 'unverified'
+    assert not after['navigation_granted'] and not after['external_actions_authorized']
+
+
+@pytest.mark.parametrize('labels', [
+    [], ['Overview'], ['Events'], ['Incident review'], ['Incident review', 'Events'],
+    ['Events', 'Events'], ['Événements', 'Überblick'], ['Overview', 'Events', 'Incident review']])
+def test_generated_layout_changes_preserve_review_boundary(labels):
+    snapshot = visible('https://console.example.org/events', title='Example')
+    snapshot['headings'] = labels
+    a = review(snapshot)
+    b = review(dict(snapshot, headings=list(reversed(labels))))
+    assert set(a['reported_page_candidates']) == set(b['reported_page_candidates'])
+    for row in (a, b):
+        assert not row['navigation_granted'] and not row['external_actions_authorized']
+        assert row['status'] == 'analyst_review_required'

@@ -58,3 +58,19 @@ def test_partial_suite_identifies_missing_roles():
 def test_duplicate_or_unknown_roles_are_rejected(records):
     with pytest.raises(ValueError):
         synthesize(records)
+
+
+def test_review_groups_preserve_provenance_and_never_choose_a_verdict():
+    a = result(urgency='visibility_gap')
+    a.update(observations=[], hypotheses=['private hypothesis'], contradictions=['private source'])
+    b = result(urgency='urgent_review')
+    b.update(alternatives=[])
+    rows = [dict(role=ROLES[1], result=b), dict(role=ROLES[0], result=a)]
+    report = synthesize(rows)
+    assert report == synthesize(rows[::-1])
+    groups = next(x for x in report['disagreements'] if x['dimension']=='urgency')
+    assert groups['roles_by_value'] == {'visibility_gap':[ROLES[0]], 'urgent_review':[ROLES[1]]}
+    assert 'hypotheses without observations' in report['review_signals'][0]['reasons']
+    assert 'no alternative explanation recorded' in report['review_signals'][1]['reasons']
+    assert 'private' not in repr(report)
+    assert not report['decision_made'] and not report['external_actions_authorized']

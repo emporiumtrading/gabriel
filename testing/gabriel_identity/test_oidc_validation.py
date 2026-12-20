@@ -126,3 +126,43 @@ def test_duplicate_json_claim_names_are_rejected(signing_key, jwks):
     raw = b'{"iss":"https://login.example.test/tenant","iss":"https://attacker.example/"}'
     with pytest.raises(OIDCAuthenticationDenied):
         _validate(_token(signing_key, {}, raw_claims=raw), jwks)
+
+
+@pytest.mark.parametrize('mfa', [True, False])
+def test_signed_callback_checks_mfa_minimizes_claims_and_consumes_state(signing_key, jwks, mfa):
+    """Complete a simulated issuer exchange without any network or real account."""
+    from time import time
+    from urllib.parse import parse_qs, urlsplit
+    from gabriel.identity.oidc_flow import OIDCFlow
+    from testing.gabriel_identity.test_oidc_flow_integration import Issuer, Response, settings
+
+    class SignedIssuer(Issuer):
+        def open(self, request, timeout):
+            if request.full_url.endswith('/token'):
+                form = parse_qs(request.data.decode('ascii'))
+                assert form['grant_type'] == ['authorization_code']
+                assert form['code'] == ['synthetic-code']
+                assert len(form['code_verifier'][0]) >= 43
+                return Response(dict(token_type='Bearer', id_token=self.token))
+            if request.full_url.endswith('/jwks'):
+                return Response(dict(keys=jwks))
+            return super().open(request, timeout)
+
+    issuer = SignedIssuer()
+    flow = OIDCFlow(settings(), opener=issuer)
+    url, browser = flow.start()
+    params = parse_qs(urlsplit(url).query)
+    state = params['state'][0]
+    claims = dict(_claims(int(time())), nonce=params['nonce'][0])
+    if not mfa:
+        claims['amr'] = ['pwd']
+    issuer.token = _token(signing_key, claims)
+    if mfa:
+        result = flow.finish(state, 'synthetic-code', browser)
+        assert result['subject'] == claims['sub']
+        assert not {'email', 'groups', 'role', 'id_token'} & result.keys()
+    else:
+        with pytest.raises(OIDCAuthenticationDenied):
+            flow.finish(state, 'synthetic-code', browser)
+    with pytest.raises(OIDCAuthenticationDenied):
+        flow.finish(state, 'synthetic-code', browser)

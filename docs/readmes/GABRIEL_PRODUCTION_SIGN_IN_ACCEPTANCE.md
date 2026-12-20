@@ -1,6 +1,6 @@
 # WB-019 — Production sign-in decision and acceptance plan
 
-**Status: proposed; no provider, implementation, release or compliance claim.** The pilot uses a local password-based identity session and one active browser claim per workbench process. The Team page and local counts do not implement shared sign-in, MFA, presence, or approved production multi-user operation.
+**Local OIDC implementation available. Production acceptance pending.** The optional sign-in path supports PKCE and explicit MFA policy. The synthetic issuer tests cover approval, refusal, claim minimization and state reuse. Live identity-provider registration, recovery policy and independent sign-off are outstanding.
 
 ## Recommended design
 

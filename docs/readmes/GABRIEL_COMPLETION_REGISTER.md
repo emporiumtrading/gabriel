@@ -4,6 +4,8 @@
 
 ## Current integrated review
 
+[PR #193](https://github.com/emporiumtrading/gabriel/pull/193) promoted the integration to master. See the [24 development checks](GABRIEL_DEV_VERIFICATION.md) for repeatable verification and remaining acceptance work.
+
 [PR #192](https://github.com/emporiumtrading/gabriel/pull/192) combines the engineering changes. Use the [current status](GABRIEL_REQUIREMENT_STATUS.md) and [68-row register](GABRIEL_IMPLEMENTATION_REVIEW.md) before consulting this historical checklist. The candidate includes automatic local reminders, timed reviewer escalation, source-linked event timelines, approved snapshot filters, interruption recovery in extension 0.4.1, retention previews and streamed fresh-target restore. The database upgrade preserves schema 60, adds review windows in 61 and recognizes the new extension in 62.
 
 The separate acceptance inventory covers Windows and native Mac validation, signed review evidence, approved console adapters, representative operating workloads, independently qualified models and authority to release. External response remains outside this phase. Historical limitations and PR numbers below describe their own revisions.

@@ -7,10 +7,13 @@ This installs the existing defensive case workbench and encrypted evidence servi
 Use a checked-out source revision, Python 3.9 or later on a POSIX host, Docker Engine/Desktop with Compose v2, and an operator-owned directory outside the source checkout. The controller uses POSIX ownership and file locking; native Windows execution is not supported by this increment. Linux x86/ARM CI coverage is recorded in the PR; macOS/Windows Docker Desktop and the 18 GB target host still require acceptance. Commands below use `$HOME/gabriel-private-test` as a new directory; do not put it inside Git or a shared/synced folder. Docker volumes retain database, encrypted evidence and private workbench session files. Do not run inherited offensive-stack installation commands.
 
 ```bash
+python3 tooling/scripts/gabriel_install.py preflight "$HOME/gabriel-private-test"
 python3 tooling/scripts/gabriel_install.py prepare "$HOME/gabriel-private-test"
 python3 tooling/scripts/gabriel_install.py initialize "$HOME/gabriel-private-test" --organization 'My private lab' --username owner
 python3 tooling/scripts/gabriel_install.py open "$HOME/gabriel-private-test"
 ```
+
+`preflight` checks a proposed fresh path, loopback port, Docker, Compose and source or supplied image before setup. It exits with a nonzero status and a list of issues when a prerequisite fails. It does not create an installation, reserve a port, start containers or validate connectivity between services. Use the same `--port` and `--image` arguments for both commands.
 
 `prepare` builds the defensive production image and binds the installation to that exact local image ID. For a controller-built image it requires a clean checked-out Git worktree before and after the build. It records `source_commit`, `source_tree_sha1`, whether the image was operator supplied, a SHA-256 digest of the generated image configuration, and any explicit provenance override. If Git cannot prove the build source, preparation refuses it; after reviewing that risk, `--allow-unverified-source` permits the build and records `uncommitted_source_accepted` or `unknown_source_accepted`. For an already checked image, pass `prepare --image sha256:<exact-local-image-id>`; verify its provenance first. The manifest then records `operator_supplied_image: true` and does not attribute that image to the current source. Nothing reads a developer provider key. No image is pulled by an unqualified mutable application tag. PostgreSQL uses an exact `postgres:16-alpine` registry digest; independent release scanning and acceptance remain required.
 

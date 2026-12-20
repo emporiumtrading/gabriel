@@ -1,7 +1,7 @@
 name: Gabriel packaged browser lab
 on:
   push:
-    branches: ['feature/gabriel-browser-lab']
+    branches: ['feature/gabriel-browser-lab', 'dev/gabriel-readiness']
     paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml']
   pull_request:
     paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
@@ -29,3 +29,12 @@ jobs:
           path: ${{ runner.temp }}/gabriel-browser-evidence
           if-no-files-found: error
           retention-days: 14
+  windows-package:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check extension bytes, metadata and exclusive output on Windows
+        run: python testing/gabriel_browser/check_package.py

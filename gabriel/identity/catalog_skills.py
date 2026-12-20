@@ -94,6 +94,7 @@ def evaluate(name, document, *, verified_refs=None):
     if name in catalog_scope_extended.SKILLS:
         return catalog_scope_extended.evaluate(name, document, verified_refs=verified_refs)
     if name == 'review_malware_memory_artifacts':
+        validate_document(document, document.get('case_id'))
         artifacts = [f for f in document['facts'] if f['type'] == 'forensic_artifact' and f['data']['artifact_kind'] in {'malware', 'memory_dump'}]
         mismatches = [f for f in artifacts if f['data']['integrity'] == 'mismatch' or f['data']['custody'] == 'gap']
         return dict(version='malware-memory-review-v1', skill=name, role=SKILLS[name],
@@ -104,18 +105,12 @@ def evaluate(name, document, *, verified_refs=None):
             source_authenticity='unverified', coverage_complete=False, confidence='unqualified',
             external_actions_authorized=False, model_used=False, requires_analyst_review=True)
     if name == 'review_memory_dump_integrity':
-        validate_document(document, document.get('case_id'))
-        for fact in document['facts']:
-            if fact['type'] == 'forensic_artifact':
-                catalog_dfir_artifacts.validate_fact(fact)
-        selected = [f for f in document['facts'] if f['type'] == 'forensic_artifact'
-                    and f['data']['artifact_kind'] == 'memory_dump'
-                    and f['data']['analysis'] == 'coordinate_memory_dump_analysis']
-        scoped = dict(document, facts=selected)
-        result = catalog_dfir_artifacts.evaluate('coordinate_memory_dump_analysis', scoped,
+        # The typed evaluator selects its own rows. Preserve original fact positions
+        # and let unrelated evidence produce the normal no-applicable-facts result.
+        result = catalog_dfir_artifacts.evaluate('coordinate_memory_dump_analysis', document,
                                                   verified_refs=verified_refs)
         return dict(version='memory-dump-integrity-review-v1', skill=name,
-            role=SKILLS[name], status=result['status'], supplied_fact_count=len(selected),
+            role=SKILLS[name], status=result['status'], supplied_fact_count=result['supplied_fact_count'],
             reported_integrity_mismatch_count=result['status_counts'].get('reported_integrity_mismatch', 0),
             integrity_or_custody_findings=result['findings'],
             omitted_finding_count=result['omitted_finding_count'],

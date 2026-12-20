@@ -15,6 +15,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from gabriel.identity.operations import organization_report
 from gabriel.identity.cases import ZERO_HASH,custody_hash,object_aad
 from gabriel.identity.evidence_store import EvidenceError,LocalEvidenceStore
 from gabriel.identity.retention import RetentionService
@@ -163,6 +164,8 @@ def test_hold_release_requires_different_admin_exact_digest_and_preserves_histor
 
 def test_hold_between_preparation_and_unlink_wins_and_release_does_not_revive_consent(tenant,retention,aged,prepared):
     hold = retention.place_hold(tenant.token,aged.case['id'],'Hold wins over prepared intent')
+    counts = organization_report(retention, tenant.token, 7)['report']['current']
+    assert counts['pending_purges'] == counts['held_pending_purges'] == 1
     with pytest.raises(AccessDenied,match='evidence_on_legal_hold'):
         retention.execute_purge(tenant.token,prepared['id'])
     assert aged.path.exists()
@@ -171,6 +174,7 @@ def test_hold_between_preparation_and_unlink_wins_and_release_does_not_revive_co
         retention.execute_purge(tenant.token,prepared['id'])
     result = retention.reconcile_purge(tenant.token,prepared['id'],abort=True)
     assert result['outcome']=='verified_present' and aged.path.exists()
+    assert organization_report(retention, tenant.token, 7)['report']['current']['pending_purges'] == 0
     assert retention.read_evidence(tenant.token,aged.evidence['id']).reveal()==CONTENT.encode()
     request = retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Fresh reviewed consent after release')
     assert request['payload']['hold_version']==2
@@ -302,6 +306,7 @@ def test_expiry_during_final_crypto_read_is_checked_before_unlink(tenant,retenti
 
 def test_unresolved_export_blocks_disposition(tenant,retention,aged):
     export = retention.prepare_export(tenant.token,aged.evidence['id'])
+    assert organization_report(retention, tenant.token, 7)['report']['current']['pending_exports'] == 1
     with pytest.raises(AccessDenied,match='evidence_export_unresolved'):
         retention.propose_purge(tenant.token,aged.evidence['id'],uuid4(),'Unresolved export blocks purge')
     retention.finish_export(tenant.token,export.export_id,completed=False)
@@ -397,6 +402,22 @@ def test_real_cli_hold_consent_primary_purge_and_reconciliation(tenant,retention
         assert not result.stderr and CONTENT not in result.stdout and tenant.token not in result.stdout and aged.token not in result.stdout
         assert tenant.db.app not in result.stdout and config.read_text() not in result.stdout
         return result.returncode,json.loads(result.stdout)
+    from tooling.scripts.gabriel_report_archive import publish
+    from datetime import datetime, timezone
+    code, snapshot = cli('organization-report','--days','7')
+    assert code == 0
+    archive = tmp_path/'archive'
+    archive.mkdir(mode=0o700)
+    saved = publish(archive, snapshot, 'weekly', 'summary', datetime.now(timezone.utc))
+    assert json.loads((archive/saved['file']).read_bytes())['source_sha256'] == snapshot['result']['sha256']
+    assert cli('organization-report','--days','2')[0] == 1
+    command = [sys.executable, '-m', 'gabriel.identity.report_archive', str(archive), '--scheduled',
+               '--cadence', 'daily', '--template', 'review', '--days', '7', '--utc-hour', '0',
+               '--token-file', str(human)]
+    for expected in ('published', 'occupied'):
+        tick = subprocess.run(command, env=env, capture_output=True, text=True, timeout=15, check=True)
+        assert json.loads(tick.stdout)['status'] == expected
+        assert tenant.token not in tick.stdout and CONTENT not in tick.stdout
     assert cli('retention-get')[0]==0
     assert cli('retention-set','--days','1')[0]==0
     code,hold = cli('hold-place','--case-id',str(aged.case['id']),'--rationale','CLI preservation fixture')

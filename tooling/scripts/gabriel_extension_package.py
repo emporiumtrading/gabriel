@@ -45,6 +45,7 @@ def package(source,output):
     with zipfile.ZipFile(output,'x',compression=zipfile.ZIP_DEFLATED) as archive:
         for name in sorted(FILES):
             item=zipfile.ZipInfo(name,date_time=(2026,1,1,0,0,0))
+            item.create_system=3  # Stable Unix mode metadata on Windows too.
             item.compress_type=zipfile.ZIP_DEFLATED
             item.external_attr=0o100644<<16
             archive.writestr(item,content[name])
