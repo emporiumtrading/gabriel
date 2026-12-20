@@ -112,7 +112,7 @@ async function readStatus() {
     if (!enabled || document.hidden || request) return;
     const controller = new AbortController();
     request = controller;
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), 4500);
     try {
         const response = await fetch(location.pathname + '/status', {
             signal: controller.signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
@@ -121,23 +121,49 @@ async function readStatus() {
         if (!response.ok || !response.headers.get('Content-Type')?.startsWith('application/json')) throw Error();
         const snapshot = await response.json();
         if (!enabled || document.hidden || controller.signal.aborted) return;
+        // Check the whole snapshot before replacing any previously verified state.
+        if (!Array.isArray(snapshot.runs) || snapshot.runs.length > 32 ||
+            !Number.isFinite(Date.parse(snapshot.checked_at)) ||
+            new Set(snapshot.runs.map(run => run.id)).size !== snapshot.runs.length) throw Error();
+        for (const run of snapshot.runs) {
+            if (!uuid.test(run.id) || typeof run.state !== 'string' ||
+                typeof run.updated_at !== 'string' || !run.specialists ||
+                (run.report_evidence_id !== null && !uuid.test(run.report_evidence_id))) throw Error();
+            const card = document.getElementById('run-' + run.id);
+            if (!card) continue;
+            for (const cell of card.querySelectorAll('[data-specialist]')) {
+                if (typeof run.specialists[cell.dataset.specialist] !== 'string') throw Error();
+            }
+        }
+        let changedRuns = 0;
         let changedList = snapshot.runs.length !== results.querySelectorAll('[data-run]').length;
         for (const run of snapshot.runs) {
-            if (!uuid.test(run.id)) continue;
+
             const card = document.getElementById('run-' + run.id);
             if (!card) { changedList = true; continue; }
+            let changed = card.querySelector('[data-run-state]').textContent !== run.state;
             updateText(card.querySelector('[data-run-state]'), run.state);
             updateText(card.querySelector('[data-run-time]'), run.updated_at);
             for (const cell of card.querySelectorAll('[data-specialist]')) {
+                if (cell.textContent !== run.specialists[cell.dataset.specialist]) changed = true;
                 updateText(cell, run.specialists[cell.dataset.specialist]);
             }
             const link = card.querySelector('[data-saved-report]');
             if (link && uuid.test(run.report_evidence_id)) {
                 const href = evidenceBase + run.report_evidence_id;
                 if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+                if (link.closest('p').hidden) changed = true;
                 link.closest('p').hidden = false;
+            } else if (link && !link.closest('p').hidden) {
+                link.removeAttribute('href');
+                link.closest('p').hidden = true;
+                changed = true;
             }
+            if (changed) changedRuns++;
         }
+        if (changedList) updateText(status, 'Activity list changed. Refresh activity to see the current runs.');
+        else if (changedRuns) updateText(status, 'Run updates: ' + changedRuns + ' at ' +
+            new Date(snapshot.checked_at).toLocaleTimeString() + '.');
         updateText(checked, 'Last checked: ' + new Date(snapshot.checked_at).toLocaleTimeString() +
             (changedList ? '. Refresh the page to load new or removed runs.' : '.'));
     } catch (error) {
@@ -154,7 +180,7 @@ function setEnabled(value, message) {
     updateText(status, message);
     clearInterval(timer);
     if (enabled) {
-        timer = setInterval(readStatus, 10000);
+        timer = setInterval(readStatus, 3000);
         readStatus();
     } else if (request) {
         request.abort();
@@ -1410,7 +1436,7 @@ class Workbench:
             base='/cases/'+case_id+'/gabriel'
             activity_url=path
             body='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'"><strong>Chat with Gabriel</strong><span>Ask about this case and review Gabriel’s evidence-linked answer.</span></a><a href="'+base+'/activity" aria-current="page"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
-            body+='<p class="notice">This page shows a searchable, cursor-paginated history of saved investigation runs. Each page has at most thirty-two runs. Live updates are off by default and only refresh the current page.</p>'
+            body+='<p class="notice">This page shows a searchable, cursor-paginated history of saved investigation runs. Each page has at most thirty-two runs. Live updates are off by default. When enabled, this tab checks the current page every three seconds while visible.</p>'
             body+=self._form(base+'/activity','Search run history','<label>Username, model, or run state contains<input name="search" maxlength="80" value="'+e(search)+'" autocomplete="off"></label>')
             body+='<button type="button" id="live-updates" aria-pressed="false" hidden>Live updates</button><p id="live-updates-status" role="status">Live updates paused.</p><p id="live-updates-checked">This is the snapshot from when you opened the page.</p><p><a href="'+activity_url+'">Refresh activity</a></p><div id="live-updates-results">'
             if not states and not search and not after:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start a question in Chat with Gabriel to see the saved run state here.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'

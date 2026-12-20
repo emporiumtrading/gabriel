@@ -94,6 +94,7 @@ def evaluate(name, document, *, verified_refs=None):
     if name in catalog_scope_extended.SKILLS:
         return catalog_scope_extended.evaluate(name, document, verified_refs=verified_refs)
     if name == 'review_malware_memory_artifacts':
+        validate_document(document, document.get('case_id'))
         artifacts = [f for f in document['facts'] if f['type'] == 'forensic_artifact' and f['data']['artifact_kind'] in {'malware', 'memory_dump'}]
         mismatches = [f for f in artifacts if f['data']['integrity'] == 'mismatch' or f['data']['custody'] == 'gap']
         return dict(version='malware-memory-review-v1', skill=name, role=SKILLS[name],

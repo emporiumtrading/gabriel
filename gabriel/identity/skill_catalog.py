@@ -1,6 +1,6 @@
-"""Auditable 240-skill implementation ledger; never an AI or tool permission source.
+"""Auditable 260-skill implementation ledger; never an AI or tool permission source.
 
-This catalog is an inventory of requirements, not 240 active tools. Runtime
+This catalog is an inventory of requirements, not 260 active tools. Runtime
 tool admission remains controlled by the existing exact-role manifests.
 """
 from collections import Counter

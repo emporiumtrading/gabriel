@@ -280,6 +280,51 @@ def provenance_compatible(backup,config):
     return True
 
 
+def installation_preflight(root, port, image):
+    """Inspect a proposed fresh setup without creating keys or starting services."""
+    import socket
+    issues = []
+
+    def issue(code, guidance):
+        issues.append(dict(code=code, guidance=guidance))
+
+    if root.exists() or root.is_symlink():
+        issue('target_exists', 'Choose a new directory or use status on the existing installation.')
+    elif not root.parent.is_dir() or not os.access(root.parent, os.W_OK | os.X_OK):
+        issue('parent_unavailable', 'Choose an existing, writable parent directory.')
+    if not 1024 <= port <= 65535:
+        issue('invalid_port', 'Choose a port from 1024 through 65535.')
+    else:
+        try:
+            with socket.socket() as probe:
+                probe.bind(('127.0.0.1', port))
+        except OSError:
+            issue('port_unavailable', 'Choose another loopback port with --port.')
+
+    try:
+        run(['docker', 'info', '--format', '{{.ServerVersion}}'], timeout=12)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        issue('docker_unavailable', 'Start Docker Desktop and verify docker info.')
+    try:
+        version = run(['docker', 'compose', 'version', '--short'], timeout=12)
+        if int(version.strip().lstrip(b'v').split(b'.')[0]) < 2:
+            raise ValueError
+    except (OSError, ValueError, subprocess.SubprocessError):
+        issue('compose_unavailable', 'Install or enable Docker Compose v2 or newer.')
+
+    if image is None:
+        try:
+            source_provenance()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            issue('source_unverified', 'Use a clean Git checkout or a separately verified local image ID.')
+    elif not any(i['code'] == 'docker_unavailable' for i in issues):
+        try:
+            validate_installation_image(image)
+        except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError, IndexError):
+            issue('image_unavailable', 'Verify the local image ID, non-root user and database TLS label.')
+    return dict(ready_for_prepare=not issues, issues=issues, production_admitted=False)
+
+
 def prepare(root,port,image,*,allow_unverified_source=False):
     if root.exists() or type(port) is not int or not 1024<=port<=65535: raise ValueError('new_directory_and_local_port_required')
     run(['docker','info'])
@@ -804,7 +849,7 @@ def compare_recovery_targets(result,args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','renew-web-tls','diagnose'))
+    parser.add_argument('command',choices=('preflight','prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','renew-web-tls','diagnose'))
     parser.add_argument('directory')
     parser.add_argument('--port',type=int,default=8444)
     parser.add_argument('--image')
@@ -845,7 +890,11 @@ def main():
         if args.identity_mode!='local' and args.command!='open':raise ValueError('identity_mode_only_for_open')
         if args.oidc_setup and args.command!='open':raise ValueError('oidc_setup_only_for_open')
         root=external(args.directory)
-        if args.command=='prepare': result=prepare(root,args.port,args.image,allow_unverified_source=args.allow_unverified_source)
+        if args.command=='preflight':
+            result=installation_preflight(root,args.port,args.image)
+            if result['issues']:
+                return denied(dict(status='denied',code='preflight_failed',result=result))
+        elif args.command=='prepare': result=prepare(root,args.port,args.image,allow_unverified_source=args.allow_unverified_source)
         else:
             private(root)
             fd=os.open(root/'operation.lock',os.O_WRONLY|os.O_CREAT|os.O_NOFOLLOW,0o600)
@@ -898,7 +947,13 @@ def main():
             'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'})
     except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
         result={'status':'denied','code':'installation_command_failed; existing state retained for inspection'}
+        if args.command in {'prepare','preflight'} and str(exc)=='absolute_external_directory_without_links_required':
+            return denied(dict(status='denied',code='invalid_installation_path',
+                guidance='Choose a directory outside the checkout without symbolic links, newlines or dollar signs.'))
         if args.command=='prepare':
+            if str(exc)=='new_directory_and_local_port_required':
+                return denied(dict(status='denied',code='new_directory_and_local_port_required',
+                    guidance='Run preflight with a fresh directory and a port from 1024 through 65535.'))
             result['code']='installation_setup_failed'
             result['guidance']='Cleanup of the new partial installation directory was attempted. Check the target path before retrying.'
         elif args.command=='backup':

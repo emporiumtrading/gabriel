@@ -48,3 +48,19 @@ def test_manipulated_catalog_is_rejected(monkeypatch, mutation):
     monkeypatch.setattr(skill_catalog, 'CATALOG', FakePath())
     with pytest.raises(skill_catalog.InvalidSkillCatalog):
         skill_catalog.load()
+
+
+@pytest.mark.parametrize('row', skill_catalog.load()['skills'], ids=lambda row: row['skill_id'])
+def test_each_catalog_skill_rejects_invalid_evidence_and_cross_role_exposure(row):
+    from gabriel.identity import grounded_skills, investigation_tools
+    from gabriel.identity.service import InvalidIdentityInput
+    from testing.gabriel_identity.test_specialist_analysis import document
+
+    name = row['accepted_implementation'].rsplit(':', 1)[-1]
+    assert {role for role, tools in investigation_tools.TOOLS.items()
+            if name in tools} == {row['owner_specialist']}
+    assert name in grounded_skills.SKILL_NAMES
+    source = document()
+    source['facts'][0]['evidence_digest'] = 'invalid'
+    with pytest.raises(InvalidIdentityInput):
+        grounded_skills.evaluate(name, source)
