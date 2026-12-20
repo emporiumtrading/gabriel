@@ -9,6 +9,10 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from gabriel.identity.component_report import MAX_BYTES, read_component
 
 
 def checked_report(root,name,source):
@@ -16,14 +20,10 @@ def checked_report(root,name,source):
     if len(paths)!=1: raise ValueError('candidate_requires_one_fresh_report')
     path=paths[0]
     if (path.parent/'source-sha.txt').read_text().strip()!=source: raise ValueError('candidate_source_mismatch')
-    value=json.loads(path.read_text())
-    counts=value['counts']
-    if (value['status']!='PASS' or value['strict'] is not True or type(counts['collected']) is not int
-            or any(type(counts[key]) is not int or counts[key]<0 for key in ('collected','passed','failed','errors','skipped'))
-            or counts['collected']<=0 or counts['passed']!=counts['collected']
-            or any(counts[key]!=0 for key in ('failed','errors','skipped'))):
-        raise ValueError('candidate_report_not_accepted')
-    return path,dict(name=name,sha256=sha256(path.read_bytes()).hexdigest(),counts=counts)
+    with path.open('rb') as stream:
+        raw = stream.read(MAX_BYTES + 1)
+    counts = read_component(raw)['counts']
+    return path,dict(name=name,sha256=sha256(raw).hexdigest(),counts=counts)
 
 
 def docker(*args):
@@ -87,8 +87,13 @@ def export(output,identity,runtime,foundation):
         external_actions_enabled=False,model_routes_admitted=False,
         remaining_gates=['browser artifact at matching source','dependency/license/container scans and SBOM',
             'real-console and native OS UAT','model quality qualification','release authorization','post-release observation'])
+    for path,receipt in selected:
+        with path.open('rb') as stream:
+            raw = stream.read(MAX_BYTES + 1)
+        if sha256(raw).hexdigest() != receipt['sha256']:
+            raise ValueError('candidate_report_changed')
+        (output/path.name).write_bytes(raw)
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    for path,_ in selected: shutil.copyfile(path,output/path.name)
     print('PASS: exported checked '+architecture+' core images without rebuild; production admission remains false')
 
 

@@ -97,14 +97,29 @@ class NetworkCheckTests(unittest.TestCase):
         self.assertEqual(str(raised.exception),'installation_network_check_failed: probe_execution')
 
     def test_failed_initialize_network_does_not_read_or_submit_owner_password(self):
-        with tempfile.TemporaryDirectory() as root,patch.object(installer,'Installation') as constructor,patch.object(installer,'password') as password,patch.object(sys,'argv',['install','initialize',root]),contextlib.redirect_stdout(io.StringIO()) as output:
-            constructor.return_value.check_network.side_effect=installer.InstallationNetworkError('database_tcp')
-            self.assertEqual(installer.main(),1)
-            password.assert_not_called()
-            constructor.return_value.operator.assert_not_called()
-        value=json.loads(output.getvalue())
-        self.assertEqual(value['code'],'installation_network_check_failed')
-        self.assertEqual(value['phase'],'database_tcp')
+        phases = {'database_tcp','database_dns','probe_execution','probe_timeout','invalid_probe_result'}
+        self.assertEqual(phases,set(installer.NETWORK_REPAIR))
+        for phase in sorted(phases) + ['private-untrusted-diagnostic']:
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as root, \
+                    patch.object(installer,'Installation') as constructor, \
+                    patch.object(installer,'password') as password, \
+                    patch.object(sys,'argv',['install','initialize',root,'--password-file','private-secret']), \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    contextlib.redirect_stderr(io.StringIO()) as errors:
+                constructor.return_value.check_network.side_effect=installer.InstallationNetworkError(phase)
+                self.assertEqual(installer.main(),1)
+                password.assert_not_called()
+                constructor.return_value.operator.assert_not_called()
+                self.assertNotIn('private-',output.getvalue()+errors.getvalue())
+                value=json.loads(output.getvalue())
+                self.assertEqual(value['code'],'installation_network_check_failed')
+                self.assertFalse(value['probe_uses_credentials'])
+                if phase in phases:
+                    self.assertEqual(value['phase'],phase)
+                    self.assertEqual(value['guidance'],installer.NETWORK_REPAIR[phase])
+                else:
+                    self.assertEqual(value['phase'],'unknown')
+                    self.assertIn('Keep internal networks private',value['guidance'])
 
     def test_open_does_not_submit_password_or_publish_new_session_on_network_failure(self):
         app=self.app();app.start_db=MagicMock();app.operator=MagicMock()

@@ -1,9 +1,11 @@
 name: Gabriel defensive runtime
 on:
   push:
-    branches: ['feature/gabriel-defensive-runtime']
+    branches: ['master', 'dev/gabriel-engineering-36', 'feature/gabriel-defensive-runtime']
     paths:
+      - 'tooling/scripts/gabriel_report_archive.py'
       - 'gabriel/**'
+      - 'tooling/scripts/gabriel_extension_package.py'
       - 'gabriel.sh'
       - 'compose.gabriel.yml'
       - 'tooling/scripts/gabriel_inventory.py'
@@ -14,6 +16,7 @@ on:
       - '.github/workflows/gabriel-runtime.yml'
   pull_request:
     paths:
+      - 'tooling/scripts/gabriel_report_archive.py'
       - 'gabriel/**'
       - 'gabriel.sh'
       - 'compose.gabriel.yml'

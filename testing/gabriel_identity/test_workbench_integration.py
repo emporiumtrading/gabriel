@@ -59,6 +59,17 @@ def boot(tenant,cases,tmp_path,monkeypatch,request):
     return dict(directory=directory,port=port,target=target,ticket=read_document(directory/'claim.json',private=True)['ticket'],tls=certificates(tmp_path))
 
 
+def capture_generated_page(body):
+    if os.environ.get('GABRIEL_GENERATED_PAGE_AUDIT') == '1':
+        # Isolated fixture mount only. Never include the private snapshots in CI artifacts.
+        from pathlib import Path
+        inert = re.sub(r'<script[^>]*>.*?</script>', '', body, flags=re.S)
+        inert = re.sub(r'(<input[^>]*type="hidden"[^>]*value=")[^"]*', r'\1', inert)
+        destination = Path('/generated-pages') / (uuid4().hex + '.html')
+        with destination.open('x', encoding='utf-8') as stream:
+            stream.write(inert)
+
+
 def call(boot,path,fields=None,*,cookie=None,origin=None,headers=None,method=None,raw=None,trust=True,timeout=8):
     context=ssl.create_default_context(cafile=str(boot['tls']['ca.pem'])) if trust else ssl.create_default_context()
     client=http.client.HTTPSConnection('localhost',boot['port'],context=context,timeout=timeout)
@@ -71,7 +82,16 @@ def call(boot,path,fields=None,*,cookie=None,origin=None,headers=None,method=Non
     try:
         client.request(method,path,body=raw if raw is not None else urlencode(fields) if fields is not None else None,headers=request_headers)
         response=client.getresponse()
-        return response.status,response.read().decode(),dict(response.getheaders())
+        body = response.read().decode()
+        # Apply the shared shell checks to every rendered route exercised by this suite,
+        # including permission, recovery, detail and interrupted-operation screens.
+        if body and response.getheader('Content-Type', '').startswith('text/html'):
+            assert '<html lang="en">' in body and '<title>' in body
+            assert body.count('<main ') == body.count('<h1>') == 1
+            assert '<main id="main" tabindex="-1">' in body and 'href="#main"' in body
+            assert not re.search(r'tabindex="[1-9]', body)
+            capture_generated_page(body)
+        return response.status,body,dict(response.getheaders())
     finally: client.close()
 
 
@@ -592,6 +612,7 @@ def test_https_case_report_custody_and_explicit_content_view(tenant,cases,case,e
     assert code==200 and 'evidence.accessed' in html and CONTENT not in html and tenant.token not in html
     code,html,_=call(server,'/sources',cookie=cookie)
     assert code==200 and 'No browser sessions recorded' in html
+    assert 'Resume an interrupted investigation' in html and 'check capture receipts' in html
     assert call(server,'/disconnect',dict(csrf=token),cookie=cookie)[0]==200
     assert call(server,'/cases',cookie=cookie)[0]==403
 
@@ -2769,3 +2790,96 @@ def test_oidc_workbench_login_blocks_local_password_and_sets_both_callback_cooki
     assert len(cookies)==2
     assert cookies[0].startswith(COOKIE+'=gb1_') and cookies[1].startswith('__Host-gabriel-oidc=;')
 
+
+
+def test_generated_workbench_recovery_screens(tenant, cases, case, evidence, monkeypatch):
+    """Exercise hard-to-trigger WSGI branches with only generated failure inputs."""
+    from io import BytesIO
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from gabriel.identity import workbench as wb, case_workflow
+
+    app = wb.Workbench(cases, tenant.token, dict(endpoint='https://localhost:18442', ticket_digest='a'*64),
+                       oidc_flow=SimpleNamespace(issuer="https://identity.example.org"))
+
+    def check(path, code, heading, fields=None):
+        environ = {'PATH_INFO':path, 'REQUEST_METHOD':'GET', 'HTTP_HOST':'localhost:18442',
+                   'wsgi.url_scheme':'https', 'HTTP_COOKIE':COOKIE+'='+tenant.token}
+        if fields is not None:
+            body = urlencode(dict(fields, csrf=app._csrf_for(tenant.token))).encode()
+            environ.update(REQUEST_METHOD='POST', HTTP_ORIGIN=app.target, CONTENT_LENGTH=str(len(body)),
+                           CONTENT_TYPE='application/x-www-form-urlencoded')
+            environ['wsgi.input'] = BytesIO(body)
+        statuses = []
+        html = b''.join(app(environ, lambda status, headers: statuses.append(int(status[:3])))).decode()
+        assert statuses == [code]
+        assert '<h1>'+heading+'</h1>' in html
+        capture_generated_page(html)
+
+    app._started -= 61
+    check('/claim', 403, 'Access ticket expired')
+    app._claimed = True
+    check('/oidc/callback', 403, 'Organization sign-in unavailable')
+    prefix = '/cases/'+str(case['id'])
+    performance = cases.create_case(tenant.token, 'Generated benchmark', purpose='performance_test')
+    check('/cases/'+str(performance['id'])+'/memory', 200, 'Performance test — learning disabled')
+    check(prefix+'/attack-reviews', 200, 'No pending snapshot found', dict(request_id=uuid4(), next_snapshot='yes'))
+    for start, end, title, code in [
+            ('2026-01-01T00:00:00Z', '', 'Query plan not created', 400),
+            ('invalid', 'invalid', 'Query plan not created', 400),
+            ('2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z', 'Wazuh query plan preview', 200)]:
+        check('/console-compatibility/query-plan', code, title,
+              {'search':'', 'from':start, 'to':end, 'limit':'25'})
+    from gabriel.identity import investigation_tools, model_answer_reviews
+    from gabriel.identity.search_drafts import SearchDraftService
+    from gabriel.identity.detection_proposals import DetectionProposalService
+
+    member = '/members/'+str(cases.whoami(tenant.token).user_id)+'/oidc'
+    check(member, 200, 'Federated sign-in mapping')
+    app._oidc_flow = None
+    check(member, 200, 'Federated sign-in mapping')
+    check('/hunt-playbooks', 200, 'Hunt playbook reviews')
+    check('/environment', 200, 'Organization environment summary')
+    check('/operations/entity-candidates', 200, 'Supplied entity-key candidates')
+    check('/operations/entity-candidates', 200, 'Supplied entity-key candidates', dict(confirm='yes'))
+    check(prefix+'/compare-entities', 200, 'Compare supplied entity keys')
+    check(prefix+'/responses', 200, 'Response proposals')
+    check(prefix+'/search-drafts', 200, 'Search drafts')
+    draft = SearchDraftService(cases._dsn, cases.store).save(
+        tenant.token, case['id'], uuid4(), source_label='Generated', purpose='Review generated evidence',
+        query_text='event.kind:authentication')
+    check(prefix+'/search-drafts', 200, 'Search drafts')
+    check(prefix+'/search-drafts/'+str(draft['id']), 200, 'Saved search draft')
+    proposal = DetectionProposalService(cases._dsn, cases.store).propose(
+        tenant.token, case['id'], uuid4(), rule_name='generated-test-rule', rule_format='sigma_yaml',
+        rule_text='title: Generated example', hypothesis='Review generated events',
+        expected_behavior='Match generated events', benign_alternative='Routine generated activity',
+        test_plan='Review generated evidence', evidence_ids=[evidence['id']])
+    check(prefix+'/detection-proposals', 200, 'Detection change proposals')
+    check(prefix+'/detection-proposals/'+str(proposal['id']), 200, 'Detection change proposal')
+    from testing.gabriel_identity.test_specialist_analysis_integration import intake
+    _, typed = intake(tenant, cases, case, evidence)
+    run = cases.begin_coordinator(tenant.token, case['id'], uuid4(), input_evidence_id=typed['id'])
+    cases.complete_coordinator(tenant.token, run['id'])
+    check(prefix+'/coordinator/'+str(run['id'])+'/collaborate', 200, 'Cross-specialist detective synthesis')
+
+    # Exercise the real report and review templates without a worker or a model.
+    monkeypatch.setattr(investigation_tools, 'inspect', Mock(return_value=dict(report_evidence_id=evidence['id'])))
+    check(prefix+'/tools', 200, 'Investigation tool report', dict(request_id=uuid4(),
+          input_evidence_id=evidence['id'], role_tool='alert_triage/review_rules', approved='yes'))
+    decision = dict(disposition='review_needed', claims=[dict(id='one', statement='Generated', references=['ref'])])
+    answer = dict(evidence_id=evidence['id'], run_id=uuid4(), answer_digest='a'*64, result=dict(decision=decision),
+                  manifest=dict(lineage=dict(ref=dict(evidence_id=evidence['id']))))
+    review = dict(answer=answer, history=[], can_review=True, current_revision=0)
+    monkeypatch.setattr(model_answer_reviews, 'get', Mock(return_value=review))
+    check(prefix+'/model-answers/'+str(evidence['id']), 200, 'Review model answer')
+    monkeypatch.setattr(case_workflow, 'submit_finding_escalation', Mock(side_effect=wb.EvidenceError()))
+    check(prefix+'/triage/escalate', 409, 'Escalation not recorded',
+          dict(revision='1', reviewer_id=uuid4(), rationale='Generated', next_step='Review', confirm='yes'))
+    monkeypatch.setattr(wb, 'extension_package', lambda: None)
+    app._browser_pairings[app._session_key(tenant.token)] = SimpleNamespace(
+        case_id=str(case['id']), enabled=True, stop=Mock(side_effect=wb.IdentityError()))
+    check(prefix+'/connect-tab/extension', 503, 'Extension unavailable', {})
+    check(prefix+'/connect-tab/stop', 503, 'Disconnect not confirmed', {})
+    monkeypatch.setattr(app, '_route', Mock(side_effect=RuntimeError('generated')))
+    check('/cases', 500, 'Gabriel could not complete this request')

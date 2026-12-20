@@ -102,7 +102,7 @@ python3 -m gabriel.identity.case_cli organization-report --token-file "$SESSION_
   python3 tooling/scripts/gabriel_report_archive.py "$ARCHIVE" --cadence weekly --template summary
 ```
 
-The production image also contains a scheduler command. An authorized scheduler can invoke it hourly in an operator environment with the application DSN secret, a valid administrator session file and a dedicated writable archive mount. The command runs once per invocation. No timer or persistent credential is installed.
+The production image also contains a scheduler command. An authorized scheduler can invoke it hourly in an operator environment with the application DSN secret, a [revocable reporting grant](GABRIEL_PHASE_A.md#4-scheduled-reports) or valid administrator session file and a dedicated writable archive mount. The command runs once per invocation. No timer or persistent credential is installed.
 
 ```sh
 python3 -m gabriel.identity.report_archive "$ARCHIVE" --scheduled \
@@ -114,6 +114,8 @@ This example becomes due at 08:00 UTC Monday. Daily schedules use each day and m
 Choose daily, weekly (ISO week) or monthly UTC periods independently of the lookback window. A summary JSON includes period activity and current review counts. A review CSV contains current review counts and provenance. A report must be from the current period. The tool publishes a read-only file once per period, window and template and refuses existing names. Save the returned SHA-256 separately and check it before use. A matching source checksum alone cannot authenticate a report. The filesystem owner can still remove or change files.
 
 ### Invoice comparison
+
+For two-way reconciliation use [period mode](GABRIEL_PHASE_A.md#58-custody-reconciliation-and-retirement). The following limits apply to individual line checks without a period.
 
 Run the following command in the configured operator environment with a private JSON file containing an array of 1–1,000 lines up to 256 KiB. Each line must contain exactly a reservation UUID in `reservation_id`, a lowercase SHA-256 hex `receipt_digest` and integer `actual_microusd` from 0 through 100,000,000. Duplicate IDs or receipts are rejected. Differences use one-based line numbers. A missing or unsettled line may also be outside this organization.
 

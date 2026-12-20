@@ -1548,7 +1548,7 @@ class Workbench:
                 for row in records]) if records else '<p>No detection change proposals for this case.</p>'
             inventory=self.service.evidence_inventory(self._token,case_id,state='ready')
             if case['state']=='open' and inventory['entries']:
-                options=''.join('<option value="'+e(row['id'])+'">'+e(row['observed_at'])+' · '+e(row['source_kind'])+' · '+e(row['id'])+'</option>' for row in inventory['entries'])
+                options=''.join('<option value="'+e(row['id'])+'">'+e(row['recorded_at'])+' · '+e(row['source_kind'])+' · '+e(row['id'])+'</option>' for row in inventory['entries'])
                 form='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Rule name<input name="rule_name" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" required></label><label>Format<select name="rule_format"><option value="sigma_yaml">Sigma YAML</option><option value="kql">KQL subset</option><option value="spl">SPL subset</option><option value="eql">EQL subset</option><option value="query_text">Free-form query text</option></select></label><label>Hypothesis<textarea name="hypothesis" maxlength="600" required></textarea></label><label>Expected behavior<textarea name="expected_behavior" maxlength="600" required></textarea></label><label>Benign alternative<textarea name="benign_alternative" maxlength="600" required></textarea></label><label>Test plan<textarea name="test_plan" maxlength="600" required></textarea></label><label>Proposed rule text<textarea name="rule_text" maxlength="16384" required></textarea></label><label>Case evidence<select name="evidence_id" required>'+options+'</select></label><p>The proposal expires after 30 minutes. Syntax checks recognize only a narrow local canonical-event subset; they do not prove console or engine compatibility. Do not include credentials or copied production identifiers.</p>'
                 body+=self._form(base,'Submit detection change for review',form)
             return '200 OK',self._page('Detection change proposals',body,principal),[]
@@ -1604,7 +1604,7 @@ class Workbench:
             body+=table(['Operation','Target','State','Created','Expires','Source evidence'],[(e(row['payload']['operation']),e(row['payload']['target_reference']),'<a href="'+base+'/'+e(row['id'])+'">'+e(row['state'])+'</a>',e(row['created_at']),e(row['expires_at']),str(len(row['payload']['evidence']))) for row in records]) if records else '<p>No response proposals for this case.</p>'
             inventory=self.service.evidence_inventory(self._token,case_id,state='ready')
             if case['state']=='open' and inventory['entries']:
-                options=''.join('<option value="'+e(row['id'])+'">'+e(row['observed_at'])+' · '+e(row['source_kind'])+' · '+e(row['id'])+'</option>' for row in inventory['entries'])
+                options=''.join('<option value="'+e(row['id'])+'">'+e(row['recorded_at'])+' · '+e(row['source_kind'])+' · '+e(row['id'])+'</option>' for row in inventory['entries'])
                 form='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Proposed operation<select name="operation"><option value="contain_endpoint">Contain endpoint</option><option value="suspend_account">Suspend account</option><option value="block_indicator">Block indicator</option><option value="isolate_cloud_resource">Isolate cloud resource</option><option value="restore_service">Restore service</option></select></label><label>Exact target reference<input name="target_reference" maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}" required></label><label>Rationale<textarea name="rationale" maxlength="400" required></textarea></label><label>Expected effect<textarea name="expected_effect" maxlength="400" required></textarea></label><label>Preconditions (one per line)<textarea name="preconditions" maxlength="2048" required></textarea></label><label>Dependencies (one per line)<textarea name="dependencies" maxlength="2048" required></textarea></label><label>Rollback plan<textarea name="rollback" maxlength="400" required></textarea></label><label>Verification plan<textarea name="verification" maxlength="400" required></textarea></label><label>Case evidence<select name="evidence_id" required>'+options+'</select></label><p>The record expires after 30 minutes. It is not sent to a console or provider.</p>'
                 body+=self._form(base,'Submit response plan for review',form)
             body+='<p>Planning review preserves exact target, evidence and recovery details. A separate future product phase would be required for any execution.</p>'
@@ -1875,6 +1875,15 @@ class Workbench:
         if method=='GET' and path=='/sources':
             result=source_health(self.service,self._token)
             body='<p><a href="/console-compatibility">Check console compatibility</a></p><p class="notice">Partial coverage. A recent heartbeat does not establish current page visibility or uninterrupted monitoring. Sources are sampled individually.</p>'
+            body+=('<details><summary>Resume an interrupted investigation</summary>'
+                   '<ol><li>Open the case below and compare its last confirmed capture with the evidence timeline. '
+                   'When a reply was lost, check capture receipts before sending anything again.</li>'
+                   '<li>For a paused tab, confirm the account and page, then use Resume and recheck in the extension. '
+                   'Request a fresh preview and review the text before sharing.</li>'
+                   '<li>After sleep, a closed browser or a changed layout, stop any old connection from the case. '
+                   'Verify the page and permissions, pair the selected tab with a new code and review consent again. '
+                   'Record the gap. Later captures cannot reconstruct it.</li></ol>'
+                   '<p><a href="/cases">Find the investigation</a></p></details>')
             body+=table(['Browser','Health','Last heartbeat','Captured','Last capture','Scheduled permission','Expires','Case'],[(e(row['browser']),e(row['health']),e(row['last_seen'] or 'Never recorded'),e(row['captured_observations']),e(row['last_capture'] or 'None'),e('Approved; activity unverified' if row['scheduled_permission'] else 'Not approved'),e(row['expires_at']),'<a href="/cases/'+e(row['case_id'])+'">'+e(row['case_id'])+'</a>') for row in result['sources']]) if result['sources'] else '<p>No browser sessions recorded.</p>'
             body+='<p>Showing up to 32 most recent sessions.'+(' Older sessions are omitted.' if result['truncated'] else '')+'</p>'
             return '200 OK',self._page('Browser health and coverage',body,principal),[]

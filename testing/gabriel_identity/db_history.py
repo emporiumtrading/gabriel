@@ -441,7 +441,17 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v66(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=66').fetchone():
+        conn.execute("DELETE FROM gabriel_identity.retention_events WHERE event='external_copy_disposition_recorded'")
+        conn.execute("""ALTER TABLE gabriel_identity.retention_events DROP CONSTRAINT retention_events_event_check;
+ALTER TABLE gabriel_identity.retention_events ADD CONSTRAINT retention_events_event_check CHECK (event IN ('hold_placed','hold_released','purge_proposed','purge_approved','purge_cancelled','purge_prepared','purge_completed','purge_reconciled','purge_aborted'))""")
+        conn.execute('DROP TABLE gabriel_identity.report_revocations,gabriel_identity.report_grants')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=66')
+
+
 def remove_v65(conn):
+    remove_v66(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=65').fetchone():
         conn.execute('''ALTER TABLE gabriel_identity.provider_onboarding_checks
             DROP CONSTRAINT IF EXISTS provider_onboarding_checks_status_check,

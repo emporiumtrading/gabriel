@@ -181,7 +181,7 @@ def test_legacy_deepinfra_inference_status_is_backfilled_by_migration(tenant,mon
     with owner_connection(tenant.db) as conn:
         row=conn.execute("SELECT status FROM gabriel_identity.provider_onboarding_checks WHERE organization_id=%s AND provider='deepinfra'",(tenant.org,)).fetchone()
         version=conn.execute('SELECT max(version) AS v FROM gabriel_identity.migrations').fetchone()['v']
-    assert row['status']=='account_metadata_checked' and version==65
+    assert row['status']=='account_metadata_checked' and version==66
 
 
 def test_other_tenant_and_environment_cannot_supply_missing_key(tenant,customer,monkeypatch):

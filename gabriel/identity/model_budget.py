@@ -3,7 +3,7 @@
 All amounts use integer micro-USD; all buckets use database UTC. Unknown claimed
 outcomes retain their full reservation across bucket boundaries and cancellation.
 """
-from datetime import timezone
+from datetime import datetime, timezone
 import re
 from uuid import uuid4
 
@@ -327,9 +327,9 @@ class ModelBudgetService(IdentityService):
             _audit(conn,'model_budget.operator_settlement',principal,row['id'])
             return public(reservation(conn,principal,row['id']))
 
-    def compare_invoice(self, token, lines):
-        """Compare supplied receipts only. Never infer a zero cost for missing rows."""
-        if not isinstance(lines, list) or not 1 <= len(lines) <= 1000:
+    def compare_invoice(self, token, lines, period=None):
+        """Compare supplied lines or both sides of a UTC settlement month."""
+        if not isinstance(lines, list) or not ((1 <= len(lines) <= 1000) if period is None else len(lines) <= 10000):
             raise InvalidIdentityInput('invalid_invoice')
         expected, receipts = {}, set()
         for item in lines:
@@ -341,6 +341,8 @@ class ModelBudgetService(IdentityService):
                 raise InvalidIdentityInput('duplicate_invoice_line')
             receipts.add(receipt)
             expected[key] = (receipt, integer(item['actual_microusd'], 0, 100000000))
+        if period is not None:
+            return self._invoice_period(token, expected, period)
         with connection(self._dsn) as conn:
             member = self._admin(conn, token)
             rows = conn.execute("""SELECT reservation_id, receipt_digest, actual_microusd
@@ -355,6 +357,50 @@ class ModelBudgetService(IdentityService):
             elif recorded[key] != pair:
                 problems.append(dict(line=index, reason='receipt_or_amount_mismatch'))
         return dict(scope='submitted_lines_only', matched=len(lines)-len(problems), differences=problems)
+
+    def _invoice_period(self, token, expected, period):
+        """UTC settlement month. Include earlier claims still awaiting a final amount."""
+        if not isinstance(period, str) or not re.fullmatch(r'[0-9]{4}-(0[1-9]|1[0-2])', period):
+            raise InvalidIdentityInput('invalid_invoice_period')
+        year, month = map(int, period.split('-'))
+        if not 1 <= year < 9999:
+            raise InvalidIdentityInput('invalid_invoice_period')
+        start = datetime(year, month, 1, tzinfo=timezone.utc)
+        end = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=timezone.utc)
+        with connection(self._dsn) as conn:
+            member = self._admin(conn, token)
+            rows = conn.execute("""SELECT c.reservation_id, s.receipt_digest, s.actual_microusd,s.outcome
+                FROM gabriel_identity.model_dispatch_claims c
+                LEFT JOIN gabriel_identity.model_settlements s
+                  ON (s.organization_id,s.reservation_id)=(c.organization_id,c.reservation_id)
+                WHERE c.organization_id=%s AND c.created_at < %s AND
+                      (s.outcome IS NULL OR (s.created_at >= %s AND s.created_at < %s AND s.outcome!='not_sent'))
+                ORDER BY c.reservation_id LIMIT 10001""",
+                (member.organization_id, end, start, end)).fetchall()
+        if len(rows) > 10000:
+            raise InvalidIdentityInput('invoice_period_too_large')
+        submitted = {key:(i,pair) for i,(key,pair) in enumerate(expected.items(),1)}
+        matched, total, differences = 0, 0, []
+        for row in rows:
+            key = row['reservation_id']
+            index, pair = submitted.pop(key, (None,None))
+            if row['outcome'] != 'operator_reported':
+                reason = 'upper_bound_only' if row['outcome'] else 'unsettled_claim'
+            else:
+                total += row['actual_microusd']
+                if not pair:
+                    reason = 'missing_from_invoice'
+                elif pair != (row['receipt_digest'], row['actual_microusd']):
+                    reason = 'receipt_or_amount_mismatch'
+                else:
+                    matched += 1
+                    continue
+            differences.append(dict(reservation_id=str(key), line=index, reason=reason))
+        differences.extend(dict(line=index, reason='no_matching_settlement_in_period')
+                           for index,_ in submitted.values())
+        return dict(scope='utc_settlement_month', period=period, matched=matched, differences=differences,
+                    submitted_microusd=sum(amount for _,amount in expected.values()),
+                    operator_reported_microusd=total, provider_verified=False)
 
     def stop(self, token, investigation_id):
         with connection(self._dsn) as conn:

@@ -135,7 +135,11 @@ def organization_report(service, token, days):
     if type(days) is not int or days not in (1, 7, 30, 90):
         raise InvalidIdentityInput('invalid_organization_report_window')
     with connection(service._dsn) as conn:
-        member = service._admin(conn, token)
+        if isinstance(token, str) and token.startswith('gbr1_'):
+            from gabriel.identity.report_grants import authorize_report
+            member = authorize_report(conn, token, days)
+        else:
+            member = service._admin(conn, token)
         counts = conn.execute("""
             WITH scope AS (
               SELECT %s::uuid AS org, statement_timestamp() AS at_time,
@@ -214,3 +218,108 @@ def organization_report(service, token, days):
                                'external copies and backup contents'])
         _audit(conn, 'organization.report_generated', member, receipt)
         return dict(report=report, sha256=sha256(canonical(report)).hexdigest())
+
+
+def configuration_snapshot(service, token, as_of=None):
+    """Reconstruct recorded policy revisions at an instant without replaying a write."""
+    bound = timestamp(as_of)
+    with connection(service._dsn) as conn:
+        p = service._admin(conn, token)
+        # A single statement gives all policy domains the same MVCC snapshot.
+        row = conn.execute("""
+            WITH boundary AS (SELECT %(org)s::uuid AS org,
+                coalesce(%(bound)s::timestamptz,statement_timestamp()) AS cutoff)
+            SELECT cutoff, cutoff > statement_timestamp() AS future,
+              (SELECT to_jsonb(r) FROM (
+                SELECT revision,days,case_days,memory_days,audit_days,backup_days,
+                       max(days) OVER () AS historical_floor_days
+                FROM gabriel_identity.retention_policies
+                WHERE organization_id=b.org AND created_at<=cutoff ORDER BY revision DESC LIMIT 1) r) AS retention,
+              (SELECT to_jsonb(r) FROM (
+                SELECT revision,approval_ttl,distinct_approver FROM gabriel_identity.action_policies
+                WHERE organization_id=b.org AND created_at<=cutoff ORDER BY revision DESC LIMIT 1) r) AS closure,
+              (SELECT to_jsonb(r) FROM (
+                SELECT revision,max_age_seconds,fingerprint FROM gabriel_identity.checkpoint_policies
+                WHERE organization_id=b.org AND created_at<=cutoff ORDER BY revision DESC LIMIT 1) r) AS checkpoint,
+              (SELECT to_jsonb(r) FROM (
+                SELECT id,enabled,month_microusd,day_microusd,investigation_microusd
+                FROM gabriel_identity.model_budget_policies
+                WHERE organization_id=b.org AND created_at<=cutoff ORDER BY created_at DESC,id DESC LIMIT 1) r) AS budget
+            FROM boundary b
+        """, dict(org=p.organization_id,bound=bound)).fetchone()
+        if row.pop('future'):
+            raise InvalidIdentityInput('future_policy_snapshot')
+        cutoff = iso(row.pop('cutoff'))
+        version = dict(schema=1, organization_id=str(p.organization_id), policies=row)
+        return dict(snapshot=version, as_of=cutoff, sha256=sha256(canonical(version)).hexdigest())
+
+
+def reconcile_records(service, token):
+    """Identify unresolved copy and preservation reviews, without changing any lifecycle state."""
+    with connection(service._dsn) as conn:
+        p = service._admin(conn, token)
+        counts = conn.execute("""
+            WITH policy AS (
+                SELECT max(days) AS floor_days FROM gabriel_identity.retention_policies
+                WHERE organization_id=%(org)s
+            ), objects AS (
+                SELECT e.id, p.floor_days IS NULL AS unconfigured,
+                    e.state='ready' AND e.observed_at<=statement_timestamp()-p.floor_days*interval '24 hours'
+                        AS past_floor,
+                    EXISTS (SELECT 1 FROM gabriel_identity.legal_holds h
+                    WHERE h.organization_id=e.organization_id AND h.case_id=e.case_id AND h.state='active') AS held,
+                    EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a WHERE a.organization_id=e.organization_id
+                        AND a.evidence_id=e.id AND a.state='prepared') AS pending,
+                    EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a WHERE a.organization_id=e.organization_id
+                        AND a.evidence_id=e.id AND a.state='completed') AS removed
+                FROM gabriel_identity.evidence_objects e CROSS JOIN policy p WHERE e.organization_id=%(org)s
+            ), copies AS (
+                SELECT o.held,o.removed,o.past_floor,x.state,coalesce((SELECT d.disposition
+                    FROM gabriel_identity.evidence_export_dispositions d
+                    WHERE d.organization_id=x.organization_id AND d.export_id=x.id
+                    ORDER BY revision DESC LIMIT 1),'unknown') AS disposition
+                FROM gabriel_identity.evidence_exports x JOIN objects o ON o.id=x.evidence_id
+                WHERE x.organization_id=%(org)s
+            )
+            SELECT (SELECT count(*) FROM objects WHERE unconfigured AND NOT removed) AS missing_policy,
+                (SELECT count(*) FROM objects WHERE past_floor AND NOT removed AND held) AS past_floor_held,
+                (SELECT count(*) FROM objects WHERE past_floor AND NOT removed AND NOT held) AS past_floor_unheld,
+                (SELECT count(*) FROM objects WHERE held AND pending) AS held_prepared_purges,
+                count(*) FILTER (WHERE past_floor AND NOT removed AND disposition!='reported_disposed')
+                    AS outstanding_copies_past_floor,
+                count(*) FILTER (WHERE state='prepared') AS pending_exports,
+                count(*) FILTER (WHERE state='file_write_failed') AS failed_writes,
+                count(*) FILTER (WHERE state IN ('completed','file_write_failed') AND disposition='unknown') AS unresolved_copies,
+                count(*) FILTER (WHERE held AND disposition='reported_disposed') AS disposed_reports_on_held_cases,
+                count(*) FILTER (WHERE removed AND disposition!='reported_disposed') AS outstanding_after_primary_removal
+            FROM copies
+        """, dict(org=p.organization_id)).fetchone()
+        return dict(counts=counts, review_required=any(counts.values()), deletion_verified=False,
+                    scope='organization_all_cases', changes_applied=False)
+
+
+def main():
+    import argparse
+    import json
+    import os
+    from gabriel.identity.cli import read_secret
+    from gabriel.identity.service import IdentityError, IdentityService
+    parser = argparse.ArgumentParser(description='Read-only organization policy and records checks')
+    parser.add_argument('command', choices=('configuration','reconcile-records'))
+    parser.add_argument('--token-file', required=True)
+    parser.add_argument('--as-of')
+    args = parser.parse_args()
+    if args.as_of and args.command != 'configuration':
+        parser.error('--as-of applies to configuration only')
+    try:
+        service = IdentityService(read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE']))
+        token = read_secret(args.token_file,128)
+        result = (configuration_snapshot(service,token,args.as_of) if args.command=='configuration'
+                  else reconcile_records(service,token))
+        print(json.dumps(result, sort_keys=True))
+    except (IdentityError, ValueError, OSError, KeyError):
+        parser.error('organization review unavailable')
+
+
+if __name__ == '__main__':
+    main()

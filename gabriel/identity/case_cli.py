@@ -93,7 +93,7 @@ def main():
         'retention-set','retention-get','hold-place','hold-release','governance','purge-propose','purge-get','purge-approve',
         'purge-prepare','purge-execute','purge-reconcile','purge-abort','purge-cancel','checkpoint-capture','checkpoint-verify',
         'checkpoint-key-trust','checkpoint-key-revoke','checkpoint-policy-set','checkpoint-policy-get','checkpoint-accept','checkpoint-check',
-        'evidence-key-activate','evidence-rewrap-prepare','evidence-rewrap-execute','evidence-rewrap-reconcile','evidence-rewrap-get','evidence-key-retirement-check'))
+        'evidence-key-activate','evidence-rewrap-batch','evidence-rewrap-prepare','evidence-rewrap-execute','evidence-rewrap-reconcile','evidence-rewrap-get','evidence-key-retirement-check'))
     parser.add_argument('--token-file')
     parser.add_argument('--title')
     parser.add_argument('--case-purpose',choices=('investigation','performance_test'),default='investigation')
@@ -119,6 +119,7 @@ def main():
     parser.add_argument('--days',type=int)
     parser.add_argument('--hold-id')
     parser.add_argument('--attempt-id')
+    parser.add_argument('--batch-size',type=int,default=16)
     parser.add_argument('--checkpoint-file')
     parser.add_argument('--trusted-public-key')
     parser.add_argument('--key-fingerprint')
@@ -153,6 +154,8 @@ def main():
             result = organization_report(service,token,args.days)
         elif args.command=='evidence-key-activate':
             result = service.activate_evidence_key(token)
+        elif args.command=='evidence-rewrap-batch':
+            result = service.rewrap_batch(token,args.batch_size)
         elif args.command=='evidence-rewrap-prepare':
             result = service.prepare_rewrap(token,args.evidence_id)
         elif args.command=='evidence-rewrap-execute':

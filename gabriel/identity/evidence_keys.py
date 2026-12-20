@@ -9,6 +9,15 @@ from gabriel.identity.evidence_store import EvidenceError
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 
 
+def evidence_rows(conn, organization_id):
+    """Stream a stable, tenant-scoped snapshot under the existing transaction lock."""
+    with conn.cursor(name='evidence_scan_'+uuid4().hex) as cursor:
+        cursor.execute("""SELECT * FROM gabriel_identity.evidence_objects
+            WHERE organization_id=%s ORDER BY id""", (organization_id,))
+        while batch := cursor.fetchmany(256):
+            yield from batch
+
+
 class EvidenceKeyService(CheckpointPolicyService):
     def activate_evidence_key(self,token):
         with connection(self._dsn) as conn:
@@ -27,11 +36,7 @@ class EvidenceKeyService(CheckpointPolicyService):
             if conn.execute("SELECT 1 FROM gabriel_identity.evidence_rewraps WHERE organization_id=%s AND state='prepared' LIMIT 1",
                     (p.organization_id,)).fetchone():
                 raise AccessDenied('evidence_rewrap_unresolved')
-            rows = conn.execute('SELECT * FROM gabriel_identity.evidence_objects WHERE organization_id=%s ORDER BY id LIMIT 4097',
-                (p.organization_id,)).fetchall()
-            if len(rows)>4096:
-                raise AccessDenied('evidence_rollover_limit')
-            for row in rows:
+            for row in evidence_rows(conn, p.organization_id):
                 disposition = self._disposition(conn,row)
                 if disposition and disposition['state']=='completed':
                     continue
@@ -47,6 +52,62 @@ class EvidenceKeyService(CheckpointPolicyService):
                 (p.organization_id,self.store.keys.generation,self.store.keys.active,p.user_id)).fetchone()
             _audit(conn,'evidence.key_activated',p)
             return result
+
+    def rewrap_batch(self, token, batch_size=16):
+        """Resume from durable per-object intents and receipts, never a client-supplied offset."""
+        if type(batch_size) is not int or not 1 <= batch_size <= 64:
+            raise AccessDenied('invalid_rewrap_batch_size')
+        with connection(self._dsn) as conn:
+            actor = self._admin(conn, token)
+            org = actor.organization_id
+            if not admit_epoch(conn, org, self.store.keys):
+                raise AccessDenied('evidence_key_epoch_required')
+        # Keep only a dedicated batch lock across commits. Each object must independently
+        # recheck authorization and epoch and persist intent before touching the file.
+        with connection(self._dsn) as guard:
+            acquired = guard.execute(
+                'SELECT pg_try_advisory_xact_lock(hashtextextended(%s,73582303)) AS ok',
+                (str(org),)).fetchone()['ok']
+            if not acquired:
+                raise AccessDenied('rewrap_batch_in_progress')
+            with connection(self._dsn) as conn:
+                actor = self._admin(conn, token)
+                if actor.organization_id != org:
+                    raise AccessDenied('invalid_rewrap_organization')
+                current = admit_epoch(conn, org, self.store.keys)
+                rows = conn.execute("""
+                    SELECT e.id, pending.id AS attempt
+                    FROM gabriel_identity.evidence_objects e
+                    LEFT JOIN gabriel_identity.evidence_rewraps pending
+                      ON pending.organization_id=e.organization_id AND pending.evidence_id=e.id
+                      AND pending.state='prepared'
+                    LEFT JOIN LATERAL (
+                        SELECT r.target_key_id FROM gabriel_identity.evidence_rewraps r
+                        WHERE r.organization_id=e.organization_id AND r.evidence_id=e.id
+                        AND r.state='completed' ORDER BY r.sequence DESC LIMIT 1
+                    ) latest ON true
+                    WHERE e.organization_id=%s
+                      AND (pending.id IS NOT NULL OR COALESCE(latest.target_key_id,e.key_id)<>%s)
+                      AND NOT EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts p
+                          WHERE p.organization_id=e.organization_id AND p.evidence_id=e.id
+                          AND p.state='completed')
+                    ORDER BY (pending.id IS NULL),e.id LIMIT %s
+                    """, (org, current['active_key_id'], batch_size+1)).fetchall()
+                _audit(conn, 'evidence.rewrap_batch_requested', actor)
+            completed = []
+            for row in rows[:batch_size]:
+                if row['attempt']:
+                    receipt = self.reconcile_rewrap(token, row['attempt'])
+                    if receipt['state'] == 'completed':
+                        completed.append(str(row['id']))
+                        continue
+                attempt = self.prepare_rewrap(token, row['id'])
+                if attempt['state'] != 'already_current':
+                    self.execute_rewrap(token, attempt['id'])
+                completed.append(str(row['id']))
+            return dict(generation=current['generation'], processed=len(completed),
+                        evidence_ids=completed, more=len(rows)>batch_size,
+                        physical_key_deletion_authorized=False)
 
     def prepare_rewrap(self,token,evidence_id):
         with connection(self._dsn) as conn:
@@ -158,11 +219,8 @@ class EvidenceKeyService(CheckpointPolicyService):
             p = self._admin(conn,token)
             admit_epoch(conn,p.organization_id,self.store.keys)
             current = epoch(conn,p.organization_id)
-            rows = conn.execute('SELECT * FROM gabriel_identity.evidence_objects WHERE organization_id=%s LIMIT 4097',(p.organization_id,)).fetchall()
-            if len(rows)>4096:
-                raise AccessDenied('evidence_retirement_scope_limit')
             references = 0
-            for row in rows:
+            for row in evidence_rows(conn, p.organization_id):
                 disposition = self._disposition(conn,row)
                 if disposition and disposition['state']=='completed':
                     continue

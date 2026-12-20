@@ -1,7 +1,8 @@
 """Offline evidence signatures. No private keys, account access or activation."""
 import argparse
 from datetime import datetime, timezone
-from hashlib import sha256
+from collections import Counter
+from hashlib import sha1, sha256
 import hmac
 import json
 import os
@@ -13,13 +14,15 @@ import sys
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+from gabriel.identity.component_report import MAX_BYTES, checked_counts, read_component
+from gabriel.identity.dependency_review import verify_inventory
 from gabriel.identity.checkpoints import _unique, _invalid_number
 from gabriel.identity.console_compatibility import validate_acceptance_packet
 from gabriel.identity.model_evaluation import canonical, digest, evaluate
 
 
 PURPOSE = 'gabriel-offline-review-v1'
-ROLES = {'model': {'custodian', 'provider', 'reviewer'},
+ROLES = {'archive': {'custodian', 'reviewer'}, 'model': {'custodian', 'provider', 'reviewer'},
          'console': {'owner', 'reviewer'}, 'release': {'builder', 'reviewer'}}
 REPORTS = {'identity-tests.json', 'focused-identity-tests.json', 'runtime-tests.json', 'foundation.json'}
 
@@ -99,7 +102,69 @@ def console_evidence(directory, policy):
     return dict(console_packet_sha256=digest(packet), evidence_count=len(references))
 
 
-def release_evidence(directory, policy):
+def archive_inventory(directory):
+    """Bind the exact membership and bytes of one organization's closed archive."""
+    require(stat.S_ISDIR(directory.lstat().st_mode))
+    files = {}
+    for path in directory.iterdir():
+        require(len(files) < 4096 and re.fullmatch(
+            r'v1-(?:daily-[0-9]{4}-[0-9]{2}-[0-9]{2}|weekly-[0-9]{4}-W[0-9]{2}|monthly-[0-9]{4}-[0-9]{2})'
+            r'-(?:1|7|30|90)d-(?:summary\.json|review\.csv)', path.name))
+        files[path.name] = fingerprint(path, 65536)
+    require(files)
+    return dict(purpose='gabriel-report-inventory-v1', files=files)
+
+
+def archive_evidence(directory, policy):
+    inventory = archive_inventory(directory)
+    require(digest(inventory) == policy['subject_sha256'])
+    return dict(inventory_sha256=digest(inventory), reports=len(inventory['files']))
+
+
+def checked_source(path, source, trusted_review_sha256):
+    """Require the exact output independently generated from the reviewed checkout."""
+    raw = read(path, binary=True, limit=64*1024**2)
+    report = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique, parse_constant=_invalid_number)
+    require(report['source_commit'] == hex_value(source, 40)
+            and report['review_status'] == 'STATIC_INPUTS_ONLY'
+            and type(report['schema_version']) is int and report['schema_version'] == 1
+            and report['production_admitted'] is False and report['external_actions_enabled'] is False)
+    files, requirements = report['files'], report['requirements']
+    require(type(files) is dict and files and type(requirements) is dict
+            and set(requirements) == {f'{prefix}-{i:03}' for prefix,n in (('GAB',46), ('WB',22))
+                                      for i in range(1,n+1)})
+    for name, item in files.items():
+        require(name and not name.startswith('/') and not {'', '.', '..'}.intersection(name.split('/'))
+                and (item['kind'], item['mode']) in {('blob','100644'), ('blob','100755'),
+                                                     ('blob','120000'), ('commit','160000')}
+                and item['disposition'] in ('retain', 'isolate')
+                and isinstance(item['basis'], str) and item['basis'].strip())
+        hex_value(item['object_id'], 40)
+    for row in requirements.values():
+        require(type(row) is dict and set(row) == {'source','references','workflow','remaining_checks','scope'}
+                and row['source'] in files and row['scope'] in ('Local','Limited','Deferred')
+                and all(isinstance(row[k], str) and row[k].strip() for k in ('workflow','remaining_checks'))
+                and type(row['references']) is list and row['references']
+                and all(ref in files for ref in row['references']))
+    require(report['scope_counts'] == Counter(row['scope'] for row in requirements.values())
+            and report['file_counts'] == Counter(item['disposition'] for item in files.values()))
+    encoded = json.dumps(files, sort_keys=True, separators=(',', ':')).encode()
+    inventory = sha256(encoded).hexdigest()
+    require(report['source_inventory_sha256'] == inventory)
+    # Compare Git's blob identity as well as the independently pinned SHA-256 report.
+    lock = Path(__file__).with_name('requirements.txt').read_bytes()
+    entry = files['gabriel/identity/requirements.txt']
+    require(entry['disposition'] == 'retain' and entry['mode'] == '100644'
+            and entry['object_id'] == sha1(b'blob %d\0' % len(lock) + lock, usedforsecurity=False).hexdigest())
+    if trusted_review_sha256 is None:
+        raise FileNotFoundError('independent source review pin required')
+    require(hmac.compare_digest(sha256(raw).hexdigest(), hex_value(trusted_review_sha256)))
+    return dict(source_commit=source, review_sha256=trusted_review_sha256,
+                inventory_sha256=inventory, requirements_sha256=digest(requirements))
+
+
+def release_evidence(directory, policy, trusted_review_sha256=None):
+    source = checked_source(directory.parent/'implementation-review.json', policy['source_sha'], trusted_review_sha256)
     manifest = read(directory/'manifest.json')
     require(manifest['schema_version'] == 1 and digest(manifest) == policy['subject_sha256']
             and manifest['source_sha'] == policy['source_sha']
@@ -117,25 +182,36 @@ def release_evidence(directory, policy):
     reports = manifest['component_reports']
     require(len(reports) == len(REPORTS) and {r['name'] for r in reports} == REPORTS)
     for report in reports:
-        data = read(directory/report['name'], binary=True, limit=64*1024**2)
+        data = read(directory/report['name'], binary=True, limit=MAX_BYTES)
         require(sha256(data).hexdigest() == report['sha256'])
-        record = json.loads(data, object_pairs_hook=_unique, parse_constant=_invalid_number)
-        counts = record['counts']
-        require(record['strict'] is True and record['status'] == 'PASS' and counts == report['counts']
-                and all(type(counts[k]) is int for k in ('passed','collected','skipped','failed','errors'))
-                and counts['passed'] == counts['collected'] > 0
-                and all(counts[k] == 0 for k in ('skipped','failed','errors')))
+        require(read_component(data)['counts'] == checked_counts(report['counts']))
     require(read(directory/'image-id.txt', binary=True, limit=128).decode().strip() == core['image_id'])
     require(read(directory/'source-sha.txt', binary=True, limit=128).decode().strip() == policy['source_sha'])
     summary = read(directory/'summary.json')
     require(all(type(summary[k]) is int and summary[k] == 0
                 for k in ('scan_exit','secret_exit','source_secret_matches')))
-    return dict(manifest_sha256=digest(manifest), security_summary_sha256=digest(summary),
-                sbom=fingerprint(directory/'sbom.json', 256*1024**2),
-                rollback=fingerprint(directory/'rollback.json', 1024**2))
+    raw = read(directory/'sbom.json', binary=True, limit=256*1024**2)
+    inventory = verify_inventory(raw, core['image_id'], manifest['architecture'],
+                                 Path(__file__).with_name('requirements.txt').read_bytes())
+    rollback = read(directory/'rollback.json', limit=1024**2)
+    require(rollback['candidate'] == core['image_id'] and rollback['previous'] != rollback['candidate']
+            and re.fullmatch('sha256:[a-f0-9]{64}',rollback['previous']) and rollback['missed'] == [])
+    for key in ('simulated_release_rejection','fresh_project','prior_cookie_denied','evidence_verified',
+                'subsequent_backup_verified','upgraded_evidence_verified','wrong_image_denied',
+                'wrong_keys_denied','occupied_target_denied'):
+        require(rollback[key] is True)
+    require(rollback['truncated_archives_denied'] == 2 and type(rollback['objects']) is int and rollback['objects'] > 0)
+    require(rollback['recovered_marker_verified'] is True and
+            all(type(rollback[k]) is int and rollback[k] == 1 for k in ('post_snapshot_writes','lost_writes')))
+    for metric in ('recovery_seconds','snapshot_age_seconds','rpo_seconds'):
+        limit = rollback['thresholds'][metric]
+        require(type(limit) is int and limit > 0 and type(rollback[metric]) in (float,int)
+                and 0 <= rollback[metric] <= limit)
+    return dict(source=source, manifest_sha256=digest(manifest), security_summary_sha256=digest(summary),
+                dependencies=inventory, rollback_sha256=digest(rollback))
 
 
-def review(directory, policy, trusted_sha256, signatures=None):
+def review(directory, policy, trusted_sha256, signatures=None, *, trusted_review_sha256=None):
     """Bind role-specific evidence to a policy pinned independently of the submitted bundle."""
     require(hmac.compare_digest(digest(policy), hex_value(trusted_sha256)))
     require(set(policy) == {'purpose','kind','source_sha','runtime_sha256','subject_sha256',
@@ -153,7 +229,10 @@ def review(directory, policy, trusted_sha256, signatures=None):
         hex_value(signer['public_key'])
     for field in ('id','public_key'):
         require(len({r[field] for r in signers.values()}) == len(signers))
-    evidence = {'model': model_evidence, 'console': console_evidence, 'release': release_evidence}[kind](directory, policy)
+    if kind == 'release':
+        evidence = release_evidence(directory, policy, trusted_review_sha256)
+    else:
+        evidence = {'archive': archive_evidence, 'model': model_evidence, 'console': console_evidence}[kind](directory, policy)
     messages = {role: canonical(dict(purpose=PURPOSE, role=role, policy_sha256=trusted_sha256,
                                      evidence=evidence)) for role in signers}
     result = dict(kind=kind, policy_sha256=trusted_sha256, evidence=evidence, signatures_verified=False,
@@ -183,14 +262,21 @@ def check_console_drift(directory,policy,trusted_sha256,signatures,observed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=('messages','verify'))
+    parser.add_argument('operation', choices=('messages','verify','archive-inventory'))
     parser.add_argument('evidence_directory', type=Path)
-    parser.add_argument('--policy', type=Path, required=True)
-    parser.add_argument('--trusted-policy-sha256', required=True)
+    parser.add_argument('--trusted-review-sha256')
+    parser.add_argument('--policy', type=Path)
+    parser.add_argument('--trusted-policy-sha256')
     parser.add_argument('--signatures', type=Path)
     parser.add_argument('--observed-console',type=Path)
     args = parser.parse_args()
     try:
+        if args.operation == 'archive-inventory':
+            require(not any((args.policy,args.trusted_policy_sha256,args.signatures,args.observed_console)))
+            inventory = archive_inventory(args.evidence_directory)
+            print(json.dumps(dict(inventory=inventory, subject_sha256=digest(inventory)), sort_keys=True))
+            return 0
+        require(args.policy and args.trusted_policy_sha256)
         require((args.operation == 'verify') == (args.signatures is not None))
         signatures = None
         if args.operation == 'verify':
@@ -198,7 +284,8 @@ def main():
             require(type(signatures) is dict)
         policy=read(args.policy,limit=65536)
         if args.observed_console is None:
-            result=review(args.evidence_directory,policy,args.trusted_policy_sha256,signatures)
+            result=review(args.evidence_directory,policy,args.trusted_policy_sha256,signatures,
+                          trusted_review_sha256=args.trusted_review_sha256)
         else:
             result=check_console_drift(args.evidence_directory,policy,args.trusted_policy_sha256,
                                        signatures,read(args.observed_console,limit=65536))

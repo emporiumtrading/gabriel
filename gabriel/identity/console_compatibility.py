@@ -251,3 +251,58 @@ def validate_acceptance_packet(packet):
         'runtime_authority_granted': False,
         'independent_verification_required': True,
     }
+
+
+LAYOUT_FIELDS = frozenset({'controls', 'visibility', 'permissions', 'headings', 'navigation'})
+
+
+def compare_layout(directory, policy, pinned, signatures, observed, baseline_digest, layout):
+    """Check metadata and a previously signed, digest-only structural layout together."""
+    from gabriel.identity.review_provenance import check_console_drift, read, digest
+
+    result = check_console_drift(directory, policy, pinned, signatures, observed)
+    packet = read(directory/'console.json')
+    _packet_require(digest(packet) == result['evidence']['console_packet_sha256'])
+    _packet_require(_digest(baseline_digest) and baseline_digest in packet['evidence_digests'])
+    baseline = read(directory/baseline_digest, limit=8192)
+    # Re-bind the parsed bytes in case a file changed after the signature review.
+    _packet_require(digest(baseline) == baseline_digest)
+    for item in (baseline, layout):
+        _packet_require(type(item) is dict and set(item) == LAYOUT_FIELDS | {'page', 'format'})
+        _packet_require(item['format'] == 'console-layout-v1'
+                        and type(item['page']) is str and item['page'] in packet['read_only_pages'])
+        _packet_require(all(_digest(item[key]) for key in LAYOUT_FIELDS))
+    _packet_require(layout['page'] == baseline['page'])
+    changed = sorted(key for key in LAYOUT_FIELDS if layout[key] != baseline[key])
+    if changed:
+        result.update(retest_required=True, action='stop_and_retest')
+    return dict(result, layout_changes=changed, observed_layout_sha256=digest(layout),
+                observed_layout_verified=False)
+
+
+def main():
+    import argparse
+    import json
+    from pathlib import Path
+    from cryptography.exceptions import InvalidSignature
+    from gabriel.identity.review_provenance import read
+
+    parser = argparse.ArgumentParser(description=compare_layout.__doc__)
+    parser.add_argument('directory', type=Path)
+    for key in ('policy', 'signatures', 'observed', 'layout'):
+        parser.add_argument('--'+key, required=True, type=Path)
+    parser.add_argument('--trusted-policy-sha256', required=True)
+    parser.add_argument('--baseline-digest', required=True)
+    args = parser.parse_args()
+    try:
+        result = compare_layout(args.directory, read(args.policy, limit=65536), args.trusted_policy_sha256,
+                                read(args.signatures, limit=65536), read(args.observed, limit=65536),
+                                args.baseline_digest, read(args.layout, limit=8192))
+    except (ValueError, InvalidSignature, OSError, KeyError, TypeError, RecursionError, OverflowError, AttributeError):
+        parser.error('Console layout review rejected')
+    print(json.dumps(result, sort_keys=True))
+    return 3 if result['retest_required'] else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -9,6 +9,7 @@ import hmac
 from contextlib import contextmanager
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -844,19 +845,142 @@ def launch_workbench(result):
         print('Open the displayed local workbench endpoint in your browser.',file=sys.stderr)
 
 
+NETWORK_REPAIR = {
+    'database_dns': 'Check that identity-db is running on the same internal Compose network. Repeat diagnose after restoring Docker DNS.',
+    'database_tcp': 'Check database health and startup logs locally. Repeat diagnose when PostgreSQL is ready. Keep port 5432 private.',
+    'probe_timeout': 'Check Docker resource pressure with monitor. Retry diagnose after the daemon responds.',
+    'probe_execution': 'Check the local image and Docker daemon with status before repeating diagnose.',
+    'invalid_probe_result': 'Verify image provenance and controller compatibility before using this installation.',
+}
+
+
+def health_alerts(metrics, warn_percent):
+    """Only named aggregate gauges reach diagnostics. Never include database or Docker output."""
+    alerts = []
+    for key, guidance in (
+        ('database_connections', 'Check idle clients and concurrent jobs before raising connection limits.'),
+        ('database_storage', 'Check database growth and retain a verified backup before maintenance.'),
+        ('evidence_storage', 'Review evidence growth, holds and backups. Never remove object files manually.'),
+        ('controller_storage', 'Review local backup space and free unrelated disk space.'),
+        ('container_memory', 'Review container limits and concurrent investigations.'),
+        ('container_cpu', 'Compare sustained CPU load with the allocated cores and stagger batch jobs.'),
+    ):
+        value = metrics.get(key)
+        if value is not None and (not math.isfinite(value) or value<0):
+            value = None
+        if value is None or value >= warn_percent:
+            alerts.append(dict(metric=key, reason='unavailable' if value is None else 'threshold', guidance=guidance))
+    return alerts
+
+
+def monitor(installation, warn_percent):
+    """Sample a running project without starting stopped services or querying tenant data."""
+    def disk(usage):
+        return round(100 * usage.used / usage.total, 2)
+
+    metrics = dict(controller_storage=disk(shutil.disk_usage(installation.root)))
+    failures = (OSError, ValueError, subprocess.SubprocessError, RuntimeError, TypeError,
+                IndexError, KeyError, ZeroDivisionError)
+    try:
+        raw = installation.compose('exec','-T','identity-db','psql','-XAt','-U','postgres','-d','gabriel','-c',
+            "SELECT count(*), current_setting('max_connections'), pg_database_size(current_database()) "
+            "FROM pg_stat_activity WHERE backend_type='client backend'", timeout=15)
+        clients, limit, size = map(int, raw.strip().split(b'|'))
+        metrics.update(database_connections=round(100*clients/limit, 2),
+                       connected_clients=clients, max_connections=limit, database_bytes=size)
+        usage = installation.compose('exec','-T','identity-db','df','-Pk','/var/lib/postgresql/data',timeout=15)
+        metrics['database_storage'] = int(usage.splitlines()[-1].split()[4].rstrip(b'%'))
+    except failures:
+        pass
+    try:
+        program = ("import os,shutil; d=shutil.disk_usage(os.environ['GABRIEL_EVIDENCE_ROOT']); "
+                   "print(round(100*d.used/d.total,2))")
+        raw = installation.compose('run','--rm','--no-deps','-T','--entrypoint','python',
+                                   'operator','-c',program,timeout=45)
+        metrics['evidence_storage'] = float(raw.strip())
+    except failures:
+        pass
+    try:
+        ids = installation.compose('ps', '--quiet', timeout=15).decode().split()
+        if ids and all(re.fullmatch('[a-f0-9]{12,64}', item) for item in ids):
+            stats = run(['docker','stats','--no-stream','--format','{{.CPUPerc}} {{.MemPerc}}',*ids],timeout=25)
+            pairs = [[float(v.rstrip(b'%')) for v in row.split()] for row in stats.splitlines()]
+            if len(pairs) == len(ids):
+                metrics.update(container_cpu=max(p[0] for p in pairs),container_memory=max(p[1] for p in pairs))
+    except failures:
+        pass
+    alerts = health_alerts(metrics, warn_percent)
+    return dict(metrics=metrics,alerts=alerts,threshold_percent=warn_percent,production_admitted=False)
+
+
+def record_health(installation, sample):
+    """Update only the last alert state while holding the installer operation lock."""
+    root = installation.root
+    path = root / 'monitor-state.json'
+    active = {item['metric']:item['reason'] for item in sample['alerts']}
+    prior = {}
+    reset = False
+    try:
+        old = read(path)
+    except FileNotFoundError:
+        pass
+    else:
+        names = {item['metric'] for item in health_alerts({}, 100)}
+        if (not isinstance(old,dict) or set(old) != {'version','project','checked_at','threshold_percent','active'}
+                or type(old['version']) is not int or old['version'] != 1
+                or type(old['project']) is not str or not old['project']
+                or type(old['threshold_percent']) is not int or not 1<=old['threshold_percent']<=100
+                or type(old['checked_at']) is not str or not isinstance(old['active'],dict)
+                or not set(old['active']) <= names
+                or any(value not in ('threshold','unavailable') for value in old['active'].values())):
+            raise ValueError('invalid_health_state')
+        if datetime.fromisoformat(old['checked_at']).tzinfo is None:
+            raise ValueError('invalid_health_state')
+        # Raising the threshold or replacing the project must never imply recovery.
+        reset = (old.get('threshold_percent') != sample['threshold_percent'] or
+                 old.get('project') != installation.config['project'])
+        if not reset:
+            prior = old['active']
+    checked = datetime.now(timezone.utc).isoformat()
+    result = dict(checked_at=checked,baseline_reset=reset,opened=sorted(active.keys()-prior.keys()),
+                  recovered=sorted(prior.keys()-active.keys()),
+                  ongoing=sorted(active.keys() & prior.keys()))
+    pending = root / ('monitor-'+uuid4().hex+'.tmp')
+    try:
+        write(pending,dict(version=1,project=installation.config['project'],checked_at=checked,
+                           threshold_percent=sample['threshold_percent'],active=active))
+        os.replace(pending,path)
+        fsync_directory(root)
+    finally:
+        pending.unlink(missing_ok=True)
+    return result
+
+
+def valid_duration(value):
+    return type(value) in (int, float) and value >= 0 and (type(value) is int or math.isfinite(value))
+
+
+def recovery_gate(result):
+    status = result.get('recovery_measurement', result.get('measurement', {}))
+    checks = [status[k]['status'] for k in ('snapshot_age_target','restore_duration_target') if k in status]
+    return bool(checks) and all(value == 'within' for value in checks)
+
+
 def compare_recovery_targets(result,args):
     measurement=result.get('recovery_measurement',result.get('measurement',{}))
     for flag,field,label in ((args.max_snapshot_minutes,'snapshot_age_seconds','snapshot_age'),
                              (args.max_restore_minutes,'elapsed_seconds','restore_duration')):
         if flag is None: continue
         seconds=measurement.get(field)
+        if not valid_duration(seconds):
+            measurement[field] = None
         measurement[label+'_target']=dict(minutes=flag,
-            status='unavailable' if seconds is None else 'within' if seconds<=flag*60 else 'exceeded')
+            status='unavailable' if not valid_duration(seconds) else 'within' if seconds<=flag*60 else 'exceeded')
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('preflight','prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','renew-web-tls','diagnose'))
+    parser.add_argument('command',choices=('preflight','prepare','initialize','configure-oidc','open','status','stop','backup','verify-backup','assess-backup','restore','rebuild','renew-database-tls','renew-toolbus-tls','renew-web-tls','diagnose','monitor'))
     parser.add_argument('directory')
     parser.add_argument('--port',type=int,default=8444)
     parser.add_argument('--image')
@@ -873,7 +997,13 @@ def main():
     parser.add_argument('--settings-file',help='Private JSON settings file for configure-oidc')
     parser.add_argument('--identity-mode',choices=('local','oidc'),default='local',help='Use local pilot accounts or require OIDC for workbench sign-in')
     parser.add_argument('--oidc-setup',action='store_true',help='Open local sign-in with OIDC member-linking enabled before switching to OIDC mode')
+    parser.add_argument('--warn-percent', type=int, help='Alert threshold for monitor, default 85')
+    parser.add_argument('--enforce-targets', action='store_true', help='Exit 2 after measurement if recovery targets are exceeded or unavailable')
     args=parser.parse_args()
+    if args.warn_percent is not None and (args.command!='monitor' or not 1<=args.warn_percent<=100):
+        parser.error('--warn-percent requires monitor and 1..100')
+    if args.enforce_targets and args.max_snapshot_minutes is None and args.max_restore_minutes is None:
+        parser.error('--enforce-targets requires recovery thresholds')
     os.umask(0o077)
     started=monotonic()
     def denied(result):
@@ -913,6 +1043,12 @@ def main():
                     installation.check_network()
                     secret=password(args)
                     result=installation.operator('initialize',dict(organization=args.organization,username=args.username or 'owner',password=secret))
+                elif args.command=='monitor':
+                    result=monitor(installation,args.warn_percent or 85)
+                    result['transitions']=record_health(installation,result)
+                    if result['alerts']:
+                        print(json.dumps(dict(status='alert',result=result)))
+                        return 2
                 elif args.command=='diagnose':
                     installation.start_db()
                     result=dict(network=installation.check_network(),production_admitted=False)
@@ -940,6 +1076,10 @@ def main():
                     result=action(external(args.backup),external(args.keys_from),
                                   legacy_manifest_sha256=args.legacy_manifest_sha256)
                     compare_recovery_targets(result,args)
+                    if args.enforce_targets and not recovery_gate(result):
+                        print(json.dumps(dict(status='target_missed',result=result,
+                            guidance='Keep the recovered project isolated. Review snapshot age and recovery time before promotion.')))
+                        return 2
         print(json.dumps({'status':'ok','result':result}))
         if args.command=='open': launch_workbench(result)
         return 0
@@ -950,8 +1090,9 @@ def main():
     except InstallationUnverifiedSourceRequired as exc:
         return denied({'status':'denied','code':str(exc),'guidance':'Use a clean checked-out source revision, or pass --allow-unverified-source after reviewing the unverified build provenance.'})
     except InstallationNetworkError as exc:
-        return denied({'status':'denied','code':'installation_network_check_failed','phase':exc.phase,
-            'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'})
+        phase = exc.phase if isinstance(exc.phase,str) and exc.phase in NETWORK_REPAIR else 'unknown'
+        return denied({'status':'denied','code':'installation_network_check_failed','phase':phase,
+            'probe_uses_credentials':False,'guidance':NETWORK_REPAIR.get(phase,'Inspect Docker networking and retry diagnose. Keep internal networks private.')})
     except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
         result={'status':'denied','code':'installation_command_failed; existing state retained for inspection'}
         if args.command in {'prepare','preflight'} and str(exc)=='absolute_external_directory_without_links_required':
