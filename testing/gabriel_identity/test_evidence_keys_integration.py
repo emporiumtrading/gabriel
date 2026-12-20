@@ -306,6 +306,7 @@ def test_real_cli_key_activation_rewrap_reconcile_and_retirement_report(tenant,c
     assert cli('evidence-rewrap-get','--attempt-id',attempt_id)[1]['result']['state']=='prepared'
     assert cli('evidence-rewrap-execute','--attempt-id',attempt_id)[1]['result']['state']=='completed'
     assert cli('evidence-rewrap-reconcile','--attempt-id',attempt_id)[1]['result']['state']=='completed'
+    assert cli('evidence-rewrap-batch','--batch-size','2')[1]['result']['processed']==0
     assert cli('evidence-key-retirement-check','--key-id',cases.store.keys.active)[1]['result']['tenant_live_ready']
     result = subprocess.run([sys.executable,'-m','gabriel.identity.key_retirement','--key-id',cases.store.keys.active],
         env=env,text=True,capture_output=True,timeout=10)
@@ -328,3 +329,74 @@ def test_retirement_scan_past_old_limit(tenant,cases,evidence):
     service = EvidenceKeyService(tenant.db.app, cases.store)
     result = service.key_retirement_check(tenant.token, cases.store.keys.active)
     assert result['live_references'] == 4097 and not result['physical_key_deletion_authorized']
+
+
+def test_batch_physical_rollover_and_restart(tenant,cases,case):
+    from testing.gabriel_identity.test_cases_integration import intake
+    count = int(os.getenv('GABRIEL_ROLLOVER_OBJECTS', '5'))
+    assert 5 <= count <= 4097
+    objects = {}
+    for index in range(count):
+        if index and index % 64 == 0:
+            case = cases.create_case(tenant.token, f'Generated rollover {index}')
+        record = intake(tenant,cases,case)
+        objects[str(record['id'])] = record
+    service = next_service(tenant,cases)
+    service.activate_evidence_key(tenant.token)
+    hold = service.place_hold(tenant.token,case['id'],'Preserve through generated rewrap')
+    before = {key:service.custody(tenant.token,key) for key in list(objects)[-3:]}
+    processed = set()
+    size = 64 if count > 64 else 2
+    while True:
+        service = EvidenceKeyService(tenant.db.app,service.store)
+        result = service.rewrap_batch(tenant.token,size)
+        assert not result['physical_key_deletion_authorized']
+        assert 0 < result['processed'] <= size
+        assert not processed.intersection(result['evidence_ids'])
+        processed.update(result['evidence_ids'])
+        if not result['more']:
+            break
+    assert processed == objects.keys()
+    assert service.rewrap_batch(tenant.token)['processed'] == 0
+    assert service.key_retirement_check(tenant.token,cases.store.keys.active)['tenant_live_ready']
+    assert before == {key:service.custody(tenant.token,key) for key in before}
+    assert hold['coverage']
+    for key in processed:
+        assert service.read_evidence(tenant.token,key).reveal() == CONTENT.encode()
+
+
+def test_interrupted_batch_after_physical_replace(tenant,rollover,evidence,cases):
+    _, path = row_and_file(tenant,cases,evidence)
+    old = path.read_bytes()
+    with owner_connection(tenant.db) as conn:
+        conn.execute('REVOKE INSERT ON gabriel_identity.evidence_rewrap_results FROM gabriel_identity_app')
+    try:
+        with pytest.raises(IdentityUnavailable):
+            rollover.rewrap_batch(tenant.token)
+    finally:
+        with owner_connection(tenant.db) as conn:
+            conn.execute('GRANT INSERT ON gabriel_identity.evidence_rewrap_results TO gabriel_identity_app')
+    replaced = path.read_bytes()
+    assert replaced != old
+    restarted = EvidenceKeyService(tenant.db.app,rollover.store)
+    assert restarted.rewrap_batch(tenant.token)['processed']==1
+    assert path.read_bytes()==replaced
+    assert restarted.read_evidence(tenant.token,evidence['id']).reveal()==CONTENT.encode()
+
+
+def test_rewrap_batch_admission_and_pending_source(tenant, rollover, prepared, evidence):
+    for invalid in (0,65,False):
+        with pytest.raises(AccessDenied):
+            rollover.rewrap_batch(tenant.token,invalid)
+    with owner_connection(tenant.db) as conn:
+        conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,73582303))',(str(tenant.org),))
+        with pytest.raises(AccessDenied, match='rewrap_batch_in_progress'):
+            rollover.rewrap_batch(tenant.token)
+    secret = secrets.token_urlsafe(24)
+    org,_ = provision_organization(tenant.db.owner,'Foreign rollover','owner',secret)
+    with pytest.raises(AccessDenied):
+        rollover.rewrap_batch(rollover.login(org,'owner',secret).token)
+    assert rollover.rewrap_batch(tenant.token)['evidence_ids']==[str(evidence['id'])]
+    rollover.logout(tenant.token)
+    with pytest.raises(AuthenticationDenied):
+        rollover.rewrap_batch(tenant.token)

@@ -6,11 +6,11 @@ import secrets
 import shutil
 import sys
 import tempfile
-from time import monotonic
+from time import monotonic, time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from testing.gabriel_identity.installation_journey import connect, request, restore_denied
-from tooling.scripts.gabriel_install import Installation, prepare, monitor
+from tooling.scripts.gabriel_install import Installation, prepare, monitor, valid_duration
 
 SESSION = """
 import sys
@@ -59,6 +59,15 @@ for i, evidence_id in enumerate(json.loads(sys.argv[1])):
 print('verified')
 """
         assert len(json.loads(evidence)) == objects
+        # Timestamp the commit acknowledgement inside the operator, before Docker teardown.
+        marker_code = """
+import json,time
+marker=s.create_case(token,sys.argv[1])
+ack=time.time()
+assert marker['id'] in {row['id'] for row in s.list_cases(token)}
+print(json.dumps([str(marker['id']),ack]))
+"""
+        retained, committed = json.loads(operator(source,marker_code,'Generated recovery point'))
         result = source.rebuild(backup, candidate)
         assert result['rebuilt'] and result['image'] == candidate
         # Inject release rejection after migration. Do not downgrade a migrated database.
@@ -67,7 +76,12 @@ print('verified')
         assert request(original, port, '/cases', cookie=cookie)[0] == 403
         assert 'Generated rollback case' in request(original, port, '/cases', cookie=upgraded)[1]
         assert operator(rebuilt, verify, evidence) == 'verified'
+        missing, latest = json.loads(operator(rebuilt,marker_code,'Generated after backup'))
         outage = monotonic()
+        interrupted = time()
+        if not committed < latest <= interrupted:
+            raise RuntimeError('inconsistent rehearsal clocks')
+        rpo_seconds = interrupted - committed
         rebuilt.stop()
         try:
             rebuilt.verify_backup(backup, original)
@@ -94,7 +108,14 @@ print('verified')
             assert request(restored, port+1, '/cases', cookie=cookie)[0] == 403
             assert 'Generated rollback case' in request(restored, port+1, '/cases', cookie=fresh)[1]
             assert operator(target, verify, evidence) == 'verified'
-            recovery_seconds = round(monotonic()-outage, 3)
+            markers = operator(target, """
+records = {str(row['id']):row['title'] for row in s.list_cases(token)}
+assert records.get(sys.argv[1]) == 'Generated recovery point'
+assert sys.argv[2] not in records
+print('verified')
+""",retained,missing)
+            assert markers == 'verified'
+            recovery_seconds = monotonic()-outage
             restore_denied(target, backup, original, 'fresh_restore_target_required')
             next_backup = root / 'after-recovery'
             target.backup(next_backup)
@@ -105,7 +126,8 @@ print('verified')
                         occupied_target_denied=True, subsequent_backup_verified=True,
                         evidence_verified=True, objects=objects, upgraded_evidence_verified=True, health=sample, previous=previous, candidate=candidate,
                         restore_seconds=receipt['recovery_measurement']['elapsed_seconds'],
-                        recovery_seconds=recovery_seconds,
+                        recovery_seconds=recovery_seconds, rpo_seconds=rpo_seconds,
+                        recovered_marker_verified=True, post_snapshot_writes=1, lost_writes=1,
                         snapshot_age_seconds=receipt['recovery_measurement']['snapshot_age_seconds'])
         finally:
             target.compose('down', '--volumes', '--remove-orphans')
@@ -113,7 +135,7 @@ print('verified')
         source.compose('down', '--volumes', '--remove-orphans')
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('previous')
     parser.add_argument('candidate')
@@ -121,8 +143,11 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=18448)
     parser.add_argument('--max-recovery-seconds',type=int)
     parser.add_argument('--max-snapshot-age-seconds',type=int)
+    parser.add_argument('--max-rpo-seconds',type=int)
     options = parser.parse_args()
     thresholds = dict(recovery_seconds=options.max_recovery_seconds,
+                      rpo_seconds=(options.max_rpo_seconds if options.max_rpo_seconds is not None
+                                   else options.max_snapshot_age_seconds),
                       snapshot_age_seconds=options.max_snapshot_age_seconds)
     if any(limit is not None and limit < 1 for limit in thresholds.values()):
         parser.error('thresholds must be positive')
@@ -130,8 +155,16 @@ if __name__ == '__main__':
         parser.error('use 1..1024 objects and base port 1024..65534')
     with tempfile.TemporaryDirectory(prefix='gabriel-release-') as temp:
         result = rehearse(Path(temp).resolve(), options.previous, options.candidate, options.objects, options.port)
-        missed = [field for field, limit in thresholds.items() if limit is not None and
-                  (result[field] is None or result[field] > limit)]
-        print(json.dumps(dict(result, thresholds=thresholds, missed=missed)))
-        if missed:
-            raise SystemExit(2)
+        missed = []
+        for field, limit in thresholds.items():
+            if not valid_duration(result.get(field)):
+                result[field] = None
+                missed.append(field)
+            elif limit is not None and result[field] > limit:
+                missed.append(field)
+        print(json.dumps(dict(result, thresholds=thresholds, missed=missed), allow_nan=False))
+        return 2 if missed else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

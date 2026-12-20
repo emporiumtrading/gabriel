@@ -12,40 +12,40 @@ Each outcome links to its implementation or regression check.
 | 2 | [Regression coverage for Docker inputs](../../testing/gabriel_runtime/test_release_inputs.py) | Accept the two reviewed script locations and reject unexpected paths, modes, stages and instructions |
 | 3 | [Master CI](../../.github/workflows) | Run runtime, identity, ARM64, image security and browser checks for relevant changes |
 | 4 | [Scheduled reporting identity](../../testing/gabriel_identity/test_report_grants_integration.py) | Expiry, revocation, tenant, role and scope checks without a persistent user session |
-| 5 | [Batched evidence rotation](../../testing/gabriel_identity/test_evidence_keys_integration.py) | Traverse more than 4,096 records and retain hold and custody checks |
+| 5 | [Batched evidence rotation](../../testing/gabriel_identity/test_evidence_keys_integration.py) | Recreate the service between bounded physical batches, recover a lost receipt and check holds, custody and retirement. Run the 4,097-object boundary variant. |
 | 6 | [Verifiable report archives](../../testing/gabriel_identity/test_report_archive.py) | Detect modification, missing files and untrusted signatures |
 | 7 | [Full invoice reconciliation](../../testing/gabriel_identity/test_model_budget_integration.py) | Compare both directions over a bounded period, including duplicate and unknown charges |
 | 8 | [Historical key dependencies](../../testing/gabriel_identity/test_installer_provenance.py) | Identify backup dependencies before retirement, keep deletion unauthorized |
 | 9 | [Sleep, network loss and wake](../../testing/gabriel_browser/activity_smoke.py) | Keep prior consent invalid after interruption |
 | 10 | [Windows extension execution](../../testing/gabriel_browser/native_package.py) | Load the package in a native temporary profile and restart |
-| 11 | [Workbench accessibility](../../testing/gabriel_acceptance/page_checks.py) | Check names, keyboard flow and layout across screens |
+| 11 | [Workbench accessibility](../../testing/gabriel_acceptance/audit_workbench.py) | Compare rendered page states with workbench templates. Check names, tab order, focus after skip navigation, responsive widths and expanded controls. |
 | 12 | [Concurrent browser sessions](../../testing/gabriel_acceptance/measure_workbench.py) | Verify isolation and selective revocation |
 | 13 | [Layout change detection](../../testing/gabriel_identity/test_console_compatibility.py) | Detect material change and require renewed review |
-| 14 | [Simulated console library](../../testing/gabriel_browser/console_layouts.py) | Exercise generated variants, including unknown layouts |
+| 14 | [Simulated console library](../../testing/gabriel_browser/console_layouts.py) | Render distinct generated consoles, test the extension queue and classifier and deny ambiguous or unknown navigation. |
 | 15 | [Interrupted investigation guidance](../../testing/gabriel_identity/test_workbench_integration.py) | Provide safe, explicit recovery steps |
 | 16 | [Browser performance](../../testing/gabriel_acceptance/measure_workbench.py) | Measure rendering and interactions |
 | 17 | [Catalog behavior](../../testing/gabriel_identity/skill_scenarios.jsonl) | Positive and negative evidence for each of 260 skills |
 | 18 | [Accuracy metrics](../../testing/gabriel_identity/specialist_benchmark.py) | Precision, recall and false positives on labelled samples |
-| 19 | [Disagreements](../../testing/gabriel_identity/test_specialist_benchmark.py) | Trace conflicting inputs and reconcile without granting authority |
+| 19 | [Disagreements](../../testing/gabriel_identity/test_specialist_history.py) | Verify signed recorder and reviewer history, exact evidence references, reasons, stale resolutions and unauthorized changes. |
 | 20 | [Citation validation](../../testing/gabriel_identity/test_specialist_benchmark.py) | Flag unsupported and misreferenced claims |
 | 21 | [Regression comparison](../../testing/gabriel_identity/specialist_benchmark.py) | Compare model and configuration versions |
 | 22 | [Provider failures](../../testing/gabriel_identity/test_model_worker_integration.py) | Simulate outage, throttling and fallback without external calls |
-| 23 | [Replay](../../testing/gabriel_identity/test_specialist_benchmark.py) | Reproduce historical decisions deterministically |
+| 23 | [Replay](../../testing/gabriel_identity/test_model_history.py) | Replay signed specialist revisions and saved model bundles. Verify original outputs, configurations, reviews, predecessor and drift without live calls. |
 | 24 | [Quality dashboard](../../testing/gabriel_identity/specialist_benchmark.py) | Summarize metrics, evidence quality and gaps |
 | 25 | [Managed identity recovery](../../testing/gabriel_identity/test_operations_readiness_integration.py) | Exercise generated recovery and denial paths |
 | 26 | [Organization settings](../../gabriel/identity/operations.py) | Track configuration and policy changes by version |
-| 27 | [Disposition review](../../testing/gabriel_identity/test_operations_readiness_integration.py) | Reconcile retention, holds and external copies |
+| 27 | [Disposition review](../../testing/gabriel_identity/test_operations_readiness_integration.py) | Read the retention floor, holds, pending purges and external-copy reports together. Keep unknown disposition visible. |
 | 28 | [Multi-tenant load](../../testing/gabriel_identity/test_operations_readiness_integration.py) | Sustain concurrent isolated workloads |
 | 29 | [Resource monitoring](../../tooling/scripts/gabriel_install.py) | Track database, disk and process resources |
-| 30 | [Alerts](../../testing/gabriel_identity/test_installer_monitor.py) | Surface local health failures and recovery |
+| 30 | [Alerts](../../testing/gabriel_identity/test_installer_monitor.py) | Persist local open, ongoing and recovered incident states across restarts. Check project isolation and invalid files. |
 | 31 | [Large recovery](../../testing/gabriel_identity/release_recovery.py) | Verify restored data and identity at scale |
-| 32 | [Recovery objectives](../../testing/gabriel_identity/release_recovery.py) | Enforce configured RTO and RPO limits in rehearsals |
+| 32 | [Recovery objectives](../../testing/gabriel_identity/release_recovery.py) | Verify the retained marker and a deliberately lost write. Gate commit-to-outage RPO, recovery duration and snapshot age separately. |
 | 33 | [Release compatibility](../../testing/gabriel_identity/release_recovery.py) | Exercise upgrade and rollback across images |
-| 34 | [Installation repair](../../testing/gabriel_identity/test_installer_monitor.py) | Diagnose common faults and give guided steps |
-| 35 | [Readiness dashboard](../../gabriel/identity/release_dashboard.py) | Distinguish passed, failed, stale and missing evidence |
-| 36 | [Release verification](../../gabriel/identity/dependency_review.py) | Bind source, dependency inventory, image and release artifacts |
+| 34 | [Installation repair](../../testing/gabriel_acceptance/test_installation_network.py) | Check five phase-specific repairs and the redacted fallback before reading credentials. |
+| 35 | [Readiness dashboard](../../testing/gabriel_identity/test_candidate_export.py) | Reject altered, empty, duplicate, stale and placeholder reviews. Require the independently generated source pin. |
+| 36 | [Release verification](../../gabriel/identity/review_provenance.py) | Bind the source inventory, requirements, lock, image, tests and recovery artifacts to both release signatures. |
 
-## Development verification record
+## Initial development verification before the independent recheck
 
 Application changes are at [5f1e5dc](https://github.com/emporiumtrading/gabriel/commit/5f1e5dc1ab5fb6fec07b120d877dc3e833fe2977). [75d69dc](https://github.com/emporiumtrading/gabriel/commit/75d69dc627f8047fb27c21df7320aa9aee0ac95e) makes source decoding explicit in the browser tests. [96e122d](https://github.com/emporiumtrading/gabriel/commit/96e122d7c103e845a5aafe6eed475ba426b81be7) removes the unused NIS module and its system dependencies from the production image. The isolated development runs covered 56 runtime tests, 2,032 identity unit tests and 359 tests in nine selected integration files on schema 66. All passed with zero skips. The suite counts below overlap these totals.
 

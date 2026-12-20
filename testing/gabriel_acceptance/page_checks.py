@@ -51,7 +51,7 @@ def inspect_pages(browser, pages):
                         checks['skip'] = page.evaluate("""() => document.activeElement.matches('a[href="#main"]') &&
                             getComputedStyle(document.activeElement).outlineStyle!=='none'""")
                         page.keyboard.press('Enter')
-                        checks['destination'] = page.evaluate("location.hash === '#main'")
+                        checks['destination'] = page.evaluate("location.hash === '#main' && document.activeElement === document.querySelector('main')")
                         skip_ms = page.evaluate('''() => new Promise(resolve => requestAnimationFrame(() =>
                             requestAnimationFrame(() => resolve(performance.measure('skip','before-skip').duration))))''')
                         results.append(dict(route=name, width=width, render_ms=round(render_ms,2),

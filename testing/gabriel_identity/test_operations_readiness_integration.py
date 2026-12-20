@@ -55,6 +55,9 @@ def test_recovered_directory_mapping_isolated_and_revoked(tenant,signing_key,jwk
 def test_revision_history_and_reconciliation(tenant, retention, aged):
     before = configuration_snapshot(retention,tenant.token)
     assert before['snapshot']['policies']['retention']['days'] == 1
+    assert reconcile_records(retention,tenant.token)['counts']['past_floor_unheld'] == 1
+    export = retention.prepare_export(tenant.token,aged.evidence['id'])
+    assert reconcile_records(retention,tenant.token)['counts']['outstanding_copies_past_floor'] == 1
     retention.set_retention(tenant.token,10)
     retention.set_retention(tenant.token,2)
     after = configuration_snapshot(retention,tenant.token)
@@ -63,8 +66,9 @@ def test_revision_history_and_reconciliation(tenant, retention, aged):
     assert configuration_snapshot(retention,tenant.token,before['as_of']) == before
     with pytest.raises(InvalidIdentityInput):
         configuration_snapshot(retention,tenant.token,'2099-12-01T00:00:00+00:00')
-    export = retention.prepare_export(tenant.token,aged.evidence['id'])
-    assert reconcile_records(retention,tenant.token)['counts']['pending_exports'] == 1
+    counts = reconcile_records(retention,tenant.token)['counts']
+    assert counts['pending_exports'] == 1
+    assert counts['outstanding_copies_past_floor'] == counts['past_floor_unheld'] == 0
     retention.finish_export(tenant.token,export.export_id,completed=True,written_digest=aged.evidence['digest'])
     assert reconcile_records(retention,tenant.token)['counts']['unresolved_copies'] == 1
     retention.record_external_copy_disposition(tenant.token,aged.case['id'],export.export_id,
@@ -78,7 +82,9 @@ def test_revision_history_and_reconciliation(tenant, retention, aged):
 
 def test_reconcile_does_not_unlink(tenant, retention, aged, prepared):
     retention.place_hold(tenant.token,aged.case['id'],'Preserve pending fixture')
-    assert reconcile_records(retention,tenant.token)['counts']['held_prepared_purges'] == 1
+    counts = reconcile_records(retention,tenant.token)['counts']
+    assert counts['held_prepared_purges'] == counts['past_floor_held'] == 1
+    assert counts['past_floor_unheld'] == 0
     assert aged.path.exists()
 
 
@@ -111,3 +117,20 @@ def test_sustained_organization_isolation(tenant,retention):
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         assert min(pool.map(run,accounts)) >= 40
+
+
+def test_unconfigured_retention_does_not_imply_age(tenant,retention,evidence):
+    result = reconcile_records(retention,tenant.token)
+    assert result['review_required'] and result['counts']['missing_policy'] == 1
+    assert result['counts']['past_floor_unheld'] == 0
+
+
+@pytest.mark.parametrize('seconds,expected', [(86340,0), (86400,1), (86460,1)])
+def test_reconciliation_utc_retention_boundary(tenant,retention,evidence,seconds,expected):
+    from testing.gabriel_identity.test_retention_integration import historical_artifact
+    _, path = historical_artifact(tenant,retention.store,evidence,days=seconds/86400)
+    retention.set_retention(tenant.token,1)
+    before = path.read_bytes()
+    result = reconcile_records(retention,tenant.token)
+    assert result['counts']['past_floor_unheld'] == expected
+    assert result['changes_applied'] is False and path.read_bytes()==before

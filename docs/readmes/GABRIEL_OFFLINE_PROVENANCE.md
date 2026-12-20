@@ -29,7 +29,18 @@ Canonical JSON uses UTF-8, sorted object keys, no extra spaces, no ASCII escapin
 | Archive | `custodian`, `reviewer` | Use the digest from `archive-inventory` as the policy subject for a closed directory of 1–4,096 reports. Keep all signing material and inventory outputs outside that directory. |
 | Release | `builder`, `reviewer` | The exported `manifest.json`, `images.tar.gz` and its four strict component reports. Include `image-id.txt`, `source-sha.txt`, `summary.json` and `sbom.json` from the scan of that exact core image, plus a reviewed `rollback.json`. Repeat for each architecture. |
 
-A release review checks the core image identity and architecture, pinned Python dependencies in the SBOM, upgrade and rollback assertions, and measured recovery and snapshot age against positive limits. Generate rollback.json using the [recovery drill](GABRIEL_PHASE_D.md) with both limits set. Reviewers must assess those limits and inspect the actual drill and scan evidence. It is unsafe to substitute results from a rebuild of the same source if the image ID differs.
+A release review checks the core image identity and architecture, pinned Python dependencies in the SBOM, upgrade and rollback assertions, and measured recovery and snapshot age against positive limits. Generate rollback.json using the [recovery drill](GABRIEL_PHASE_D.md) with positive recovery, snapshot age and recovery point limits. Reviewers must assess those limits and inspect the actual drill and scan evidence. It is unsafe to substitute results from a rebuild of the same source if the image ID differs.
+
+### Independently verify the release inventory
+
+For releases, supply the original unmodified `implementation-review.json` next to the `evidence` directory. An independent reviewer runs the following in a trusted checkout using the full reviewed commit ID. Use a new private output path outside the checkout.
+
+```bash
+python3 tooling/scripts/gabriel_release_review.py --ref "$COMMIT" > "$INDEPENDENT_REPORT"
+REVIEW_PIN=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$INDEPENDENT_REPORT")
+```
+
+Never derive the trusted pin from the submitted packet. Distribute it independently with the trusted commit ID. The verifier checks the complete report bytes, the 46 Gabriel and 22 workbench records, their references, file dispositions and counts, the committed lock identity and runtime package versions. Both release signers bind the source, inventory, requirements and complete review digests alongside the existing manifest, scan, dependency and rollback digests. Previous release signatures need fresh review. Non-release evidence does not require this pin.
 
 ## Produce and verify messages
 
@@ -39,7 +50,7 @@ Mount a private directory containing `policy.json`, a subdirectory named `eviden
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,src=$REVIEW_DIR,dst=/review,readonly" --entrypoint python "$GABRIEL_IMAGE" \
   -m gabriel.identity.review_provenance messages /review/evidence --policy /review/policy.json \
-  --trusted-policy-sha256 "$TRUSTED_DIGEST"
+  --trusted-review-sha256 "${REVIEW_PIN:-}" --trusted-policy-sha256 "$TRUSTED_DIGEST"
 ```
 
 Each signer independently checks the source, policy and evidence and signs the **decoded bytes** of their own `messages_hex` entry. Save the detached signatures in a JSON object keyed by role, each signature as 128 lowercase hexadecimal characters. Never put a signing key into this file.
@@ -48,7 +59,7 @@ Each signer independently checks the source, policy and evidence and signs the *
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,src=$REVIEW_DIR,dst=/review,readonly" --entrypoint python "$GABRIEL_IMAGE" \
   -m gabriel.identity.review_provenance verify /review/evidence --policy /review/policy.json \
-  --trusted-policy-sha256 "$TRUSTED_DIGEST" --signatures /review/signatures.json
+  --trusted-review-sha256 "${REVIEW_PIN:-}" --trusted-policy-sha256 "$TRUSTED_DIGEST" --signatures /review/signatures.json
 ```
 
 An invalid submission exits with status 2 without echoing sensitive inputs. Only a completed verification reports `signatures_verified` as true. The output keeps human acceptance pending and production admission false. Entries made with temporary fixture keys are engineering checks only.

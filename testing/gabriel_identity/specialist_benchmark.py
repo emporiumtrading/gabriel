@@ -114,6 +114,16 @@ def replay(document, saved=None):
                 review=reconcile(document, outputs), production_admitted=False)
 
 
+# Compare declared verdicts only. Other fields remain part of the assertion's identity.
+# Categories, directions, counts and other dimensions must never be mistaken for votes.
+ASSERTIONS = frozenset({
+    'integrity', 'custody', 'passed', 'result', 'state', 'severity', 'outcome', 'match',
+    'matched', 'expected_match', 'enabled', 'available', 'authorized', 'approved', 'active',
+    'reachable', 'mitigated', 'metadata_signed', 'endpoint_verified', 'needed', 'linked',
+    'decision', 'signature', 'provenance', 'action_performed', 'control_state',
+})
+
+
 def reconcile(document, outputs):
     """Group conflicts by typed assertion and source position. Never select a winner."""
     validate_document(document, document['case_id'])
@@ -124,10 +134,10 @@ def reconcile(document, outputs):
         if not f['entity_id']:
             continue
         # An alias alone cannot equate different artifact types, checks or time points.
-        fields = {'artifact': ('integrity','custody'), 'forensic_artifact': ('integrity','custody'),
-                  'response_check': ('passed',), 'recovery': ('result',), 'coverage': ('state',)}
-        for field in fields.get(f['type'], ()):
-            data = f['data']
+        data = f['data']
+        for field in sorted(ASSERTIONS.intersection(data)):
+            if type(data[field]) not in (str, bool):
+                continue
             qualifiers = {k:v for k,v in data.items() if k != field and k not in ('integrity','custody')}
             key = (f['type'], f['entity_id'], f['event_time'], models.digest(qualifiers), field)
             if data[field] != 'unknown':

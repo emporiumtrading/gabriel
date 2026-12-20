@@ -259,23 +259,34 @@ def reconcile_records(service, token):
     with connection(service._dsn) as conn:
         p = service._admin(conn, token)
         counts = conn.execute("""
-            WITH objects AS (
-                SELECT e.id, EXISTS (SELECT 1 FROM gabriel_identity.legal_holds h
+            WITH policy AS (
+                SELECT max(days) AS floor_days FROM gabriel_identity.retention_policies
+                WHERE organization_id=%(org)s
+            ), objects AS (
+                SELECT e.id, p.floor_days IS NULL AS unconfigured,
+                    e.state='ready' AND e.observed_at<=statement_timestamp()-p.floor_days*interval '24 hours'
+                        AS past_floor,
+                    EXISTS (SELECT 1 FROM gabriel_identity.legal_holds h
                     WHERE h.organization_id=e.organization_id AND h.case_id=e.case_id AND h.state='active') AS held,
                     EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a WHERE a.organization_id=e.organization_id
                         AND a.evidence_id=e.id AND a.state='prepared') AS pending,
                     EXISTS (SELECT 1 FROM gabriel_identity.purge_attempts a WHERE a.organization_id=e.organization_id
                         AND a.evidence_id=e.id AND a.state='completed') AS removed
-                FROM gabriel_identity.evidence_objects e WHERE e.organization_id=%(org)s
+                FROM gabriel_identity.evidence_objects e CROSS JOIN policy p WHERE e.organization_id=%(org)s
             ), copies AS (
-                SELECT o.held,o.removed,x.state,coalesce((SELECT d.disposition
+                SELECT o.held,o.removed,o.past_floor,x.state,coalesce((SELECT d.disposition
                     FROM gabriel_identity.evidence_export_dispositions d
                     WHERE d.organization_id=x.organization_id AND d.export_id=x.id
                     ORDER BY revision DESC LIMIT 1),'unknown') AS disposition
                 FROM gabriel_identity.evidence_exports x JOIN objects o ON o.id=x.evidence_id
                 WHERE x.organization_id=%(org)s
             )
-            SELECT (SELECT count(*) FROM objects WHERE held AND pending) AS held_prepared_purges,
+            SELECT (SELECT count(*) FROM objects WHERE unconfigured AND NOT removed) AS missing_policy,
+                (SELECT count(*) FROM objects WHERE past_floor AND NOT removed AND held) AS past_floor_held,
+                (SELECT count(*) FROM objects WHERE past_floor AND NOT removed AND NOT held) AS past_floor_unheld,
+                (SELECT count(*) FROM objects WHERE held AND pending) AS held_prepared_purges,
+                count(*) FILTER (WHERE past_floor AND NOT removed AND disposition!='reported_disposed')
+                    AS outstanding_copies_past_floor,
                 count(*) FILTER (WHERE state='prepared') AS pending_exports,
                 count(*) FILTER (WHERE state='file_write_failed') AS failed_writes,
                 count(*) FILTER (WHERE state IN ('completed','file_write_failed') AND disposition='unknown') AS unresolved_copies,

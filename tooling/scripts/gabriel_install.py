@@ -913,6 +913,53 @@ def monitor(installation, warn_percent):
     return dict(metrics=metrics,alerts=alerts,threshold_percent=warn_percent,production_admitted=False)
 
 
+def record_health(installation, sample):
+    """Update only the last alert state while holding the installer operation lock."""
+    root = installation.root
+    path = root / 'monitor-state.json'
+    active = {item['metric']:item['reason'] for item in sample['alerts']}
+    prior = {}
+    reset = False
+    try:
+        old = read(path)
+    except FileNotFoundError:
+        pass
+    else:
+        names = {item['metric'] for item in health_alerts({}, 100)}
+        if (not isinstance(old,dict) or set(old) != {'version','project','checked_at','threshold_percent','active'}
+                or type(old['version']) is not int or old['version'] != 1
+                or type(old['project']) is not str or not old['project']
+                or type(old['threshold_percent']) is not int or not 1<=old['threshold_percent']<=100
+                or type(old['checked_at']) is not str or not isinstance(old['active'],dict)
+                or not set(old['active']) <= names
+                or any(value not in ('threshold','unavailable') for value in old['active'].values())):
+            raise ValueError('invalid_health_state')
+        if datetime.fromisoformat(old['checked_at']).tzinfo is None:
+            raise ValueError('invalid_health_state')
+        # Raising the threshold or replacing the project must never imply recovery.
+        reset = (old.get('threshold_percent') != sample['threshold_percent'] or
+                 old.get('project') != installation.config['project'])
+        if not reset:
+            prior = old['active']
+    checked = datetime.now(timezone.utc).isoformat()
+    result = dict(checked_at=checked,baseline_reset=reset,opened=sorted(active.keys()-prior.keys()),
+                  recovered=sorted(prior.keys()-active.keys()),
+                  ongoing=sorted(active.keys() & prior.keys()))
+    pending = root / ('monitor-'+uuid4().hex+'.tmp')
+    try:
+        write(pending,dict(version=1,project=installation.config['project'],checked_at=checked,
+                           threshold_percent=sample['threshold_percent'],active=active))
+        os.replace(pending,path)
+        fsync_directory(root)
+    finally:
+        pending.unlink(missing_ok=True)
+    return result
+
+
+def valid_duration(value):
+    return type(value) in (int, float) and value >= 0 and (type(value) is int or math.isfinite(value))
+
+
 def recovery_gate(result):
     status = result.get('recovery_measurement', result.get('measurement', {}))
     checks = [status[k]['status'] for k in ('snapshot_age_target','restore_duration_target') if k in status]
@@ -925,8 +972,10 @@ def compare_recovery_targets(result,args):
                              (args.max_restore_minutes,'elapsed_seconds','restore_duration')):
         if flag is None: continue
         seconds=measurement.get(field)
+        if not valid_duration(seconds):
+            measurement[field] = None
         measurement[label+'_target']=dict(minutes=flag,
-            status='unavailable' if seconds is None else 'within' if seconds<=flag*60 else 'exceeded')
+            status='unavailable' if not valid_duration(seconds) else 'within' if seconds<=flag*60 else 'exceeded')
 
 
 def main():
@@ -996,6 +1045,7 @@ def main():
                     result=installation.operator('initialize',dict(organization=args.organization,username=args.username or 'owner',password=secret))
                 elif args.command=='monitor':
                     result=monitor(installation,args.warn_percent or 85)
+                    result['transitions']=record_health(installation,result)
                     if result['alerts']:
                         print(json.dumps(dict(status='alert',result=result)))
                         return 2
@@ -1040,8 +1090,9 @@ def main():
     except InstallationUnverifiedSourceRequired as exc:
         return denied({'status':'denied','code':str(exc),'guidance':'Use a clean checked-out source revision, or pass --allow-unverified-source after reviewing the unverified build provenance.'})
     except InstallationNetworkError as exc:
-        return denied({'status':'denied','code':'installation_network_check_failed','phase':exc.phase,
-            'probe_uses_credentials':False,'guidance':'Inspect Docker DNS, bridge connectivity and firewall backend consistency; preserve internal networks and loopback listeners.'})
+        phase = exc.phase if isinstance(exc.phase,str) and exc.phase in NETWORK_REPAIR else 'unknown'
+        return denied({'status':'denied','code':'installation_network_check_failed','phase':phase,
+            'probe_uses_credentials':False,'guidance':NETWORK_REPAIR.get(phase,'Inspect Docker networking and retry diagnose. Keep internal networks private.')})
     except (OSError,ValueError,TypeError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
         result={'status':'denied','code':'installation_command_failed; existing state retained for inspection'}
         if args.command in {'prepare','preflight'} and str(exc)=='absolute_external_directory_without_links_required':

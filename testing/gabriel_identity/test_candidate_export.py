@@ -29,6 +29,29 @@ def test_release_evidence_rechecks_archive_reports_and_scanned_image(tmp_path):
     from hashlib import sha256
     from gabriel.identity.review_provenance import REPORTS, digest, release_evidence
 
+    root = tmp_path
+    tmp_path = root/'evidence'
+    tmp_path.mkdir()
+    from hashlib import sha1
+    from gabriel.identity import dependency_review
+    lock = Path(dependency_review.__file__).with_name('requirements.txt').read_bytes()
+    name = 'gabriel/identity/requirements.txt'
+    files = {name: dict(basis='selected COPY', mode='100644', kind='blob', disposition='retain',
+                        object_id=sha1(b'blob %d\0' % len(lock)+lock, usedforsecurity=False).hexdigest())}
+    requirements = {f'{prefix}-{i:03}':dict(references=[name], source=name, workflow=f'Generated {i}',
+                                       remaining_checks='Independent review', scope='Local')
+                    for prefix,n in (('GAB',46),('WB',22)) for i in range(1,n+1)}
+    def inventory(files):
+        return sha256(json.dumps(files,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    document = dict(schema_version=1, source_commit='a'*40, review_status='STATIC_INPUTS_ONLY',
+                    production_admitted=False, external_actions_enabled=False, files=files,
+                    source_inventory_sha256=inventory(files), requirements=requirements,
+                    file_counts=dict(retain=1),scope_counts=dict(Local=68))
+    path_review = root/'implementation-review.json'
+    original_review = json.dumps(document).encode()
+    path_review.write_bytes(original_review)
+    baseline = sha256(original_review).hexdigest()
+
     evidence=[]
     counts=dict(collected=1,passed=1,skipped=0,failed=0,errors=0)
     for name in sorted(REPORTS):
@@ -53,7 +76,8 @@ def test_release_evidence_rechecks_archive_reports_and_scanned_image(tmp_path):
     sbom = dict(source=dict(metadata=dict(imageID=images[0]['image_id'],architecture='arm64',os='linux')),
                 artifacts=[dict(name=name,version=version,type='python') for name,version in pins.items()])
     rollback = dict(candidate=images[0]['image_id'],previous='sha256:'+'9'*64,missed=[],objects=1,
-                    thresholds=dict(recovery_seconds=30,snapshot_age_seconds=60), recovery_seconds=10,
+                    recovered_marker_verified=True, post_snapshot_writes=1, lost_writes=1, rpo_seconds=15,
+                    thresholds=dict(recovery_seconds=30,snapshot_age_seconds=60,rpo_seconds=15), recovery_seconds=10,
                     snapshot_age_seconds=30,simulated_release_rejection=True, fresh_project=True,
                     prior_cookie_denied=True, evidence_verified=True,subsequent_backup_verified=True,
                     upgraded_evidence_verified=True,wrong_image_denied=True,wrong_keys_denied=True,
@@ -62,47 +86,74 @@ def test_release_evidence_rechecks_archive_reports_and_scanned_image(tmp_path):
     (tmp_path/'rollback.json').write_text(json.dumps(rollback))
     for filename, changed in [('sbom.json',dict(sbom, artifacts=sbom['artifacts'][1:])),
                               ('rollback.json',dict(rollback,recovery_seconds=31)),
+                              ('rollback.json',dict(rollback,rpo_seconds=15.001)),
+                              ('rollback.json',dict(rollback,recovered_marker_verified=False)),
                               ('rollback.json',dict(rollback,candidate=rollback['previous']))]:
         path = tmp_path/filename
         original = path.read_bytes()
         path.write_text(json.dumps(changed))
         with pytest.raises(ValueError):
-            release_evidence(tmp_path,policy)
+            release_evidence(tmp_path,policy,baseline)
         path.write_bytes(original)
-    assert release_evidence(tmp_path,policy)['manifest_sha256']==digest(manifest)
+    assert release_evidence(tmp_path,policy,baseline)['manifest_sha256']==digest(manifest)
     from gabriel.identity.release_dashboard import inspect, render
     from gabriel.identity.review_provenance import PURPOSE
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from gabriel.identity.review_provenance import review
-    root = tmp_path/'packet'
-    root.mkdir()
-    import shutil
-    evidence_dir = root/'evidence'
-    evidence_dir.mkdir()
-    for path in tmp_path.iterdir():
-        if path.is_file():
-            shutil.copyfile(path, evidence_dir/path.name)
+    evidence_dir = tmp_path
     source = policy['source_sha']
-    rows = inspect(root, source)
-    assert rows[0][1]=='missing' and rows[-2][1]=='passed' and rows[-1][1]=='missing'
+    assert inspect(root,source)[0][1]=='missing'
+    rows = inspect(root, source, trusted_review_sha256=baseline)
+    assert rows[0][1]=='passed' and rows[-2][1]=='passed' and rows[-1][1]=='missing'
+    assert inspect(root, 'f'*40, trusted_review_sha256=baseline)[0][1]=='stale'
     assert inspect(root, 'f'*40)[-2][1]=='stale'
     keys = {role:Ed25519PrivateKey.generate() for role in ('builder','reviewer')}
     policy.update(purpose=PURPOSE,kind='release',valid_from='2020-01-01T00:00:00Z',expires_at='2099-01-01T00:00:00Z',
                   signers={role:dict(id=role,public_key=k.public_key().public_bytes_raw().hex()) for role,k in keys.items()})
     pin = digest(policy)
-    messages = review(evidence_dir,policy,pin)['messages_hex']
+    messages = review(evidence_dir,policy,pin,trusted_review_sha256=baseline)['messages_hex']
     (root/'policy.json').write_text(json.dumps(policy))
     (root/'signatures.json').write_text(json.dumps({r:k.sign(bytes.fromhex(messages[r])).hex() for r,k in keys.items()}))
-    assert inspect(root,source,pin)[-1][1]=='passed'
-    assert inspect(root,source,'0'*64)[-1][1]=='failed'
+    assert inspect(root,source,pin,baseline)[-1][1]=='passed'
+    assert inspect(root,source,'0'*64,baseline)[-1][1]=='failed'
     assert 'Production admission requires separate approval' in render(source,rows)
+    from gabriel.identity.release_dashboard import main
+    from unittest.mock import patch
+    import sys
+    args = ['dashboard',str(root),'--source',source,'--trusted-review-sha256',baseline,
+            '--trusted-policy-sha256',pin]
+    with patch.object(sys,'argv',args):
+        assert main()==0
+    for changed in (dict(document, files={}, source_inventory_sha256=inventory({}), file_counts={}),
+                    dict(document, requirements={k:None for k in requirements}),
+                    dict(document, requirements=dict(list(requirements.items())[:-1])),
+                    dict(document, source_inventory_sha256='0'*64)):
+        raw = json.dumps(changed).encode()
+        path_review.write_bytes(raw)
+        for expected in (baseline,sha256(raw).hexdigest()):
+            assert inspect(root,source,pin,expected)[0][1]=='failed'
+        with patch.object(sys,'argv',args):
+            assert main()==2
+    # A structurally valid alternative also needs a new independent review and signatures.
+    changed_files = {k:dict(v,basis='different') for k,v in files.items()}
+    raw = json.dumps(dict(document, files=changed_files,source_inventory_sha256=inventory(changed_files))).encode()
+    path_review.write_bytes(raw)
+    assert inspect(root,source,pin,baseline)[0][1]=='failed'
+    assert inspect(root,source,pin,sha256(raw).hexdigest())[-1][1]=='failed'
+    duplicate = b'{"files":{},'+original_review[1:]
+    path_review.write_bytes(duplicate)
+    assert inspect(root,source,pin,sha256(duplicate).hexdigest())[0][1]=='failed'
+    path_review.unlink()
+    assert inspect(root,source,pin,baseline)[0][1]=='missing'
+    path_review.write_bytes(original_review)
     (evidence_dir/'images.tar.gz').write_bytes(b'altered')
-    assert inspect(root,source,pin)[-1][1]=='failed'
+    assert inspect(root,source,pin,baseline)[-1][1]=='failed'
+    (evidence_dir/'images.tar.gz').write_bytes(archive)
     for name in ('image-id.txt','images.tar.gz','identity-tests.json','summary.json'):
         original=(tmp_path/name).read_bytes()
         (tmp_path/name).write_bytes(b'altered')
         with pytest.raises(ValueError):
-            release_evidence(tmp_path,policy)
+            release_evidence(tmp_path,policy,baseline)
         (tmp_path/name).write_bytes(original)
 
 

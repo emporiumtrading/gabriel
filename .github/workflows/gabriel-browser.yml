@@ -2,9 +2,9 @@ name: Gabriel packaged browser lab
 on:
   push:
     branches: ['feature/gabriel-browser-lab', 'dev/gabriel-readiness', 'dev/gabriel-engineering-36', 'master']
-    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_acceptance/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml']
+    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_acceptance/**', 'testing/gabriel_identity/tls_lab.py', 'testing/gabriel_identity/test_workbench_integration.py', 'compose.gabriel-identity.yml', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml']
   pull_request:
-    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_acceptance/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
+    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_acceptance/**', 'testing/gabriel_identity/tls_lab.py', 'testing/gabriel_identity/test_workbench_integration.py', 'compose.gabriel-identity.yml', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,7 +49,7 @@ jobs:
         run: python testing/gabriel_browser/activity_smoke.py
   workbench-pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -64,10 +64,20 @@ jobs:
           image="$(docker image inspect gabriel-browser-workbench --format '{{.Id}}')"
           "$RUNNER_TEMP/browser-venv/bin/python" testing/gabriel_acceptance/measure_workbench.py \
             "$RUNNER_TEMP/generated-workbench" "$image" --samples 20 --concurrency 3 --browser "$(command -v google-chrome)"
+      - name: Check generated console surveys against production orientation
+        run: |
+          image="$(docker image inspect gabriel-browser-workbench --format '{{.Id}}')"
+          "$RUNNER_TEMP/browser-venv/bin/python" testing/gabriel_browser/console_layouts.py "$(command -v google-chrome)" "$image"
+      - name: Audit generated workbench screens and recovery states
+        run: |
+          bash testing/gabriel_acceptance/audit_generated.sh "$RUNNER_TEMP/browser-venv/bin/python" "$(command -v google-chrome)" | tee "$RUNNER_TEMP/generated-workbench/screens.json"
       - name: Retain generated measurements only
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gabriel-browser-workbench
-          path: ${{ runner.temp }}/generated-workbench/timing.json
+          path: |
+            ${{ runner.temp }}/generated-workbench/timing.json
+            ${{ runner.temp }}/generated-workbench/screens.json
           if-no-files-found: error
           retention-days: 14
