@@ -411,6 +411,13 @@ def test_real_cli_hold_consent_primary_purge_and_reconciliation(tenant,retention
     saved = publish(archive, snapshot, 'weekly', 'summary', datetime.now(timezone.utc))
     assert json.loads((archive/saved['file']).read_bytes())['source_sha256'] == snapshot['result']['sha256']
     assert cli('organization-report','--days','2')[0] == 1
+    command = [sys.executable, '-m', 'gabriel.identity.report_archive', str(archive), '--scheduled',
+               '--cadence', 'daily', '--template', 'review', '--days', '7', '--utc-hour', '0',
+               '--token-file', str(human)]
+    for expected in ('published', 'occupied'):
+        tick = subprocess.run(command, env=env, capture_output=True, text=True, timeout=15, check=True)
+        assert json.loads(tick.stdout)['status'] == expected
+        assert tenant.token not in tick.stdout and CONTENT not in tick.stdout
     assert cli('retention-get')[0]==0
     assert cli('retention-set','--days','1')[0]==0
     code,hold = cli('hold-place','--case-id',str(aged.case['id']),'--rationale','CLI preservation fixture')

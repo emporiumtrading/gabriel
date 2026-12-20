@@ -59,21 +59,38 @@ All simulations use generated inputs. A passing check describes the tested path 
 
 | Items | Implementation and evidence | Remaining limit |
 |---|---|---|
-| 1–2. Pairing and restart | The packaged browser lab records time to confirmed case pairing and time from graceful or abrupt shutdown to explicit lease revocation. It checks for lost selection and consent. | Run the pinned Linux lab. Measure first-use success separately and test native sleep. A process exit cannot revoke a server lease by itself. |
-| 3–5. Activity, accessibility and load | The offline activity smoke test exercises 32 runs with 13 specialist cells each, 20 updates per width at 390 and 1280 pixels. It checks focus, accessible status, button text contrast at both gradient stops, overflow, interrupted requests and stale responses. | Two animation frames measure local update latency only. Full-page accessibility, assistive technology, network delays and concurrent server load remain separate. |
+| 1–2. Pairing and restart | The packaged browser lab records time to confirmed case pairing and time from graceful or abrupt shutdown to explicit lease revocation. It checks for lost selection and consent. | The packaged browser workflow runs on relevant readiness branch pushes. Measure human first-use success separately and test native sleep. A process exit cannot revoke a server lease by itself. |
+| 3–5. Activity, accessibility and load | The offline activity smoke test exercises 32 runs with 13 specialist cells each, 20 updates per width at 390 and 1280 pixels. It checks focus, accessible status, button text contrast at both gradient stops, overflow, interrupted requests and stale responses. | Two animation frames measure local update latency only. The workbench exercise below covers additional pages and concurrent HTTPS requests. Assistive technology and multi-user load remain separate. |
 | 6. Setup | Preflight gives a next action and available parent filesystem bytes when readable. | Docker storage is separate. No disk threshold is imposed. |
 | 7–9. Skills and disagreements | The catalog tests check malformed and valid partial packets for 260 skills. The memory review preserves original fact positions. The collaboration view groups specialists by assessment and urgency and flags missing support, contradictions and visibility gaps. | Partial inputs test abstention and safe output. They cannot establish accuracy. Analysts reconcile the cited records. |
 | 10–12. Console changes and correlation | Generated heading changes and reorderings retain review boundaries. Timeline tests cover independent cases, fact types, repackaged inputs and the 900-second boundary. | Measure false positives with independently labelled data. |
 | 13–14. Sessions and recovery | Four parallel logins and selective revocations exercise isolation. A simulated directory subject replacement requires explicit relinking and keeps old sessions invalid. | This exercises the identity mapping layer. Verify the actual managed directory and recovery process separately. |
 | 15–17. Reports and retention | The archive tool below accepts audited organization reports. Counts expose pending exports, completed exports without disposition, pending purges and those blocked by holds. | A count cannot establish deletion. Investigate each pending item through the existing approval and reconciliation process. |
 | 18. Billing | The budget CLI compares submitted receipt lines against operator-reported settlements in the authenticated organization. | No provider fetch, full invoice completeness check or budget adjustment. |
-| 19. Release recovery | Run the command below with two distinct local image IDs. The rehearsal rebuilds generated data, simulates release rejection, restores the previous image into a fresh project, verifies the owner and encrypted evidence, and rejects the old cookie. | This exercises local recovery. No automatic production rollback or downgrade of a migrated database. |
-| 20. Windows packaging | Run the portable package check below. It checks exact bytes, ZIP metadata, repeatability and overwrite refusal. | A Windows runner result and native installation acceptance are separate requirements. |
+| 19. Release recovery | Run the command below with two distinct local image IDs. The rehearsal rebuilds generated data, simulates release rejection, restores the previous image into a fresh project, verifies the owner and encrypted evidence, and rejects the old cookie. It also rejects mismatched images, wrong keys, truncated database and evidence archives and occupied targets, then verifies a subsequent backup. | This exercises local recovery. No automatic production rollback or downgrade of a migrated database. |
+| 20. Windows packaging | Run the portable package check below. It checks exact bytes, ZIP metadata, repeatability and overwrite refusal. | The Windows CI job checks extension packaging only. Native installation acceptance remains separate. |
 
 ```sh
 python3 testing/gabriel_identity/release_recovery.py "$PREVIOUS_IMAGE_ID" "$CANDIDATE_IMAGE_ID"
 python3 testing/gabriel_browser/check_package.py
 ```
+
+### Sustained requests and accessibility
+
+The following exercise runs on a new disposable Docker installation. Supply the production image ID, paths to installed Chrome and Brave executables, and a new directory. The optional browser checks use the Python Playwright package. The lab generates one owner and one case. It never signs into external accounts.
+
+```sh
+python3 testing/gabriel_acceptance/measure_workbench.py "$NEW_DIRECTORY" "$IMAGE_ID" \
+  --samples 40 --concurrency 3 --browser "$CHROME" --browser "$BRAVE"
+```
+
+The runner rotates six routes in paced batches under the shared rate limit. The 240 measured requests exclude setup and browser checks. Each request opens a new verified loopback TLS connection using the same generated session. The report records p50, p95 and maximum response time per route. This is a sustained single-session exercise. It does not measure maximum throughput.
+
+The browser receives generated HTML offline. The cases, operations, chat, pairing and activity pages are checked at 390, 768 and 1280 pixels. The runner checks control names in the browser accessibility tree before and after expanding disclosures, as well as duplicate IDs, headings, viewport overflow and keyboard skip navigation. Only route names, widths and failing check identifiers enter the browser report. The output directory also contains generated installation keys and must stay private.
+
+### Labelled specialist checks
+
+`test_labelled_specialists.py` runs 13 examples and 13 corresponding controls through all 13 local specialists. The 338 combinations check urgency, routing, abstention, evidence references and whether an explanation requires urgent review. A forensic artifact with a custody gap belongs to both evidence and artifact reviewers. A benign explanation may be proposed without escalating urgency. Synthetic labels check these rules and cannot establish field accuracy or provider model quality.
 
 ### Organization reports
 
@@ -85,7 +102,16 @@ python3 -m gabriel.identity.case_cli organization-report --token-file "$SESSION_
   python3 tooling/scripts/gabriel_report_archive.py "$ARCHIVE" --cadence weekly --template summary
 ```
 
-Run the pipeline from an authorized scheduler with a valid session. No scheduler or persistent credential is installed. Choose daily, weekly (ISO week) or monthly UTC periods independently of the lookback window. A summary JSON includes period activity and current review counts. A review CSV contains current review counts and provenance. A report must be from the current period. The tool publishes a read-only file once per period, window and template and refuses existing names. Save the returned SHA-256 separately and check it before use. A matching source checksum alone cannot authenticate a report. The filesystem owner can still remove or change files.
+The production image also contains a scheduler command. An authorized scheduler can invoke it hourly in an operator environment with the application DSN secret, a valid administrator session file and a dedicated writable archive mount. The command runs once per invocation. No timer or persistent credential is installed.
+
+```sh
+python3 -m gabriel.identity.report_archive "$ARCHIVE" --scheduled \
+  --token-file "$SESSION_FILE" --days 7 --utc-hour 8 --cadence weekly --template summary
+```
+
+This example becomes due at 08:00 UTC Monday. Daily schedules use each day and monthly schedules use the first day. A missed tick catches up within the same period. The command locks the private directory, checks whether a file is already present and requests a fresh audited report only when needed. Concurrent invocations produce one file. A failed request leaves the slot available for a retry. The responses are `not_due`, `published` and `occupied`. An occupied slot does not establish integrity. A failed command exits nonzero. Never reuse the same directory for multiple organizations.
+
+Choose daily, weekly (ISO week) or monthly UTC periods independently of the lookback window. A summary JSON includes period activity and current review counts. A review CSV contains current review counts and provenance. A report must be from the current period. The tool publishes a read-only file once per period, window and template and refuses existing names. Save the returned SHA-256 separately and check it before use. A matching source checksum alone cannot authenticate a report. The filesystem owner can still remove or change files.
 
 ### Invoice comparison
 
@@ -94,3 +120,7 @@ Run the following command in the configured operator environment with a private 
 ```sh
 python3 -m gabriel.identity.budget_cli --token-file "$SESSION_FILE" compare-invoice < "$INVOICE_FILE"
 ```
+
+### Packaged browser baseline
+
+[Readiness run 50570670620](https://github.com/emporiumtrading/gabriel/actions/runs/50570670620) passed both jobs at `7b7e0fc`. Chrome for Testing and Brave exercised generated pairing, consent, shutdown, abrupt exit, re-selection and lease revocation. Windows and macOS produced the same SHA-256 for extension 0.4.1, `cd73034c40cd3fe90c81b925f565ed765523001b5c69635cf76f0a5d7562a9f0`. These checks do not measure human first-use success.
