@@ -11,10 +11,10 @@ Policy fields are exact. Use a single JSON object.
 | Field | Value |
 | --- | --- |
 | `purpose` | `gabriel-offline-review-v1` |
-| `kind` | `model`, `console` or `release` |
+| `kind` | `archive`, `model`, `console` or `release` |
 | `source_sha` | 40 lowercase hexadecimal characters for the checked source. For pull request builds use the merge preview from the job. |
 | `runtime_sha256` | 64 lowercase hexadecimal characters for the core image ID, excluding the prefix |
-| `subject_sha256` | Canonical SHA-256 of the configuration, console packet or candidate manifest for this review |
+| `subject_sha256` | Canonical SHA-256 of the archive inventory, configuration, console packet or candidate manifest for this review |
 | `valid_from`, `expires_at` | UTC timestamps such as `2026-12-13T12:00:00Z`. Expiry is exclusive. |
 | `signers` | An object keyed by the roles below. Every value has `id` and `public_key`. Use the raw 32-byte Ed25519 public key as lowercase hexadecimal. Both IDs and keys must be distinct. |
 
@@ -26,9 +26,10 @@ Canonical JSON uses UTF-8, sorted object keys, no extra spaces, no ASCII escapin
 | --- | --- | --- |
 | Model | `custodian`, `provider`, `reviewer` | `corpus.json`, `configuration.json`, `runs.json` and the completed review array in `reviews.json`. Every held-out result must come from a live provider. The evaluator must pass with no open follow-ups. The reviewer ID must match every review. |
 | Console | `owner`, `reviewer` | A [versioned packet](../../gabriel/identity/console_compatibility.py) in `console.json` and the actual fixture, rollback and test records, each named by its digest without an extension. Signer IDs must equal the corresponding reference digests in the packet. |
+| Archive | `custodian`, `reviewer` | Use the digest from `archive-inventory` as the policy subject for a closed directory of 1–4,096 reports. Keep all signing material and inventory outputs outside that directory. |
 | Release | `builder`, `reviewer` | The exported `manifest.json`, `images.tar.gz` and its four strict component reports. Include `image-id.txt`, `source-sha.txt`, `summary.json` and `sbom.json` from the scan of that exact core image, plus a reviewed `rollback.json`. Repeat for each architecture. |
 
-A release review binds the rollback and software inventory files by digest. Reviewers must check their substance and drill the rollback separately. It is unsafe to substitute results from a rebuild of the same source if the image ID differs.
+A release review checks the core image identity and architecture, pinned Python dependencies in the SBOM, upgrade and rollback assertions, and measured recovery and snapshot age against positive limits. Generate rollback.json using the [recovery drill](GABRIEL_PHASE_D.md) with both limits set. Reviewers must assess those limits and inspect the actual drill and scan evidence. It is unsafe to substitute results from a rebuild of the same source if the image ID differs.
 
 ## Produce and verify messages
 
