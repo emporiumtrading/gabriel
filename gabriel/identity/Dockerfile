@@ -153,22 +153,21 @@ ENTRYPOINT ["timeout", "--kill-after=10", "420", "bash", "testing/gabriel_browse
 FROM runtime AS production
 USER 0:0
 # Production installs dependencies at build time; bundled build tools add attack surface.
-# This production image uses PostgreSQL, not the CPython optional sqlite3
-# extension. The upstream Python image binds sqlite-libs through a virtual
-# .python-rundeps APK. Preserve all the other runtime SONAME dependencies as a
-# new explicit virtual package BEFORE removing the SQLite-dependent virtual.
-# Never force-remove dependencies; fail the build if SQLite is still needed.
+# Production uses PostgreSQL and local or federated identity. Omit optional
+# CPython SQLite and NIS extensions and their system dependencies. Preserve
+# every other upstream Python SONAME. Let APK resolve reverse dependencies
+# and fail if the unused packages are still required.
 RUN set -eux; \
-    apk info -R .python-rundeps | sed '1d' | grep -v -F 'so:libsqlite3.so.0' > /tmp/gabriel-python-sonames; \
+    apk info -R .python-rundeps | sed '1d' | grep -Fvx -e 'so:libsqlite3.so.0' -e 'so:libnsl.so.3' -e 'so:libtirpc.so.3' > /tmp/gabriel-python-sonames; \
     test -s /tmp/gabriel-python-sonames; \
     apk add --no-cache --virtual .gabriel-python-rundeps $(cat /tmp/gabriel-python-sonames); \
-    rm -f /usr/local/lib/python3.11/lib-dynload/_sqlite3*.so; \
-    apk del .python-rundeps sqlite-libs; \
-    ! apk info -e sqlite-libs; \
+    rm -f /usr/local/lib/python3.11/lib-dynload/_sqlite3*.so /usr/local/lib/python3.11/lib-dynload/nis.*.so; \
+    apk del .python-rundeps sqlite-libs krb5-libs; \
+    for pkg in sqlite-libs libnsl libtirpc krb5-libs; do if apk info -e "$pkg"; then exit 1; fi; done; \
     python -c "import gabriel.identity.cli, gabriel.identity.service, psycopg, argon2, cryptography, gunicorn, yara, dpkt"; \
     rm /tmp/gabriel-python-sonames
 RUN python -m pip uninstall --yes setuptools wheel pip \
-    && python -c "from importlib.util import find_spec; assert all(find_spec(name) is None for name in ('setuptools','wheel','pip')); import psycopg, argon2, cryptography, gunicorn, yara, dpkt"
+    && python -c "from importlib.util import find_spec; assert all(find_spec(name) is None for name in ('setuptools','wheel','pip','nis','_sqlite3')); import psycopg, argon2, cryptography, gunicorn, yara, dpkt"
 # Backport CPython PR 163473 (d32fe73bd161a7512e7f1450948b2f0142d5398c).
 # Bind both ends to upstream bytes so a base change requires fresh review.
 RUN python - <<'PYTHON'
