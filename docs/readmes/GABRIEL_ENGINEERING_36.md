@@ -21,7 +21,7 @@ Each outcome links to its implementation or regression check.
 | 11 | [Workbench accessibility](../../testing/gabriel_acceptance/audit_workbench.py) | Compare rendered page states with workbench templates. Check names, tab order, focus after skip navigation, responsive widths and expanded controls. |
 | 12 | [Concurrent browser sessions](../../testing/gabriel_acceptance/measure_workbench.py) | Verify isolation and selective revocation |
 | 13 | [Layout change detection](../../testing/gabriel_identity/test_console_compatibility.py) | Detect material change and require renewed review |
-| 14 | [Simulated console library](../../testing/gabriel_browser/console_layouts.py) | Render distinct generated consoles, test the extension queue and classifier and deny ambiguous or unknown navigation. |
+| 14 | [Simulated console library](../../testing/gabriel_browser/console_layouts.py) | Run generated layouts through the extension and classifier. Confirm that unknown and ambiguous screens grant no authority. |
 | 15 | [Interrupted investigation guidance](../../testing/gabriel_identity/test_workbench_integration.py) | Provide safe, explicit recovery steps |
 | 16 | [Browser performance](../../testing/gabriel_acceptance/measure_workbench.py) | Measure rendering and interactions |
 | 17 | [Catalog behavior](../../testing/gabriel_identity/skill_scenarios.jsonl) | Positive and negative evidence for each of 260 skills |
@@ -44,6 +44,35 @@ Each outcome links to its implementation or regression check.
 | 34 | [Installation repair](../../testing/gabriel_acceptance/test_installation_network.py) | Check five phase-specific repairs and the redacted fallback before reading credentials. |
 | 35 | [Readiness dashboard](../../testing/gabriel_identity/test_candidate_export.py) | Reject altered, empty, duplicate, stale and placeholder reviews. Require the independently generated source pin. |
 | 36 | [Release verification](../../gabriel/identity/review_provenance.py) | Bind the source inventory, requirements, lock, image, tests and recovery artifacts to both release signatures. |
+
+## Recheck of all 36 development items
+
+The audit at `7529600` reopened 11 items. [Application and test changes](https://github.com/emporiumtrading/gabriel/commit/79fbfb7ab5af6aaa789b64375310361b15c5015d) address the findings. The [browser workflow update](https://github.com/emporiumtrading/gabriel/commit/65c3365097b0be03d275d66d113a125f8b372807) propagates failures through the report pipeline. [The final browser harness](https://github.com/emporiumtrading/gabriel/commit/f3db30e585a479dbd8b2477e77efe61ae3d51c6d) uses Compose-compatible project names.
+
+All six hosted jobs passed. The selected Docker gates passed **2,553 tests in 77 files**, with no errors, failures or skips. This total takes one result per file across repeated runs. It covers 56 runtime tests, 2,115 identity unit tests, 367 integration tests across nine files and 15 installer network tests. The extra browser measurements, generated regression examples and recovery drill are separate.
+
+| Review finding | Observed result |
+|---|---|
+| 5 · Physical rollover | All 4,097 encrypted objects across 65 generated cases were rewrapped in bounded batches, then read back. The tests re-created the service between batches, resumed after receipt failure and checked concurrent admission, tenant scope, holds and retirement. |
+| 11 · Screen coverage | All 72 registered screen types appeared locally. Local Chrome and the [hosted audit](https://github.com/emporiumtrading/gabriel/actions/runs/50641536287/job/156262600406) each checked 242 distinct generated states at three widths, with 726 checks and zero recorded failures. The full workbench file passed 164 tests. Two proposal lists now render when evidence is present. |
+| 14 · Console detection | Local Chrome and Brave each passed 54 generated surveys through the extension and classifier. Ambiguous and unknown results granted no authority. |
+| 19 · Resolution history | The 21 history tests cover signed reviewer decisions, source references, role conflicts, history edits and stale evidence. The trusted head must be held independently. |
+| 23 · Historical replay | Sixteen saved-model tests exercise replay and comparison of recorded configurations, outputs and reviews. The 520-case regression report reproduced the earlier file byte for byte. No remote inference was requested. |
+| 27 · Retention reconciliation | Eight operations checks passed, including a missing policy, conflicting holds and dispositions, unresolved copies and fixtures just before, at and after the 24-hour floor. |
+| 30 · Local incidents | A repeated alert remained ongoing. A healthy sample reported recovery once. Project and threshold changes reset the baseline. Invalid prior state was preserved for investigation. |
+| 32 · Recovery point | The final 256-object rollback restored the committed marker and excluded the deliberate post-backup write. Measured RPO was 44.84 s, recovery 45.45 s, restore 8.302 s and snapshot age 46.785 s. Each configured limit was 420 s. Separate boundary tests rejected missing, nonfinite and over-limit measurements. |
+| 34 · Installer repair | All five original fault probes returned the intended phase-specific guidance. Unknown failures received a sanitized fallback before any credential prompt. |
+| 35 · Source dashboard | Independent probes accepted the trusted checkout, classified a different revision as stale, and rejected empty lists, recomputed empty inventories and placeholder requirements. |
+| 36 · Release binding | Generated two-signer tests passed for a complete packet and rejected substituted inventory or artifacts. Independent source and policy pins remain mandatory for release verification. |
+
+### Other development checks
+
+* **1–4 and 6–8** — [Runtime and foundation](https://github.com/emporiumtrading/gabriel/actions/runs/50640537831), static inventory, grant, archive, two-way invoice and backup provenance tests passed.
+* **9–10, 12–13 and 15–16** — [Packaged browser and workbench](https://github.com/emporiumtrading/gabriel/actions/runs/50641536287) covers interruption, Windows restart, scoped sessions, structural comparisons, recovery instructions and timings.
+* **17–18, 20–22 and 24** — All 260 positive and 260 control examples matched. Citation, configuration comparison, outage and dashboard tests passed on generated or saved inputs. This cannot establish field accuracy.
+* **25–26, 28–29, 31 and 33** — Generated identity recovery, policy snapshots, a 60-second four-organization read test, resource sampling, upgrade and rollback passed. [Both image architectures](https://github.com/emporiumtrading/gabriel/actions/runs/50640537833) passed the dependency and image checks.
+
+The controller reported **97.57% storage use** during the final rehearsal. Address the local capacity warning before further large drills. Physical device validation, assistive technology review, independent model evaluation, production capacity and recovery targets, trusted release signatures and deployment approval remain separate. No master push, live provider test or external response was performed.
 
 ## Initial development verification before the independent recheck
 
