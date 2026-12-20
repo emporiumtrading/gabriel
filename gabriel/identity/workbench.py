@@ -1875,6 +1875,15 @@ class Workbench:
         if method=='GET' and path=='/sources':
             result=source_health(self.service,self._token)
             body='<p><a href="/console-compatibility">Check console compatibility</a></p><p class="notice">Partial coverage. A recent heartbeat does not establish current page visibility or uninterrupted monitoring. Sources are sampled individually.</p>'
+            body+=('<details><summary>Resume an interrupted investigation</summary>'
+                   '<ol><li>Open the case below and compare its last confirmed capture with the evidence timeline. '
+                   'When a reply was lost, check capture receipts before sending anything again.</li>'
+                   '<li>For a paused tab, confirm the account and page, then use Resume and recheck in the extension. '
+                   'Request a fresh preview and review the text before sharing.</li>'
+                   '<li>After sleep, a closed browser or a changed layout, stop any old connection from the case. '
+                   'Verify the page and permissions, pair the selected tab with a new code and review consent again. '
+                   'Record the gap. Later captures cannot reconstruct it.</li></ol>'
+                   '<p><a href="/cases">Find the investigation</a></p></details>')
             body+=table(['Browser','Health','Last heartbeat','Captured','Last capture','Scheduled permission','Expires','Case'],[(e(row['browser']),e(row['health']),e(row['last_seen'] or 'Never recorded'),e(row['captured_observations']),e(row['last_capture'] or 'None'),e('Approved; activity unverified' if row['scheduled_permission'] else 'Not approved'),e(row['expires_at']),'<a href="/cases/'+e(row['case_id'])+'">'+e(row['case_id'])+'</a>') for row in result['sources']]) if result['sources'] else '<p>No browser sessions recorded.</p>'
             body+='<p>Showing up to 32 most recent sessions.'+(' Older sessions are omitted.' if result['truncated'] else '')+'</p>'
             return '200 OK',self._page('Browser health and coverage',body,principal),[]

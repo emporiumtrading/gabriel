@@ -352,3 +352,22 @@ def test_compare_supplied_invoice_lines(tenant, budget, job, quote):
         assert compare(dict(line, **change))['differences'] == [
             dict(line=1, reason='receipt_or_amount_mismatch')]
     assert compare(line)['matched'] == 1
+
+
+def test_invoice_month_compares_both_directions_and_unknowns(tenant,budget,job,quote):
+    period = datetime.now(timezone.utc).strftime('%Y-%m')
+    line = reserve(tenant,budget,job,quote)
+    budget.claim(tenant.token,line['id'])
+    assert budget.compare_invoice(tenant.token, [], period)['differences'][0]['reason']=='unsettled_claim'
+    budget.settle(tenant.token,line['id'],700,'c'*64)
+    expected = dict(reservation_id=line['id'], receipt_digest='c'*64, actual_microusd=700)
+    result = budget.compare_invoice(tenant.token,[expected],period)
+    assert result['matched']==1 and not result['differences']
+    assert result['submitted_microusd']==result['operator_reported_microusd']==700
+    wrong = dict(expected, reservation_id=uuid4())
+    result = budget.compare_invoice(tenant.token,[wrong],period)
+    assert {d['reason'] for d in result['differences']} == {'missing_from_invoice','no_matching_settlement_in_period'}
+    with pytest.raises(InvalidIdentityInput):
+        budget.compare_invoice(tenant.token,[expected,expected],period)
+    with pytest.raises(InvalidIdentityInput):
+        budget.compare_invoice(tenant.token,[],'2026-13')

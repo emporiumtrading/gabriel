@@ -53,7 +53,7 @@ COPY gabriel/identity/browser_gateway.py gabriel/identity/gateway_cli.py /app/ga
 COPY gabriel/identity/reports.py gabriel/identity/environment.py /app/gabriel/identity/
 COPY gabriel/identity/browser_text_review.py gabriel/identity/browser_memory.py /app/gabriel/identity/
 COPY gabriel/identity/specialist_qualification.py /app/gabriel/identity/
-COPY gabriel/identity/review_provenance.py /app/gabriel/identity/
+COPY gabriel/identity/release_dashboard.py gabriel/identity/review_provenance.py gabriel/identity/dependency_review.py gabriel/identity/requirements.txt /app/gabriel/identity/
 COPY gabriel/identity/personal_providers.py gabriel/identity/specialist_agents.py gabriel/identity/schema_v29.sql /app/gabriel/identity/
 COPY gabriel/identity/schema_v27.sql gabriel/identity/schema_v28.sql gabriel/identity/browser_ai.py /app/gabriel/identity/
 COPY gabriel/hermes/runtime.py gabriel/hermes/server.py gabriel/hermes/prepare_runtime.py gabriel/hermes/Dockerfile gabriel/hermes/requirements.lock /app/gabriel/hermes/
@@ -63,7 +63,7 @@ RUN mkdir -p /var/lib/gabriel-workbench && chown 10001:10001 /var/lib/gabriel-wo
 COPY gabriel/identity/workbench.py gabriel/identity/workbench_browser.py gabriel/identity/workbench_cli.py gabriel/identity/response_proposals.py gabriel/identity/detection_proposals.py gabriel/identity/oidc_flow.py gabriel/identity/search_drafts.py gabriel/identity/model_answer_reviews.py gabriel/identity/model_evaluation_followups.py /app/gabriel/identity/
 COPY gabriel/identity/analyst_views.py gabriel/identity/operations.py gabriel/identity/console_compatibility.py gabriel/identity/ai_egress_proxy.py /app/gabriel/identity/
 COPY gabriel/identity/case_workflow.py gabriel/identity/schema_v13.sql gabriel/identity/schema_v36.sql gabriel/identity/schema_v37.sql gabriel/identity/schema_v38.sql gabriel/identity/schema_v39.sql gabriel/identity/schema_v40.sql gabriel/identity/schema_v41.sql gabriel/identity/schema_v42.sql gabriel/identity/schema_v43.sql gabriel/identity/schema_v44.sql gabriel/identity/schema_v45.sql gabriel/identity/schema_v46.sql gabriel/identity/schema_v47.sql gabriel/identity/schema_v48.sql gabriel/identity/schema_v49.sql gabriel/identity/schema_v50.sql gabriel/identity/schema_v51.sql gabriel/identity/schema_v52.sql gabriel/identity/schema_v53.sql gabriel/identity/schema_v54.sql gabriel/identity/schema_v55.sql gabriel/identity/schema_v56.sql gabriel/identity/schema_v57.sql gabriel/identity/schema_v58.sql gabriel/identity/schema_v59.sql gabriel/identity/schema_v60.sql /app/gabriel/identity/
-COPY gabriel/identity/case_graph.py gabriel/identity/schema_v61.sql gabriel/identity/schema_v62.sql gabriel/identity/schema_v63.sql gabriel/identity/schema_v64.sql gabriel/identity/schema_v65.sql /app/gabriel/identity/
+COPY gabriel/identity/case_graph.py gabriel/identity/schema_v61.sql gabriel/identity/schema_v62.sql gabriel/identity/schema_v63.sql gabriel/identity/schema_v64.sql gabriel/identity/schema_v65.sql gabriel/identity/schema_v66.sql gabriel/identity/report_grants.py /app/gabriel/identity/
 COPY gabriel/identity/specialists.py gabriel/identity/specialist_contracts.py gabriel/identity/schema_v14.sql /app/gabriel/identity/
 COPY gabriel/identity/memory.py gabriel/identity/schema_v15.sql /app/gabriel/identity/
 COPY gabriel/identity/model_evaluation.py gabriel/identity/model_protocol.py gabriel/identity/model_routes.py gabriel/identity/model_transport.py gabriel/identity/model_worker.py /app/gabriel/identity/
@@ -95,7 +95,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements-test.txt
 ENV PYTHONPATH=/app:/repo
 WORKDIR /repo
 COPY conftest.py pytest.ini /repo/
-COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare.py tooling/scripts/gabriel_provider_keys.py tooling/scripts/gabriel_evidence_keys.py tooling/scripts/gabriel_install.py tooling/scripts/gabriel_toolbus_prepare.py /repo/tooling/scripts/
+COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare.py tooling/scripts/gabriel_provider_keys.py tooling/scripts/gabriel_evidence_keys.py tooling/scripts/gabriel_install.py tooling/scripts/gabriel_backup_keys.py tooling/scripts/gabriel_toolbus_prepare.py /repo/tooling/scripts/
 COPY testing/gabriel_identity/ /repo/testing/gabriel_identity/
 COPY testing/gabriel_model_lab/ /repo/testing/gabriel_model_lab/
 COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/

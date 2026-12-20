@@ -9,6 +9,15 @@ from gabriel.identity.evidence_store import EvidenceError
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 
 
+def evidence_rows(conn, organization_id):
+    """Stream a stable, tenant-scoped snapshot under the existing transaction lock."""
+    with conn.cursor(name='evidence_scan_'+uuid4().hex) as cursor:
+        cursor.execute("""SELECT * FROM gabriel_identity.evidence_objects
+            WHERE organization_id=%s ORDER BY id""", (organization_id,))
+        while batch := cursor.fetchmany(256):
+            yield from batch
+
+
 class EvidenceKeyService(CheckpointPolicyService):
     def activate_evidence_key(self,token):
         with connection(self._dsn) as conn:
@@ -27,11 +36,7 @@ class EvidenceKeyService(CheckpointPolicyService):
             if conn.execute("SELECT 1 FROM gabriel_identity.evidence_rewraps WHERE organization_id=%s AND state='prepared' LIMIT 1",
                     (p.organization_id,)).fetchone():
                 raise AccessDenied('evidence_rewrap_unresolved')
-            rows = conn.execute('SELECT * FROM gabriel_identity.evidence_objects WHERE organization_id=%s ORDER BY id LIMIT 4097',
-                (p.organization_id,)).fetchall()
-            if len(rows)>4096:
-                raise AccessDenied('evidence_rollover_limit')
-            for row in rows:
+            for row in evidence_rows(conn, p.organization_id):
                 disposition = self._disposition(conn,row)
                 if disposition and disposition['state']=='completed':
                     continue
@@ -158,11 +163,8 @@ class EvidenceKeyService(CheckpointPolicyService):
             p = self._admin(conn,token)
             admit_epoch(conn,p.organization_id,self.store.keys)
             current = epoch(conn,p.organization_id)
-            rows = conn.execute('SELECT * FROM gabriel_identity.evidence_objects WHERE organization_id=%s LIMIT 4097',(p.organization_id,)).fetchall()
-            if len(rows)>4096:
-                raise AccessDenied('evidence_retirement_scope_limit')
             references = 0
-            for row in rows:
+            for row in evidence_rows(conn, p.organization_id):
                 disposition = self._disposition(conn,row)
                 if disposition and disposition['state']=='completed':
                     continue

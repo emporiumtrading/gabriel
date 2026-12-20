@@ -55,6 +55,12 @@ def test_detached_review_requires_pinned_separate_signers_and_unchanged_evidence
         checksum = sha256(data).hexdigest()
         (tmp_path/checksum).write_bytes(data)
         document[name] = [checksum] if name == 'evidence_digests' else checksum
+    layout = dict.fromkeys(compatibility.LAYOUT_FIELDS, '1'*64)
+    layout.update(page='alert_list', format='console-layout-v1')
+    checksum = digest(layout)
+    from gabriel.identity.model_evaluation import canonical
+    (tmp_path/checksum).write_bytes(canonical(layout))
+    document['evidence_digests'].append(checksum)
     (tmp_path/'console.json').write_text(json.dumps(document))
     keys = {role:Ed25519PrivateKey.generate() for role in ('owner','reviewer')}
     signers = {role:dict(id=document[role+'_reference_digest'],
@@ -72,6 +78,21 @@ def test_detached_review_requires_pinned_separate_signers_and_unchanged_evidence
     assert result['human_acceptance']=='pending' and compatibility.ADMITTED_ADAPTERS==()
     from gabriel.identity.review_provenance import check_console_drift
     check=check_console_drift(tmp_path,policy,pinned,signatures,document)
+
+    def compare(current, base=checksum, packet=document):
+        return compatibility.compare_layout(tmp_path, policy, pinned, signatures, packet, base, current)
+
+    assert compare(layout)['action'] == 'manual_approval_required'
+    for key in compatibility.LAYOUT_FIELDS:
+        drift = compare(dict(layout, **{key: '2'*64}))
+        assert drift['layout_changes'] == [key] and drift['action'] == 'stop_and_retest'
+        assert drift['retest_required'] and not drift['runtime_authority_granted']
+    assert compare(layout, packet=dict(document, console_version='6.0'))['retest_required']
+    for invalid in [dict(layout, page='alert_detail'), dict(layout, controls='raw'), dict(layout, extra=True)]:
+        with pytest.raises(ValueError):
+            compare(invalid)
+    with pytest.raises(ValueError):
+        compare(layout, base='a'*64)
     assert check['action']=='manual_approval_required' and not check['runtime_authority_granted']
     newer=dict(document,console_version='5.0.0',read_only_pages=['alert_list'])
     changed=check_console_drift(tmp_path,policy,pinned,signatures,newer)

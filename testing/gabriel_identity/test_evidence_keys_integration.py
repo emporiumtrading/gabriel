@@ -311,3 +311,20 @@ def test_real_cli_key_activation_rewrap_reconcile_and_retirement_report(tenant,c
         env=env,text=True,capture_output=True,timeout=10)
     assert result.returncode==0 and not result.stderr
     assert json.loads(result.stdout)['result']['live_database_clear'] and tenant.db.owner not in result.stdout
+
+
+def test_retirement_scan_past_old_limit(tenant,cases,evidence):
+    from gabriel.identity.evidence_keys import evidence_rows
+    from gabriel.identity.evidence_crypto import admit_epoch
+    with owner_connection(tenant.db) as conn:
+        admit_epoch(conn, tenant.org, cases.store.keys)
+        conn.execute("""INSERT INTO gabriel_identity.evidence_objects
+            SELECT (jsonb_populate_record(e, jsonb_build_object(
+                'id',gen_random_uuid(), 'ingestion_id',gen_random_uuid(), 'object_id',gen_random_uuid()))).*
+            FROM gabriel_identity.evidence_objects e CROSS JOIN generate_series(1,4096)
+            WHERE e.organization_id=%s AND e.id=%s""", (tenant.org,evidence['id']))
+        ids = [row['id'] for row in evidence_rows(conn, tenant.org)]
+        assert len(ids) == len(set(ids)) == 4097 and ids == sorted(ids)
+    service = EvidenceKeyService(tenant.db.app, cases.store)
+    result = service.key_retirement_check(tenant.token, cases.store.keys.active)
+    assert result['live_references'] == 4097 and not result['physical_key_deletion_authorized']

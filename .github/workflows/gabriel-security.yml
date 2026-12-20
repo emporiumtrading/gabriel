@@ -1,7 +1,7 @@
 name: Gabriel defensive image security
 on:
   push:
-    branches: ['master']
+    branches: ['master', 'dev/gabriel-engineering-36']
     paths:
       - 'gabriel/**'
       - 'testing/gabriel_identity/**'
@@ -61,6 +61,8 @@ jobs:
             --tmpfs /tmp:rw,nosuid,nodev,size=1g,mode=1777 -e XDG_CACHE_HOME=/tmp -e SYFT_CHECK_FOR_APP_UPDATE=false \
             -v "$RUNNER_TEMP/gabriel-security/core.tar:/image/core.tar:ro" \
             "$scanner" docker-archive:/image/core.tar -o syft-json > "$RUNNER_TEMP/gabriel-security/sbom.json"
+      - name: Match scanned architecture, image and installed Python dependencies to the lock
+        run: python3 gabriel/identity/dependency_review.py "$RUNNER_TEMP/gabriel-security" > "$RUNNER_TEMP/gabriel-security/dependencies.json"
       - name: Scan the production SBOM and block high or critical findings
         run: |
           scanner=$(sed -n '2p' "$RUNNER_TEMP/gabriel-security/scanners.txt")

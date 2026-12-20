@@ -4,6 +4,7 @@ import ast
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from console_layouts import exercise
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = r"""<!doctype html><meta charset="utf-8">
@@ -26,6 +27,8 @@ window.fetch = async (url, options) => {
   if (!url.endsWith('/status') || options.cache !== 'no-store') throw Error();
   if (calls === 2) return new Promise(resolve => {pending = options.signal;});
   if (calls === 3) data.runs[0].report_evidence_id = null;
+  if (calls === 5) throw new TypeError('Synthetic network interruption');
+  if (calls === 6) { data.runs.pop(); data.runs[0].state = 'resumed'; }
   if (calls === 4) {
     data.runs[0].state = 'bad snapshot';
     data.runs.push({...data.runs[0]});
@@ -55,8 +58,14 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   verify(calls === 4 && document.querySelector('[data-run-state]').textContent === 'delegating');
   verify(button.getAttribute('aria-pressed') === 'false');
   verify(document.querySelector('[role=status]').textContent.includes('Could not verify'));
-  button.click(); button.click();
+  button.click(); await wait(150);
+  verify(button.getAttribute('aria-pressed') === 'false');
+  verify(document.querySelector('[data-run-state]').textContent === 'delegating');
+  window.dispatchEvent(new Event('online'));
   await wait(3500); verify(calls === 5 && document.activeElement === button);
+  button.click(); await wait(150);
+  verify(calls === 6 && document.querySelector('[data-run-state]').textContent === 'resumed');
+  button.click();
   document.body.dataset.result = 'passed';
 })().catch(() => document.body.dataset.result = 'failed');
 </script>"""
@@ -126,6 +135,7 @@ def run(browser):
     style = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
                  and getattr(n.targets[0], 'id', None) == 'STYLE')
     with sync_playwright() as driver:
+        browser = browser or Path(driver.chromium.executable_path)
         instance = driver.chromium.launch(executable_path=str(browser), headless=True,
             chromium_sandbox=True, args=['--disable-background-networking'])
         try:
@@ -136,7 +146,7 @@ def run(browser):
             page.locator('body[data-result]').wait_for(state='attached', timeout=25000)
             loads = [activity_load(instance.new_page(offline=True, reduced_motion='reduce',
                         viewport=dict(width=width, height=900)), script, style) for width in (390, 1280)]
-            return dict(activity_load=loads, browser=browser.name, version=instance.version,
+            return dict(consoles=exercise(instance, ROOT), activity_load=loads, browser=browser.name, version=instance.version,
                         generated_activity=page.locator('body').get_attribute('data-result') == 'passed',
                         native_extension_tested=False)
         finally:
@@ -145,8 +155,8 @@ def run(browser):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('browser', type=Path)
+    parser.add_argument('browser', type=Path, nargs='?', help='Defaults to the installed Playwright Chromium')
     args = parser.parse_args()
-    result = run(args.browser.resolve(strict=True))
+    result = run(args.browser.resolve(strict=True) if args.browser else None)
     print(json.dumps(result))
     raise SystemExit(0 if result['generated_activity'] else 1)

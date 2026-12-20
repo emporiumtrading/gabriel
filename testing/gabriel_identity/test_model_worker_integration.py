@@ -320,3 +320,22 @@ def test_concurrent_recovery_publishes_one_receipt_without_resending(tenant,setu
     with owner_connection(tenant.db) as conn:
         assert conn.execute('SELECT count(*) AS n FROM gabriel_identity.model_answer_receipts WHERE organization_id=%s',
                             (tenant.org,)).fetchone()['n']==1
+
+
+@pytest.mark.parametrize('failure', ['provider_http_429', 'provider_http_503', 'provider_transport_unresolved'])
+def test_interrupted_provider_never_falls_back_or_double_dispatches(tenant, setup, cases, failure):
+    row = reserve(tenant, setup)
+
+    def unavailable():
+        raise ProbeError(failure)
+
+    setup['client'].callback = unavailable
+    with pytest.raises(ProbeError, match=failure):
+        dispatch(tenant, setup, row)
+    setup['client'].callback = None
+    setup['worker'] = ModelWorker(cases, setup['vault'])
+    with pytest.raises(AccessDenied, match='already_claimed_no_resend'):
+        dispatch(tenant, setup, row)
+    assert len(setup['calls']) == 1
+    assert setup['calls'][0]['provider']['allow_fallbacks'] is False
+    assert setup['worker'].budget.status(tenant.token)['usage']['held_slots'] == 1

@@ -232,3 +232,19 @@ def test_preflight_checks_port_and_version_without_changing_existing_target(tmp_
     assert not list(tmp_path.iterdir())
     assert result['parent_free_bytes'] >= 0
     assert result['next_step'].startswith(result['issues'][0]['guidance'])
+
+
+def test_authenticated_backup_key_dependencies(tmp_path):
+    from gabriel_backup_keys import dependencies
+    config = provenance_config()
+    backup, keys = backup_fixture(tmp_path, config)
+    pair = installation(config), backup, keys
+    result = dependencies('k', [pair])
+    assert result['dependent_backups'] == 1 and result['backups'][0]['authenticates_manifest']
+    assert not dependencies('other', [pair])['physical_key_deletion_authorized']
+    assert not dependencies('other', [pair])['dependent_backups']
+    with pytest.raises(ValueError):
+        dependencies('k', [pair, pair])
+    (backup/'database.dump').write_bytes(b'changed')
+    with pytest.raises(ValueError):
+        dependencies('k', [pair])

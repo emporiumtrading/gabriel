@@ -48,9 +48,56 @@ def test_release_evidence_rechecks_archive_reports_and_scanned_image(tmp_path):
     (tmp_path/'source-sha.txt').write_text('a'*40)
     (tmp_path/'image-id.txt').write_text(images[0]['image_id'])
     (tmp_path/'summary.json').write_text(json.dumps(dict(scan_exit=0,secret_exit=0,source_secret_matches=0)))
-    for file in ('sbom.json','rollback.json'):
-        (tmp_path/file).write_text('{"origin":"generated"}')
+    from gabriel.identity import dependency_review
+    pins = dependency_review.locked_versions(Path(dependency_review.__file__).with_name('requirements.txt').read_bytes())
+    sbom = dict(source=dict(metadata=dict(imageID=images[0]['image_id'],architecture='arm64',os='linux')),
+                artifacts=[dict(name=name,version=version,type='python') for name,version in pins.items()])
+    rollback = dict(candidate=images[0]['image_id'],previous='sha256:'+'9'*64,missed=[],objects=1,
+                    thresholds=dict(recovery_seconds=30,snapshot_age_seconds=60), recovery_seconds=10,
+                    snapshot_age_seconds=30,simulated_release_rejection=True, fresh_project=True,
+                    prior_cookie_denied=True, evidence_verified=True,subsequent_backup_verified=True,
+                    upgraded_evidence_verified=True,wrong_image_denied=True,wrong_keys_denied=True,
+                    occupied_target_denied=True,truncated_archives_denied=2)
+    (tmp_path/'sbom.json').write_text(json.dumps(sbom))
+    (tmp_path/'rollback.json').write_text(json.dumps(rollback))
+    for filename, changed in [('sbom.json',dict(sbom, artifacts=sbom['artifacts'][1:])),
+                              ('rollback.json',dict(rollback,recovery_seconds=31)),
+                              ('rollback.json',dict(rollback,candidate=rollback['previous']))]:
+        path = tmp_path/filename
+        original = path.read_bytes()
+        path.write_text(json.dumps(changed))
+        with pytest.raises(ValueError):
+            release_evidence(tmp_path,policy)
+        path.write_bytes(original)
     assert release_evidence(tmp_path,policy)['manifest_sha256']==digest(manifest)
+    from gabriel.identity.release_dashboard import inspect, render
+    from gabriel.identity.review_provenance import PURPOSE
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from gabriel.identity.review_provenance import review
+    root = tmp_path/'packet'
+    root.mkdir()
+    import shutil
+    evidence_dir = root/'evidence'
+    evidence_dir.mkdir()
+    for path in tmp_path.iterdir():
+        if path.is_file():
+            shutil.copyfile(path, evidence_dir/path.name)
+    source = policy['source_sha']
+    rows = inspect(root, source)
+    assert rows[0][1]=='missing' and rows[-2][1]=='passed' and rows[-1][1]=='missing'
+    assert inspect(root, 'f'*40)[-2][1]=='stale'
+    keys = {role:Ed25519PrivateKey.generate() for role in ('builder','reviewer')}
+    policy.update(purpose=PURPOSE,kind='release',valid_from='2020-01-01T00:00:00Z',expires_at='2099-01-01T00:00:00Z',
+                  signers={role:dict(id=role,public_key=k.public_key().public_bytes_raw().hex()) for role,k in keys.items()})
+    pin = digest(policy)
+    messages = review(evidence_dir,policy,pin)['messages_hex']
+    (root/'policy.json').write_text(json.dumps(policy))
+    (root/'signatures.json').write_text(json.dumps({r:k.sign(bytes.fromhex(messages[r])).hex() for r,k in keys.items()}))
+    assert inspect(root,source,pin)[-1][1]=='passed'
+    assert inspect(root,source,'0'*64)[-1][1]=='failed'
+    assert 'Production admission requires separate approval' in render(source,rows)
+    (evidence_dir/'images.tar.gz').write_bytes(b'altered')
+    assert inspect(root,source,pin)[-1][1]=='failed'
     for name in ('image-id.txt','images.tar.gz','identity-tests.json','summary.json'):
         original=(tmp_path/name).read_bytes()
         (tmp_path/name).write_bytes(b'altered')

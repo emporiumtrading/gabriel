@@ -71,7 +71,15 @@ def call(boot,path,fields=None,*,cookie=None,origin=None,headers=None,method=Non
     try:
         client.request(method,path,body=raw if raw is not None else urlencode(fields) if fields is not None else None,headers=request_headers)
         response=client.getresponse()
-        return response.status,response.read().decode(),dict(response.getheaders())
+        body = response.read().decode()
+        # Apply the shared shell checks to every rendered route exercised by this suite,
+        # including permission, recovery, detail and interrupted-operation screens.
+        if body and response.getheader('Content-Type', '').startswith('text/html'):
+            assert '<html lang="en">' in body and '<title>' in body
+            assert body.count('<main ') == body.count('<h1>') == 1
+            assert '<main id="main" tabindex="-1">' in body and 'href="#main"' in body
+            assert not re.search(r'tabindex="[1-9]', body)
+        return response.status,body,dict(response.getheaders())
     finally: client.close()
 
 
@@ -592,6 +600,7 @@ def test_https_case_report_custody_and_explicit_content_view(tenant,cases,case,e
     assert code==200 and 'evidence.accessed' in html and CONTENT not in html and tenant.token not in html
     code,html,_=call(server,'/sources',cookie=cookie)
     assert code==200 and 'No browser sessions recorded' in html
+    assert 'Resume an interrupted investigation' in html and 'check capture receipts' in html
     assert call(server,'/disconnect',dict(csrf=token),cookie=cookie)[0]==200
     assert call(server,'/cases',cookie=cookie)[0]==403
 

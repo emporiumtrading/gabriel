@@ -14,7 +14,7 @@ def main(argv=None):
     parser.add_argument('--token-file',required=True)
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('status')
-    sub.add_parser('compare-invoice')
+    sub.add_parser('compare-invoice').add_argument('--period', metavar='YYYY-MM')
     policy=sub.add_parser('configure')
     policy.add_argument('--pause',action='store_true')
     for name in ('month-microusd','day-microusd','investigation-microusd'):
@@ -47,8 +47,9 @@ def main(argv=None):
         token=read_secret(args.pop('token_file'),128)
         service=ModelBudgetService(read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE']))
         if command=='compare-invoice':
-            raw = sys.stdin.buffer.read(262145)
-            if len(raw) > 262144:
+            limit = 2621440 if args['period'] else 262144
+            raw = sys.stdin.buffer.read(limit+1)
+            if len(raw) > limit:
                 raise ValueError()
             args['lines'] = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
             command = 'compare_invoice'

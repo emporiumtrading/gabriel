@@ -45,3 +45,29 @@ jobs:
           python -m playwright install chromium
       - name: Verify native extension startup and restart
         run: python testing/gabriel_browser/native_package.py
+      - name: Exercise network recovery and generated console layouts
+        run: python testing/gabriel_browser/activity_smoke.py
+  workbench-pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build generated workbench lab
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser-venv"
+          "$RUNNER_TEMP/browser-venv/bin/python" -m pip install playwright==1.62.0
+          docker build -f gabriel/identity/Dockerfile --target production -t gabriel-browser-workbench .
+      - name: Exercise workbench accessibility, role isolation and interaction timings
+        run: |
+          image="$(docker image inspect gabriel-browser-workbench --format '{{.Id}}')"
+          "$RUNNER_TEMP/browser-venv/bin/python" testing/gabriel_acceptance/measure_workbench.py \
+            "$RUNNER_TEMP/generated-workbench" "$image" --samples 20 --concurrency 3 --browser "$(command -v google-chrome)"
+      - name: Retain generated measurements only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gabriel-browser-workbench
+          path: ${{ runner.temp }}/generated-workbench/timing.json
+          if-no-files-found: error
+          retention-days: 14

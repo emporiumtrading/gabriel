@@ -270,6 +270,8 @@ def retire_restored_authority(conn):
                 (SELECT max(created_at) FROM gabriel_identity.specialist_agent_jobs WHERE organization_id=o.id),
                 (SELECT max(created_at) FROM gabriel_identity.model_investigations WHERE organization_id=o.id))
         FROM gabriel_identity.organizations o""")
+    conn.execute("""INSERT INTO gabriel_identity.report_revocations (organization_id,grant_id)
+        SELECT organization_id,id FROM gabriel_identity.report_grants ON CONFLICT DO NOTHING""")
     conn.execute("UPDATE gabriel_identity.sessions SET revoked_at=clock_timestamp() WHERE revoked_at IS NULL")
     conn.execute("UPDATE gabriel_identity.service_grants SET revoked_at=clock_timestamp() WHERE revoked_at IS NULL")
     conn.execute("UPDATE gabriel_identity.browser_leases SET state='disconnected' WHERE state IN ('active','pending')")

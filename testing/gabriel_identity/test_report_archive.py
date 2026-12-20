@@ -61,3 +61,31 @@ def test_schedule_executes_once_per_period_and_retries_failures(tmp_path, cadenc
     now += timedelta(days=interval)
     assert tick()['status'] == 'published'
     assert len(list(tmp_path.glob('*.csv'))) == 2
+
+
+def test_independent_closed_archive_verification(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.exceptions import InvalidSignature
+    from gabriel.identity.review_provenance import PURPOSE, archive_inventory, digest, review
+    keypairs = {role: Ed25519PrivateKey.generate() for role in ('custodian', 'reviewer')}
+    path = tmp_path/'v1-daily-2026-05-02-7d-review.csv'
+    path.write_bytes(b'counts\n1\n')
+    policy = dict(purpose=PURPOSE, kind='archive', source_sha='a'*40, runtime_sha256='b'*64,
+                  subject_sha256=digest(archive_inventory(tmp_path)), valid_from='2020-01-01T00:00:00Z',
+                  expires_at='2099-01-01T00:00:00Z',
+                  signers={r: dict(id=r,public_key=k.public_key().public_bytes_raw().hex())
+                           for r,k in keypairs.items()})
+    pin = digest(policy)
+    messages = review(tmp_path, policy, pin)['messages_hex']
+    signatures = {r: k.sign(bytes.fromhex(messages[r])).hex() for r,k in keypairs.items()}
+    assert review(tmp_path, policy, pin, signatures)['signatures_verified']
+    with pytest.raises(InvalidSignature):
+        review(tmp_path, policy, pin, dict(signatures, reviewer=signatures['custodian']))
+    with pytest.raises(ValueError):
+        review(tmp_path, policy, '0'*64, signatures)
+    path.write_bytes(b'counts\n2\n')
+    with pytest.raises(ValueError):
+        review(tmp_path, policy, pin, signatures)
+    path.unlink()
+    with pytest.raises(ValueError):
+        review(tmp_path, policy, pin, signatures)
