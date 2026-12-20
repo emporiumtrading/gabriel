@@ -69,6 +69,7 @@ jobs:
           image="$(docker image inspect gabriel-browser-workbench --format '{{.Id}}')"
           "$RUNNER_TEMP/browser-venv/bin/python" testing/gabriel_browser/console_layouts.py "$(command -v google-chrome)" "$image"
       - name: Audit generated workbench screens and recovery states
+        shell: bash
         run: |
           bash testing/gabriel_acceptance/audit_generated.sh "$RUNNER_TEMP/browser-venv/bin/python" "$(command -v google-chrome)" | tee "$RUNNER_TEMP/generated-workbench/screens.json"
       - name: Retain generated measurements only
