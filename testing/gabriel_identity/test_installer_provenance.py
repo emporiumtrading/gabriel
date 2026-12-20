@@ -230,3 +230,5 @@ def test_preflight_checks_port_and_version_without_changing_existing_target(tmp_
     assert {row['code'] for row in result['issues']} == {
         'port_unavailable', 'target_exists', 'compose_unavailable', 'image_unavailable'}
     assert not list(tmp_path.iterdir())
+    assert result['parent_free_bytes'] >= 0
+    assert result['next_step'].startswith(result['issues'][0]['guidance'])

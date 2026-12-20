@@ -88,7 +88,7 @@ def export_file(service,token,evidence_id,path):
 
 def main():
     parser = argparse.ArgumentParser(description='Gabriel case and evidence operator')
-    parser.add_argument('command',choices=('environment-get','coordinator-begin','coordinator-get','coordinator-next','coordinator-stop','coordinator-complete','create','list','get','report','graph','memory-propose','memory-review','memory-list','memory-check','memory-forget','memory-reset','specialist-run','specialist-get','specialist-list','workflow-get','assign','question-add','question-answer','link-task','acquire','custody','verify','close','export','exports',
+    parser.add_argument('command',choices=('organization-report','environment-get','coordinator-begin','coordinator-get','coordinator-next','coordinator-stop','coordinator-complete','create','list','get','report','graph','memory-propose','memory-review','memory-list','memory-check','memory-forget','memory-reset','specialist-run','specialist-get','specialist-list','workflow-get','assign','question-add','question-answer','link-task','acquire','custody','verify','close','export','exports',
         'attack-run','attack-get','attack-list','policy-set','policy-get','propose-close','action-get','action-submit','action-approve','action-reject','action-cancel','action-execute',
         'retention-set','retention-get','hold-place','hold-release','governance','purge-propose','purge-get','purge-approve',
         'purge-prepare','purge-execute','purge-reconcile','purge-abort','purge-cancel','checkpoint-capture','checkpoint-verify',
@@ -148,7 +148,10 @@ def main():
         store = LocalEvidenceStore(os.environ.get('GABRIEL_EVIDENCE_ROOT'),keys)
         service = EvidenceKeyService(read_secret(os.environ.get('GABRIEL_IDENTITY_DSN_FILE')),store)
         token = read_secret(args.token_file,128) if args.token_file else getpass.getpass('Gabriel session: ')
-        if args.command=='evidence-key-activate':
+        if args.command=='organization-report':
+            from gabriel.identity.operations import organization_report
+            result = organization_report(service,token,args.days)
+        elif args.command=='evidence-key-activate':
             result = service.activate_evidence_key(token)
         elif args.command=='evidence-rewrap-prepare':
             result = service.prepare_rewrap(token,args.evidence_id)

@@ -898,6 +898,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             cdp.send('Page.navigate',{'url':target+'/audit'},session)
             loaded("document.title==='Audit activity · Gabriel'")
             assert 'evidence.accessed' in cdp.evaluate(session,'document.body.innerText')
+            pairing_start=time.monotonic()
             mark(family+':workbench-integrated-browser-pairing')
             case_id=str(created[0]['id'])
             pair_path='/cases/'+case_id+'/connect-tab'
@@ -953,6 +954,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             click(cdp,popup,'pair')
             wait_for(lambda:'Paired.' in text(cdp,popup,'message'))
             assert case_id in text(cdp,popup,'scope')
+            pairing_ms=round((time.monotonic()-pairing_start)*1000)
             click(cdp,popup,'preview')
             observed=wait_for(lambda:cdp.evaluate(popup,'document.getElementById("preview-text").value'))
             assert 'unusual sign-in' in observed and 'GENERATED_PASSWORD_MUST_NOT_LEAVE' not in observed
@@ -1016,6 +1018,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert cdp.evaluate(session,"document.querySelector('a[href=\\\"/login\\\"]')!==null")
             logfile.flush()
             assert all(secret not in (root/'workbench.log').read_text() for secret in (human,ticket,pair_code))
+            return dict(generated_pairing_ms=pairing_ms,operator_trial=False)
         finally:
             if relay_thread.is_alive():
                 relay.shutdown()
@@ -1161,7 +1164,7 @@ def run_browser(family,executable,output):
             assert not cdp.evaluate(console,'Boolean(window.chrome?.runtime?.sendMessage)')
             log.flush(); gateway_log.flush()
             assert all(secret not in (root/'browser.log').read_text()+(root/'gateway.log').read_text() for secret in (human,peer,ticket))
-            workbench_journey(cdp,family,service,human,case,tls,root,env,output,preview,target,origin)
+            timings=workbench_journey(cdp,family,service,human,case,tls,root,env,output,preview,target,origin)
             # Disconnect revokes the underlying session. The remaining journeys
             # need a fresh sign-in, including when run in the same browser.
             human=service.login(org,'owner',password).token
@@ -1210,6 +1213,7 @@ def run_browser(family,executable,output):
                     saved=service.list_browser_observations(human,restart_lease['lease_id'])['observations']
                     assert len(saved)==(1 if mode=='abrupt' else 0) and all(r['state']=='captured' for r in saved)
                     assert service.get_browser_lease(human,restart_lease['lease_id'])['state']=='active'
+                    restart_start=time.monotonic()
                     before_pid=process.pid
                     assert process.poll() is None
                     cdp.close(); cdp=None
@@ -1250,13 +1254,14 @@ def run_browser(family,executable,output):
                     assert service.get_browser_lease(human,restart_lease['lease_id'])['state']=='active'
                     service.revoke_browser_lease(human,restart_lease['lease_id'])
                     assert service.get_browser_lease(human,restart_lease['lease_id'])['state']=='disconnected'
+                    timings[mode+'_restart_to_explicit_revocation_ms']=round((time.monotonic()-restart_start)*1000)
                     restart_log.flush()
                     restart_peer=read_document(restart_bootstrap/'peer.json',private=True)['token']
                     assert all(secret not in restart_log_path.read_text() for secret in (human,restart_ticket,restart_peer))
                     gateway.terminate(); gateway.wait(timeout=10); gateway=None
             executable_version=subprocess.run([executable,'--version'],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
             assert ('1.97.59' if family=='brave' else '155.0.8059.84') in executable_version
-            report={'status':'PASS','browser_family':family,'browser_product':version,'executable_version':executable_version,'binary_sha256':sha256(Path(executable).read_bytes()).hexdigest(),
+            report={'status':'PASS','generated_timings':timings,'browser_family':family,'browser_product':version,'executable_version':executable_version,'binary_sha256':sha256(Path(executable).read_bytes()).hexdigest(),
                 'extension_version':'0.4.1','extension_origin':origin,'ai_protocol_checks':ai_protocol_checks,'discovery_checks':discovery_checks,'monitoring_checks':monitoring_checks,'navigation_checks':navigation_checks,'checks':['native_action','always_visible_stop','real_document_binding','endpoint_permission',
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',

@@ -62,10 +62,69 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 </script>"""
 
 
+def activity_load(page, script, style):
+    """Time synthetic response to two animation frames, including layout under load."""
+    page.set_content(PAGE.split('<script>')[0].replace("script-src 'unsafe-inline'",
+                     "script-src 'unsafe-inline'; style-src 'unsafe-inline'") +
+                     '<style>' + style + '</style><script>' + script + '</script>')
+    return page.evaluate(r"""async () => {
+        const base = document.querySelector('[data-run]');
+        const button = document.getElementById('live-updates');
+        const roles = Array.from({length:13}, (_,i) => 'role' + i);
+        const rows = Array.from({length:32}, (_,i) => {
+            const id = '11111111-1111-1111-1111-' + String(i).padStart(12,'0');
+            const card = base.cloneNode(true);
+            card.id = 'run-' + id;
+            const cell = card.querySelector('[data-specialist]');
+            for (const role of roles) {
+                const copy = cell.cloneNode(true);
+                copy.dataset.specialist = role;
+                cell.before(copy, ' ');
+            }
+            cell.remove();
+            base.before(card);
+            return {id, state:'delegating', updated_at:'2026-01-01T00:00:00Z',
+                    specialists:{}, report_evidence_id:null};
+        });
+        base.remove();
+        const samples = [];
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        button.focus();
+        const css = getComputedStyle(button);
+        const luminance = color => color.match(/[0-9]+/g).slice(0,3).map(Number)
+            .map(c => c/255).map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4)
+            .reduce((sum,x,i) => sum+x*[.2126,.7152,.0722][i],0);
+        const stops = css.backgroundImage.match(/rgb\([^)]+\)/g);
+        if (!stops || stops.length !== 2) throw Error('review changed gradient');
+        const contrast = Math.min(...stops.map(luminance).map(bg=>(bg+.05)/(luminance(css.color)+.05)));
+        if (contrast < 4.5 || !button.textContent.trim()) throw Error('button contrast or name');
+        for (let n=0; n<20; n++) {
+            const state = n%2 ? 'running' : 'waiting';
+            for (const row of rows) row.specialists = Object.fromEntries(roles.map(k=>[k,state]));
+            const blob = JSON.stringify({runs:rows, checked_at:rows[0].updated_at});
+            window.fetch = async () => new Response(blob,{headers:{'Content-Type':'application/json'}});
+            const start = performance.now();
+            button.click();
+            await frame(); await frame();
+            const cells = [...document.querySelectorAll('[data-specialist]')];
+            if (cells.length !== 416 || cells.some(c=>c.textContent!==state) ||
+                document.activeElement !== button || document.documentElement.scrollWidth > innerWidth ||
+                button.getAttribute('aria-pressed') !== 'true') throw Error('activity update');
+            samples.push(performance.now()-start);
+            button.click();
+        }
+        samples.sort((a,b)=>a-b);
+        return {width:innerWidth, cells:416, trials:samples.length,
+                two_frame_p95_ms:samples[18], button_contrast:contrast};
+    }""")
+
+
 def run(browser):
     tree = ast.parse((ROOT / 'gabriel/identity/workbench.py').read_text())
     script = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
                   and getattr(n.targets[0], 'id', None) == 'ACTIVITY_SCRIPT')
+    style = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                 and getattr(n.targets[0], 'id', None) == 'STYLE')
     with sync_playwright() as driver:
         instance = driver.chromium.launch(executable_path=str(browser), headless=True,
             chromium_sandbox=True, args=['--disable-background-networking'])
@@ -75,7 +134,9 @@ def run(browser):
             page.keyboard.press('Tab')
             page.keyboard.press('Space')
             page.locator('body[data-result]').wait_for(state='attached', timeout=25000)
-            return dict(browser=browser.name, version=instance.version,
+            loads = [activity_load(instance.new_page(offline=True, reduced_motion='reduce',
+                        viewport=dict(width=width, height=900)), script, style) for width in (390, 1280)]
+            return dict(activity_load=loads, browser=browser.name, version=instance.version,
                         generated_activity=page.locator('body').get_attribute('data-result') == 'passed',
                         native_extension_tested=False)
         finally:

@@ -52,3 +52,45 @@ Generate a self-contained HTML report from a committed revision. Optional report
 python3 tooling/scripts/gabriel_readiness.py "$HOME/gabriel-review.html" --ref HEAD \
   --report "$UNIT_REPORT" --report "$INTEGRATION_REPORT"
 ```
+
+## Follow-up development checks
+
+All simulations use generated inputs. A passing check describes the tested path only.
+
+| Items | Implementation and evidence | Remaining limit |
+|---|---|---|
+| 1–2. Pairing and restart | The packaged browser lab records time to confirmed case pairing and time from graceful or abrupt shutdown to explicit lease revocation. It checks for lost selection and consent. | Run the pinned Linux lab. Measure first-use success separately and test native sleep. A process exit cannot revoke a server lease by itself. |
+| 3–5. Activity, accessibility and load | The offline activity smoke test exercises 32 runs with 13 specialist cells each, 20 updates per width at 390 and 1280 pixels. It checks focus, accessible status, button text contrast at both gradient stops, overflow, interrupted requests and stale responses. | Two animation frames measure local update latency only. Full-page accessibility, assistive technology, network delays and concurrent server load remain separate. |
+| 6. Setup | Preflight gives a next action and available parent filesystem bytes when readable. | Docker storage is separate. No disk threshold is imposed. |
+| 7–9. Skills and disagreements | The catalog tests check malformed and valid partial packets for 260 skills. The memory review preserves original fact positions. The collaboration view groups specialists by assessment and urgency and flags missing support, contradictions and visibility gaps. | Partial inputs test abstention and safe output. They cannot establish accuracy. Analysts reconcile the cited records. |
+| 10–12. Console changes and correlation | Generated heading changes and reorderings retain review boundaries. Timeline tests cover independent cases, fact types, repackaged inputs and the 900-second boundary. | Measure false positives with independently labelled data. |
+| 13–14. Sessions and recovery | Four parallel logins and selective revocations exercise isolation. A simulated directory subject replacement requires explicit relinking and keeps old sessions invalid. | This exercises the identity mapping layer. Verify the actual managed directory and recovery process separately. |
+| 15–17. Reports and retention | The archive tool below accepts audited organization reports. Counts expose pending exports, completed exports without disposition, pending purges and those blocked by holds. | A count cannot establish deletion. Investigate each pending item through the existing approval and reconciliation process. |
+| 18. Billing | The budget CLI compares submitted receipt lines against operator-reported settlements in the authenticated organization. | No provider fetch, full invoice completeness check or budget adjustment. |
+| 19. Release recovery | Run the command below with two distinct local image IDs. The rehearsal rebuilds generated data, simulates release rejection, restores the previous image into a fresh project, verifies the owner and encrypted evidence, and rejects the old cookie. | This exercises local recovery. No automatic production rollback or downgrade of a migrated database. |
+| 20. Windows packaging | Run the portable package check below. It checks exact bytes, ZIP metadata, repeatability and overwrite refusal. | A Windows runner result and native installation acceptance are separate requirements. |
+
+```sh
+python3 testing/gabriel_identity/release_recovery.py "$PREVIOUS_IMAGE_ID" "$CANDIDATE_IMAGE_ID"
+python3 testing/gabriel_browser/check_package.py
+```
+
+### Organization reports
+
+In the configured identity operator environment, use an owner or administrator session. Supported lookback windows are 1, 7, 30 and 90 days. The archive also accepts the JSON download from the operations page. Give each organization a separate, trusted private directory on a POSIX filesystem supporting hard links.
+
+```sh
+mkdir -m 700 "$ARCHIVE"
+python3 -m gabriel.identity.case_cli organization-report --token-file "$SESSION_FILE" --days 7 |
+  python3 tooling/scripts/gabriel_report_archive.py "$ARCHIVE" --cadence weekly --template summary
+```
+
+Run the pipeline from an authorized scheduler with a valid session. No scheduler or persistent credential is installed. Choose daily, weekly (ISO week) or monthly UTC periods independently of the lookback window. A summary JSON includes period activity and current review counts. A review CSV contains current review counts and provenance. A report must be from the current period. The tool publishes a read-only file once per period, window and template and refuses existing names. Save the returned SHA-256 separately and check it before use. A matching source checksum alone cannot authenticate a report. The filesystem owner can still remove or change files.
+
+### Invoice comparison
+
+Run the following command in the configured operator environment with a private JSON file containing an array of 1–1,000 lines up to 256 KiB. Each line must contain exactly a reservation UUID in `reservation_id`, a lowercase SHA-256 hex `receipt_digest` and integer `actual_microusd` from 0 through 100,000,000. Duplicate IDs or receipts are rejected. Differences use one-based line numbers. A missing or unsettled line may also be outside this organization.
+
+```sh
+python3 -m gabriel.identity.budget_cli --token-file "$SESSION_FILE" compare-invoice < "$INVOICE_FILE"
+```

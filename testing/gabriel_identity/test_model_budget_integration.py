@@ -281,9 +281,15 @@ def test_cli_uses_private_session_and_dsn_files_without_echo(tenant,budget,tmp_p
         target.write_text(value)
         target.chmod(0o600)
     env={**os.environ,'GABRIEL_IDENTITY_DSN_FILE':str(dsn_file)}
-    def call(*args):
+    def call(*args, data=None):
         return subprocess.run([sys.executable,'-m','gabriel.identity.budget_cli','--token-file',str(token_file),*args],
-                              env=env,capture_output=True,text=True,timeout=20)
+                              env=env,capture_output=True,text=True,timeout=20,input=data)
+    packet = json.dumps([dict(reservation_id=str(uuid4()), receipt_digest='d'*64, actual_microusd=1)])
+    compared = call('compare-invoice', data=packet)
+    assert compared.returncode == 0 and 'missing_or_unsettled' in compared.stdout
+    assert 'd'*64 not in compared.stdout
+    for bad in (packet.replace('{', '{"actual_microusd": 2,'), packet + ' '*262145):
+        assert call('compare-invoice', data=bad).returncode == 1
     result=call('status')
     assert result.returncode==0 and json.loads(result.stdout)['result']['unit']=='microUSD'
     assert tenant.token not in result.stdout and tenant.db.app not in result.stdout
@@ -329,3 +335,20 @@ def test_append_only_runtime_permissions_and_upgrade_rollback(tenant,budget,job,
     monkeypatch.setattr(Path,'read_text',original)
     migrate(tenant.db.owner)
     assert budget.status(tenant.token)['usage']['held_slots']==0
+
+
+def test_compare_supplied_invoice_lines(tenant, budget, job, quote):
+    row = reserve(tenant, budget, job, quote)
+    line = dict(reservation_id=str(row['id']), actual_microusd=700, receipt_digest='c'*64)
+    compare = lambda *lines: budget.compare_invoice(tenant.token, list(lines))
+    assert compare(line)['differences'][0]['reason'] == 'missing_or_unsettled'
+    budget.claim(tenant.token, row['id'])
+    budget.settle(tenant.token, row['id'], 700, 'c'*64)
+    for bad in ([], [line, line], [line, dict(line, reservation_id=uuid4())],
+                [dict(line, actual_microusd=True)], [dict(line, actual_microusd=-1)]):
+        with pytest.raises(InvalidIdentityInput):
+            compare(*bad)
+    for change in (dict(actual_microusd=701), dict(receipt_digest='d'*64)):
+        assert compare(dict(line, **change))['differences'] == [
+            dict(line=1, reason='receipt_or_amount_mismatch')]
+    assert compare(line)['matched'] == 1

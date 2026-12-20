@@ -101,7 +101,7 @@ COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/
 COPY gabriel/toolbus.py /repo/gabriel/toolbus.py
 COPY gabriel/toolbox/server.py /repo/gabriel/toolbox/server.py
 COPY gabriel/hermes/ /repo/gabriel/hermes/
-COPY tooling/scripts/gabriel_extension_package.py tooling/scripts/gabriel_candidate_export.py /repo/tooling/scripts/
+COPY tooling/scripts/gabriel_extension_package.py tooling/scripts/gabriel_candidate_export.py tooling/scripts/gabriel_report_archive.py /repo/tooling/scripts/
 COPY gabriel/identity/checkpoint_cli.py /app/gabriel/identity/
 COPY gabriel/identity/provider_probe.py gabriel/identity/model_lab.py /app/gabriel/identity/
 COPY gabriel/identity/model_validation.py /app/gabriel/identity/

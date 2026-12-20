@@ -167,6 +167,13 @@ def test_oidc_subject_maps_only_to_preprovisioned_members_and_unlink_revokes_ses
     tenant.service.unlink_oidc_identity(tenant.token,member)
     with pytest.raises(AuthenticationDenied): tenant.service.whoami(grant.token)
     with pytest.raises(AuthenticationDenied): tenant.service.login_oidc(claims)
+    replacement = dict(claims, subject='directory-recovered-subject')
+    with pytest.raises(AuthenticationDenied): tenant.service.login_oidc(replacement)
+    tenant.service.link_oidc_identity(tenant.token, member, issuer, replacement['subject'])
+    recovered = tenant.service.login_oidc(replacement)
+    assert tenant.service.whoami(recovered.token).user_id == member
+    with pytest.raises(AuthenticationDenied): tenant.service.login_oidc(claims)
+    with pytest.raises(AuthenticationDenied): tenant.service.whoami(grant.token)
 
 
 
@@ -329,3 +336,15 @@ def test_cli_round_trip_uses_real_session_and_hides_storage_configuration(tenant
     assert str(tenant.org) in proc.stdout
     assert tenant.token not in proc.stdout and tenant.db.app not in proc.stdout
     assert not proc.stderr
+
+
+def test_parallel_session_revocations_are_independent(tenant):
+    service = tenant.service
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        tokens = list(pool.map(lambda _: service.login(tenant.org, 'owner', tenant.password).token, range(4)))
+        assert len(set(tokens)) == 4
+        list(pool.map(service.logout, tokens[::2]))
+        for token in tokens[::2]:
+            with pytest.raises(AuthenticationDenied):
+                service.whoami(token)
+        assert all(p.organization_id == tenant.org for p in pool.map(service.whoami, tokens[1::2]))

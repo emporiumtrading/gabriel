@@ -2741,8 +2741,18 @@ class Workbench:
                      e(row['contradiction_count']),e(row['urgency'])) for row in report['roles']])
                 body+='<h2>Attention order</h2><p>'+e(', '.join(report['attention_order']) or 'No role reported urgent review or a visibility gap.')+'</p>'
                 body+='<h2>Disagreements</h2>'
-                body+=('<p>No cross-specialist disagreement was reported by the bounded result states.</p>' if not report['disagreements'] else
-                       ''.join('<section><h3>'+e(item['dimension'])+'</h3><p>'+e(item['interpretation'])+'</p><p>'+e(str(item['values']))+'</p></section>' for item in report['disagreements']))
+                if not report['disagreements']:
+                    body+='<p>No cross-specialist disagreement was reported by the bounded result states.</p>'
+                for item in report['disagreements']:
+                    body+='<h3>'+e(item['dimension'].replace('_',' ').capitalize())+'</h3><p>'+e(item['interpretation'])+'</p>'
+                    body+=table(['Reported state','Contributing specialists'],[
+                        (e(state.replace('_',' ')),e(', '.join(roles).replace('_',' ')))
+                        for state,roles in item['roles_by_value'].items()])
+                if report['review_signals']:
+                    body+='<h2>Evidence to revisit</h2><p>Compare the original receipts before drawing conclusions.</p>'
+                    body+=table(['Specialist','Review reason'],[
+                        (e(row['role'].replace('_',' ')),e(', '.join(row['reasons'])))
+                        for row in report['review_signals']])
                 body+='<h2>Handoff map</h2>'+table(['From','Next specialist lanes','Reason'],[
                     (e(item['source'].replace('_',' ')),e(', '.join(item['targets']).replace('_',' ')),e(item['reason'])) for item in report['handoffs']])
                 body+='<h2>Limitations</h2>'+''.join('<p>'+e(item)+'</p>' for item in report['limitations'])

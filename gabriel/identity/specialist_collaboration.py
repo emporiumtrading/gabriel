@@ -104,6 +104,26 @@ def synthesize(records):
     if len(urgency_counts) > 1:
         disagreements.append(dict(dimension='urgency', values=dict(sorted(urgency_counts.items())),
                                   interpretation='Urgency differs by role; do not collapse the highest or lowest state without analyst review.'))
+    for difference in disagreements:
+        dimension = difference['dimension']
+        difference['roles_by_value'] = {
+            value: [row['role'] for row in summaries if row[dimension] == value]
+            for value in difference['values']
+        }
+    # Review signals describe coverage only. Never infer accuracy from counts.
+    review_signals = []
+    for row in summaries:
+        reasons = []
+        if row['contradiction_count']:
+            reasons.append('reported contradictions')
+        if row['hypothesis_count'] and not row['observation_count']:
+            reasons.append('hypotheses without observations')
+        if row['observation_count'] and not row['alternative_count']:
+            reasons.append('no alternative explanation recorded')
+        if row['urgency'] == 'visibility_gap':
+            reasons.append('limited visibility')
+        if reasons:
+            review_signals.append(dict(role=row['role'], reasons=reasons))
     handoffs = [
         dict(source=role, targets=list(HANDOFFS[role]), reason=HANDOFF_REASONS[role])
         for role in ROLES if role in by_role
@@ -119,6 +139,7 @@ def synthesize(records):
         urgency_counts=dict(sorted(urgency_counts.items())),
         assessment_counts=dict(sorted(assessment_counts.items())),
         disagreements=disagreements,
+        review_signals=review_signals,
         handoffs=handoffs,
         source_authenticity='unverified',
         coverage='partial',

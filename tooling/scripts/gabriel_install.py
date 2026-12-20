@@ -322,7 +322,14 @@ def installation_preflight(root, port, image):
             validate_installation_image(image)
         except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError, IndexError):
             issue('image_unavailable', 'Verify the local image ID, non-root user and database TLS label.')
-    return dict(ready_for_prepare=not issues, issues=issues, production_admitted=False)
+    try:
+        free_bytes = shutil.disk_usage(root.parent).free
+    except OSError:
+        free_bytes = None
+    return dict(ready_for_prepare=not issues, issues=issues, production_admitted=False,
+                parent_free_bytes=free_bytes,
+                next_step=(issues[0]['guidance'] + ' Then repeat preflight.' if issues else
+                           'Check Docker storage separately before running prepare on this target.'))
 
 
 def prepare(root,port,image,*,allow_unverified_source=False):

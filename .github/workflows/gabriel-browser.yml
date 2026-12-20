@@ -29,3 +29,12 @@ jobs:
           path: ${{ runner.temp }}/gabriel-browser-evidence
           if-no-files-found: error
           retention-days: 14
+  windows-package:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check extension bytes, metadata and exclusive output on Windows
+        run: python testing/gabriel_browser/check_package.py
