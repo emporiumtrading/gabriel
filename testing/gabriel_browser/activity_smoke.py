@@ -129,7 +129,7 @@ def activity_load(page, script, style):
 
 
 def run(browser):
-    tree = ast.parse((ROOT / 'gabriel/identity/workbench.py').read_text())
+    tree = ast.parse((ROOT / 'gabriel/identity/workbench.py').read_text(encoding='utf-8'))
     script = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
                   and getattr(n.targets[0], 'id', None) == 'ACTIVITY_SCRIPT')
     style = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)

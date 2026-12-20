@@ -40,7 +40,7 @@ def layout(page, kind):
 
 def exercise(instance, root):
     page = instance.new_page(offline=True)
-    source = (root/'gabriel/browser_extension/navigator.js').read_text()
+    source = (root/'gabriel/browser_extension/navigator.js').read_text(encoding='utf-8')
     inspect = source[source.index('export function inspectConsole'):].replace('export ', '', 1)
     mutations = {
         'controls': "document.querySelector('input').type='password'",
