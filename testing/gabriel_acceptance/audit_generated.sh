@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 python_bin="${1:?supply the Python executable with Playwright}"
 browser="${2:?supply the Chrome or Brave executable}"
-work_dir=$(mktemp -d "${TMPDIR:-/tmp}/gabriel-page-audit.XXXXXXXX")
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/gabriel-page-audit-XXXXXXXX")
 project="gabriel-pages-$(basename "$work_dir" | tr 'A-Z' 'a-z')"
 compose=(docker compose --project-name "$project" -f compose.gabriel-identity.yml -f "$work_dir/over.yml")
 cleanup() {
