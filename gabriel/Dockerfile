@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
 ENV PYTHONPATH=/app:/repo
 WORKDIR /repo
 COPY conftest.py pytest.ini /repo/
-COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_inventory.py /repo/tooling/scripts/
+COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_inventory.py tooling/scripts/gabriel_release_review.py /repo/tooling/scripts/
 COPY testing/gabriel_runtime/ /repo/testing/gabriel_runtime/
 USER 10001:10001
 ENTRYPOINT ["python", "tooling/scripts/pytest_isolated.py", "unit", "testing/gabriel_runtime", "--strict", "--parallel", "1"]

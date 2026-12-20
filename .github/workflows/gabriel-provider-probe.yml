@@ -1,7 +1,17 @@
 name: Gabriel bounded provider probe and ARM64 build
 on:
+  push:
+    branches: ['master']
+    paths:
+      - 'gabriel/**'
+      - 'testing/gabriel_identity/**'
+      - 'tooling/scripts/gabriel_*.py'
+      - 'compose.gabriel*.yml'
+      - '.github/workflows/gabriel-provider-probe.yml'
   pull_request:
     paths:
+      - 'tooling/scripts/gabriel_report_archive.py'
+      - 'tooling/scripts/gabriel_release_review.py'
       - 'gabriel/identity/**'
       - 'testing/gabriel_identity/**'
       - 'tooling/scripts/gabriel_candidate_export.py'

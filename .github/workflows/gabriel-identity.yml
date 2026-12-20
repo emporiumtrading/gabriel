@@ -1,8 +1,10 @@
 name: Gabriel database identity
 on:
   push:
-    branches: ['feature/gabriel-identity', 'feature/gabriel-service-identity', 'feature/gabriel-provider-secrets', 'feature/gabriel-durable-tasks', 'feature/gabriel-case-evidence', 'feature/gabriel-action-approvals', 'feature/gabriel-retention-holds', 'feature/gabriel-custody-checkpoints', 'feature/gabriel-checkpoint-policy', 'feature/gabriel-evidence-key-lifecycle', 'feature/gabriel-browser-pairing', 'feature/gabriel-browser-observations', 'feature/gabriel-browser-privacy-guards', 'feature/gabriel-browser-client']
+    branches: ['master', 'feature/gabriel-identity', 'feature/gabriel-service-identity', 'feature/gabriel-provider-secrets', 'feature/gabriel-durable-tasks', 'feature/gabriel-case-evidence', 'feature/gabriel-action-approvals', 'feature/gabriel-retention-holds', 'feature/gabriel-custody-checkpoints', 'feature/gabriel-checkpoint-policy', 'feature/gabriel-evidence-key-lifecycle', 'feature/gabriel-browser-pairing', 'feature/gabriel-browser-observations', 'feature/gabriel-browser-privacy-guards', 'feature/gabriel-browser-client']
     paths:
+      - 'tooling/scripts/gabriel_report_archive.py'
+      - 'tooling/scripts/gabriel_release_review.py'
       - 'gabriel/capabilities.py'
       - 'gabriel/identity/**'
       - 'gabriel/browser_extension/**'
@@ -19,6 +21,8 @@ on:
       - '.github/workflows/gabriel-identity.yml'
   pull_request:
     paths:
+      - 'tooling/scripts/gabriel_report_archive.py'
+      - 'tooling/scripts/gabriel_release_review.py'
       - 'gabriel/capabilities.py'
       - 'gabriel/identity/**'
       - 'gabriel/browser_extension/**'

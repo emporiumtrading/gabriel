@@ -1,7 +1,15 @@
 name: Gabriel defensive image security
 on:
+  push:
+    branches: ['master']
+    paths:
+      - 'gabriel/**'
+      - 'testing/gabriel_identity/**'
+      - 'tooling/scripts/gabriel_*.py'
+      - 'compose.gabriel*.yml'
+      - '.github/workflows/gabriel-security.yml'
   pull_request:
-    paths: ['gabriel/**', 'compose.gabriel-installation.yml', 'tooling/scripts/gabriel_install.py',
+    paths: ['tooling/scripts/gabriel_report_archive.py', 'gabriel/**', 'compose.gabriel-installation.yml', 'tooling/scripts/gabriel_install.py',
       'tooling/scripts/gabriel_toolbus_prepare.py', '.github/workflows/gabriel-security.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md',
       'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
   workflow_dispatch:

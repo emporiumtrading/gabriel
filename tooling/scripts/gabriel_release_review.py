@@ -13,6 +13,11 @@ from gabriel_inventory import git
 DOCS = 'docs/readmes/'
 REGISTER = DOCS + 'GABRIEL_IMPLEMENTATION_REVIEW.md'
 PACKAGER = 'tooling/scripts/gabriel_extension_package.py'
+ARCHIVER = 'tooling/scripts/gabriel_report_archive.py'
+SCRIPT_TARGETS = {
+    PACKAGER: ('gabriel/identity/Dockerfile', 'extension-package', './'),
+    ARCHIVER: ('gabriel/identity/Dockerfile', 'runtime', '/app/gabriel/identity/report_archive.py'),
+}
 # Only these named stages feed the local candidate. Test images and probes are separate.
 STAGES = {
     'gabriel/Dockerfile': {'runtime', 'production'},
@@ -100,14 +105,16 @@ def stage_inputs(path, text, files):
         require(command not in {'ADD', 'ONBUILD'} and '--mount=' not in line, 'unreviewed build input')
         if command != 'COPY':
             continue
-        inputs = shlex.split(rest[0])[:-1]
+        parts = shlex.split(rest[0])
+        inputs = parts[:-1]
         require(inputs, 'missing COPY input')
         if inputs[0].startswith('--from='):
             origin = inputs[0].split('=', 1)[1]
             require(origin in STAGES[path] and origin in seen and origin != stage, 'unreviewed COPY stage')
             continue
         for name in inputs:
-            require((name.startswith('gabriel/') or name == PACKAGER)
+            require((name.startswith('gabriel/') or (len(inputs) == 1 and
+                     SCRIPT_TARGETS.get(name) == (path, stage, parts[-1])))
                     and '..' not in name.split('/') and not name.startswith(OUTSIDE_CANDIDATE),
                     'unreviewed local input')
             paths = [p for p in files if p.startswith(name)] if name.endswith('/') else [name]
@@ -132,7 +139,7 @@ def review(root, ref):
     for path in STAGES:
         for item, stages in stage_inputs(path, read(path), files).items():
             uses[item].update(stages)
-    require(DEPLOYMENT <= files.keys() and PACKAGER in uses, 'candidate deployment inputs missing')
+    require(DEPLOYMENT <= files.keys() and SCRIPT_TARGETS.keys() <= uses.keys(), 'candidate deployment inputs missing')
     for path, record in files.items():
         if path in uses:
             record.update(disposition='retain', basis='selected COPY', stages=sorted(uses[path]))

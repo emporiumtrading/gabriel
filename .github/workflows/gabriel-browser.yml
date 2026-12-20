@@ -1,10 +1,10 @@
 name: Gabriel packaged browser lab
 on:
   push:
-    branches: ['feature/gabriel-browser-lab', 'dev/gabriel-readiness']
-    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml']
+    branches: ['feature/gabriel-browser-lab', 'dev/gabriel-readiness', 'dev/gabriel-engineering-36', 'master']
+    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_acceptance/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml']
   pull_request:
-    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
+    paths: ['gabriel/**', 'testing/gabriel_browser/**', 'testing/gabriel_acceptance/**', 'testing/gabriel_identity/tls_lab.py', 'tooling/scripts/gabriel_browser_check.sh', 'tooling/scripts/gabriel_extension_package.py', 'compose.gabriel-browser-lab.yml', '.github/workflows/gabriel-browser.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md', 'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,3 +38,10 @@ jobs:
           persist-credentials: false
       - name: Check extension bytes, metadata and exclusive output on Windows
         run: python testing/gabriel_browser/check_package.py
+
+      - name: Install Chromium for an isolated native extension smoke test
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium
+      - name: Verify native extension startup and restart
+        run: python testing/gabriel_browser/native_package.py
