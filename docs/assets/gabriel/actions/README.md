@@ -1,53 +1,53 @@
-# Gabriel investigation and action gallery
+# From a question to a finding
 
-Five actual workbench captures use generated data, an ephemeral PostgreSQL database, and the real isolated log parser. Three workflow concepts illustrate Gabriel's supervised investigation flow and analyst review. The concepts are labeled design previews; they do not perform investigation or response actions. Each image is assigned to a product stage so the gallery explains when the photo appears in the workflow.
+[Back to Gabriel](../../../../README.md) · [Workbench tour](../screenshots/README.md) · [Capture manifest](manifest.json)
 
-No real customer telemetry, provider credentials or paid model calls were used. These images do not establish production AI qualification. [Capture provenance and checksums](manifest.json) records the exact source and Docker CI artifact.
+Five Workbench captures follow a local investigation using generated evidence, a temporary PostgreSQL database and the isolated log parser. The three images under [Design concepts](#design-concepts) illustrate proposed interactions. No customer telemetry, provider credentials or paid inference were used.
 
-[Open the self-contained interactive workflow concept](../../../demos/gabriel-action-workflow.html). Download the HTML and open it locally to switch among the three views. It makes no network requests.
+## Choose a permitted tool
 
-## Stage 1 — Preflight and assignment
+Which input could answer the case question? The specialist and tool selector brings that choice next to the evidence field. The selected artifact defines what the local check can inspect.
 
-### Choose a specialist and run an allowed local tool
+![Specialist, tool and input evidence fields in the case workspace](select-investigation-tool.png)
 
-![Choose a specialist and run an allowed local tool](select-investigation-tool.png)
+## Check the source behind the finding
 
-## Stage 2 — Investigation
+The log review produces a stored result. Open its evidence record to check the observed values before treating a pattern as an incident.
 
-### Review the actual encrypted log-analysis result
+![Encrypted local log review in the evidence and custody view](verified-tool-findings.png)
 
-![Review the actual encrypted log-analysis result](verified-tool-findings.png)
+## Give the next check an owner
 
-## Stage 3 — Specialist analysis
+The example asks what needs verification before considering containment. Record a benign explanation and who can confirm it. That makes the unresolved question clear at handoff.
 
-### Assign ownership, record findings and ask the next question
+![Case assignment and follow-up questions](analyst-next-actions.png)
 
-![Assign ownership, record findings and ask the next question](analyst-next-actions.png)
+## Review what the organization remembers
 
-## Stage 6 — Mobile review
+A reference may help interpret another sign-in later. Decide whether to approve it for reuse, leave it pending or forget it. Changes to eligibility can affect future reviews.
 
-### Review investigation questions on mobile
+![Reference review with a decision selector and a forget control](review-before-learning.png)
 
-![Review investigation questions on mobile](mobile-analyst-review.png)
+## Revisit the question on mobile
 
-## Stage 4 — Evidence and learning
+<p align="center"><a href="mobile-analyst-review.png"><img src="mobile-analyst-review.png" width="340" alt="Responsive layout showing the open investigation questions"></a></p>
 
-### Review a proposed reference before reuse
+## Design concepts
 
-![Review a proposed reference before reuse](review-before-learning.png)
+The next three screens are illustrative. They capture design intentions for a future supervised workflow. No button in these images grants permission or performs a response.
 
-## Stage 5 — Governance and response concepts
+[Offline walkthrough source](../../../demos/gabriel-action-workflow.html) · Open the HTML file from a local checkout to switch among the proposed views without a network connection.
 
-Gabriel's supervised investigation flow is required by the product design. At this capture revision its runtime integration was still in progress. External response connectors and approval buttons in these concepts are unavailable.
+### Check scope before starting
 
-### Preflight before autonomous investigation
+![Design concept showing the selected consoles, permissions and review limits](preview-preflight.png)
 
-![Preflight before autonomous investigation — illustrative design](preview-preflight.png)
+### Follow specialist assignments
 
-### Supervisor assignments and analyst progress
+![Design concept showing progress, evidence and an unresolved decision](preview-specialists.png)
 
-![Supervisor assignments and analyst progress — illustrative design](preview-specialists.png)
+### Review a proposal
 
-### Proposed response and analyst approval
+![Design concept for reviewing a recommendation with execution disabled](preview-response.png)
 
-![Proposed response and analyst approval — illustrative design](preview-response.png)
+[Return to the full gallery ↑](../PHOTO_GALLERY.md)

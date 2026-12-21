@@ -1,28 +1,43 @@
-# Gabriel screen gallery
+# Inside the Workbench
 
-Actual Gabriel workbench screens captured in the isolated Chrome browser lab using generated data. The photos are staged as part of the user journey: investigation, specialist analysis, governance, evidence, and mobile review. These images demonstrate the interface; they do not establish production readiness, live threat detection or model qualification. The source checkout and image hashes are recorded in [manifest.json](manifest.json).
+[Back to Gabriel](../../../../README.md) · [Investigation tools](../actions/README.md) · [Capture manifest](manifest.json)
 
-## Stage 2 — Investigation
+These six screenshots show the Workbench running in an isolated Chrome lab with generated data. The manifest identifies the revision and records a checksum for each image. The screenshots illustrate the interface. They cannot establish live detection accuracy or deployment readiness.
 
-![Investigation queue](investigations.png)
+## Find the case
 
-## Stage 2 — Investigation
+The queue puts the status and last update beside the case name. Start here when picking up an investigation from another shift.
 
-![Case workspace](case-workspace.png)
+![Investigation queue showing an open generated case](investigations.png)
 
-## Stage 3 — Specialist analysis
+## Define the question
 
-![Specialist assessments](specialist-assessments.png)
+Open the workspace to see ownership, coverage and the available review paths. The example case has partial coverage, an important constraint on any conclusions drawn from it.
 
-## Stage 5 — Governance and response
+![Case workspace with partial coverage, assignment and investigation controls](case-workspace.png)
 
-![Spending controls](spending-controls.png)
+## Read the assessment
 
-## Stage 4 — Evidence and learning
+Compare observations with hypotheses and contradictions. A source can support an observation while leaving its cause unsettled.
 
-![Case provenance](case-provenance.png)
+![Specialist assessment showing the separation of observations and hypotheses](specialist-assessments.png)
 
-## Stage 6 — Mobile review
+## Follow the evidence
 
-![Mobile layout](mobile-case.png)
+Use the record identifiers and metadata to trace how a finding entered the case. The provenance view supports a later review without putting every raw artifact into a handoff.
 
+![Case provenance and record identifiers](case-provenance.png)
+
+## Check spending
+
+The spending screen distinguishes configured limits from reported usage. An operator still needs to reconcile actual charges with the provider.
+
+![Daily and monthly AI spending controls](spending-controls.png)
+
+## Review on a narrow screen
+
+The responsive layout puts navigation and case status above the detailed record. This is a browser viewport capture.
+
+<p align="center"><a href="mobile-case.png"><img src="mobile-case.png" width="340" alt="Mobile browser view of the generated case"></a></p>
+
+[Next · How a local tool result becomes a case record →](../actions/README.md)
