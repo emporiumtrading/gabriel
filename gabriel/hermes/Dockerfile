@@ -34,8 +34,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-        amd64) apk_pin=3.0.13-r0 busybox_pin=1.37.0-r35 ;; \
-        arm64) apk_pin=3.0.12-r0 busybox_pin=1.37.0-r32 ;; \
+        amd64) apk_pin=3.0.14-r0 busybox_pin=1.37.0-r35 ;; \
+        arm64) apk_pin=3.0.14-r0 busybox_pin=1.37.0-r35 ;; \
         *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     apk add --no-cache \
