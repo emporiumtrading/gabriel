@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="328" viewBox="0 0 1440 328" role="img"><title>Scope, preserve, investigate, hand off</title>
+<defs>
+<radialGradient id="sky" cx=".5" cy=".31" r=".74"><stop stop-color="#20445d"/><stop offset=".39" stop-color="#10263c"/><stop offset=".8" stop-color="#091424"/><stop offset="1" stop-color="#060e19"/></radialGradient>
+<linearGradient id="gold" x1=".16" y1="0" x2=".8" y2="1"><stop stop-color="#a26f35"/><stop offset=".29" stop-color="#ffe3a0"/><stop offset=".47" stop-color="#fff7d7"/><stop offset=".69" stop-color="#d8a361"/><stop offset="1" stop-color="#936237"/></linearGradient>
+<linearGradient id="pale" x2=".08" y2="1"><stop stop-color="#fffbee"/><stop offset="1" stop-color="#d2deed"/></linearGradient>
+<linearGradient id="sea" x1="0" y1=".1" x2="1" y2="1"><stop stop-color="#489899"/><stop offset=".48" stop-color="#174956"/><stop offset="1" stop-color="#071322"/></linearGradient>
+<radialGradient id="flare"><stop stop-color="#ffdfa0" stop-opacity=".55"/><stop offset="1" stop-color="#eb9f40" stop-opacity="0"/></radialGradient>
+<path id="spark" d="M0-12 Q1-1 9 0 Q1 1 0 12 Q-1 1-9 0 Q-1-1 0-12" fill="#ffedb1"/>
+</defs>
+<rect width="1440" height="328" rx="24" fill="url(#sky)"/><circle cx="304" cy="58" r="1.6" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="884" cy="51" r="0.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="533" cy="72" r="0.9" opacity="0.55" fill="#ffe8ad"/>
+<circle cx="191" cy="128" r="1.2" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="1266" cy="123" r="0.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1213" cy="41" r="1.2" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="819" cy="121" r="1.6" opacity="0.55" fill="#80d4db"/>
+<circle cx="456" cy="226" r="1.2" opacity="0.22" fill="#80d4db"/>
+<circle cx="1140" cy="95" r="1.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="454" cy="316" r="1.6" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="930" cy="262" r="0.9" opacity="0.55" fill="#80d4db"/>
+<circle cx="1121" cy="208" r="1.6" opacity="0.15" fill="#80d4db"/>
+<circle cx="581" cy="197" r="1.2" opacity="0.15" fill="#d7ecff"/>
+<circle cx="387" cy="146" r="1.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="226" cy="196" r="0.6" opacity="0.22" fill="#d7ecff"/>
+<circle cx="751" cy="82" r="0.9" opacity="0.15" fill="#80d4db"/>
+<circle cx="674" cy="208" r="1.6" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="681" cy="143" r="0.6" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="1260" cy="134" r="1.6" opacity="0.15" fill="#80d4db"/>
+<circle cx="323" cy="275" r="0.9" opacity="0.15" fill="#80d4db"/>
+<circle cx="654" cy="222" r="1.6" opacity="0.55" fill="#d7ecff"/>
+<circle cx="293" cy="276" r="1.2" opacity="0.4" fill="#d7ecff"/>
+<circle cx="940" cy="205" r="0.9" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1110" cy="242" r="1.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1073" cy="194" r="0.9" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="773" cy="188" r="0.9" opacity="0.22" fill="#80d4db"/>
+<circle cx="65" cy="259" r="0.6" opacity="0.4" fill="#d7ecff"/>
+<circle cx="1388" cy="46" r="0.9" opacity="0.4" fill="#d7ecff"/>
+<circle cx="265" cy="203" r="0.9" opacity="0.4" fill="#80d4db"/>
+<circle cx="890" cy="73" r="1.6" opacity="0.55" fill="#80d4db"/>
+<circle cx="1018" cy="208" r="1.2" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="588" cy="125" r="0.9" opacity="0.55" fill="#80d4db"/>
+<circle cx="988" cy="97" r="1.2" opacity="0.22" fill="#d7ecff"/>
+<circle cx="205" cy="187" r="1.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1208" cy="143" r="1.2" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="261" cy="198" r="0.6" opacity="0.55" fill="#ffe8ad"/>
+<circle cx="126" cy="205" r="1.6" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="681" cy="141" r="0.6" opacity="0.15" fill="#80d4db"/>
+<circle cx="725" cy="177" r="1.2" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="1383" cy="107" r="1.6" opacity="0.55" fill="#d7ecff"/>
+<circle cx="714" cy="197" r="0.6" opacity="0.22" fill="#80d4db"/>
+<circle cx="1299" cy="36" r="1.6" opacity="0.55" fill="#80d4db"/>
+<circle cx="580" cy="46" r="1.6" opacity="0.55" fill="#ffe8ad"/>
+<circle cx="803" cy="31" r="0.9" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="1028" cy="196" r="1.6" opacity="0.15" fill="#80d4db"/>
+<circle cx="1254" cy="110" r="1.2" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1407" cy="124" r="0.9" opacity="0.15" fill="#d7ecff"/>
+<circle cx="821" cy="13" r="0.9" opacity="0.55" fill="#d7ecff"/>
+<circle cx="1137" cy="52" r="1.2" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="227" cy="21" r="1.2" opacity="0.22" fill="#d7ecff"/>
+<circle cx="826" cy="92" r="0.9" opacity="0.22" fill="#80d4db"/>
+<circle cx="697" cy="263" r="1.2" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="600" cy="199" r="1.6" opacity="0.22" fill="#d7ecff"/>
+<circle cx="525" cy="197" r="1.2" opacity="0.22" fill="#d7ecff"/>
+<circle cx="273" cy="44" r="0.6" opacity="0.15" fill="#d7ecff"/>
+<circle cx="650" cy="69" r="1.6" opacity="0.55" fill="#80d4db"/>
+<circle cx="347" cy="223" r="1.6" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="534" cy="215" r="1.6" opacity="0.4" fill="#d7ecff"/>
+<circle cx="1315" cy="140" r="1.2" opacity="0.4" fill="#80d4db"/>
+<circle cx="698" cy="116" r="0.9" opacity="0.55" fill="#d7ecff"/>
+<circle cx="272" cy="149" r="0.9" opacity="0.22" fill="#80d4db"/>
+<circle cx="786" cy="161" r="0.9" opacity="0.22" fill="#80d4db"/>
+<circle cx="981" cy="311" r="0.9" opacity="0.4" fill="#d7ecff"/>
+<circle cx="570" cy="226" r="1.2" opacity="0.55" fill="#ffe8ad"/>
+<circle cx="1406" cy="83" r="0.6" opacity="0.22" fill="#d7ecff"/>
+<circle cx="257" cy="33" r="0.9" opacity="0.4" fill="#ffe8ad"/>
+<circle cx="1117" cy="73" r="1.6" opacity="0.4" fill="#80d4db"/>
+<circle cx="1126" cy="259" r="0.9" opacity="0.4" fill="#80d4db"/>
+<circle cx="648" cy="236" r="1.2" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1280" cy="220" r="0.9" opacity="0.55" fill="#d7ecff"/>
+<circle cx="458" cy="291" r="1.2" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="373" cy="66" r="1.2" opacity="0.55" fill="#ffe8ad"/>
+<circle cx="261" cy="89" r="1.2" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="1174" cy="303" r="0.9" opacity="0.4" fill="#d7ecff"/>
+<circle cx="834" cy="152" r="1.2" opacity="0.22" fill="#80d4db"/>
+<circle cx="1002" cy="114" r="1.2" opacity="0.4" fill="#d7ecff"/>
+<circle cx="119" cy="89" r="0.6" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="1387" cy="52" r="0.6" opacity="0.22" fill="#ffe8ad"/>
+<circle cx="1005" cy="83" r="0.9" opacity="0.55" fill="#ffe8ad"/>
+<circle cx="80" cy="224" r="1.2" opacity="0.55" fill="#d7ecff"/>
+<circle cx="133" cy="122" r="1.2" opacity="0.4" fill="#80d4db"/>
+<circle cx="610" cy="139" r="1.6" opacity="0.15" fill="#80d4db"/>
+<circle cx="69" cy="98" r="0.6" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="750" cy="24" r="1.2" opacity="0.15" fill="#d7ecff"/>
+<circle cx="969" cy="17" r="0.9" opacity="0.15" fill="#ffe8ad"/>
+<circle cx="37" cy="281" r="1.2" opacity="0.22" fill="#d7ecff"/><g transform="translate(180 112)"><circle r="78" stroke="#598c99" stroke-dasharray="2 6" fill="none"/><circle r="67" stroke="#987d50" fill="#10263c"/><g stroke="#f7d597" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="-47" y="-35" width="94" height="70" rx="8"/><path d="M-47-14H47M-35-25h1m10 0h1m10 0h1M-32 4h34m-34 15h23"/><circle cx="26" cy="22" r="21" fill="#10263c"/><path d="m16 22 7 7 13-15"/></g></g><text x="180" y="241" text-anchor="middle" font-size="43" letter-spacing="0" font-family="Georgia, Times New Roman, serif" fill="#f6f4ea">Scope</text><text x="180" y="286" text-anchor="middle" font-size="26" letter-spacing="0" font-family="Arial, Helvetica, sans-serif" fill="#b0cada">Approved tabs</text><path d="M276 112h168" stroke="#639095" stroke-width="2"/><path d="M422 103l19 9-19 9" stroke="#ecc27f" stroke-width="3" fill="none"/><use xlink:href="#spark" transform="translate(355 112) scale(1.2)"/><g transform="translate(540 112)"><circle r="78" stroke="#598c99" stroke-dasharray="2 6" fill="none"/><circle r="67" stroke="#987d50" fill="#10263c"/><g stroke="#f7d597" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m0-42 49 24L0 6l-49-24ZM-49-1 0 23 49-1M-49 16 0 40 49 16"/><path stroke="#84dacf" d="M-19-18h38"/></g></g><text x="540" y="241" text-anchor="middle" font-size="43" letter-spacing="0" font-family="Georgia, Times New Roman, serif" fill="#f6f4ea">Preserve</text><text x="540" y="286" text-anchor="middle" font-size="26" letter-spacing="0" font-family="Arial, Helvetica, sans-serif" fill="#b0cada">Source records</text><path d="M636 112h168" stroke="#639095" stroke-width="2"/><path d="M782 103l19 9-19 9" stroke="#ecc27f" stroke-width="3" fill="none"/><use xlink:href="#spark" transform="translate(715 112) scale(1.2)"/><g transform="translate(900 112)"><circle r="78" stroke="#598c99" stroke-dasharray="2 6" fill="none"/><circle r="67" stroke="#987d50" fill="#10263c"/><g stroke="#f7d597" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle r="34" cx="-7" cy="-8"/><path d="m18 17 26 26" stroke-width="8"/><path stroke="#84dacf" d="M-33-7h14l8-15 9 29 8-14h13"/></g></g><text x="900" y="241" text-anchor="middle" font-size="43" letter-spacing="0" font-family="Georgia, Times New Roman, serif" fill="#f6f4ea">Investigate</text><text x="900" y="286" text-anchor="middle" font-size="26" letter-spacing="0" font-family="Arial, Helvetica, sans-serif" fill="#b0cada">Five local roles</text><path d="M996 112h168" stroke="#639095" stroke-width="2"/><path d="M1142 103l19 9-19 9" stroke="#ecc27f" stroke-width="3" fill="none"/><use xlink:href="#spark" transform="translate(1075 112) scale(1.2)"/><g transform="translate(1260 112)"><circle r="78" stroke="#598c99" stroke-dasharray="2 6" fill="none"/><circle r="67" stroke="#987d50" fill="#10263c"/><g stroke="#f7d597" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M-33-43h46l20 20v66h-66zM12-42v22h20M-17-10H4m-21 14h33"/><path stroke="#84dacf" d="m-17 21 9 8 20-16"/></g></g><text x="1260" y="241" text-anchor="middle" font-size="43" letter-spacing="0" font-family="Georgia, Times New Roman, serif" fill="#f6f4ea">Hand off</text><text x="1260" y="286" text-anchor="middle" font-size="26" letter-spacing="0" font-family="Arial, Helvetica, sans-serif" fill="#b0cada">Cited case brief</text>
+</svg>
