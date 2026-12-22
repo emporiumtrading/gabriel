@@ -1,4 +1,4 @@
-name: Gabriel R1 paired Workbench response times
+name: Gabriel R1 PR203 to PR205 matched Workbench times
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -13,12 +13,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           path: prior
-          ref: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           path: current
-          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          ref: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
           persist-credentials: false
       - name: Verify identical benchmark and prepare isolated images
         run: |
