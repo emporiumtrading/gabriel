@@ -10,6 +10,7 @@ from gabriel.identity.service import AccessDenied
 from gabriel.identity.vault import ProviderCredential
 from gabriel.identity.model_protocol import ProbeError
 import free_only as f
+from free_dashboard import busy, dashboard
 
 PATH='/personal-providers/free'
 NAMES={'groq':'Groq','cloudflare':'Cloudflare Workers AI'}
@@ -48,6 +49,9 @@ class Settings:
         self.lock=RLock()
         self.sessions={}
         self.active=None
+
+    def allowance(self,provider):
+        return summary(self.root/provider,provider)[1]
 
     def forget(self,token,expected=None):
         with self.lock:
@@ -111,7 +115,7 @@ class Settings:
         with self.lock:
             state=self.sessions.get(key)
             if action=='enable' and not state:
-                state=dict(clients={},status='Ready to connect.',stop=Event())
+                state=dict(clients={},pending={},status='Ready to connect.',stop=Event())
                 timer=Timer(4*3600,self.forget,args=(token,state))
                 timer.daemon=True
                 state['timer']=timer
@@ -127,23 +131,27 @@ class Settings:
                 state['stop'].set()
                 return
             if action=='revoke':
-                state['pending']=None
-                state['stop'].set()
+                state['pending'].pop(provider,None)
+                if self.active is state and state['running']==provider:
+                    raise AccessDenied('pause_before_disconnect')
                 state['clients'].pop(provider,None)
                 state['status']='Disconnected locally. Rotate the key at the provider to revoke it there.'
                 return
-            if self.active is not None:
+            if action=='connect' and (busy(self.root/provider) or
+                    self.active and self.active['running']==provider):
+                raise AccessDenied('active_provider')
+            if action=='start' and (self.active is not None or any(busy(self.root/p) for p in NAMES)):
                 raise AccessDenied('evaluation_running')
             if action=='start' and fields['approve']=='yes' and provider in state['clients'] and fields['model']==f.routes.upstream_model(f.MODEL,provider):
                 self.active=state
-                state.update(stop=Event(),status='Checking sealed requests…')
+                state.update(stop=Event(),running=provider,status='Checking sealed requests…')
                 Thread(target=self.run,args=(state,provider,wb.service,token),daemon=True).start()
                 return
             if action!='connect' or fields['free']!='yes':
                 raise AccessDenied('free_plan_required')
             state['clients'].pop(provider,None)
             marker=object()
-            state['pending']=marker
+            state['pending'][provider]=marker
         try:
             self.prepare(provider)
             client=f.FreeOnlyTransport(provider,ProviderCredential(fields['api_key']),
@@ -156,7 +164,7 @@ class Settings:
             status=failure(error)
             client=None
         with self.lock:
-            if self.sessions.get(key) is state and state.get('pending') is marker:
+            if self.sessions.get(key) is state and state['pending'].get(provider) is marker:
                 if client:
                     state['clients'][provider]=client
                 state['status']=status
@@ -170,6 +178,7 @@ class Settings:
         with self.lock:
             state=self.sessions.get(session(wb._token))
             content=self.render(wb,state)
+        content=dashboard(self,NAMES)+content
         return '200 OK',wb._page('Free AI Only',content,principal),[]
 
     def render(self,wb,state):
@@ -178,31 +187,42 @@ class Settings:
             if provider:
                 hidden+=f'<input type="hidden" name="provider" value="{provider}">'
             return wb._form(PATH,label,hidden+extra)
-        body=('<p><a href="/personal-providers">← My AI key</a> / Specialist evaluation</p>'
+        body=('<h2 id="manage">Manage providers</h2><p><a href="/personal-providers">← My AI key</a> / Specialist evaluation</p>'
               '<h2>13 specialists · 260 requests per provider</h2>'
               '<p>Only the approved E2 exercises can run here. No paid fallback. Case AI settings are separate.</p>'
               '<p>Use dedicated Free accounts. Gabriel cannot verify your billing plan. A paid key could incur charges. '
               'Keys stay in memory for up to four hours, until sign-out or until you disconnect.</p>')
-        body+=form('disable','Turn off Free AI Only and clear keys') if state else form('enable','Enable Free AI Only')
+        if not state:
+            body+=form('enable','Enable Free AI Only')
+        elif self.active is not state:
+            body+=form('disable','Turn off Free AI Only and clear keys')
         if state:
             body+='<p role="status">'+escape(state['status'])+'</p>'
             if self.active is state:
                 body+=form('pause','Pause after current request')
             body+='<p><a href="'+PATH+'">Refresh progress</a></p>'
         body+='<p>Remaining amounts are local rolling 24-hour estimates. Other account usage is unknown.</p>'
+        locked={p for p in NAMES if busy(self.root/p)}
         for p,label in NAMES.items():
-            counts,left=summary(self.root/p,p)
+            try:
+                counts,left=summary(self.root/p,p)
+            except (OSError,ValueError,KeyError,TypeError):
+                body+=f'<p>{label} · Receipt check pending</p>'
+                continue
             count=sum(counts.values())
             model=f.routes.upstream_model(f.MODEL,p)
             body+=f'<section><h2>{label}</h2><p>{model} · {count} of 260 saved</p><progress max="260" value="{count}"></progress><p>{left} remaining</p>'
             if state and p in state['clients']:
                 body+='<p>Connected for this session</p>'
-                if not self.active and count<260:
+                if not self.active and not locked and count<260:
                     body+=form('start','Start or resume '+label,p,
                         f'<label>Model for all 13 specialists<select name="model"><option>{model}</option></select></label>'
                         '<label><input type="checkbox" name="approve" value="yes" required> I confirm this is still a dedicated Free account and approve sending minimized E2 evidence to '+label+'.</label>')
-                body+=form('revoke','Disconnect '+label,p)
-            elif state and not self.active:
+                if self.active is not state or state['running']!=p:
+                    body+=form('revoke','Disconnect '+label,p)
+            elif p in locked:
+                body+='<p>Active in another window. Use the original session to pause it.</p>'
+            elif state:
                 account='' if p=='groq' else '<label>Account ID<input name="account" pattern="[a-f0-9]{32}" required></label>'
                 prompt='Groq API key' if p=='groq' else 'Workers AI token'
                 body+=form('connect','Test and connect '+label,p,account+

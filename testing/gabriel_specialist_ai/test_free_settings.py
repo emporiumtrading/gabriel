@@ -87,3 +87,44 @@ def test_expiration_and_quota(panel,monkeypatch):
             ui.f.save(folder/f'{index:02}.json',dict(time=time.time(),reply=dict(usage=dict(prompt_tokens=500,completion_tokens=200))))
     counts,left=ui.summary(settings.root/'groq','groq')
     assert sum(counts.values())==100 and '0 requests' in left and 'suspended' in left
+
+
+def test_manage_other_provider_during_run(panel,monkeypatch):
+    settings,wb,owner=panel
+    settings.action(wb,dict(action='enable',csrf='checked'))
+    state=settings.sessions[ui.session(wb._token)]
+    settings.active=state
+    state['running']='groq'
+    original=object()
+    state['clients']['groq']=original
+    monkeypatch.setattr(transport.FreeOnlyTransport,'check_model',lambda self:None)
+    def connect(provider):
+        fields=dict(action='connect',csrf='checked',provider=provider,api_key='y'*32,free='yes')
+        if provider=='cloudflare':
+            fields['account']='a'*32
+        settings.action(wb,fields)
+    html=settings.route(wb,owner,'GET',{})[1]
+    assert 'Test and connect Cloudflare' in html and 'Disconnect Groq' not in html
+    with pytest.raises(ui.AccessDenied):
+        connect('groq')
+    connect('cloudflare')
+    assert 'cloudflare' in state['clients']
+    settings.action(wb,dict(action='revoke',csrf='checked',provider='cloudflare'))
+    assert state['clients']=={'groq':original} and not state['stop'].is_set()
+
+
+def test_external_run_and_live_results(panel,monkeypatch):
+    import free_dashboard as dashboard
+    settings,wb,owner=panel
+    settings.action(wb,dict(action='enable',csrf='checked'))
+    def compare(root,provider,plan):
+        return {role:dict(saved=3,matched=1,abstained=2,missed=1) for role in ui.f.ROLES}
+    monkeypatch.setattr(dashboard,'compare',compare)
+    with (settings.root/'groq'/'.lock').open('a') as stream:
+        ui.fcntl.flock(stream,ui.fcntl.LOCK_EX)
+        html=settings.route(wb,owner,'GET',{})[1]
+        assert html.count('<th scope="row">')==13
+        assert 'Groq · Running' in html and '39/260 saved' in html and '13 critical misses' in html
+        assert 'Test and connect Cloudflare' in html and 'Test and connect Groq' not in html
+        assert 'setTimeout(update,15000)' in html and 'panel.replaceChildren' in html
+    assert not dashboard.busy(settings.root/'groq')

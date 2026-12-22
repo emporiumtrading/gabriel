@@ -881,6 +881,7 @@ class Workbench:
 
     def _page(self,title,body,principal=None,*,alert_revision=''):
         descriptions={
+            'Free AI Only':'Track all 13 specialists and manage your evaluation connections.',
             'Review inbox':'Inspect closure proposals and find evidence-linked escalations.',
             'Finding escalations':'Review local finding handoffs without taking action in other systems.',
             'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
@@ -909,9 +910,11 @@ class Workbench:
             items=[('/cases','Cases','▦'),('/sources','Browser health','◎'),('/spending','AI spending','$')]
             if principal.role!='viewer': items.extend([('/operations','Operations','☷'),('/reviews','Review inbox','✓'),('/cases/new','New case','+'),('/audit','Audit','≡')])
             if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
+            if self._free_e2 and principal.role=='owner':
+                items.append(('/personal-providers/free','Free AI Only','◇'))
             if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
             if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Local reminders':'/operations','Organization case report':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
+            active={'Free AI Only':'/personal-providers/free','Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Local reminders':'/operations','Organization case report':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
                 'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
             navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
                 '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
@@ -3764,6 +3767,9 @@ class Workbench:
         extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
         if re.fullmatch('/(?:operations(?:/reminders)?|reviews(?:/model-evaluation-follow-ups|/'+ID+'(?:/assign)?)?|escalations(?:/'+ID+')?)',environ.get('PATH_INFO','')):
             extra_csp=" 'sha256-"+ALERT_SCRIPT_HASH+"'; connect-src 'self'"
+        if environ.get('PATH_INFO')=='/personal-providers/free' and self._free_e2:
+            from free_dashboard import SCRIPT_HASH
+            extra_csp=" 'sha256-"+SCRIPT_HASH+"'; connect-src 'self'"
         headers=[('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'sha256-"+STYLE_HASH+"'; script-src 'sha256-"+CLAIM_SCRIPT_HASH+"'"+extra_csp+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),('Cross-Origin-Resource-Policy','same-origin')]
         status='403 Forbidden'
         body=self._page('Access unavailable','<p>Check your access, scope and ticket expiry with your Gabriel operator.</p>')
