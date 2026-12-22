@@ -1,0 +1,89 @@
+name: Gabriel generated compatibility 54819ceb16b6
+on:
+  push:
+    branches: [qa/gabriel-r1-compatibility-54819ceb16b6]
+permissions:
+  contents: read
+concurrency:
+  group: gabriel-live-openrouter-key
+  cancel-in-progress: false
+jobs:
+  generated:
+    if: github.repository == 'emporiumtrading/gabriel' && github.actor == 'emporiumtrading' && github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+      REQUEST_SET: 54819ceb16b6c42bb83c24cdd4ec8f0d87e73e8fe98ade3bdd3d3dee8bf558dc
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Verify immutable generated packet without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test -z "$(git status --porcelain)"
+          docker build --target production -f gabriel/identity/Dockerfile -t gabriel-trial .
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e PYTHONPATH=/app --entrypoint python -v "$GITHUB_WORKSPACE/testing/gabriel_release_trial:/trial:ro" \
+            gabriel-trial /trial/packet.py > "$RUNNER_TEMP/packet.json"
+          python3 - <<'PY'
+          import json, os, hashlib
+          from decimal import Decimal
+          from pathlib import Path
+          def digest(value):
+              return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+          p = json.loads((Path(os.environ['RUNNER_TEMP'])/'packet.json').read_text())
+          assert p['request_set_sha256'] == digest(p['requests']) == os.environ['REQUEST_SET']
+          assert len(p['requests']) == p['maximum_proposed_calls'] == 28
+          assert Decimal(p['per_request_reservation_usd'])*28 == Decimal(p['maximum_proposed_reservation_usd']) <= Decimal('0.18')
+          for row in p['requests']:
+              body = row['body']
+              assert digest(body) == row['body_sha256'] and body['model'] == 'openai/gpt-oss-120b'
+              route = body['provider']
+              assert route['zdr'] is True and route['data_collection'] == 'deny'
+              assert route['only'] == ['cerebras/fp16'] and route['allow_fallbacks'] is False
+          PY
+      - name: One generated compatibility attempt with no retries or fallback
+        shell: bash
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$OPENROUTER_API_KEY" ]]; then echo 'Provider credential unavailable. Zero dispatches.'; exit 2; fi
+          dir=$(mktemp -d "$RUNNER_TEMP/generated.XXXXXXXX")
+          trap 'rm -rf -- "$dir"' EXIT
+          rc=0
+          docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 512m --cpus 1 \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,size=8m \
+            -e PYTHONPATH=/app -e OPENROUTER_API_KEY --entrypoint python \
+            -v "$GITHUB_WORKSPACE/testing/gabriel_release_trial:/trial:ro" -v "$dir:/private" \
+            gabriel-trial /trial/runner.py --approve-request-set "$REQUEST_SET" --private-results /private/once \
+            > "$dir/result.json" 2> "$dir/runner.log" || rc=$?
+          unset OPENROUTER_API_KEY
+          python3 - "$dir/result.json" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          raw = Path(sys.argv[1]).read_bytes()
+          if not raw:
+              sys.exit('No conclusive summary. Do not retry.')
+          r = json.loads(raw)
+          assert r['request_set_sha256'] == os.environ['REQUEST_SET']
+          assert 0 <= r['validated_calls'] <= r['attempted_calls'] <= 28
+          print('Generated requests attempted',int(r['attempted_calls']),'validated',int(r['validated_calls']))
+          for f in r['failures']:
+              stage = f['stage']
+              if stage in ('preflight','dispatch','contract'):
+                  print('Stopped at',stage)
+              if f.get('reason') in {'inference_only_key_required','key_requires_monthly_limit_at_most_18_usd',
+                   'probe_budget_unavailable','compatibility_credit_unavailable','provider_http_401','provider_http_402',
+                   'candidate_zdr_route_unavailable','candidate_price_exceeds_limit','candidate_parameters_unavailable',
+                   'provider_transport_unresolved','incomplete_provider_answer','invalid_provider_answer',
+                   'unexpected_model_or_provider','actual_token_limit_exceeded','actual_call_cost_exceeded'}:
+                  print(f['reason'])
+          PY
+          exit "$rc"
