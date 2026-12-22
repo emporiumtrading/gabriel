@@ -63,7 +63,7 @@ def test_session_and_controls(panel,provider,monkeypatch):
     monkeypatch.setattr(ui.f,'execute',execute)
     post('start',provider=provider,model=model,approve='yes')
     assert running.wait(2)
-    post('pause')
+    post('pause',provider=provider)
     for _ in range(100):
         if not settings.active:break
         time.sleep(.01)
@@ -78,8 +78,9 @@ def test_expiration_and_quota(panel,monkeypatch):
     settings,wb,owner=panel
     settings.action(wb,dict(action='enable',csrf='checked'))
     state=settings.sessions[ui.session(wb._token)]
+    state['stops']['groq']=Event()
     state['timer'].function(*state['timer'].args)
-    assert state['stop'].is_set() and not settings.sessions
+    assert state['stops']['groq'].is_set() and not settings.sessions
     for role in ui.f.ROLES[:5]:
         folder=settings.root/'groq'/role
         folder.mkdir()
@@ -93,8 +94,8 @@ def test_manage_other_provider_during_run(panel,monkeypatch):
     settings,wb,owner=panel
     settings.action(wb,dict(action='enable',csrf='checked'))
     state=settings.sessions[ui.session(wb._token)]
-    settings.active=state
-    state['running']='groq'
+    settings.active['groq']=state
+    state['stops']['groq']=Event()
     original=object()
     state['clients']['groq']=original
     monkeypatch.setattr(transport.FreeOnlyTransport,'check_model',lambda self:None)
@@ -110,7 +111,7 @@ def test_manage_other_provider_during_run(panel,monkeypatch):
     connect('cloudflare')
     assert 'cloudflare' in state['clients']
     settings.action(wb,dict(action='revoke',csrf='checked',provider='cloudflare'))
-    assert state['clients']=={'groq':original} and not state['stop'].is_set()
+    assert state['clients']=={'groq':original} and not state['stops']['groq'].is_set()
 
 
 def test_external_run_and_live_results(panel,monkeypatch):
@@ -128,3 +129,63 @@ def test_external_run_and_live_results(panel,monkeypatch):
         assert 'Test and connect Cloudflare' in html and 'Test and connect Groq' not in html
         assert 'setTimeout(update,15000)' in html and 'panel.replaceChildren' in html
     assert not dashboard.busy(settings.root/'groq')
+
+
+def test_concurrent_batches_have_independent_stops(panel,monkeypatch):
+    settings,wb,owner=panel
+    settings.action(wb,dict(action='enable',csrf='checked'))
+    state=settings.sessions[ui.session(wb._token)]
+    started={p:Event() for p in ui.NAMES}
+    state['clients'].update({p:SimpleNamespace(provider=p) for p in ui.NAMES})
+    def execute(folder,client,*,pause,before_send,progress):
+        before_send()
+        started[client.provider].set()
+        pause(5)
+        before_send()
+        return True
+    monkeypatch.setattr(ui.f,'execute',execute)
+    for p in ui.NAMES:
+        start=dict(action='start',csrf='checked',provider=p,approve='yes',model=ui.f.routes.upstream_model(ui.f.MODEL,p))
+        settings.action(wb,start)
+        assert started[p].wait(2)
+        with pytest.raises(ui.AccessDenied):
+            settings.action(wb,start)
+    html=settings.route(wb,owner,'GET',{})[1]
+    assert 'Pause Groq' in html and 'Pause Cloudflare' in html
+    for p in ['cloudflare','groq']:
+        assert not state['stops'][p].is_set()
+        settings.action(wb,dict(action='pause',csrf='checked',provider=p))
+        for _ in range(100):
+            if p not in settings.active: break
+            time.sleep(.01)
+        assert p not in settings.active
+        assert 'Paused.' in state['messages'][p]
+    assert not settings.active
+
+
+def test_cloudflare_can_start_while_original_groq_process_holds_lock(panel,monkeypatch):
+    settings,wb,owner=panel
+    settings.action(wb,dict(action='enable',csrf='checked'))
+    state=settings.sessions[ui.session(wb._token)]
+    state['clients']['cloudflare']=object()
+    started=Event()
+    def execute(folder,client,*,pause,before_send,progress):
+        before_send()
+        started.set()
+        pause(5)
+        before_send()
+        return True
+    monkeypatch.setattr(ui.f,'execute',execute)
+    with (settings.root/'groq'/'.lock').open('a') as stream:
+        ui.fcntl.flock(stream,ui.fcntl.LOCK_EX)
+        html=settings.route(wb,owner,'GET',{})[1]
+        assert 'Start or resume Cloudflare' in html and 'Start or resume Groq' not in html
+        settings.action(wb,dict(action='start',csrf='checked',provider='cloudflare',approve='yes',
+                                model=ui.f.routes.upstream_model(ui.f.MODEL,'cloudflare')))
+        assert started.wait(2)
+        assert all(ui.busy(settings.root/p) for p in ui.NAMES)
+        settings.action(wb,dict(action='pause',csrf='checked',provider='cloudflare'))
+        for _ in range(100):
+            if not settings.active:break
+            time.sleep(.01)
+        assert ui.busy(settings.root/'groq') and not ui.busy(settings.root/'cloudflare')

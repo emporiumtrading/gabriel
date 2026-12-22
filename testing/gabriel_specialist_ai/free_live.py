@@ -35,7 +35,7 @@ class LiveWorkbench(Workbench):
         if principal:
             body=('<p><strong>Live view</strong> · Existing keys stay in the original Workbench. '
                   'Use that window to pause its run. Enable Free AI Only here to manage additional connections. '
-                  'One batch runs at a time.</p>'+body)
+                  'Groq and Cloudflare can run together. Each has its own pause control.</p>'+body)
         else:
             body+='<p>Open this address in the same Brave profile as the signed-in Workbench and refresh.</p>'
         html=super()._page(title,body,principal,**kwargs).decode()

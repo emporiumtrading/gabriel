@@ -48,7 +48,7 @@ class Settings:
         self.root=root
         self.lock=RLock()
         self.sessions={}
-        self.active=None
+        self.active={}
 
     def allowance(self,provider):
         return summary(self.root/provider,provider)[1]
@@ -59,7 +59,8 @@ class Settings:
             current=self.sessions.get(key)
             if current and (expected is None or current is expected):
                 current['timer'].cancel()
-                current['stop'].set()
+                for stop in current['stops'].values():
+                    stop.set()
                 current['clients'].clear()
                 del self.sessions[key]
 
@@ -70,7 +71,7 @@ class Settings:
         return packets,batches,manifest
 
     def run(self,state,provider,service,token):
-        stop=state['stop']
+        stop=state['stops'][provider]
         def check():
             if stop.is_set() or service.whoami(token).role!='owner' or stop.is_set():
                 raise InterruptedError
@@ -81,7 +82,7 @@ class Settings:
                 args=self.prepare(provider)
                 check()
                 complete=f.execute(folder,state['clients'][provider],*args,pause=stop.wait,
-                    before_send=check,progress=lambda msg:state.update(status=msg))
+                    before_send=check,progress=lambda msg:state['messages'].update({provider:msg}))
                 message='Collection complete. Review and billing reconciliation pending.' if complete else 'Daily allowance reached. Resume after reset.'
         except InterruptedError:
             message='Paused. Check your session before resuming.'
@@ -91,8 +92,9 @@ class Settings:
             message=failure(error)
         finally:
             with self.lock:
-                state['status']=message
-                self.active=None
+                state['messages'][provider]=message
+                state['stops'].pop(provider,None)
+                self.active.pop(provider,None)
 
     def action(self,wb,fields):
         token=wb._token
@@ -100,7 +102,7 @@ class Settings:
         action=fields.get('action')
         provider=fields.get('provider')
         required={'csrf','action'}
-        if action in ('connect','revoke','start'):
+        if action in ('connect','revoke','start','pause'):
             if provider not in NAMES:
                 raise AccessDenied('invalid_provider')
             required.add('provider')
@@ -115,7 +117,7 @@ class Settings:
         with self.lock:
             state=self.sessions.get(key)
             if action=='enable' and not state:
-                state=dict(clients={},pending={},status='Ready to connect.',stop=Event())
+                state=dict(clients={},pending={},messages={},stops={})
                 timer=Timer(4*3600,self.forget,args=(token,state))
                 timer.daemon=True
                 state['timer']=timer
@@ -127,25 +129,31 @@ class Settings:
             if action=='disable':
                 self.forget(token)
                 return
-            if action=='pause' and self.active is state:
-                state['stop'].set()
+            if action=='pause' and self.active.get(provider) is state:
+                state['stops'][provider].set()
                 return
             if action=='revoke':
                 state['pending'].pop(provider,None)
-                if self.active is state and state['running']==provider:
+                if self.active.get(provider) is state:
                     raise AccessDenied('pause_before_disconnect')
                 state['clients'].pop(provider,None)
-                state['status']='Disconnected locally. Rotate the key at the provider to revoke it there.'
+                state['messages'][provider]='Disconnected locally. Rotate the key at the provider to revoke it there.'
                 return
-            if action=='connect' and (busy(self.root/provider) or
-                    self.active and self.active['running']==provider):
+            if action in ('connect','start') and (provider in self.active or busy(self.root/provider)):
                 raise AccessDenied('active_provider')
-            if action=='start' and (self.active is not None or any(busy(self.root/p) for p in NAMES)):
-                raise AccessDenied('evaluation_running')
-            if action=='start' and fields['approve']=='yes' and provider in state['clients'] and fields['model']==f.routes.upstream_model(f.MODEL,provider):
-                self.active=state
-                state.update(stop=Event(),running=provider,status='Checking sealed requests…')
-                Thread(target=self.run,args=(state,provider,wb.service,token),daemon=True).start()
+            if action=='start':
+                if (fields['approve']!='yes' or provider not in state['clients']
+                        or fields['model']!=f.routes.upstream_model(f.MODEL,provider)):
+                    raise AccessDenied('free_approval_required')
+                self.active[provider]=state
+                state['stops'][provider]=Event()
+                state['messages'][provider]='Checking sealed requests…'
+                try:
+                    Thread(target=self.run,args=(state,provider,wb.service,token),daemon=True).start()
+                except RuntimeError:
+                    self.active.pop(provider)
+                    state['stops'].pop(provider)
+                    raise
                 return
             if action!='connect' or fields['free']!='yes':
                 raise AccessDenied('free_plan_required')
@@ -167,7 +175,7 @@ class Settings:
             if self.sessions.get(key) is state and state['pending'].get(provider) is marker:
                 if client:
                     state['clients'][provider]=client
-                state['status']=status
+                state['messages'][provider]=status
 
     def route(self,wb,principal,method,fields):
         if principal.role!='owner':
@@ -194,12 +202,9 @@ class Settings:
               'Keys stay in memory for up to four hours, until sign-out or until you disconnect.</p>')
         if not state:
             body+=form('enable','Enable Free AI Only')
-        elif self.active is not state:
+        elif not state['stops']:
             body+=form('disable','Turn off Free AI Only and clear keys')
         if state:
-            body+='<p role="status">'+escape(state['status'])+'</p>'
-            if self.active is state:
-                body+=form('pause','Pause after current request')
             body+='<p><a href="'+PATH+'">Refresh progress</a></p>'
         body+='<p>Remaining amounts are local rolling 24-hour estimates. Other account usage is unknown.</p>'
         locked={p for p in NAMES if busy(self.root/p)}
@@ -212,15 +217,19 @@ class Settings:
             count=sum(counts.values())
             model=f.routes.upstream_model(f.MODEL,p)
             body+=f'<section><h2>{label}</h2><p>{model} · {count} of 260 saved</p><progress max="260" value="{count}"></progress><p>{left} remaining</p>'
+            if state and p in state['messages']:
+                body+='<p role="status">'+escape(state['messages'][p])+'</p>'
             if state and p in state['clients']:
                 body+='<p>Connected for this session</p>'
-                if not self.active and not locked and count<260:
+                if p not in self.active and p not in locked and count<260:
                     body+=form('start','Start or resume '+label,p,
                         f'<label>Model for all 13 specialists<select name="model"><option>{model}</option></select></label>'
                         '<label><input type="checkbox" name="approve" value="yes" required> I confirm this is still a dedicated Free account and approve sending minimized E2 evidence to '+label+'.</label>')
-                if self.active is not state or state['running']!=p:
+                if self.active.get(p) is state:
+                    body+=form('pause','Pause '+label+' after current request',p)
+                else:
                     body+=form('revoke','Disconnect '+label,p)
-            elif p in locked:
+            elif p in locked or p in self.active:
                 body+='<p>Active in another window. Use the original session to pause it.</p>'
             elif state:
                 account='' if p=='groq' else '<label>Account ID<input name="account" pattern="[a-f0-9]{32}" required></label>'
