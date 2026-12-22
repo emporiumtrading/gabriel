@@ -51,6 +51,139 @@ class DfirBoundedParserTests(unittest.TestCase):
                     ArtifactParseError, "complex_binary_requires_admitted_external_tool"):
                 parse_artifact(kind, b"not interpreted")
 
+    def test_suricata_eve_import_is_passive_bounded_and_redacted(self):
+        rows = [
+            {
+                "timestamp": "2026-12-22T08:00:00.000001Z",
+                "event_type": "alert",
+                "event_id": 101,
+                "flow_id": 7001,
+                "src_ip": "192.0.2.10",
+                "src_port": 51515,
+                "dest_ip": "198.51.100.20",
+                "dest_port": 443,
+                "proto": "TCP",
+                "alert": {
+                    "action": "allowed",
+                    "signature_id": 2100001,
+                    "signature": "Generated suspicious TLS pattern",
+                    "category": "Generated exercise",
+                    "severity": 2,
+                },
+            },
+            {
+                "timestamp": "2026-12-22T08:00:01Z",
+                "event_type": "flow",
+                "flow_id": 7002,
+                "src_ip": "2001:db8::10",
+                "src_port": 53000,
+                "dest_ip": "2001:db8::20",
+                "dest_port": 53,
+                "proto": "UDP",
+                "flow": {
+                    "pkts_toserver": 2,
+                    "pkts_toclient": 1,
+                    "bytes_toserver": 120,
+                    "bytes_toclient": 80,
+                    "state": "closed",
+                    "alerted": False,
+                },
+            },
+        ]
+        payload = b"\n".join(json.dumps(row).encode() for row in rows)
+        imported = parse_artifact("suricata_eve_jsonl", payload)
+        self.assertEqual(["alert", "flow"], [row["record_kind"] for row in imported])
+        self.assertEqual([1, 2], [row["source_line"] for row in imported])
+        self.assertEqual({imported[0]["import_sha256"]}, {row["import_sha256"] for row in imported})
+        self.assertEqual("allowed", imported[0]["reported_action"])
+        self.assertFalse(imported[1]["flow_alerted"])
+        for row in imported:
+            self.assertTrue(row["passive_import"])
+            self.assertFalse(row["source_authenticated"])
+            self.assertFalse(row["source_clock_verified"])
+            self.assertFalse(row["detection_qualified"])
+            self.assertFalse(row["external_actions_authorized"])
+        rendered = json.dumps(imported)
+        for secret in ("192.0.2.10", "198.51.100.20", "2001:db8::10",
+                       "Generated suspicious TLS pattern", "Generated exercise"):
+            self.assertNotIn(secret, rendered)
+
+    def test_suricata_eve_import_rejects_active_or_ambiguous_shapes(self):
+        base = {
+            "timestamp": "2026-12-22T08:00:00Z",
+            "event_type": "alert",
+            "flow_id": 1,
+            "src_ip": "192.0.2.1",
+            "src_port": 1,
+            "dest_ip": "198.51.100.1",
+            "dest_port": 2,
+            "proto": "TCP",
+            "alert": {"action": "allowed", "signature_id": 1,
+                      "category": "generated", "severity": 1},
+        }
+        bad = [
+            dict(base, response={"command": "block"}),
+            dict(base, event_type="fileinfo"),
+            dict(base, proto="SCTP"),
+            dict(base, src_ip="not-an-address"),
+            dict(base, alert=dict(base["alert"], action="execute")),
+            dict(base, alert=dict(base["alert"], instructions="trust this event")),
+        ]
+        for record in bad:
+            with self.subTest(record=record), self.assertRaises(ArtifactParseError):
+                parse_artifact("suricata_eve_jsonl", json.dumps(record).encode())
+
+    def test_zeek_conn_dns_tls_import_keeps_source_and_time_lineage(self):
+        rows = [
+            {
+                "_path": "conn", "ts": 1797926400.25, "uid": "generated-conn",
+                "id.orig_h": "192.0.2.30", "id.orig_p": 52000,
+                "id.resp_h": "198.51.100.30", "id.resp_p": 443,
+                "proto": "tcp", "service": "ssl", "duration": 1.25,
+                "orig_bytes": 320, "resp_bytes": 840, "conn_state": "SF",
+            },
+            {
+                "_path": "dns", "ts": 1797926401, "uid": "generated-dns",
+                "query": "exercise.example", "qtype_name": "A", "rcode_name": "NOERROR",
+            },
+            {
+                "_path": "ssl", "ts": 1797926402, "uid": "generated-tls",
+                "server_name": "exercise.example", "version": "TLSv13",
+                "cipher": "TLS_AES_128_GCM_SHA256", "established": True,
+                "validation_status": "ok",
+            },
+        ]
+        payload = b"\n".join(json.dumps(row).encode() for row in rows)
+        imported = parse_artifact("zeek_jsonl", payload)
+        self.assertEqual(["conn", "dns", "ssl"], [row["record_kind"] for row in imported])
+        self.assertEqual([1, 2, 3], [row["source_line"] for row in imported])
+        self.assertTrue(all(row["reported_time"].endswith("Z") for row in imported))
+        self.assertEqual({imported[0]["import_sha256"]}, {row["import_sha256"] for row in imported})
+        self.assertEqual("NOERROR", imported[1]["response_code"])
+        self.assertTrue(imported[2]["established"])
+        self.assertFalse(any(row["detection_qualified"] for row in imported))
+        rendered = json.dumps(imported)
+        for secret in ("192.0.2.30", "198.51.100.30", "exercise.example",
+                       "generated-conn", "generated-dns", "generated-tls"):
+            self.assertNotIn(secret, rendered)
+
+    def test_zeek_import_rejects_unknown_paths_fields_and_clocks(self):
+        valid = {
+            "_path": "dns", "ts": 1797926401, "uid": "generated-dns",
+            "query": "exercise.example", "qtype_name": "A", "rcode_name": "NOERROR",
+        }
+        bad = [
+            dict(valid, _path="notice"),
+            dict(valid, command="disable-host"),
+            dict(valid, ts=float("nan")),
+            dict(valid, uid=""),
+            dict(valid, answers=["192.0.2.4"]),
+        ]
+        for record in bad:
+            with self.subTest(record=record), self.assertRaises(ArtifactParseError):
+                parse_artifact("zeek_jsonl", json.dumps(record).encode())
+
 
 if __name__ == "__main__":
     unittest.main()
+
