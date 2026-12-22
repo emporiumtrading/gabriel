@@ -326,7 +326,10 @@ def serve(configuration,certificate,key,bind='127.0.0.1:8443',*,group=False):
     probe.load_cert_chain(certificate,key)
     class Application(BaseApplication):
         def load_config(self):
-            options={'bind':bind,'workers':1,'threads':4,'certfile':certificate,'keyfile':key,'accesslog':None,
+            # Idle browser sockets can hold the threaded worker open after all
+            # leases are revoked. Close each response without cutting short
+            # in-flight requests or reducing the worker's grace period.
+            options={'bind':bind,'workers':1,'threads':4,'keepalive':0,'certfile':certificate,'keyfile':key,'accesslog':None,
                 'errorlog':'-','capture_output':False,'forwarded_allow_ips':'','secure_scheme_headers':{},
                 'timeout':30,'limit_request_line':2048,'limit_request_fields':32,'limit_request_field_size':4096}
             for name,value in options.items(): self.cfg.set(name,value)

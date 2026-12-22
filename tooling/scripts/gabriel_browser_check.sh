@@ -21,4 +21,30 @@ git rev-parse HEAD > "$report_root/source-sha.txt"
 "${compose[@]}" --profile browser-lab build browser-lab
 docker image inspect gabriel-browser-lab:dev --format '{{.Id}}' > "$report_root/browser-image-id.txt"
 "${compose[@]}" up -d --wait identity-db
-"${compose[@]}" --profile browser-lab run --rm --no-deps -T -v "$report_root:/evidence" browser-lab /evidence
+# Each real browser gets a fresh X display, profile and the original bounded
+# container entry point. Only report success after checking both result files.
+for family in chrome brave; do
+    client_dir="$(mktemp -d "$report_root/client-$family.XXXXXX")"
+    "${compose[@]}" --profile browser-lab run --rm --no-deps -T \
+        -v "$client_dir:/evidence" browser-lab /evidence --browser "$family"
+    python3 - "$client_dir/$family.json" "$family" <<'PY'
+import json, sys
+from pathlib import Path
+result=json.loads(Path(sys.argv[1]).read_text())
+if (result.get('status')!='PASS' or result.get('browser_family')!=sys.argv[2]
+        or not result.get('monitoring_checks') or not result.get('limit_checks')):
+    raise SystemExit('Missing required browser journey')
+PY
+    for item in "$client_dir"/*; do
+        target="$report_root/${item##*/}"
+        if [[ -e "$target" ]]; then
+            # Both packages and their metadata must match byte for byte.
+            cmp "$target" "$item"
+            rm -- "$item"
+        else
+            mv -- "$item" "$target"
+        fi
+    done
+    rmdir "$client_dir"
+done
+printf '%s\n' 'PASS: actual Chrome for Testing and Brave generated-console extension/TLS/evidence journeys'
