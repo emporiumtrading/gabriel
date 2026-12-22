@@ -76,10 +76,10 @@ def main():
         org,_=provision_organization(read_secret('/run/secrets/owner_dsn'),'Generated presentation lab','demo-owner',password)
         token=IdentityService(app).login(org,'demo-owner',password).token
         approve_generated_hunts(service,org,token,'authentication-risk')
-        case=service.create_case(token,'Generated Wazuh browser replay demonstration')
+        case=service.create_case(token,'Generated browser replay demonstration')
         case['id']=str(case['id'])
         raw=(root/'browser.json').read_bytes()
-        original=service.acquire(token,case['id'],uuid4(),raw.decode(),'Generated Wazuh browser report',approved=True)
+        original=service.acquire(token,case['id'],uuid4(),raw.decode(),'Generated browser report',approved=True)
         original['id']=str(original['id'])
         document=json.loads((root/'specialist-demo.json').read_text())['facts']
         document['case_id']=case['id']
@@ -92,7 +92,7 @@ def main():
         for event in security['events']:
             event['evidence_id']=original['id'];event['evidence_digest']=sha256(raw).hexdigest()
         events=service.acquire(token,case['id'],uuid4(),canonical(security).decode(),
-            'Generated replay native event projection',approved=True,parent_id=original['id'])
+            'Generated replay event projection',approved=True,parent_id=original['id'])
         attack_request=str(uuid4())
         attack=run_next(service,token,case['id'],attack_request)
         assert attack['packet']['input_evidence_id']==str(events['id'])

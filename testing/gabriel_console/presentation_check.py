@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 from browser import CDP, wait
 
@@ -21,17 +22,21 @@ def main():
         session=cdp.send('Target.attachToTarget',{'targetId':target,'flatten':True})['sessionId']
         cdp.send('Emulation.setDeviceMetricsOverride',dict(width=1366,height=900,deviceScaleFactor=1,mobile=False),session)
         wait(lambda:cdp.evaluate(session,'document.title')=='Gabriel verified lab demonstration')
+        assert sys.argv[1:] in ([], ["--generic"])
+        generic=sys.argv[1:]==["--generic"]
         result=cdp.evaluate(session,"""(()=>{
           const d=[...document.querySelectorAll('details')];
           if(d.length)d[0].open=true;
           return {specialists:d.length,tableRows:document.querySelectorAll('tr').length,
             persistenceVisible:document.body.innerText.includes('Persistence check: passed'),
-            reconciliationVisible:document.body.innerText.includes('exactly matched the generated Wazuh manager'),
-            repeatedFailureVisible:document.body.innerText.includes('Twelve distinct native events'),
+            reconciliationVisible:document.body.innerText.includes(RECONCILIATION),
+            repeatedFailureVisible:document.body.innerText.includes(COUNT),
             limitsVisible:document.body.innerText.includes('AI models are disabled'),
             disclosureOpened:d.length>0&&d[0].open&&d[0].querySelector('li').getClientRects().length>0,
             horizontalOverflow:document.documentElement.scrollWidth>innerWidth};
-        })()""")
+        })()""".replace('RECONCILIATION',json.dumps('matched the generated authentication table' if generic
+            else 'exactly matched the generated Wazuh manager')).replace('COUNT',json.dumps(
+                'Twelve distinct generated events' if generic else 'Twelve distinct native events')))
         assert result['specialists']==13 and result['tableRows']==14
         assert all(result[k] for k in ('persistenceVisible','reconciliationVisible','repeatedFailureVisible','limitsVisible','disclosureOpened'))
         assert not result['horizontalOverflow']

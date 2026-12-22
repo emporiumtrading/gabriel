@@ -43,7 +43,7 @@ Imagine the morning shift finds a sign-in outside the usual window. A second con
 > **Example handoff · generated scenario**<br>
 > The second entry cites the original sign-in. We have one event and two records. The second console has a coverage gap, so it cannot tell us what happened immediately beforehand. Check the maintenance window and confirm the account owner before closing the case.
 
-This example illustrates the intended review workflow. Wazuh and DFIR-IRIS are the first [planned console labs](docs/readmes/GABRIEL_PILOT_DECISIONS.md). Compatibility with an authenticated deployment remains open.
+This example illustrates the intended review workflow. Use the approved browser tab for your case. No Wazuh installation, account or agent is required. The [console labs](docs/readmes/GABRIEL_PILOT_DECISIONS.md) cover generated pages and DFIR-IRIS, with Wazuh available by request. Compatibility with an authenticated deployment remains open.
 
 ## Inside Gabriel
 

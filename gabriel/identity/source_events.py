@@ -1,6 +1,7 @@
 """Conservative, source-aware event normalization for evidence already authorized by a case.
 
-Only the pinned Wazuh SSH-invalid-user adapter is implemented. This pure
+Accept explicit de-identified authentication failures or the optional pinned
+Wazuh SSH-invalid-user format. Never infer semantics from a page name. This pure
 module performs no network access, live collection, cross-tenant lookup or
 incident classification. Its outputs are reported assertions, not attested
 events or independent corroboration.
@@ -9,7 +10,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from hashlib import sha256
 import re
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from gabriel.identity.evidence_store import canonical
 from gabriel.identity.wazuh_events import (
@@ -18,6 +19,9 @@ from gabriel.identity.wazuh_events import (
 
 VERSION = 'gabriel-source-events-v1'
 MAX_EVENTS = 128
+AUTH_ADAPTER = 'gabriel-auth-failure-v1'
+AUTH_FIELDS = frozenset({'version', 'event_id', 'event_time', 'kind',
+                         'actor_alias', 'asset_alias', 'origin_alias'})
 TIMESTAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z\Z')
 DIGEST = re.compile(r'[a-f0-9]{64}\Z')
 EVENT_ID = re.compile(r'[0-9]{1,30}\.[0-9]{1,30}\Z')
@@ -67,11 +71,17 @@ def validate_event(event):
                 'actor_alias', 'asset_alias', 'origin_alias'):
         _uuid(event[key])
     _require(type(event['evidence_digest']) is str and DIGEST.fullmatch(event['evidence_digest']) is not None)
-    _require(event['source_product'] == 'wazuh')
-    _require(event['source_product_version'] == '4.14.9')
-    _require(event['adapter_version'] == WAZUH_ADAPTER)
-    _require(type(event['native_event_id']) is str and EVENT_ID.fullmatch(event['native_event_id']) is not None)
-    _require(event['category'] == 'authentication_failure_invalid_user')
+    if event['source_product'] == 'generic':
+        _require(event['source_product_version'] == '1')
+        _require(event['adapter_version'] == AUTH_ADAPTER)
+        _uuid(event['native_event_id'])
+        _require(event['category'] == 'authentication_failure')
+    else:
+        _require(event['source_product'] == 'wazuh')
+        _require(event['source_product_version'] == '4.14.9')
+        _require(event['adapter_version'] == WAZUH_ADAPTER)
+        _require(type(event['native_event_id']) is str and EVENT_ID.fullmatch(event['native_event_id']) is not None)
+        _require(event['category'] == 'authentication_failure_invalid_user')
     _instant(event['reported_event_time'])
     _instant(event['observed_at'])
     _require(event['source_authenticated'] is False
@@ -80,6 +90,25 @@ def validate_event(event):
              and event['external_actions_authorized'] is False)
     _require(len(canonical(event)) <= 4096)
     return event
+
+
+def normalize_auth_failure(record, *, case_id, source_id, evidence_id, evidence_digest, observed_at):
+    """Accept only an explicitly mapped row. Authority and byte checks stay with the caller."""
+    _require(type(record) is dict and set(record) == AUTH_FIELDS)
+    _require(record['version'] == AUTH_ADAPTER and record['kind'] == 'auth_failure')
+    namespace = UUID(_uuid(source_id))
+    # Identical opaque aliases from different sources cannot imply a shared account.
+    aliases = {key: str(uuid5(namespace, _uuid(case_id) + '/' + key + '/' + _uuid(record[key])))
+               for key in ('actor_alias', 'asset_alias', 'origin_alias')}
+    return validate_event(dict(
+        schema_version=VERSION, case_id=case_id, source_id=source_id,
+        source_product='generic', source_product_version='1', adapter_version=AUTH_ADAPTER,
+        native_event_id=record['event_id'], reported_event_time=record['event_time'],
+        observed_at=observed_at, evidence_id=evidence_id, evidence_digest=evidence_digest,
+        category='authentication_failure', **aliases,
+        source_authenticated=False, source_clock_verified=False,
+        source_bytes_verified=False, external_actions_authorized=False,
+    ))
 
 
 def normalize_wazuh_invalid_user(record, *, case_id, source_id,

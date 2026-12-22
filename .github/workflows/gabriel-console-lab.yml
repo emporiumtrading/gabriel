@@ -13,6 +13,12 @@ on:
       - 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md'
       - 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md'
   workflow_dispatch:
+    inputs:
+      include_wazuh:
+        description: Also run the optional Wazuh compatibility lab
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -22,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [iris, wazuh]
+        tool: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.include_wazuh && '["iris","wazuh"]' || '["iris"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -113,3 +119,42 @@ jobs:
           if test -f "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/lab.json"; then
             python3 tooling/scripts/gabriel_console_lab.py down '${{ matrix.tool }}' "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}"
           fi
+  generated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build isolated browser discovery harness
+        run: docker build --build-arg "LAB_UID=$(id -u)" -f testing/gabriel_console/Dockerfile -t gabriel-console-browser .
+      - name: Read a generated offline event table in Chromium
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/gabriel-console-output"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" --entrypoint python \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/generic_browser.py,dst=/lab/generic_browser.py,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-console-browser /lab/generic_browser.py
+      - name: Review the observed event with thirteen local specialists
+        run: |
+          docker build --target runtime -f gabriel/identity/Dockerfile -t gabriel-specialist-demo .
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m --cpus 1 \
+            --user "$(id -u):$(id -g)" --env PYTHONPATH=/app --entrypoint python \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_bridge.py,dst=/bridge.py,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-specialist-demo /bridge.py --generic
+      - name: Persist the case and thirteen receipts and verify PostgreSQL restart
+        run: bash tooling/scripts/gabriel_console_persist.sh "$RUNNER_TEMP/gabriel-console-output"
+      - name: Render and verify the offline presentation report
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" --entrypoint python \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_check.py,dst=/lab/presentation_check.py,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-console-browser /lab/presentation_check.py --generic
+      - name: Record tested source
+        run: git rev-parse HEAD > "$RUNNER_TEMP/gabriel-console-output/source-sha.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gabriel-console-generated
+          path: ${{ runner.temp }}/gabriel-console-output
+          if-no-files-found: error
+          retention-days: 14
