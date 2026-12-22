@@ -100,7 +100,7 @@ jobs:
           
           TIMING_TABLE
           
-          The [balanced 50-sample comparison](https://github.com/emporiumtrading/gabriel/actions/runs/51054313052) compared #203 and #205 twice each in prior/current/current/prior order. Mean p95 improved on all six generated routes; mean p50 improved on four and rose 4.51% for Operations and 7.02% for Pairing. Review the measurements on representative hardware before setting limits.
+          The [balanced 50-sample comparison](https://github.com/emporiumtrading/gabriel/actions/runs/51054313052) compared #203 and #205 twice each in prior/current/current/prior order. Mean p95 improved on all six generated routes; mean p50 improved on three and rose 2.66% for Activity status, 4.51% for Operations and 7.02% for Pairing. Review the measurements on representative hardware before setting limits.
           
           ## Specialist evidence
           
