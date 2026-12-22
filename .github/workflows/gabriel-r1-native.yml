@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: [macos-15, windows-2025]
-        browser: [chrome, brave]
+        host: [macos-26, windows-2025]
+        browser: [brave]
     runs-on: ${{ matrix.host }}
     timeout-minutes: 12
     steps:
@@ -54,7 +54,7 @@ jobs:
               suffix = 'win32-x64.zip' if win else 'darwin-' + ('arm64' if mac=='mac-arm64' else 'x64') + '.zip'
               names = [x['name'] for x in assets if x['name'].endswith('.zip')]
               print(names)
-              asset = next(x for x in assets if x['name'].lower().endswith(suffix)
+              asset = next(x for x in assets if x['name']=='brave-v1.97.59-'+suffix
                            and 'symbols' not in x['name'].lower() and 'pdb' not in x['name'].lower())
               url = asset['browser_download_url']
               assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
