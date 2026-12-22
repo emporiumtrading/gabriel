@@ -87,6 +87,8 @@ jobs:
           group=group.rstrip()+'''
                       prior_failure = sys.exc_info()[0] is not None
                       print(family+':gateway-cleanup after failure:',prior_failure,flush=True)
+                      browser_process.terminate()
+                      browser_process.wait(timeout=12)
                       process.terminate()
                       try:
                           process.wait(timeout=5)
@@ -96,7 +98,16 @@ jobs:
                           print('Gateway did not exit within five seconds',flush=True)
                           if not prior_failure: raise
           '''
+          group=group.replace('def monitoring_journey(cdp,','def monitoring_journey(browser_process,cdp,')
           src=src[:i]+group+src[j:]
+          src=src.replace('monitoring_checks=monitoring_journey(cdp,','monitoring_checks=monitoring_journey(process,cdp,')
+          n=src.index('\n',src.index('monitoring_checks=monitoring_journey(process,cdp,'))
+          src=src[:n]+'''
+                      cdp.close()
+                      port=free_port()
+                      process=launch(port)
+                      cdp=CDP(port)
+                      mark(family+':new-client-after-clean-shutdown')'''+src[n:]
           src=src.replace("            run_browser(family,path,output)","            if family == "+repr(os.environ['FAMILY'])+": run_browser(family,path,output)")
           src=src.replace('PASS: actual Chrome for Testing and Brave generated-console extension/TLS/evidence journeys','PASS: selected browser generated eight-tab boundary lab')
           assert 'ninth-selection-denied' in src and 'range(8)]' in src and "('/security','/traffic') * 4" in src
