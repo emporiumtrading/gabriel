@@ -1,4 +1,4 @@
-name: Gabriel R1 final merged native Chrome ARM64 comparison
+name: Gabriel R1 final merged native ARM64 comparison
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - host: macos-26
-            browser: chrome
+            browser: brave
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -29,64 +29,78 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE"
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            python -m venv .driver
-            source .driver/Scripts/activate
-          else
-            python3 -m venv .driver
-            source .driver/bin/activate
-          fi
+          python3 -m venv .driver
+          source .driver/bin/activate
           python -m pip install playwright==1.62.0
           python - <<'PY'
           import hashlib,json,os,platform,subprocess,urllib.request,shutil
           from pathlib import Path
-          win = platform.system() == 'Windows'
+
           family = os.environ['FAMILY']
-          target = Path(os.environ['RUNNER_TEMP']) / 'isolated'
+          assert family == 'brave'
+          assert platform.system() == 'Darwin'
+          assert platform.machine() == 'arm64'
+          runner_temp = Path(os.environ['RUNNER_TEMP'])
+          target = runner_temp / 'isolated'
           target.mkdir()
-          mac = 'mac-arm64' if platform.machine() == 'arm64' else 'mac-x64'
-          if family == 'chrome':
-              name = 'chrome-' + ('win64' if win else mac)
-              url = 'https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/' + name[7:] + '/' + name + '.zip'
-              expected = None
-          else:
-              with urllib.request.urlopen('https://api.github.com/repos/brave/brave-browser/releases/tags/v1.97.59', timeout=30) as response:
-                  assets = json.load(response)['assets']
-              suffix = 'win32-x64.zip' if win else 'darwin-' + ('arm64' if mac=='mac-arm64' else 'x64') + '.zip'
-              names = [x['name'] for x in assets if x['name'].endswith('.zip')]
-              print(names)
-              asset = next(x for x in assets if x['name']=='brave-v1.97.59-'+suffix
-                           and 'symbols' not in x['name'].lower() and 'pdb' not in x['name'].lower())
-              url = asset['browser_download_url']
-              assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
-              expected = asset['digest']
-              assert expected and expected.startswith('sha256:')
-          archive = target / 'browser.zip'
-          with urllib.request.urlopen(url,timeout=100) as response, archive.open('xb') as out:
+          with urllib.request.urlopen(
+              'https://api.github.com/repos/brave/brave-browser/releases/tags/v1.97.59',
+              timeout=30,
+          ) as response:
+              assets = json.load(response)['assets']
+          asset_name = 'Brave-Browser-arm64.dmg'
+          asset = next(x for x in assets if x['name'] == asset_name)
+          url = asset['browser_download_url']
+          assert url == (
+              'https://github.com/brave/brave-browser/releases/download/'
+              'v1.97.59/Brave-Browser-arm64.dmg'
+          )
+          expected = asset['digest']
+          assert expected == (
+              'sha256:4129207d00e568c5dba080bb91cb3b92d5762600391a32b6debb8162518d6b06'
+          )
+
+          archive = runner_temp / asset_name
+          with urllib.request.urlopen(url,timeout=180) as response, archive.open('xb') as out:
               shutil.copyfileobj(response,out)
           with archive.open('rb') as f:
               h = hashlib.sha256()
-              for chunk in iter(lambda: f.read(1024*1024), b''): h.update(chunk)
+              for chunk in iter(lambda: f.read(1024*1024), b''):
+                  h.update(chunk)
               sha = h.hexdigest()
-          if expected and 'sha256:'+sha != expected:
-              raise RuntimeError('browser archive digest mismatch')
-          print(platform.platform(),platform.machine(),url,sha,flush=True)
-          if win:
-              subprocess.run(['tar','-xf',str(archive),'-C',str(target)],check=True)
-              binary, = target.rglob(family+'.exe')
-              vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
-              subprocess.run(['pwsh','-NoProfile','-Command',
-                 '$s=Get-AuthenticodeSignature -LiteralPath $env:CHECK_BINARY; $s.SignerCertificate.Subject; if ($s.Status -ne "Valid" -or -not $s.SignerCertificate.Subject.Contains($env:VENDOR)) { exit 1 }'],
-                 env=dict(os.environ,CHECK_BINARY=str(binary),VENDOR=vendor),check=True)
-          else:
-              subprocess.run(['ditto','-x','-k',str(archive),str(target)],check=True)
-              appname = 'Google Chrome for Testing' if family=='chrome' else 'Brave Browser'
-              app, = target.rglob(appname+'.app')
-              binary = app / 'Contents/MacOS' / appname
-              subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
-              signed = subprocess.check_output(['codesign','-dv','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
-              vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
-              assert 'Authority=Developer ID Application: '+vendor in signed
+          if 'sha256:' + sha != expected:
+              raise RuntimeError('browser disk image digest mismatch')
+          print(platform.platform(), platform.machine(), url, sha, flush=True)
+
+          # The standalone Brave ZIP for this release is incomplete under strict
+          # codesign validation. Use the release's separately hashed distribution
+          # disk image and retain the same strict application signature gate.
+          subprocess.run(['hdiutil','verify',str(archive)],check=True)
+          mount = runner_temp / 'brave-mount'
+          mount.mkdir()
+          subprocess.run([
+              'hdiutil','attach','-readonly','-nobrowse','-mountpoint',str(mount),str(archive)
+          ],check=True)
+          app = target / 'Brave Browser.app'
+          try:
+              source = mount / 'Brave Browser.app'
+              if not source.is_dir():
+                  raise RuntimeError('Brave application missing from verified disk image')
+              subprocess.run(['ditto',str(source),str(app)],check=True)
+          finally:
+              subprocess.run(['hdiutil','detach',str(mount)],check=True)
+
+          binary = app / 'Contents/MacOS/Brave Browser'
+          subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+          signed = subprocess.check_output(
+              ['codesign','-dv','--verbose=4',str(app)],
+              stderr=subprocess.STDOUT,
+              text=True,
+          )
+          assert 'Authority=Developer ID Application: Brave Software' in signed
+          subprocess.run([
+              'spctl','--assess','--type','execute','--verbose=4',str(app)
+          ],check=True)
           assert binary.is_file()
           Path('browser-path.txt').write_text(str(binary),encoding='utf-8')
           PY
@@ -94,14 +108,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$RUNNER_OS" == Windows ]]; then source .driver/Scripts/activate; else source .driver/bin/activate; fi
+          source .driver/bin/activate
           python - <<'PY'
           from pathlib import Path
           import sys
           sys.path.insert(0,'testing/gabriel_browser')
           import activity_smoke, native_package
           binary=Path('browser-path.txt').read_text(encoding='utf-8')
-          # Reuse the reviewed assertions with the verified native executable.
           from playwright.sync_api import BrowserType
           original = BrowserType.launch_persistent_context
           def native(self,*args,**kwargs):
