@@ -1,0 +1,108 @@
+name: Gabriel R1 generated specialist boundary cases
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-boundaries.yml]
+permissions:
+  contents: read
+env:
+  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+jobs:
+  boundaries:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Build test image cold and warm then compare IDs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          out="$RUNNER_TEMP/bounds"
+          mkdir "$out"
+          git rev-parse HEAD > "$out/source-sha.txt"
+          build=(docker build -f gabriel/identity/Dockerfile --target test -t gabriel-test)
+          "${build[@]}" --no-cache --iidfile "$out/cold" .
+          "${build[@]}" --iidfile "$out/warm" .
+          cmp "$out/cold" "$out/warm"
+          docker image inspect gabriel-test --format '{{.Architecture}} {{.Id}}'
+      - name: Verify role, case, evidence, scope and time checks with isolated generated inputs
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bounds"
+          docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user 10001:10001 --entrypoint python gabriel-test - > "$out/challenges.json" <<'PY'
+          from copy import deepcopy
+          import json
+          from uuid import UUID
+          from gabriel.identity.service import InvalidIdentityInput
+          from gabriel.identity.specialist_analysis import ROLE_TYPES, validate_document, analyze
+          from testing.gabriel_identity.specialist_benchmark import scenarios, fixture
+          def uid(n): return str(UUID(int=n))
+          def verify(role,p):
+              ref='evidence/'+uid(8001)
+              before=deepcopy(p)
+              result=analyze(role,p,ref)
+              assert p==before
+              assert result['role']==role and result['external_actions_authorized'] is False
+              assert result['confidence']=='unqualified' and result['attack_status']=='unknown'
+              assert result['execution']['provider'] is None and result['execution']['model_cost_usd']=='0'
+              allowed={ref}|{'evidence/'+f['evidence_id'] for f in p['facts']}
+              for field in ('observations','hypotheses','contradictions','alternatives'):
+                  for claim in result[field]:
+                      assert claim['source_verified'] is False
+                      assert claim['references'] and set(claim['references']) <= allowed
+              return result
+          def denied(fn,reason):
+              try: fn()
+              except InvalidIdentityInput as e:
+                  assert str(e)==reason,(str(e),reason)
+                  return
+              raise AssertionError(reason)
+          def run(row):
+              role=row['role']
+              p=fixture(row,False)
+              results={}
+              for problem,reason in [('duplicate','duplicate_specialist_fact'),('unknown','unknown_specialist_fact_type'),('incomplete','invalid_specialist_fact'),('digest','invalid_specialist_fact_digest')]:
+                  modified=deepcopy(p)
+                  f=modified['facts'][0]
+                  if problem=='duplicate': modified['facts'].append(deepcopy(f))
+                  if problem=='unknown': f['type']='unknown_external_record'
+                  if problem=='incomplete': del f['evidence_id']
+                  if problem=='digest': f['evidence_digest']=''
+                  denied(lambda: analyze(role,modified,'evidence/'+uid(8001)),reason)
+                  results[problem]=reason
+              denied(lambda: validate_document(p,uid(9876)),'specialist_fact_case_mismatch')
+              results['foreign_case']='rejected'
+              gap=dict(id=uid(9002),type='coverage',entity_id=None,event_time=p['as_of'],data={'state':'stale'},evidence_id=uid(9003),evidence_digest='a'*64)
+              g=deepcopy(p)
+              g['facts'].append(gap)
+              report=verify(role,g)
+              assert any('stale or missing' in r for r in report['uncertainty'])
+              assert any('evidence/'+uid(9003) in r['references'] for r in report['observations'])
+              results['stale']='gap_cited'
+              other=next(r for r in ROLE_TYPES if all(f['type'] not in ROLE_TYPES[r] for f in p['facts']))
+              assert verify(other,p)['incident_assessment']=='abstained'
+              results['out_of_scope']=other
+              gap['event_time']='2099-12-31T23:59:59Z'
+              denied(lambda: analyze(role,g,'evidence/'+uid(8001)),'specialist_fact_after_snapshot')
+              results['future_coverage']='rejected'
+              return dict(skill=row['skill'],role=role,checks=results)
+          output=[run(r) for r in scenarios()]
+          assert len(output)==260 and len({r['skill'] for r in output})==260 and len({r['role'] for r in output})==13
+          print(json.dumps(dict(results=output,production_admitted=False),sort_keys=True))
+          PY
+          jq -e '(.results|length)==260 and all(.results[]; (.checks|length)==8)' "$out/challenges.json"
+          sha256sum "$out/challenges.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r1-boundaries-${{ matrix.host }}
+          path: ${{ runner.temp }}/bounds
+          retention-days: 14
+          if-no-files-found: error
