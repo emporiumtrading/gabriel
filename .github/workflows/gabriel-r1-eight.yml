@@ -67,11 +67,27 @@ jobs:
                       assert all(len(observations(i))==1 for i in range(8))
                       mark(family+':stop-all-remaining')
                       assert cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"stop"})')['ok']
+                      print('Stop returned. Lease states:',[lease(i) for i in range(8)],flush=True)
                       wait_for(lambda:all(lease(i)=='disconnected' for i in range(8)),15)
                       assert not state()['channels']
                       assert all(len(observations(i))==1 for i in range(8))
+                      mark(family+':all-revocations-verified')
                       return ['eight_distinct_leases','eight_initial_receipts','ninth_denied','individual_stop','pause_remaining_seven','no_recapture_after_change','all_disconnected']
           ''' +group[b:]
+          # Close clients first so the pooled TLS sockets cannot delay gateway shutdown.
+          group=group.replace('            process.terminate();process.wait(timeout=5)\n','')
+          group=group.rstrip()+'''
+                      prior_failure = sys.exc_info()[0] is not None
+                      print(family+':gateway-cleanup after failure:',prior_failure,flush=True)
+                      process.terminate()
+                      try:
+                          process.wait(timeout=5)
+                      except subprocess.TimeoutExpired:
+                          process.kill()
+                          process.wait(timeout=5)
+                          print('Gateway did not exit within five seconds',flush=True)
+                          if not prior_failure: raise
+          '''
           src=src[:i]+group+src[j:]
           src=src.replace("            run_browser(family,path,output)","            if family == "+repr(os.environ['FAMILY'])+": run_browser(family,path,output)")
           src=src.replace('PASS: actual Chrome for Testing and Brave generated-console extension/TLS/evidence journeys','PASS: selected browser generated eight-tab boundary lab')
