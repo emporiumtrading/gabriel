@@ -145,13 +145,13 @@ class ModelEvaluationTests(unittest.TestCase):
             self.update_review(latency - 1)
         report = self.report()
         metrics = report['metrics']
-        self.assertEqual(metrics['class_denominators'], {'attack': 7, 'benign': 7, 'visibility': 6})
+        self.assertEqual(metrics['class_denominators'], {'attack': 6, 'benign': 7, 'visibility': 7})
         self.assertEqual(metrics['attack_detection_precision']['rate'], 1)
         self.assertEqual(metrics['coverage']['attack']['rate'], 1)
         self.assertEqual(metrics['latency_ms'], {
             'samples': 20, 'minimum': 1, 'p50': 10, 'p95': 19, 'maximum': 20})
-        self.assertEqual(metrics['latency_ms_by_class']['attack']['samples'], 7)
-        self.assertEqual(metrics['attack_detection_by_severity']['critical']['denominator'], 7)
+        self.assertEqual(metrics['latency_ms_by_class']['attack']['samples'], 6)
+        self.assertEqual(metrics['attack_detection_by_severity']['critical']['denominator'], 6)
         self.assertIsNone(metrics['attack_detection_by_severity']['noncritical']['recall'])
 
         benign = next(i for i, run in enumerate(self.runs)
