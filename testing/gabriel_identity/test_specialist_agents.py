@@ -60,3 +60,49 @@ def test_per_role_qualification_rejects_full_size_simulated_model_evidence():
     assert report['automated_gate']=='fail' and not report['production_admission']
     assert len(report['roles'])==13 and all(row['completed']==20 for row in report['roles'].values())
     assert all(any(f['reason']=='fixture_is_not_model_evidence' for f in row['failures']) for row in report['roles'].values())
+
+
+def test_provider_qualification_preserves_legacy_scope_and_rejects_unknown_routes():
+    role=agents.ROLES[0]
+    model='openai/gpt-oss-120b'
+    legacy=evaluation_configuration(role,model)
+    assert legacy==evaluation_configuration(role,model,'openrouter')
+    direct=evaluation_configuration(role,model,'deepinfra')
+    assert direct['provider']=='deepinfra' and 'provider' not in direct['parameters']
+    assert direct['adapter_version']!=legacy['adapter_version']
+    for provider in ('unknown',None,[]):
+        with pytest.raises(InvalidIdentityInput,match='invalid_agent_qualification_route'):
+            evaluation_configuration(role,model,provider)
+    with pytest.raises(InvalidIdentityInput,match='invalid_agent_qualification_route'):
+        evaluation_configuration(role,'openai/gpt-4.1-mini','deepinfra')
+
+
+def test_mixed_provider_qualification_rejects_swaps_and_does_not_admit_fixtures():
+    from gabriel.identity.model_evaluation import EvaluationError
+    from testing.gabriel_identity.test_model_evaluation import corpus,artifacts
+    model='openai/gpt-oss-120b'
+    packets={}
+    for i,role in enumerate(agents.ROLES):
+        provider='openrouter' if i%2 else 'deepinfra'
+        data=corpus()
+        runs,reviews=artifacts(data,evaluation_configuration(role,model,provider))
+        for run,review in zip(runs,reviews):
+            run['generation_id']=role+'/'+run['generation_id']
+            review['run_sha256']=agents.digest(run)
+        packets[role]=dict(model=model,provider=provider,corpus=data,runs=runs,reviews=reviews,
+                           runtime_configuration_digest=agents.digest(agents.configuration(role,model,provider)))
+    report=evaluate_agents(packets)
+    assert report['automated_gate']=='fail' and not report['production_admission']
+    assert len(report['roles'])==13
+    for role,row in report['roles'].items():
+        assert row['completed']==20
+        assert row['configuration_sha256']==agents.digest(evaluation_configuration(role,model,packets[role]['provider']))
+        assert any(f['reason']=='fixture_is_not_model_evidence' for f in row['failures'])
+
+    first=agents.ROLES[0]
+    packets[first].pop('provider')
+    with pytest.raises(InvalidIdentityInput,match='stale_agent_qualification_configuration'):
+        evaluate_agents(packets)
+    packets[first]['runtime_configuration_digest']=agents.digest(agents.configuration(first,model))
+    with pytest.raises(EvaluationError,match='configuration_mismatch'):
+        evaluate_agents(packets)
