@@ -1,0 +1,139 @@
+name: Gabriel R1 exported image recovery and unsigned evidence
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-recovery.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+  REVIEW_PIN: a4e676a4b2d1de7dd39b74c73ae667038d3d5cb91a11beeedc1b5d99d890843e
+jobs:
+  recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            host: ubuntu-24.04
+            archive: 17508243590
+            checksum: 92bc5c7fb222459ad18fe4a80019ba7b015f8e10ee4556626d1b0cf5993517bc
+          - arch: arm64
+            host: ubuntu-24.04-arm
+            archive: 17508293758
+            checksum: cced15de29a43d2e93a9b64f330b8b15c04c4d133921903d73378737b8a4796e
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: prior
+          ref: 64ff41ecec8ea29819a3881c737c1ad702034660
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: current
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Verify the pinned CI archive before extracting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ matrix.archive }}
+          CHECKSUM: ${{ matrix.checksum }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          df -h .
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 8388608
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE/zip" > release.zip
+          printf '%s  release.zip\n' "$CHECKSUM" | sha256sum -c -
+          mkdir -p packet/evidence
+          unzip -q release.zip -d packet/evidence
+          rm release.zip
+      - name: Match original reports, source inventory and exported image IDs
+        working-directory: current
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          root="$RUNNER_TEMP/packet"
+          python3 tooling/scripts/gabriel_release_review.py --ref "$CANDIDATE" > "$root/implementation-review.json"
+          cd "$root"
+          printf '%s  implementation-review.json\n' "$REVIEW_PIN" | sha256sum -c -
+          cd evidence
+          jq -e --arg src "$CANDIDATE" '.source_sha == $src and .architecture == "${{ matrix.arch }}" and
+            .production_admitted == false and .external_actions_enabled == false and .model_routes_admitted == false' manifest.json
+          jq -r '.archive.sha256 + "  images.tar.gz"' manifest.json | sha256sum -c -
+          docker image load --input images.tar.gz
+          test "$(jq -r '.images|length' manifest.json)" = 3
+          for candidate in $(jq -r '.images[].image_id' manifest.json); do
+            [[ "$candidate" =~ ^sha256:[0-9a-f]{64}$ ]]
+            test "$(docker image inspect "$candidate" --format '{{.Id}} {{.Os}} {{.Architecture}} {{.Config.User}}')" = "$candidate linux ${{ matrix.arch }} 10001:10001"
+          done
+          image=$(jq -er '.images[] | select(.role=="core") | .image_id' manifest.json)
+          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]]
+          test "$(docker image inspect "$image" --format '{{.Id}}')" = "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Scan the actual exported image and check the locked dependencies
+        working-directory: current
+        run: |
+          set -euo pipefail
+          scan="$RUNNER_TEMP/scan"
+          bash tooling/scripts/gabriel_image_scan.sh "$IMAGE" "$scan" gabriel/security/identity-runtime.openvex.json
+          echo '${{ matrix.arch }}' > "$scan/architecture.txt"
+          python3 gabriel/identity/dependency_review.py "$scan" | tee "$scan/dependencies.json"
+          cp "$scan"/{image-id.txt,source-sha.txt,summary.json,sbom.json} "$RUNNER_TEMP/packet/evidence/"
+      - name: Rehearse upgrade and forced rollback with 256 generated objects
+        working-directory: current
+        run: |
+          set -euo pipefail
+          docker build -f ../prior/gabriel/identity/Dockerfile --target production -t gabriel-previous ../prior
+          before=$(docker image inspect gabriel-previous --format '{{.Id}}')
+          test "$before" != "$IMAGE"
+          df -h .
+          python3 testing/gabriel_identity/release_recovery.py "$before" "$IMAGE" --objects 256 --port 18581 \
+            --max-recovery-seconds 420 --max-rpo-seconds 420 --max-snapshot-age-seconds 420 \
+            > "$RUNNER_TEMP/packet/evidence/rollback.json"
+          jq '{objects,missed,rpo_seconds,recovery_seconds,snapshot_age_seconds,lost_writes}' "$RUNNER_TEMP/packet/evidence/rollback.json"
+      - name: Require all six technical checks and a hold for absent signatures
+        working-directory: current
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/packet"
+          status=0
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --mount "type=bind,src=$root,dst=/review,readonly" \
+            --entrypoint python "$IMAGE" -m gabriel.identity.release_dashboard /review --source "$CANDIDATE" \
+            --trusted-review-sha256 "$REVIEW_PIN" > "$root/dashboard.html" || status=$?
+          echo "$status" > "$root/dashboard-exit.txt"
+          test "$status" -eq 2
+          grep -F '6 of 7 checks passed' "$root/dashboard.html"
+          grep -F 'Independent signatures</th><td class="missing">' "$root/dashboard.html"
+      - name: Reject stale source and wrong independent inventory digest
+        working-directory: current
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/packet"
+          check_rejection() {
+            status=0
+            docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+              --user "$(id -u):$(id -g)" --mount "type=bind,src=$root,dst=/review,readonly" \
+              --entrypoint python "$IMAGE" -m gabriel.identity.release_dashboard /review --source "$1" \
+              --trusted-review-sha256 "$2" > "$root/$3.html" || status=$?
+            test "$status" -eq 2
+            grep -F '4 of 7 checks passed' "$root/$3.html"
+            grep -F "Source inventory</th><td class=\"$3\">" "$root/$3.html"
+          }
+          check_rejection '64ff41ecec8ea29819a3881c737c1ad702034660' "$REVIEW_PIN" stale
+          check_rejection "$CANDIDATE" "$(printf '0%.0s' {1..64})" failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r1-unsigned-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/packet
+            !${{ runner.temp }}/packet/evidence/images.tar.gz
+            ${{ runner.temp }}/scan
+          retention-days: 14
+          if-no-files-found: error
