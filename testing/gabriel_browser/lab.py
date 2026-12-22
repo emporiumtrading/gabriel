@@ -830,6 +830,14 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             visual_check('case-detail')
             mark(family+':workbench-accessible-live-activity')
             mark(family+':workbench-case-chat-activity-pairing')
+            assert cdp.evaluate(session,"""(() => {
+                const grids=[...document.querySelectorAll('main .case-links')];
+                const links=grids.flatMap(grid=>[...grid.querySelectorAll('a')].map(a=>a.pathname));
+                const root=location.pathname;
+                return grids.length>0 && links.length===new Set(links).size &&
+                    ['/connect-tab','/gabriel','/gabriel/activity'].every((p,i)=>links[i]===root+p) &&
+                    grids.every(grid=>[...grid.childNodes].every(n=>n.nodeType!==3 || !n.textContent.trim()));
+            })()"""), 'case actions must lead the grid without duplicate links or stray text'
             chat_path='/cases/'+str(case['id'])+'/gabriel'
             follow_case_link(chat_path,'Chat with Gabriel')
             check_current_tab(chat_path)
