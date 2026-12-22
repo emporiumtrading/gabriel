@@ -1,7 +1,7 @@
 name: Gabriel approved specialist agent evaluation
 on:
   pull_request:
-    paths: ['testing/gabriel_specialist_ai/approved_trial.py', 'testing/gabriel_specialist_ai/test_approved_trial.py', '.github/workflows/gabriel-specialist-ai-approved.yml']
+    paths: ['testing/gabriel_archive/replay.py', 'testing/gabriel_specialist_ai/approved_trial.py', 'testing/gabriel_specialist_ai/test_approved_trial.py', '.github/workflows/gabriel-specialist-ai-approved.yml']
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,29 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --target production -f gabriel/identity/Dockerfile -t gabriel-approved-agent-ai .
-      - name: Isolated offline conditional dispatch and safety gate
-        run: docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e PYTHONPATH=/trial:/app --entrypoint python -v "$GITHUB_WORKSPACE/testing/gabriel_specialist_ai:/trial:ro" gabriel-approved-agent-ai /trial/test_approved_trial.py
+      - name: Check out the exact synthetic example generator
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 472d1fd05ea15777b0105374e4e60ae2b30c1719
+          path: history
+          persist-credentials: false
+          sparse-checkout: |
+            gabriel/identity
+            testing/gabriel_specialist_ai
+      - name: Replay historical examples and verify new inputs are denied offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C history rev-parse HEAD)" = 472d1fd05ea15777b0105374e4e60ae2b30c1719
+          run=(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --pids-limit 64 --memory 512m
+            -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python)
+          "${run[@]}" -w /history -e PYTHONPATH=/history -v "$GITHUB_WORKSPACE/history:/history:ro" \
+            gabriel-approved-agent-ai /history/testing/gabriel_specialist_ai/trial.py > "$RUNNER_TEMP/packet.json"
+          "${run[@]}" -w /suite -e PYTHONPATH=/suite:/app -v "$GITHUB_WORKSPACE/testing/gabriel_specialist_ai:/suite:ro" \
+            -v "$RUNNER_TEMP/packet.json:/packet.json:ro" \
+            -v "$GITHUB_WORKSPACE/testing/gabriel_archive/replay.py:/replay.py:ro" \
+            gabriel-approved-agent-ai /replay.py
   live:
     needs: software
     if: github.event.pull_request.number == 89 && github.event.action == 'opened' && github.run_attempt == '1' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/gabriel-approved-agent-ai-20261027'
