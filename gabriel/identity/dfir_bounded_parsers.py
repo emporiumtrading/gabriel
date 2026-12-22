@@ -62,6 +62,12 @@ def _field(value) -> str:
     return text
 
 
+def _strict_text(value) -> str:
+    if type(value) is not str or not value:
+        raise ArtifactParseError("invalid_text_field")
+    return _field(value)
+
+
 def parse_json_lines(payload: bytes) -> list[dict]:
     rows = []
     for line in _text(payload).splitlines():
@@ -249,7 +255,7 @@ def _digest(value) -> str:
 
 
 def _scoped_digest(import_digest: str, value) -> str:
-    return _digest(import_digest + "/" + _field(value))
+    return _digest(import_digest + "/" + _strict_text(value))
 
 
 def _reported_time(value) -> str:
@@ -283,7 +289,7 @@ def _base_import(product: str, kind: str, line: int, import_digest: str,
         "source_line": line,
         "import_sha256": import_digest,
         "reported_time": reported_time,
-        "native_event_digest": _scoped_digest(import_digest, native_id),
+        "native_event_digest": _scoped_digest(import_digest, str(native_id)),
         **PASSIVE_BOUNDARY,
     }
 
@@ -316,6 +322,8 @@ def parse_suricata_eve(payload: bytes) -> list[dict]:
             raise ArtifactParseError("invalid_suricata_event_id")
         if type(native_id) is int:
             _integer(native_id)
+        else:
+            _strict_text(native_id)
         row = _base_import("suricata", kind, line, import_digest,
                            _reported_time(record["timestamp"]), native_id)
         row.update(
@@ -329,7 +337,7 @@ def parse_suricata_eve(payload: bytes) -> list[dict]:
         if kind == "alert":
             required = {"action", "signature_id", "category", "severity"}
             _closed_fields(detail, required, required | {"signature"})
-            if detail["action"] not in {"allowed", "blocked"}:
+            if type(detail["action"]) is not str or detail["action"] not in {"allowed", "blocked"}:
                 raise ArtifactParseError("unsupported_suricata_action")
             row.update(
                 alert_signature_id=_integer(detail["signature_id"], maximum=2_147_483_647),
@@ -338,12 +346,12 @@ def parse_suricata_eve(payload: bytes) -> list[dict]:
                 reported_action=detail["action"],
             )
             if "signature" in detail:
-                _field(detail["signature"])
+                _strict_text(detail["signature"])
         else:
             required = {"pkts_toserver", "pkts_toclient", "bytes_toserver",
                         "bytes_toclient", "state", "alerted"}
             _closed_fields(detail, required, required | {"start", "end", "reason"})
-            if type(detail["alerted"]) is not bool or detail["state"] not in {
+            if type(detail["alerted"]) is not bool or type(detail["state"]) is not str or detail["state"] not in {
                     "new", "established", "closed"}:
                 raise ArtifactParseError("invalid_suricata_flow")
             row.update(
@@ -358,7 +366,7 @@ def parse_suricata_eve(payload: bytes) -> list[dict]:
                 if key in detail:
                     _reported_time(detail[key])
             if "reason" in detail:
-                _field(detail["reason"])
+                _strict_text(detail["reason"])
         rows.append(row)
     return rows
 
@@ -393,6 +401,7 @@ def parse_zeek_json(payload: bytes) -> list[dict]:
         uid = record["uid"]
         if type(uid) is not str or not uid or len(uid) > 128:
             raise ArtifactParseError("invalid_zeek_uid")
+        _strict_text(uid)
         row = _base_import("zeek", kind, line, import_digest,
                            _zeek_time(record["ts"]), uid)
         if kind == "conn":
@@ -400,7 +409,7 @@ def parse_zeek_json(payload: bytes) -> list[dict]:
             source_port = _integer(record["id.orig_p"], maximum=65_535)
             destination_port = _integer(record["id.resp_p"], maximum=65_535)
             protocol = record["proto"]
-            if protocol not in {"tcp", "udp", "icmp"}:
+            if type(protocol) is not str or protocol not in {"tcp", "udp", "icmp"}:
                 raise ArtifactParseError("unsupported_transport")
             row.update(
                 source_endpoint_digest=_scoped_digest(import_digest, f"{source_ip}:{source_port}"),
@@ -409,25 +418,25 @@ def parse_zeek_json(payload: bytes) -> list[dict]:
                 duration_seconds=_number(record["duration"]),
                 origin_bytes=_integer(record["orig_bytes"]),
                 response_bytes=_integer(record["resp_bytes"]),
-                connection_state=_field(record["conn_state"]),
+                connection_state=_strict_text(record["conn_state"]),
             )
             if "service" in record:
                 row["service_digest"] = _scoped_digest(import_digest, record["service"])
         elif kind == "dns":
             row.update(
                 query_digest=_scoped_digest(import_digest, record["query"]),
-                query_type=_field(record["qtype_name"]),
-                response_code=_field(record["rcode_name"]),
+                query_type=_strict_text(record["qtype_name"]),
+                response_code=_strict_text(record["rcode_name"]),
             )
         else:
             if type(record["established"]) is not bool:
                 raise ArtifactParseError("invalid_zeek_tls_state")
             row.update(
                 server_name_digest=_scoped_digest(import_digest, record["server_name"]),
-                tls_version=_field(record["version"]),
+                tls_version=_strict_text(record["version"]),
                 cipher_digest=_scoped_digest(import_digest, record["cipher"]),
                 established=record["established"],
-                validation_status=_field(record["validation_status"]),
+                validation_status=_strict_text(record["validation_status"]),
             )
         rows.append(row)
     return rows
