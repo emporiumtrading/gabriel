@@ -101,3 +101,28 @@ def test_full_offline_workflow(tmp_path):
     receipt.write_text(receipt.read_text().replace('abstain','benign'))
     with pytest.raises(ValueError,match='receipt_changed'):
         q.score(tmp_path,packets,batches,'hash')
+
+
+@pytest.mark.parametrize('leak',['category','presence'])
+def test_reject_shortcut_even_when_examples_are_distinct(leak):
+    cases=[]
+    for i in range(60):
+        label=['attack','visibility','benign'][i%3]
+        def record(kind, value):
+            return dict(content=q.ev.canonical(dict(type=kind,entity='e1',data=dict(value=value))))
+        obs=[record('signal',i),record('status',i%3 if leak=='category' else i%2)]
+        if leak=='presence' and label=='visibility':
+            obs.append(record('coverage','missing'))
+        cases.append({'class':label,'observations':obs})
+    with pytest.raises(ValueError,match='single_field_class_leakage'):
+        q.check_shortcuts(cases)
+
+
+def test_same_family_cannot_cross_partitions_between_roles(tmp_path):
+    for i,role in enumerate(q.ROLES):
+        data=source(role)
+        if i==1:
+            data['cases'][0]['family'],data['cases'][40]['family']='fixture-40','fixture-0'
+        q.save(tmp_path/(role+'.json'),data)
+    with pytest.raises(ValueError,match='cross_role_family_leakage'):
+        q.plan(tmp_path)

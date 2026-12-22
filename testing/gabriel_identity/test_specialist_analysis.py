@@ -161,3 +161,40 @@ def test_mixed_response_records_preserve_readiness_sources():
     assert 'incomplete or contradictory' in disputed['observations'][0]['statement']
     assert disputed['contradictions'][0]['references'] == sorted(
         'evidence/' + row['evidence_id'] for row in doc['facts'][-2:])
+
+
+@pytest.mark.parametrize('variant', ['opposite','time','entity','same_source','unknown','different_event','agree'])
+def test_conflict_requires_comparable_assertions(variant):
+    doc = document('identity', dict(event='privilege_grant',authorized='no'))
+    first = doc['facts'][0]
+    second = deepcopy(first)
+    second.update(id=str(uuid4()),evidence_id=str(uuid4()),evidence_digest='b'*64)
+    second['data']['authorized']='yes'
+    if variant=='time': second['event_time']='2026-10-20T11:01:00Z'
+    if variant=='entity': second['entity_id']=str(uuid4())
+    if variant=='same_source': second['evidence_id']=first['evidence_id']
+    if variant=='unknown': second['data']['authorized']='unknown'
+    if variant=='different_event': second['data']['event']='mfa_disabled'
+    if variant=='agree': second['data']['authorized']='no'
+    doc['facts'].append(second)
+    result=analyze('identity_access',doc,'local')
+    assert result['urgency']=='urgent_review' and not result['external_actions_authorized']
+    assert bool(result['contradictions']) == (variant=='opposite')
+    if variant=='opposite':
+        assert result['contradictions'][0]['references']==sorted('evidence/'+r['evidence_id'] for r in doc['facts'])
+        doc['facts'].reverse()
+        assert result['contradictions']==analyze('identity_access',doc,'local')['contradictions']
+
+
+def test_conflict_summary_bound():
+    doc = document()
+    doc['facts']=[]
+    left,right=str(uuid4()),str(uuid4())
+    for _ in range(33):
+        row=document('identity',dict(event='privilege_grant',authorized='yes'))['facts'][0]
+        row['evidence_id']=left
+        doc['facts'].extend([row,dict(row,id=str(uuid4()),evidence_id=right,evidence_digest='b'*64,
+                                      data=dict(row['data'],authorized='no'))])
+    result=analyze('identity_access',doc,'local')
+    assert len(result['contradictions'])==32
+    assert any('summary limit' in s for s in result['uncertainty'])

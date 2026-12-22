@@ -73,6 +73,32 @@ def preview():
                 production_admission=False, live_calls=0)
 
 
+def check_shortcuts(cases):
+    """Reject low-cardinality fields that reveal a class without reasoning."""
+    observations = []
+    for case in cases:
+        fields = {}
+        for index, row in enumerate(case['observations']):
+            obs = decode(row['content'])
+            fields[('present',obs['type'])] = True
+            fields[(index,'type')] = obs['type']
+            fields[(index,'entity')] = obs['entity']
+            for key,value in obs['data'].items():
+                fields[(index,obs['type'],key)] = ev.canonical(value)
+        fields[('length',)] = len(case['observations'])
+        observations.append((fields,case['class']))
+    classes = {label for _,label in observations}
+    for key in set().union(*(fields for fields,_ in observations)):
+        groups = {}
+        for fields,label in observations:
+            groups.setdefault(fields.get(key),set()).add(label)
+        if not 2 <= len(groups) <= 12:
+            continue
+        for label in classes:
+            isolated = all(label not in labels or len(labels)==1 for labels in groups.values())
+            require(not isolated, 'single_field_class_leakage')
+
+
 def prepare(role, source):
     ev.fields(source, 'provenance cases')
     config = agents.configuration(role)
@@ -93,6 +119,7 @@ def prepare(role, source):
             bodies[row['id']] = body
     corpus = dict(version=ev.VERSION, provenance=source['provenance'], cases=cases)
     counts, families = ev.validate_corpus(corpus)
+    check_shortcuts(cases)
     held = [case for case in cases if case['split'] == 'held_out']
     require(families == 60 and len(held) == 20 and min(counts['held_out'].values()) >= 5
             and sum(counts['development'].values()) == 30
@@ -106,9 +133,13 @@ def prepare(role, source):
 def plan(root):
     require(len(ROLES) == 13, 'unexpected_cohort')
     packets, batches, manifest = {}, {}, {}
+    partitions = {}
     for role in ROLES:
         source = ev.load_json(root / (role+'.json'))
         packet, bodies = prepare(role, source)
+        for case in packet['corpus']['cases']:
+            require(partitions.setdefault(case['family'], case['split']) == case['split'],
+                    'cross_role_family_leakage')
         packets[role], batches[role] = packet, bodies
         manifest[role] = dict(source_sha256=ev.digest(source), corpus_sha256=ev.digest(packet['corpus']),
             runtime_sha256=packet['runtime_configuration_digest'],
