@@ -1436,7 +1436,13 @@ def run_browser(family,executable,output):
 
 
 def main():
-    output=Path(sys.argv[1]); output.mkdir(parents=True,exist_ok=True)
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--browser',choices=('chrome','brave'))
+    args=parser.parse_args()
+    output=args.output
+    output.mkdir(parents=True,exist_ok=True)
     mark('database-migrate')
     migrate(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']))
     mark('extension-package')
@@ -1445,8 +1451,9 @@ def main():
     manager=subprocess.Popen(['openbox'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:
         for family,path in [('chrome','/opt/chrome-linux64/chrome'),('brave','/opt/brave.com/brave/brave')]:
-            run_browser(family,path,output)
-        print('PASS: actual Chrome for Testing and Brave generated-console extension/TLS/evidence journeys')
+            if args.browser is None or family==args.browser:
+                run_browser(family,path,output)
+                print('PASS: '+family+' generated-console extension/TLS/evidence journeys')
         return 0
     except Exception as error:
         frames=[dict(file=Path(frame.filename).name,line=frame.lineno,function=frame.name) for frame in traceback.extract_tb(error.__traceback__)]
