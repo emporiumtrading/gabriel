@@ -13,12 +13,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           path: prior
-          ref: fa74281beac5fca12e7be8513c4f62fa0c1dc470
+          ref: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           path: current
-          ref: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+          ref: fa74281beac5fca12e7be8513c4f62fa0c1dc470
           persist-credentials: false
       - name: Verify identical benchmark and prepare isolated images
         run: |
