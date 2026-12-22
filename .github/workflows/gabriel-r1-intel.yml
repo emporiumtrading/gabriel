@@ -51,22 +51,14 @@ jobs:
           target = Path(os.environ['RUNNER_TEMP']) / 'isolated'
           target.mkdir()
           mac = 'mac-arm64' if platform.machine() == 'arm64' else 'mac-x64'
-          if family == 'chrome':
-              name = 'chrome-' + ('win64' if win else mac)
-              url = 'https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/' + name[7:] + '/' + name + '.zip'
-              expected = None
-          else:
-              assets=json.loads((target.parent / 'brave.json').read_text())['assets']
-              suffix = 'win32-x64.zip' if win else 'darwin-' + ('arm64' if mac=='mac-arm64' else 'x64') + '.zip'
-              names = [x['name'] for x in assets if x['name'].endswith('.zip')]
-              print(names)
-              asset = next(x for x in assets if x['name']=='brave-v1.97.59-'+suffix
-                           and 'symbols' not in x['name'].lower() and 'pdb' not in x['name'].lower())
-              url = asset['browser_download_url']
-              assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
-              expected = asset['digest']
-              assert expected and expected.startswith('sha256:')
-          archive = target / 'browser.zip'
+          images=[x for x in assets if x['name'].endswith('.dmg')]
+          print('Disk images:',[x['name'] for x in images],flush=True)
+          asset=next(x for x in images if x['name'] in ('Brave-Browser-universal.dmg','Brave-Browser.dmg','Brave-Browser-x64.dmg'))
+          url=asset['browser_download_url']
+          assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
+          expected=asset['digest']
+          assert expected and expected.startswith('sha256:')
+          archive=target/'browser.dmg'
           with urllib.request.urlopen(url,timeout=100) as response, archive.open('xb') as out:
               shutil.copyfileobj(response,out)
           with archive.open('rb') as f:
@@ -76,22 +68,19 @@ jobs:
           if expected and 'sha256:'+sha != expected:
               raise RuntimeError('browser archive digest mismatch')
           print(platform.platform(),platform.machine(),url,sha,flush=True)
-          if win:
-              subprocess.run(['tar','-xf',str(archive),'-C',str(target)],check=True)
-              binary, = target.rglob(family+'.exe')
-              vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
-              subprocess.run(['pwsh','-NoProfile','-Command',
-                 '$s=Get-AuthenticodeSignature -LiteralPath $env:CHECK_BINARY; $s.SignerCertificate.Subject; if ($s.Status -ne "Valid" -or -not $s.SignerCertificate.Subject.Contains($env:VENDOR)) { exit 1 }'],
-                 env=dict(os.environ,CHECK_BINARY=str(binary),VENDOR=vendor),check=True)
-          else:
-              subprocess.run(['ditto','-x','-k',str(archive),str(target)],check=True)
-              appname = 'Google Chrome for Testing' if family=='chrome' else 'Brave Browser'
-              app, = target.rglob(appname+'.app')
-              binary = app / 'Contents/MacOS' / appname
-              subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
-              signed = subprocess.check_output(['codesign','-dv','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
-              vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
-              assert 'Authority=Developer ID Application: '+vendor in signed
+          mountpoint=target/'mount'
+          mountpoint.mkdir()
+          subprocess.run(['hdiutil','attach','-readonly','-nobrowse','-mountpoint',str(mountpoint),str(archive)],check=True)
+          app=target/'Brave Browser.app'
+          try:
+              subprocess.run(['ditto','--norsrc','--noextattr','--noacl',str(mountpoint/app.name),str(app)],check=True)
+          finally:
+              subprocess.run(['hdiutil','detach',str(mountpoint)],check=True)
+          binary=app/'Contents/MacOS/Brave Browser'
+          subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+          signed=subprocess.check_output(['codesign','-dv','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
+          assert 'Authority=Developer ID Application: Brave Software' in signed
+          print('Signed by Brave Software')
           assert binary.is_file()
           Path('browser-path.txt').write_text(str(binary),encoding='utf-8')
           PY
