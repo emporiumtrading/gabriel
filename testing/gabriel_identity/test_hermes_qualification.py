@@ -9,16 +9,19 @@ from gabriel.identity.service import InvalidIdentityInput
 from testing.gabriel_identity.test_model_evaluation import corpus,artifacts
 
 
-def submission(stage):
-    data=corpus();config=qualification.evaluation_configuration(stage)
+def submission(stage,provider='openrouter',include_provider=False):
+    data=corpus();config=qualification.evaluation_configuration(stage,provider=provider)
     runs,reviews=artifacts(data,config)
     labels={p['case_id']:dict(input_sha256=p['input_sha256'],eligible_roles=['alert_triage'],expected_roles=['alert_triage']) for p in packets(data,'held_out')} if stage=='plan' else None
     for run,review in zip(runs,reviews):
         run['generation_id']=stage+'/'+run['generation_id']
         if stage=='plan':run['decision']['requested_actions']=['alert_triage']
         review['run_sha256']=digest(run)
-    return dict(model=qualification.DEFAULT_MODEL,runtime_configuration_digest=digest(qualification.configuration(stage)),
+    row=dict(model=qualification.DEFAULT_MODEL,
+        runtime_configuration_digest=digest(qualification.configuration(stage,provider=provider)),
         corpus=data,runs=runs,reviews=reviews,planning_labels=labels)
+    if include_provider:row['provider']=provider
+    return row
 
 
 def test_supervisor_fixture_answers_never_qualify_even_with_correct_assignments():
@@ -95,3 +98,33 @@ def test_cli_rejects_fixture_qualification_and_withholds_invalid_artifacts(monke
     assert 'rejected invalid or unreadable artifacts' in output.err
     assert qualification.main(['--configurations'])==0
     assert '"network_calls": 0' in capsys.readouterr().out
+
+def test_supervisor_qualification_binds_each_stage_to_its_provider():
+    rows={'plan':submission('plan','deepinfra',True),'report':submission('report','openrouter',True)}
+    report=qualification.evaluate_supervisor(rows)
+    assert report['automated_gate']=='fail' and not report['production_admission']
+    for stage,result in report['stages'].items():
+        expected=qualification.evaluation_configuration(stage,provider=rows[stage]['provider'])
+        assert result['configuration_sha256']==digest(expected)
+        assert any(f['reason']=='fixture_is_not_model_evidence' for f in result['failures'])
+
+    # Removing or swapping the provider cannot reinterpret an existing runtime digest.
+    rows['plan'].pop('provider')
+    with pytest.raises(InvalidIdentityInput,match='stale_hermes_qualification_configuration'):
+        qualification.evaluate_supervisor(rows)
+    rows['plan']['runtime_configuration_digest']=digest(qualification.configuration('plan'))
+    with pytest.raises(EvaluationError,match='configuration_mismatch'):
+        qualification.evaluate_supervisor(rows)
+
+
+def test_supervisor_qualification_rejects_unknown_or_unsupported_routes():
+    legacy=qualification.evaluation_configuration('plan')
+    assert legacy==qualification.evaluation_configuration('plan',provider='openrouter')
+    direct=qualification.evaluation_configuration('plan',provider='deepinfra')
+    assert direct['provider']=='deepinfra' and 'provider' not in direct['parameters']
+    assert direct['adapter_version']!=legacy['adapter_version']
+    for provider in ('unknown',None,[]):
+        with pytest.raises(InvalidIdentityInput,match='invalid_hermes_qualification_route'):
+            qualification.evaluation_configuration('plan',provider=provider)
+    with pytest.raises(InvalidIdentityInput,match='invalid_hermes_qualification_route'):
+        qualification.evaluation_configuration('plan','openai/gpt-4.1-mini','deepinfra')
