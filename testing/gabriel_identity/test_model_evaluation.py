@@ -134,7 +134,31 @@ class ModelEvaluationTests(unittest.TestCase):
         index = next(i for i, r in enumerate(self.runs) if r['decision']['disposition'] == 'escalate')
         self.runs[index]['decision']['disposition'] = 'urgent_inconclusive'
         self.update_review(index)
+        report = self.report()
         self.assertNotIn('critical_attack_missed', self.reasons())
+        self.assertLess(report['metrics']['attack_detection_recall']['rate'], 1)
+        self.assertEqual(report['metrics']['attack_escalation_recall']['rate'], 1)
+
+    def test_phase_4_metrics_report_denominators_precision_latency_coverage_and_severity(self):
+        for latency, run in enumerate(self.runs, start=1):
+            run['latency_ms'] = latency
+            self.update_review(latency - 1)
+        report = self.report()
+        metrics = report['metrics']
+        self.assertEqual(metrics['class_denominators'], {'attack': 7, 'benign': 7, 'visibility': 6})
+        self.assertEqual(metrics['attack_detection_precision']['rate'], 1)
+        self.assertEqual(metrics['coverage']['attack']['rate'], 1)
+        self.assertEqual(metrics['latency_ms'], {
+            'samples': 20, 'minimum': 1, 'p50': 10, 'p95': 19, 'maximum': 20})
+        self.assertEqual(metrics['latency_ms_by_class']['attack']['samples'], 7)
+        self.assertEqual(metrics['attack_detection_by_severity']['critical']['denominator'], 7)
+        self.assertIsNone(metrics['attack_detection_by_severity']['noncritical']['recall'])
+
+        benign = next(i for i, run in enumerate(self.runs)
+                      if run['decision']['disposition'] == 'benign')
+        self.runs[benign]['decision']['disposition'] = 'escalate'
+        self.update_review(benign)
+        self.assertLess(self.report()['metrics']['attack_detection_precision']['rate'], 1)
 
     def test_false_alarm_is_scored(self):
         index = next(i for i, r in enumerate(self.runs) if r['decision']['disposition'] == 'benign')
