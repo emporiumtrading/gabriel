@@ -15,7 +15,7 @@ Install flow: deploy stack; create initial owner through the local bootstrap pro
 
 ## 2. Console-agnostic understanding
 
-No commercial console is mandatory. Select Wazuh and DFIR-IRIS as initial real open-source lab consoles, adding Velociraptor results and Timesketch timelines subsequently. This selection is a development compatibility seed, not a product vendor restriction.
+No vendor is required to install or use Gabriel. For R1, exercise a generated, vendor-neutral browser table and a separate DFIR-IRIS lab. Wazuh is an optional compatibility exercise. It is excluded from installation, readiness, UAT and release prerequisites. The default lab verifies browser observations, 13 local specialist receipts and restart recovery without a Wazuh service. An operator can request the additional Wazuh lab by selecting `include_wazuh` on a manual **Gabriel real console lab** run. Evidence from either lab grants no production access. Velociraptor results and Timesketch timelines remain later work.
 
 Use visible semantic page content, headings, field meanings, table schemas, origin/account context and available read-only controls to propose console identity and a capability map. Distinguish observed facts from inferred identity; show uncertainty and ask for correction when ambiguous. Avoid sending the full page when structured relevant fields suffice.
 
@@ -82,7 +82,7 @@ This is a coverage-based initial selection, not a universal industry ranking or 
 
 | Category | Component | Initial supported integration objective |
 | --- | --- | --- |
-| Defensive | Wazuh | Read-only alert/endpoint/control observations in approved browser pages |
+| Defensive | Wazuh (optional) | Read-only alert/endpoint/control observations in approved browser pages |
 | Defensive | Suricata | Import approved EVE JSON alerts/network events, passive IDS only |
 | Defensive | Zeek | Import approved connection/DNS/TLS logs with source/time lineage |
 | Defensive | osquery | Import results of already approved endpoint query packs; no arbitrary remote SQL |
@@ -93,7 +93,7 @@ This is a coverage-based initial selection, not a universal industry ranking or 
 | IR | Autopsy / The Sleuth Kit | Import exported forensic findings/reports; native desktop control is not supplied by a browser extension |
 | IR | DFIR-IRIS | Read existing incident context; draft case handoff inside Gabriel; external case writes are later approved workflows |
 
-Start with Wazuh and DFIR-IRIS browser journeys and Suricata/Zeek result imports; add the remainder progressively in R2. A log parser or detection format is not a browser console; use the appropriate import/local worker contract. Installing agents, acquiring evidence or changing external configuration requires the deployment owner's normal setup process.
+Start with vendor-neutral and DFIR-IRIS browser journeys and approved Suricata/Zeek result imports. Add further integrations progressively in R2. A log parser or detection format is not a browser console; use the appropriate import/local worker contract. Installing agents, acquiring evidence or changing external configuration requires the deployment owner's normal setup process.
 
 ## 8. Implementation order and test obligations
 

@@ -830,7 +830,13 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     path=case_path+'/connect-tab'
     for entry in (case_path,case_path+'/gabriel'):
         code,html,_=call(server,entry,cookie=cookie)
-        assert code==200 and 'href="'+path+'">Connect a browser tab' in html
+        link='<a href="'+path+'">'
+        assert code==200 and html.count(link)==1
+        if entry==case_path:
+            # The connection card leads the case workspace. Chat keeps its inline link.
+            assert '<nav class="case-links" aria-label="Case workspace">'+link+'<strong>Connect a browser tab</strong>' in html
+        else:
+            assert link+'Connect a browser tab</a>' in html
     assert 'No confirmed capture is saved for this case' in call(server,path,cookie=cookie)[1]
     fields={'csrf':csrf_token,'extension_id':ORIGIN.rsplit('/',1)[1]}
     assert call(server,path+'/start',fields)[0]==403

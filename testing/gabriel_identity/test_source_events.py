@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from gabriel.identity.source_events import (
-    UnsupportedSourceEvent, VERSION, normalize_wazuh_invalid_user,
+    AUTH_ADAPTER, UnsupportedSourceEvent, VERSION, normalize_auth_failure, normalize_wazuh_invalid_user,
     review_source_events, validate_event, project_attack_pattern_document,
 )
 from testing.gabriel_identity.test_wazuh_events import sample
@@ -193,3 +193,32 @@ def test_projection_stays_within_persisted_attack_review_source_budget():
     with pytest.raises(UnsupportedSourceEvent):
         project_attack_pattern_document(records,
             as_of='2026-10-24T12:10:00Z',missing_sources=[])
+
+
+def test_explicit_auth_contract_without_vendor_or_shared_alias_authority():
+    stamp = '2026-10-24T12:00:00Z'
+    context = dict(case_id=str(uuid4()), source_id=str(uuid4()), observed_at=stamp,
+                   evidence_id=str(uuid4()), evidence_digest='d' * 64)
+    row = dict(version=AUTH_ADAPTER, kind='auth_failure', event_time=stamp,
+               event_id=str(uuid4()), actor_alias=str(uuid4()), asset_alias=str(uuid4()),
+               origin_alias=str(uuid4()))
+    first = normalize_auth_failure(row, **context)
+    second = normalize_auth_failure(row, **dict(context, source_id=str(uuid4())))
+    assert first['source_product'] == 'generic'
+    assert first['actor_alias'] != second['actor_alias']
+    assert not first['source_authenticated'] and not first['source_bytes_verified']
+    assert not first['source_clock_verified'] and not first['external_actions_authorized']
+    assert review_source_events([first, second])['same_source_event_key_count'] == 2
+    assert review_source_events([first, first])['same_source_repeat_candidates'] == 1
+    document = project_attack_pattern_document([first], as_of=stamp, missing_sources=['file'])
+    event = document['events'][0]
+    assert event['event_id'] == row['event_id'] and event['kind'] == 'auth_failure'
+    assert event['evidence_digest'] == context['evidence_digest'] and event['authorization'] == 'unknown'
+    for change in (dict(kind='auth_success'), dict(version='unknown'), dict(event_id='1.2'),
+                   dict(actor_alias='name'), dict(event_time='yesterday'), dict(approved=True)):
+        with pytest.raises(UnsupportedSourceEvent):
+            normalize_auth_failure(dict(row, **change), **context)
+    for change in (dict(source_product='wazuh'), dict(category='authentication_failure_invalid_user'),
+                   dict(source_clock_verified=True), dict(adapter_version='unknown')):
+        with pytest.raises(UnsupportedSourceEvent):
+            validate_event(dict(first, **change))

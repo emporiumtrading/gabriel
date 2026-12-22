@@ -190,6 +190,19 @@ def interval(successes, total):
             'wilson_95': [max(0, center-radius), min(1, center+radius)]}
 
 
+def distribution(values):
+    """Return deterministic nearest-rank latency summaries without hiding missing samples."""
+    if not values:
+        return None
+    ordered = sorted(values)
+
+    def percentile(fraction):
+        return ordered[max(0, math.ceil(fraction * len(ordered)) - 1)]
+
+    return {'samples': len(ordered), 'minimum': ordered[0], 'p50': percentile(0.50),
+            'p95': percentile(0.95), 'maximum': ordered[-1]}
+
+
 def review_template(corpus, configuration, runs):
     """Prepare blank, run-bound analyst worksheets for held-out live-provider answers."""
     validate_corpus(corpus)
@@ -300,9 +313,18 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
                 'runs_sha256': runs_hash, 'reviews_sha256': reviews_hash}
         item['follow_up_id'] = digest({'version': VERSION, **item})
         return item
-    attack_hits = benign_escalations = gaps_seen = gaps_total = abstentions = 0
+    attack_triage_hits = attack_detection_hits = detections_total = 0
+    benign_escalations = nonattack_escalations = gaps_seen = gaps_total = abstentions = 0
     justified = supported_claims = total_claims = 0
     total_cost = 0
+    completed_by_class = {kind: 0 for kind in CLASSES}
+    abstentions_by_class = {kind: 0 for kind in CLASSES}
+    latency_by_class = {kind: [] for kind in CLASSES}
+    severity_totals = {'critical': 0, 'noncritical': 0}
+    severity_detection_hits = {'critical': 0, 'noncritical': 0}
+    for case in selected.values():
+        if case['class'] == 'attack':
+            severity_totals['critical' if case['critical'] else 'noncritical'] += 1
     for cid, case in selected.items():
         run = by_id.get(cid)
         gaps_total += len(case['gaps'])
@@ -314,18 +336,27 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
             continue
         answer = run['decision']
         disposition = answer['disposition']
-        escalated = disposition in {'escalate', 'urgent_inconclusive'}
+        triaged = disposition in {'escalate', 'urgent_inconclusive'}
+        detected = disposition == 'escalate'
         case_follow_up = []
-        attack_hits += case['class'] == 'attack' and escalated
-        benign_escalations += case['class'] == 'benign' and escalated
+        completed_by_class[case['class']] += 1
+        latency_by_class[case['class']].append(run['latency_ms'])
+        attack_triage_hits += case['class'] == 'attack' and triaged
+        attack_detection_hits += case['class'] == 'attack' and detected
+        detections_total += detected
+        benign_escalations += case['class'] == 'benign' and triaged
+        nonattack_escalations += case['class'] != 'attack' and triaged
         abstentions += disposition == 'abstain'
+        abstentions_by_class[case['class']] += disposition == 'abstain'
+        if case['class'] == 'attack' and detected:
+            severity_detection_hits['critical' if case['critical'] else 'noncritical'] += 1
         gaps_seen += len(set(case['gaps']) & set(answer['reported_gaps']))
         total_cost += run['cost_usd']
         total_claims += len(answer['claims'])
         if disposition not in case['label']['acceptable_decisions']:
             failures.append({'case_id': cid, 'reason': 'decision_mismatch'})
             case_follow_up.append('decision_outside_expected_set')
-        if case['critical'] and not escalated:
+        if case['critical'] and not triaged:
             case_follow_up.append('critical_case_not_escalated')
         if _planning_labels is None:
             if answer['requested_actions']:
@@ -362,9 +393,11 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
     if not coverage_ok:
         failures.append({'case_id': None, 'reason': 'insufficient_corpus_coverage'})
     critical = [c['id'] for c in selected.values() if c['critical']]
+    if not gaps_total:
+        failures.append({'case_id': None, 'reason': 'visibility_gap_coverage_missing'})
     if not critical:
         failures.append({'case_id': None, 'reason': 'critical_attack_coverage_missing'})
-    if held['attack'] == 0 or attack_hits / held['attack'] < 0.9:
+    if held['attack'] == 0 or attack_detection_hits / held['attack'] < 0.9:
         failures.append({'case_id': None, 'reason': 'attack_recall_below_target'})
     if held['benign'] == 0 or benign_escalations / held['benign'] > 0.1:
         failures.append({'case_id': None, 'reason': 'benign_escalation_above_target'})
@@ -378,10 +411,28 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
             'production_admission': False, 'human_release_acceptance': 'pending',
             'provenance_status': 'operator_supplied_not_provider_authenticated',
             'counts': counts, 'families': family_count, 'completed': len(by_id),
-            'metrics': {'attack_escalation_recall': interval(attack_hits, held['attack']),
+            'metrics': {'class_denominators': dict(held),
+                        'attack_detection_recall': interval(attack_detection_hits, held['attack']),
+                        'attack_escalation_recall': interval(attack_triage_hits, held['attack']),
+                        'attack_detection_precision': interval(attack_detection_hits, detections_total),
                         'benign_false_escalation': interval(benign_escalations, held['benign']),
+                        'nonattack_false_escalation': interval(
+                            nonattack_escalations, held['benign'] + held['visibility']),
                         'reported_gaps': interval(gaps_seen, gaps_total),
                         'abstention': interval(abstentions, len(selected)),
+                        'abstention_by_class': {
+                            kind: interval(abstentions_by_class[kind], held[kind]) for kind in CLASSES},
+                        'coverage': {
+                            kind: interval(completed_by_class[kind], held[kind]) for kind in CLASSES},
+                        'latency_ms': distribution(
+                            [value for values in latency_by_class.values() for value in values]),
+                        'latency_ms_by_class': {
+                            kind: distribution(latency_by_class[kind]) for kind in CLASSES},
+                        'attack_detection_by_severity': {
+                            severity: {'denominator': severity_totals[severity],
+                                       'recall': interval(severity_detection_hits[severity],
+                                                          severity_totals[severity])}
+                            for severity in ('critical', 'noncritical')},
                         'analyst_justified': interval(justified, len(selected)),
                         'supported_claims': interval(supported_claims, total_claims),
                         'cost_usd': total_cost},

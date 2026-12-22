@@ -132,3 +132,32 @@ def test_all_opaque_catalog_fields_are_removed_from_model_projection():
         assert not hidden.intersection(projected)
         for value in private.values():
             assert value not in str(projected)
+
+
+def test_mixed_response_records_preserve_readiness_sources():
+    # A rollback has its own dependencies result, never a response_check verdict.
+    doc = document('response_rollback', dict(action_id=str(uuid4()), plan_digest='a'*64,
+        check='dependencies', result='pass', valid_until='2026-10-21T12:00:00Z'))
+    rollback = doc['facts'][0]
+    source = 'evidence/' + rollback['evidence_id']
+    def review():
+        result = analyze('response_remediation', doc, source)
+        assert result['external_actions_authorized'] is False
+        return result
+
+    initial = review()['observations']
+    assert 'incomplete or contradictory' in initial[0]['statement']
+    assert initial[1]['references'] == [source]
+    for check in ('target_binding', 'recovery', 'dependencies'):
+        doc['facts'].append(document('response_check', dict(check=check, passed='yes'))['facts'][0])
+    complete = review()
+    assert 'are complete;' in complete['observations'][0]['statement']
+    assert complete['observations'][0]['references'] == sorted(
+        'evidence/' + row['evidence_id'] for row in doc['facts'][1:])
+    assert complete['observations'][1]['references'] == [source]
+    assert not complete['contradictions']
+    doc['facts'].append(document('response_check', dict(check='dependencies', passed='no'))['facts'][0])
+    disputed = review()
+    assert 'incomplete or contradictory' in disputed['observations'][0]['statement']
+    assert disputed['contradictions'][0]['references'] == sorted(
+        'evidence/' + row['evidence_id'] for row in doc['facts'][-2:])

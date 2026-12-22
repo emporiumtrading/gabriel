@@ -3,15 +3,28 @@ import argparse
 import json
 import sys
 
+from gabriel.identity.model_routes import RouteError
 from gabriel.identity.hermes_supervisor import configuration,DEFAULT_MODEL,VERSION
 from gabriel.identity.model_evaluation import EvaluationError,digest,evaluate,load_json
 from gabriel.identity.service import InvalidIdentityInput
 
 
-def evaluation_configuration(stage,model=DEFAULT_MODEL):
-    current=configuration(stage,model)
-    return dict(provider='openrouter',model=model,endpoint_policy=current['route_registry_version'],
-        prompt_sha256=current['prompt_digest'],adapter_version='hermes/'+stage+'/'+digest(current),
+def _runtime(stage,model,provider):
+    if type(model) is not str or model != DEFAULT_MODEL or type(provider) is not str:
+        raise InvalidIdentityInput('invalid_hermes_qualification_route')
+    try:
+        return configuration(stage,model,provider)
+    except RouteError as exc:
+        raise InvalidIdentityInput('invalid_hermes_qualification_route') from exc
+
+
+def evaluation_configuration(stage,model=DEFAULT_MODEL,provider='openrouter'):
+    return _evaluation(_runtime(stage,model,provider))
+
+
+def _evaluation(current):
+    return dict(provider=current['provider'],model=current['model'],endpoint_policy=current['route_registry_version'],
+        prompt_sha256=current['prompt_digest'],adapter_version='hermes/'+current['stage']+'/'+digest(current),
         redaction_version='hermes-typed-facts-v1',compression_version='none-v1',parameters=current['parameters'])
 
 
@@ -21,9 +34,11 @@ def evaluate_supervisor(submissions):
     reports={};generations=set()
     for stage in ('plan','report'):
         row=submissions[stage]
-        if type(row) is not dict or set(row)!={'model','runtime_configuration_digest','corpus','runs','reviews','planning_labels'}:
+        required={'model','runtime_configuration_digest','corpus','runs','reviews','planning_labels'}
+        if type(row) is not dict or set(row) not in (required,required | {'provider'}):
             raise InvalidIdentityInput('invalid_hermes_qualification')
-        config=configuration(stage,row['model'])
+        # Legacy submissions are OpenRouter-only. Never infer a route from model name.
+        config=_runtime(stage,row['model'],row.get('provider','openrouter'))
         if row['runtime_configuration_digest']!=digest(config):
             raise InvalidIdentityInput('stale_hermes_qualification_configuration')
         labels=row['planning_labels']
@@ -37,7 +52,7 @@ def evaluate_supervisor(submissions):
         if len(ids)!=len(runs) or ids & generations:
             raise InvalidIdentityInput('hermes_qualification_generation_reused')
         generations.update(ids)
-        report=evaluate(row['corpus'],evaluation_configuration(stage,row['model']),runs,row['reviews'],_planning_labels=labels)
+        report=evaluate(row['corpus'],_evaluation(config),runs,row['reviews'],_planning_labels=labels)
         reports[stage]=dict(report,runtime_configuration_digest=digest(config),planning_labels_sha256=digest(labels))
     return dict(version=VERSION,stages=reports,automated_gate='pass' if all(r['automated_gate']=='pass' for r in reports.values()) else 'fail',
         production_admission=False,independent_release_acceptance='pending',
