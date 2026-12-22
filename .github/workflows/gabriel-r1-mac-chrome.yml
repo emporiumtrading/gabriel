@@ -1,0 +1,76 @@
+name: Gabriel R1 macOS Intel clean Chrome copy
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-mac-chrome.yml]
+permissions:
+  contents: read
+env:
+  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+jobs:
+  chrome:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Verify installed Google Chrome and native macOS extension behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          sw_vers
+          uname -m
+          app="$RUNNER_TEMP/Google Chrome.app"
+          ditto --norsrc --noextattr --noacl "/Applications/Google Chrome.app" "$app"
+          codesign --verify --deep --strict "$app"
+          codesign -dv --verbose=4 "$app" 2>&1 | grep 'Authority=Developer ID Application: Google LLC'
+          export CHROME="$app/Contents/MacOS/Google Chrome"
+          "$CHROME" --version
+          shasum -a 256 "$CHROME"
+          python3 -m venv "$RUNNER_TEMP/driver"
+          source "$RUNNER_TEMP/driver/bin/activate"
+          python -m pip install playwright==1.62.0
+          python testing/gabriel_browser/activity_smoke.py "$CHROME"
+          python - <<'PY'
+          import os,sys
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from zipfile import ZipFile
+          from playwright.sync_api import sync_playwright, expect
+          sys.path.insert(0, 'testing/gabriel_browser')
+          from check_package import check, package, ROOT
+          receipt = check()
+          with TemporaryDirectory() as directory, sync_playwright() as driver:
+              root=Path(directory)
+              path=root/'extension'
+              archive=root/'package.zip'
+              assert package(ROOT/'gabriel/browser_extension',archive)['sha256']==receipt['sha256']
+              with ZipFile(archive) as z: z.extractall(path)
+              for turn in range(2):
+                  context=driver.chromium.launch_persistent_context(root/'profile',
+                      executable_path=os.environ['CHROME'],chromium_sandbox=True,
+                      headless=True,args=['--disable-background-networking','--enable-unsafe-extension-debugging'],
+                      ignore_default_args=['--disable-extensions'])
+                  try:
+                      context.set_offline(True)
+                      page=context.new_page()
+                      session=context.browser.new_browser_cdp_session() if context.browser else context.new_cdp_session(page)
+                      extension=session.send('Extensions.loadUnpacked',{'path':str(path)})['id']
+                      page.goto('chrome-extension://'+extension+'/popup.html')
+                      expect(page.locator('body')).to_have_attribute('data-gabriel-ready','true')
+                      assert page.evaluate('chrome.runtime.getManifest().version') == receipt['version']
+                      state=page.evaluate("chrome.runtime.sendMessage({operation:'state'})")
+                      assert state['ok'] and not state['result']['channels']
+                      expect(page.locator('#approved')).not_to_be_checked()
+                      expect(page.locator('#preview-text')).to_have_value('')
+                      page.locator('#share').click()
+                      expect(page.locator('#message')).to_have_text('Select a page first.')
+                      page.locator('#approved').check()
+                      page.locator('#preview-text').fill('Generated local text')
+                  finally:
+                      context.close()
+          print(receipt, 'Two launches verified. No stored consent or paired tabs.')
+          PY
