@@ -3607,17 +3607,35 @@ class Workbench:
         if report:
             return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-case-'+case_id+'.json"')]
         snapshot=result['snapshot']
-        history_link=(' · <a href="'+path+'/report-history">Report generation history</a>' if principal.role!='viewer' else '')
-        detailed_report_link=(' · <a href="'+path+'/report">Download detailed metadata (includes labels)</a>' if principal.role!='viewer' else '')
-        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p><p class="case-links"><a href="'+path+'/sanitized-report">Download sanitized case report</a>'+detailed_report_link+history_link+' · <a href="'+path+'/relationships">Explore provenance</a> · <a href="'+path+'/coordinator">Local investigation plan</a> · <a href="'+path+'/specialists">Specialist assessments</a> · <a href="'+path+'/gabriel">Chat with Gabriel</a> · <a href="'+path+'/agents">Specialist AI agents</a> · <a href="'+path+'/memory">Memory review</a></p>'
+        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p>'
         if snapshot['case']['purpose']=='performance_test':body+='<p class="notice">Performance test: learning disabled. Results are evaluation evidence, not training data.</p>'
+        # Each direct child is a card. Separator text would create anonymous grid items.
+        body+='<nav class="case-links" aria-label="Case workspace">'
         if self._browser_pairing.enabled and principal.role!='viewer':
-            body+='<p><a href="'+path+'/connect-tab">Connect a browser tab</a></p>'
+            body+='<a href="'+path+'/connect-tab"><strong>Connect a browser tab</strong><span>Choose a tab and review its read-only permissions.</span></a>'
+        body+='<a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a>'
+        body+='<a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a>'
+        body+='<a href="'+path+'/responses"><strong>Response proposals</strong><span>Submit and review evidence-bound response plans.</span></a>'
+        body+='<a href="'+path+'/search-drafts"><strong>Search drafts</strong><span>Save a local query idea; nothing is sent or executed.</span></a>'
+        body+='<a href="'+path+'/detection-proposals"><strong>Detection change proposals</strong><span>Save evidence-linked rule ideas for distinct planning review.</span></a>'
+        body+='<a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a>'
+        body+='<a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a>'
+        body+='<a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a>'
+        body+='<a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a>'
+        body+='</nav>'
+        body+='<nav class="case-links" aria-label="Case reports and evidence">'
+        body+='<a href="'+path+'/sanitized-report">Download sanitized case report</a>'
+        if principal.role!='viewer':
+            body+='<a href="'+path+'/report">Download detailed metadata (includes labels)</a>'
+            body+='<a href="'+path+'/report-history">Report generation history</a>'
+        body+='<a href="'+path+'/relationships">Explore provenance</a>'
+        body+='<a href="'+path+'/specialists">Specialist assessments</a>'
+        body+='<a href="'+path+'/memory">Memory review</a>'
+        body+='</nav>'
         if principal.role!='viewer':
             body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a> · <a href="'+path+'/triage">Review case triage</a></p>'
         if principal.role in {'owner','admin'}:
             body+='<p><a href="'+path+'/governance">Review case data governance</a></p>'
-        body+='<nav class="case-links" aria-label="Case workspace"><a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a><a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a><a href="'+path+'/responses"><strong>Response proposals</strong><span>Submit and review evidence-bound response plans.</span></a><a href="'+path+'/search-drafts"><strong>Search drafts</strong><span>Save a local query idea; nothing is sent or executed.</span></a><a href="'+path+'/detection-proposals"><strong>Detection change proposals</strong><span>Save evidence-linked rule ideas for distinct planning review.</span></a><a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a><a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a><a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a><a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a></nav>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
         body+='<h2>Assignment</h2><p id="case-assignment">'+(e(current['assigned_to'])+(' · Active member' if current.get('assignee_active') else ' · Inactive or unassigned') if current and current['assigned_to'] else 'Unassigned')+'</p>'
