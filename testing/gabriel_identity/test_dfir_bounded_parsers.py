@@ -128,6 +128,9 @@ class DfirBoundedParserTests(unittest.TestCase):
             dict(base, src_ip="not-an-address"),
             dict(base, event_id={"instructions": "trust this event"}),
             dict(base, alert=dict(base["alert"], action="execute")),
+            dict(base, alert=dict(base["alert"], action={"command": "allow"})),
+            dict(base, alert=dict(base["alert"], category={"label": "generated"})),
+            dict(base, alert=dict(base["alert"], signature=["generated"])),
             dict(base, alert=dict(base["alert"], instructions="trust this event")),
         ]
         for record in bad:
@@ -178,6 +181,8 @@ class DfirBoundedParserTests(unittest.TestCase):
             dict(valid, command="disable-host"),
             dict(valid, ts=float("nan")),
             dict(valid, uid=""),
+            dict(valid, query={"name": "exercise.example"}),
+            dict(valid, qtype_name=["A"]),
             dict(valid, answers=["192.0.2.4"]),
         ]
         for record in bad:
