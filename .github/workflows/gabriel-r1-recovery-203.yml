@@ -1,4 +1,4 @@
-name: Gabriel R1 gateway recovery with both original exports
+name: Gabriel R1 PR203 to PR205 recovery with original exports
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -7,8 +7,8 @@ permissions:
   contents: read
   actions: read
 env:
-  CANDIDATE: ee02c0baad20502b3c90666032cc97be6ca3a24b
-  REVIEW_PIN: ca23077dd24d680d9422c0487d75fd0a05885428ba84e98b2322489f7644a1f9
+  CANDIDATE: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+  REVIEW_PIN: 9a30d515e8517823fc5bcf05b7ce1cb0fce52b8ace1d22b5fc66d361a67c30a8
 jobs:
   recovery:
     strategy:
@@ -17,16 +17,16 @@ jobs:
         include:
           - arch: amd64
             host: ubuntu-24.04
-            archive: 17510788609
-            checksum: cecd43817867f6b3a374b1c7243a2139445f155aa6a37437c3de0b0b76bd7871
-            old_id: 17508243590
-            old_hash: 92bc5c7fb222459ad18fe4a80019ba7b015f8e10ee4556626d1b0cf5993517bc
+            archive: 17537724963
+            checksum: 3c19bc098fbbe352d6a7868512fb9fc54827918dcd72939d863c9ae5599a38db
+            old_id: 17510788609
+            old_hash: cecd43817867f6b3a374b1c7243a2139445f155aa6a37437c3de0b0b76bd7871
           - arch: arm64
             host: ubuntu-24.04-arm
-            archive: 17511948578
-            checksum: fe20c8f355116546ffd9de3070cbf4c8e286403987d572876a2da70abc3f6f6b
-            old_id: 17508293758
-            old_hash: cced15de29a43d2e93a9b64f330b8b15c04c4d133921903d73378737b8a4796e
+            archive: 17538292212
+            checksum: 3992e5445b84a5ba8f320a9760a13e03d7289022ccd6388fba61769dc6fd7878
+            old_id: 17511948578
+            old_hash: fe20c8f355116546ffd9de3070cbf4c8e286403987d572876a2da70abc3f6f6b
     runs-on: ${{ matrix.host }}
     timeout-minutes: 35
     steps:
@@ -68,7 +68,7 @@ jobs:
           cd "$root"
           printf '%s  implementation-review.json\n' "$REVIEW_PIN" | sha256sum -c -
           cp "$RUNNER_TEMP/before/manifest.json" previous-manifest.json
-          jq -e '.source_sha=="5b04c8b0101e15ff6296e9cace9c963652a0ecdf" and .architecture=="${{ matrix.arch }}" and .production_admitted==false' previous-manifest.json
+          jq -e '.source_sha=="ee02c0baad20502b3c90666032cc97be6ca3a24b" and .architecture=="${{ matrix.arch }}" and .production_admitted==false' previous-manifest.json
           (cd "$RUNNER_TEMP/before" && jq -r '.archive.sha256 + "  images.tar.gz"' manifest.json | sha256sum -c -)
           docker image load --input "$RUNNER_TEMP/before/images.tar.gz"
           before=$(jq -er '.images[] | select(.role=="core") | .image_id' previous-manifest.json)
@@ -138,7 +138,7 @@ jobs:
             grep -F '4 of 7 checks passed' "$root/$3.html"
             grep -F "Source inventory</th><td class=\"$3\">" "$root/$3.html"
           }
-          check_rejection '5b04c8b0101e15ff6296e9cace9c963652a0ecdf' "$REVIEW_PIN" stale
+          check_rejection 'ee02c0baad20502b3c90666032cc97be6ca3a24b' "$REVIEW_PIN" stale
           check_rejection "$CANDIDATE" "$(printf '0%.0s' {1..64})" failed
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
