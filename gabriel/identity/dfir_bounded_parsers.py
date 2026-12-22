@@ -7,11 +7,14 @@ forensic formats.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from email import policy
 from email.parser import BytesHeaderParser
 from hashlib import sha256
+from ipaddress import ip_address
 from io import BytesIO
 import json
+import math
 import re
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
@@ -185,6 +188,243 @@ def parse_powershell_history(payload: bytes) -> list[dict]:
     return rows
 
 
+DEFENSIVE_IMPORT_VERSION = "gabriel-defensive-import-v1"
+PASSIVE_BOUNDARY = {
+    "passive_import": True,
+    "source_authenticated": False,
+    "source_clock_verified": False,
+    "detection_qualified": False,
+    "external_actions_authorized": False,
+}
+
+
+def _json_objects(payload: bytes) -> tuple[str, list[dict]]:
+    raw = _text(payload)
+    rows = []
+    for line in raw.splitlines():
+        if not line.strip():
+            continue
+        if len(rows) >= MAX_RECORDS:
+            raise ArtifactParseError("record_limit_exceeded")
+        try:
+            row = json.loads(line)
+        except (json.JSONDecodeError, RecursionError) as error:
+            raise ArtifactParseError("invalid_json_line") from error
+        if type(row) is not dict or len(row) > 64:
+            raise ArtifactParseError("invalid_json_record")
+        rows.append(row)
+    if not rows:
+        raise ArtifactParseError("invalid_json_record")
+    return sha256(payload).hexdigest(), rows
+
+
+def _closed_fields(row: dict, required: set[str], allowed: set[str]) -> None:
+    if not required <= set(row) <= allowed or any(type(key) is not str for key in row):
+        raise ArtifactParseError("unsupported_record_fields")
+
+
+def _number(value, *, minimum=0, maximum=1_000_000_000_000):
+    if type(value) not in {int, float} or not math.isfinite(value) or not minimum <= value <= maximum:
+        raise ArtifactParseError("invalid_numeric_field")
+    return value
+
+
+def _integer(value, *, minimum=0, maximum=1_000_000_000_000):
+    if type(value) is not int or not minimum <= value <= maximum:
+        raise ArtifactParseError("invalid_integer_field")
+    return value
+
+
+def _ip(value) -> str:
+    if type(value) is not str:
+        raise ArtifactParseError("invalid_ip_field")
+    try:
+        return str(ip_address(value))
+    except ValueError as error:
+        raise ArtifactParseError("invalid_ip_field") from error
+
+
+def _digest(value) -> str:
+    return sha256(_field(value).encode("utf-8")).hexdigest()
+
+
+def _reported_time(value) -> str:
+    if type(value) is not str or len(value) > 64:
+        raise ArtifactParseError("invalid_reported_time")
+    try:
+        instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if instant.tzinfo is None or not 1970 <= instant.year <= 2100:
+            raise ValueError
+        instant = instant.astimezone(timezone.utc)
+    except (ValueError, TypeError, OverflowError) as error:
+        raise ArtifactParseError("invalid_reported_time") from error
+    return instant.isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _zeek_time(value) -> str:
+    _number(value, minimum=0, maximum=4_102_444_800)
+    try:
+        return datetime.fromtimestamp(value, timezone.utc).isoformat(
+            timespec="microseconds").replace("+00:00", "Z")
+    except (ValueError, OverflowError, OSError) as error:
+        raise ArtifactParseError("invalid_reported_time") from error
+
+
+def _base_import(product: str, kind: str, line: int, import_digest: str,
+                 reported_time: str, native_id) -> dict:
+    return {
+        "schema_version": DEFENSIVE_IMPORT_VERSION,
+        "source_product": product,
+        "record_kind": kind,
+        "source_line": line,
+        "import_sha256": import_digest,
+        "reported_time": reported_time,
+        "native_event_digest": _digest(native_id),
+        **PASSIVE_BOUNDARY,
+    }
+
+
+def parse_suricata_eve(payload: bytes) -> list[dict]:
+    """Import a strict alert/flow subset of supplied Suricata EVE JSON.
+
+    Raw addresses and free-form labels are reduced to digests. The result records
+    supplied facts and lineage only. It cannot qualify a detection or response.
+    """
+    import_digest, source = _json_objects(payload)
+    common = {"timestamp", "event_type", "flow_id", "src_ip", "src_port",
+              "dest_ip", "dest_port", "proto"}
+    rows = []
+    for line, record in enumerate(source, 1):
+        kind = record.get("event_type")
+        if kind not in {"alert", "flow"}:
+            raise ArtifactParseError("unsupported_suricata_event_type")
+        detail_key = kind
+        _closed_fields(record, common | {detail_key}, common | {"event_id", detail_key})
+        source_ip, destination_ip = _ip(record["src_ip"]), _ip(record["dest_ip"])
+        source_port = _integer(record["src_port"], maximum=65_535)
+        destination_port = _integer(record["dest_port"], maximum=65_535)
+        protocol = record["proto"]
+        if type(protocol) is not str or protocol.upper() not in {"TCP", "UDP", "ICMP"}:
+            raise ArtifactParseError("unsupported_transport")
+        native_id = record.get("event_id", record["flow_id"])
+        _integer(record["flow_id"])
+        row = _base_import("suricata", kind, line, import_digest,
+                           _reported_time(record["timestamp"]), native_id)
+        row.update(
+            source_endpoint_digest=_digest(f"{source_ip}:{source_port}"),
+            destination_endpoint_digest=_digest(f"{destination_ip}:{destination_port}"),
+            transport=protocol.lower(),
+        )
+        detail = record[detail_key]
+        if type(detail) is not dict:
+            raise ArtifactParseError("invalid_suricata_detail")
+        if kind == "alert":
+            required = {"action", "signature_id", "category", "severity"}
+            _closed_fields(detail, required, required | {"signature"})
+            if detail["action"] not in {"allowed", "blocked"}:
+                raise ArtifactParseError("unsupported_suricata_action")
+            row.update(
+                alert_signature_id=_integer(detail["signature_id"], maximum=2_147_483_647),
+                alert_category_digest=_digest(detail["category"]),
+                reported_severity=_integer(detail["severity"], minimum=1, maximum=255),
+                reported_action=detail["action"],
+            )
+            if "signature" in detail:
+                _field(detail["signature"])
+        else:
+            required = {"pkts_toserver", "pkts_toclient", "bytes_toserver",
+                        "bytes_toclient", "state", "alerted"}
+            _closed_fields(detail, required, required | {"start", "end", "reason"})
+            if type(detail["alerted"]) is not bool or detail["state"] not in {
+                    "new", "established", "closed"}:
+                raise ArtifactParseError("invalid_suricata_flow")
+            row.update(
+                packets_to_server=_integer(detail["pkts_toserver"]),
+                packets_to_client=_integer(detail["pkts_toclient"]),
+                bytes_to_server=_integer(detail["bytes_toserver"]),
+                bytes_to_client=_integer(detail["bytes_toclient"]),
+                flow_state=detail["state"],
+                flow_alerted=detail["alerted"],
+            )
+            for key in ("start", "end"):
+                if key in detail:
+                    _reported_time(detail[key])
+            if "reason" in detail:
+                _field(detail["reason"])
+        rows.append(row)
+    return rows
+
+
+def parse_zeek_json(payload: bytes) -> list[dict]:
+    """Import strict Zeek conn, dns and ssl JSON records without raw identifiers."""
+    import_digest, source = _json_objects(payload)
+    schemas = {
+        "conn": {
+            "required": {"_path", "ts", "uid", "id.orig_h", "id.orig_p",
+                         "id.resp_h", "id.resp_p", "proto", "duration",
+                         "orig_bytes", "resp_bytes", "conn_state"},
+            "allowed": {"service"},
+        },
+        "dns": {
+            "required": {"_path", "ts", "uid", "query", "qtype_name", "rcode_name"},
+            "allowed": set(),
+        },
+        "ssl": {
+            "required": {"_path", "ts", "uid", "server_name", "version", "cipher",
+                         "established", "validation_status"},
+            "allowed": set(),
+        },
+    }
+    rows = []
+    for line, record in enumerate(source, 1):
+        kind = record.get("_path")
+        if kind not in schemas:
+            raise ArtifactParseError("unsupported_zeek_log_type")
+        spec = schemas[kind]
+        _closed_fields(record, spec["required"], spec["required"] | spec["allowed"])
+        uid = record["uid"]
+        if type(uid) is not str or not uid or len(uid) > 128:
+            raise ArtifactParseError("invalid_zeek_uid")
+        row = _base_import("zeek", kind, line, import_digest,
+                           _zeek_time(record["ts"]), uid)
+        if kind == "conn":
+            source_ip, destination_ip = _ip(record["id.orig_h"]), _ip(record["id.resp_h"])
+            source_port = _integer(record["id.orig_p"], maximum=65_535)
+            destination_port = _integer(record["id.resp_p"], maximum=65_535)
+            protocol = record["proto"]
+            if protocol not in {"tcp", "udp", "icmp"}:
+                raise ArtifactParseError("unsupported_transport")
+            row.update(
+                source_endpoint_digest=_digest(f"{source_ip}:{source_port}"),
+                destination_endpoint_digest=_digest(f"{destination_ip}:{destination_port}"),
+                transport=protocol,
+                duration_seconds=_number(record["duration"]),
+                origin_bytes=_integer(record["orig_bytes"]),
+                response_bytes=_integer(record["resp_bytes"]),
+                connection_state=_field(record["conn_state"]),
+            )
+            if "service" in record:
+                row["service_digest"] = _digest(record["service"])
+        elif kind == "dns":
+            row.update(
+                query_digest=_digest(record["query"]),
+                query_type=_field(record["qtype_name"]),
+                response_code=_field(record["rcode_name"]),
+            )
+        else:
+            if type(record["established"]) is not bool:
+                raise ArtifactParseError("invalid_zeek_tls_state")
+            row.update(
+                server_name_digest=_digest(record["server_name"]),
+                tls_version=_field(record["version"]),
+                cipher_digest=_digest(record["cipher"]),
+                established=record["established"],
+                validation_status=_field(record["validation_status"]),
+            )
+        rows.append(row)
+    return rows
+
+
 def parse_artifact(kind: str, payload: bytes):
     parsers = {
         "jsonl": parse_json_lines,
@@ -193,9 +433,12 @@ def parse_artifact(kind: str, payload: bytes):
         "zip_metadata": parse_zip_metadata,
         "registry_export": parse_registry_export,
         "powershell_history": parse_powershell_history,
+        "suricata_eve_jsonl": parse_suricata_eve,
+        "zeek_jsonl": parse_zeek_json,
     }
     if kind in COMPLEX_BINARY_KINDS:
         raise ArtifactParseError("complex_binary_requires_admitted_external_tool")
     if kind not in parsers:
         raise ArtifactParseError("unsupported_artifact_kind")
     return parsers[kind](payload)
+
