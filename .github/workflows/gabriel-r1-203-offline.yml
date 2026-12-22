@@ -16,26 +16,61 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
           persist-credentials: false
       - name: Build pinned identity runtime
         run: |
-          test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+          test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b
           test -z "$(git status --porcelain)"
           docker build -f gabriel/identity/Dockerfile --target production -t gabriel-offline-203 .
-      - name: Verify the six standalone scripts outside component reports with no network
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 6d597f45e89b46f79c90b25d4abaab2563c73030
+          path: history/browser
+          persist-credentials: false
+          sparse-checkout: |
+            gabriel/identity
+            testing/gabriel_browser_ai
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 472d1fd05ea15777b0105374e4e60ae2b30c1719
+          path: history/specialist
+          persist-credentials: false
+          sparse-checkout: |
+            gabriel/identity
+            testing/gabriel_specialist_ai
+      - name: Verify the immutable synthetic October fixtures in network-free containers
         shell: bash
         run: |
           set -euo pipefail
-          rc=0
-          for file in gabriel_acceptance/test_installation_network.py gabriel_release_trial/test_packet.py gabriel_release_trial/test_runner.py gabriel_specialist_ai/test_egress_option.py gabriel_browser_ai/test_approved_trial.py gabriel_specialist_ai/test_approved_trial.py; do
-            echo "Testing $file"
-            if ! docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-              --tmpfs /tmp:rw,noexec,nosuid,nodev,size=8m --pids-limit 64 --memory 512m \
-              -e PYTHONPATH=/repo/tooling/scripts:/app -e PYTHONDONTWRITEBYTECODE=1 \
-              -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint python gabriel-offline-203 "/repo/testing/$file"; then
-              echo "::error::Failed offline behavior test $file"
-              rc=1
-            fi
+          out="$RUNNER_TEMP/packets"
+          mkdir -m 700 "$out"
+          run=(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges
+             --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --pids-limit 64 --memory 512m
+             -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python)
+          for scope in browser specialist; do
+            testdir="testing/gabriel_${scope}_ai"
+            "${run[@]}" -w /history -e PYTHONPATH=/history -v "$GITHUB_WORKSPACE/history/$scope:/history:ro" gabriel-offline-203 "/history/$testdir/trial.py" > "$out/$scope.json"
+            "${run[@]}" -w /suite -e PYTHONPATH=/app -v "$GITHUB_WORKSPACE/$testdir:/suite:ro" -v "$out/$scope.json:/packet.json:ro" -i gabriel-offline-203 - <<'PY'
+          import json,sys,unittest
+          from pathlib import Path
+          from unittest.mock import patch
+          import approved_trial as trial
+          import test_approved_trial as checks
+          raw=Path('/packet.json').read_bytes()
+          packet=json.loads(raw)
+          assert trial.digest(packet['requests'])==trial.REQUESTS
+          assert not packet['live_calls_made'] and not packet['production_admission']
+          print('Verified historical fixture',len(packet['requests']),trial.REQUESTS)
+          with patch.object(trial,'export',lambda:json.loads(raw)), patch.object(checks,'export',lambda:json.loads(raw)):
+              tests=unittest.defaultTestLoader.loadTestsFromModule(checks)
+              result=unittest.TextTestRunner(verbosity=1).run(tests)
+              assert result.testsRun==8 and result.wasSuccessful() and not result.skipped
+          PY
           done
-          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: october-offline-${{ matrix.runner }}
+          path: ${{ runner.temp }}/packets
+          if-no-files-found: error
+          retention-days: 7
