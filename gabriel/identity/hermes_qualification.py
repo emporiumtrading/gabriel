@@ -10,7 +10,7 @@ from gabriel.identity.service import InvalidIdentityInput
 
 
 def _runtime(stage,model,provider):
-    if type(model) is not str or type(provider) is not str:
+    if type(model) is not str or model != DEFAULT_MODEL or type(provider) is not str:
         raise InvalidIdentityInput('invalid_hermes_qualification_route')
     try:
         return configuration(stage,model,provider)
