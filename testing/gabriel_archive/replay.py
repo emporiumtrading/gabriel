@@ -20,7 +20,10 @@ class ArchiveTests(unittest.TestCase):
                 trial.export()
         else:
             current = trial.export()
-            self.assertNotEqual(runner.digest(current["requests"]), runner.REQUESTS)
+            # The example bodies are unchanged. The model route configuration
+            # differs, which must independently prevent use of the old approval.
+            self.assertEqual(runner.digest(current["requests"]), runner.REQUESTS)
+            self.assertNotEqual(runner.digest(current["configuration"]), runner.CONFIG)
             with self.assertRaisesRegex(runner.ProbeError, "approved_request_packet_mismatch"):
                 runner.run(client, current)
         client.request.assert_not_called()
