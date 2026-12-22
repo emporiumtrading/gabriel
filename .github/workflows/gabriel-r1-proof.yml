@@ -1,4 +1,4 @@
-name: Gabriel R1 verify both unsigned review packets
+name: Gabriel R1 verify exact PR205 unsigned evidence index
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -7,8 +7,8 @@ permissions:
   contents: read
   actions: read
 env:
-  PREVIEW: ee02c0baad20502b3c90666032cc97be6ca3a24b
-  REVIEW_PIN: ca23077dd24d680d9422c0487d75fd0a05885428ba84e98b2322489f7644a1f9
+  PREVIEW: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+  REVIEW_PIN: 9a30d515e8517823fc5bcf05b7ce1cb0fce52b8ace1d22b5fc66d361a67c30a8
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -28,7 +28,7 @@ jobs:
           mkdir qa-archives
           cd qa-archives
           cat > register.json <<'JSON'
-          [["gabriel-core-security-arm64",50968255088,17509059258,"6d410c7ae01b76a8c7c69532c85bfc1599fc3b3f6ab6726038f9327911bb5277"],["gabriel-core-security-amd64",50968255088,17508154960,"853d4afbc388a8c17a2463384139e0298bd968314cffaaa16fc250d1183f0448"],["gabriel-installation-ubuntu-24.04-arm",50968255202,17510565365,"73a15046c4c2dd0f1e6af577c259a848dd0cd5dd12fdb80af338fd7027352cc6"],["gabriel-installation-ubuntu-24.04",50968255202,17509922142,"3d5bbe8580b42e04aeee12582fe890c48984ff6b5105281c0dc4218578cca13a"],["gabriel-console-generated",50968255184,17510385210,"1761185ece0cd94cb27795f9d575be0cf25fa61d54bbc089776cd6025f78e89a"],["gabriel-console-iris",50968255184,17509019082,"2192f7ca189e0b65dac52f0bc4c260ce8122afb8b65ee6a781f7b0e441a6674a"],["gabriel-skill-pairs-ubuntu-24.04-arm",50968255093,17510622027,"8d0243fba0fe2d61ee583b0cd30ab035659eef2e5cfb8ef5706423a03bf432a9"],["gabriel-skill-pairs-ubuntu-24.04",50968255093,17510412586,"4bbeeceddc9ab7fda037d38203ef158cf30b0c8bc69ce4cc5a6f442f0ca9e926"],["gabriel-proposed-release-compatibility-packet",50968255075,17510115641,"e5d77dcdd335a043a8fc7562ba48414792a642236ac550aab92af2e6497351dc"],["gabriel-runtime-evidence",50968255187,17508733333,"8ff61c28e10cb7b6224b510a4a45c02c43fa7ab1ced83084898a971e187f3a26"],["gabriel-qualification-configurations-ubuntu-24.04",50968255711,17511021446,"86a55740df04f422c88e068b8599bbd198c721a85ae2d013114d2d5046bfce21"],["gabriel-qualification-configurations-ubuntu-24.04-arm",50968255711,17509394229,"f37d660c27cec5af012fa0cb2df304a80223bd1184c1c6ca348fa2b766886e4f"],["gabriel-browser-workbench",50968255178,17510952304,"82a58c37f323f211158ff1719aedcd9150a593658f03e8eb1fb43f9a7566082c"],["gabriel-browser-evidence",50968255178,17510850735,"738b6573620203dda8c505c7a69c01c6807822e93e73d47a9e68d6de91654fd9"],["gabriel-core-candidate-arm64",50968255071,17511948578,"fe20c8f355116546ffd9de3070cbf4c8e286403987d572876a2da70abc3f6f6b"],["gabriel-arm64-evidence",50968255071,17511614522,"1785f042f3f62521467154082bd9a0b330251ae79af1cf8276a36c8437facd2d"],["gabriel-identity-evidence",50968255100,17512050786,"4f0a009911f90c39d028f34155f3df1c2a446f2924c08a037e7a99edcd0f7a2c"],["gabriel-core-candidate-amd64",50968255100,17510788609,"cecd43817867f6b3a374b1c7243a2139445f155aa6a37437c3de0b0b76bd7871"],["r1-boundaries-ubuntu-24.04",50968305903,17510705475,"bfee4b329d57e3efccaedfb8a2345c4b436e2faf5675eeee96bc7843b51f2b72"],["r1-boundaries-ubuntu-24.04-arm",50968305903,17510675231,"0ccaf1cecae4e0420193eb63cbee30626839ac31d7a3311f6d98c04fd03808cb"],["r1-independent-checkout",50968305903,17509946448,"2517f701393b6c04348761808bff8a5b3345104b178e6d1cf44d28accc682740"],["r1-interrupted-4097",50968305903,17509519164,"3aa2ee57dae79385b57dccaa09c5d73a55ca8a2e32d3e845010cf415a03f4260"],["gabriel-minimal-base-ubuntu-24.04-arm",50968362381,17513475039,"41f101f9da149e58acadc6975e27eb9f83c51180811611952751f57b8fd337cd"],["gabriel-minimal-base-ubuntu-24.04",50968362381,17512881415,"eecb608612443d42f0da19938ab963daddf471482a92e4b2922b9fbe9bb48c74"],["gabriel-rebuild-ubuntu-24.04-arm",50968362381,17510512431,"c17863c90a779abacd56c4217e243a96b3ee844624594e7a5d35c2bc6f6640a4"],["gabriel-rebuild-ubuntu-24.04",50968362381,17510132186,"b465748d6cc56218e1da4a2279c71612694473e389d2099032a767aec76f521e"],["gabriel-hermes-image-security",50968362381,17509583202,"a51d1afe229799144699113c5dd8050b5e38f2728c84c1335ee4f7dbb264afed"],["r1-matched-workbench-timing",50972774241,17512148050,"9581837d82ad70d21e5fca288e7f9754c7439e86dcb5b5d374710eb731d782be"],["r1-unsigned-arm64",50975031969,17513241490,"2508a5edd367e9b15f28af89696d26822977a508c9d2d384a2a6db0a171741c1"],["r1-unsigned-amd64",50975031969,17511544015,"d1b8172fbcae68ffc7afc90cfbc5309ec53e9b9f67d4de173a31d373e7c411a5"]]
+          [["gabriel-core-security-arm64",51030877081,17536660105,"1f5ff9594687aadd76b5b8a6685d1418f422b1d9913f80b81b2394bf23ad6541"],["gabriel-core-security-amd64",51030877081,17535476327,"fea6771d8c37ebd02c72d9f8cc6d3eac3efd832d5a3ee9c73ec06c7ba5c8185e"],["gabriel-installation-ubuntu-24.04-arm",51030877243,17534378866,"9e3c9bcbdf86ff7d4964ea4c0ab6faf59b0a80812d6df42ad552c8bdc483226d"],["gabriel-installation-ubuntu-24.04",51030877243,17534978450,"e2fd416ae9e6f586aeedd875f824db21063a3dd6bfa6d42caa8049afa940319f"],["gabriel-console-generated",51030879783,17536075949,"0d81e911c0befc5d08cf6bd4d351a4657f3dcadf47f5087e8c895733b3d94e40"],["gabriel-console-iris",51030879783,17535830733,"bdb1cfff5379daebf0d3dd139a4e8f713c31417adb0450f980a4be517a1a6bb8"],["gabriel-skill-pairs-ubuntu-24.04-arm",51030877057,17534853543,"d05525cc6b4aa0bfc25639de674546df87508413859ae34b0768a320d4f7422c"],["gabriel-skill-pairs-ubuntu-24.04",51030877057,17536625745,"0d616ec8e8f9ee2153ca4ecf02ebff33588a25b321cd473e17c3044a03cf8b85"],["gabriel-proposed-release-compatibility-packet",51030876971,17535721124,"c41cc5f328ee724aafc43719d5fdcd90356ee9da1b6ee525d1a361c9df1afaee"],["gabriel-runtime-evidence",51030877078,17534373265,"02cfba25b8e97dde7c8363ee8c5fb51939e18481f0e201a1cb1bbe254916d056"],["gabriel-qualification-configurations-ubuntu-24.04",51030877117,17535009570,"129da122052cc3bda8b5dc818d802d5392020a0056b8681cda6cc15f245cb04f"],["gabriel-qualification-configurations-ubuntu-24.04-arm",51030877117,17537225066,"97843719a2aa799a4ae775d49c06cbcc058e565d93633dc9a1b319b06cdccf5e"],["gabriel-browser-workbench",51030877240,17535479073,"9e604c3ba8fafdbd9f9f797b6f56de86b1d9a02e5b78cc4c0704a52d81522fa9"],["gabriel-browser-evidence",51030877240,17535439236,"853acda280affbb3eba028284725511911652aa97cca396d551f4ec0e019cb37"],["gabriel-core-candidate-arm64",51030876962,17538292212,"3992e5445b84a5ba8f320a9760a13e03d7289022ccd6388fba61769dc6fd7878"],["gabriel-arm64-evidence",51030876962,17539010841,"45ea3d09e22af02ded969e0cc871f6399d856dde0a253f466bc3dbed27c821a2"],["gabriel-identity-evidence",51030877124,17537988941,"d170a22829a4d48cd8f8f33eb9853aecad96121ad21a0e384af8b4f3511d7478"],["gabriel-core-candidate-amd64",51030877124,17537724963,"3c19bc098fbbe352d6a7868512fb9fc54827918dcd72939d863c9ae5599a38db"],["r1-boundaries-ubuntu-24.04",51054181234,17545670541,"7c3928db412559607c823a9302b956f71a5a35fda4e2b2e4b28274cc0bebaafb"],["r1-boundaries-ubuntu-24.04-arm",51054181234,17545331169,"8650084271786839743de31a6a5731017658d0eb7d76cdc1369ad9b1a3bf9211"],["r1-independent-checkout",51054181234,17545596478,"bc6e2c21df5758a7c98919923fc7c88b42176abc81ee67ea3c2da23c95b403d2"],["r1-interrupted-4097",51054181234,17545313681,"8096058bd06e2a113f405bc9f4cad1f23343b00009609dd1972fbec7779f891d"],["gabriel-minimal-base-ubuntu-24.04-arm",51031208339,17539761006,"9449539ec00e441b8520e5239a89d9795c2eaa0746fdd4b205de972dd30b1f59"],["gabriel-minimal-base-ubuntu-24.04",51031208339,17537998155,"d3f4fdbb2d8d29f758d18566aabda40dfd28e9a2189a9841530a25c47129a3ea"],["gabriel-rebuild-ubuntu-24.04-arm",51031208339,17536360914,"4674e55656cdb3bab68b11294ff52e8aa7f5ed81df7c696e5702e52139a44d49"],["gabriel-rebuild-ubuntu-24.04",51031208339,17534798391,"135274ff8222085cd2e99638f5ca127a420b73b7f38fb75a2e5a7154bdcdf12f"],["gabriel-hermes-image-security",51031208339,17534787975,"017673fb1651d2a9282fd6b74dd52a58093f472941ebe0caaa4211a685ba9c8a"],["r1-matched-workbench-timing",51054313052,17547412297,"e9506934b146b104e021275f94278de527635815987cba4ec0c05cf81c3f894a"],["r1-unsigned-arm64",51054442269,17545102949,"c9c8e622eb1af6eeec770ff6de65a93b4eec4fe656118694bc2ae05f05c4e3c7"],["r1-unsigned-amd64",51054442269,17545737010,"775413e04701fdce54119634bed52d02704df00a1ad8f27bfe1a1bdacc373e14"]]
           JSON
           python3 - <<'PY'
           import hashlib,json,re,subprocess
@@ -54,27 +54,27 @@ jobs:
           cat > "$RUNNER_TEMP/report-notes.md" <<'NOTES'
           # Gabriel R1 · Engineering review
           
-          **Hold user acceptance testing and production.** This unsigned packet covers the [gateway preview](https://github.com/emporiumtrading/gabriel/pull/203) stacked on [the response repair](https://github.com/emporiumtrading/gabriel/pull/202). It provides evidence for review. No operational approval is implied.
+          **Hold user acceptance testing and production.** This unsigned packet covers the [bounded Suricata/Zeek candidate](https://github.com/emporiumtrading/gabriel/pull/205) stacked on the [gateway repair](https://github.com/emporiumtrading/gabriel/pull/203) and [integrated response repair](https://github.com/emporiumtrading/gabriel/pull/202). It provides exact-source evidence for review. No operational approval is implied.
           
           | Item | Exact revision |
           |---|---|
-          | Tested preview | ee02c0baad20502b3c90666032cc97be6ca3a24b |
-          | Pull request head | af4c18313ba613efaf993fc02dd4a83f44876c22 |
-          | Parent branch head | 716ecf2a5638320ba7c09767d17c12bf05d1d2ff |
-          | Previous preview for rollback | 5b04c8b0101e15ff6296e9cace9c963652a0ecdf |
-          | Source tree | 54fffd25c883f9d5a51383ed2f1654eaeb90143f |
-          | [Independent inventory](https://github.com/emporiumtrading/gabriel/actions/runs/50968305903) | ca23077dd24d680d9422c0487d75fd0a05885428ba84e98b2322489f7644a1f9 |
+          | Tested preview | 868d5d212854bec6a73a3e2b23d3ef1397f50a7a |
+          | Pull request head | ca8c85400ed93e3db3ab0ea63075a26961614ff1 |
+          | Parent branch head | af4c18313ba613efaf993fc02dd4a83f44876c22 |
+          | Previous preview for rollback | ee02c0baad20502b3c90666032cc97be6ca3a24b |
+          | Source tree | f3104f0855dc38327ff9eb6d739b5444b94a449e |
+          | [Independent inventory](https://github.com/emporiumtrading/gabriel/actions/runs/51054181234) | 9a30d515e8517823fc5bcf05b7ce1cb0fce52b8ace1d22b5fc66d361a67c30a8 |
           | Extension 0.4.1 | cd73034c40cd3fe90c81b925f565ed765523001b5c69635cf76f0a5d7562a9f0 |
           
           ## What changed
           
-          The [response repair](https://github.com/emporiumtrading/gabriel/commit/716ecf2a5638320ba7c09767d17c12bf05d1d2ff) resolved 17 failures by separating supporting evidence from explicit readiness checks. Contradictory inputs keep planning incomplete. No findings authorize external actions.
+          The integrated response repair separates supporting evidence from explicit readiness checks; contradictory inputs keep planning incomplete. The gateway repair closes idle connections so eight-tab Stop can drain while Chrome or Brave remains open. PR #205 adds bounded passive Suricata EVE and Zeek JSON imports, strict non-scalar/active-shape denial and four new focused regressions. No finding or import authorizes external action.
           
           [Eight-tab tests](https://github.com/emporiumtrading/gabriel/actions/runs/50965451111) proved all tabs stayed revoked for 33 seconds but exposed a shutdown delay. A [diagnostic](https://github.com/emporiumtrading/gabriel/actions/runs/50965632347) found six remaining sockets per browser. The gateway now closes idle connections after each response. This may add local TLS handshakes. The [first combined lab](https://github.com/emporiumtrading/gabriel/actions/runs/50966846338) exceeded a shared six-minute deadline. The [revised lab](https://github.com/emporiumtrading/gabriel/actions/runs/50968255178) runs each browser separately and keeps the five-second gateway deadline.
           
           ## Release verification
           
-          Thirteen PR workflows and four supplemental runs recorded 39 successful jobs. The earlier integration passed 16 workflows.
+          Thirteen exact-source PR workflows plus supplement, companion, rollback and timing runs recorded 39 successful jobs; the consent-gated live-provider job was the only skip. Offline historical replay passed separately without provider calls.
           
           COMPONENT_TABLE
           
@@ -82,7 +82,7 @@ jobs:
           
           RESTORE_TABLE
           
-          The [forced rollback drill](https://github.com/emporiumtrading/gabriel/actions/runs/50975031969) used original exported images on both architectures. Each restored every object and the committed marker. Exactly one intentionally added post-backup marker was absent. Old sessions, wrong keys, an incorrect image, corrupted archives and occupied targets were rejected. The three 420-second limits are lab criteria. A subsequent backup verified. Both dashboards rejected a stale source revision and a wrong inventory hash at four of seven. No builder or reviewer signed this packet.
+          The [forced rollback drill](https://github.com/emporiumtrading/gabriel/actions/runs/51054442269) used original exported images on both architectures. Each restored every object and the committed marker. Exactly one intentionally added post-backup marker was absent. Old sessions, wrong keys, an incorrect image, corrupted archives and occupied targets were rejected. The three 420-second limits are lab criteria. A subsequent backup verified. Both dashboards rejected a stale source revision and a wrong inventory hash at four of seven. No builder or reviewer signed this packet.
           
           The core scans matched 12 locked Python packages with zero matches under repository policy. The supervisor scan reported 13 medium, four low and one negligible finding. Independent security review remains open.
           
@@ -100,7 +100,7 @@ jobs:
           
           TIMING_TABLE
           
-          The [50-sample comparison](https://github.com/emporiumtrading/gabriel/actions/runs/50972774241) did not reproduce a doubling of Chat latency. Operations was slower in both current runs. An [additional run](https://github.com/emporiumtrading/gabriel/actions/runs/50972661218) used 20 requests per route. Review the measurements on representative hardware before setting limits.
+          The [balanced 50-sample comparison](https://github.com/emporiumtrading/gabriel/actions/runs/51054313052) compared #203 and #205 twice each in prior/current/current/prior order. Mean p95 improved on all six generated routes; mean p50 improved on four and rose 4.51% for Operations and 7.02% for Pairing. Review the measurements on representative hardware before setting limits.
           
           ## Specialist evidence
           
@@ -112,7 +112,7 @@ jobs:
           
           ## Resilience and open decisions
           
-          The [supplemental tests](https://github.com/emporiumtrading/gabriel/actions/runs/50968305903) passed 577 operations and role tests, including 60 seconds of four-organization activity. The 28 key tests included forced receipt failure at object 2,049. The pending object was denied while both neighbors stayed readable. Restart recovered the pending object first without another replacement. All 4,097 objects had distinct receipts, complete readback, preserved holds and sampled custody.
+          The [exact-source companion](https://github.com/emporiumtrading/gabriel/actions/runs/51054181234) passed 577 operations and role tests, including 60 seconds of four-organization activity. The 28 key tests included forced receipt failure at object 2,049. The pending object was denied while both neighbors stayed readable. Restart recovered the pending object first without another replacement. All 4,097 objects had distinct receipts, complete readback, preserved holds and sampled custody.
           
           - Release engineering must review remaining integration decisions and the full requirement matrix. The inventory covers 55 local, nine limited and four deferred requirements. No external execution is enabled.
           - Native reviewers must complete the supported desktop journeys, Apple Silicon Docker Desktop and assistive technology review. Console owners must authorize real read-only test sources. Wazuh is optional.
@@ -192,7 +192,7 @@ jobs:
               matrices.append(matrix)
               old=data(checks,'previous-manifest.json')
               m=data(export,'manifest.json')
-              assert old['source_sha']=='5b04c8b0101e15ff6296e9cace9c963652a0ecdf' and old['architecture']==m['architecture']==arch
+              assert old['source_sha']=='ee02c0baad20502b3c90666032cc97be6ca3a24b' and old['architecture']==m['architecture']==arch
               r=data(checks,'rollback.json')
               assert r['previous']==next(i['image_id'] for i in old['images'] if i['role']=='core')
               assert r['objects']==256 and r['lost_writes']==1 and not r['missed']
@@ -247,14 +247,14 @@ jobs:
           md=md.replace('TIMING_TABLE',table(['Route','Prior 1','Current 1','Current 2','Prior 2'],performance))
           md=md.replace('SKILL_TABLE',table(['Role','Positive','Control','Console result'],[[name,v['tp'],v['tn'],receipts[name]['assessment'].replace('_',' ')] for name,v in sorted(skills['roles'].items())]))
           md=md.replace('EVIDENCE_TABLE',table(['Original archive','Archive SHA-256'],[['['+name+'](https://github.com/emporiumtrading/gabriel/actions/runs/'+str(run)+'/artifacts/'+str(aid)+')',digest] for name,run,aid,digest in doc]))
-          (out/'Gabriel_R1_Engineering_Evidence_ee02c0b.md').write_text(md)
+          (out/'Gabriel_R1_Engineering_Evidence_868d5d2.md').write_text(md)
           Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(md)
           print('Both dashboards reproduced, both unsigned. No approval or deployment.')
           PY
       - name: Retain unsigned technical review including original image archives
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Gabriel-R1-unsigned-ee02c0b
+          name: Gabriel-R1-unsigned-868d5d2
           path: ${{ runner.temp }}/review
           compression-level: 0
           retention-days: 14
