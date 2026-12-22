@@ -1,0 +1,131 @@
+name: Gabriel R1 supplementary checks PR 203
+on:
+  push:
+    branches: [qa/gabriel-r1-203-supplement]
+    paths: [.github/workflows/gabriel-r1-203-supplement.yml]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    # The scan and database suite can take 42 minutes before the HTTPS restore.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+      - name: Check candidate source
+        run: test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6 && test -z "$(git status --porcelain)"
+      - name: Pull the explicitly selected multi-architecture minimal base
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/gabriel-base"
+          # Alpine 3.24.4 candidate used by both architectures on PR #165.
+          # An upstream tag change cannot silently change this acceptance input.
+          base=python@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+          docker pull "$base"
+          printf '%s\n' "$base" > "$RUNNER_TEMP/gabriel-base/base-image.txt"
+          printf 'GABRIEL_IDENTITY_BASE=%s\n' "$base" >> "$GITHUB_ENV"
+      - name: Build the exact non-root candidate image
+        id: build
+        run: |
+          docker build --build-arg "IDENTITY_BASE=$GABRIEL_IDENTITY_BASE" --target production -f gabriel/identity/Dockerfile -t gabriel-minimal-base .
+          docker image inspect gabriel-minimal-base --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-base/image-id.txt"
+      - name: Scan the actual candidate with the unchanged high-severity threshold
+        if: steps.build.outcome == 'success'
+        run: bash tooling/scripts/gabriel_image_scan.sh "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")" "$RUNNER_TEMP/gabriel-base/security" gabriel/security/identity-runtime.openvex.json
+      - name: Full isolated component suite and actual PostgreSQL recovery on this base
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: bash tooling/scripts/gabriel_identity_check.sh "$RUNNER_TEMP/gabriel-base/identity"
+      - name: Exact candidate installation, HTTPS and fresh-project restore
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: |
+          python3 testing/gabriel_identity/installation_journey.py "$RUNNER_TEMP/gabriel-base-installation" "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")"
+          cp "$RUNNER_TEMP/gabriel-base-installation/restore-verification.json" "$RUNNER_TEMP/gabriel-base/restore-verification.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gabriel-minimal-base-${{ matrix.runner }}
+          path: ${{ runner.temp }}/gabriel-base
+          if-no-files-found: error
+          retention-days: 14
+  rebuild:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+      - name: Check candidate source
+        run: test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6 && test -z "$(git status --porcelain)"
+      - name: Rebuild the production candidate
+        run: docker build --target production -f gabriel/identity/Dockerfile -t gabriel-rebuild-check .
+      - name: Upgrade generated existing database and retain owner, keys and evidence
+        run: |
+          image_id="$(docker image inspect gabriel-rebuild-check --format '{{.Id}}')"
+          python3 testing/gabriel_browser_ai/rebuild_journey.py "$RUNNER_TEMP/gabriel-rebuild" "$image_id"
+      - name: Retain only non-secret rebuild evidence
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/gabriel-rebuild-evidence"
+          cp "$RUNNER_TEMP/gabriel-rebuild/rebuild-result.json" "$RUNNER_TEMP/gabriel-rebuild-evidence/"
+          git rev-parse HEAD > "$RUNNER_TEMP/gabriel-rebuild-evidence/source-sha.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gabriel-rebuild-${{ matrix.runner }}
+          path: ${{ runner.temp }}/gabriel-rebuild-evidence
+          if-no-files-found: error
+          retention-days: 14
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+      - name: Check candidate source
+        run: test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6 && test -z "$(git status --porcelain)"
+      - name: Prepare retained evidence directories
+        run: |
+          mkdir -p "$RUNNER_TEMP/hermes-profile"
+          git rev-parse HEAD > "$RUNNER_TEMP/hermes-profile/source-sha.txt"
+      - name: Record minimal Python base identity
+        run: docker buildx imagetools inspect python:3.13.18-alpine3.24 --format '{{.Manifest.Digest}}'
+      - name: Build pinned required supervisor image
+        run: docker build -f gabriel/hermes/Dockerfile -t gabriel-hermes-security .
+      - name: Retain the exact source profile and dependency lock
+        run: |
+          mkdir -p "$RUNNER_TEMP/hermes-profile"
+          docker buildx imagetools inspect python:3.13.18-alpine3.24 --format '{{.Manifest.Digest}}' > "$RUNNER_TEMP/hermes-profile/base-digest.txt"
+          docker run --rm --network none --read-only --entrypoint cat gabriel-hermes-security /opt/gabriel-hermes/requirements.lock > "$RUNNER_TEMP/hermes-profile/requirements.lock"
+          docker run --rm --network none --read-only --entrypoint cat gabriel-hermes-security /etc/hermes/image-provenance.json > "$RUNNER_TEMP/hermes-profile/provenance.json"
+      - name: Scan actual supervisor with unchanged high-severity threshold
+        env:
+          GABRIEL_SCAN_DISK_CACHE: '1'
+        run: |
+          image_id="$(docker image inspect gabriel-hermes-security --format '{{.Id}}')"
+          bash tooling/scripts/gabriel_image_scan.sh "$image_id" "$RUNNER_TEMP/hermes-security" gabriel/security/hermes-runtime.openvex.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gabriel-hermes-image-security
+          path: |
+            ${{ runner.temp }}/hermes-profile
+            ${{ runner.temp }}/hermes-security/source-sha.txt
+            ${{ runner.temp }}/hermes-security/image-id.txt
+            ${{ runner.temp }}/hermes-security/scanners.txt
+            ${{ runner.temp }}/hermes-security/summary.json
+            ${{ runner.temp }}/hermes-security/sbom.json
+            ${{ runner.temp }}/hermes-security/vulnerabilities.json
+            ${{ runner.temp }}/hermes-security/secrets.json
+          if-no-files-found: error
+          retention-days: 14
