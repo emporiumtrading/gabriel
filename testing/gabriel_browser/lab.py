@@ -745,6 +745,48 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                     except AssertionError: return False
                 return wait_for(read)
             loaded("Boolean(document.querySelector('input[name=ticket]'))")
+            def follow_case_link(path,label,*,keyboard_tab=False):
+                # Test the visible control, not just the route. Keep pixels and case identifiers
+                # out of the public report. A wrong case or overlay must fail before activation.
+                scope='main nav[aria-label="Gabriel case tabs"]' if keyboard_tab else 'main'
+                selector=scope+' a[href="'+path+'"]'
+                probe="""(() => {
+                    const links=document.querySelectorAll(%s);
+                    if (links.length!==1) return null;
+                    const a=links[0];
+                    const title=a.querySelector('strong') || a;
+                    if (title.innerText.trim()!==%s || a.href!==location.origin+%s ||
+                        !a.checkVisibility({opacityProperty:true,visibilityProperty:true})) return null;
+                    a.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+                    const r=title.getClientRects()[0];
+                    if (!r || !r.width || !r.height || r.left<0 || r.right>innerWidth) return null;
+                    const x=r.left+r.width/2, y=r.top+r.height/2;
+                    return a.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
+                })()""" % (json.dumps(selector),json.dumps(label),json.dumps(path))
+                try:
+                    for width in (390,768,1280):
+                        cdp.send('Emulation.setDeviceMetricsOverride',
+                                 {'width':width,'height':900,'deviceScaleFactor':1,'mobile':False},session)
+                        assert cdp.evaluate(session,probe), (label,width,'missing or obscured link')
+                finally:
+                    cdp.send('Emulation.clearDeviceMetricsOverride',session=session)
+                if keyboard_tab:
+                    tab_to(cdp,session,selector)
+                    keyboard_press(cdp,session,'Enter','Enter',13)
+                else:
+                    point=cdp.evaluate(session,probe)
+                    assert point, (label,'not clickable after resize')
+                    for event in ('mousePressed','mouseReleased'):
+                        cdp.send('Input.dispatchMouseEvent',dict(point,type=event,button='left',clickCount=1),session)
+                loaded("location.href==="+json.dumps(target+path)+" && document.readyState==='complete'")
+
+            def check_current_tab(path):
+                assert cdp.evaluate(session,
+                    """(() => {
+                        const active=document.querySelectorAll('main nav[aria-label="Gabriel case tabs"] a[aria-current="page"]');
+                        return active.length===1 && active[0].getAttribute('href')===%s;
+                    })()""" % json.dumps(path)), 'wrong active case tab'
+
             def visual_check(name):
                 for width in (1280,390):
                     cdp.send('Emulation.setDeviceMetricsOverride',{'width':width,'height':900,'deviceScaleFactor':1,'mobile':False},session)
@@ -787,14 +829,24 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert 'unverified_client_clock' in cdp.evaluate(session,'document.body.innerText')
             visual_check('case-detail')
             mark(family+':workbench-accessible-live-activity')
-            activity_url=target+'/cases/'+str(case['id'])+'/gabriel/activity'
-            cdp.send('Page.navigate',{'url':activity_url},session)
+            mark(family+':workbench-case-chat-activity-pairing')
+            chat_path='/cases/'+str(case['id'])+'/gabriel'
+            follow_case_link(chat_path,'Chat with Gabriel')
+            check_current_tab(chat_path)
+            follow_case_link(chat_path+'/activity','Live activity',keyboard_tab=True)
+            check_current_tab(chat_path+'/activity')
             loaded('document.getElementById("live-updates")?.hidden===false')
             cdp.evaluate(session,'(() => { const control = document.getElementById("live-updates"); control.focus(); control.click(); return true; })()')
             loaded('document.getElementById("live-updates-checked").textContent.startsWith("Last checked:")')
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="true"')
             click(cdp,session,'live-updates')
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="false"')
+            follow_case_link(chat_path,'Chat with Gabriel',keyboard_tab=True)
+            check_current_tab(chat_path)
+            follow_case_link('/cases/'+str(case['id'])+'/connect-tab','Connect a browser tab')
+            loaded('Boolean(document.querySelector("input[name=extension_id]"))')
+            assert not cdp.evaluate(session,"Boolean(document.querySelector('input[name=observe]'))")
+            mark(family+':workbench-case-chat-activity-pairing-passed')
             mark(family+':workbench-provenance')
             cdp.send('Page.navigate',{'url':target+'/cases/'+str(case['id'])+'/relationships'},session)
             loaded("document.title==='Case provenance · Gabriel'")
@@ -1266,7 +1318,7 @@ def run_browser(family,executable,output):
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','browser_process_relaunch_clears_selection_pairing_preview_and_consent','abrupt_browser_group_exit_clears_authority','abrupt_exit_retains_prior_receipt_without_new_capture','browser_restart_requires_fresh_pairing_for_reselected_url','explicit_server_revocation_after_process_exit','page_has_no_extension_channel','credential_log_exclusion'],
-                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','committed_capture_tls_response_truncated','receipt_reconciliation_without_resending','fresh_consent_after_reconciliation','workbench_server_revocation'],
+                'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_chat_activity_pairing_links_390_768_1280','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','committed_capture_tls_response_truncated','receipt_reconciliation_without_resending','fresh_consent_after_reconciliation','workbench_server_revocation'],
                 'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
         except Exception:
