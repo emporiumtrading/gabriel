@@ -1,4 +1,4 @@
-name: Gabriel R1 PR205 isolated historical replay
+name: Gabriel R1 final merged isolated historical replay
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
-  HARNESS: c7efc742d6e7e3c489616cc375dcac04b8b1f649
+  CANDIDATE: fa74281beac5fca12e7be8513c4f62fa0c1dc470
+  HARNESS: fa74281beac5fca12e7be8513c4f62fa0c1dc470
 jobs:
   offline:
     runs-on: ubuntu-24.04
