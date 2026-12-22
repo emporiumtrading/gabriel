@@ -1,4 +1,4 @@
-name: Gabriel R1 PR203 to PR205 matched Workbench times
+name: Gabriel R1 PR205 to final master matched Workbench times
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           path: prior
-          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          ref: fa74281beac5fca12e7be8513c4f62fa0c1dc470
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
