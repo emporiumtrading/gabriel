@@ -1,4 +1,4 @@
-name: Gabriel R1 PR205 exact-source companion verification
+name: Gabriel R1 final merged exact-source companion verification
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+  CANDIDATE: fa74281beac5fca12e7be8513c4f62fa0c1dc470
 jobs:
   inventory:
     runs-on: ubuntu-24.04
@@ -269,7 +269,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+          ref: fa74281beac5fca12e7be8513c4f62fa0c1dc470
           persist-credentials: false
       - name: Check installed Google Chrome publisher and exercise keyboard recovery
         shell: pwsh
