@@ -1,0 +1,76 @@
+name: Gabriel R1 installed Chrome on Windows
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-windows.yml]
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+          persist-credentials: false
+      - name: Check installed Google Chrome publisher and exercise keyboard recovery
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath $chrome
+          $signature.Status
+          $signature.SignerCertificate.Subject
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Google LLC')) { throw 'Installed browser verification failed' }
+          (Get-Item $chrome).VersionInfo.ProductVersion
+          (Get-FileHash $chrome -Algorithm SHA256).Hash
+          python -m pip install playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { throw 'Driver installation failed' }
+          python testing/gabriel_browser/activity_smoke.py "$chrome"
+          if ($LASTEXITCODE -ne 0) { throw 'Chrome activity check failed' }
+          "CHROME=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Check the extension in an isolated browser profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os,sys
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from zipfile import ZipFile
+          from playwright.sync_api import sync_playwright, expect
+          sys.path.insert(0, 'testing/gabriel_browser')
+          from check_package import check, package, ROOT
+          receipt = check()
+          with TemporaryDirectory() as directory, sync_playwright() as driver:
+              root=Path(directory)
+              path=root/'extension'
+              archive=root/'package.zip'
+              assert package(ROOT/'gabriel/browser_extension',archive)['sha256']==receipt['sha256']
+              with ZipFile(archive) as z: z.extractall(path)
+              for turn in range(2):
+                  context=driver.chromium.launch_persistent_context(root/'profile',
+                      executable_path=os.environ['CHROME'],chromium_sandbox=True,
+                      headless=True,args=['--disable-background-networking','--enable-unsafe-extension-debugging'],
+                      ignore_default_args=['--disable-extensions'])
+                  try:
+                      context.set_offline(True)
+                      page=context.new_page()
+                      session=context.browser.new_browser_cdp_session() if context.browser else context.new_cdp_session(page)
+                      extension=session.send('Extensions.loadUnpacked',{'path':str(path)})['id']
+                      page.goto('chrome-extension://'+extension+'/popup.html')
+                      expect(page.locator('body')).to_have_attribute('data-gabriel-ready','true')
+                      assert page.evaluate('chrome.runtime.getManifest().version') == receipt['version']
+                      state=page.evaluate("chrome.runtime.sendMessage({operation:'state'})")
+                      assert state['ok'] and not state['result']['channels']
+                      expect(page.locator('#approved')).not_to_be_checked()
+                      expect(page.locator('#preview-text')).to_have_value('')
+                      page.locator('#share').click()
+                      expect(page.locator('#message')).to_have_text('Select a page first.')
+                      page.locator('#approved').check()
+                      page.locator('#preview-text').fill('Generated local text')
+                  finally:
+                      context.close()
+          print(receipt, 'Two launches verified. No stored consent or paired tabs.')
+          PY
