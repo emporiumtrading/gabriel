@@ -1,4 +1,4 @@
-name: Gabriel R1 native browser comparison
+name: Gabriel R1 final merged native browser comparison
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+  CANDIDATE: fa74281beac5fca12e7be8513c4f62fa0c1dc470
 jobs:
   native:
     strategy:
