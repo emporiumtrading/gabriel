@@ -1,4 +1,4 @@
-name: Gabriel R1 eight-tab boundary
+name: Gabriel R1 final merged eight-tab boundary
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -15,7 +15,7 @@ jobs:
         family: [chrome, brave]
     env:
       FAMILY: ${{ matrix.family }}
-      CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+      CANDIDATE: fa74281beac5fca12e7be8513c4f62fa0c1dc470
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
