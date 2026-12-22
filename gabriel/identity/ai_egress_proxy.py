@@ -109,7 +109,15 @@ def health():
 def main():
     if len(sys.argv)==2 and sys.argv[1]=='health':
         raise SystemExit(0 if health() else 1)
-    if len(sys.argv)!=1:raise SystemExit(2)
+    if len(sys.argv)==3 and sys.argv[1]=='--free-only':
+        from gabriel.identity.model_routes import FREE_HOSTS
+        if sys.argv[2] not in FREE_HOSTS:
+            raise SystemExit(2)
+        # Replace the allowlist for this isolated proxy process only.
+        PROVIDER_HOSTS.clear()
+        PROVIDER_HOSTS.add(FREE_HOSTS[sys.argv[2]])
+    elif len(sys.argv)!=1:
+        raise SystemExit(2)
     with BoundedServer(('0.0.0.0',PORT),Handler,workers=4) as server:
         server.serve_forever()
 

@@ -19,7 +19,7 @@ jobs:
         run: |
           suite=testing/gabriel_specialist_ai
           runner=(docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=128m --cap-drop ALL --security-opt no-new-privileges --entrypoint python -v "$GITHUB_WORKSPACE/$suite:/repo/$suite:ro" gabriel-agent-packet)
-          "${runner[@]}" tooling/scripts/pytest_isolated.py all "$suite/test_qualification.py" --strict --parallel 1
+          "${runner[@]}" tooling/scripts/pytest_isolated.py all "$suite/test_qualification.py" "$suite/test_free_only.py" --strict --parallel 1
           mkdir -m 700 "$RUNNER_TEMP/agent-packet"
           "${runner[@]}" "$suite/qualification.py" preview /tmp --stdout > "$RUNNER_TEMP/agent-packet/request-packet.json"
           git rev-parse HEAD > "$RUNNER_TEMP/agent-packet/source-sha.txt"

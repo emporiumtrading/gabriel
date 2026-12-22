@@ -81,3 +81,39 @@ class DeepInfraTransport:
         headers={'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+self._secret}
         return _request('api.deepinfra.com',self._secret,method,path,payload,
             {('GET','/v1/me/rate_limit'),('GET','/v1/openai/models'),('POST','/v1/openai/chat/completions')},headers)
+
+
+class FreeOnlyTransport:
+    """No general-purpose URL, redirects, automatic retries or alternate providers."""
+    def __init__(self, provider, credential, *, confirmed_plan, account=''):
+        import re
+        from gabriel.identity.model_routes import FREE_HOSTS
+        if provider not in FREE_HOSTS or confirmed_plan != provider + ':free':
+            raise ProbeError('free_plan_confirmation_required')
+        if os.environ.get('GABRIEL_AI_EGRESS_PROXY') != AI_EGRESS_PROXY:
+            raise ProbeError('free_proxy_required')
+        if provider == 'cloudflare':
+            if not re.fullmatch('[a-f0-9]{32}', account):
+                raise ProbeError('cloudflare_account_id_required')
+            self.path = '/client/v4/accounts/' + account + '/ai/v1/chat/completions'
+        else:
+            if account:
+                raise ProbeError('unexpected_account')
+            self.path = '/openai/v1/chat/completions'
+        self.provider = provider
+        self._secret = _credential(credential)
+        if (provider == 'groq') != self._secret.startswith('gsk_') or self._secret.startswith('sk-'):
+            raise ProbeError('credential_provider_mismatch')
+
+    def send(self, body):
+        from gabriel.identity.model_routes import FREE_HOSTS, FREE_MODEL, parameters, upstream_model
+        options = parameters(FREE_MODEL, self.provider)
+        if (os.environ.get('GABRIEL_AI_EGRESS_PROXY') != AI_EGRESS_PROXY
+                or body.get('model') != upstream_model(FREE_MODEL,self.provider)
+                or set(body) != set(options) | {'model','messages'}
+                or canonical({k:body[k] for k in options}) != canonical(options)):
+            raise ProbeError('free_only_route_mismatch')
+        headers = {'Authorization':'Bearer '+self._secret, 'Content-Type':'application/json',
+                   'Accept':'application/json'}
+        return _request(FREE_HOSTS[self.provider],self._secret,'POST',self.path,body,
+                        {('POST',self.path)},headers)

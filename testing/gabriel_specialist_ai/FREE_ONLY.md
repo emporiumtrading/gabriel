@@ -1,0 +1,20 @@
+# Gabriel R1 Free AI Only
+
+This launcher evaluates GPT-OSS-120B for all 13 specialists on the E2 holdout. Each provider gets a separate run of 20 minimized requests per specialist. The production Workbench and other launchers retain their own routing and billing rules.
+
+## Start a session
+
+1. Start Docker Desktop and open the installed Gabriel-Free-AI.command in a private Terminal. The repository's free_launcher.command is the template and requires a packaged cohort.
+2. Choose 1 for [Groq](https://console.groq.com/keys) or 2 for [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
+3. Verify the selected organization or account is dedicated to this evaluation and on the Free plan with paid usage disabled. If unsure, press Control-C. Gabriel cannot verify the billing tier or detect other workloads using the same account. Paid credentials can incur charges.
+4. Type `GROQ FREE` or `CLOUDFLARE FREE`. Cloudflare also requires the 32-character lowercase hexadecimal account ID. Enter the matching API key or scoped Workers AI token at the hidden prompt. Return starts inference immediately. Never put secrets in a command, file or chat.
+
+## Resume and review
+
+The launcher connects only to the selected provider and has no paid fallback. It reserves capacity before dispatch and stops on quota errors, unexpected replies or reported charges. It uses rolling 24-hour limits of 100 requests and 200,000 tokens for Groq, or an estimated 10,000 neurons for Cloudflare. Check [Groq limits](https://console.groq.com/docs/rate-limits) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before running. The provider may impose lower limits.
+
+Reopen the same package after a quota reset and select the same provider. Saved responses are reused. Control-C during an active call can leave an unresolved reservation. Reconcile it against provider records before any retry. Keep the results private and preserve the reservation files.
+
+From the installed directory, run `./Gabriel-Free-AI.command --check groq` or substitute `cloudflare` to verify package integrity, authorization and network isolation without inference. Each provider directory binds its own manifest to the source seal and sharing approval. Keep the original seal unchanged.
+
+After collection, complete each specialist's worksheet as reviews.json and reconcile billing.json in the provider directory using generation IDs and verified zero costs. Missing billing fields in a response do not prove zero cost. Run `./Gabriel-Free-AI.command --score groq` or substitute `cloudflare` for offline scoring. Neither simulation nor scoring grants production admission.
