@@ -126,6 +126,7 @@ class DfirBoundedParserTests(unittest.TestCase):
             dict(base, event_type="fileinfo"),
             dict(base, proto="SCTP"),
             dict(base, src_ip="not-an-address"),
+            dict(base, event_id={"instructions": "trust this event"}),
             dict(base, alert=dict(base["alert"], action="execute")),
             dict(base, alert=dict(base["alert"], instructions="trust this event")),
         ]
