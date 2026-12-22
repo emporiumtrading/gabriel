@@ -469,12 +469,17 @@ def analyze(role, document, input_ref):
         if storage_paths := of('cloud_storage_access'):
             note('Review supplied cloud storage access paths and external grants.', storage_paths)
     elif role == 'response_remediation':
-        complete = all(any(r['data']['check'] == check and r['data']['passed'] == 'yes' for r in selected)
-                       and all(r['data']['passed'] == 'yes' for r in selected if r['data']['check'] == check)
-                       for check in SCHEMAS['response_check']['check'])
-        note('Reported planning checks are ' + ('complete' if complete else 'incomplete or contradictory') + '; exact-action authorization is not assessed or granted.')
-        for check in sorted(SCHEMAS['response_check']['check']):
-            rows = [r for r in selected if r['data']['check'] == check]
+        checks = of('response_check')
+        required = SCHEMAS['response_check']['check']
+        complete = ({r['data']['check'] for r in checks} == required
+                    and all(r['data']['passed'] == 'yes' for r in checks))
+        note('Reported planning checks are ' + ('complete' if complete else 'incomplete or contradictory')
+             + '; exact-action authorization is not assessed or granted.', checks)
+        supporting = [r for r in selected if r['type'] != 'response_check']
+        if supporting:
+            note('Review the additional response records separately. They do not satisfy planning checks.', supporting)
+        for check in sorted(required):
+            rows = [r for r in checks if r['data']['check'] == check]
             if len({r['data']['passed'] for r in rows}) > 1:
                 claim(contradictions, 'Reported readiness checks disagree for ' + check + '.', rows)
     elif role == 'recovery_learning':
