@@ -1,0 +1,131 @@
+name: Gabriel R1 isolated candidate verification
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-202.yml]
+permissions:
+  contents: read
+env:
+  CANDIDATE: 28f8d39128cb56be05804859f1c4976871836e6d
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recompute inventory in a separate clean checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test -z "$(git status --porcelain)"
+          cd "$RUNNER_TEMP"
+          python3 "$GITHUB_WORKSPACE/tooling/scripts/gabriel_release_review.py" --ref "$CANDIDATE" > implementation-review.json
+          sha256sum implementation-review.json | tee inventory.sha256
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD^{tree} | tee tree.txt
+      - name: Compare historical PR heads without changing the candidate
+        run: |
+          python3 - <<'PY' > "$RUNNER_TEMP/overlap.json"
+          import json, subprocess
+          def git(*args):
+              return subprocess.run(['git',*args], capture_output=True, text=True)
+          current=git('rev-parse','HEAD^{tree}').stdout.strip()
+          results={}
+          for number, head in sorted({"190": "a3bd4edc8d55e523edf23a4a5b0fe91f86906bd2", "188": "e33c262d075ab4aa2f4ba7062cf9052c4a57f74a", "187": "af6aeb55a4dbde68d38fcaea06db24a8d55678ee", "186": "d24cb831b87fd26dc3d52e68dfd38cd916854d6e", "185": "98ed42ca5b23a3045e28a1e14c9c047bdb6814da", "184": "9bb800bca4d99319f043129f0b66cbf30a755493", "183": "7762fdfd6d0a9b5f2e8613086df096c01a9a9fc7", "182": "dfc3ec317ef341ae5a79add3ad9622dc613d992a", "181": "c73b4e8b650ae60fcf41ba0b0a32f785c4fd9790", "180": "88d51608aa863ca0ca252fbe2f568b857fb8697f", "179": "b264033193e285bcecb70f1c2eb31799ef3bf785", "178": "7eaae2f960ee1ad8a2acb460dc824aaca90ddf27", "177": "a50866a584b1f0962937a6ac1f0f2f7e9fd7810e", "176": "e6ad63df4c49be3f60ad2291d46f883f4d521521", "175": "2743c49f27abc11127eb3f08d69fe941f255d7fe", "173": "72397c014034b8ece2dcde480b03356c6bfae07c", "172": "71c0c083fa14992534a5b9778b3a3804998c1cae", "171": "38d7e99f3a66f68253da968ee8b5bc61a2bca989", "170": "8f01eec8f5d2c43ff7749de9d34ee5bb0ec9c4cf", "169": "5d7e72a3b5f1b56651c841ffdbcd11b677439e4f", "168": "ae34a7808978ab5285348a58b78900e5ba858245", "167": "30b4c46d85f22d478a9d5cb281cb94e7f55d1447", "166": "6245d0ad47e286844cc51906cd7fcd6cc82e153e", "165": "d28dc8b3f5322fdcb794518e27d124df1200925c", "164": "69a4634a89e854364357826b2a4862917e587f1f", "163": "d914ec5ec03193d7ef5b8d7de717efbeaeab439f", "162": "1f28e1cd29dc5941f84273cb56431577e43c8425", "161": "b83c96844389a25052cdf8271a44bce324e7207e", "160": "20b45bebee238db50ca39f2a6f4be2870406b95f", "159": "a3e797ffa942bdbe522ccd33ee111e0dfb74736c", "158": "156d03b44886da8eec2bad1924a1fc62e0f12301", "157": "ab5f19d992820bac9818b4459665d7ebd3212670", "156": "263f3661a70de43acc67c240d5c206e93264cb71", "155": "51538159d10c6c6b1786847475ccc13e2f8ffead", "154": "2f50471f63d0d98050904feced70c3910fbd682d", "153": "8af63df8ced38e7e0f5730cfd56069e0c6d60453", "152": "57f3bdb78560a1c6ad66a35e4329565f5c7e2e12", "151": "ddde59f6b8cceb33acf0b203288176ad2a7ec870", "150": "ff39012d2b6c6aa9bf8f417c917c7ade4562e26f", "149": "add59d7e398b06cd8c19695ab08593297ea93d5d", "148": "c5e133abd67def075a765739ab95c33c6192279d", "147": "75cf30442d08c44adb0bbe684d426e6394f54aea", "146": "d6784e43433167b807c35e4928cc1e5185c5c90e", "145": "5a29555f374d8709c72b54f237c8df8d9dc87fcc", "144": "a91a3f38bcef9c1b8392291d6a65278b00772af0", "143": "21356508a09e6375225484fd92b683997c721e05", "142": "61f444d3ff67e54eec5fad0c9e930e4cde252fdb", "141": "9b322cda4444cc45caeb1f1f6ad7ecbdb1fe62fd", "140": "8709a08c38fb183ba5b4f8de1cc1559f843e7146", "139": "0ea40795c5af831ee6f6610e1c6a1bdfcf9abaa1", "137": "50f33c4c60ed274bf39feef65e4cc74b91f927b8", "136": "2808fc36af8531a9ffb58f874d461cbd53ff4cc2", "133": "59d6117809585c7b0b4a21e344e13af614742a01", "130": "0e8f7502eea280db23ff91a095262e4a51391357", "126": "3956354f157d507b8a9d100d404cb4dc0170a5a9", "122": "ba0b71cb31fd4ae0d6859a065f2cc37e4c135b58", "119": "3751b8f427179188ea1e66632e75653f27971f45", "111": "553056bddf5efd9e7c87cde04be70ec40ebb789f", "110": "148bae5f6e41f5babce5d7b14d460ad5a3bbedd3", "109": "eb79ee32a64d2a82a32d0cfe835a8198ccb228e6", "108": "a2dbf99b08113e3b5821b1ba96392b0dac6c4fb9", "107": "003e1b88678e506a3f33d7c71f8a7279984b6666", "106": "ed59827c31663ab9b415eddb9fa5c2776acb1559", "104": "b35d50b70c46e556435b0727e162f2972989714c", "103": "82877e8177c0784b7c109fb2f162330536d1b3fc", "101": "fe61611e1730bf665f127e9034812189aad6b4b3", "100": "074fed3f08a33a5b632affc2143b7cdfbbfd3d94", "99": "6ba0270fa7d57cd574d91895c9a34ae32423e9cd", "98": "518f7ae1570b27d93bd5de932ed3713ee193d2a1", "97": "115dd77a5bc57d6fef4e8728ca7b4fd110e42a22", "96": "026d555479c0c429f902f7eb4b5344b6975bb1c2"}.items()):
+              if git('cat-file','-e',head+'^{commit}').returncode:
+                  results[number]={'head':head,'state':'missing'}
+                  continue
+              ancestor=git('merge-base','--is-ancestor',head,'HEAD')
+              merge=git('merge-tree','--write-tree','--name-only','HEAD',head)
+              if merge.returncode not in (0,1) or ancestor.returncode not in (0,1):
+                  raise RuntimeError(number)
+              tree=merge.stdout.splitlines()[0]
+              state=('ancestor' if not ancestor.returncode else 'conflict' if merge.returncode else
+                     'identical_tree' if tree==current else 'different_tree')
+              results[number]={'head':head,'state':state,'changes':git('diff','--name-only','HEAD',tree).stdout.splitlines()}
+          print(json.dumps(results,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r1-independent-checkout
+          path: |
+            ${{ runner.temp }}/implementation-review.json
+            ${{ runner.temp }}/inventory.sha256
+            ${{ runner.temp }}/tree.txt
+            ${{ runner.temp }}/overlap.json
+          if-no-files-found: error
+          retention-days: 14
+  rollover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Run physical rollover, restart, custody and interruption tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          df -h .
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 4194304
+          work=$(mktemp -d)
+          out="$RUNNER_TEMP/rollover"
+          mkdir "$out"
+          git rev-parse HEAD > "$out/source-sha.txt"
+          export GABRIEL_IDENTITY_SECRET_DIR="$work/secrets"
+          export GABRIEL_PROVIDER_KEY_DIR="$work/provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$work/evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          printf 'services:\n  identity-db:\n    image: postgres:16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857\n' > "$work/db.yml"
+          dc=(docker compose -p "r1-keys-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f compose.gabriel-identity.yml -f "$work/db.yml")
+          cleanup() {
+            "${dc[@]}" --profile test --profile operator down --volumes
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          "${dc[@]}" --profile test build identity identity-tests
+          "${dc[@]}" up -d --wait identity-db
+          "${dc[@]}" run --rm --no-deps -T identity-admin migrate
+          "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+            -e GABRIEL_ROLLOVER_OBJECTS=4097 -e REDAMON_TEST_FILE_TIMEOUT=1800 \
+            -v "$out:/evidence" --entrypoint python identity-tests \
+            tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_evidence_keys_integration.py \
+            --strict --parallel 1 --report /evidence/keys.json
+          df -h .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r1-rollover-4097
+          path: ${{ runner.temp }}/rollover
+          if-no-files-found: error
+          retention-days: 14
+  mac-extension:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Check native macOS Chromium package, worker restart and offline activity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          uname -sm
+          sw_vers
+          python3 -m venv "$RUNNER_TEMP/env"
+          source "$RUNNER_TEMP/env/bin/activate"
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium
+          python testing/gabriel_browser/check_package.py
+          python testing/gabriel_browser/native_package.py
+          python testing/gabriel_browser/activity_smoke.py
