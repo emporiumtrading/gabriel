@@ -1,0 +1,179 @@
+name: Gabriel R1 macOS Intel browser checks
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-intel.yml]
+permissions:
+  contents: read
+env:
+  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+jobs:
+  chrome:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Verify installed Google Chrome and native macOS extension behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          sw_vers
+          uname -m
+          app="/Applications/Google Chrome.app"
+          codesign --verify --deep --strict "$app"
+          codesign -dv --verbose=4 "$app" 2>&1 | grep 'Authority=Developer ID Application: Google LLC'
+          export CHROME="$app/Contents/MacOS/Google Chrome"
+          "$CHROME" --version
+          shasum -a 256 "$CHROME"
+          python3 -m venv "$RUNNER_TEMP/driver"
+          source "$RUNNER_TEMP/driver/bin/activate"
+          python -m pip install playwright==1.62.0
+          python testing/gabriel_browser/activity_smoke.py "$CHROME"
+          python - <<'PY'
+          import os,sys
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from zipfile import ZipFile
+          from playwright.sync_api import sync_playwright, expect
+          sys.path.insert(0, 'testing/gabriel_browser')
+          from check_package import check, package, ROOT
+          receipt = check()
+          with TemporaryDirectory() as directory, sync_playwright() as driver:
+              root=Path(directory)
+              path=root/'extension'
+              archive=root/'package.zip'
+              assert package(ROOT/'gabriel/browser_extension',archive)['sha256']==receipt['sha256']
+              with ZipFile(archive) as z: z.extractall(path)
+              for turn in range(2):
+                  context=driver.chromium.launch_persistent_context(root/'profile',
+                      executable_path=os.environ['CHROME'],chromium_sandbox=True,
+                      headless=True,args=['--disable-background-networking','--enable-unsafe-extension-debugging'],
+                      ignore_default_args=['--disable-extensions'])
+                  try:
+                      context.set_offline(True)
+                      page=context.new_page()
+                      session=context.browser.new_browser_cdp_session() if context.browser else context.new_cdp_session(page)
+                      extension=session.send('Extensions.loadUnpacked',{'path':str(path)})['id']
+                      page.goto('chrome-extension://'+extension+'/popup.html')
+                      expect(page.locator('body')).to_have_attribute('data-gabriel-ready','true')
+                      assert page.evaluate('chrome.runtime.getManifest().version') == receipt['version']
+                      state=page.evaluate("chrome.runtime.sendMessage({operation:'state'})")
+                      assert state['ok'] and not state['result']['channels']
+                      expect(page.locator('#approved')).not_to_be_checked()
+                      expect(page.locator('#preview-text')).to_have_value('')
+                      page.locator('#share').click()
+                      expect(page.locator('#message')).to_have_text('Select a page first.')
+                      page.locator('#approved').check()
+                      page.locator('#preview-text').fill('Generated local text')
+                  finally:
+                      context.close()
+          print(receipt, 'Two launches verified. No stored consent or paired tabs.')
+          PY
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [macos-15-intel]
+        browser: [brave]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Set up an isolated native driver and verify browser provenance
+        shell: bash
+        env:
+          FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -m venv .driver
+            source .driver/Scripts/activate
+          else
+            python3 -m venv .driver
+            source .driver/bin/activate
+          fi
+          python -m pip install playwright==1.62.0
+          python - <<'PY'
+          import hashlib,json,os,platform,subprocess,urllib.request,shutil
+          from pathlib import Path
+          win = platform.system() == 'Windows'
+          family = os.environ['FAMILY']
+          target = Path(os.environ['RUNNER_TEMP']) / 'isolated'
+          target.mkdir()
+          mac = 'mac-arm64' if platform.machine() == 'arm64' else 'mac-x64'
+          if family == 'chrome':
+              name = 'chrome-' + ('win64' if win else mac)
+              url = 'https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/' + name[7:] + '/' + name + '.zip'
+              expected = None
+          else:
+              with urllib.request.urlopen('https://api.github.com/repos/brave/brave-browser/releases/tags/v1.97.59', timeout=30) as response:
+                  assets = json.load(response)['assets']
+              suffix = 'win32-x64.zip' if win else 'darwin-' + ('arm64' if mac=='mac-arm64' else 'x64') + '.zip'
+              names = [x['name'] for x in assets if x['name'].endswith('.zip')]
+              print(names)
+              asset = next(x for x in assets if x['name']=='brave-v1.97.59-'+suffix
+                           and 'symbols' not in x['name'].lower() and 'pdb' not in x['name'].lower())
+              url = asset['browser_download_url']
+              assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
+              expected = asset['digest']
+              assert expected and expected.startswith('sha256:')
+          archive = target / 'browser.zip'
+          with urllib.request.urlopen(url,timeout=100) as response, archive.open('xb') as out:
+              shutil.copyfileobj(response,out)
+          with archive.open('rb') as f:
+              h = hashlib.sha256()
+              for chunk in iter(lambda: f.read(1024*1024), b''): h.update(chunk)
+              sha = h.hexdigest()
+          if expected and 'sha256:'+sha != expected:
+              raise RuntimeError('browser archive digest mismatch')
+          print(platform.platform(),platform.machine(),url,sha,flush=True)
+          if win:
+              subprocess.run(['tar','-xf',str(archive),'-C',str(target)],check=True)
+              binary, = target.rglob(family+'.exe')
+              vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
+              subprocess.run(['pwsh','-NoProfile','-Command',
+                 '$s=Get-AuthenticodeSignature -LiteralPath $env:CHECK_BINARY; $s.SignerCertificate.Subject; if ($s.Status -ne "Valid" -or -not $s.SignerCertificate.Subject.Contains($env:VENDOR)) { exit 1 }'],
+                 env=dict(os.environ,CHECK_BINARY=str(binary),VENDOR=vendor),check=True)
+          else:
+              subprocess.run(['ditto','-x','-k',str(archive),str(target)],check=True)
+              appname = 'Google Chrome for Testing' if family=='chrome' else 'Brave Browser'
+              app, = target.rglob(appname+'.app')
+              binary = app / 'Contents/MacOS' / appname
+              subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+              signed = subprocess.check_output(['codesign','-dv','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
+              vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
+              assert 'Authority=Developer ID Application: '+vendor in signed
+          assert binary.is_file()
+          Path('browser-path.txt').write_text(str(binary),encoding='utf-8')
+          PY
+      - name: Exercise packaged extension, consent reset, keyboard and generated layouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then source .driver/Scripts/activate; else source .driver/bin/activate; fi
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0,'testing/gabriel_browser')
+          import activity_smoke, native_package
+          binary=Path('browser-path.txt').read_text(encoding='utf-8')
+          # Reuse the reviewed assertions with the verified native executable.
+          from playwright.sync_api import BrowserType
+          original = BrowserType.launch_persistent_context
+          def native(self,*args,**kwargs):
+              assert kwargs.pop('channel')=='chromium'
+              return original(self,*args,executable_path=binary,**kwargs)
+          BrowserType.launch_persistent_context = native
+          native_package.run()
+          result=activity_smoke.run(Path(binary))
+          print(result)
+          assert result['generated_activity']
+          PY
