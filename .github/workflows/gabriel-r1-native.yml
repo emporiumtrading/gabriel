@@ -1,4 +1,4 @@
-name: Gabriel R1 final merged native browser comparison
+name: Gabriel R1 final merged native Chrome ARM64 comparison
 on:
   push:
     branches: [qa/gabriel-r1-202]
@@ -12,8 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: [macos-26, windows-2025]
-        browser: [brave]
+        include:
+          - host: macos-26
+            browser: chrome
     runs-on: ${{ matrix.host }}
     timeout-minutes: 12
     steps:
