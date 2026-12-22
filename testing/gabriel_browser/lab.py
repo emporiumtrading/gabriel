@@ -622,14 +622,68 @@ def discovery_journey(cdp,family,service,human,tls,root,env,console_origin,exten
             CONSOLE_MODES.clear()
 
 
-def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,extension_origin,port,output):
+def verify_tab_limit(cdp,family,extension_origin,console_origin,tabs,contexts,
+                     navigation,human,enrollments,snapshot):
+    """Exercise the eight actual tab leases while the browser stays open."""
+    def observations(index):
+        return navigation.list_browser_observations(human,enrollments[index]['lease_id'])['observations']
+
+    def lease(index):
+        return navigation.get_browser_lease(human,enrollments[index]['lease_id'])['state']
+
+    assert len(snapshot['channels'])==8
+    assert len({row['id'] for row in snapshot['channels']})==8
+    assert all(row['paired'] and row['monitoring']['enabled'] for row in snapshot['channels'])
+    assert len({row['lease_id'] for row in enrollments})==8
+    wait_for(lambda:all(len(observations(i))==1 for i in range(8)),40)
+
+    mark(family+':ninth-selection-denied')
+    close_popup(cdp,next(t['targetId'] for t in cdp.targets() if t.get('url')==extension_origin+'/popup.html'))
+    ninth=cdp.send('Target.createTarget',{'url':console_origin+'/security'})['targetId']
+    tabs.append(ninth)
+    session=cdp.attach(ninth)
+    wait_for(lambda:cdp.evaluate(session,'document.readyState')=='complete')
+    popup=native_popup(cdp,ninth,extension_origin)
+
+    def send(operation,**fields):
+        message=json.dumps(dict(operation=operation,**fields))
+        return cdp.evaluate(popup,'chrome.runtime.sendMessage('+message+')')
+
+    denied=send('select',account='Generated ninth',browser=family)
+    assert not denied['ok'] and 'Eight-tab limit' in denied['error']
+    assert {r['id'] for r in send('state')['result']['channels']}=={r['id'] for r in snapshot['channels']}
+    mark(family+':one-stop-global-pause')
+    assert send('channel-select',channel_id=str(contexts[0]['tab_id']))['ok']
+    assert send('stop-tab')['ok']
+    wait_for(lambda:lease(0)=='disconnected')
+    assert all(lease(i)=='active' for i in range(1,8))
+    assert send('pause')['ok']
+    paused=send('state')['result']['channels']
+    assert len(paused)==7 and all(not r['monitoring']['enabled'] and r['monitoring']['state']=='paused' for r in paused)
+    cdp.evaluate(cdp.attach(tabs[1]),'document.querySelector("h1").textContent="Generated change while paused";true')
+    cdp.evaluate(popup,'chrome.alarms.create("gabriel-review",{delayInMinutes:0.01,periodInMinutes:0.5});true')
+    time.sleep(3)
+    assert all(len(observations(i))==1 for i in range(8))
+
+    mark(family+':stop-all-remaining')
+    assert send('stop')['ok']
+    wait_for(lambda:all(lease(i)=='disconnected' for i in range(8)),15)
+    final=send('state')['result']
+    assert not final['channels'] and not final['stored_pairing']
+    assert all(len(observations(i))==1 for i in range(8))
+    return ['eight_distinct_leases','eight_initial_receipts','ninth_denied','individual_stop',
+            'pause_remaining_seven','no_recapture_after_change','all_disconnected']
+
+
+def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,extension_origin,port,output,*,at_limit=False):
     mark(family+':multiple-tab-monitoring')
     CONSOLE_MODES.clear()
     navigation=BrowserNavigationService(service._dsn,service.store)
     case=navigation.create_case(human,'Generated multiple tab scheduled review')
     endpoint='https://localhost:'+str(port)
     enrollments=[];tabs=[];contexts=[];logs=[]
-    for index,path in enumerate(('/security','/traffic')):
+    paths=('/security','/traffic')*(4 if at_limit else 1)
+    for index,path in enumerate(paths):
         for old in cdp.targets():
             if old.get('url')==extension_origin+'/popup.html':close_popup(cdp,old['targetId'])
         tab=cdp.send('Target.createTarget',{'url':console_origin+path})['targetId'];tabs.append(tab)
@@ -647,7 +701,7 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
         enrollments.append(prepare(navigation,human,task['id'],case['id'],scope,endpoint,extension_origin,directory,
             share_observations=True,monitor_seconds=300))
     group=root/'monitor-group.json'
-    write_document(group,dict(purpose='gabriel-browser-group-v1',configurations=[str(root/('monitor-'+str(i))/'gateway.json') for i in range(2)]))
+    write_document(group,dict(purpose='gabriel-browser-group-v1',configurations=[str(root/('monitor-'+str(i))/'gateway.json') for i in range(len(paths))]))
     with open(root/'monitor-group.log','w+') as logfile:
         process=subprocess.Popen([sys.executable,'-m','gabriel.identity.gateway_cli','serve-group','--configuration',str(group),
             '--certificate',str(tls['server.pem']),'--key',str(tls['server.key']),'--bind','127.0.0.1:'+str(port)],env=env,stdout=logfile,stderr=logfile)
@@ -670,6 +724,12 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
                 assert enabled['ok']
             def state():return cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"state"}).then(x=>x.result)')
             snapshot=state()
+            if at_limit:
+                checks=verify_tab_limit(cdp,family,extension_origin,console_origin,tabs,contexts,
+                                        navigation,human,enrollments,snapshot)
+                logfile.flush()
+                assert human not in (root/'monitor-group.log').read_text()
+                return checks
             (output/(family+'-generated-monitoring-state.json')).write_text(json.dumps({'state':snapshot,'contexts':contexts},indent=2))
             assert len(snapshot['channels'])==2 and all(row['paired'] and row['monitoring']['enabled'] for row in snapshot['channels'])
             # Close the real action popup: alarm-driven capture must not rely on popup timers.
@@ -710,7 +770,17 @@ def monitoring_journey(cdp,family,service,human,tls,root,env,console_origin,exte
                 'changed_content_only_capture','unchanged_content_not_duplicated','stop_one_tab_preserves_other',
                 'actual_scheduler_gap_visible','scheduler_gap_stops_automatic_capture','tab_close_revokes_only_its_lease']
         finally:
-            process.terminate();process.wait(timeout=5)
+            # Idle browser connections must not delay shutdown. Keep the client alive here.
+            process.terminate()
+            try:
+                returncode=process.wait(timeout=5)
+                assert returncode==0
+                assert cdp.send('Browser.getVersion')['product']
+                mark(family+':monitor-gateway-exited-with-client-open')
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+                raise
             for tab in tabs:
                 if any(t['targetId']==tab for t in cdp.targets()):cdp.send('Target.closeTarget',{'targetId':tab})
 
@@ -1245,6 +1315,10 @@ def run_browser(family,executable,output):
                 'https://localhost:'+str(server.server_port),origin,gateway_port)
             discovery_checks=discovery_journey(cdp,family,service,human,tls,root,env,'https://localhost:'+str(server.server_port),origin,gateway_port,output)
             ai_protocol_checks=ai_journey(cdp,family,service,human,tls,root,'https://localhost:'+str(server.server_port),origin,gateway_port)
+            limit_root=root/'limit'
+            limit_root.mkdir(mode=0o700)
+            limit_checks=monitoring_journey(cdp,family,service,human,tls,limit_root,env,
+                'https://localhost:'+str(server.server_port),origin,gateway_port,output,at_limit=True)
             monitoring_checks=monitoring_journey(cdp,family,service,human,tls,root,env,'https://localhost:'+str(server.server_port),origin,gateway_port,output)
             for mode in ('graceful','abrupt'):
                 mark(family+':browser-process-relaunch-'+mode)
@@ -1334,7 +1408,7 @@ def run_browser(family,executable,output):
             executable_version=subprocess.run([executable,'--version'],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
             assert ('1.97.59' if family=='brave' else '155.0.8059.84') in executable_version
             report={'status':'PASS','generated_timings':timings,'browser_family':family,'browser_product':version,'executable_version':executable_version,'binary_sha256':sha256(Path(executable).read_bytes()).hexdigest(),
-                'extension_version':'0.4.1','extension_origin':origin,'ai_protocol_checks':ai_protocol_checks,'discovery_checks':discovery_checks,'monitoring_checks':monitoring_checks,'navigation_checks':navigation_checks,'checks':['native_action','always_visible_stop','real_document_binding','endpoint_permission',
+                'extension_version':'0.4.1','extension_origin':origin,'ai_protocol_checks':ai_protocol_checks,'discovery_checks':discovery_checks,'monitoring_checks':monitoring_checks,'limit_checks':limit_checks,'navigation_checks':navigation_checks,'checks':['native_action','always_visible_stop','real_document_binding','endpoint_permission',
                 'trusted_local_CA_TLS','one_use_claim','partial_preview','form_hidden_exclusion','covered_text_exclusion','no_upload_before_approval','pause_resume',
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','browser_process_relaunch_clears_selection_pairing_preview_and_consent','abrupt_browser_group_exit_clears_authority','abrupt_exit_retains_prior_receipt_without_new_capture','browser_restart_requires_fresh_pairing_for_reselected_url','explicit_server_revocation_after_process_exit','page_has_no_extension_channel','credential_log_exclusion'],
