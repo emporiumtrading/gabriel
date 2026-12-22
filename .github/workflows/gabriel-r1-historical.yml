@@ -1,0 +1,66 @@
+name: Gabriel R1 PR205 isolated historical replay
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-historical.yml]
+permissions:
+  contents: read
+env:
+  CANDIDATE: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+  HARNESS: c7efc742d6e7e3c489616cc375dcac04b8b1f649
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: gabriel_browser_ai
+            history: 6d597f45e89b46f79c90b25d4abaab2563c73030
+          - suite: gabriel_specialist_ai
+            history: 472d1fd05ea15777b0105374e4e60ae2b30c1719
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.HARNESS }}
+          path: harness
+          persist-credentials: false
+          sparse-checkout: testing/gabriel_archive
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.history }}
+          path: history
+          persist-credentials: false
+          sparse-checkout: |
+            gabriel/identity
+            testing/${{ matrix.suite }}
+      - name: Verify all three checkout pins and build exact candidate
+        env:
+          HISTORY: ${{ matrix.history }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS"
+          test "$(git -C history rev-parse HEAD)" = "$HISTORY"
+          test "$(git -C harness rev-parse HEAD:testing/gabriel_archive/replay.py)" = 67126ba7c4b2d23d843b16ea8478459035464b94
+          docker build --target production -f candidate/gabriel/identity/Dockerfile -t gabriel-r1-offline candidate
+      - name: Replay the archived examples and reject modified or current requests without network
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          run=(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --pids-limit 64 --memory 512m
+            -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python)
+          "${run[@]}" -w /history -e PYTHONPATH=/history -v "$GITHUB_WORKSPACE/history:/history:ro" \
+            gabriel-r1-offline "/history/testing/$SUITE/trial.py" > "$RUNNER_TEMP/packet.json"
+          "${run[@]}" -w /suite -e PYTHONPATH=/suite:/app -v "$GITHUB_WORKSPACE/candidate/testing/$SUITE:/suite:ro" \
+            -v "$RUNNER_TEMP/packet.json:/packet.json:ro" \
+            -v "$GITHUB_WORKSPACE/harness/testing/gabriel_archive/replay.py:/replay.py:ro" \
+            gabriel-r1-offline /replay.py
