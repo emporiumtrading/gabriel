@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 28f8d39128cb56be05804859f1c4976871836e6d
+  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
 jobs:
   inventory:
     runs-on: ubuntu-24.04
@@ -94,6 +94,17 @@ jobs:
           "${dc[@]}" --profile test build identity identity-tests
           "${dc[@]}" up -d --wait identity-db
           "${dc[@]}" run --rm --no-deps -T identity-admin migrate
+          "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+            -v "$out:/evidence" --entrypoint python identity-tests \
+            -m testing.gabriel_identity.specialist_benchmark /evidence/catalog
+          "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+            --entrypoint python identity-tests -m gabriel.identity.hermes_qualification \
+            --configurations > "$out/configurations.json"
+          "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+            -v "$out:/evidence" -e GABRIEL_GENERATED_LOAD_SECONDS=60 --entrypoint python identity-tests \
+            tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_operations_readiness_integration.py \
+            testing/gabriel_identity/test_specialist_analysis.py testing/gabriel_identity/test_specialist_benchmark.py \
+            --strict --parallel 1 --report /evidence/operations.json
           "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
             -e GABRIEL_ROLLOVER_OBJECTS=4097 -e REDAMON_TEST_FILE_TIMEOUT=1800 \
             -v "$out:/evidence" --entrypoint python identity-tests \
