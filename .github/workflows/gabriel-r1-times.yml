@@ -1,0 +1,50 @@
+name: Gabriel R1 paired Workbench response times
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-times.yml]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: prior
+          ref: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: current
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          persist-credentials: false
+      - name: Verify identical benchmark and prepare isolated images
+        run: |
+          set -euo pipefail
+          cmp prior/testing/gabriel_acceptance/measure_workbench.py current/testing/gabriel_acceptance/measure_workbench.py
+          cmp prior/testing/gabriel_identity/installation_journey.py current/testing/gabriel_identity/installation_journey.py
+          mkdir "$RUNNER_TEMP/results"
+          for tree in prior current; do
+            git -C "$tree" rev-parse HEAD > "$RUNNER_TEMP/results/$tree.txt"
+            docker build -f "$tree/gabriel/identity/Dockerfile" --target production -t "workbench-$tree" "$tree"
+          done
+      - name: Compare the same six HTTPS routes with three concurrent requests in balanced order
+        run: |
+          set -euo pipefail
+          index=0
+          for tree in prior current current prior; do
+            index=$((index+1))
+            image=$(docker image inspect "workbench-$tree" --format '{{.Id}}')
+            output="$RUNNER_TEMP/timing-$index"
+            (cd "$tree" && python3 testing/gabriel_acceptance/measure_workbench.py "$output" "$image" --port "$((19300+index))" --samples 50 --concurrency 3)
+            cp "$output/timing.json" "$RUNNER_TEMP/results/$index-$tree.json"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r1-matched-workbench-timing
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+          if-no-files-found: error
