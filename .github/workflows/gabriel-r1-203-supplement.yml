@@ -1,4 +1,4 @@
-name: Gabriel R1 supplementary checks PR 203
+name: Gabriel R1 supplementary checks PR 205
 on:
   push:
     branches: [qa/gabriel-r1-203-supplement]
@@ -18,9 +18,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          ref: 6cfd4d2c6a73da1d2ed4efa147cfccd2961c3a7a
       - name: Check candidate source
-        run: test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b && test -z "$(git status --porcelain)"
+        run: test "$(git rev-parse HEAD)" = 6cfd4d2c6a73da1d2ed4efa147cfccd2961c3a7a && test -z "$(git status --porcelain)"
       - name: Pull the explicitly selected multi-architecture minimal base
         run: |
           mkdir -m 700 "$RUNNER_TEMP/gabriel-base"
@@ -64,9 +64,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          ref: 6cfd4d2c6a73da1d2ed4efa147cfccd2961c3a7a
       - name: Check candidate source
-        run: test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b && test -z "$(git status --porcelain)"
+        run: test "$(git rev-parse HEAD)" = 6cfd4d2c6a73da1d2ed4efa147cfccd2961c3a7a && test -z "$(git status --porcelain)"
       - name: Rebuild the production candidate
         run: docker build --target production -f gabriel/identity/Dockerfile -t gabriel-rebuild-check .
       - name: Upgrade generated existing database and retain owner, keys and evidence
@@ -91,9 +91,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          ref: 6cfd4d2c6a73da1d2ed4efa147cfccd2961c3a7a
       - name: Check candidate source
-        run: test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b && test -z "$(git status --porcelain)"
+        run: test "$(git rev-parse HEAD)" = 6cfd4d2c6a73da1d2ed4efa147cfccd2961c3a7a && test -z "$(git status --porcelain)"
       - name: Prepare retained evidence directories
         run: |
           mkdir -p "$RUNNER_TEMP/hermes-profile"
