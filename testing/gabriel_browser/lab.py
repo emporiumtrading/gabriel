@@ -750,7 +750,9 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                 # out of the public report. A wrong case or overlay must fail before activation.
                 scope='main nav[aria-label="Gabriel case tabs"]' if keyboard_tab else 'main'
                 selector=scope+' a[href="'+path+'"]'
-                probe="""(() => {
+                probe="""(async () => {
+                    const painted=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+                    await painted();
                     const links=document.querySelectorAll(%s);
                     if (links.length!==1) return null;
                     const a=links[0];
@@ -758,6 +760,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                     if (title.innerText.trim()!==%s || a.href!==location.origin+%s ||
                         !a.checkVisibility({opacityProperty:true,visibilityProperty:true})) return null;
                     a.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+                    await painted();
                     const r=title.getClientRects()[0];
                     if (!r || !r.width || !r.height || r.left<0 || r.right>innerWidth) return null;
                     const x=r.left+r.width/2, y=r.top+r.height/2;
@@ -776,8 +779,12 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                 else:
                     point=cdp.evaluate(session,probe)
                     assert point, (label,'not clickable after resize')
+                    cdp.send('Input.dispatchMouseEvent',dict(point,type='mouseMoved'),session)
+                    # Reject a stale input position if scroll anchoring moved the target on resize.
+                    assert cdp.evaluate(session,probe)==point, (label,'unstable click target')
                     for event in ('mousePressed','mouseReleased'):
-                        cdp.send('Input.dispatchMouseEvent',dict(point,type=event,button='left',clickCount=1),session)
+                        cdp.send('Input.dispatchMouseEvent',dict(point,type=event,button='left',clickCount=1,
+                                 buttons=1 if event=='mousePressed' else 0),session)
                 loaded("location.href==="+json.dumps(target+path)+" && document.readyState==='complete'")
 
             def check_current_tab(path):
@@ -1106,6 +1113,11 @@ def run_browser(family,executable,output):
         Thread(target=server.serve_forever,daemon=True).start()
         port=free_port()
         profile=root/'profile'
+        # A one-use generated ticket must never be saved by the disposable lab profile.
+        (profile/'Default').mkdir(parents=True,mode=0o700)
+        (profile/'Default'/'Preferences').write_text(json.dumps({
+            'credentials_enable_service':False,'profile':{'password_manager_enabled':False}
+        }),encoding='utf-8')
         log=open(root/'browser.log','w+')
         def launch(debug_port):
             return subprocess.Popen([executable,'--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking',
