@@ -1,0 +1,106 @@
+name: Gabriel R1 interrupted rollover at object 2049
+on:
+  push:
+    branches: [qa/gabriel-r1-202]
+    paths: [.github/workflows/gabriel-r1-interrupt.yml]
+permissions:
+  contents: read
+env:
+  CANDIDATE: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+jobs:
+  rollover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - name: Run physical rollover, restart, custody and interruption tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("testing/gabriel_identity/test_evidence_keys_integration.py")
+          s=p.read_text()
+          i=s.index("    while True:",s.index("def test_batch_physical_rollover"))
+          j=s.index("        result = service.rewrap_batch(tenant.token,size)",i)
+          s=s[:i]+'''    assert count==4097
+              ordered=sorted(objects)
+              interrupted=False
+              while True:
+                  service = EvidenceKeyService(tenant.db.app,service.store)
+                  if len(processed)==2048:
+                      assert processed==set(ordered[:2048]) and not interrupted
+                      item=ordered[2048]
+                      _,stored=row_and_file(tenant,cases,objects[item])
+                      original=stored.read_bytes()
+                      with owner_connection(tenant.db) as conn:
+                          conn.execute('REVOKE INSERT ON gabriel_identity.evidence_rewrap_results FROM gabriel_identity_app')
+                      try:
+                          with pytest.raises(IdentityUnavailable): service.rewrap_batch(tenant.token,size)
+                      finally:
+                          with owner_connection(tenant.db) as conn:
+                              conn.execute('GRANT INSERT ON gabriel_identity.evidence_rewrap_results TO gabriel_identity_app')
+                      changed=stored.read_bytes()
+                      assert changed!=original
+                      service=EvidenceKeyService(tenant.db.app,service.store)
+                      with pytest.raises(EvidenceError,match='evidence_rewrap_pending'):
+                          service.read_evidence(tenant.token,item)
+                      for available in (ordered[2047],ordered[2049]):
+                          assert service.read_evidence(tenant.token,available).reveal()==CONTENT.encode()
+                      interrupted=True
+          '''+s[j:]
+          s=s.replace('        processed.update(result',"""        if len(processed)==2048:
+                      assert result['evidence_ids'][0]==item
+                      assert stored.read_bytes()==changed
+                      assert service.read_evidence(tenant.token,item).reveal()==CONTENT.encode()
+                  processed.update(result""")
+          s=s.replace('    assert processed == objects.keys()',"""    assert interrupted and processed == objects.keys()
+              with owner_connection(tenant.db) as conn:
+                  result=conn.execute('SELECT count(*) AS n, count(distinct attempt_id) AS unique_n FROM gabriel_identity.evidence_rewrap_results WHERE organization_id=%s',(tenant.org,)).fetchone()
+                  assert result['n']==result['unique_n']==count""")
+          assert 'assert interrupted and processed' in s
+          compile(s,str(p),'exec')
+          p.write_text(s)
+          PY
+          test "$(git diff --name-only)" = testing/gabriel_identity/test_evidence_keys_integration.py
+          df -h .
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 4194304
+          work=$(mktemp -d)
+          out="$RUNNER_TEMP/rollover"
+          mkdir "$out"
+          sha256sum testing/gabriel_identity/test_evidence_keys_integration.py > "$out/harness.sha256"
+          git rev-parse HEAD > "$out/source-sha.txt"
+          export GABRIEL_IDENTITY_SECRET_DIR="$work/secrets"
+          export GABRIEL_PROVIDER_KEY_DIR="$work/provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$work/evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          printf 'services:\n  identity-db:\n    image: postgres:16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857\n' > "$work/db.yml"
+          dc=(docker compose -p "r1-keys-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f compose.gabriel-identity.yml -f "$work/db.yml")
+          cleanup() {
+            "${dc[@]}" --profile test --profile operator down --volumes
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          "${dc[@]}" --profile test build identity identity-tests
+          "${dc[@]}" up -d --wait identity-db
+          "${dc[@]}" run --rm --no-deps -T identity-admin migrate
+          "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+            -e GABRIEL_ROLLOVER_OBJECTS=4097 -e REDAMON_TEST_FILE_TIMEOUT=1800 \
+            -v "$out:/evidence" --entrypoint python identity-tests \
+            tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_evidence_keys_integration.py \
+            --strict --parallel 1 --report /evidence/keys.json
+          df -h .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r1-interrupted-4097
+          path: ${{ runner.temp }}/rollover
+          if-no-files-found: error
+          retention-days: 14
