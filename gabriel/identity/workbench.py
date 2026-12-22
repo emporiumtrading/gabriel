@@ -757,6 +757,10 @@ class Workbench:
     def __init__(self,service,token,configuration,*,provider_vault=None,oidc_flow=None,identity_mode='local'):
         if not isinstance(service,CaseService): raise ValueError('case_service_required')
         self.service=service
+        self._free_e2=None
+        if os.environ.get('GABRIEL_FREE_E2')=='1':
+            from free_settings import Settings
+            self._free_e2=Settings()
         self._bootstrap_token=token
         self._organization_id=service.whoami(token).organization_id
         self._request_token=ContextVar('gabriel_workbench_request_token',default=None)
@@ -1183,6 +1187,10 @@ class Workbench:
             summary=alert_summary(attention_queue(self.service,token))
             return '200 OK',json.dumps(summary).encode(),[('Content-Type','application/json')]
         principal=self._authenticate(environ)
+        if path=='/personal-providers/free':
+            if not self._free_e2 or principal.role!='owner':
+                raise AccessDenied('operation_not_permitted')
+            return self._free_e2.route(self,principal,method,fields)
         if path=='/operations/reminders':
             if method!='GET' or principal.role=='viewer':
                 raise AccessDenied('operation_not_permitted')
@@ -1388,6 +1396,9 @@ class Workbench:
             rows=providers.status(self._token)
             body='<p>Your personal provider keys are encrypted in the database and can only be used by your own signed-in agent runs. Organization keys remain separate. No automatic fallback or shared development key is used.</p>'
             body+='<p>OpenRouter requires its dedicated $18/month funding check. DeepInfra keys must permit the read-only account rate-limit endpoint; validation checks only authenticated metadata shape. Inference, external balance, retention terms and model quality are not verified. Organization spending limits still apply. Adding a key does not admit an unqualified model.</p>'
+            if self._free_e2 and principal.role=='owner':
+                body=('<section><h2>Free AI Only</h2><p>Groq and Cloudflare Workers AI · 13 specialists · E2 evaluation</p>'
+                      '<a href="/personal-providers/free">Manage free providers and usage →</a></section><h2>Case providers</h2>'+body)
             choices=(('openrouter','OpenRouter'),('deepinfra','DeepInfra'))
             body+=provider_readiness(rows,choices,personal=True)
             body+='<p>A saved key and a listed route do not make a case ready. Run preflight from case chat to check the exact route, model, permissions and spending limits.</p>'
@@ -1920,6 +1931,7 @@ class Workbench:
                 self._browser_pairings.pop(key,None)
             self._audit('workbench.disconnected')
             self.service.logout(token)
+            if self._free_e2:self._free_e2.forget(token)
             body='<p>This Gabriel session has ended. Other team members’ sessions remain available.</p><p><a href="/login">Sign in to Gabriel</a></p>'
             return '200 OK',self._page('Disconnected',body),[('Set-Cookie',COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]
         if path=='/reviews/model-evaluation-follow-ups':
@@ -3756,7 +3768,7 @@ class Workbench:
         status='403 Forbidden'
         body=self._page('Access unavailable','<p>Check your access, scope and ticket expiry with your Gabriel operator.</p>')
         try:
-            slow=environ.get('REQUEST_METHOD')=='POST' and (re.fullmatch('/cases/'+ID+'/agents(?:/'+ID+'/(?:resume|stop))?',environ.get('PATH_INFO','')) or re.fullmatch('/cases/'+ID+'/(?:hermes|gabriel)(?:/'+ID+'/(?:resume|stop))?',environ.get('PATH_INFO','')) or re.fullmatch('/cases/'+ID+'/tools',environ.get('PATH_INFO','')) or environ.get('PATH_INFO') in {'/personal-providers/save','/providers/save'})
+            slow=environ.get('REQUEST_METHOD')=='POST' and (re.fullmatch('/cases/'+ID+'/agents(?:/'+ID+'/(?:resume|stop))?',environ.get('PATH_INFO','')) or re.fullmatch('/cases/'+ID+'/(?:hermes|gabriel)(?:/'+ID+'/(?:resume|stop))?',environ.get('PATH_INFO','')) or re.fullmatch('/cases/'+ID+'/tools',environ.get('PATH_INFO','')) or environ.get('PATH_INFO') in {'/personal-providers/save','/providers/save','/personal-providers/free'})
             with self._lock:
                 now=time.monotonic()
                 if now-self._window>=60: self._window,self._calls=now,0

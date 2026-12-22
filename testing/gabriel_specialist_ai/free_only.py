@@ -106,7 +106,7 @@ def parse_reply(provider, role, item, response, elapsed):
 
 
 def execute(root, client, packets, batches, manifest, *, score=False, clock=time.time,
-            pause=time.sleep, progress=print):
+            pause=time.sleep, progress=print, before_send=None):
     provider=manifest['provider']
     require(provider in LIMITS and manifest['mode']==MODE and manifest['paid_fallback'] is False
             and manifest['maximum_usd']=='0', 'free_only_required')
@@ -143,6 +143,8 @@ def execute(root, client, packets, batches, manifest, *, score=False, clock=time
                 if delay:
                     progress(f'Waiting {int(delay)+1}s for the free quota.')
                     pause(delay)
+                if before_send:
+                    before_send()
                 held=dict(body=key,manifest=binding)
                 save(reservation,held)
                 start=time.monotonic()

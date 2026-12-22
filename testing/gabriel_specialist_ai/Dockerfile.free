@@ -1,0 +1,4 @@
+ARG BASE
+FROM ${BASE}
+COPY gabriel/identity/workbench.py gabriel/identity/model_routes.py gabriel/identity/model_worker.py gabriel/identity/model_transport.py gabriel/identity/ai_egress_proxy.py gabriel/identity/specialist_analysis.py /app/gabriel/identity/
+COPY testing/gabriel_specialist_ai/free_settings.py testing/gabriel_specialist_ai/free_only.py testing/gabriel_specialist_ai/qualification.py testing/gabriel_specialist_ai/trial.py /suite/

@@ -18,3 +18,11 @@ Reopen the same package after a quota reset and select the same provider. Saved 
 From the installed directory, run `./Gabriel-Free-AI.command --check groq` or substitute `cloudflare` to verify package integrity, authorization and network isolation without inference. Each provider directory binds its own manifest to the source seal and sharing approval. Keep the original seal unchanged.
 
 After collection, complete each specialist's worksheet as reviews.json and reconcile billing.json in the provider directory using generation IDs and verified zero costs. Missing billing fields in a response do not prove zero cost. Run `./Gabriel-Free-AI.command --score groq` or substitute `cloudflare` for offline scoring. Neither simulation nor scoring grants production admission.
+
+## Workbench integration
+
+For the single-owner R1 demo, build Dockerfile.free from the repository root with BASE set to the existing local installation image. Tag it gabriel-free-workbench:local. Set GABRIEL_FREE_PATH to the absolute directory of the verified package and append compose.gabriel-free-e2.yml after the installation, database TLS and specialist AI overlays when opening a fresh Workbench session. Both dedicated proxies use the internal AI network. Keep the package private. The two result folders must be writable by the container user. Omit this optional overlay on a subsequent fresh launch to return to the base image.
+
+In **My AI key → Manage free providers and usage**, enable Free AI Only and test a dedicated Free account. The check reads the model catalog without sending exercises. The connection lasts up to four hours in server memory. The browser or session may expire earlier. Disconnect clears the local connection. Revoke compromised tokens at the provider.
+
+Choose the approved model route and confirm sharing before starting. Each provider runs the full cohort independently. Refresh progress to see local estimates. Pause stops future dispatch after any in-flight request. Signing out or turning off the mode clears both credentials. The UI and Terminal use the same receipts, limits and file locks. Do not run both at once. The mode applies only to E2 and does not change funding or admission rules for case analysis.

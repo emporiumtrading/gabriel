@@ -23,7 +23,13 @@ def _connection(host):
         return http.client.HTTPSConnection(host,443,timeout=30,context=context)
     if proxy!=AI_EGRESS_PROXY:
         raise ProbeError('ai_egress_proxy_invalid')
-    client=http.client.HTTPSConnection('ai-egress-proxy',8085,timeout=30,context=context)
+    proxy_host='ai-egress-proxy'
+    if os.environ.get('GABRIEL_FREE_E2')=='1':
+        from gabriel.identity.model_routes import FREE_HOSTS
+        for provider, endpoint in FREE_HOSTS.items():
+            if host==endpoint:
+                proxy_host='free-'+provider
+    client=http.client.HTTPSConnection(proxy_host,8085,timeout=30,context=context)
     client.set_tunnel(host,443)
     return client
 
@@ -117,3 +123,17 @@ class FreeOnlyTransport:
                    'Accept':'application/json'}
         return _request(FREE_HOSTS[self.provider],self._secret,'POST',self.path,body,
                         {('POST',self.path)},headers)
+
+    def check_model(self):
+        from gabriel.identity.model_routes import FREE_HOSTS, FREE_MODEL, upstream_model
+        model=upstream_model(FREE_MODEL,self.provider)
+        path=('/openai/v1/models' if self.provider=='groq' else
+              self.path.split('/ai/v1/')[0]+'/ai/models/search?search=gpt-oss-120b')
+        data=_request(FREE_HOSTS[self.provider],self._secret,'GET',path,None,{('GET',path)},
+                      {'Authorization':'Bearer '+self._secret,'Accept':'application/json'})
+        if self.provider=='groq':
+            available=any(row.get('id')==model and row.get('active',True) for row in data['data'])
+        else:
+            available=data['success'] is True and any(row.get('name')==model for row in data['result'])
+        if not available:
+            raise ProbeError('model_unavailable')
