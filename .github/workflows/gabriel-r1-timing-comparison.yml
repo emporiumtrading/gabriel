@@ -1,0 +1,57 @@
+name: Gabriel paired Workbench timings
+on:
+  push:
+    branches: [qa/gabriel-r1-stop-diagnostic]
+    paths: [.github/workflows/gabriel-r1-timing-comparison.yml]
+permissions:
+  contents: read
+jobs:
+  measurements:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 5b04c8b0101e15ff6296e9cace9c963652a0ecdf
+          path: baseline
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
+          path: revised
+      - name: Compare generated HTTPS timings on one runner with reversed order
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/comparison"
+          mkdir "$out"
+          cmp baseline/testing/gabriel_acceptance/measure_workbench.py revised/testing/gabriel_acceptance/measure_workbench.py
+          python3 -m venv "$RUNNER_TEMP/driver"
+          "$RUNNER_TEMP/driver/bin/python" -m pip install playwright==1.62.0
+          for name in baseline revised; do
+            (
+              cd "$name"
+              git rev-parse HEAD > "$out/$name-source.txt"
+              docker build -f gabriel/identity/Dockerfile --target production -t "gabriel-$name" .
+            )
+          done
+          index=0
+          for name in baseline revised revised baseline; do
+            index=$((index + 1))
+            (
+              cd "$name"
+              id="$(docker image inspect "gabriel-$name" --format '{{.Id}}')"
+              dir="$RUNNER_TEMP/run-$index"
+              "$RUNNER_TEMP/driver/bin/python" testing/gabriel_acceptance/measure_workbench.py \
+                "$dir" "$id" --samples 20 --concurrency 3 --port "$((18450+index))" --browser "$(command -v google-chrome)"
+              cp "$dir/timing.json" "$out/$index-$name.json"
+            )
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r1-paired-timings
+          path: ${{ runner.temp }}/comparison
+          if-no-files-found: error
+          retention-days: 14
