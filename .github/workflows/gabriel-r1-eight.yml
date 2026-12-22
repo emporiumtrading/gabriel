@@ -72,7 +72,15 @@ jobs:
                       assert not state()['channels']
                       assert all(len(observations(i))==1 for i in range(8))
                       mark(family+':all-revocations-verified')
-                      return ['eight_distinct_leases','eight_initial_receipts','ninth_denied','individual_stop','pause_remaining_seven','no_recapture_after_change','all_disconnected']
+                      close_popup(cdp,next(t['targetId'] for t in cdp.targets() if t.get('url')==extension_origin+'/popup.html'))
+                      time.sleep(33)
+                      popup=native_popup(cdp,ninth,extension_origin)
+                      assert not state()['channels'] and not state()['stored_pairing']
+                      assert all(lease(i)=='disconnected' and len(observations(i))==1 for i in range(8))
+                      logfile.flush()
+                      assert human not in (root/'monitor-group.log').read_text()
+                      mark(family+':post-stop-interval-verified')
+                      return ['eight_distinct_leases','eight_initial_receipts','ninth_denied','individual_stop','pause_remaining_seven','no_recapture_after_change','all_disconnected','no_recapture_next_interval']
           ''' +group[b:]
           # Close clients first so the pooled TLS sockets cannot delay gateway shutdown.
           group=group.replace('            process.terminate();process.wait(timeout=5)\n','')
@@ -103,7 +111,7 @@ jobs:
           set -euo pipefail
           bash tooling/scripts/gabriel_browser_check.sh "$RUNNER_TEMP/eight"
           cd "$RUNNER_TEMP/eight"
-          jq -e '.status=="PASS" and (.monitoring_checks | length)==7' "$FAMILY.json"
+          jq -e '.status=="PASS" and (.monitoring_checks | length)==8' "$FAMILY.json"
           echo 'cd73034c40cd3fe90c81b925f565ed765523001b5c69635cf76f0a5d7562a9f0  gabriel-browser-0.4.1.zip' | sha256sum -c -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
