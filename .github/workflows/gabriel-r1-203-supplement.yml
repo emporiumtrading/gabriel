@@ -18,9 +18,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
       - name: Check candidate source
-        run: test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6 && test -z "$(git status --porcelain)"
+        run: test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b && test -z "$(git status --porcelain)"
       - name: Pull the explicitly selected multi-architecture minimal base
         run: |
           mkdir -m 700 "$RUNNER_TEMP/gabriel-base"
@@ -64,9 +64,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
       - name: Check candidate source
-        run: test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6 && test -z "$(git status --porcelain)"
+        run: test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b && test -z "$(git status --porcelain)"
       - name: Rebuild the production candidate
         run: docker build --target production -f gabriel/identity/Dockerfile -t gabriel-rebuild-check .
       - name: Upgrade generated existing database and retain owner, keys and evidence
@@ -91,9 +91,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
       - name: Check candidate source
-        run: test "$(git rev-parse HEAD)" = 2d48a37c2403e5a0874f3369ac3282d2863eb0e6 && test -z "$(git status --porcelain)"
+        run: test "$(git rev-parse HEAD)" = ee02c0baad20502b3c90666032cc97be6ca3a24b && test -z "$(git status --porcelain)"
       - name: Prepare retained evidence directories
         run: |
           mkdir -p "$RUNNER_TEMP/hermes-profile"
