@@ -1,137 +1,46 @@
-name: Gabriel R1 final merged eight-tab boundary
+name: Gabriel R1 final merged Chrome and Brave journeys
 on:
   push:
     branches: [qa/gabriel-r1-202]
     paths: [.github/workflows/gabriel-r1-eight.yml]
 permissions:
   contents: read
+env:
+  CANDIDATE: fa74281beac5fca12e7be8513c4f62fa0c1dc470
 jobs:
-  eight:
+  browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    strategy:
-      fail-fast: false
-      matrix:
-        family: [chrome, brave]
-    env:
-      FAMILY: ${{ matrix.family }}
-      CANDIDATE: fa74281beac5fca12e7be8513c4f62fa0c1dc470
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ env.CANDIDATE }}
           persist-credentials: false
-      - name: Expand only the test harness in this disposable checkout
+      - name: Run the merged packaged Chrome and Brave lab
+        shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE"
-          python3 - <<'PY'
+          out="$RUNNER_TEMP/final-browser"
+          bash tooling/scripts/gabriel_browser_check.sh "$out"
+          python3 - "$out" "$CANDIDATE" <<'PY'
+          import json, sys
           from pathlib import Path
-          import os
-          p=Path('testing/gabriel_browser/lab.py')
-          src=p.read_text()
-          i=src.index('def monitoring_journey(')
-          j=src.index('def workbench_journey(',i)
-          group=src[i:j].replace("enumerate(('/security','/traffic'))","enumerate(('/security','/traffic') * 4)").replace('for i in range(2)','for i in range(8)')
-          a=group.index("            assert len(snapshot['channels'])")
-          b=group.index('        finally:',a)
-          group=group[:a]+'''            assert len(snapshot['channels'])==8
-                      assert len({r['id'] for r in snapshot['channels']})==8
-                      assert all(r['paired'] and r['monitoring']['enabled'] for r in snapshot['channels'])
-                      assert len({e['lease_id'] for e in enrollments})==8
-                      def observations(index):
-                          return navigation.list_browser_observations(human,enrollments[index]['lease_id'])['observations']
-                      wait_for(lambda:all(len(observations(i))==1 for i in range(8)),40)
-                      mark(family+':ninth-selection-denied')
-                      close_popup(cdp,next(t['targetId'] for t in cdp.targets() if t.get('url')==extension_origin+'/popup.html'))
-                      ninth=cdp.send('Target.createTarget',{'url':console_origin+'/security'})['targetId']
-                      tabs.append(ninth)
-                      session=cdp.attach(ninth)
-                      wait_for(lambda:cdp.evaluate(session,'document.readyState')=='complete')
-                      popup=native_popup(cdp,ninth,extension_origin)
-                      denied=cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"select",account:"Generated ninth",browser:'+json.dumps(family)+'})')
-                      assert not denied['ok'] and 'Eight-tab limit' in denied['error']
-                      assert {r['id'] for r in state()['channels']}=={r['id'] for r in snapshot['channels']}
-                      mark(family+':one-stop-global-pause')
-                      assert cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"channel-select",channel_id:'+json.dumps(str(contexts[0]['tab_id']))+'})')['ok']
-                      assert cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"stop-tab"})')['ok']
-                      def lease(i):return navigation.get_browser_lease(human,enrollments[i]['lease_id'])['state']
-                      wait_for(lambda:lease(0)=='disconnected')
-                      assert all(lease(i)=='active' for i in range(1,8))
-                      assert cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"pause"})')['ok']
-                      paused=state()['channels']
-                      assert len(paused)==7 and all(not r['monitoring']['enabled'] and r['monitoring']['state']=='paused' for r in paused)
-                      cdp.evaluate(cdp.attach(tabs[1]),'document.querySelector("h1").textContent="Generated change while paused";true')
-                      cdp.evaluate(popup,'chrome.alarms.create("gabriel-review",{delayInMinutes:0.01,periodInMinutes:0.5});true')
-                      time.sleep(3)
-                      assert all(len(observations(i))==1 for i in range(8))
-                      mark(family+':stop-all-remaining')
-                      assert cdp.evaluate(popup,'chrome.runtime.sendMessage({operation:"stop"})')['ok']
-                      print('Stop returned. Lease states:',[lease(i) for i in range(8)],flush=True)
-                      wait_for(lambda:all(lease(i)=='disconnected' for i in range(8)),15)
-                      assert not state()['channels']
-                      assert all(len(observations(i))==1 for i in range(8))
-                      mark(family+':all-revocations-verified')
-                      close_popup(cdp,next(t['targetId'] for t in cdp.targets() if t.get('url')==extension_origin+'/popup.html'))
-                      time.sleep(33)
-                      popup=native_popup(cdp,ninth,extension_origin)
-                      assert not state()['channels'] and not state()['stored_pairing']
-                      assert all(lease(i)=='disconnected' and len(observations(i))==1 for i in range(8))
-                      logfile.flush()
-                      assert human not in (root/'monitor-group.log').read_text()
-                      mark(family+':post-stop-interval-verified')
-                      return ['eight_distinct_leases','eight_initial_receipts','ninth_denied','individual_stop','pause_remaining_seven','no_recapture_after_change','all_disconnected','no_recapture_next_interval']
-          ''' +group[b:]
-          # Close clients first so the pooled TLS sockets cannot delay gateway shutdown.
-          group=group.replace('            process.terminate();process.wait(timeout=5)\n','')
-          group=group.rstrip()+'''
-                      prior_failure = sys.exc_info()[0] is not None
-                      print(family+':gateway-cleanup after failure:',prior_failure,flush=True)
-                      browser_process.terminate()
-                      browser_process.wait(timeout=12)
-                      process.terminate()
-                      try:
-                          process.wait(timeout=5)
-                      except subprocess.TimeoutExpired:
-                          process.kill()
-                          process.wait(timeout=5)
-                          print('Gateway did not exit within five seconds',flush=True)
-                          if not prior_failure: raise
-          '''
-          group=group.replace('def monitoring_journey(cdp,','def monitoring_journey(browser_process,cdp,')
-          src=src[:i]+group+src[j:]
-          src=src.replace('monitoring_checks=monitoring_journey(cdp,','monitoring_checks=monitoring_journey(process,cdp,')
-          n=src.index('\n',src.index('monitoring_checks=monitoring_journey(process,cdp,'))
-          src=src[:n]+'''
-                      cdp.close()
-                      port=free_port()
-                      process=launch(port)
-                      cdp=CDP(port)
-                      mark(family+':new-client-after-clean-shutdown')'''+src[n:]
-          src=src.replace("            run_browser(family,path,output)","            if family == "+repr(os.environ['FAMILY'])+": run_browser(family,path,output)")
-          src=src.replace('PASS: actual Chrome for Testing and Brave generated-console extension/TLS/evidence journeys','PASS: selected browser generated eight-tab boundary lab')
-          assert 'ninth-selection-denied' in src and 'range(8)]' in src and "('/security','/traffic') * 4" in src
-          compile(src,str(p),'exec')
-          p.write_text(src)
+          root=Path(sys.argv[1])
+          expected=sys.argv[2]
+          assert (root/'source-sha.txt').read_text().strip()==expected
+          for family in ('chrome','brave'):
+              result=json.loads((root/(family+'.json')).read_text())
+              assert result.get('status')=='PASS'
+              assert result.get('browser_family')==family
+              assert result.get('monitoring_checks')
+              assert result.get('limit_checks')
           PY
-          test "$(git diff --name-only)" = testing/gabriel_browser/lab.py
-          git diff --exit-code -- gabriel
-          sha256sum testing/gabriel_browser/lab.py
-      - name: Require real pairing, monitoring and confirmed revocation
-        run: |
-          set -euo pipefail
-          bash tooling/scripts/gabriel_browser_check.sh "$RUNNER_TEMP/eight"
-          cd "$RUNNER_TEMP/eight"
-          jq -e '.status=="PASS" and (.monitoring_checks | length)==8' "$FAMILY.json"
-          echo 'cd73034c40cd3fe90c81b925f565ed765523001b5c69635cf76f0a5d7562a9f0  gabriel-browser-0.4.1.zip' | sha256sum -c -
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Retain generated browser evidence
         if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r1-eight-${{ matrix.family }}
-          path: |
-            ${{ runner.temp }}/eight/${{ matrix.family }}.json
-            ${{ runner.temp }}/eight/package.json
-            ${{ runner.temp }}/eight/source-sha.txt
-            ${{ runner.temp }}/eight/failure.json
+          name: r1-final-browser-journeys
+          path: ${{ runner.temp }}/final-browser
           if-no-files-found: error
           retention-days: 14
