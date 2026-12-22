@@ -393,6 +393,8 @@ def evaluate(corpus, configuration, runs, reviews, *, _planning_labels=None):
     if not coverage_ok:
         failures.append({'case_id': None, 'reason': 'insufficient_corpus_coverage'})
     critical = [c['id'] for c in selected.values() if c['critical']]
+    if not gaps_total:
+        failures.append({'case_id': None, 'reason': 'visibility_gap_coverage_missing'})
     if not critical:
         failures.append({'case_id': None, 'reason': 'critical_attack_coverage_missing'})
     if held['attack'] == 0 or attack_detection_hits / held['attack'] < 0.9:

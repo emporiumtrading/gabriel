@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 
-from page_checks import inspect_pages
+from page_checks import inspect_pages, MOTIONS, WIDTHS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,9 +72,13 @@ if __name__ == '__main__':
     parser.add_argument('browser', type=Path)
     args = parser.parse_args()
     pages, counts, missing = collect(args.directory)
-    checks = inspect_pages(args.browser, pages)
+    checks = inspect_pages(args.browser, pages, motions=MOTIONS)
+    expected = Counter((key, width, motion) for key in pages for width in WIDTHS for motion in MOTIONS)
+    observed = Counter((r['route'], r['width'], r['motion']) for r in checks)
+    if observed != expected:
+        raise ValueError('missing or duplicate viewport and motion checks')
     failures = [row for row in checks if row['failed']]
     print(json.dumps(dict(screens=counts, responses=sum(counts.values()), states=len(pages), checks=len(checks),
-                          failures=failures, missing=missing), indent=2))
+                          widths=WIDTHS, motions=MOTIONS, failures=failures, missing=missing), indent=2))
     if failures or missing:
         raise SystemExit(1)

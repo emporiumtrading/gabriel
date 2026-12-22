@@ -166,6 +166,16 @@ class ModelEvaluationTests(unittest.TestCase):
         self.update_review(index)
         self.assertIn('benign_escalation_above_target', self.reasons())
 
+    def test_unseeded_gap_metric_cannot_pass_on_class_counts_alone(self):
+        for case in self.corpus['cases']:
+            if case['split'] == 'held_out':
+                case['gaps'] = []
+        self.runs, self.reviews = artifacts(self.corpus, self.config)
+        result = self.report()
+        self.assertIsNone(result['metrics']['reported_gaps'])
+        self.assertIn('visibility_gap_coverage_missing', self.reasons())
+        self.assertEqual(result['automated_gate'], 'fail')
+
     def test_missing_visibility_gap_fails(self):
         index = next(i for i, r in enumerate(self.runs) if r['decision']['reported_gaps'])
         self.runs[index]['decision']['reported_gaps'] = []

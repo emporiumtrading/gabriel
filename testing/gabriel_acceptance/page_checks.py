@@ -1,16 +1,21 @@
 """Inspect generated workbench HTML in an offline, temporary Chromium profile."""
+from itertools import product
 from playwright.sync_api import sync_playwright
 
 
-def inspect_pages(browser, pages):
+WIDTHS = (390, 768, 1280)
+MOTIONS = ('reduce', 'no-preference')
+
+
+def inspect_pages(browser, pages, *, motions=('reduce',)):
     results = []
     with sync_playwright() as driver:
         instance = driver.chromium.launch(executable_path=str(browser), chromium_sandbox=True,
                                           headless=True, args=['--disable-background-networking'])
         try:
-            for width in (390, 768, 1280):
+            for width, motion in product(WIDTHS, motions):
                 for name, html in pages.items():
-                    page = instance.new_page(offline=True, reduced_motion='reduce',
+                    page = instance.new_page(offline=True, reduced_motion=motion,
                                              viewport=dict(width=width, height=900))
                     try:
                         page.evaluate("performance.mark('before-render')")
@@ -18,7 +23,7 @@ def inspect_pages(browser, pages):
                         render_ms = page.evaluate('''() => new Promise(resolve => requestAnimationFrame(() =>
                             requestAnimationFrame(() => resolve(performance.measure('render','before-render').duration))))''')
                         session = page.context.new_cdp_session(page)
-                        checks = {}
+                        checks = {'motion': page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches") == (motion == 'reduce')}
                         for state in ('initial', 'expanded'):
                             if state == 'expanded':
                                 page.evaluate("document.querySelectorAll('details').forEach(el=>el.open=true)")
@@ -54,7 +59,7 @@ def inspect_pages(browser, pages):
                         checks['destination'] = page.evaluate("location.hash === '#main' && document.activeElement === document.querySelector('main')")
                         skip_ms = page.evaluate('''() => new Promise(resolve => requestAnimationFrame(() =>
                             requestAnimationFrame(() => resolve(performance.measure('skip','before-skip').duration))))''')
-                        results.append(dict(route=name, width=width, render_ms=round(render_ms,2),
+                        results.append(dict(route=name, width=width, motion=motion, render_ms=round(render_ms,2),
                                             keyboard_skip_ms=round(skip_ms,2), failed=[k for k,v in checks.items() if not v]))
                     finally:
                         page.close()
