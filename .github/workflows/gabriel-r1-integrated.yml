@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+  CANDIDATE: ee02c0baad20502b3c90666032cc97be6ca3a24b
 jobs:
   inventory:
     runs-on: ubuntu-24.04
@@ -269,7 +269,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 2d48a37c2403e5a0874f3369ac3282d2863eb0e6
+          ref: ee02c0baad20502b3c90666032cc97be6ca3a24b
           persist-credentials: false
       - name: Check installed Google Chrome publisher and exercise keyboard recovery
         shell: pwsh
@@ -416,7 +416,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api /repos/brave/brave-browser/releases/tags/v1.97.59 > "$RUNNER_TEMP/brave.json"
+          gh api repos/brave/brave-browser/releases/tags/v1.97.59 > "$RUNNER_TEMP/brave.json"
       - name: Set up an isolated native driver and verify browser provenance
         shell: bash
         env:
@@ -516,7 +516,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api /repos/brave/brave-browser/releases/tags/v1.97.59 > "$RUNNER_TEMP/brave.json"
+          gh api repos/brave/brave-browser/releases/tags/v1.97.59 > "$RUNNER_TEMP/brave.json"
       - name: Set up an isolated native driver and verify browser provenance
         shell: bash
         env:
