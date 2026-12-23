@@ -18,6 +18,11 @@ ROUTES={
 # balance, cheap route, registry entry or operator quote cannot supply admission.
 PRODUCTION_CONFIGURATIONS=frozenset()
 
+# Direct, single-host evaluation routes. Billing tier is an account property.
+FREE_MODEL = 'openai/gpt-oss-120b'
+FREE_HOSTS = {'groq': 'api.groq.com', 'cloudflare': 'api.cloudflare.com'}
+FREE_NAMES = {'groq': 'Groq', 'cloudflare': 'Cloudflare'}
+
 # These are the bounded model identifiers Gabriel may send directly to
 # DeepInfra. The remaining catalog entries are OpenRouter-routed comparison
 # candidates and must not silently switch providers.
@@ -70,6 +75,8 @@ def eligible(catalog,model):
 def upstream_model(model, provider='openrouter'):
     if model not in ROUTES: raise RouteError('unknown_candidate_route')
     if provider=='openrouter': return model
+    if model == FREE_MODEL and provider in FREE_HOSTS:
+        return model if provider == 'groq' else '@cf/' + model
     if provider=='deepinfra' and model in DEEPINFRA_IDS: return DEEPINFRA_IDS[model]
     raise RouteError('provider_model_not_admitted')
 
@@ -77,6 +84,13 @@ def upstream_model(model, provider='openrouter'):
 def parameters(model, provider='openrouter'):
     if model not in ROUTES: raise RouteError('unknown_candidate_route')
     upstream_model(model,provider)
+    if provider in FREE_HOSTS:
+        options = dict(temperature=0, stream=False, response_format={'type':'json_object'})
+        if provider == 'groq':
+            options.update(max_completion_tokens=768, reasoning_effort='low', include_reasoning=False)
+        else:
+            options.update(max_tokens=768)
+        return options
     _,tag,token_parameter,reasoning=ROUTES[model]
     result=dict(temperature=0,stream=False,response_format={'type':'json_object'},
                 provider=dict(only=[tag],allow_fallbacks=False,require_parameters=True,

@@ -1,0 +1,36 @@
+# Optional single-owner R1 evaluation overlay. No host ports or database migrations.
+x-free-proxy: &proxy
+  image: ${GABRIEL_FREE_IMAGE:-gabriel-free-workbench:local}
+  user: '10001:10001'
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 32
+  mem_limit: 64m
+  networks: [ai_proxy, ai_egress]
+  healthcheck:
+    test: [CMD, python, -B, -m, gabriel.identity.ai_egress_proxy, health]
+    interval: 3s
+    timeout: 3s
+    retries: 12
+services:
+  free-groq:
+    <<: *proxy
+    entrypoint: [python, -B, -m, gabriel.identity.ai_egress_proxy, --free-only, groq]
+  free-cloudflare:
+    <<: *proxy
+    entrypoint: [python, -B, -m, gabriel.identity.ai_egress_proxy, --free-only, cloudflare]
+  workbench:
+    image: ${GABRIEL_FREE_IMAGE:-gabriel-free-workbench:local}
+    environment:
+      GABRIEL_FREE_E2: '1'
+      PYTHONPATH: /suite
+      PYTHONDONTWRITEBYTECODE: '1'
+    depends_on:
+      free-groq: {condition: service_healthy}
+      free-cloudflare: {condition: service_healthy}
+    volumes:
+      - ${GABRIEL_FREE_PATH:?}/source:/free/source:ro
+      - ${GABRIEL_FREE_PATH:?}/source.seal:/free/source.seal:ro
+      - ${GABRIEL_FREE_PATH:?}/groq:/free/groq
+      - ${GABRIEL_FREE_PATH:?}/cloudflare:/free/cloudflare

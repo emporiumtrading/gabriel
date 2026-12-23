@@ -374,6 +374,55 @@ def validate_document(document, case_id):
     return document
 
 
+# Only compare explicit opposing claims on the same scoped assertion. Unknown
+# values, unrelated subjects and successive snapshots cannot refute one another.
+_OPPOSITES = {
+    'authorized': ('yes', 'no'), 'approved': ('yes', 'no'),
+    'matched': (True, False), 'integrity': ('match', 'mismatch'),
+    'custody': ('complete', 'gap'), 'mitigated': ('yes', 'no'),
+    'reachable': ('yes', 'no'), 'result': ('pass', 'fail'),
+    'decision': ('approved', 'denied'), 'assertion': ('matched', 'disputes'),
+}
+_ASSERTIONS = {
+    'triage_signal': ('authorized',), 'cloud_posture': ('authorized',),
+    'detection': ('matched',), 'detection_trial': ('matched',),
+    'artifact': ('integrity', 'custody'), 'exposure': ('mitigated', 'reachable'),
+    'identity_group_change': ('approved',), 'identity': ('authorized',),
+    'forensic_artifact': ('integrity', 'custody', 'authorized'),
+    'recovery': ('result',), 'response_authorization': ('decision',),
+    'telemetry_metric': ('authorized',), 'hunt_observation': ('authorized',),
+    'intelligence_assertion': ('assertion',),
+}
+
+
+def _opposing_sources(facts):
+    groups = {}
+    for fact in facts:
+        kind, data = fact['type'], fact['data']
+        if not fact['entity_id'] or kind not in _ASSERTIONS:
+            continue
+        fields = _ASSERTIONS[kind]
+        scope = canonical({k: v for k, v in data.items() if k not in fields})
+        for field in fields:
+            if data[field] not in _OPPOSITES[field]:
+                continue
+            key = kind, field, fact['entity_id'], at(fact['event_time']), scope
+            sides = groups.setdefault(key, ({}, {}))
+            side = _OPPOSITES[field].index(data[field])
+            sides[side][fact['evidence_id']] = fact
+    for key, (left, right) in sorted(groups.items()):
+        if not left or not right:
+            continue
+        # Cite a distinct witness on each side, even when a source repeats.
+        for a in sorted(left):
+            b = next((ref for ref in sorted(right) if ref != a), None)
+            if b is not None:
+                kind, field = key[:2]
+                yield (f'Conflicting {kind} reports for {field} on the same entity at the same time. '
+                       'Reconcile both sources before relying on this assertion.', [left[a], right[b]])
+                break
+
+
 def analyze(role, document, input_ref):
     """Summarize typed assertions without treating supplied records as source truth."""
     require(type(role) is str and role in ROLE_TYPES, 'unknown_specialist_role')
@@ -497,6 +546,11 @@ def analyze(role, document, input_ref):
                    'Coverage is partial and historical at the supplied snapshot time; no clean-environment conclusion is supported.',
                    'Adapter semantics and specialist decision quality require independent acceptance.',
                    'Repeated supplied records are not independent corroboration; reported counts may overlap.']
+    for statement, witnesses in _opposing_sources(selected):
+        if len(contradictions) >= 32:
+            uncertainty.append('Additional conflicts exceed the summary limit. Review the underlying records.')
+            break
+        claim(contradictions, statement, witnesses)
     if not selected:
         uncertainty.append('No facts relevant to this specialist were supplied; the role abstains from assessment.')
     gaps = [r for r in document['facts'] if (r['type'] == 'coverage' or

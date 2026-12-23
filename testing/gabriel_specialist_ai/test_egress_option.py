@@ -9,7 +9,11 @@ class EgressOption(unittest.TestCase):
     def app(self):
         app=Installation.__new__(Installation)
         app.config=dict(project='gabriel-install-generated',port=8444)
-        app.command=[]
+        app.base_command=['docker','compose','--project-name',app.config['project'],'--file',str(COMPOSE)]
+        app.env={}
+        app.toolbus_tls_format='current'
+        app.stop_entry=Mock()
+        app.check_network=Mock()
         app.start_db=Mock();app.compose=Mock();app.operator=Mock(return_value=dict(ticket='generated-ticket'))
         return app
 

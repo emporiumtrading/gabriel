@@ -17,8 +17,8 @@ WORKDIR /app
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-        amd64) apk_pin=3.0.14-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
-        arm64) apk_pin=3.0.14-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
+        amd64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
+        arm64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
         *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     delay=3; \
@@ -60,6 +60,7 @@ COPY gabriel/hermes/runtime.py gabriel/hermes/server.py gabriel/hermes/prepare_r
 COPY gabriel/identity/hermes_qualification.py gabriel/identity/hermes_bridge.py gabriel/identity/hermes_supervisor.py gabriel/identity/browser_hermes.py gabriel/identity/mcp_gateway.py gabriel/identity/schema_v30.sql gabriel/identity/schema_v31.sql gabriel/identity/schema_v32.sql gabriel/identity/schema_v33.sql gabriel/identity/schema_v34.sql gabriel/identity/schema_v35.sql /app/gabriel/identity/
 COPY gabriel/identity/installation.py gabriel/identity/backup_archive.py gabriel/identity/oidc_validation.py /app/gabriel/identity/
 RUN mkdir -p /var/lib/gabriel-workbench && chown 10001:10001 /var/lib/gabriel-workbench && chmod 700 /var/lib/gabriel-workbench
+COPY gabriel/identity/guardian_ui/ /app/gabriel/identity/guardian_ui/
 COPY gabriel/identity/workbench.py gabriel/identity/workbench_browser.py gabriel/identity/workbench_cli.py gabriel/identity/response_proposals.py gabriel/identity/detection_proposals.py gabriel/identity/oidc_flow.py gabriel/identity/search_drafts.py gabriel/identity/model_answer_reviews.py gabriel/identity/model_evaluation_followups.py /app/gabriel/identity/
 COPY gabriel/identity/analyst_views.py gabriel/identity/operations.py gabriel/identity/console_compatibility.py gabriel/identity/ai_egress_proxy.py /app/gabriel/identity/
 COPY gabriel/identity/case_workflow.py gabriel/identity/schema_v13.sql gabriel/identity/schema_v36.sql gabriel/identity/schema_v37.sql gabriel/identity/schema_v38.sql gabriel/identity/schema_v39.sql gabriel/identity/schema_v40.sql gabriel/identity/schema_v41.sql gabriel/identity/schema_v42.sql gabriel/identity/schema_v43.sql gabriel/identity/schema_v44.sql gabriel/identity/schema_v45.sql gabriel/identity/schema_v46.sql gabriel/identity/schema_v47.sql gabriel/identity/schema_v48.sql gabriel/identity/schema_v49.sql gabriel/identity/schema_v50.sql gabriel/identity/schema_v51.sql gabriel/identity/schema_v52.sql gabriel/identity/schema_v53.sql gabriel/identity/schema_v54.sql gabriel/identity/schema_v55.sql gabriel/identity/schema_v56.sql gabriel/identity/schema_v57.sql gabriel/identity/schema_v58.sql gabriel/identity/schema_v59.sql gabriel/identity/schema_v60.sql /app/gabriel/identity/

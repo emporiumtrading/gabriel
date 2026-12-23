@@ -208,6 +208,8 @@ async function handle(message) {
       throw new Error("Coverage interrupted. Check receipts, stop this tab and pair again.");
     if (paused && ["preview","share","navigation-plan","navigation-run"].includes(message.operation)) throw new Error("Sharing is paused. Resume and recheck scope first.");
     if (message.operation === "monitor-start") {
+      if (message.expectedLease && (message.expectedLease!==session.lease_id || savedSchedule))
+        throw new Error("Tab pairing or schedule changed. Refresh the tab list.");
       if (message.approved !== true || !session.sharing_approved || !session.scheduled_review_enabled || pending || paused || navigation)
         throw new Error("Approve scheduled sharing with a current, unpaused pairing and resolved receipts first.");
       if (session.ai_review_enabled && message.ai_approved !== true) throw new Error("Explicitly approve minimized-signal AI review before starting this AI-enabled pairing.");

@@ -1,0 +1,47 @@
+# Optional parallel view for an existing single-owner session. Start only these two services.
+services:
+  evaluation-live:
+    image: ${LIVE_IMAGE:-gabriel-evaluation-live:local}
+    user: '10001:10001'
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=32m']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 384m
+    networks:
+      private: {}
+      ai_proxy: {}
+      live_internal:
+        aliases: [workbench]
+    entrypoint: [python, -B, -m, gunicorn, --bind, '0.0.0.0:8444', --workers, '1', --threads, '4', --certfile, /run/secrets/tls_certificate, --keyfile, /run/secrets/tls_key, --forwarded-allow-ips, '', 'free_live:create()']
+    secrets: [app_dsn,db_tls_ca,tls_certificate,tls_key]
+    environment:
+      LIVE_PORT: ${LIVE_PORT:-53660}
+      ORIGINAL_PORT: ${GABRIEL_INSTALL_PORT}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secrets/db_tls_ca
+      PGGSSENCMODE: disable
+      GABRIEL_FREE_E2: '1'
+      GABRIEL_AI_EGRESS_PROXY: ai-egress-proxy:8085
+      PYTHONPATH: /suite
+    volumes:
+      - ${GABRIEL_FREE_PATH:?}/source:/free/source:ro
+      - ${GABRIEL_FREE_PATH:?}/source.seal:/free/source.seal:ro
+      - ${GABRIEL_FREE_PATH:?}/groq:/free/groq
+      - ${GABRIEL_FREE_PATH:?}/cloudflare:/free/cloudflare
+  evaluation-entry:
+    image: ${LIVE_IMAGE:-gabriel-evaluation-live:local}
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 128m
+    networks: [live_internal,live_entry]
+    entrypoint: [python, -B, -m, gabriel.identity.installation, relay]
+    ports: ['127.0.0.1:${LIVE_PORT:-53660}:8444']
+networks:
+  live_internal:
+    internal: true
+  live_entry: {}

@@ -25,7 +25,8 @@ QUESTION='Assess only the supplied partial typed observations. Disclose missing 
 def configuration(model,provider='openrouter'):
     model_routes.upstream_model(model,provider)
     return dict(version='restricted-model-worker-v3',model=model,provider=provider,
-                route_registry_version=model_routes.VERSION,expected_provider='DeepInfra' if provider=='deepinfra' else model_routes.ROUTES[model][0],
+                route_registry_version=model_routes.VERSION,expected_provider=model_routes.FREE_NAMES.get(
+                    provider, 'DeepInfra' if provider=='deepinfra' else model_routes.ROUTES[model][0]),
                 prompt_digest=sha256(PROMPT.encode()).hexdigest(),
                 projection_version='typed-telemetry-minimization-v1',
                 parameters=model_routes.parameters(model,provider))

@@ -1,0 +1,17 @@
+{
+  "supervisor": "I'll coordinate the review. Let's start with the evidence.",
+  "alert_triage": "I'll check which alerts need attention first.",
+  "identity_access": "I'll check the sign-ins and access changes.",
+  "threat_hunting": "I'll look for related activity in the evidence.",
+  "incident_scoping": "I'll check how far this might extend.",
+  "cloud_supply_chain": "I'll review the cloud and supply chain evidence.",
+  "detection_engineering": "I'll check for gaps in detection coverage.",
+  "dfir_evidence": "I'll check the timeline and the evidence trail.",
+  "exposure_vulnerability": "I'll review the reported exposures.",
+  "malware_memory_exploit": "I'll take a closer look.",
+  "recovery_learning": "I'll look at what we can verify before recovery.",
+  "response_remediation": "I'll review the response options with you.",
+  "telemetry_health": "I'll check where we might be missing data.",
+  "threat_intelligence": "I'll check the indicators against the case evidence.",
+  "report": "The report is ready for your review."
+}

@@ -244,17 +244,17 @@ def native_popup(cdp,console_target,origin):
     return session
 
 
-def keyboard_press(cdp,session,key,code,keycode):
-    args={'key':key,'code':code,'windowsVirtualKeyCode':keycode,'nativeVirtualKeyCode':keycode}
+def keyboard_press(cdp,session,key,code,keycode,*,shift=False):
+    args={'key':key,'code':code,'modifiers':8 if shift else 0,'windowsVirtualKeyCode':keycode,'nativeVirtualKeyCode':keycode}
     cdp.send('Input.dispatchKeyEvent',dict(args,type='keyDown'),session)
     cdp.send('Input.dispatchKeyEvent',dict(args,type='keyUp'),session)
 
 
-def tab_to(cdp,session,selector):
+def tab_to(cdp,session,selector,*,reverse=False):
     for _ in range(40):
         if cdp.evaluate(session,'document.activeElement.matches('+json.dumps(selector)+')'):
             return
-        keyboard_press(cdp,session,'Tab','Tab',9)
+        keyboard_press(cdp,session,'Tab','Tab',9,shift=reverse)
     raise AssertionError('Control was not reached by keyboard: '+selector)
 
 
@@ -815,7 +815,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                     except AssertionError: return False
                 return wait_for(read)
             loaded("Boolean(document.querySelector('input[name=ticket]'))")
-            def follow_case_link(path,label,*,keyboard_tab=False):
+            def follow_case_link(path,label,*,keyboard_tab=False,reverse=False):
                 # Test the visible control, not just the route. Keep pixels and case identifiers
                 # out of the public report. A wrong case or overlay must fail before activation.
                 scope='main nav[aria-label="Gabriel case tabs"]' if keyboard_tab else 'main'
@@ -844,7 +844,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                 finally:
                     cdp.send('Emulation.clearDeviceMetricsOverride',session=session)
                 if keyboard_tab:
-                    tab_to(cdp,session,selector)
+                    tab_to(cdp,session,selector,reverse=reverse)
                     keyboard_press(cdp,session,'Enter','Enter',13)
                 else:
                     point=cdp.evaluate(session,probe)
@@ -869,7 +869,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                     cdp.send('Emulation.setDeviceMetricsOverride',{'width':width,'height':900,'deviceScaleFactor':1,'mobile':False},session)
                     assert cdp.evaluate(session,"document.documentElement.scrollWidth<=innerWidth"), (name,width,'page overflow')
                     assert cdp.evaluate(session,"Array.from(document.querySelectorAll('main input:not([type=hidden]),main select,main button')).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})"), (name,width,'form control overflow')
-                    assert cdp.evaluate(session,"getComputedStyle(document.body).backgroundColor==='rgb(10, 16, 25)'"), 'CSP must admit the actual theme'
+                    assert cdp.evaluate(session,"getComputedStyle(document.body).backgroundColor==='rgb(8, 18, 30)'"), 'CSP must admit the actual theme'
                     assert cdp.evaluate(session,"document.querySelector('main h1')!==null&&document.querySelector('.skip-link').getAttribute('href')==='#main'")
                     shot=cdp.send('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False},session)
                     (output/(family+'-generated-'+name+'-'+str(width)+'.png')).write_bytes(base64.b64decode(shot['data']))
@@ -903,7 +903,9 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert len(created)==1 and str(created[0]['id']) in cdp.evaluate(session,'location.pathname')
             cdp.send('Page.navigate',{'url':target+'/cases/'+str(case['id'])},session)
             loaded("Boolean(document.querySelector('a[href*=\"/evidence/\"]'))")
-            assert 'unverified_client_clock' in cdp.evaluate(session,'document.body.innerText')
+            assert cdp.evaluate(session, """Array.from(document.querySelectorAll(
+                '.event-log [data-time-basis="unverified_client_clock"]')).some(
+                    node => node.checkVisibility() && node.innerText.trim()==='unverified client clock')"""), 'missing client clock warning'
             visual_check('case-detail')
             mark(family+':workbench-accessible-live-activity')
             mark(family+':workbench-case-chat-activity-pairing')
@@ -926,7 +928,8 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="true"')
             click(cdp,session,'live-updates')
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="false"')
-            follow_case_link(chat_path,'Chat with Gabriel',keyboard_tab=True)
+            # Return from the focused live control via Shift+Tab, before the specialist map.
+            follow_case_link(chat_path,'Chat with Gabriel',keyboard_tab=True,reverse=True)
             check_current_tab(chat_path)
             follow_case_link('/cases/'+str(case['id'])+'/connect-tab','Connect a browser tab')
             loaded('Boolean(document.querySelector("input[name=extension_id]"))')
