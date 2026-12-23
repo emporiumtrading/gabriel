@@ -122,7 +122,9 @@ def room(base, records, states, sources, form, opened, pairing):
             f'<div class="guardian-toolbar"><b>Case activity · 13 specialists</b>{connect}'
             f'<a href="{base}/agents">Team readiness</a><a href="#run-history">Run history ↓</a></div>'
             '<div class="guardian-audio"><button type="button" id="guardian-listen" aria-pressed="false">Listen to handoffs</button>'
-            '<small id="guardian-speech" role="status">On-device voices only · Enable live updates for new handoffs.</small>'
+            '<button type="button" class="guardian-secondary" id="guardian-preview">Preview voice</button>'
+            '<small id="guardian-speech" role="status">Select a portrait to preview its recorded voice. Live updates announce new assignments.</small>'
+            +voice_pack()+
             '<details><summary>Handoff transcript</summary><ol id="guardian-transcript"></ol></details></div>'
             '<div class="guardian-layout">' +deck(sources,base)+
             '<div class="guardian-center"><div class="guardian-map">'
@@ -141,3 +143,81 @@ def team_label(role):
     name=TEAM[role][0]
     return (f'<div class="guardian-id">{portrait(name)}<span>{name}'
             f'<small>{escape(role.replace("_"," "))}</small></span></div>')
+
+
+def navigation(path,role,free):
+    work=[('/cases','Cases')]
+    if role!='viewer':
+        work.extend([('/cases/new','New case'),('/reviews','Review inbox'),('/operations','Operations')])
+    work.append(('/sources','Browser health'))
+    settings=[]
+    if role!='viewer':
+        settings.append(('/personal-providers','My AI key'))
+        if free and role=='owner':
+            settings.append(('/personal-providers/free','Free AI Only'))
+    settings.append(('/spending','AI spending'))
+    if role!='viewer':
+        settings.append(('/mcp','MCP connections'))
+    admin=[]
+    if role in {'owner','admin'}:
+        admin.extend([('/members','Team members'),('/providers','Organization AI keys'),
+                      ('/data-governance','Data governance')])
+    if role!='viewer':
+        admin.append(('/audit','Audit'))
+    parent={'/escalations':'/reviews','/console-compatibility':'/sources',
+            '/environment':'/operations','/hunt-playbooks':'/operations'}
+    active=parent.get('/'+path.split('/')[1] if path.startswith('/') else '',
+                      max((k for k,_ in work+settings+admin if path==k or path.startswith(k+'/')),key=len,default=''))
+    html='<nav aria-label="Main navigation">'
+    for heading,items in [('Investigate',work),('Connections and AI',settings),('Organization',admin)]:
+        if items:
+            html+='<span class="nav-label">'+heading+'</span>'
+            for key,label_text in items:
+                current=' aria-current="page"' if key==active else ''
+                html+=f'<a href="{key}"{current}>{label_text}</a>'
+    return html+'</nav>'
+
+
+def trail(path):
+    import re
+    case=re.fullmatch(r'(/cases/[a-f0-9-]{36})(/.*)?',path)
+    if not case:
+        return ''
+    links='<a href="/cases">Cases</a>'
+    if case[2]:
+        links+=f' <span aria-hidden="true">/</span> <a href="{case[1]}">Case overview</a>'
+    return '<nav class="case-trail" aria-label="Case navigation">'+links+'</nav>'
+
+
+def introduction(path):
+    return {
+        'agents':'Check model readiness and expand a specialist’s tools to inspect their scope.',
+        'coordinator':'Plan local checks and review which steps have finished.',
+        'environment':'Check which systems are visible and where evidence is missing.',
+        'triage':'Record priority, exposure and confidence against a piece of evidence.',
+        'evidence-inventory':'Filter case records and open an item to inspect its custody history.',
+        'responses':'Review proposed actions and their supporting evidence before approval.',
+        'report-history':'Check when reports were generated and who requested them.',
+        'detection-proposals':'Draft a detection change for review. This page cannot deploy rules.',
+        'search-drafts':'Prepare a search for review. Queries stay local.',
+        'attack-reviews':'Check pattern assessments against their source records.',
+        'compare-evidence':'Check whether two stored records have identical contents.',
+        'governance':'Review retention, exports and access to case evidence.',
+    }.get(path.rsplit('/',1)[-1],'')
+
+
+def tool_list(tools):
+    return (f'<details class="agent-tools"><summary>{len(tools)} local tools</summary><ul>'+
+            ''.join('<li>'+escape(item.replace('_',' '))+'</li>' for item in tools)+'</ul></details>')
+
+
+def voice_pack():
+    import json
+    captions=json.loads((ROOT/'voices/captions.json').read_text(encoding='utf-8'))
+    clips=[]
+    for key in ('supervisor',*TEAM,'report'):
+        name=TEAM[key][0] if key in TEAM else 'Gabriel'
+        caption=escape(name+' · '+captions[key])
+        data=b64encode((ROOT/'voices'/(key+'.mp3')).read_bytes()).decode('ascii')
+        clips.append(f'<audio hidden preload="none" data-voice="{key}" data-caption="{caption}" src="data:audio/mpeg;base64,{data}"></audio>')
+    return ''.join(clips)

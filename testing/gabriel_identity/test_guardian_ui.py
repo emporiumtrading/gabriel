@@ -113,3 +113,15 @@ def test_supervisor_handoffs_cover_every_role_offline(monkeypatch):
         assert result['report_answer_evidence_id'] and not result['quality_qualified']
         assert reports[-1]==batch
     assert len(reports)==4 and dispatched==roles
+
+
+def test_packaged_voices_and_navigation():
+    pack=ui.voice_pack()
+    assert pack.count('data:audio/mpeg;base64,')==15
+    assert all('data-voice="'+key+'"' in pack for key in (*ROLES,'supervisor','report'))
+    assert 'speechSynthesis' not in ui.SCRIPT
+    assert 'Case overview' in ui.trail('/cases/'+str(uuid4())+'/agents')
+    assert 'Case overview' not in ui.trail('/cases/new')
+    assert '/data-governance' not in ui.navigation('/cases','analyst',False)
+    assert '/members' not in ui.navigation('/cases','viewer',True)
+    assert 'href="/reviews" aria-current="page"' in ui.navigation('/escalations','analyst',False)

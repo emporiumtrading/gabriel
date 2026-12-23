@@ -13,6 +13,6 @@ Discovery is limited to the approved origin and requires a visible, unambiguous 
 
 ## Follow a run
 
-Open **Live specialist activity**, focus the desired saved run, enable live updates and choose **Listen to handoffs**. The room narrates recorded status changes using local English voices. Dialogue is scripted from status fields. It excludes analyst questions, page text and model answers. Switching away or pausing live updates mutes speech. The transcript retains up to 60 lines in the current page. Refresh for newly created runs and saved answer links.
+Open **Live specialist activity**, focus the desired saved run, enable live updates and choose **Listen to handoffs**. The room plays packaged English recordings when a specialist starts or a report is saved. Select a portrait and choose **Preview voice** to hear its recording independently. The text log tracks other changes. It excludes analyst questions, page text and model answers. Switching away or pausing live updates mutes speech. The transcript retains up to 60 lines in the current page. Refresh for newly created runs and saved answer links.
 
 The supervisor can select up to four eligible roles per run. To validate live collaboration across the full roster, use admitted configurations and separately authorized evidence. Check each run's plan, specialist answer receipts and final report. Count unique roles with actual model answers, excluding unassigned, blocked and evidence-free abstentions. Individual provider evaluation receipts do not establish supervisor collaboration.

@@ -756,6 +756,7 @@ def model_answer_review_content(workbench,case_id,evidence_id):
     return body
 
 class Workbench:
+    _screen_path=ContextVar('gabriel_screen_path',default='')
     def __init__(self,service,token,configuration,*,provider_vault=None,oidc_flow=None,identity_mode='local'):
         if not isinstance(service,CaseService): raise ValueError('case_service_required')
         self.service=service
@@ -894,7 +895,7 @@ class Workbench:
             'New investigation':'Start with a clear question. Build the evidence trail as your investigation develops.',
             'Connect to your workbench':'Your private workspace for evidence-led investigation.',
             'Browser health and coverage':'Understand which sources are connected and where visibility is limited.',
-            'Connect a browser tab':'Attach only a browser tab you select, for a short read-only review.',
+            'Connect a browser tab':'Choose manual preview or approve each tab for parallel discovery.',
             'AI spending':'Review reservations, set allowances and keep costs within your control.',
             'Audit activity':'Trace recorded actions across your organization.',
             'Your AI keys':'Manage your organization’s private provider connections.',
@@ -909,18 +910,7 @@ class Workbench:
         }
         navigation=''
         if principal:
-            items=[('/cases','Cases','▦'),('/sources','Browser health','◎'),('/spending','AI spending','$')]
-            if principal.role!='viewer': items.extend([('/operations','Operations','☷'),('/reviews','Review inbox','✓'),('/cases/new','New case','+'),('/audit','Audit','≡')])
-            if principal.role!='viewer': items.append(('/personal-providers','My AI key','◇'))
-            if self._free_e2 and principal.role=='owner':
-                items.append(('/personal-providers/free','Free AI Only','◇'))
-            if principal.role!='viewer': items.append(('/mcp','MCP connections','⇄'))
-            if principal.role in {'owner','admin'}: items.extend([('/providers','Organization AI keys','◇'),('/members','Team members','♙')])
-            active={'Free AI Only':'/personal-providers/free','Review inbox':'/reviews','Finding escalations':'/reviews','Operations overview':'/operations','Local reminders':'/operations','Organization case report':'/operations','Browser health and coverage':'/sources','AI spending':'/spending','New investigation':'/cases/new',
-                'Audit activity':'/audit','Your AI keys':'/providers','My AI key':'/personal-providers','MCP connections':'/mcp','Team members':'/members'}.get(title,'/cases')
-            navigation='<div><span class="nav-label">Workspace</span><nav aria-label="Main navigation">'+''.join(
-                '<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+label+'</a>'
-                for path,label,icon in items)+'</nav></div>'
+            navigation=guardian_ui.navigation(self._screen_path.get(),principal.role,bool(self._free_e2))
             navigation+='<div class="team-card"><span class="eyebrow">Team scope</span><p id="team-scope">Organization '+e(principal.organization_id)+' · Role '+e(principal.role)+'</p><p><a href="/login">Switch account</a></p>'+self._form('/disconnect','Disconnect this session')+'</div>'
         emblem='<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="40" cy="12" rx="11" ry="4"/><path d="M32 30C23 31 15 22 5 20c1 17 8 28 24 31M31 37 10 28m20 15L15 36m14 13-8-5M48 30c9 1 17-8 27-10-1 17-8 28-24 31m-2-14 21-9M50 43l15-7m-14 13 8-5"/><path d="m40 25 13 7v17c0 10-7 17-13 21-6-4-13-11-13-21V32l13-7Z"/><path d="m40 35 5 9-5 13-5-13 5-9Z"/></svg>'
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
@@ -934,8 +924,10 @@ class Workbench:
             descriptions.update({'My AI key':'Connect personal providers and review access for this session.',
                 'Free AI Only':'Compare the approved specialist exercises by provider.',
                 'Team members':'Review membership and access to this organization.'})
-        description=descriptions.get(title,'Review the record, inspect its sources and document the next step.')
-        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+WORKBENCH_STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading"><span class="eyebrow">Gabriel / Investigation workspace</span><h1>'+e(title)+'</h1><p>'+e(description)+'</p></div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '<script>'+ACTIVITY_SCRIPT+'</script><script>'+guardian_ui.SCRIPT+'</script>' if title=='Gabriel live activity' else '')+'</body></html>').encode()
+        screen=self._screen_path.get() if principal else ''
+        description=descriptions.get(title,guardian_ui.introduction(screen))
+        trail=guardian_ui.trail(screen)
+        return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'+'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' · Gabriel</title><style>'+WORKBENCH_STYLE+'</style></head><body><a class="skip-link" href="#main">Skip to content</a><div class="shell'+(' auth-shell' if not principal else '')+'"><aside class="sidebar">'+brand+navigation+'</aside><div class="workspace"><header class="topbar"><span class="workspace-label">Analyst workbench</span><span class="mode-tag">Evidence-led · Human review</span></header><main id="main" tabindex="-1"><div class="page-heading">'+trail+'<h1>'+e(title)+'</h1>'+('<p>'+e(description)+'</p>' if description else '')+'</div><div class="content">'+body+'</div><footer class="footer">Gabriel — The Defender · Source evidence and coverage limits remain visible throughout your review.</footer></main></div></div>'+('<script>'+CLAIM_SCRIPT+'</script>' if title=='Connect to your workbench' else '<script>'+ACTIVITY_SCRIPT+'</script><script>'+guardian_ui.SCRIPT+'</script>' if title=='Gabriel live activity' else '')+'</body></html>').encode()
 
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
@@ -1132,6 +1124,7 @@ class Workbench:
 
     def _route(self,environ):
         method,path=environ['REQUEST_METHOD'],environ['PATH_INFO']
+        self._screen_path.set(path)
         oidc_callback=path=='/oidc/callback'
         query=environ.get('QUERY_STRING','')
         if (environ.get('wsgi.url_scheme')!='https' or environ.get('HTTP_HOST')!=urlsplit(self.target).netloc
@@ -1801,7 +1794,7 @@ class Workbench:
             snapshot=self.service.get_case(self._token,case_id)
             statuses=[agents.readiness(role) for role in ROLES]
             body+=guardian_ui.ART
-            body+=table(['Agent','AI configuration','Local read tools'],[(guardian_ui.team_label(x['role']),e(x['qualification'].replace('_',' ')),e(', '.join(x['tools']))) for x in statuses])
+            body+=table(['Agent','AI configuration','Local read tools'],[(guardian_ui.team_label(x['role']),e(x['qualification'].replace('_',' ')),guardian_ui.tool_list(x['tools'])) for x in statuses])
             body+='<p>Packaged open-source tools and their skills are available for local evidence analysis without an AI key. Parser availability is checked on use. Tool failures and unsupported formats remain explicit; missing tools are never silently installed.</p>'
             if snapshot['case']['state']=='open':
                 options=''.join('<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>' for row in snapshot['evidence'] if row['state']=='ready' and row['storage_state']=='active')
@@ -3423,10 +3416,12 @@ class Workbench:
                 raise AccessDenied('operation_not_permitted')
             case_id=comparison[1]
             base='/cases/'+case_id
-            if method=='GET':self.service.get_case(self._token,case_id)
+            compared_case=self.service.get_case(self._token,case_id)['case']
             body='<p><a href="'+base+'">Return to this case</a> · <a href="'+base+'/evidence-inventory">Find this case’s evidence IDs</a></p>'
             if principal.role in {'owner','admin'}:
-                body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a> · <a href="'+base+'/compare-indicators">Compare reported artifact indicators</a> · <a href="'+base+'/compare-entities">Compare supplied entity keys</a></p>'
+                if compared_case['purpose']=='investigation':
+                    body+='<p><a href="'+base+'/case-associations">Review or record candidate case links</a></p>'
+                body+='<p><a href="'+base+'/compare-indicators">Compare reported artifact indicators</a> · <a href="'+base+'/compare-entities">Compare supplied entity keys</a></p>'
             body+='<p>Compare two records you selected. A verified byte match identifies duplicate stored content, not the same person, event or incident. It is not independent corroboration. A difference does not rule out a relationship.</p>'
             if method=='POST':
                 if set(fields)!={'csrf','local_evidence','other_case','other_evidence','confirm'} or fields['confirm']!='yes':
@@ -3784,7 +3779,7 @@ class Workbench:
             return [denied]
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
         live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity(?:/run/'+ID+'|(?:/search/[A-Za-z0-9_-]{1,108})?(?:/after/'+ID+')?)',environ.get('PATH_INFO','')))
-        extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"' 'sha256-"+guardian_ui.SCRIPT_HASH+"'; connect-src 'self'" if live_page else '')
+        extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"' 'sha256-"+guardian_ui.SCRIPT_HASH+"'; media-src data:; connect-src 'self'" if live_page else '')
         if re.fullmatch('/(?:operations(?:/reminders)?|reviews(?:/model-evaluation-follow-ups|/'+ID+'(?:/assign)?)?|escalations(?:/'+ID+')?)',environ.get('PATH_INFO','')):
             extra_csp=" 'sha256-"+ALERT_SCRIPT_HASH+"'; connect-src 'self'"
         if environ.get('PATH_INFO')=='/personal-providers/free' and self._free_e2:
@@ -3836,6 +3831,7 @@ class Workbench:
                 headers.append(('X-Gabriel-Test-Error',type(exc).__name__))
                 headers.append(('X-Gabriel-Test-Location',frame.filename.rsplit('/',1)[-1]+':'+str(frame.lineno)+':'+frame.name))
             body=self._page('Gabriel could not complete this request','<p>This request failed while Gabriel was handling the page. The error details were withheld.</p>'+recovery_guidance(environ.get('PATH_INFO',''),method=environ.get('REQUEST_METHOD','GET')))
+        self._screen_path.set('')
         self._request_token.set(None)
         self._request_csrf.set(None)
         start_response(status,headers+[('Content-Length',str(len(body)))])

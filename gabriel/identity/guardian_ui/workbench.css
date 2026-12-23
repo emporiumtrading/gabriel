@@ -100,3 +100,20 @@ button{line-height:1.35}summary{cursor:pointer;color:var(--blue)}progress{max-wi
 #guardian-transcript{max-height:180px;overflow:auto}
 @container(max-width:990px){.case-links a .guardian-line{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @container(max-width:735px){.case-links[aria-label="Case workspace"],.case-tools{grid-template-columns:1fr;gap:8px}.case-overview small{margin-left:0}.case-tools nav a{min-height:44px}}
+.sidebar nav[aria-label="Main navigation"]{display:flex;flex-direction:column;gap:2px}
+.sidebar nav .nav-label{margin:18px 10px 6px;color:#94aabe}.sidebar nav .nav-label:first-child{margin-top:0}
+.sidebar nav[aria-label="Main navigation"] a{font-size:14px;font-weight:500;min-height:37px;padding:8px 12px;display:flex;align-items:center}
+.case-trail{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:12px;color:var(--muted)}
+.case-trail a{text-decoration:none;color:var(--blue)}.case-trail a:hover{text-decoration:underline}
+.agent-tools summary{cursor:pointer;color:var(--blue);padding:6px 0}
+.agent-tools ul{padding-left:18px;line-height:1.8}
+.case-links[aria-label="Gabriel case tabs"]{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:0 0 18px}
+.case-links[aria-label="Gabriel case tabs"] a{padding:10px 0;min-height:44px;border:0;border-radius:0;border-bottom:2px solid transparent;background:none}
+.case-links[aria-label="Gabriel case tabs"] a[aria-current=page]{border-color:var(--accent)}
+.case-links[aria-label="Gabriel case tabs"] a:not([aria-current]) strong{color:var(--blue);font-weight:500}
+.case-links[aria-label="Gabriel case tabs"] a:after,.case-links[aria-label="Gabriel case tabs"] span{display:none}
+@media(max-width:640px){
+.sidebar nav[aria-label="Main navigation"]{flex-direction:row;overflow-x:auto}
+.sidebar nav[aria-label="Main navigation"] a{min-height:44px}
+.case-trail{margin:0}.case-trail a{padding-block:10px}
+}
