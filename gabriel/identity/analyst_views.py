@@ -130,8 +130,9 @@ def capture_freshness(capture_at,checked_at):
     return 'Stale saved capture' if age>=CAPTURE_FRESHNESS_SECONDS else 'Recent saved capture'
 
 
-def operations_overview(service,token):
+def operations_overview(service,token,case_id=None):
     """Snapshot of saved case and run metadata, not a live detector or risk score."""
+    scope=identifier(case_id) if case_id is not None else None
     with connection(service._dsn) as conn:
         p=service._human(conn,token,content=True)
         rows=conn.execute("""
@@ -172,10 +173,10 @@ def operations_overview(service,token):
               WHERE organization_id=c.organization_id AND case_id=c.id
               ORDER BY revision DESC LIMIT 1
             ) triage ON true
-            WHERE c.organization_id=%s AND c.state='open'
+            WHERE c.organization_id=%s AND ((%s::uuid IS NULL AND c.state='open') OR c.id=%s::uuid)
             ORDER BY CASE triage.priority WHEN 'urgent' THEN 0 WHEN 'elevated' THEN 1
                 WHEN 'routine' THEN 2 ELSE 3 END,tracked_at DESC,c.id LIMIT 101
-            """,(p.organization_id,)).fetchall()
+            """,(p.organization_id,scope,scope)).fetchall()
         checked_at=rows[0]['sampled_at'] if rows else conn.execute('SELECT statement_timestamp() AS t').fetchone()['t']
     cases=[]
     for row in rows[:100]:

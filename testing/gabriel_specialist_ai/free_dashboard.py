@@ -85,8 +85,8 @@ def dashboard(settings,names):
             status='Collected'
         elif status=='Idle' and any(not p.with_suffix('.json').exists() for p in folder.glob('*/*.reserved')):
             status='Unconfirmed request · review before resuming'
-        summaries.append(f'<p><strong>{label} · {status}</strong> · {saved}/260 saved · {totals["matched"]} matched · '
-                         f'{totals["abstained"]} abstained · {totals["missed"]} critical misses<br>'
+        summaries.append(f'<p><strong data-review="{int(status.startswith("Unconfirmed"))}">{label} · {status}</strong> · {saved}/260 saved · {totals["matched"]} matched · '
+                         f'{totals["abstained"]} abstained · <span data-misses="{totals["missed"]}">{totals["missed"]} critical misses</span><br>'
                          f'<progress max="260" value="{saved}"></progress> {remaining} remaining locally</p>')
     table='<div class="table-wrap"><table><thead><tr><th>Specialist</th><th>Groq</th><th>Cloudflare</th></tr></thead><tbody>'
     for role in f.ROLES:
@@ -99,7 +99,7 @@ def dashboard(settings,names):
             cell='0/20 · Waiting'
             if r['saved']:
                 cell=(f'<strong>{r["saved"]}/20 saved</strong> · {r["matched"]} matched<br>'
-                      f'{r["abstained"]} abstained · {r["missed"]} critical misses')
+                      f'{r["abstained"]} abstained · <span data-misses="{r["missed"]}">{r["missed"]} critical misses</span>')
             table+='<td>'+cell+'</td>'
         table+='</tr>'
     return ('<section><h2>Live evaluation</h2><p id="live-stamp" role="status">Automatic updates every 15 seconds</p>'

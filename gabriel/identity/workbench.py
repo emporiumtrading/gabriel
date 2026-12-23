@@ -889,7 +889,7 @@ class Workbench:
             'Finding escalations':'Review local finding handoffs without taking action in other systems.',
             'Operations overview':'Check saved case ownership, supervisor progress and evidence freshness.',
             'Organization case report':'See saved investigation totals and current governance counts.',
-            'Investigations':'Follow the evidence. Keep decisions grounded in what has been observed.',
+            'Investigations':'Open a case or find an investigation by title, priority or assignee.',
             'Chat with Gabriel':'Ask a question within this case. Gabriel answers from the selected evidence and records its limits.',
             'Gabriel live activity':'See the supervisor stage and the saved state of every specialist role for this case.',
             'New investigation':'Start with a clear question. Build the evidence trail as your investigation develops.',
@@ -911,7 +911,7 @@ class Workbench:
         navigation=''
         if principal:
             navigation=guardian_ui.navigation(self._screen_path.get(),principal.role,bool(self._free_e2))
-            navigation+='<div class="team-card"><span class="eyebrow">Team scope</span><p id="team-scope">Organization '+e(principal.organization_id)+' · Role '+e(principal.role)+'</p><p><a href="/login">Switch account</a></p>'+self._form('/disconnect','Disconnect this session')+'</div>'
+            navigation+='<div class="team-card"><details><summary>Account · '+e(principal.role)+'</summary><p id="team-scope">Organization '+e(principal.organization_id)+' · Role '+e(principal.role)+'</p><p><a href="/login">Switch account</a></p>'+self._form('/disconnect','Disconnect this session')+'</details></div>'
         emblem='<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="40" cy="12" rx="11" ry="4"/><path d="M32 30C23 31 15 22 5 20c1 17 8 28 24 31M31 37 10 28m20 15L15 36m14 13-8-5M48 30c9 1 17-8 27-10-1 17-8 28-24 31m-2-14 21-9M50 43l15-7m-14 13 8-5"/><path d="m40 25 13 7v17c0 10-7 17-13 21-6-4-13-11-13-21V32l13-7Z"/><path d="m40 35 5 9-5 13-5-13 5-9Z"/></svg>'
         brand='<a class="brand" href="/cases" aria-label="Gabriel — The Defender"><span class="brand-mark">'+emblem+'</span><span><span class="brand-name">GABRIEL</span><small>The Defender</small></span></a>'
         if not principal: navigation='<div class="guardian-art">'+emblem+'<p>Clarity in the evidence.<br>Care in every decision.</p></div>'
@@ -1090,8 +1090,9 @@ class Workbench:
                 route_fields+='<label>Key scope<select name="key_scope"><option value="personal"'+(' selected' if route_selection['key_scope']=='personal' else '')+'>Personal key</option>'+('<option value="organization"'+(' selected' if route_selection['key_scope']=='organization' else '')+'>Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
                 body+=self._form(path+'/route-check','Check selected AI route',route_fields)
                 body+='<p>The route check is optional and does not grant capture or AI-sharing consent. Capture remains read-only even when the selected AI route is blocked.</p>'
+                body+='<h2>Automatic discovery</h2>'
                 body+=self._form(path+'/discover','Approve automatic discovery','<input type="hidden" name="offer_id" value="'+e(pairing.offer_id)+'"><label><input name="discovery" value="yes" type="checkbox" required> I authorize read-only navigation on this site and automatic local collection of minimized visible text after extension confirmation. Up to 20 pages and 32 changed captures for 15 minutes. Links may have side effects. Use only authorized consoles.</label>')
-                if not pairing.previous:body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
+                if not pairing.previous:body+='<h2>Manual preview</h2>'+self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
             elif pairing.pending():
                 body+='<h2>Waiting for the selected tab</h2><ol><li>Open the Gabriel extension on the console tab and use <strong>Select current page</strong>.</li><li>Enter this workbench address: <code>'+e(self.target)+'</code>. Allow access to this endpoint.</li><li>Paste the connection code and choose <strong>Send selected tab to workbench</strong>. No page text is sent in this step.</li><li>Return here to check the proposed source before approving it.</li></ol><p><a href="'+path+'">Check for the selected tab</a></p>'
             else:
@@ -1102,7 +1103,7 @@ class Workbench:
             body+='<p>This case is closed. Start a new investigation to connect a browser tab.</p>'
         else:
             package=extension_package()
-            body+='<h2>Set up Chrome or Brave</h2>'
+            body+='<details class="setup"><summary>First connection? Set up Chrome or Brave</summary>'
             if package:
                 version,checksum,_=package
                 body+=self._form(path+'/extension','Download Gabriel extension '+e(version))
@@ -1110,7 +1111,7 @@ class Workbench:
                 body+='<ol><li>Unzip the package into a folder you can keep. Use a dedicated browser profile.</li><li>Open <code>chrome://extensions</code> or <code>brave://extensions</code>. If your organization permits local extensions, enable Developer mode and choose <strong>Load unpacked</strong>. Select the folder containing <code>manifest.json</code>.</li><li>Copy the 32-letter ID from the Gabriel extension card. Only allow access to this workbench address when prompted.</li></ol>'
             else:
                 body+='<p class="notice">The matching download is unavailable. Ask your operator for the reviewed Gabriel extension. Copy its 32-letter ID from the browser’s Extensions page.</p>'
-            body+='<h2>Connect a tab to this case</h2><p>Sign in to the console yourself. Keep your password and verification codes out of Gabriel.</p>'
+            body+='</details><h2>Connect a tab to this case</h2><p>Sign in to the console yourself. Keep your password and verification codes out of Gabriel.</p>'
             body+=self._form(path+'/start','Generate a connection code','<label>Gabriel extension ID<input name="extension_id" minlength="32" maxlength="32" pattern="[a-p]{32}" required autocomplete="off"></label>')
         receipt=last_case_capture(self.service,self._token,case_id)
         body+='<section aria-labelledby="capture-recovery"><h2 id="capture-recovery">Last confirmed capture in this case</h2>'
@@ -1466,11 +1467,14 @@ class Workbench:
             body='<nav class="case-links" aria-label="Gabriel case tabs"><a href="'+base+'"><strong>Chat with Gabriel</strong><span>Ask about this case and review Gabriel’s evidence-linked answer.</span></a><a href="'+base+'/activity" aria-current="page"><strong>Live activity</strong><span>Watch the supervisor and delegated specialists update.</span></a></nav>'
             snapshot=self.service.get_case(self._token,case_id)
             sources=source_health(self.service,self._token,case_id)
+            body+='<div class="run-controls"><button type="button" id="live-updates" aria-pressed="false" hidden>Live updates</button><p id="live-updates-status" role="status">Live updates paused.</p><p id="live-updates-checked">This is the snapshot from when you opened the page.</p><p><a href="'+activity_url+'">Refresh activity</a></p></div>'
+            if records and records[0]['requested_by']==str(principal.user_id) and records[0]['state'] in ACTIVE_RUN_STATES:
+                body+=self._form(base+'/'+e(records[0]['id'])+'/stop','Stop this investigation')
             body+=guardian_ui.room('/cases/'+case_id,records,states,sources,self._form,
                 snapshot['case']['state']=='open',self._browser_pairing.enabled)
             body+='<h2 id="run-history">Run history</h2><p>The room shows the first run on this page. Choose another run to focus it. Live updates check saved run states every three seconds while visible. Refresh for new runs, evidence and browser sessions.</p>'
             body+=self._form(base+'/activity','Search run history','<label>Username, model, or run state contains<input name="search" maxlength="80" value="'+e(search)+'" autocomplete="off"></label>')
-            body+='<button type="button" id="live-updates" aria-pressed="false" hidden>Live updates</button><p id="live-updates-status" role="status">Live updates paused.</p><p id="live-updates-checked">This is the snapshot from when you opened the page.</p><p><a href="'+activity_url+'">Refresh activity</a></p><div id="live-updates-results">'
+            body+='<div id="live-updates-results">'
             if not states and not search and not after:body+='<div class="empty-state"><h2>No Gabriel activity yet</h2><p>Start a question in Chat with Gabriel to see the saved run state here.</p><p><a href="'+base+'">Open Chat with Gabriel</a></p></div>'
             for record,state in zip(records,states):
                 run=e(state['id'])
@@ -1481,7 +1485,7 @@ class Workbench:
                 body+='<p'+('' if report else ' hidden')+'><a data-saved-report'+(' href="/cases/'+case_id+'/evidence/'+e(report)+'"' if report else '')+'>Review Gabriel’s saved report</a></p>'
                 body+=saved_run_evidence(case_id,record)
                 body+='<p><a href="'+base+'/'+run+'/turn">Open this run in Chat with Gabriel</a></p>'
-                if record['requested_by']==str(principal.user_id) and record['state'] in ACTIVE_RUN_STATES:body+=self._form(base+'/'+run+'/stop','Stop this investigation')
+                if record is not records[0] and record['requested_by']==str(principal.user_id) and record['state'] in ACTIVE_RUN_STATES:body+=self._form(base+'/'+run+'/stop','Stop this investigation')
                 body+='</section>'
             if not records and (search or after):body+='<p>No investigation runs match this search on this page.</p>'
             if after:body+='<p><a href="'+base+'/activity'+('/search/'+search_token if search_token else '')+'">Back to first page</a></p>'
@@ -1752,7 +1756,9 @@ class Workbench:
                     common='<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Typed evidence with source links<select name="input_evidence_id">'+inputs+'</select></label>'+hermes_tab_choices(owned,selected_tabs)+'<label>Gabriel model<select name="model"><option>'+e(hermes.DEFAULT_MODEL)+'</option></select></label><label>Gabriel provider<select name="provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Specialist model<select name="specialist_model">'+''.join('<option'+(' selected' if m==hermes.DEFAULT_MODEL else '')+'>'+e(m)+'</option>' for m in hermes.model_routes.ROUTES)+'</select></label><label>Specialist provider<select name="specialist_provider"><option value="openrouter">OpenRouter</option><option value="deepinfra">DeepInfra</option></select></label><label>Key source<select name="key_scope"><option value="personal">My personal key</option>'+('<option value="organization">Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
                     chat_fields=common+'<label>Your question for Gabriel<textarea name="question" maxlength="1024" required placeholder="What does the selected evidence show? What should I review next?">'+e(draft_question or fields.get('question',''))+'</textarea></label>'
                     body+=self._form(base,'Check chat readiness',chat_fields+'<input type="hidden" name="operation" value="preflight">')
-                    body+=self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')
+                    body+='<details class="setup"><summary>Review sharing and start investigation</summary>'+self._form(base,'Ask Gabriel and investigate',chat_fields+'<input type="hidden" name="operation" value="start"><label><input type="checkbox" name="approved" value="yes" required>I approve sending my question, the displayed minimized case scope and eligible reviewed references to Gabriel and the selected specialists through my chosen provider and spending limits. Their response remains an unreviewed assessment.</label>')+'</details>'
+                else:
+                    body+='<div class="next-step"><h2>Choose evidence before asking Gabriel</h2><p>No active, ready evidence is available. <a href="/cases/'+case_id+'#records">Review or add evidence</a> or <a href="/cases/'+case_id+'/environment">check browser sessions</a>.</p></div>'
             turns=hermes.history_page(self.service,self._token,case_id,
                 run_id=run_id if operation=='turn' else None,include_evidence=True)
             for record in reversed(turns['runs']):
@@ -1931,7 +1937,14 @@ class Workbench:
                    'Verify the page and permissions, pair the selected tab with a new code and review consent again. '
                    'Record the gap. Later captures cannot reconstruct it.</li></ol>'
                    '<p><a href="/cases">Find the investigation</a></p></details>')
-            body+=table(['Browser','Health','Last heartbeat','Captured','Last capture','Scheduled permission','Expires','Case'],[(e(row['browser']),e(row['health']),e(row['last_seen'] or 'Never recorded'),e(row['captured_observations']),e(row['last_capture'] or 'None'),e('Approved; activity unverified' if row['scheduled_permission'] else 'Not approved'),e(row['expires_at']),'<a href="/cases/'+e(row['case_id'])+'">'+e(row['case_id'])+'</a>') for row in result['sources']]) if result['sources'] else '<p>No browser sessions recorded.</p>'
+            titles={str(r['id']):r['title'] for r in self.service.list_cases(self._token)} if result['sources'] else {}
+            body+=table(['Case','Browser','Health','Heartbeat','Capture history','Scheduled permission'],[
+                ('<a href="/cases/'+e(r['case_id'])+'">'+e(titles.get(str(r['case_id']),r['case_id']))+'</a>',
+                 e(r['browser']),e(r['health'].replace('_',' ')),guardian_ui.desk.stamp(r['last_seen']),
+                 e(r['captured_observations'])+' saved<small>'+guardian_ui.desk.stamp(r['last_capture'])+'</small>',
+                 ('Approved; activity unverified' if r['scheduled_permission'] else 'Not approved')+
+                 '<small>Expires '+guardian_ui.desk.stamp(r['expires_at'])+'</small>') for r in result['sources']
+            ]) if result['sources'] else '<p>No browser sessions recorded. <a href="/cases">Choose a case to connect a tab</a>.</p>'
             body+='<p>Showing up to 32 most recent sessions.'+(' Older sessions are omitted.' if result['truncated'] else '')+'</p>'
             return '200 OK',self._page('Browser health and coverage',body,principal),[]
         audit=re.fullmatch('/audit(?:/search/([A-Za-z0-9_-]{1,108}))?(?:/after/('+ID+'))?',path)
@@ -2536,8 +2549,8 @@ class Workbench:
         if path=='/operations':
             if method!='GET': raise AccessDenied('workbench_route_denied')
             result=operations_overview(self.service,self._token)
-            body='<p class="notice">Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status. Compliance mapping is separate and is not assessed in this operations queue.</p>'
-            body+='<p><a href="/escalations">Review finding escalations</a> · '+('<a href="/environment">Organization environment summary</a>' if principal.role in {'owner','admin'} else '')+'</p>'
+            body='<details class="setup"><summary>How to read saved priorities and capture freshness</summary><p>Saved metadata only. A recent capture is not proof of a live connection, coverage, or source accuracy. Captures are marked stale after 15 minutes. Priority, exposure and confidence are independent human assessments. Explicit priority sorts urgent first; blank assessments are not inferred from a case, run or source status. Compliance mapping is separate and is not assessed in this operations queue.</p></details>'
+            body+='<p><a href="#open-queue">Open cases ↓</a> · <a href="/escalations">Review finding escalations</a> · '+('<a href="/environment">Organization environment summary</a>' if principal.role in {'owner','admin'} else '')+'</p>'
             from gabriel.identity.operations import review_signals
             body+='<h2>Urgent review suggestions</h2>'
             try:
@@ -2627,35 +2640,39 @@ class Workbench:
             body+='<p>Snapshot as of <time datetime="'+e(result['checked_at'])+'">'+e(result['checked_at'])+'</time> (UTC). <a href="/operations">Refresh operations overview</a></p>'
             if not result['cases']:
                 body+='<p>No open cases. Closed cases remain in the case list. <a href="/cases">Review investigations</a></p>'
+                body+='<span id="open-queue"></span>'
                 if principal.role!='viewer':body+='<p><a href="/cases/new">Create an investigation</a></p>'
             else:
+                body+='<h2 id="open-queue">Open cases</h2>'
                 rows=[]
                 for row in result['cases']:
                     base='/cases/'+row['id']
                     state='<a href="'+base+'/gabriel/activity/run/'+e(row['run_id'])+'">'+e(row['run_state'])+'</a>' if row['run_id'] else e(row['run_state'])
                     title='<a href="'+base+'">'+e(row['title'])+'</a>'
                     if row['purpose']=='performance_test': title+=' (performance test)'
-                    priority='<a href="'+base+'/triage">'+e(row['priority'].title())+'</a>' if row['priority'] else 'Not recorded'
-                    rows.append((title,e(row['state'].title()),e(row['owner']),priority,
-                        e(row['exposure'].title()) if row['exposure'] else 'Not assessed',e(row['confidence'].title()) if row['confidence'] else 'Not assessed','Not assessed',state,
-                        e(row['tracked_at']),e(row['freshness']),e(row['last_capture'] or 'No receipt')))
-                body+=table(['Case','Case status','Owner','Priority','Exposure','Confidence','Compliance mapping','Latest supervisor run',
-                    'Last tracked update (UTC)','Browser source freshness','Last capture (UTC)'],rows)
+                    priority='<a data-priority="'+e(row['priority'])+'" href="'+base+'/triage">'+e(row['priority'].title())+'</a>' if row['priority'] else 'Not recorded'
+                    rows.append((title+'<small>'+e(row['owner'])+'</small>',priority,
+                        e(row['exposure'].title()) if row['exposure'] else 'Not assessed',
+                        e(row['confidence'].title()) if row['confidence'] else 'Not assessed',
+                        state,guardian_ui.desk.stamp(row['tracked_at']),e(row['freshness'])+
+                        '<small>'+guardian_ui.desk.stamp(row['last_capture'],'No receipt')+'</small>'))
+                body+=table(['Case / owner','Priority','Exposure','Confidence','Latest supervisor run','Last tracked update (UTC)','Browser source freshness'],rows)
             if result['truncated']: body+='<p>Showing 100 open cases. Some older cases are omitted.</p>'
             return '200 OK',self._page('Operations overview',body,principal),[]
         if method=='GET' and path in {'/','/cases'}:
             rows=self.service.list_cases(self._token)
-            body='<p class="notice">Collection coverage is partial. Incident assessment has not been performed. Gabriel only reviews sources you explicitly select for a case.</p>'
+            body='<p class="notice">Coverage is partial. Case priority reflects analyst triage. Gabriel only reviews sources you explicitly select for a case.</p>'
             if not rows:
                 body+='<section class="start-here"><p class="eyebrow">YOUR FIRST INVESTIGATION</p><h2>Start with a case. Gabriel will guide the review.</h2><p>Create a case for the incident. Then use the case’s browser connection or review evidence already saved to it.</p><ol><li>Create a case and state the investigation question.</li><li>Choose Connect a browser tab from the case, or work with evidence already saved to it.</li><li>Open Chat with Gabriel to check readiness, review the scope and start the investigation.</li><li>Open Live activity to follow the supervisor and delegated specialists, then review the cited report.</li></ol>'
                 if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">View browser health</a></div>'
                 else:body+='<p>Ask an analyst or administrator to create and assign a case to you.</p>'
                 body+='</section><div class="empty-state"><span class="empty-mark" aria-hidden="true">◇</span><h2>Your case workspace is ready</h2><p id="empty">No cases yet.</p><p>Case notes, evidence, specialist reviews and Gabriel’s supervisor stay together in the case record.</p></div>'
             else:
-                body+='<section class="start-here"><p class="eyebrow">CASE WORKSPACE</p><h2>Open a case to continue with Gabriel.</h2><p>Each case has its own evidence, specialist reviews, readiness checks and investigation history. Open a case to see its Gabriel controls.</p>'
+                body+='<div class="queue-actions">'
                 if principal.role!='viewer':body+='<div class="start-actions"><a class="primary" href="/cases/new">Create an investigation</a><a href="/sources">View browser health</a></div>'
-                body+='</section>'
-                body+=table(['Case','State','Created'],[(f'<a href="/cases/{e(row["id"])}">{e(row["title"])}</a>',e(row['state']),e(row['created_at'])) for row in rows])
+                body+='</div>'
+                cases=operations_overview(self.service,self._token)['cases'] if principal.role!='viewer' else []
+                body+=guardian_ui.desk.queue(rows,cases,table)+'<script>'+guardian_ui.FILTER+'</script>'
             body+='<p class="muted">Showing up to 100 most recently created cases.</p>'
             return '200 OK',self._page('Investigations',body,principal),[]
         if path=='/cases/new' and method=='GET':
@@ -3657,7 +3674,8 @@ class Workbench:
         if report:
             return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-case-'+case_id+'.json"')]
         snapshot=result['snapshot']
-        body=guardian_ui.case_header(snapshot)
+        cases=operations_overview(self.service,self._token,case_id)['cases'] if principal.role!='viewer' else []
+        body=guardian_ui.ART+guardian_ui.desk.overview(snapshot,cases[0] if cases else None)
         # Each direct child is a card. Separator text would create anonymous grid items.
         body+='<nav class="case-links" aria-label="Case workspace">'
         if self._browser_pairing.enabled and principal.role!='viewer':
@@ -3719,15 +3737,15 @@ class Workbench:
                 '<label>Parent evidence (optional)<select name="parent_id">'+parent_options+'</select></label>'
                 '<label>Evidence text<textarea name="content" maxlength="'+e(MAX_BYTES)+'" required></textarea></label>'
                 '<label><input type="checkbox" name="confirm" value="yes" required> I approve storing this exact pasted text as unverified case evidence. I have removed credentials, secrets and unnecessary personal data.</label>')
-            body+=self._form(path+'/acquire','Acquire evidence',acquisition_fields)
-            body+='<p>Manual acquisition accepts pasted UTF-8 text up to '+e(MAX_BYTES)+' bytes. Use the audited case CLI for approved file intake. The stored artifact remains unverified source evidence.</p>'
-        body+=table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']])
+            body+='<details class="setup"'+('' if snapshot['evidence'] else ' open')+'><summary>Add pasted evidence</summary>'+self._form(path+'/acquire','Acquire evidence',acquisition_fields)
+            body+='<p>Manual acquisition accepts pasted UTF-8 text up to '+e(MAX_BYTES)+' bytes. Use the audited case CLI for approved file intake. The stored artifact remains unverified source evidence.</p></details>'
+        body+=table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']]) if snapshot['evidence'] else '<p>No evidence saved yet.</p>'
         text_reviews=[row for row in snapshot['evidence'] if row['source_label']=='Browser text candidate passages - unqualified']
         if text_reviews:
             body+='<h2>Browser candidate reviews</h2><p>These source-linked local reviews identify candidate passages, not confirmed incidents. Open a review to inspect its quoted evidence and limitations.</p>'+table(['Review evidence','Source','Storage'],[('<a href="'+path+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_label']),e(row['storage_state'])) for row in text_reviews])
             body+='<p><a href="'+path+'/memory">Review learning proposals and approved references</a>. Later browser reviews attach approved reference context as separate historical evidence. Forgotten or expired references are excluded from new context.</p>'
-        body+='<h2 id="timeline">Timeline</h2><p>Source and client clocks are unverified. Times do not establish causal ordering.</p>'+table(['Time','Time basis','Event','Evidence'],[(e(row['time']),e(row['time_basis']),e(row['kind']),e(row['evidence_id'] or '')) for row in snapshot['timeline']])
-        body+='<h2>Browser observations</h2>'+table(['Observation','State','Visibility'],[(e(row['id']),e(row['state']),e(row['coverage'])) for row in snapshot['browser_observations']])
+        body+='<h2 id="timeline">Timeline</h2><p>Source and client clocks are unverified. Times do not establish causal ordering.</p>'+guardian_ui.desk.timeline(path,snapshot)
+        body+='<h2>Browser observations</h2>'+table(['Observation','State','Visibility'],[(e(row['id']),e(row['state']),e(row['coverage'])) for row in snapshot['browser_observations']]) if snapshot['browser_observations'] else '<p>No browser observations recorded.</p>'
         return '200 OK',self._page(snapshot['case']['title'],body,principal),[]
 
     def __call__(self,environ,start_response):
@@ -3780,6 +3798,8 @@ class Workbench:
         # Preserve the same-origin form Origin; suppress referrers to external destinations.
         live_page=bool(re.fullmatch('/cases/'+ID+'/gabriel/activity(?:/run/'+ID+'|(?:/search/[A-Za-z0-9_-]{1,108})?(?:/after/'+ID+')?)',environ.get('PATH_INFO','')))
         extra_csp=(" 'sha256-"+ACTIVITY_SCRIPT_HASH+"' 'sha256-"+guardian_ui.SCRIPT_HASH+"'; media-src data:; connect-src 'self'" if live_page else '')
+        if environ.get('PATH_INFO') in {'/','/cases'}:
+            extra_csp=" 'sha256-"+guardian_ui.FILTER_HASH+"'"
         if re.fullmatch('/(?:operations(?:/reminders)?|reviews(?:/model-evaluation-follow-ups|/'+ID+'(?:/assign)?)?|escalations(?:/'+ID+')?)',environ.get('PATH_INFO','')):
             extra_csp=" 'sha256-"+ALERT_SCRIPT_HASH+"'; connect-src 'self'"
         if environ.get('PATH_INFO')=='/personal-providers/free' and self._free_e2:

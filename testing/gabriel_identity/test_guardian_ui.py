@@ -125,3 +125,31 @@ def test_packaged_voices_and_navigation():
     assert '/data-governance' not in ui.navigation('/cases','analyst',False)
     assert '/members' not in ui.navigation('/cases','viewer',True)
     assert 'href="/reviews" aria-current="page"' in ui.navigation('/escalations','analyst',False)
+
+
+def test_brief_separates_assignment_and_readiness():
+    snapshot=dict(case=dict(id=str(uuid4()),purpose='performance_test',state='open'),evidence=[],
+                  coverage='partial',assessment='not_performed')
+    item=dict(owner='<script>',run_id=None,run_state='No run recorded',priority=None,last_capture=None)
+    html=ui.desk.overview(snapshot,item)
+    assert 'Add evidence' in html and 'Untriaged' in html and '&lt;script&gt;' in html
+    assert 'learning disabled' in html and 'No run recorded' in html
+    snapshot['evidence']=[dict(state='ready',storage_state='active')]
+    assert 'Set the case priority' in ui.desk.overview(snapshot,item)
+    assert 'Set the case priority' not in ui.desk.overview(snapshot,None)
+    item.update(priority='urgent',run_id=str(uuid4()),run_state='Needs review: stale run update')
+    assert 'Inspect the latest run' in ui.desk.overview(snapshot,item)
+    snapshot['case']['state']='closed'
+    assert 'Review the case timeline' in ui.desk.overview(snapshot,item)
+
+
+def test_timeline_links_only_scoped_labels_and_preserves_source_clock():
+    key=str(uuid4())
+    event=dict(time='2026-02-01T12:30:00+02:00',time_basis='unverified_client_clock',kind='capture',evidence_id=key)
+    snapshot=dict(evidence=[dict(id=key,source_label='<unsafe>')],timeline=[event])
+    html=ui.desk.timeline('/cases/c',snapshot)
+    assert '10:30 UTC' in html and event['time'] in html and 'unverified client clock' in html
+    assert '/cases/c/evidence/'+key in html and '&lt;unsafe&gt;' in html
+    snapshot['evidence']=[]
+    assert 'href=' not in ui.desk.timeline('/cases/c',snapshot)
+    assert base64.b64encode(sha256(ui.FILTER.encode()).digest()).decode()==ui.FILTER_HASH

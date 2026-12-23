@@ -3,6 +3,7 @@ from base64 import b64encode
 from hashlib import sha256
 from html import escape
 from pathlib import Path
+from . import desk
 
 ROOT = Path(__file__).parent
 STYLE = (ROOT / 'workbench.css').read_text(encoding='utf-8')
@@ -36,13 +37,8 @@ def label(role):
     return role.replace('_', ' ').replace('dfir', 'DFIR').replace('identity access', 'identity and access')
 
 
-def case_header(snapshot):
-    case = snapshot['case']
-    note = ('<small>Performance test: learning disabled · Evaluation only</small>'
-            if case['purpose']=='performance_test' else '')
-    return (ART + '<div class="case-overview"><b>'+escape(case['state'].title())+'</b>'
-            f'<span>{len(snapshot["evidence"])} evidence records</span>'
-            '<span>Coverage: partial</span><span>Assessment: not performed</span>'+note+'</div>')
+FILTER = (ROOT / 'filter.js').read_text(encoding='utf-8')
+FILTER_HASH = b64encode(sha256(FILTER.encode()).digest()).decode()
 
 
 def strip(base):
@@ -65,10 +61,10 @@ def case_tools(base,role):
                         ('report','Download detailed metadata (includes labels)')])
     if role in {'owner','admin'}:
         reports.append(('governance','Review case data governance'))
-    html='<nav class="case-index" aria-label="Jump to case records"><a href="#questions">Questions</a><a href="#records">Evidence</a><a href="#timeline">Timeline</a></nav>'
+    html='<nav class="case-index" aria-label="Jump to case records"><a href="#investigate">Investigate</a><a href="#respond">Respond</a><a href="#reports">Reports</a><a href="#questions">Questions</a><a href="#records">Evidence</a><a href="#timeline">Timeline</a><a href="#management">Assignment &amp; closure</a></nav>'
     html+='<div class="case-tools">'
-    for heading,items in [('Investigate',investigate),('Review and respond',review),('Reports and evidence',reports)]:
-        html+=f'<nav aria-label="{heading}"><h2>{heading}</h2>'
+    for key_id,heading,items in [('investigate','Investigate',investigate),('respond','Review and respond',review),('reports','Reports and evidence',reports)]:
+        html+=f'<nav id="{key_id}" aria-label="{heading}"><h2>{heading}</h2>'
         html+=''.join(f'<a href="{base}/{key}">{title}</a>' for key,title in items)
         html+='</nav>'
     return html+'</div>'
@@ -81,11 +77,11 @@ def deck(sources, base):
         ref = escape(str(source['id'])[:8])
         health = escape(source['health'].replace('_',' '))
         count = int(source['captured_observations'])
-        seen = escape(source['last_capture'] or 'None')
+        seen = desk.stamp(source['last_capture'], 'None')
         cards.append(f'<details class="guardian-source"><summary>{name} · {ref}<small>{health} · {count} saved</small></summary>'
                      f'<p>Latest capture<br>{seen}</p><p>Page visibility · {escape(source["page_visibility"])}</p></details>')
     text = ''.join(cards) or '<p>No browser sessions recorded for this case.</p>'
-    return (f'<aside class="guardian-sources"><b>Browser sessions</b>{text}'
+    return (f'<aside class="guardian-sources"><details open><summary>Handoff transcript</summary><ol id="guardian-transcript"></ol></details><b>Browser sessions</b>{text}'
             f'<a href="{base}/environment">Review all sources →</a>'
             '<small>Case snapshot · Up to eight recent sessions. A heartbeat alone cannot confirm page visibility.</small></aside>')
 
@@ -125,16 +121,17 @@ def room(base, records, states, sources, form, opened, pairing):
             '<button type="button" class="guardian-secondary" id="guardian-preview">Preview voice</button>'
             '<small id="guardian-speech" role="status">Select a portrait to preview its recorded voice. Live updates announce new assignments.</small>'
             +voice_pack()+
-            '<details><summary>Handoff transcript</summary><ol id="guardian-transcript"></ol></details></div>'
+            '</div>'
             '<div class="guardian-layout">' +deck(sources,base)+
-            '<div class="guardian-center"><div class="guardian-map">'
+            '<div class="guardian-center">'
+            f'<div class="guardian-caption"><small id="guardian-stage">Supervisor · {stage}</small>'
+            f'<b id="guardian-current" aria-live="polite">{summary}</b><div id="guardian-answers">{links}</div>'
+            f'<a id="guardian-report" {report_link}>Review saved report ↗</a></div>'
+            '<div class="guardian-map">'
             '<svg class="guardian-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
             +''.join(agents)+'<button type="button" class="guardian lead" data-role="" aria-label="Gabriel · Supervisor" '
             'data-prompt="Summarize the evidence, contradictions and remaining visibility gaps." aria-pressed="true">'
-            +portrait('Gabriel')+'<span>Gabriel</span></button></div>'
-            f'<div class="guardian-caption"><small id="guardian-stage">Supervisor · {stage}</small>'
-            f'<b id="guardian-current" aria-live="polite">{summary}</b><div id="guardian-answers">{links}</div>'
-            f'<a id="guardian-report" {report_link}>Review saved report ↗</a></div></div>'
+            +portrait('Gabriel')+'<span>Gabriel</span></button></div></div>'
             f'<aside class="guardian-chat"><b>Analyst chat</b>{composer}{evidence}'
             f'<a href="{base}/gabriel">Full conversation →</a></aside></div></div>')
 
@@ -186,6 +183,7 @@ def trail(path):
     links='<a href="/cases">Cases</a>'
     if case[2]:
         links+=f' <span aria-hidden="true">/</span> <a href="{case[1]}">Case overview</a>'
+        links+=f'<a href="{case[1]}#records">Evidence</a><a href="{case[1]}#timeline">Timeline</a><a href="{case[1]}#respond">Response</a><a href="{case[1]}#reports">Reports</a>'
     return '<nav class="case-trail" aria-label="Case navigation">'+links+'</nav>'
 
 
