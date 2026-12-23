@@ -363,7 +363,7 @@ The product owner's twelve answers of 20 October 2026 and delegated selections a
 
 | Decision / risk | Current resolution | Remaining acceptance dependency |
 | --- | --- | --- |
-| Pilot / console agnosticism | Isolated Docker lab; Wazuh and DFIR-IRIS initial real-console journeys; general semantic discovery of unknown consoles | Actual versioned adapters, ambiguity/UI-drift tests and lab provisioning |
+| Pilot / console agnosticism | Start with vendor-neutral generated views, the DFIR-IRIS lab and approved Suricata and Zeek imports. Use semantic discovery for unfamiliar consoles. Wazuh is optional for every phase, pilot, UAT and release gate. | Actual versioned adapters, ambiguity/UI-drift tests and lab provisioning |
 | Deployment / browsers | Docker Compose first; same stack in Ubuntu 24.04 LTS guest VM; Chrome and Brave on Windows/macOS/Linux | Actual install, six browser/OS journeys, recovery and measured resource limits |
 | Models / confidentiality | OpenRouter Flash Lite routine / Flash escalation; NVIDIA Nemotron 3 Super fallback candidate; local redaction and policy-preserving eligible routes | Real account configuration, endpoint terms/capability/price admission, corpus evaluation |
 | Spending | $20 monthly envelope, $18 dispatch allowance, $0.50 daily and $0.05/investigation defaults; durable reservations and bounded calls | Concurrency/restart/reconciliation tests and upstream account controls |
