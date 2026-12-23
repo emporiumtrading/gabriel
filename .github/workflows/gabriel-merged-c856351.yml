@@ -1,1 +1,777 @@
-cat: merge-208/supplement.yml: No such file or directory
+name: Merged R1 software regression supplement
+'on':
+  push:
+    branches:
+    - qa/frozen-upgrade-fa74281
+    paths:
+    - .github/workflows/gabriel-merged-c856351.yml
+permissions:
+  contents: read
+jobs:
+  base-candidate-candidate:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Pull the explicitly selected multi-architecture minimal base
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-base"
+        # Alpine 3.24.4 candidate used by both architectures on PR #165.
+        # An upstream tag change cannot silently change this acceptance input.
+        base=python@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+        docker pull "$base"
+        printf '%s\n' "$base" > "$RUNNER_TEMP/gabriel-base/base-image.txt"
+        printf 'GABRIEL_IDENTITY_BASE=%s\n' "$base" >> "$GITHUB_ENV"
+    - name: Build the exact non-root candidate image
+      id: build
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        docker build --build-arg "IDENTITY_BASE=$GABRIEL_IDENTITY_BASE" --target production -f gabriel/identity/Dockerfile -t gabriel-minimal-base .
+        docker image inspect gabriel-minimal-base --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-base/image-id.txt"
+    - name: Scan the actual candidate with the unchanged high-severity threshold
+      if: steps.build.outcome == 'success'
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        bash tooling/scripts/gabriel_image_scan.sh "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")" "$RUNNER_TEMP/gabriel-base/security" gabriel/security/identity-runtime.openvex.json
+    - name: Full isolated component suite and actual PostgreSQL recovery on this base
+      if: (success() || failure()) && steps.build.outcome == 'success'
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-5.log" 2>&1
+        bash tooling/scripts/gabriel_identity_check.sh "$RUNNER_TEMP/gabriel-base/identity"
+    - name: Exact candidate installation, HTTPS and fresh-project restore
+      if: (success() || failure()) && steps.build.outcome == 'success'
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-6.log" 2>&1
+        python3 testing/gabriel_identity/installation_journey.py "$RUNNER_TEMP/gabriel-base-installation" "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")"
+        cp "$RUNNER_TEMP/gabriel-base-installation/restore-verification.json" "$RUNNER_TEMP/gabriel-base/restore-verification.json"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/gabriel-base
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+      if: always()
+  console-lab-consoles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tool:
+        - iris
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Configure only the ephemeral Wazuh runner kernel
+      if: matrix.tool == 'wazuh'
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        sudo sysctl -w vm.max_map_count=262144
+    - name: Prepare generated private console and resolve image digests
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        python3 tooling/scripts/gabriel_console_lab.py prepare '${{ matrix.tool }}' "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}"
+    - name: Start the real console and verify trusted localhost HTTPS
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        python3 tooling/scripts/gabriel_console_lab.py up '${{ matrix.tool }}' "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}"
+    - name: Build isolated browser discovery harness
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-5.log" 2>&1
+        docker build --build-arg "LAB_UID=$(id -u)" -f testing/gabriel_console/Dockerfile -t gabriel-console-browser .
+    - name: Initialize shared Wazuh dashboard objects with the generated operator
+      if: matrix.tool == 'wazuh'
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-6.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-console-bootstrap"
+        docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+          --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-wazuh/credentials.json,dst=/run/lab/credentials.json,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-wazuh/tls/server.pem,dst=/run/lab/server.pem,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-bootstrap,dst=/output" gabriel-console-browser --initialize-only
+    - name: Create a separate viewer and verify backend read/write permissions
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-7.log" 2>&1
+        python3 tooling/scripts/gabriel_console_lab.py analyst '${{ matrix.tool }}' "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}"
+    - name: Verify generated syslog replay through the Wazuh collector
+      if: matrix.tool == 'wazuh'
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-8.log" 2>&1
+        python3 tooling/scripts/gabriel_console_lab.py replay wazuh "$RUNNER_TEMP/gabriel-console-wazuh"
+    - name: Verify actual operator browser login and rendered pages
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-9.log" 2>&1
+        mkdir -p "$RUNNER_TEMP/gabriel-console-output"
+        chmod 700 "$RUNNER_TEMP/gabriel-console-output"
+        LAB_BROWSER_CREDENTIALS=analyst-credentials.json
+        LAB_REPLAY_MOUNT=()
+        if test '${{ matrix.tool }}' = wazuh; then
+          LAB_REPLAY_MOUNT=(--mount "type=bind,src=$RUNNER_TEMP/gabriel-console-wazuh/replay.json,dst=/run/lab/replay.json,readonly")
+        fi
+        docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+          --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/$LAB_BROWSER_CREDENTIALS,dst=/run/lab/credentials.json,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/tls/server.pem,dst=/run/lab/server.pem,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" "${LAB_REPLAY_MOUNT[@]}" gabriel-console-browser
+    - name: Match browser, manager and read-only indexer results for the generated alerts
+      if: matrix.tool == 'wazuh'
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-10.log" 2>&1
+        python3 testing/gabriel_console/reconciliation_controls.py "$RUNNER_TEMP/gabriel-console-wazuh" "$RUNNER_TEMP/gabriel-console-output/browser.json"
+        python3 tooling/scripts/gabriel_console_lab.py reconcile wazuh "$RUNNER_TEMP/gabriel-console-wazuh" --browser-report "$RUNNER_TEMP/gabriel-console-output/browser.json"
+    - name: Review the observed event with thirteen local specialists
+      if: matrix.tool == 'wazuh'
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-11.log" 2>&1
+        docker build --target runtime -f gabriel/identity/Dockerfile -t gabriel-specialist-demo .
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m --cpus 1 \
+          --user "$(id -u):$(id -g)" --env PYTHONPATH=/app --entrypoint python \
+          --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_bridge.py,dst=/bridge.py,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-specialist-demo /bridge.py
+    - name: Persist the case and thirteen receipts and verify PostgreSQL restart
+      if: matrix.tool == 'wazuh'
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-12.log" 2>&1
+        bash tooling/scripts/gabriel_console_persist.sh "$RUNNER_TEMP/gabriel-console-output"
+    - name: Render and verify the offline presentation report
+      if: matrix.tool == 'wazuh'
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-13.log" 2>&1
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+          --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" --entrypoint python \
+          --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_check.py,dst=/lab/presentation_check.py,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-console-browser /lab/presentation_check.py
+    - name: Retain only sanitized source and image provenance
+      if: always()
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-14.log" 2>&1
+        mkdir -p "$RUNNER_TEMP/gabriel-console-output"
+        if ! test -f "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/lab.json"; then exit 0; fi
+        cp "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/lab.json" "$RUNNER_TEMP/gabriel-console-output/lab.json"
+        if test -f "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/replay.json"; then
+          cp "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/replay.json" "$RUNNER_TEMP/gabriel-console-output/replay.json"
+        fi
+        if test -f "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/analyst-access.json"; then
+          cp "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/analyst-access.json" "$RUNNER_TEMP/gabriel-console-output/analyst-access.json"
+        fi
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-console-output/source-sha.txt"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/gabriel-console-output
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+      if: always()
+    - name: Remove only this generated lab project and its volumes
+      if: always()
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-16.log" 2>&1
+        if test -f "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}/lab.json"; then
+          python3 tooling/scripts/gabriel_console_lab.py down '${{ matrix.tool }}' "$RUNNER_TEMP/gabriel-console-${{ matrix.tool }}"
+        fi
+  console-lab-generated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Build isolated browser discovery harness
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        docker build --build-arg "LAB_UID=$(id -u)" -f testing/gabriel_console/Dockerfile -t gabriel-console-browser .
+    - name: Read a generated offline event table in Chromium
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-console-output"
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+          --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" --entrypoint python \
+          --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/generic_browser.py,dst=/lab/generic_browser.py,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-console-browser /lab/generic_browser.py
+    - name: Review the observed event with thirteen local specialists
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        docker build --target runtime -f gabriel/identity/Dockerfile -t gabriel-specialist-demo .
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m --cpus 1 \
+          --user "$(id -u):$(id -g)" --env PYTHONPATH=/app --entrypoint python \
+          --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_bridge.py,dst=/bridge.py,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-specialist-demo /bridge.py --generic
+    - name: Persist the case and thirteen receipts and verify PostgreSQL restart
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-5.log" 2>&1
+        bash tooling/scripts/gabriel_console_persist.sh "$RUNNER_TEMP/gabriel-console-output"
+    - name: Render and verify the offline presentation report
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-6.log" 2>&1
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 \
+          --tmpfs /tmp:rw,nosuid,nodev,size=512m --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" --entrypoint python \
+          --mount "type=bind,src=$GITHUB_WORKSPACE/testing/gabriel_console/presentation_check.py,dst=/lab/presentation_check.py,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-console-output,dst=/output" gabriel-console-browser /lab/presentation_check.py --generic
+    - name: Record tested source
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-7.log" 2>&1
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-console-output/source-sha.txt"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/gabriel-console-output
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+  hermes-security-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Prepare retained evidence directories
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        mkdir -p "$RUNNER_TEMP/hermes-profile"
+        git rev-parse HEAD > "$RUNNER_TEMP/hermes-profile/source-sha.txt"
+    - name: Record minimal Python base identity
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        docker buildx imagetools inspect python:3.13.18-alpine3.24 --format '{{.Manifest.Digest}}'
+    - name: Build pinned required supervisor image
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        docker build -f gabriel/hermes/Dockerfile -t gabriel-hermes-security .
+    - name: Retain the exact source profile and dependency lock
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-5.log" 2>&1
+        mkdir -p "$RUNNER_TEMP/hermes-profile"
+        docker buildx imagetools inspect python:3.13.18-alpine3.24 --format '{{.Manifest.Digest}}' > "$RUNNER_TEMP/hermes-profile/base-digest.txt"
+        docker run --rm --network none --read-only --entrypoint cat gabriel-hermes-security /opt/gabriel-hermes/requirements.lock > "$RUNNER_TEMP/hermes-profile/requirements.lock"
+        docker run --rm --network none --read-only --entrypoint cat gabriel-hermes-security /etc/hermes/image-provenance.json > "$RUNNER_TEMP/hermes-profile/provenance.json"
+    - name: Scan actual supervisor with unchanged high-severity threshold
+      env:
+        GABRIEL_SCAN_DISK_CACHE: '1'
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-6.log" 2>&1
+        image_id="$(docker image inspect gabriel-hermes-security --format '{{.Id}}')"
+        bash tooling/scripts/gabriel_image_scan.sh "$image_id" "$RUNNER_TEMP/hermes-security" gabriel/security/hermes-runtime.openvex.json
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: |
+          ${{ runner.temp }}/hermes-profile
+          ${{ runner.temp }}/hermes-security/source-sha.txt
+          ${{ runner.temp }}/hermes-security/image-id.txt
+          ${{ runner.temp }}/hermes-security/scanners.txt
+          ${{ runner.temp }}/hermes-security/summary.json
+          ${{ runner.temp }}/hermes-security/sbom.json
+          ${{ runner.temp }}/hermes-security/vulnerabilities.json
+          ${{ runner.temp }}/hermes-security/secrets.json
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+      if: always()
+  hermes-supervision:
+    env:
+      REDAMON_TEST_FILE_TIMEOUT: '900'
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Build and run required native Hermes with generated model responses
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/hermes-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/hermes-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/hermes-evidence"
+        export GABRIEL_TOOLBUS_TLS_DIR="$RUNNER_TEMP/hermes-toolbus"
+        mkdir -p "$RUNNER_TEMP/hermes-qualification"
+        git rev-parse HEAD > "$RUNNER_TEMP/hermes-qualification/source-sha.txt"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        python3 tooling/scripts/gabriel_toolbus_prepare.py "$GABRIEL_TOOLBUS_TLS_DIR"
+        compose=(docker compose -p gabriel-hermes-check -f compose.gabriel-identity.yml -f compose.gabriel-tool-tests.yml -f compose.gabriel-hermes-tests.yml)
+        trap '"${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        "${compose[@]}" --profile test build identity-tests investigation-tools hermes
+        if ! "${compose[@]}" up -d --wait identity-db investigation-tools hermes; then
+          "${compose[@]}" ps >&2 || true
+          docker inspect gabriel-hermes-check-hermes-1 --format '{{json .State.Health}}' >&2 || true
+          "${compose[@]}" logs --no-color --tail 200 hermes investigation-tools >&2 || true
+          exit 1
+        fi
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m gabriel.identity.hermes_qualification --configurations > "$RUNNER_TEMP/hermes-qualification/configurations.json"
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --assert=plain --tb=short testing/gabriel_identity/test_hermes_supervisor_integration.py::test_hermes_plans_delegates_two_independent_agents_reports_and_replays
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py --strict --parallel 1
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_toolbus_transport_integration.py --strict --parallel 1
+        if ! "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_model_evaluation.py testing/gabriel_identity/test_hermes_qualification.py testing/gabriel_identity/test_hermes_supervisor.py testing/gabriel_identity/test_hermes_supervisor_integration.py testing/gabriel_identity/test_specialist_agents.py testing/gabriel_identity/test_specialist_agents_integration.py testing/gabriel_identity/test_workbench_integration.py --strict --parallel 1; then
+          "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --assert=plain --tb=line testing/gabriel_identity/test_hermes_supervisor_integration.py::test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_blockers || true
+          exit 1
+        fi
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py --strict --parallel 1
+        docker inspect gabriel-hermes-check-hermes-1 > "$RUNNER_TEMP/hermes-inspect.json"
+        python3 testing/gabriel_hermes/assert_isolation.py "$RUNNER_TEMP/hermes-inspect.json"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/hermes-qualification
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+      if: always()
+  installation-installation:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Initialize sanitized installation evidence
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        mkdir -p "$RUNNER_TEMP/gabriel-installation-evidence"
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-installation-evidence/source-sha.txt"
+    - name: Build the exact non-root installation image
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        docker build -f gabriel/identity/Dockerfile --target production -t gabriel-installation-check .
+    - name: Offline installer network failure and credential boundaries
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=8m --cap-drop ALL --security-opt no-new-privileges -v "$GITHUB_WORKSPACE:/source:ro" --entrypoint python gabriel-installation-check /source/testing/gabriel_acceptance/test_installation_network.py
+    - name: Deny healthy database with deliberately blocked private peer traffic
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-5.log" 2>&1
+        image_id="$(docker image inspect gabriel-installation-check --format '{{.Id}}')"
+        python3 testing/gabriel_identity/installation_network_journey.py "$RUNNER_TEMP/gabriel-blocked-network-journey" "$image_id"
+    - name: Fresh install, browser and PostgreSQL TLS, persistent evidence and fresh-project restore
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-6.log" 2>&1
+        image_id="$(docker image inspect gabriel-installation-check --format '{{.Id}}')"
+        python3 testing/gabriel_identity/installation_journey.py "$RUNNER_TEMP/gabriel-installation-journey" "$image_id"
+    - name: Retain sanitized source and installation acceptance result
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-7.log" 2>&1
+        mkdir -p "$RUNNER_TEMP/gabriel-installation-evidence"
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-installation-evidence/source-sha.txt"
+        docker image inspect gabriel-installation-check --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-installation-evidence/image-id.txt"
+        cp "$RUNNER_TEMP/gabriel-installation-journey/browser-ai-readiness.json" "$RUNNER_TEMP/gabriel-installation-evidence/browser-ai-readiness.json"
+        cp "$RUNNER_TEMP/gabriel-installation-journey/restore-verification.json" "$RUNNER_TEMP/gabriel-installation-evidence/restore-verification.json"
+        cp "$RUNNER_TEMP/gabriel-installation-journey/installation-network.json" "$RUNNER_TEMP/gabriel-installation-evidence/installation-network.json"
+        cp "$RUNNER_TEMP/gabriel-blocked-network-journey/network-failure-result.json" "$RUNNER_TEMP/gabriel-installation-evidence/network-failure-result.json"
+        printf '%s\n' 'PASS: generated-data local Docker installation, verified PostgreSQL TLS and plaintext denial, and fresh-project restore; production and native OS acceptance pending' > "$RUNNER_TEMP/gabriel-installation-evidence/result.txt"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/gabriel-installation-evidence
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+      if: always()
+  investigation-tools-tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Build actual offline engines, skills and isolated parser service
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/tool-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/tool-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/tool-evidence"
+        export GABRIEL_TOOLBUS_TLS_DIR="$RUNNER_TEMP/tool-toolbus"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        python3 tooling/scripts/gabriel_toolbus_prepare.py "$GABRIEL_TOOLBUS_TLS_DIR"
+        compose=(docker compose -p gabriel-tool-check -f compose.gabriel-identity.yml -f compose.gabriel-tool-tests.yml)
+        trap '"${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        "${compose[@]}" --profile test build identity-tests investigation-tools
+        "${compose[@]}" up -d --wait identity-db investigation-tools
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py --strict --parallel 1
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_toolbus_transport_integration.py --strict --parallel 1
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_investigation_tools.py testing/gabriel_identity/test_investigation_tools_integration.py testing/gabriel_identity/test_grounded_skills.py testing/gabriel_identity/test_grounded_skills_integration.py testing/gabriel_identity/test_source_events.py testing/gabriel_identity/test_console_orientation.py testing/gabriel_identity/test_skill_catalog.py testing/gabriel_identity/test_specialist_benchmark.py testing/gabriel_identity/test_catalog_skills.py testing/gabriel_identity/test_catalog_dfir.py testing/gabriel_identity/test_catalog_dfir_integration.py testing/gabriel_identity/test_catalog_dfir_artifacts.py testing/gabriel_identity/test_dfir_bounded_parsers.py testing/gabriel_identity/test_catalog_detection.py testing/gabriel_identity/test_catalog_detection_restored.py testing/gabriel_identity/test_catalog_identity_expansion.py testing/gabriel_identity/test_catalog_identity_restored.py testing/gabriel_identity/test_catalog_scope_rebuild.py testing/gabriel_identity/test_catalog_scope_extended.py testing/gabriel_identity/test_catalog_hardening.py testing/gabriel_identity/test_catalog_telemetry.py testing/gabriel_identity/test_catalog_telemetry_triage.py testing/gabriel_identity/test_catalog_intelligence.py testing/gabriel_identity/test_catalog_intelligence_integration.py testing/gabriel_identity/test_catalog_intel_hunt.py testing/gabriel_identity/test_catalog_exposure.py testing/gabriel_identity/test_catalog_exposure_cloud_extended.py testing/gabriel_identity/test_catalog_cloud.py testing/gabriel_identity/test_catalog_cloud_integration.py testing/gabriel_identity/test_catalog_timeline.py testing/gabriel_identity/test_catalog_hunting.py testing/gabriel_identity/test_catalog_recovery.py testing/gabriel_identity/test_catalog_response_recovery.py testing/gabriel_identity/test_specialist_agents.py testing/gabriel_identity/test_specialist_agents_integration.py testing/gabriel_identity/test_workbench_integration.py --strict --parallel 1
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py --strict --parallel 1
+        docker inspect gabriel-tool-check-investigation-tools-1 > "$RUNNER_TEMP/toolbox-inspect.json"
+        python3 testing/gabriel_toolbox/assert_isolation.py "$RUNNER_TEMP/toolbox-inspect.json"
+        image=$(docker image inspect --format '{{.Id}}' gabriel-identity-tests:dev)
+        mkdir -m 700 "$RUNNER_TEMP/skill-pairs"
+        docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
+          --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+          -v "$RUNNER_TEMP/skill-pairs:/results" --entrypoint python "$image" \
+          -m testing.gabriel_identity.specialist_benchmark /results/paired
+        git rev-parse HEAD > "$RUNNER_TEMP/skill-pairs/source-sha.txt"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/skill-pairs
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+  model-comparison-software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        docker build -f gabriel/model_lab/Dockerfile --target test -t gabriel-model-lab-tests .
+    - run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m gabriel-model-lab-tests
+  performance-cases-isolation:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Actual PostgreSQL, encrypted evidence, browser review and HTTPS learning isolation
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/performance-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/performance-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/performance-evidence"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        compose=(docker compose -p gabriel-performance-check -f compose.gabriel-identity.yml)
+        trap '"${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        "${compose[@]}" --profile test build identity-tests
+        "${compose[@]}" up -d --wait identity-db
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --assert=plain --tb=short testing/gabriel_identity/test_performance_cases_integration.py
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py testing/gabriel_identity/test_memory_integration.py testing/gabriel_identity/test_browser_monitoring_integration.py testing/gabriel_identity/test_workbench_integration.py --strict --parallel 1
+  rebuild-rebuild:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Rebuild the production candidate
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        docker build --target production -f gabriel/identity/Dockerfile -t gabriel-rebuild-check .
+    - name: Upgrade generated existing database and retain owner, keys and evidence
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        image_id="$(docker image inspect gabriel-rebuild-check --format '{{.Id}}')"
+        python3 testing/gabriel_browser_ai/rebuild_journey.py "$RUNNER_TEMP/gabriel-rebuild" "$image_id"
+    - name: Retain only non-secret rebuild evidence
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-rebuild-evidence"
+        cp "$RUNNER_TEMP/gabriel-rebuild/rebuild-result.json" "$RUNNER_TEMP/gabriel-rebuild-evidence/"
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-rebuild-evidence/source-sha.txt"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/gabriel-rebuild-evidence
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+  release-packet-packet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Build the source without credentials
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        docker build --target production -f gabriel/identity/Dockerfile -t gabriel-proposed-release .
+    - name: Validate and export offline with no credential or network
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-release-packet"
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e PYTHONPATH=/app --entrypoint python -v "$GITHUB_WORKSPACE/testing/gabriel_release_trial:/trial:ro" gabriel-proposed-release /trial/test_packet.py
+        docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=8m --cap-drop ALL --security-opt no-new-privileges -e PYTHONPATH=/app --entrypoint python -v "$GITHUB_WORKSPACE/testing/gabriel_release_trial:/trial:ro" gabriel-proposed-release /trial/test_runner.py
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e PYTHONPATH=/app --entrypoint python -v "$GITHUB_WORKSPACE/testing/gabriel_release_trial:/trial:ro" gabriel-proposed-release /trial/packet.py > "$RUNNER_TEMP/gabriel-release-packet/request-packet.json"
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-release-packet/source-sha.txt"
+        docker image inspect gabriel-proposed-release --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-release-packet/image-id.txt"
+        sha256sum "$RUNNER_TEMP/gabriel-release-packet/request-packet.json" > "$RUNNER_TEMP/gabriel-release-packet/request-packet.sha256"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/gabriel-release-packet
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
+  reviewed-memory-context:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Actual PostgreSQL, encrypted history and simulated model dispatch
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        compose=(docker compose -p gabriel-reviewed-check -f compose.gabriel-identity.yml)
+        trap '"${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        "${compose[@]}" --profile test build identity-tests
+        "${compose[@]}" up -d --wait identity-db
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --assert=plain --tb=short testing/gabriel_identity/test_reviewed_memory_integration.py
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_specialist_agents.py testing/gabriel_identity/test_specialist_agents_integration.py testing/gabriel_identity/test_model_worker_integration.py testing/gabriel_identity/test_model_budget_integration.py --strict --parallel 1
+  specialist-agents-agents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Container-only specialist, personal-key and HTTPS permission gates
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/agent-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/agent-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/agent-evidence"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        compose=(docker compose -p gabriel-specialist-check -f compose.gabriel-identity.yml)
+        trap '"${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        "${compose[@]}" --profile test build identity-tests
+        "${compose[@]}" up -d --wait identity-db
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_specialist_agents.py testing/gabriel_identity/test_specialist_agents_integration.py testing/gabriel_identity/test_workbench_integration.py --strict --parallel 1
+  specialist-ai-trial-packet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+    - name: Check exact source
+      run: test "$(git rev-parse HEAD)" = c856351b094647e4354742ed1acdce53005dc8a8
+    - run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-2.log" 2>&1
+        docker build --target test -f gabriel/identity/Dockerfile -t gabriel-agent-packet .
+    - name: Verify provider-connectivity opt-in resets on ordinary open
+      run: |-
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-3.log" 2>&1
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e PYTHONPATH=/repo/tooling/scripts:/app --entrypoint python -v "$GITHUB_WORKSPACE:/repo:ro" gabriel-agent-packet /repo/testing/gabriel_specialist_ai/test_egress_option.py
+    - name: Verify all thirteen specialists without credentials
+      run: |
+        exec > "$RUNNER_TEMP/step-${{ github.job }}-4.log" 2>&1
+        suite=testing/gabriel_specialist_ai
+        runner=(docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=128m --cap-drop ALL --security-opt no-new-privileges --entrypoint python -v "$GITHUB_WORKSPACE/$suite:/repo/$suite:ro" gabriel-agent-packet)
+        "${runner[@]}" tooling/scripts/pytest_isolated.py all "$suite/test_qualification.py" "$suite/test_free_only.py" "$suite/test_free_settings.py" --strict --parallel 1
+        mkdir -m 700 "$RUNNER_TEMP/agent-packet"
+        "${runner[@]}" "$suite/qualification.py" preview /tmp --stdout > "$RUNNER_TEMP/agent-packet/request-packet.json"
+        git rev-parse HEAD > "$RUNNER_TEMP/agent-packet/source-sha.txt"
+        sha256sum "$RUNNER_TEMP/agent-packet/request-packet.json" > "$RUNNER_TEMP/agent-packet/request-packet.sha256"
+    - name: Verify local report files
+      env:
+        REPORT_PATHS: ${{ runner.temp }}/agent-packet
+      run: |-
+        python3 - <<'PYTHON'
+        import glob, os
+        from pathlib import Path
+        specs=os.environ["REPORT_PATHS"].splitlines()
+        found=set()
+        for spec in specs:
+            negative=spec.startswith("!")
+            paths=glob.glob(spec.lstrip("!"),recursive=True)
+            files={p for path in paths for p in ([Path(path)] if Path(path).is_file() else Path(path).rglob("*")) if p.is_file()}
+            if negative:found-=files
+            else:found|=files
+        assert found, "expected report files missing"
+        PYTHON
