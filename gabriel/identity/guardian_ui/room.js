@@ -23,12 +23,101 @@
       render();
     });
   }
+  const listen=find('#guardian-listen'), noteSpeech=find('#guardian-speech');
+  const transcript=find('#guardian-transcript');
+  const synth=window.speechSynthesis;
+  let speaking=false, previous=new Map(), lastStage='';
+  const cast=['Daniel','Tessa','Reed','Samantha','Rishi','Moira','Eddy','Karen','Fred','Flo','Rocko','Sandy','Ralph','Shelley'];
+  function localVoices() {
+    const local=synth?.getVoices().filter(v=>v.localService && /^en([-_]|$)/i.test(v.lang)) || [];
+    const preferred=cast.map(name=>local.find(v=>v.name===name || v.name?.startsWith(name+' ('))).filter(Boolean);
+    return preferred.length ? preferred : local;
+  }
+  // Chromium populates its voice list asynchronously after the first request.
+  localVoices();
+  synth?.addEventListener?.('voiceschanged',()=>{
+    if (!speaking && localVoices().length) noteSpeech.textContent='Local voices ready. Enable live updates for new handoffs.';
+  });
+  function mute(message) {
+    if (speaking) synth.cancel();
+    speaking=false;
+    listen.textContent='Listen to handoffs';
+    listen.setAttribute('aria-pressed','false');
+    noteSpeech.textContent=message;
+  }
+  function say(index,text) {
+    if (!speaking || document.hidden) return;
+    const voices=localVoices();
+    if (!voices.length) return mute('No local English voice. Read the transcript below.');
+    const line=new SpeechSynthesisUtterance(text);
+    line.voice=voices[index%voices.length];
+    line.lang=line.voice.lang;
+    line.onerror=e=>{
+      if (speaking && !['interrupted','canceled'].includes(e.error)) mute('Speech unavailable. Read the transcript below.');
+    };
+    synth.speak(line);
+  }
+  const speakers=new WeakMap();
+  function log(index,text) {
+    const row=document.createElement('li');
+    row.textContent=text;
+    speakers.set(row,index);
+    transcript.append(row);
+    if (transcript.children.length>60) transcript.firstElementChild.remove();
+    say(index,text);
+  }
+  const stages={
+    queued:'The investigation is queued.',planning:'I am planning the investigation.',
+    delegating:'I am coordinating specialist reviews.',reporting:'I am preparing the report.',
+    completed:'The investigation is complete. Please review the saved results.',
+    bounded:'The investigation reached its limit.',stopped:'The investigation stopped.',
+    'needs review':'Analyst review is needed.'
+  };
+  function announce(stage,states) {
+    if (!stage) return;
+    const active=['planning','delegating','reporting'].includes(stage);
+    if (!active && speaking && lastStage && stage!==lastStage) synth.cancel();
+    if (stage!==lastStage && active) log(0,'Gabriel. '+stages[stage]);
+    actors.forEach((actor,i)=>{
+      const role=actor.dataset.role, status=states.get(role);
+      if (!role || !status || status===previous.get(role) || status.startsWith('Not assigned')) return;
+      const [name,area]=actor.getAttribute('aria-label').split(' · ');
+      if (status==='running' && active) {
+        log(0,'Gabriel. '+name+', please review '+area+'.');
+        log(i+1,name+'. I am reviewing '+area+'.');
+      } else if (status.startsWith('Selected')) log(0,'Gabriel. '+name+' is assigned to '+area+'.');
+      else if (status==='completed requires review') log(i+1,name+'. My review is complete. Gabriel, the result needs analyst review.');
+      else log(i+1,name+'. '+area+'. Recorded status, '+status+'.');
+    });
+    if (stage!==lastStage && !active) log(0,'Gabriel. '+(stages[stage] || 'Recorded status, '+stage+'.'));
+    previous=states;
+    lastStage=stage;
+  }
+  listen.onclick=()=>{
+    if (speaking) return mute('Muted. The transcript remains available.');
+    if (!localVoices().length || !window.SpeechSynthesisUtterance)
+      return mute('No local English voice available. Read the transcript or try again.');
+    speaking=true;
+    listen.textContent='Mute handoffs';
+    listen.setAttribute('aria-pressed','true');
+    noteSpeech.textContent='Local speech on. Enable live updates to follow this run.';
+    say(0,'Gabriel. '+(lastStage ? 'Last saved stage, '+lastStage+'.' : 'No investigation selected.'));
+    const latest=transcript.lastElementChild;
+    if (latest && speakers.get(latest)) say(speakers.get(latest),latest.textContent);
+  };
+  document.addEventListener('visibilitychange',()=>{if (document.hidden && speaking) mute('Muted while hidden.');});
+  window.addEventListener('pagehide',()=>mute('Muted.'));
+  const live=document.getElementById('live-updates');
+  if (live) new MutationObserver(()=>{
+    if (speaking && live.getAttribute('aria-pressed')!=='true') mute('Live updates paused. Speech muted.');
+  }).observe(live,{attributes:true,attributeFilter:['aria-pressed']});
   function render() {
     const stage = card?.querySelector('[data-run-state]')?.textContent || '';
     const active = ['planning','delegating','reporting'].includes(stage);
     if (stage) find('#guardian-stage').textContent = 'Supervisor · ' + stage;
     const states = new Map(Array.from(card?.querySelectorAll('[data-specialist]') || [],
       node => [node.dataset.specialist,node.textContent]));
+    announce(stage,states);
     const working = [];
     actors.forEach((actor, index) => {
       const role = actor.dataset.role;

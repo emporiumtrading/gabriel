@@ -1,4 +1,4 @@
-"""Single-tab browser pairing for the private loopback workbench."""
+"""Per-tab browser pairing for the private loopback workbench."""
 import hmac
 from hashlib import sha256
 import json
@@ -40,6 +40,8 @@ class WorkbenchBrowser:
         self.enabled = urlsplit(target).hostname in {'localhost', '127.0.0.1'}
         self.case_id = self.origin = self.context = self.gateway = self._digest = None
         self._deadline = 0
+        self.previous = []
+        self.discovery = False
         self._offer_attempts = 0
 
     def start(self, case_id, origin):
@@ -53,6 +55,7 @@ class WorkbenchBrowser:
         ticket = 'gbc1_' + secrets.token_urlsafe(32)
         self.case_id, self.origin, self._digest = case_id, origin, ticket_digest(ticket)
         self._offer_attempts = 0
+        self.offer_id = secrets.token_hex(16)
         self._deadline = time.monotonic() + 180
         return ticket
 
@@ -77,12 +80,27 @@ class WorkbenchBrowser:
             return False
         return hmac.compare_digest(digest,self.gateway._ticket)
 
-    def confirm(self, case_id):
+    def additional(self, case_id):
+        if (not self.discovery or self.case_id != case_id or not self.gateway
+                or not self.gateway._claimed or len(self.previous) >= 7):
+            raise AccessDenied('active_discovery_pairing_required')
+        other = WorkbenchBrowser(self.service,self._token,self.target)
+        ticket = other.start(case_id,self.origin)
+        other.previous = [*self.previous,self]
+        self.previous = []
+        return other,ticket
+
+    def confirm(self, case_id, *, discovery=False):
         if self.case_id != case_id or not self.pending() or self.context is None or self.gateway:
             raise AccessDenied('fresh_browser_offer_required')
         # These are ordinary auditable browser-task and case-bound lease operations.
-        task = self.service.create_browser_task(self._token, 'Workbench browser capture', ttl_seconds=300, max_steps=8)
-        lease = self.service.issue_browser_lease(self._token, task['id'], case_id, self.context, share_observations=True)
+        if self.previous and not discovery:
+            raise AccessDenied('discovery_confirmation_required')
+        ttl = 900 if discovery else 300
+        task = self.service.create_browser_task(self._token, 'Workbench browser capture', ttl_seconds=ttl, max_steps=32 if discovery else 8)
+        lease = self.service.issue_browser_lease(self._token, task['id'], case_id, self.context, share_observations=True,
+            ttl_seconds=ttl, monitoring_approved=discovery, discovery_approved=discovery)
+        self.discovery = discovery
         self.gateway = BrowserGateway(self.service, self._token, lease.token, {
             'endpoint': self.target, 'extension_origin': self.origin, 'context': self.context,
             'ticket_digest': self._digest, 'lease_id': str(lease.id), 'expires_at': str(lease.expires_at)
@@ -90,9 +108,19 @@ class WorkbenchBrowser:
         self._digest = None
 
     def stop(self):
+        failed = []
+        for pairing in self.previous:
+            try:
+                pairing.stop()
+            except IdentityError:
+                failed.append(pairing)
+        self.previous = failed
         if self.gateway:
             # Retain state if revocation fails so the analyst can retry. Never report success on uncertainty.
             self.service.revoke_browser_lease(self._token, self.gateway.lease_id)
+        if failed:
+            raise AccessDenied('group_revocation_unconfirmed')
+        self.discovery = False
         self.clear()
 
     def clear(self):
@@ -122,7 +150,9 @@ class WorkbenchBrowser:
                 raise AccessDenied('workbench_browser_boundary_denied')
             if path != OFFER:
                 op = path.removeprefix('/v1/browser/')
-                if op not in LOCAL_OPERATIONS or not gateway:
+                if not gateway or (op not in LOCAL_OPERATIONS and not (self.discovery and op in {
+                        'navigation-plan','navigation-prepare','navigation-complete','events-review',
+                        'specialists-review','text-review','orientation-review'})):
                     raise AccessDenied('workbench_browser_pairing_required')
                 return gateway(environ, start_response)
             if not self.pending() or self.context is not None or self.gateway:

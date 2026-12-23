@@ -81,3 +81,22 @@ button{line-height:1.35}summary{cursor:pointer;color:var(--blue)}progress{max-wi
 .guardian-map .guardian:nth-of-type(11){--x:15%;--y:68%}
 .guardian-map .guardian:nth-of-type(12){--x:15%;--y:49%}
 .guardian-map .guardian:nth-of-type(13){--x:15%;--y:30%}
+.case-overview,.case-index,.guardian-audio{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.case-overview b{background:#173438;border:1px solid #36645e;color:var(--mint);padding:3px 11px;border-radius:20px}
+.case-overview small{color:var(--gold);margin-left:auto;font-size:12px}
+.case-links[aria-label="Case workspace"],.case-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.case-links[aria-label="Case workspace"] a{min-width:0;border-top:2px solid #b99a67}
+.case-links a .guardian-line{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));width:100%;margin-top:10px;gap:1px;flex:none}
+.guardian-line .guardian-face{width:100%;height:auto;aspect-ratio:164/114;min-width:0}
+.case-index{margin:16px 0}.case-index a{text-decoration:none;border-bottom:1px solid #405a76;padding:5px}
+.case-tools nav{background:#101e2e;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.case-tools nav h2{font:600 16px system-ui;color:var(--gold);margin:0 0 10px}
+.case-tools nav a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;font-size:14px;color:#d8e6f4;text-decoration:none;border-top:1px solid #26394e;padding:8px 0}
+.case-tools nav a:after{content:'›';color:#829db6}.case-tools nav a:hover,.case-index a:hover{color:var(--gold);text-decoration:underline}
+.case-management{margin-block:18px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.case-management summary,.guardian-audio summary{cursor:pointer;color:var(--blue)}
+.guardian-audio{padding:10px 16px;background:#0e1c2c;border-bottom:1px solid var(--line)}
+.guardian-audio button{margin:0;font-size:13px}.guardian-audio details[open]{width:100%}
+#guardian-transcript{max-height:180px;overflow:auto}
+@container(max-width:990px){.case-links a .guardian-line{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@container(max-width:735px){.case-links[aria-label="Case workspace"],.case-tools{grid-template-columns:1fr;gap:8px}.case-overview small{margin-left:0}.case-tools nav a{min-height:44px}}

@@ -29,6 +29,7 @@ async function run(operation, extra = {}) {
   byId("message").textContent = operation === "stop" ? "Stopping locally…" : "Working…";
   foregroundRequests++;
   try {
+    if (["select","stop","stop-tab","pause","pair"].includes(operation)) clearGroup();
     if (["select","stop","stop-tab"].includes(operation)) {
       byId("scope").textContent = "No paired organization, case or task.";
       byId("context").value = "";
@@ -65,6 +66,16 @@ async function run(operation, extra = {}) {
     if (result.workbench_endpoint && !field("endpoint")) byId("endpoint").value = result.workbench_endpoint;
     if (operation === "state" && !result.stored_pairing) byId("scope").textContent = "No paired organization, case or task.";
     if (result.channels) {
+      clearGroup();
+      for (const row of result.channels.filter(row=>row.discovery_lease)) {
+        const label=document.createElement("label");
+        const box=document.createElement("input");
+        box.type="checkbox";
+        box.value=row.discovery_lease;
+        label.append(box,"Tab "+row.id+" · "+new URL(row.page_url).origin+" · "+row.account_label+
+          " · Case "+row.case_id+(row.ai ? " · AI enabled" : ""));
+        byId("group-list").append(label);
+      }
       const select = byId("channels");
       select.replaceChildren();
       for (const row of result.channels) {
@@ -137,6 +148,17 @@ byId("channels").onchange = () => {
   byId("navigation-approved").checked = false; byId("monitor-approved").checked = false; byId("ai-approved").checked = false;
   run("channel-select", {channel_id: field("channels")});
 };
+function clearGroup() {
+  byId("group-list").replaceChildren();
+  byId("group-consent").checked=false;
+  byId("group-ai").checked=false;
+}
+byId("group-start").onclick=()=>{
+  const leases=Array.from(document.querySelectorAll("#group-list input:checked"),box=>box.value).join(",");
+  const approved=byId("group-consent").checked, ai_approved=byId("group-ai").checked;
+  clearGroup();
+  return run("group-start",{leases,approved,ai_approved});
+};
 byId("refresh-tabs").onclick = () => run("state");
 byId("stop-tab").onclick = () => run("stop-tab");
 byId("monitor-start").onclick = () => run("monitor-start", {mode: field("monitor-mode"), approved: byId("monitor-approved").checked, ai_approved: byId("ai-approved").checked});
@@ -151,7 +173,7 @@ byId("permission").onclick = async () => {
     byId("message").textContent = accepted ? "Permission granted only for this Gabriel origin. Pairing is still required." : "Permission declined.";
   } catch { byId("message").textContent = "Endpoint permission was not granted."; }
 };
-document.addEventListener("visibilitychange", () => { if (document.hidden) { clearPreview(); byId("ticket").value = ""; byId("navigation-approved").checked = false; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearGroup(); clearPreview(); byId("ticket").value = ""; byId("navigation-approved").checked = false; } });
 setInterval(() => {
   if (!paired || document.hidden || foregroundRequests || heartbeat) return;
   // A background heartbeat must not replace an analyst operation or its result.

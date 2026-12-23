@@ -36,11 +36,42 @@ def label(role):
     return role.replace('_', ' ').replace('dfir', 'DFIR').replace('identity access', 'identity and access')
 
 
+def case_header(snapshot):
+    case = snapshot['case']
+    note = ('<small>Performance test: learning disabled · Evaluation only</small>'
+            if case['purpose']=='performance_test' else '')
+    return (ART + '<div class="case-overview"><b>'+escape(case['state'].title())+'</b>'
+            f'<span>{len(snapshot["evidence"])} evidence records</span>'
+            '<span>Coverage: partial</span><span>Assessment: not performed</span>'+note+'</div>')
+
+
 def strip(base):
     faces = ''.join(portrait(name) for name, _, _ in TEAM.values())
-    return (ART + f'<a class="guardian-strip" href="{base}/gabriel/activity">'
-            '<span><b>Gabriel &amp; the specialist team</b><small>Open the case activity room →</small></span>'
+    return (f'<a href="{base}/gabriel/activity"><strong>Live specialist activity</strong>'
             f'<span class="guardian-line">{faces}</span></a>')
+
+
+def case_tools(base,role):
+    investigate = [('environment','Browser and environment'),('agents','Specialist team'),
+                   ('coordinator','Local investigation plan'),('attack-reviews','Attack pattern review')]
+    review = [('specialists','Specialist assessments'),('search-drafts','Search drafts'),
+              ('detection-proposals','Detection change proposals'),('responses','Response proposals')]
+    reports = [('relationships','Explore provenance'),('memory','Memory review'),
+               ('sanitized-report','Download sanitized case report')]
+    if role!='viewer':
+        investigate.append(('compare-evidence','Compare evidence across cases'))
+        review.insert(0,('triage','Review case triage'))
+        reports.extend([('report-history','Report generation history'),
+                        ('report','Download detailed metadata (includes labels)')])
+    if role in {'owner','admin'}:
+        reports.append(('governance','Review case data governance'))
+    html='<nav class="case-index" aria-label="Jump to case records"><a href="#questions">Questions</a><a href="#records">Evidence</a><a href="#timeline">Timeline</a></nav>'
+    html+='<div class="case-tools">'
+    for heading,items in [('Investigate',investigate),('Review and respond',review),('Reports and evidence',reports)]:
+        html+=f'<nav aria-label="{heading}"><h2>{heading}</h2>'
+        html+=''.join(f'<a href="{base}/{key}">{title}</a>' for key,title in items)
+        html+='</nav>'
+    return html+'</div>'
 
 
 def deck(sources, base):
@@ -90,7 +121,10 @@ def room(base, records, states, sources, form, opened, pairing):
     return (ART + f'<div id="guardian-room" data-run-id="{run}">'
             f'<div class="guardian-toolbar"><b>Case activity · 13 specialists</b>{connect}'
             f'<a href="{base}/agents">Team readiness</a><a href="#run-history">Run history ↓</a></div>'
-            '<div class="guardian-layout">'+deck(sources,base)+
+            '<div class="guardian-audio"><button type="button" id="guardian-listen" aria-pressed="false">Listen to handoffs</button>'
+            '<small id="guardian-speech" role="status">On-device voices only · Enable live updates for new handoffs.</small>'
+            '<details><summary>Handoff transcript</summary><ol id="guardian-transcript"></ol></details></div>'
+            '<div class="guardian-layout">' +deck(sources,base)+
             '<div class="guardian-center"><div class="guardian-map">'
             '<svg class="guardian-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
             +''.join(agents)+'<button type="button" class="guardian lead" data-role="" aria-label="Gabriel · Supervisor" '

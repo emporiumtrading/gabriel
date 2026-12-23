@@ -7,6 +7,7 @@ const MESSAGE_SCHEMA = Object.freeze({
   offer: {endpoint:"string",ticket:"string"}, pair: {endpoint:"string",ticket:"string"},
   preview: {}, share: {content:"string",observed_at:"string",preview_id:"string",approved:"boolean"}, status: {}, receipts: {},
   pause: {}, resume: {}, stop: {}, "stop-tab": {},
+  "group-start": {leases:"string",approved:"boolean",ai_approved:"boolean"},
   "monitor-start": {mode:"string",approved:"boolean",ai_approved:"boolean"},
   "monitor-stop": {}, "navigation-plan": {}, "navigation-run": {approved:"boolean"}
 });
@@ -65,6 +66,36 @@ async function stopAll() {
   stopAllPending = work;
   try { return await work; } finally { if (stopAllPending===work) stopAllPending=null; }
 }
+function eligible(row) {
+  const s=row.session;
+  return !!(s?.lease_id && s.organization_id && s.case_id && s.endpoint && s.discovery_enabled &&
+    s.scheduled_review_enabled && s.sharing_approved && Date.parse(s.expires_at)>Date.now() &&
+    !row.paused && !row.pending && !row.navigation && !row.monitoring);
+}
+
+async function startGroup(current,message,revision) {
+  const leases=message.leases.split(",");
+  const rows=leases.map(id=>current.find(row=>row.session?.lease_id===id));
+  const first=rows[0]?.session;
+  if (!message.approved || leases.length<2 || leases.length>8 || new Set(leases).size!==leases.length ||
+      rows.some(row=>!row || !eligible(row) || row.session.case_id!==first.case_id ||
+        row.session.organization_id!==first.organization_id || row.session.endpoint!==first.endpoint ||
+        (row.session.ai_review_enabled && !message.ai_approved)) || revision!==epoch || stopAllPending)
+    throw new Error("Refresh tabs and approve two or more fresh discovery pairings from the same case. Check AI consent.");
+  const results=await Promise.allSettled(rows.map(async row=>{
+    const engine=channel(row.id);
+    await engine.handle({operation:"monitor-start",mode:"discover",approved:true,
+      ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
+    await engine.tick();
+    const state=await engine.handle({operation:"state"});
+    if (!state.monitoring?.enabled || state.paused) throw new Error("Interrupted");
+  }));
+  const failed=rows.filter((_,i)=>results[i].status==="rejected");
+  return {message:"Scheduled "+(rows.length-failed.length)+" of "+rows.length+" tabs."+
+    (failed.length ? " Check tabs "+failed.map(row=>row.id).join(", ")+" for interruptions." : "")+
+    " Refresh tab status to inspect coverage."};
+}
+
 async function dispatch(message) {
   if (!message || typeof message !== "object" || Array.isArray(message) || typeof message.operation !== "string")
     throw new Error("Unsupported operation.");
@@ -76,7 +107,9 @@ async function dispatch(message) {
     throw new Error("Unsupported operation.");
   if (message.operation==="stop") return stopAll();
   if (stopAllPending) throw new Error("Stopping all tabs. Wait before selecting another source.");
+  const revision=epoch;
   const current = await records();
+  if (message.operation==="group-start") return startGroup(current,message,revision);
   if (message.operation==="select") {
     const revision = epoch;
     const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
@@ -98,6 +131,7 @@ async function dispatch(message) {
     const result = selectedChannel ? await channel(selectedChannel).handle(message) : {};
     return {...result, interruptions:await recoveryStatus(current), selected_channel: selectedChannel, channels:current.map(row=>({id:row.id,
       account_label:row.selected.account_label, page_url:row.selected.page_url, paired:Boolean(row.session),
+      discovery_lease:eligible(row) ? row.session.lease_id : null, ai:!!row.session?.ai_review_enabled,
       organization_id:row.session?.organization_id,case_id:row.session?.case_id,
       monitoring:row.monitoring ? {state:row.monitoring.state,enabled:row.monitoring.enabled,
         scheduling_gap:Boolean(row.monitoring.enabled && Date.now()-row.monitoring.last_tick>45000)} : null}))};
@@ -132,7 +166,8 @@ chrome.tabs.onUpdated.addListener((tabId,change)=>{ready.then(async()=>{if ((awa
 chrome.permissions.onRemoved.addListener(()=>ready.then(stopAll));
 chrome.alarms.onAlarm.addListener(alarm=>{
   if (alarm.name!=="gabriel-review") return;
-  ready.then(async()=>{await Promise.all((await records()).map(row=>channel(row.id).tick()));});
+  ready.then(async()=>{await Promise.allSettled((await records()).map(row=>eligible(row)
+    ? channel(row.id).handle({operation:"status"}) : channel(row.id).tick()));});
 });
 ready.then(async()=>{
   if (!await chrome.alarms.get("gabriel-review")) await chrome.alarms.create("gabriel-review",{periodInMinutes:0.5});

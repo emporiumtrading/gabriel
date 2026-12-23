@@ -2889,3 +2889,48 @@ def test_generated_workbench_recovery_screens(tenant, cases, case, evidence, mon
     check(prefix+'/connect-tab/stop', 503, 'Disconnect not confirmed', {})
     monkeypatch.setattr(app, '_route', Mock(side_effect=RuntimeError('generated')))
     check('/cases', 500, 'Gabriel could not complete this request')
+
+
+def test_parallel_discovery_and_group_stop(case,server,context,payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/connect-tab'
+    csrf={'csrf':csrf_token}
+    peers=[]
+    for i in range(2):
+        route='/additional' if i else '/start'
+        fields=csrf if i else dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1])
+        code,html,_=call(server,path+route,fields,cookie=cookie)
+        assert code==200
+        ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        tab=dict(context,extension_version='0.4.1',tab_id=7+i,document_id=str(uuid4()),
+                 page_url=f'https://console-{i}.invalid/security')
+        claim=dict(ticket=ticket,context=tab)
+        assert extension_call(server,'workbench-offer',claim)[0]==200
+        assert call(server,path+'/discover',csrf,cookie=cookie)[0]==403
+        html=call(server,path,cookie=cookie)[1]
+        approval=dict(csrf,discovery='yes',offer_id=re.search(r'name="offer_id" value="([a-f0-9]{32})"',html)[1])
+        if i:
+            assert call(server,path+'/discover',previous,cookie=cookie)[0]==403
+        assert call(server,path+'/discover',approval,cookie=cookie)[0]==303
+        previous=approval
+        code,response,_=extension_call(server,'claim',claim)
+        assert code==200
+        info=response['result']
+        assert info['discovery_enabled'] and info['scheduled_review_enabled'] and not info['ai_review_enabled']
+        peers.append((tab,info['token']))
+    def navigate(peer):
+        tab,token=peer
+        dest=tab['page_url'].replace('/security','/traffic')
+        assert extension_call(server,'navigation-plan',dict(context=tab),token)[0]==200
+        code,intent,_=extension_call(server,'navigation-prepare',dict(context=tab,request_id=str(uuid4()),destination_url=dest),token)
+        assert code==200
+        updated=dict(tab,page_url=dest,document_id=str(uuid4()))
+        assert extension_call(server,'navigation-complete',dict(context=updated,intent_id=intent['result']['id']),token)[0]==200
+        assert extension_call(server,'observe',dict(payload,request_id=str(uuid4()),context=updated),token)[0]==200
+        return updated,token
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        moved=list(pool.map(navigate,peers))
+    assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
+    for tab,token in moved:
+        assert extension_call(server,'observe',dict(payload,context=tab,request_id=str(uuid4()),sequence=2),token)[0]==403

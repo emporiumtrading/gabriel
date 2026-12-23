@@ -20,7 +20,7 @@ from gabriel.identity import guardian_ui
 from gabriel.identity.browser_gateway import endpoint
 from gabriel.identity.analyst_views import audit_history,last_case_capture,operations_overview,report_history,source_health
 from gabriel.identity.cases import CaseService,iso
-from gabriel.identity.browser_observations import BrowserObservationService
+from gabriel.identity.browser_navigation import BrowserNavigationService
 from gabriel.identity.workbench_browser import OFFER, WorkbenchBrowser, extension_package
 from gabriel.identity.checkpoints import _invalid_number,_unique,read_document,write_document
 from gabriel.identity.cli import read_secret
@@ -782,7 +782,7 @@ class Workbench:
         self._lock=RLock()
         self._browser_pairings={}
         self._browser_pairings[self._session_key(token)]=WorkbenchBrowser(
-            BrowserObservationService(service._dsn,service.store),token,self.target)
+            BrowserNavigationService(service._dsn,service.store),token,self.target)
         self._window=self._started
         self._calls=0
 
@@ -797,7 +797,7 @@ class Workbench:
         with self._lock:
             pairing=self._browser_pairings.get(key)
             if pairing is None:
-                pairing=WorkbenchBrowser(BrowserObservationService(self.service._dsn,self.service.store),token,self.target)
+                pairing=WorkbenchBrowser(BrowserNavigationService(self.service._dsn,self.service.store),token,self.target)
                 self._browser_pairings[key]=pairing
             return pairing
 
@@ -991,7 +991,7 @@ class Workbench:
             raise AccessDenied('open_case_required')
         pairing=self._browser_pairing
         path='/cases/'+case_id+'/connect-tab'
-        body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Select one tab for a short, read-only capture. A paired tab is not proof that Gabriel understands this console. Navigation, scheduled collection and AI sharing are off for this connection.</p>'
+        body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Approve each tab separately. Manual preview is the default. Parallel discovery requires a separate approval here and in the extension. AI sharing stays off.</p>'
         from gabriel.identity import specialist_agents as agents
         route_selection=dict(supervisor_provider='openrouter',specialist_model=agents.DEFAULT_MODEL,
             specialist_provider='openrouter',key_scope='personal')
@@ -1011,6 +1011,14 @@ class Workbench:
                     raise AccessDenied('stop_current_browser_pairing_first')
                 ticket=pairing.start(case_id,'chrome-extension://'+fields['extension_id'].strip())
                 body+='<h2>Connection code</h2><p>Keep this code private. It expires in three minutes. Copy it now: you will use it twice, and Gabriel will not display it again.</p><p><code>'+e(ticket)+'</code></p>'
+            elif operation=='additional' and set(fields)=={'csrf'}:
+                pairing,ticket=pairing.additional(case_id)
+                self._browser_pairings[self._session_key(self._token)]=pairing
+                body+='<h2>Next connection code</h2><p>Use this code twice on the next tab in the same extension. It expires in three minutes.</p><code>'+e(ticket)+'</code>'
+            elif (operation=='discover' and set(fields)=={'csrf','discovery','offer_id'}
+                  and fields['discovery']=='yes' and pairing.pending() and fields['offer_id']==pairing.offer_id):
+                pairing.confirm(case_id,discovery=True)
+                return '303 See Other',b'',[('Location',path)]
             elif operation=='route-check':
                 required={'csrf','supervisor_provider','specialist_model','specialist_provider','key_scope'}
                 if set(fields)!=required:
@@ -1034,7 +1042,9 @@ class Workbench:
         elif operation:
             raise AccessDenied('workbench_route_denied')
         if pairing.case_id==case_id:
-            body+=self._form(path+'/stop','Stop or cancel this connection')
+            body+=self._form(path+'/stop','Stop all case connections' if pairing.previous else 'Stop or cancel this connection')
+            for saved in pairing.previous:
+                body+='<p>Earlier pairing · '+e(saved.context['account_label'])+' · '+e(saved.gateway.lease_id)+'</p>'
             if pairing.gateway:
                 lease=pairing.service.get_browser_lease(self._token,pairing.gateway.lease_id)
                 reason=lease.get('authorization_reason')
@@ -1052,7 +1062,11 @@ class Workbench:
                     else 'No recent heartbeat' if lease['authorization_current']
                     else 'Connection authority unavailable')
                 body+='<h2>Connection status: '+e(state)+'</h2><p>Expires: '+e(lease['expires_at'])+'</p>'
-                if state=='Waiting for extension':
+                if pairing.discovery and state=='Paired; visibility unconfirmed':
+                    body+='<p>Pair another tab or refresh tab status in the extension and start Parallel discovery. Review saved observations for actual coverage.</p>'
+                    if len(pairing.previous)<7:
+                        body+=self._form(path+'/additional','Add another tab to this case')
+                elif state=='Waiting for extension':
                     body+='<p>Return to the selected tab, paste the same code in the Gabriel extension, and choose <strong>Pair</strong> within one minute of approval. If the code was lost, stop this connection and generate a fresh code.</p>'
                 elif state=='Paired; visibility unconfirmed':
                     body+='<p>A recent heartbeat does not mean Gabriel can see the page. Keep the selected tab open, preview the visible text in the extension, and approve each share separately. Pause or resume in the extension; Stop here revokes server access.</p>'
@@ -1084,7 +1098,8 @@ class Workbench:
                 route_fields+='<label>Key scope<select name="key_scope"><option value="personal"'+(' selected' if route_selection['key_scope']=='personal' else '')+'>Personal key</option>'+('<option value="organization"'+(' selected' if route_selection['key_scope']=='organization' else '')+'>Organization key</option>' if principal.role in {'owner','admin'} else '')+'</select></label>'
                 body+=self._form(path+'/route-check','Check selected AI route',route_fields)
                 body+='<p>The route check is optional and does not grant capture or AI-sharing consent. Capture remains read-only even when the selected AI route is blocked.</p>'
-                body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
+                body+=self._form(path+'/discover','Approve automatic discovery','<input type="hidden" name="offer_id" value="'+e(pairing.offer_id)+'"><label><input name="discovery" value="yes" type="checkbox" required> I authorize read-only navigation on this site and automatic local collection of minimized visible text after extension confirmation. Up to 20 pages and 32 changed captures for 15 minutes. Links may have side effects. Use only authorized consoles.</label>')
+                if not pairing.previous:body+=self._form(path+'/approve','Approve read-only preview and sharing','<label><input type="checkbox" name="observe" value="yes" required> I approve this selected tab for read-only capture in this case, only after I preview and approve each share.</label>')
             elif pairing.pending():
                 body+='<h2>Waiting for the selected tab</h2><ol><li>Open the Gabriel extension on the console tab and use <strong>Select current page</strong>.</li><li>Enter this workbench address: <code>'+e(self.target)+'</code>. Allow access to this endpoint.</li><li>Paste the connection code and choose <strong>Send selected tab to workbench</strong>. No page text is sent in this step.</li><li>Return here to check the proposed source before approving it.</li></ol><p><a href="'+path+'">Check for the selected tab</a></p>'
             else:
@@ -1103,7 +1118,7 @@ class Workbench:
                 body+='<ol><li>Unzip the package into a folder you can keep. Use a dedicated browser profile.</li><li>Open <code>chrome://extensions</code> or <code>brave://extensions</code>. If your organization permits local extensions, enable Developer mode and choose <strong>Load unpacked</strong>. Select the folder containing <code>manifest.json</code>.</li><li>Copy the 32-letter ID from the Gabriel extension card. Only allow access to this workbench address when prompted.</li></ol>'
             else:
                 body+='<p class="notice">The matching download is unavailable. Ask your operator for the reviewed Gabriel extension. Copy its 32-letter ID from the browser’s Extensions page.</p>'
-            body+='<h2>Connect one tab to this case</h2><p>Sign in to the console yourself. Keep your password and verification codes out of Gabriel.</p>'
+            body+='<h2>Connect a tab to this case</h2><p>Sign in to the console yourself. Keep your password and verification codes out of Gabriel.</p>'
             body+=self._form(path+'/start','Generate a connection code','<label>Gabriel extension ID<input name="extension_id" minlength="32" maxlength="32" pattern="[a-p]{32}" required autocomplete="off"></label>')
         receipt=last_case_capture(self.service,self._token,case_id)
         body+='<section aria-labelledby="capture-recovery"><h2 id="capture-recovery">Last confirmed capture in this case</h2>'
@@ -1226,7 +1241,7 @@ class Workbench:
             elif not rows:
                 body+='<p>No current reminders for this account.</p>'
             return '200 OK',self._page('Local reminders',body,principal,alert_revision=alert_summary(result)['revision']),[]
-        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(extension|start|route-check|approve|stop))?',path)
+        tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(extension|start|route-check|approve|discover|additional|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
         if path=='/members/sessions':
@@ -3647,37 +3662,15 @@ class Workbench:
         if report:
             return '200 OK',json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),[('Content-Type','application/json'),('Content-Disposition','attachment; filename="gabriel-case-'+case_id+'.json"')]
         snapshot=result['snapshot']
-        body='<p class="case-state">State: '+e(snapshot['case']['state'])+' · Coverage: partial · Assessment: not performed</p>'
-        if snapshot['case']['purpose']=='performance_test':body+='<p class="notice">Performance test: learning disabled. Results are evaluation evidence, not training data.</p>'
-        if principal.role in {'owner','admin','analyst'}:
-            body+=guardian_ui.strip(path)
+        body=guardian_ui.case_header(snapshot)
         # Each direct child is a card. Separator text would create anonymous grid items.
         body+='<nav class="case-links" aria-label="Case workspace">'
         if self._browser_pairing.enabled and principal.role!='viewer':
             body+='<a href="'+path+'/connect-tab"><strong>Connect a browser tab</strong><span>Choose a tab and review its read-only permissions.</span></a>'
         body+='<a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a>'
-        body+='<a href="'+path+'/gabriel/activity"><strong>Live specialist activity</strong><span>See the supervisor stage and each specialist’s saved run state.</span></a>'
-        body+='<a href="'+path+'/responses"><strong>Response proposals</strong><span>Submit and review evidence-bound response plans.</span></a>'
-        body+='<a href="'+path+'/search-drafts"><strong>Search drafts</strong><span>Save a local query idea; nothing is sent or executed.</span></a>'
-        body+='<a href="'+path+'/detection-proposals"><strong>Detection change proposals</strong><span>Save evidence-linked rule ideas for distinct planning review.</span></a>'
-        body+='<a href="'+path+'/agents"><strong>Specialist team</strong><span>See all specialist roles, readiness and case-linked results.</span></a>'
-        body+='<a href="'+path+'/coordinator"><strong>Local investigation plan</strong><span>Run and review bounded local checks.</span></a>'
-        body+='<a href="'+path+'/environment"><strong>Browser and environment</strong><span>Review selected sessions, coverage and controls.</span></a>'
-        body+='<a href="'+path+'/attack-reviews"><strong>Attack pattern review</strong><span>Inspect case-linked pattern assessments.</span></a>'
-        body+='</nav>'
-        body+='<nav class="case-links" aria-label="Case reports and evidence">'
-        body+='<a href="'+path+'/sanitized-report">Download sanitized case report</a>'
-        if principal.role!='viewer':
-            body+='<a href="'+path+'/report">Download detailed metadata (includes labels)</a>'
-            body+='<a href="'+path+'/report-history">Report generation history</a>'
-        body+='<a href="'+path+'/relationships">Explore provenance</a>'
-        body+='<a href="'+path+'/specialists">Specialist assessments</a>'
-        body+='<a href="'+path+'/memory">Memory review</a>'
-        body+='</nav>'
-        if principal.role!='viewer':
-            body+='<p><a href="'+path+'/compare-evidence">Compare evidence across cases</a> · <a href="'+path+'/triage">Review case triage</a></p>'
-        if principal.role in {'owner','admin'}:
-            body+='<p><a href="'+path+'/governance">Review case data governance</a></p>'
+        body+=guardian_ui.strip(path)+'</nav>'
+        body+=guardian_ui.case_tools(path,principal.role)
+        body+='<details class="case-management" id="management"><summary>Assignment and case closure</summary>'
         workflow=self.service.case_workflow(self._token,case_id)
         current=workflow['assignment']
         body+='<h2>Assignment</h2><p id="case-assignment">'+(e(current['assigned_to'])+(' · Active member' if current.get('assignee_active') else ' · Inactive or unassigned') if current and current['assigned_to'] else 'Unassigned')+'</p>'
@@ -3706,7 +3699,7 @@ class Workbench:
                 body+=self._form(path+'/close/propose','Propose case closure',closure_fields)
             else:
                 body+='<p>At least one verified evidence record is required before closure can be proposed.</p>'
-        body+='<h2>Investigation questions</h2><p>Answers are evidence-linked analyst comments. They do not validate source truth or enter learned memory. The metadata report covers evidence/custody; workflow comments are available here and through the workflow CLI.</p>'
+        body+='</details><h2 id="questions">Investigation questions</h2><p>Answers are evidence-linked analyst comments. They do not validate source truth or enter learned memory. The metadata report covers evidence/custody; workflow comments are available here and through the workflow CLI.</p>'
         if workflow['questions_restricted']: body+='<p>Analyst comments require an analyst, admin or owner role.</p>'
         if writable:
             body+=self._form(path+'/question','Add question','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Question<input name="question" maxlength="512" required></label>')
@@ -3719,7 +3712,7 @@ class Workbench:
                 if options:
                     body+=self._form(path+'/answer','Record analyst answer','<input type="hidden" name="question_id" value="'+e(question['id'])+'"><label>Supporting evidence<select name="evidence_id" required>'+options+'</select></label><label>Analyst answer<input name="answer" maxlength="1024" required></label>')
             body+='</section>'
-        body+='<h2>Evidence</h2><p><a href="'+path+'/evidence-inventory">Browse and filter evidence records</a></p>'
+        body+='<h2 id="records">Evidence</h2><p><a href="'+path+'/evidence-inventory">Browse and filter evidence records</a></p>'
         if writable:
             parent_options='<option value="">No parent evidence</option>'+''.join(
                 '<option value="'+e(row['id'])+'">'+e(row['id'])+'</option>'
@@ -3738,7 +3731,7 @@ class Workbench:
         if text_reviews:
             body+='<h2>Browser candidate reviews</h2><p>These source-linked local reviews identify candidate passages, not confirmed incidents. Open a review to inspect its quoted evidence and limitations.</p>'+table(['Review evidence','Source','Storage'],[('<a href="'+path+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_label']),e(row['storage_state'])) for row in text_reviews])
             body+='<p><a href="'+path+'/memory">Review learning proposals and approved references</a>. Later browser reviews attach approved reference context as separate historical evidence. Forgotten or expired references are excluded from new context.</p>'
-        body+='<h2>Timeline</h2><p>Source and client clocks are unverified. Times do not establish causal ordering.</p>'+table(['Time','Time basis','Event','Evidence'],[(e(row['time']),e(row['time_basis']),e(row['kind']),e(row['evidence_id'] or '')) for row in snapshot['timeline']])
+        body+='<h2 id="timeline">Timeline</h2><p>Source and client clocks are unverified. Times do not establish causal ordering.</p>'+table(['Time','Time basis','Event','Evidence'],[(e(row['time']),e(row['time_basis']),e(row['kind']),e(row['evidence_id'] or '')) for row in snapshot['timeline']])
         body+='<h2>Browser observations</h2>'+table(['Observation','State','Visibility'],[(e(row['id']),e(row['state']),e(row['coverage'])) for row in snapshot['browser_observations']])
         return '200 OK',self._page(snapshot['case']['title'],body,principal),[]
 
@@ -3765,7 +3758,7 @@ class Workbench:
                         except (ValueError,TypeError,UnicodeError,RecursionError):
                             pass
             with self._lock:
-                pairings=list(self._browser_pairings.values())
+                pairings=[item for root in self._browser_pairings.values() for item in [root,*root.previous]]
                 if path==OFFER and environ.get('REQUEST_METHOD')=='POST':
                     matching=[pairing for pairing in pairings if claim_body_valid and pairing.matches_offer(claim_ticket,origin)]
                 elif environ.get('REQUEST_METHOD')=='OPTIONS':
