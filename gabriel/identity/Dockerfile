@@ -17,8 +17,8 @@ WORKDIR /app
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-        amd64) apk_pin=3.0.14-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
-        arm64) apk_pin=3.0.14-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
+        amd64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
+        arm64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
         *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     delay=3; \
