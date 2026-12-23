@@ -869,7 +869,7 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
                     cdp.send('Emulation.setDeviceMetricsOverride',{'width':width,'height':900,'deviceScaleFactor':1,'mobile':False},session)
                     assert cdp.evaluate(session,"document.documentElement.scrollWidth<=innerWidth"), (name,width,'page overflow')
                     assert cdp.evaluate(session,"Array.from(document.querySelectorAll('main input:not([type=hidden]),main select,main button')).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})"), (name,width,'form control overflow')
-                    assert cdp.evaluate(session,"getComputedStyle(document.body).backgroundColor==='rgb(10, 16, 25)'"), 'CSP must admit the actual theme'
+                    assert cdp.evaluate(session,"getComputedStyle(document.body).backgroundColor==='rgb(8, 18, 30)'"), 'CSP must admit the actual theme'
                     assert cdp.evaluate(session,"document.querySelector('main h1')!==null&&document.querySelector('.skip-link').getAttribute('href')==='#main'")
                     shot=cdp.send('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False},session)
                     (output/(family+'-generated-'+name+'-'+str(width)+'.png')).write_bytes(base64.b64decode(shot['data']))
@@ -903,7 +903,9 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             assert len(created)==1 and str(created[0]['id']) in cdp.evaluate(session,'location.pathname')
             cdp.send('Page.navigate',{'url':target+'/cases/'+str(case['id'])},session)
             loaded("Boolean(document.querySelector('a[href*=\"/evidence/\"]'))")
-            assert 'unverified_client_clock' in cdp.evaluate(session,'document.body.innerText')
+            assert cdp.evaluate(session, """Array.from(document.querySelectorAll(
+                '.event-log [data-time-basis="unverified_client_clock"]')).some(
+                    node => node.checkVisibility() && node.innerText.trim()==='unverified client clock')"""), 'missing client clock warning'
             visual_check('case-detail')
             mark(family+':workbench-accessible-live-activity')
             mark(family+':workbench-case-chat-activity-pairing')
