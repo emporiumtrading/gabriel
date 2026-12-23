@@ -19,3 +19,16 @@ Run qualification.py inside the pinned identity test image with this directory m
 3. For live execution only, connect the restricted container to the private AI proxy network with GABRIEL_AI_EGRESS_PROXY=ai-egress-proxy:8085 and a private interactive terminal. After explicit spend approval run `python qualification.py live /review --trusted-seal HASH --role ROLE --approve-usd 0.126080`. Enter a dedicated OpenRouter evaluation key only at the hidden prompt. The Workbench vault is never read. Use an isolated key with no concurrent spend. Each role allows 20 requests at up to $0.006304 each, $1.639040 across 13 roles. The $0.50 daily check can require multiple days. Reservations are local to the run, so reconcile charges before each new batch. Preserve partial directories, never retry ambiguous calls, and investigate failures before any fresh authorization.
 4. For each run-ROLE directory, inspect each original .reply and numbered receipt against its input. Complete worksheet.json as reviews.json with accountable analyst decisions. Preserve the original files. Supply billing.json from an independently obtained provider statement mapping generation IDs to USD amounts. The comparison checks reported values and cannot authenticate the provider statement.
 5. Run `python qualification.py score /review --trusted-seal HASH` offline once evidence is complete. The result contains per-role failures. A missing billing ledger or any failed gate prevents a successful exit. Keep reports private. No command changes production admission.
+
+## Evaluating specialist-agent-v6
+
+The v6 prompt removes the example disposition. Each role assesses the current condition within its scope. The v2 minimized projection sorts observations by reported event time after assigning citation IDs. It retains ties, earlier reports and conflicting accounts. A citation number has no chronological meaning.
+
+Use development and validation material to check the following behaviors before a release trial.
+
+- A supported adverse condition can warrant escalation despite partial coverage. Review every critical abstention against its cited facts.
+- A bounded benign explanation needs affirmative support. Check that the change, asset, time window and approval correspond.
+- Missing decisive evidence and unresolved contradictions still warrant abstention. Verify that ties and repeated records do not become independent votes.
+- Review decisions, cited claims and reported gaps together. Track abstention by class alongside attack recall, critical misses and benign escalations. Reducing total abstentions alone cannot establish improvement.
+
+The configuration fingerprints, evidence ordering and request hashes have changed. Preserve prior sealed directories and run their original software for historical review. Use a separate directory and a fresh independently reviewed holdout for qualification. The old seal and provider approvals cannot authorize the new requests. Recheck rights, labels, scope and provider approval for the new manifest before any live collection. Keep analyst reviews and billing reconciliation bound to the actual replies. Planning and reporting still require their own qualification.

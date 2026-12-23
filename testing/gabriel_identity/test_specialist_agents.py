@@ -106,3 +106,47 @@ def test_mixed_provider_qualification_rejects_swaps_and_does_not_admit_fixtures(
     packets[first]['runtime_configuration_digest']=agents.digest(agents.configuration(first,model))
     with pytest.raises(EvaluationError,match='configuration_mismatch'):
         evaluate_agents(packets)
+
+
+@pytest.mark.parametrize('role,kind,data,expected,urgency',CASES)
+def test_current_evidence_with_partial_visibility_keeps_lineage(role,kind,data,expected,urgency):
+    source=document(kind,data)
+    first=source['facts'][0]
+    latest=dict(first,id=str(uuid4()),evidence_id=str(uuid4()),event_time='2026-10-20T11:00:00.500Z')
+    gap=document()['facts'][0]
+    source['facts'].extend([gap,latest])
+    before=deepcopy(source)
+    config=agents.configuration(role)
+    prepared=agents.project(source,role,uuid4(),[])
+    rows=prepared['packet']['observations']
+    assert [r['id'] for r in rows]==['o3','o1','o2']
+    assert rows[0]['type']==kind and rows[2]['type']=='coverage'
+    for row in rows:
+        fact=source['facts'][int(row['id'][1:])-1]
+        assert prepared['local_manifest']['lineage'][row['id']]['evidence_id']==fact['evidence_id']
+    assert source==before
+    for provider in ('groq','cloudflare'):
+        cfg=agents.configuration(role,agents.DEFAULT_MODEL,provider)
+        body=agents.provider_body(role,agents.DEFAULT_MODEL,cfg,prepared)
+        instructions,observations=body['messages']
+        assert instructions['content']==agents.prompt(role)
+        assert '"disposition":"abstain"' not in instructions['content']
+        assert agents.MISSIONS[role] in instructions['content']
+        assert all(option in instructions['content'] for option in ('abstain','escalate','urgent_inconclusive','benign'))
+        assert 'source-unavailable' in instructions['content']
+        assert observations['content']==agents.canonical(prepared['packet']).decode()
+        assert 'disposition' not in observations['content']
+        assert len(agents.canonical(body))<=7000
+        assert cfg['projection_version']==config['projection_version']=='specialist-facts-minimized-v2'
+
+
+def test_tied_approval_conflict_and_duplicate_do_not_suppress_either_account():
+    source=document('identity',dict(event='privilege_grant',authorized='yes'))
+    first=source['facts'][0]
+    denied=dict(first,id=str(uuid4()),evidence_id=str(uuid4()),
+                data=dict(first['data'],authorized='no'))
+    source['facts']+=[denied,dict(denied,id=str(uuid4()))]
+    packet=agents.project(source,'identity_access',uuid4(),[])['packet']
+    assert [r['data']['authorized'] for r in packet['observations']]==['yes','no','no']
+    assert packet['corroboration']=='not_established'
+    assert not packet['external_actions_authorized']
