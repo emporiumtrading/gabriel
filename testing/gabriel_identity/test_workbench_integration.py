@@ -20,7 +20,8 @@ from gabriel.identity.checkpoints import read_document,write_document
 from gabriel.identity.service import provision_organization
 from gabriel.identity.workbench import COOKIE,load_workbench,prepare_workbench,recovery_guidance
 from gabriel.identity.model_budget import ModelBudgetService
-from testing.gabriel_identity.test_identity_integration import database,tenant,owner_connection
+from testing.gabriel_identity.test_identity_integration import tenant,owner_connection
+from testing.gabriel_identity.test_browser_monitoring_integration import database
 from testing.gabriel_identity.test_cases_integration import cases,case,evidence,CONTENT,audit_permission
 from testing.gabriel_identity.test_retention_integration import aged,retention
 from testing.gabriel_identity.tls_lab import certificates
@@ -28,6 +29,16 @@ from testing.gabriel_identity.test_browser_sessions_integration import context
 from testing.gabriel_identity.test_browser_observations_integration import payload
 
 pytestmark=pytest.mark.integration
+
+
+# Current extension leases cannot exist in the historical schemas exercised
+# by other suites. Keep the CLI and HTTPS subprocesses on our module's database.
+@pytest.fixture(autouse=True)
+def workbench_process_dsn(database,tmp_path,monkeypatch):
+    path=tmp_path/'workbench-test.dsn'
+    with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as stream:
+        stream.write(database.app)
+    monkeypatch.setenv('GABRIEL_IDENTITY_DSN_FILE',str(path))
 
 
 @pytest.fixture

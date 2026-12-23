@@ -1317,8 +1317,13 @@ class Workbench:
                         '<label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label>'
                         '<label><input type="checkbox" name="confirm" value="yes" required> Revoke this member’s existing sessions</label>')
                 federated='<a href="/members/'+e(row['id'])+'/oidc">Configure sign-in mapping</a>'
-                member_rows.append((e(row['username']),e(row['role']),'Active' if row['active'] else 'Disabled',control,password_control,federated))
-            body+=table(['Username','Role','Status','Access','Password recovery','Federated sign-in'],member_rows)
+                actions=''
+                if row['role'] in {'analyst','viewer'}:
+                    actions=('<details><summary>Access</summary>'+control+'</details>'
+                             '<details><summary>Password recovery</summary>'+password_control+'</details>')
+                member_rows.append('<li><div><b>'+e(row['username'])+'</b><small>'+e(row['role'])+
+                    (' · Active' if row['active'] else ' · Disabled')+'</small></div>'+actions+federated+'</li>')
+            body+='<ul class="member-list">'+''.join(member_rows)+'</ul>'
             body+=self._form('/members/create','Add team member','<label>Username<input name="username" required maxlength="64"></label><label>Initial password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="1024"></label><label>Role<select name="role"><option value="analyst">Analyst</option><option value="viewer">Viewer</option></select></label>')
             return '200 OK',self._page('Team members',body,principal),[]
         mcp_path=re.fullmatch('/mcp(?:/(register|refresh|revoke))?(?:/('+ID+'))?',path)
