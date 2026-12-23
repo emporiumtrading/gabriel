@@ -30,7 +30,30 @@ jobs:
           test "$(uname -s)" = Linux
           test "$(uname -m)" = "$EXPECTED_MACHINE"
       - name: Build frozen production image
-        run: docker build --quiet --target production -f gabriel/identity/Dockerfile -t gabriel-rebuild-check . > /dev/null 2>&1
+        run: |
+          umask 077
+          log="$RUNNER_TEMP/frozen-build.log"
+          if docker build --progress plain --target production -f gabriel/identity/Dockerfile -t gabriel-rebuild-check . > "$log" 2>&1; then exit 0; fi
+          python3 - "$log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          log = Path(sys.argv[1]).read_text(errors="replace")
+          for label, pattern in {
+              "apk dependency selection": "unable to select packages",
+              "registry rate limit": "toomanyrequests|too many requests|429 Too Many Requests",
+              "base image resolution": "failed to resolve source metadata|manifest unknown",
+              "package index unavailable": "temporary error|failed to fetch|network is unreachable",
+              "pip resolution": "No matching distribution|Could not find a version",
+              "disk exhausted": "no space left on device",
+              "build context": "failed to calculate checksum",
+          }.items():
+              if re.search(pattern, log, re.I):
+                  print(label)
+          for package in ("apk-tools","libapk","busybox","busybox-binsh","ssl_client","libcrypto3","libssl3","libffi","xz-libs","krb5-libs","sqlite-libs","zlib"):
+              for offered, required in re.findall(r"\b"+re.escape(package)+r"-([0-9][0-9a-z._-]*):\s*\n[^\n]*breaks: world\["+re.escape(package)+r"=([0-9][0-9a-z._-]*)\]", log):
+                  print(f"{package}: offered {offered}, required {required}")
+          PY
+          exit 1
       - name: Rehearse schema upgrade and verify retained evidence
         env:
           EXPECTED_MACHINE: ${{ matrix.machine }}
