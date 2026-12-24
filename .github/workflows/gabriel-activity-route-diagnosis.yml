@@ -29,26 +29,34 @@ jobs:
           "${compose[@]}" --profile test build identity-tests > "$RUNNER_TEMP/build.log" 2>&1
           "${compose[@]}" up -d --wait identity-db > "$RUNNER_TEMP/start.log" 2>&1
           cat > "$RUNNER_TEMP/activity.py" <<'PY'
-          import re, sys, traceback
-          from pathlib import Path
+          import http.client, re, sys
           import pytest
-          from gabriel.identity.workbench import Workbench
-          route = Workbench._route
-          def traced(self, env):
-              try:
-                  return route(self, env)
-              except Exception as exc:
-                  if env.get('PATH_INFO','').endswith('/gabriel/activity'):
-                      for frame in traceback.extract_tb(exc.__traceback__):
-                          filename = Path(frame.filename).name
-                          if re.fullmatch(r'[A-Za-z0-9_]+\.py', filename):
-                              print(f'ACTIVITY {type(exc).__name__} {filename} {frame.lineno}', flush=True)
-                  raise
-          Workbench._route = traced
+          original = http.client.HTTPResponse.getheaders
+          def checked_headers(response):
+              pairs = original(response)
+              if response.status == 500:
+                  h = dict(pairs)
+                  for key in ('X-Gabriel-Test-Error','X-Gabriel-Test-Location','X-Diagnostic-Frames','X-Diagnostic-Resource'):
+                      value=h.get(key,'missing')
+                      if re.fullmatch(r'[A-Za-z0-9_.:,/-]{1,400}',value):
+                          print(f'\\nACTIVITY {key} {value}',flush=True)
+              return pairs
+          http.client.HTTPResponse.getheaders = checked_headers
           sys.exit(pytest.main(['-qs', '--tb=no', 'testing/gabriel_identity/test_workbench_integration.py', '-k',
               'activity_refresh_is_opt_in_and_status_stays_case_scoped or live_activity_history_search_and_cursor_navigation']))
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path("gabriel/identity/workbench.py")
+          s=p.read_text()
+          mark="frame=traceback.extract_tb(exc.__traceback__)[-1]"
+          assert s.count(mark)==1
+          suffix="; headers.append(('X-Diagnostic-Frames',','.join(f.filename.rsplit('/',1)[-1]+':'+str(f.lineno) for f in traceback.extract_tb(exc.__traceback__))))"
+          suffix+="; headers.append(('X-Diagnostic-Resource',next((p for p in ('captions.json','supervisor.mp3','room.js','portraits.svg','workbench.css','filter.js') if str(getattr(exc,'filename','')).endswith('/'+p)),'other')))"
+          (Path(os.environ['RUNNER_TEMP'])/'workbench.py').write_text(s.replace(mark,mark+suffix))
+          PY
           status=0
-          "${compose[@]}" --profile test run --rm --no-deps -T -v "$RUNNER_TEMP/activity.py:/tmp/activity.py:ro" --entrypoint python identity-tests /tmp/activity.py > "$RUNNER_TEMP/tests.log" 2>&1 || status=$?
-          grep -E '^(ACTIVITY [A-Za-z]+ [A-Za-z0-9_]+\.py [0-9]+|[0-9]+ (failed|passed), [0-9]+ deselected in [0-9.]+s)$' "$RUNNER_TEMP/tests.log" | sort -u || true
+          "${compose[@]}" --profile test run --rm --no-deps -T -v "$RUNNER_TEMP/activity.py:/tmp/activity.py:ro" -v "$RUNNER_TEMP/workbench.py:/app/gabriel/identity/workbench.py:ro" --entrypoint python identity-tests /tmp/activity.py > "$RUNNER_TEMP/tests.log" 2>&1 || status=$?
+          grep -E '^(ACTIVITY X-[A-Za-z-]+ [A-Za-z0-9_.:,/-]+|[0-9]+ (failed|passed), [0-9]+ deselected in [0-9.]+s)$' "$RUNNER_TEMP/tests.log" | sort -u || true
           exit "$status"
