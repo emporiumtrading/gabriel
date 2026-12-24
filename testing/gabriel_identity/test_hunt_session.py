@@ -1404,3 +1404,98 @@ def test_sample_diversity_bounds_and_replay(legacy):
     report = h.report()
     assert len(report["roles"]) == 13
     assert replay(report["receipts"], ["lineage"])["challenges"] == report["challenges"]
+
+
+@pytest.mark.parametrize("mode", ["progress", "stalled", "denied"])
+def test_adaptive_context_replans_and_replays(mode):
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    blocked = ["lineage"] + (["window"] if mode == "denied" else [])
+    h = Hunt(blocked, adaptive=True)
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(
+        [p["columns"]]
+        + [fixture(p, f"node-{i}", "process_review")[1] for i in range(8)]
+    )
+    p = h.plan()
+    table = fixture(p, device="node-0")
+    table[1][p["columns"].index("peer")] = "8.8.8.8"
+    table[1][p["columns"].index("direction")] = "true"
+    h.accept(table)
+    while h.choices():
+        chosen = h.choices()[-1]
+        p = h.plan(chosen)
+        assert approved_url(FIXTURE, p["spl"])
+        empty = [p["columns"], ["0" if k == p["marker"] else "" for k in p["columns"]]]
+        if not chosen.startswith("follow_") or mode == "stalled":
+            h.accept(empty)
+            continue
+        assert mode == "progress" and "CommandLine" not in p["spl"]
+        target = p["target"]
+        assert p["request"]["evidence"]
+        at = target["at"] + (110 if chosen == "follow_alert_triage" else -5)
+        row = dict(
+            device=target["device"],
+            actor="fixture",
+            program="viewer",
+            eventclass="file",
+            minute=str(at // 60),
+            starttime=str(at),
+            endtime=str(at),
+        )
+        row[p["marker"]] = "1"
+
+        def table_for(device):
+            values = dict(row, device=device)
+            return [p["columns"], [values[k] for k in p["columns"]]]
+
+        with pytest.raises(ValueError, match="window mismatch"):
+            h.accept(table_for("different"))
+        h.accept(table_for(target["device"]))
+    report = h.report()
+    assert len(report["receipts"]) == dict(progress=12, stalled=8, denied=6)[mode]
+    assert len(h.windows) == len(set(h.windows))
+    assert all(
+        check["metrics"]["new_matches"] == (mode == "progress")
+        for check in h.follow_checks
+    )
+    rebuilt = replay(report["receipts"], blocked)
+    for key in ("requests", "roles", "challenges", "exchanges"):
+        assert rebuilt[key] == report[key]
+    if mode == "progress":
+        assert {"Q8", "Q9", "Q10", "Q11", "Q12"} <= {
+            entry["ref"] for entry in report["chronology"]
+        }
+        with pytest.raises(ValueError):
+            replay(report["receipts"], ["lineage", "window"])
+        report["receipts"][-1]["query"] = report["receipts"][-2]["query"]
+        with pytest.raises(ValueError):
+            replay(report["receipts"], blocked)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        dict(adaptive=True),
+        dict(adaptive=True, approved_search_limit=True),
+        dict(adaptive=True, approved_search_limit=13),
+        dict(approved_search_limit=12),
+    ],
+)
+def test_adaptive_requires_distinct_approval_before_browser_access(kwargs):
+    from types import SimpleNamespace
+    from tooling.scripts.gabriel_hunt_pilot import run, Halt, FIXTURE
+
+    panel = SimpleNamespace(url="about:blank", context=1)
+    source = SimpleNamespace(context=1)
+    with pytest.raises(Halt, match="Separate approval"):
+        run(
+            source,
+            panel,
+            FIXTURE,
+            "unused",
+            approved=True,
+            search_approved=True,
+            **kwargs,
+        )

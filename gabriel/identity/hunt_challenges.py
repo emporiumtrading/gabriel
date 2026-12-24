@@ -306,7 +306,7 @@ def scope(groups, external):
                 "download_path",
             }:
                 kind = row["category"]
-            elif stage == "window":
+            elif stage == "window" or stage.startswith("follow_"):
                 kind = "follow_up"
             else:
                 continue

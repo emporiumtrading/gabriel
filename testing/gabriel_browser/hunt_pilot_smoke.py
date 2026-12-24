@@ -118,7 +118,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     )
             if "eventclass" in columns:
                 values.update(
-                    device="test-94" if 'device="test-94"' in spl else "test-82",
+                    device=re.search(r'device="(test-[0-9]+)"',spl)[1],
                     eventclass="authentication",
                     minute=str(1760000080 // 60),
                     starttime="1760000080",
@@ -181,6 +181,16 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         key = token_bytes(32)
         case = uuid4().hex
         archive = HuntArchive(folder, case, FIXTURE, key, create=True)
+        if transfer:
+            archive.max_receipts = 7
+            try:
+                run(source, panel, FIXTURE, image, approved=True, search_approved=True,
+                    adaptive=True, approved_search_limit=12, archive=archive, case=case)
+            except Halt as exc:
+                assert "archive writer" in str(exc) and not calls
+            else:
+                raise AssertionError("Stale archive accepted")
+            del archive.max_receipts
         r = run(
             source,
             panel,
@@ -192,6 +202,8 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             supervisor=supervisor,
             extra_tabs=extra,
             archive=archive,
+            adaptive=transfer,
+            approved_search_limit=12 if transfer else 7,
             case=case,
         )
         reopened = HuntArchive(folder, case, FIXTURE, key, create=False)
@@ -216,7 +228,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
     if stop:
         assert len(calls) == 1 and not r["receipts"], (len(calls), r["status"])
     elif transfer:
-        assert len(calls) == 7 == len(r["receipts"]), panel.locator(
+        assert 7 < len(calls) == len(r["receipts"]) <= 12, panel.locator(
             "#status"
         ).inner_text()
         expected = "test-82"
@@ -231,10 +243,11 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             assert len(decisions) == 1
             if decisions[0] == WINDOW_OPTIONS[1]:
                 expected = "test-94"
-        assert f'device="{expected}"' in calls[-1] and all(
+        assert f'device="{expected}"' in calls[6] and all(
             "fixture-user" not in call for call in calls
         )
-        (req,) = r["requests"]
+        req = next(q for q in r["requests"] if q["stage"]=="window")
+        assert any(q["stage"].startswith("follow_") for q in r["requests"])
         assert req["verification"]["later_classes"] == ["task"]
         check = next(
             c

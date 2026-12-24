@@ -104,6 +104,14 @@ def summarize(groups):
             r,
             f"{r['eventclass']} · {r['actor']} · {r['program']} ({r['count']})",
         )
+    for stage, receipt in groups.items():
+        if stage.startswith("follow_"):
+            for index, r in enumerate(receipt["rows"], 1):
+                note(
+                    stage,
+                    r,
+                    f"Row {index} · {r['eventclass']} · {r['actor']} · {r['program']} ({r['count']}, may overlap other windows)",
+                )
     facts.sort(key=lambda f: f["time"])
     return facts
 

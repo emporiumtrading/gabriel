@@ -214,6 +214,15 @@ class Supervisor:
         choices = packet["supervision"]
         if len(choices) == 1:
             return choices[0]
+        if choices and all(c.startswith("follow_") and c[7:] in ROLES for c in choices):
+            options = ["delegate " + c[7:] for c in choices]
+            return choices[
+                self.choose(
+                    options,
+                    "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, and triage follows flagged programs.",
+                    check,
+                )
+            ]
         if choices == ["window", "share_window"]:
             return choices[
                 self.choose(

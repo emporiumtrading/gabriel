@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from hashlib import sha256
 from uuid import UUID, uuid4, uuid5
-from gabriel.identity import grounded_skills, hunt_challenges
+from gabriel.identity import grounded_skills, hunt_challenges, hunt_followup as follow
 import json
 import re
 import sys
@@ -481,7 +481,12 @@ def parse(plan, table):
 
 
 class Hunt:
-    def __init__(self, blocked=()):
+    def __init__(self, blocked=(), *, adaptive=False):
+        self.adaptive = adaptive
+        self.windows = []
+        self.follow_checks = []
+        self.follow_requests = []
+        self.matched_context = set()
         self.blocked = frozenset(blocked)
         self.case = str(uuid4())
         self.receipts = []
@@ -565,6 +570,14 @@ class Hunt:
         ]
 
     def template(self, stage, marker, *, include_network=True, include_arrival=True):
+        if stage.startswith(follow.PREFIX):
+            target = follow.options(self, token).get(stage)
+            if not target:
+                raise ValueError("unavailable context")
+            pivot = (target["device"], target["at"], "")
+            plan = query("window", marker, pivot)
+            plan.update(stage=stage, target=target, request=target["request"])
+            return plan
         if stage == "resources":
             pairs = sorted(
                 {
@@ -626,7 +639,7 @@ class Hunt:
                 "Previously denied operation excluded: " + self.queue.pop(0)
             )
         if not self.queue or len(self.receipts) >= 7:
-            return []
+            return list(follow.options(self, token))
         if (
             self.queue[0] == "window"
             and self.share_option
@@ -642,6 +655,12 @@ class Hunt:
         choices = self.choices()
         if not choices:
             return None
+        if choices[0].startswith(follow.PREFIX):
+            stage = choices[0] if preferred is None else preferred
+            if stage not in choices:
+                raise ValueError("unoffered stage")
+            self.pending = self.template(stage, "g" + uuid4().hex[:10])
+            return self.pending
         if preferred is not None:
             if preferred not in choices:
                 raise ValueError("unoffered stage")
@@ -682,8 +701,12 @@ class Hunt:
                 for r in rows
             ):
                 raise ValueError("resource scope mismatch")
-        if stage == "window":
-            host, when, _ = self.pivot
+        if stage == "window" or stage.startswith(follow.PREFIX):
+            host, when = (
+                self.pivot[:2]
+                if stage == "window"
+                else (plan["target"]["device"], plan["target"]["at"])
+            )
             if any(
                 r["device"] != host
                 or not max(0, when - 900)
@@ -696,6 +719,8 @@ class Hunt:
                 for r in rows
             ):
                 raise ValueError("window mismatch")
+        if stage == "window" or stage.startswith(follow.PREFIX):
+            self.windows.append((host, when))
         self.pending = None
         now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         ref = "Q" + str(len(self.receipts) + 1)
@@ -930,6 +955,24 @@ class Hunt:
                             ),
                         ),
                     )
+                )
+        if stage.startswith(follow.PREFIX):
+            check = follow.compare(plan["target"], rows, ref, self.matched_context)
+            self.follow_checks.append(check)
+            self.follow_requests.append(
+                dict(plan["request"], answer=ref, groups=len(rows))
+            )
+            if len(rows) == 50:
+                self.gaps.append(f"{ref} · The follow-up reached the 50-group limit.")
+            if len(self.receipts) >= follow.MAX_SEARCHES:
+                self.gaps.append(
+                    "Follow-up search budget reached. Further questions may remain."
+                )
+            elif len(self.follow_checks) >= 2 and not any(
+                c["metrics"]["new_matches"] for c in self.follow_checks[-2:]
+            ):
+                self.gaps.append(
+                    "Stopped after two consecutive follow-ups without a new label match."
                 )
         if stage == "window":
             self.requests[-1].update(answer=ref, groups=len(rows))
@@ -1219,7 +1262,14 @@ class Hunt:
         for item in review["exchanges"]:
             item["evidence"] = [lookup[k] for k in item["evidence"]]
         assert set(review["roles"]) == set(ROLES) == set(TRANSFER)
-        groups = {q["stage"]: q for q in self.receipts}
+        groups = {
+            (
+                q["stage"] + "_" + q["ref"]
+                if q["stage"].startswith(follow.PREFIX)
+                else q["stage"]
+            ): q
+            for q in self.receipts
+        }
         checks = pivots.role_review(groups, review)
         challenges = list(hunt_challenges.analyze(groups, pivots.external))
         coverage = pivots.field_coverage(groups.get("inventory"))
@@ -1233,6 +1283,7 @@ class Hunt:
             challenges.append(attribution)
         if observer_check := pivots.login_observers(groups):
             challenges.append(observer_check)
+        challenges.extend(self.follow_checks)
         for check in challenges:
             role = review["roles"][check["role"]]
             role["additional_skills"].append(
@@ -1419,7 +1470,8 @@ class Hunt:
                     )
         return dict(
             requests=([self.resource_request] if self.resource_request else [])
-            + self.requests,
+            + self.requests
+            + self.follow_requests,
             correlation=self.correlate(),
             chronology=chronology,
             challenges=challenges,
@@ -1446,7 +1498,9 @@ class Hunt:
 
 def replay(receipts, blocked=()):
     """Reconstruct a local review only if templates and every table digest still match."""
-    h = Hunt(blocked)
+    h = Hunt(
+        blocked, adaptive=any(q["stage"].startswith(follow.PREFIX) for q in receipts)
+    )
     for receipt in receipts:
         choices = h.choices()
         preferred = receipt["stage"] if receipt["stage"] in choices else None
@@ -1528,7 +1582,12 @@ def serve():
     supervised = "--supervised" in sys.argv[1:]
     checkpoint = "--checkpoint" in sys.argv[1:]
     h = Hunt(
-        [arg for arg in sys.argv[1:] if arg not in {"--supervised", "--checkpoint"}]
+        [
+            arg
+            for arg in sys.argv[1:]
+            if arg not in {"--supervised", "--checkpoint", "--adaptive"}
+        ],
+        adaptive="--adaptive" in sys.argv[1:],
     )
     while True:
         preferred = None

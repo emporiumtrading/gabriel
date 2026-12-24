@@ -15,7 +15,11 @@ from urllib.parse import urlencode, urlsplit, parse_qs
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tooling.scripts.gabriel_surface import discover
-from gabriel.identity.hunt_render import handoff_label, coverage_summary, render_findings
+from gabriel.identity.hunt_render import (
+    handoff_label,
+    coverage_summary,
+    render_findings,
+)
 from gabriel.identity.surface_memory import SurfaceMemory
 from gabriel.identity.page_context import understand, section, rank_links, same_site
 
@@ -23,6 +27,7 @@ PATH = "/en-US/app/search/search"
 LAB = re.compile(r"https://[a-z0-9-]{1,63}\.novnc\.[a-z0-9-]{1,63}\.vm\.tryhackme\.com")
 FIXTURE = "https://generated.invalid"
 MAX_JOBS = 7
+ADAPTIVE_JOBS = 12
 PANEL = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none'">
 <title>Gabriel · Blind review</title>
@@ -304,6 +309,8 @@ def run(
     supervisor=None,
     extra_tabs=(),
     archive=None,
+    adaptive=False,
+    approved_search_limit=MAX_JOBS,
 ):
     if (
         approved is not True
@@ -312,6 +319,13 @@ def run(
         or source.context != panel.context
     ):
         raise Halt("A separate blank panel and explicit lab approval are required")
+    if (
+        type(adaptive) is not bool
+        or type(approved_search_limit) is not int
+        or approved_search_limit != (ADAPTIVE_JOBS if adaptive else MAX_JOBS)
+        or (adaptive and search_approved is not True)
+    ):
+        raise Halt("Separate approval for the selected search limit is required")
     if extra_tabs and not supervisor:
         raise Halt("Supervisor required for additional tabs")
     participants = [(source, origin), *extra_tabs]
@@ -326,6 +340,8 @@ def run(
     ):
         raise Halt("Invalid supervisor scope")
     if archive is not None:
+        if adaptive and getattr(archive, "max_receipts", 0) < ADAPTIVE_JOBS:
+            raise Halt("Update the local archive writer before adaptive review")
         if (
             search_approved is not True
             or archive.case != case
@@ -351,6 +367,10 @@ def run(
             "Only visible links are considered. Page labels are unverified.",
         )
     )
+    if adaptive and search_approved:
+        display = display.replace(
+            "up to seven read-only searches", "up to twelve read-only searches"
+        )
     if supervisor:
         display = display.replace(
             "local rules only", "Gabriel and specialists · on-device review"
@@ -443,6 +463,8 @@ def run(
     guard(panel, source, deadline)
     current = source.url
     flags = list(blocked)
+    if adaptive:
+        flags.append("--adaptive")
     if supervisor:
         flags.append("--supervised")
     if archive is not None:
@@ -485,7 +507,7 @@ def run(
                         label += " · Gabriel prioritized " + {
                             "share_window": "login with share activity",
                             "window": "ordered login",
-                        }.get(stage, stage)
+                        }.get(stage, stage.replace("follow_", "").replace("_", " "))
                     panel.evaluate(
                         """text=>{const li=document.createElement("li");li.textContent=text;document.querySelector("#log").append(li);document.querySelector("#status").textContent=text}""",
                         label,
@@ -530,10 +552,17 @@ def run(
             try:
                 guard(panel, source, deadline)
                 verify_tabs(source)
-                if failure or source.url != current or jobs >= MAX_JOBS:
+                if failure or source.url != current or jobs >= approved_search_limit:
                     raise Halt("Source changed or search limit reached")
                 jobs += 1
-                status = "Q" + str(jobs) + " · " + plan["stage"]
+                status = (
+                    "Q"
+                    + str(jobs)
+                    + " · "
+                    + plan["stage"]
+                    .replace("follow_", "follow up with ")
+                    .replace("_", " ")
+                )
                 if plan.get("request"):
                     req = plan["request"]
                     status += (
@@ -564,4 +593,7 @@ def run(
             engine.stdin.flush()
     finally:
         engine.stdin.close()
-        engine.wait(timeout=15)
+        # Drain a possible final report on early archive failure, so a full
+        # stdout pipe cannot hide the original exception behind a timeout.
+        engine.stdin = None
+        engine.communicate(timeout=15)
