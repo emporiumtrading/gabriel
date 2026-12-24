@@ -176,9 +176,101 @@ def analyze(groups, external):
             candidate_matches=len(candidates),
         )
 
+    # A network observation deserves independent scrutiny even if a process
+    # did not enter the short list of flagged programs. The two network
+    # projections may describe the same events and must never be added.
+    resources = [
+        r
+        for r in rows("resources")
+        if program_key(r)
+        and r["category"]
+        in {
+            "archive",
+            "user_file",
+            "download_path",
+            "executable_or_script",
+            "autorun_path",
+        }
+    ]
+    edges = rows("edges")
+    if resources and public and edges:
+        links = []
+        pairs = set()
+        examples = []
+        for connection in public:
+            if connection.get("direction", "").lower() not in {"true", "yes", "1"}:
+                continue
+            port = connection.get("port", "")
+            if not re.fullmatch("[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+                continue
+            key = program_key(connection)
+            # Require the first observed endpoint of the initiated group.
+            # Later events inside its min/max envelope are not implied.
+            for edge in edges:
+                if (
+                    program_key(edge) != key
+                    or edge["peer"] != connection["peer"]
+                    or edge["port"] != port
+                    or edge["starttime"] != connection["starttime"]
+                ):
+                    continue
+                for item in resources:
+                    if (
+                        program_key(item) != key
+                        or item["endtime"] >= connection["starttime"]
+                        or connection["starttime"] - item["starttime"] > 600
+                    ):
+                        continue
+                    refs = [
+                        cite("resources", item),
+                        cite("connections", connection),
+                        cite("edges", edge),
+                    ]
+                    if key not in pairs:
+                        examples.append(
+                            f"{key[0]} / {key[1]} · {item['category'].replace('_',' ')} before {connection['peer']}:{port} ({', '.join(refs)})."
+                        )
+                    pairs.add(key)
+                    links.append(refs)
+                # Repeated edge rows at the same endpoint are not independent support.
+                break
+        yield result(
+            "threat_hunting",
+            "compare_resource_and_public_connection",
+            ["resources", "connections", "edges"],
+            "Did a program appear in resource activity before an initiated public connection?",
+            f"{len(pairs)} device and program pairs matched within ten minutes with the same peer, port and start time in both network views. "
+            + " ".join(examples[:5]),
+            "The network views can share events. An installer or updater can produce this sequence. A shared program name does not establish process identity, file access or transfer.",
+            links=links,
+            ordered_pairs=len(pairs),
+        )
+
     sequence = sequence_review(groups, external)
     if sequence:
         yield sequence
+
+
+def assessment(challenges, requests):
+    """Grade only directly tested relationships. Never infer compromise from counts."""
+    leads = []
+    for check in challenges:
+        if not check["links"]:
+            continue
+        if check["name"] == "test_ordered_resource_and_network_groups":
+            leads.append("flagged program, resource and network sequence")
+        if check["name"] == "compare_resource_and_public_connection":
+            leads.append("resource activity before a public connection")
+    if any(
+        q.get("answer") and q.get("verification", {}).get("later_classes")
+        for q in requests
+    ):
+        leads.append("account activity after remote login")
+    return (
+        "Observed leads · " + " · ".join(leads) + ". Compromise unconfirmed."
+        if leads
+        else "Unconfirmed"
+    )
 
 
 def scope(groups, external):

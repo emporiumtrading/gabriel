@@ -848,3 +848,72 @@ def test_local_supervisor_stop_and_memory_scope(tmp_path, monkeypatch):
         make()
     a.forget()
     assert not make().history
+
+
+def test_public_program_pivot_needs_direction_and_exact_pair():
+    from gabriel.identity.hunt_session import resource_key
+
+    h = Hunt()
+    h.pivot = ("generated", 1700000000, "")
+    row = dict(device="unit-a", program="update.exe", peer="8.8.8.8", direction="true")
+    h.receipts = [dict(stage="connections", rows=[row, row])]
+    assert h.template("resources", "g1234567890")["reviewed"] == [resource_key(row)]
+    assert not h.template("resources", "g1234567890", include_network=False)["reviewed"]
+    for change in (
+        dict(peer="10.0.0.2"),
+        dict(direction="unknown"),
+        dict(program="bad|input"),
+        dict(direction="no"),
+    ):
+        h.receipts[0]["rows"] = [dict(row, **change)]
+        assert not h.template("resources", "g1234567890")["reviewed"]
+
+
+def test_resource_network_evidence_independent_of_initial_signal():
+    from gabriel.identity.hunt_challenges import analyze, assessment
+
+    common = dict(device="unit-b", program="update.exe")
+    resource = dict(
+        common, starttime=100, endtime=102, category="archive", object="bundle.zip"
+    )
+    conn = dict(
+        common,
+        starttime=700,
+        endtime=900,
+        peer="public.invalid",
+        port="443",
+        direction="true",
+    )
+    edge = dict(conn, program="UPDATE.EXE")
+    groups = dict(
+        resources=dict(ref="Q4", rows=[resource]),
+        connections=dict(ref="Q3", rows=[conn]),
+        edges=dict(ref="Q6", rows=[edge, edge]),
+    )
+
+    def check():
+        return next(
+            c
+            for c in analyze(groups, lambda peer: peer == "public.invalid")
+            if c["role"] == "threat_hunting"
+        )
+
+    comparison = check()
+    assert comparison["links"] == [["Q4 row 1", "Q3 row 1", "Q6 row 1"]]
+    assert comparison["metrics"]["ordered_pairs"] == 1
+    assert "Compromise unconfirmed" in assessment([comparison], [])
+    for record, change in [
+        (edge, dict(device="unit-a")),
+        (edge, dict(peer="other.invalid")),
+        (edge, dict(starttime=701)),
+        (edge, dict(port="80")),
+        (edge, dict(program="other.exe")),
+        (conn, dict(direction="unknown")),
+        (resource, dict(endtime=700)),
+        (resource, dict(starttime=99)),
+    ]:
+        original = record.copy()
+        record.update(change)
+        assert not check()["links"]
+        assert assessment([check()], []) == "Unconfirmed"
+        record.update(original)

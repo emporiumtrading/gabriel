@@ -402,7 +402,7 @@ class Hunt:
         self.closed = False
         self.interrupted = False
 
-    def template(self, stage, marker):
+    def template(self, stage, marker, *, include_network=True):
         if stage == "resources":
             pairs = sorted(
                 {
@@ -414,6 +414,21 @@ class Hunt:
                     if (key := resource_key(row))
                 }
             )
+            # Keep the existing scope and budget. Fill unused slots with exact
+            # pairs from initiated public connections, independent of flagging.
+            if include_network:
+                for receipt in self.receipts:
+                    if receipt["stage"] != "connections":
+                        continue
+                    for row in receipt["rows"]:
+                        if (
+                            len(pairs) < LIMIT
+                            and row["direction"].lower() in {"true", "1", "yes"}
+                            and pivots.external(row["peer"])
+                            and (key := resource_key(row))
+                            and key not in pairs
+                        ):
+                            pairs.append(key)
             return dict(
                 facet(stage, marker, self.pivot, reviewed=pairs), reviewed=pairs
             )
@@ -1152,7 +1167,7 @@ class Hunt:
             roles=review["roles"],
             exchanges=review["exchanges"],
             model_used=False,
-            assessment="Unconfirmed",
+            assessment=hunt_challenges.assessment(challenges, self.requests),
             gaps=self.gaps
             + [
                 "Up to 50,000 recent records per search and eight result rows (up to 50 visible groups for detailed checks). Counts overlap across searches.",
@@ -1187,6 +1202,9 @@ def replay(receipts, blocked=()):
                 raise ValueError("query mismatch")
             h.queue.pop()
         plan = h.template(plan["stage"], marker)
+        if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
+            # Preserve the exact prior signal-only template, including its scope.
+            plan = h.template("resources", marker, include_network=False)
         if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
             # Prior receipts used only the selected device. Rebuild that exact
             # template and retain its original scope during offline verification.
