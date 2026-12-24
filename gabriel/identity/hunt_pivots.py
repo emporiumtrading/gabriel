@@ -1,0 +1,253 @@
+"""Follow observations through a normalized activity model. No target-specific constants."""
+from collections import Counter
+from datetime import datetime, timezone
+from ipaddress import ip_address
+import re
+
+
+def external(value):
+    try:
+        return ip_address(value).is_global
+    except ValueError:
+        return False
+
+
+def select_lead(rows, ranks):
+    prevalence = Counter(r["program"].lower() for r in rows)
+    return max(
+        rows,
+        key=lambda r: (
+            ranks[r["signal"]],
+            -prevalence[r["program"].lower()],
+            -r["count"],
+        ),
+    )
+
+
+def choose_anchor(rows, lead):
+    candidates = [
+        r
+        for r in rows
+        if external(r["peer"]) and r["direction"].lower() not in {"false", "0", "no"}
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda x: (x["device"] == lead["device"], x["count"]))
+
+
+def moment(seconds):
+    return datetime.fromtimestamp(seconds, timezone.utc).strftime(
+        "%Y-%m-%d %H:%M:%S UTC"
+    )
+
+
+def summarize(groups):
+    facts = []
+
+    def note(stage, r, text):
+        facts.append(
+            dict(
+                ref=groups[stage]["ref"],
+                time=r["starttime"],
+                device=r["device"],
+                description=text,
+            )
+        )
+
+    connections = groups.get("connections", {}).get("rows", [])
+    for r in connections:
+        if external(r["peer"]):
+            note(
+                "connections",
+                r,
+                f"{r['program']} · {r['peer']}:{r['port']} · {r['count']} network events to {moment(r['endtime'])}. Connection metadata does not establish payload or bytes.",
+            )
+    lineage = groups.get("lineage", {}).get("rows", [])
+    resources = groups.get("resources", {}).get("rows", [])
+    logons = groups.get("access", {}).get("rows", [])
+    for r in groups.get("edges", {}).get("rows", []):
+        if external(r["peer"]):
+            note(
+                "edges",
+                r,
+                f"{r['actor']} · {r['program']} · {r['peer']}:{r['port']} ({r['count']}, may overlap connection groups)",
+            )
+    for r in lineage:
+        if r["hint"] != "ordinary" or any(
+            r["program"] == c["program"]
+            and r["device"] == c["device"]
+            and external(c["peer"])
+            for c in connections
+        ):
+            note(
+                "lineage",
+                r,
+                f"{r['actor']} · {r['parent']} → {r['program']} · {r['hint']} · process key {r['pid']}",
+            )
+    for r in resources:
+        if r["category"] != "routine":
+            note(
+                "resources",
+                r,
+                f"{r['actor']} · {r['program']} · {r['category']} · {r['object']} ({r['count']})",
+            )
+    for r in logons:
+        if r["access"] != "local":
+            note(
+                "access",
+                r,
+                f"{r['actor']} · {r['access']} · source {r['sourcehost']} · target {r['destination']} ({r['count']})",
+            )
+    facts.sort(key=lambda f: f["time"])
+    return facts
+
+
+def role_review(groups, review):
+    """Independent checks against the same receipts. A counter-check may reject an inference."""
+    get = lambda stage: groups.get(stage, {}).get("rows", [])
+    checks = {}
+
+    def say(role, stages, finding, challenge):
+        refs = [groups[k]["ref"] for k in stages if get(k)]
+        if not refs:
+            return
+        checks[role] = dict(
+            skill=review["roles"][role]["skill"],
+            evidence=refs,
+            finding=finding,
+            challenge=challenge,
+            state="bounded_rule_review",
+            priority="review",
+            confidence="unqualified",
+        )
+
+    inventory = get("inventory")
+    if inventory:
+        say(
+            "telemetry_health",
+            ["inventory"],
+            f"{len(inventory)} returned source/device groups. Verify provider coverage and time bounds.",
+            "Top groups omit low-volume sources. Missing telemetry can hide activity.",
+        )
+    lead = get("signals")
+    distinct = {r["program"] for r in lead if r["signal"] == "process_review"}
+    if distinct:
+        say(
+            "alert_triage",
+            ["signals"],
+            f"{len(distinct)} program names with URL, temporary-path or encoding signals.",
+            "Installer and management processes often produce these signals. Check independent events.",
+        )
+    public = [r for r in get("connections") if external(r["peer"])]
+    devices = {r["device"] for r in public}
+    peers = {r["peer"] for r in public}
+    if peers:
+        say(
+            "threat_intelligence",
+            ["connections"],
+            "Observed public peer candidates: " + ", ".join(sorted(peers)) + ".",
+            "No supplied reputation or ownership evidence. A public IP is not a confirmed malicious indicator.",
+        )
+        say(
+            "incident_scoping",
+            ["connections", "access"],
+            "External peer activity was observed on "
+            + ", ".join(sorted(devices))
+            + ". Other devices require independent evidence.",
+            "A related account or a connection attempt does not demonstrate successful execution on a second device.",
+        )
+    auth = get("access")
+    if auth:
+        say(
+            "identity_access",
+            ["access"],
+            "Observed access classes: "
+            + ", ".join(sorted({r["access"] for r in auth}))
+            + ".",
+            "Explicit credentials, failed logons and share checks must be separated from successful sessions.",
+        )
+    lineage = get("lineage")
+    if lineage:
+        say(
+            "malware_memory_exploit",
+            ["lineage", "resources"],
+            f"{len(lineage)} process groups examined. Review non-routine lineage before classifying executables.",
+            "Names do not authenticate binaries. No binary contents, signature verification or memory evidence.",
+        )
+        say(
+            "detection_engineering",
+            ["lineage", "signals"],
+            "Review rare parent/child combinations alongside execution context.",
+            "No labeled baseline or false-positive validation. Do not deploy an automated rule.",
+        )
+    links = []
+    for c in public:
+        for r in lineage:
+            if (
+                r["device"] != c["device"]
+                or r["program"].lower() != c["program"].lower()
+            ):
+                continue
+            if not r["starttime"] - 60 <= c["starttime"] <= r["endtime"] + 900:
+                continue
+            links.append(
+                r["device"]
+                + " · "
+                + r["parent"]
+                + " → "
+                + r["program"]
+                + " · "
+                + c["peer"]
+            )
+    if links:
+        say(
+            "threat_hunting",
+            ["lineage", "connections"],
+            "Time and executable overlap: " + "; ".join(dict.fromkeys(links))[:420],
+            "Check GUIDs and clock alignment. A name/time match is suggestive, not a unique process binding.",
+        )
+    matches = {
+        (e["device"], e["actor"], e["program"], e["peer"])
+        for e in get("edges")
+        for c in public
+        if e["actor"].lower() not in {"unknown", "redacted", "-", ""}
+        and e["program"].lower() not in {"unknown", "redacted", "-", ""}
+        and all(e[k] == c[k] for k in ("device", "program", "peer", "port"))
+        and max(e["starttime"], c["starttime"]) <= min(e["endtime"], c["endtime"])
+    }
+    if matches and not links:
+        say(
+            "threat_hunting",
+            ["connections", "edges"],
+            "Overlapping device, account, program and public endpoint groups: "
+            + "; ".join(" · ".join(m) for m in sorted(matches))[:420],
+            "Account labels come from the endpoint groups. Overlap does not prove identity, transfer or intent.",
+        )
+    if public and not links and not matches:
+        # Unknown accounts do not invalidate a network tuple. Never infer the actor.
+        for c in public:
+            related = [
+                e
+                for e in get("edges")
+                if all(e[k] == c[k] for k in ("device", "program", "peer", "port"))
+                and c["program"].lower() not in {"unknown", "redacted", "-", ""}
+                and c["starttime"] <= e["starttime"] <= e["endtime"] <= c["endtime"]
+            ]
+            if related:
+                total = sum(e["count"] for e in related)
+                say(
+                    "threat_hunting",
+                    ["connections", "edges"],
+                    f"{c['device']} · {c['program']} · {c['peer']}:{c['port']} · {len(related)} endpoint groups account for {total} events against {c['count']} in the connection summary. Actor unresolved.",
+                    "The two projections may describe the same records. Do not add counts or infer transfer from network events.",
+                )
+                break
+    if public and lineage:
+        say(
+            "response_remediation",
+            ["connections", "lineage"],
+            "Preserve session, process and connection evidence for analyst validation. No response action performed.",
+            "Validate system ownership and service dependencies before containment.",
+        )
+    review["roles"].update(checks)
+    return checks

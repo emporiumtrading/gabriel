@@ -1,0 +1,238 @@
+"""Synthetic UI, real Docker planner, browser requests intercepted before network."""
+import html
+from pathlib import Path
+import re
+import sys
+from urllib.parse import urlsplit, parse_qs
+
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tooling.scripts.gabriel_hunt_pilot import FIXTURE, PATH, Halt, run, approved_url
+
+
+def exercise(browser, image, stop=False):
+    ctx = browser.new_context(service_workers="block")
+    source = ctx.new_page()
+    panel = ctx.new_page()
+    calls = []
+
+    def serve(route):
+        url = route.request.url
+        if not url.startswith(FIXTURE + PATH):
+            return route.abort()
+        q = parse_qs(urlsplit(url).query).get("q")
+        if not q:
+            return route.fulfill(
+                content_type="text/html",
+                body="""<title>Search | Splunk</title><div>Search History</div>
+                <div class="search-field-wrapper"><div class="ace_editor" style="height:80px"><textarea autofocus></textarea><span class="ace_line"></span></div></div>
+                <div class="search-button"><a href="#" aria-label="Search Button">Search</a></div>
+                <script>
+                 const area=document.querySelector('textarea'),line=document.querySelector('.ace_line');
+                 document.querySelector('.ace_editor').onclick=()=>area.focus();
+                 area.oninput=()=>{line.textContent=area.value.slice(0,90);const wrap=document.createElement('span');wrap.className='ace_line';wrap.textContent=String.fromCharCode(160).repeat(4)+area.value.slice(90);line.after(wrap)};
+                 document.querySelector('.search-button a').onclick=e=>{e.preventDefault();location.search='?q='+encodeURIComponent('search '+area.value)};
+                </script>""",
+            )
+        spl = q[0]
+        calls.append(spl)
+        assert spl.startswith("search index=*") and "head 50000" in spl
+        columns = spl.split(" | table ")[1].split(" |")[0].split()
+        marker = spl.split()[-1]
+        assert re.fullmatch("g[a-f0-9]{10}", marker)
+        values = dict(
+            stream="synthetic",
+            device="test-71",
+            kind="7",
+            signal="process",
+            starttime="1760000000",
+            endtime="1760000060",
+            count="4",
+            principal="c" * 64,
+            program="unit.exe",
+            parent="fixture",
+            hint="ordinary",
+            direction="unknown",
+            peer="unit.invalid",
+            port="80",
+        )
+        body = (
+            "<title>Fixture | Splunk</title><table><tr>"
+            + "".join(
+                "<th>" + html.escape(marker if k == "count" else k) + "</th>"
+                for k in columns
+            )
+            + "</tr><tr>"
+            + "".join("<td>" + values[k] + "</td>" for k in columns)
+            + "</tr></table>"
+        )
+        if stop:
+            panel.locator("#stop").click()
+        route.fulfill(content_type="text/html", body=body)
+
+    ctx.route("**/*", serve)
+    source.goto(FIXTURE + PATH)
+    try:
+        run(source, panel, FIXTURE, image)
+    except Halt:
+        pass
+    else:
+        raise AssertionError("approval missing")
+    assert not calls
+    r = run(source, panel, FIXTURE, image, approved=True, search_approved=True)
+    if stop:
+        assert len(calls) == 1 and not r["receipts"], (len(calls), r["status"])
+    else:
+        assert (
+            len(calls) == 6 == len(r["receipts"])
+            and len(r["roles"]) == 13
+            and r["exchanges"]
+        ), (len(calls), r["status"], panel.locator("#status").inner_text())
+        assert panel.locator("details").count() >= 19 and "test-71" in calls[2]
+    print(
+        "stopped" if stop else "complete",
+        len(calls),
+        len(r["receipts"]),
+        len(r["roles"]),
+        flush=True,
+    )
+    ctx.close()
+
+
+def general(browser):
+    ctx = browser.new_context(service_workers="block")
+    tab = ctx.new_page()
+    panel = ctx.new_page()
+    origin = "https://information.invalid"
+    pages = {
+        "/": "<h1>Markets</h1><a href='/quote/XYZ/'>Stock</a><a href='/trade'>Trade</a><a href='https://external.invalid/news'>News</a>",
+        "/quote/XYZ/": "<h1>Stock price</h1><p>XYZ $12.00 +2.5%</p><a href='/quote/XYZ/financials/'>Earnings</a>",
+        "/quote/XYZ/financials/": "<h1>Quarterly earnings</h1><p>Revenue $40.2M</p>",
+    }
+    visited = []
+
+    def serve(route):
+        visited.append(route.request.url)
+        route.fulfill(
+            content_type="text/html",
+            body="<title>Markets and finance</title>"
+            + pages.get(urlsplit(route.request.url).path, ""),
+        )
+
+    ctx.route("**/*", serve)
+    tab.goto(origin + "/")
+    try:
+        run(tab, panel, origin, approved=True, search_approved=True)
+    except Halt:
+        pass
+    else:
+        raise AssertionError("unexpected vendor search capability")
+    r = run(tab, panel, origin, approved=True)
+    assert visited == [origin + x for x in pages], visited
+    assert "Financial markets" in r["views"][0]["topic"]
+    assert "1 positive" in r["views"][1]["summary"]
+    assert "Revenue $40.2M" in panel.locator("#log").inner_text()
+    print(
+        "Finance fixture: 3 observations, no trade, no cross-site navigation or vendor search",
+        flush=True,
+    )
+    ctx.close()
+
+
+def menus(browser):
+    from tempfile import TemporaryDirectory
+    from gabriel.identity.surface_memory import SurfaceMemory
+
+    origin = "https://portal.invalid"
+    html = """<title>Operations</title><h1>System health</h1>
+    <button id="menu" aria-haspopup="menu">Modules</button>
+    <nav hidden><a href="/devices">Devices</a></nav>
+    <button role="tab" id="t">Metrics</button>
+    <section hidden id="metrics">Latency 50 ms</section>
+    <input type="search" value="secrets-do-not-store">
+    <button id="remove" aria-haspopup="menu">Delete</button>
+    <aside style="overflow:auto;height:80px"><div style="height:155px"></div><a href="/alerts">Alerts</a></aside>
+    <details><summary>Overview</summary>uptime</details>
+    <form><button aria-haspopup="menu">Reports</button></form>
+    <a href="https://other.invalid/data">Data</a>
+    <script>
+    document.querySelector('#menu').onclick=()=>document.querySelector('nav').hidden=false;
+    document.querySelector('#t').onclick=()=>{document.querySelector('#metrics').hidden=false;document.querySelector('#t').setAttribute('aria-selected','true')};
+    document.querySelector('#remove').onclick=()=>location.href='/delete';
+    </script>"""
+    with TemporaryDirectory() as root:
+        for run_id in range(2):
+            ctx = browser.new_context(service_workers="block")
+            seen = []
+
+            def serve(route):
+                seen.append(route.request.url)
+                route.fulfill(
+                    content_type="text/html",
+                    body=html
+                    if route.request.url == origin + "/"
+                    else "<title>Devices</title>",
+                )
+
+            ctx.route("**/*", serve)
+            tab = ctx.new_page()
+            panel = ctx.new_page()
+            tab.goto(origin + "/")
+            r = run(tab, panel, origin, approved=True, memory_root=root, case="fixture")
+            s = r["surface"]
+            assert (
+                s["kinds"]["input"] == 1 and s["kinds"]["tab"] == 1 and s["views"] == 3
+            ), s
+            assert any("Tab · Metrics" in a for a in s["actions"])
+            assert s["reobserved"] > 0 if run_id else s["reobserved"] == 0
+            assert seen == [origin + "/", origin + "/alerts", origin + "/devices"], seen
+            ctx.close()
+        memory = SurfaceMemory(root, "fixture", origin)
+        raw = memory.path.read_text()
+        assert not any(
+            token in raw
+            for token in ("secrets-do-not-store", "/devices", origin, "Metrics")
+        )
+        assert not SurfaceMemory(root, "unrelated", origin).read()
+        assert not SurfaceMemory(root, "fixture", origin + ".other").read()
+        assert any(
+            row["destination"] and row["source"] != row["destination"]
+            for row in memory.read().values()
+        )
+        assert s["interactions"] >= s["verified_changes"] > 0
+        memory.update([], blind=True)
+        assert memory.path.read_text() == raw
+        memory.forget()
+        assert not memory.path.with_suffix(".blind.json").exists()
+        assert not memory.read()
+        print(
+            "Menus, tabs, disclosures, exclusion of forms and destructive controls, persistent scope and forget passed",
+            flush=True,
+        )
+
+
+if __name__ == "__main__":
+    for unsafe in (
+        "| collect index=bad",
+        "| outputlookup x",
+        "| delete",
+        "| inputlookup x",
+    ):
+        try:
+            approved_url(
+                FIXTURE, "index=* earliest=0 latest=now | head 50000 " + unsafe
+            )
+        except Halt:
+            pass
+        else:
+            raise AssertionError
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(
+            chromium_sandbox=True, args=["--disable-background-networking"]
+        )
+        menus(b)
+        general(b)
+        exercise(b, sys.argv[1])
+        exercise(b, sys.argv[1], True)
+        b.close()

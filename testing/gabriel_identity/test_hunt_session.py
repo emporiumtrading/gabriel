@@ -1,0 +1,212 @@
+"""Generated observations, no account, vendor data or network."""
+import pytest
+from gabriel.identity.hunt_session import Hunt, query, parse, RANK, replay
+
+
+def fixture(plan, device="unit-01", signal="process"):
+    common = dict(
+        device=device,
+        signal=signal,
+        kind="1",
+        stream="fixture",
+        starttime="1760000000",
+        endtime="1760000100",
+        principal="a" * 64,
+        parent="fixture",
+        hint="ordinary",
+        direction="unknown",
+        peer="example.invalid",
+        port="443",
+        program="viewer",
+    )
+    common[plan["marker"]] = "12"
+    rows = [common]
+    if plan["stage"] == "timeline":
+        rows.append(dict(common, signal="network"))
+    if plan["stage"] == "identity":
+        rows.append(dict(common, device="unit-02"))
+    return [plan["columns"]] + [[r[k] for k in plan["columns"]] for r in rows]
+
+
+def test_blind_feedback():
+    h = Hunt()
+    while plan := h.plan():
+        assert "head 50000" in plan["spl"] and "sort 8" in plan["spl"]
+        if plan["stage"] == "timeline":
+            assert "unit-01" in plan["spl"] and "1759998200" in plan["spl"]
+        h.accept(fixture(plan))
+    r = h.report()
+    assert len(r["receipts"]) == 7 and len(r["roles"]) == 13 and r["exchanges"]
+    assert (
+        r["devices"] == ["unit-01", "unit-02"]
+        and r["hypothesis"]["signal"] == "process"
+    )
+    assert r["roles"]["threat_hunting"]["evidence"] == ["Q2", "Q7"]
+    skill = r["roles"]["threat_hunting"]["skill"]
+    assert skill["executed"] and skill["metrics"]["reported_activity_count"] == 2
+    assert skill["evidence"] == ["Q2", "Q7"]
+    assert not r["roles"]["cloud_supply_chain"]["skill"]["executed"]
+    assert replay(r["receipts"])["roles"] == r["roles"]
+    r["receipts"][-1]["rows"][0]["count"] += 1
+    with pytest.raises(ValueError, match="receipt mismatch"):
+        replay(r["receipts"])
+    assert r["roles"]["cloud_supply_chain"]["state"] == "abstained"
+    assert not r["model_used"] and r["assessment"] == "Unconfirmed"
+    with pytest.raises(ValueError):
+        h.plan()
+
+
+@pytest.mark.parametrize(
+    "bad", ["unknown", "a|collect", 'a"+foo', "a\\n", "-", "x*", "x$", "a b"]
+)
+def test_unsafe_pivot(bad):
+    with pytest.raises(ValueError):
+        query("timeline", "g0123456789", (bad, 1, ""))
+    h = Hunt()
+    h.accept(fixture(h.plan()))
+    h.accept(fixture(h.plan(), device=bad))
+    assert h.plan() is None and not h.hypothesis
+
+
+@pytest.mark.parametrize("signal", list(RANK))
+def test_independent_hypothesis(signal):
+    h = Hunt()
+    h.accept(fixture(h.plan()))
+    assert not h.hypothesis
+    h.accept(fixture(h.plan(), signal=signal))
+    assert h.hypothesis["signal"] == signal
+    assert h.plan()["stage"] == "timeline"
+    assert h.report()["status"] == "incomplete"
+    with pytest.raises(ValueError):
+        h.accept([])
+
+
+def test_invalid_result():
+    h = Hunt()
+    p = h.plan()
+    stale = fixture(p)
+    stale[0] = ["old"]
+    with pytest.raises(ValueError):
+        parse(p, stale)
+    with pytest.raises(ValueError):
+        parse(p, fixture(p) * 10)
+    with pytest.raises(ValueError):
+        query("export", "g0123456789")
+    with pytest.raises(ValueError):
+        query("signals", "g01234567|x")
+    with pytest.raises(ValueError):
+        query("identity", "g0123456789", ("unit", 1, "bad"))
+    with pytest.raises(ValueError):
+        h.plan()
+    h.accept([p["columns"], ["0" if k == p["marker"] else "" for k in p["columns"]]])
+    assert h.plan() is None and h.report()["gaps"]
+
+
+def test_rare_lead_drives_bounded_followups_and_challenges():
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    h = Hunt()
+    h.accept(fixture(h.plan()))
+    plan = h.plan()
+    table = fixture(plan, signal="process_review")
+    other = fixture(plan, device="test-22", signal="process_review")[1]
+    other[plan["columns"].index("program")] = "utility"
+    other[plan["columns"].index(plan["marker"])] = "1"
+    h.accept(table + [other])
+    assert h.hypothesis["device"] == "test-22"
+    while plan := h.plan():
+        assert approved_url(FIXTURE, plan["spl"]).startswith(FIXTURE)
+        if plan["stage"] == "connections":
+            h.accept(fixture(plan, device="test-22"))
+            continue
+        if plan["stage"] in {"resources", "lineage"}:
+            assert "test-22" in plan["spl"]
+        values = dict(
+            actor="operator",
+            program="utility",
+            device="test-22",
+            parent="viewer",
+            pid="ab34",
+            hint="temp",
+            category="user_file",
+            object="a.txt",
+            access="local",
+            sourcehost="unknown",
+            destination="unit01",
+            peer="test.invalid",
+            port="80",
+            count="1",
+            starttime="1760000000",
+            endtime="1760000000",
+        )
+        item = [values["count" if k == plan["marker"] else k] for k in plan["columns"]]
+        with pytest.raises(ValueError):
+            parse(plan, [plan["columns"], item[:-1]])
+        with pytest.raises(ValueError):
+            parse(plan, [plan["columns"]] + [item] * 51)
+        h.accept([plan["columns"], item])
+    report = h.report()
+    assert len(report["receipts"]) == 7 and report["chronology"]
+    assert report["roles"]["malware_memory_exploit"]["evidence"] == ["Q4", "Q5"]
+    assert report["roles"]["identity_access"]["evidence"] == ["Q6"]
+    assert report["roles"]["recovery_learning"]["state"] == "abstained"
+
+
+def test_previous_denial_never_retried():
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    plan = h.plan()
+    t = fixture(plan, signal="process_review")
+    h.accept(t + [fixture(plan, device="other-device")[1]])
+    p = h.plan()
+    assert p["stage"] == "connections"
+    h.accept(fixture(p))
+    assert h.plan()["stage"] == "resources"
+    assert "lineage" in h.gaps[-1]
+
+
+def test_exact_empty_counter_and_stale_table():
+    h = Hunt()
+    h.accept(fixture(h.plan()))
+    plan = h.plan()
+    row = ["0" if k == plan["marker"] else "" for k in plan["columns"]]
+    table = [plan["columns"] + ["records"], row + ["0"]]
+    assert parse(plan, table) == []
+    table[1][-1] = "1"
+    with pytest.raises(ValueError):
+        h.accept(table)
+    report = h.report()
+    assert report["status"] == "incomplete"
+    assert [r["stage"] for r in report["receipts"]] == ["inventory"]
+
+
+def test_group_matching_requires_same_endpoint_and_interval(monkeypatch):
+    from gabriel.identity import hunt_pivots
+
+    row = dict(
+        device="test-22",
+        program="demo",
+        peer="fixture.invalid",
+        port="80",
+        starttime=100,
+        endtime=120,
+        count=9,
+    )
+    monkeypatch.setattr(hunt_pivots, "external", lambda peer: peer == "fixture.invalid")
+    edge = dict(row, actor="unknown")
+    groups = dict(
+        connections=dict(ref="Q3", rows=[row]), edges=dict(ref="Q6", rows=[edge])
+    )
+
+    def run():
+        from gabriel.identity.local_investigation import ROLES
+
+        return hunt_pivots.role_review(
+            groups, dict(roles={k: dict(skill={}) for k in ROLES})
+        )
+
+    assert "9 events" in run()["threat_hunting"]["finding"]
+    edge["port"] = "81"
+    assert "threat_hunting" not in run()
+    edge.update(port="80", starttime=130, endtime=140)
+    assert "threat_hunting" not in run()

@@ -365,6 +365,11 @@ async function casePicker(expected,selectedId) {
         node(panel,"h3","Tab "+(i+1)+" · "+(items.at(-1)?.platform || "Awaiting first view"));
         node(panel,"p",(t.current?"Connected":"Interrupted or expired")+" · "+t.captures+" captures · expires "+t.expires);
         for (const view of items) {
+          if (view.overview) {
+            node(panel,"strong",view.overview.topic);
+            node(panel,"p",view.overview.summary);
+            if (view.overview.highlights.length) node(panel,"p",view.overview.highlights.join(" · "));
+          }
           const text=[...view.capabilities,...view.leads,...view.counts.map(([code,n])=>"Code "+code+" × "+n)].map(name).join(", ");
           cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+view.links+" candidate links"),[view.evidence]);
         }
@@ -385,6 +390,11 @@ async function casePicker(expected,selectedId) {
           detail.open=!!results.querySelector('details[data-role="'+role+'"][open]');
           detail.dataset.role=role;
           node(detail,"summary",name(role)+" · "+(x.evidence.length?name(x.priority):"waiting for evidence"));
+          if (x.skill) {
+            const s=x.skill;
+            node(detail,"p",(s.executed?"Ran ":"Skipped ")+s.name.replaceAll("_"," ")+" · "+s.status.replaceAll("_"," "));
+            if (s.executed) cite(node(detail,"p",Object.entries(s.metrics).map(([k,v])=>k.replaceAll("_"," ")+" "+v).join(" · ")),s.evidence);
+          }
           cite(node(detail,"p",x.finding+" "+x.challenge+" Confidence: "+x.confidence),x.evidence);
         }
       }

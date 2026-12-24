@@ -198,3 +198,21 @@ def test_conflict_summary_bound():
     result=analyze('identity_access',doc,'local')
     assert len(result['contradictions'])==32
     assert any('summary limit' in s for s in result['uncertainty'])
+
+
+@pytest.mark.parametrize('role,kind,data,expected,urgency', CASES)
+def test_local_skill_execution_and_missing_input(role, kind, data, expected, urgency):
+    from gabriel.identity.local_investigation import SKILL_INPUTS, local_skill
+
+    assert set(SKILL_INPUTS) == set(ROLES)
+    assert len({v[0] for v in SKILL_INPUTS.values()}) == 13
+    doc = document(kind, data)
+    before = deepcopy(doc)
+    result = local_skill(role, doc)
+    assert doc == before
+    assert result['executed'] and result['status']
+    assert result['evidence'] == [doc['facts'][0]['evidence_id']]
+    assert result['metrics']
+    unrelated = document('artifact', {'integrity':'unknown','custody':'unknown'}) if kind == 'coverage' else document()
+    skipped = local_skill(role, unrelated)
+    assert not skipped['executed'] and skipped['evidence'] == [] and skipped['metrics'] == {}

@@ -1,0 +1,744 @@
+"""Bounded, provider-free investigation of aggregate Splunk Search results."""
+from datetime import datetime, timezone
+from hashlib import sha256
+from uuid import uuid4
+import json
+import re
+import sys
+
+from gabriel.identity import hunt_pivots as pivots
+from gabriel.identity.local_investigation import interpret, coordinate, ROLES, TRANSFER
+
+# Never interpolate source text, search history, or model output. The only pivot
+# parameters are a strict host token, integer times and a digest of the actor.
+BASE = "index=* earliest=0 latest=now"
+LIMIT = 8
+# Prefer declared schema fields. Shape-only matches are leads, never definitive
+# event semantics. No raw command lines, messages or file contents are returned.
+FIELDS = (
+    ' | eval device=coalesce(Computer,ComputerName,host,"unknown"), '
+    'actor=coalesce(User,TargetUserName,SubjectUserName,Account_Name,user,Account_Name,"unknown"), '
+    'kind=coalesce(EventCode,EventID,event_id,"unknown"), '
+    'stream=coalesce(Channel,Provider_Name,ProviderName,LogName,SourceName,sourcetype,"unknown")'
+)
+SIGNALS = (
+    ' | eval family=lower(stream." ".coalesce(source,"")), signal=case('
+    'kind=1102 AND match(family,"security"),"audit_clear",'
+    'in(kind,4720,4728,4732,4756) AND isnotnull(TargetUserName),"account_change",'
+    'kind=4625 AND (isnotnull(LogonType) OR match(family,"security")),"failed_login",'
+    'kind=4624 AND (isnotnull(LogonType) OR match(family,"security")),"login",'
+    'kind=4648 AND isnotnull(TargetUserName),"explicit_auth",'
+    'isnotnull(DestinationIp) AND isnotnull(DestinationPort),"network",'
+    'isnotnull(QueryName),"dns",isnotnull(TargetFilename),"file",'
+    'isnotnull(TargetObject),"registry",'
+    'isnotnull(CommandLine) AND isnotnull(Image) AND (like(lower(CommandLine),"%encodedcommand%") OR like(lower(Image),"%temp%") OR like(lower(CommandLine),"%http%")),"process_review",'
+    'isnotnull(ParentImage) OR (kind=1 AND match(family,"sysmon")),"process",'
+    'isnotnull(TargetImage) AND isnotnull(SourceImage),"process_access",true(),"other")'
+)
+PROGRAM = r' | eval program=mvindex(split(replace(coalesce(Image,ProcessName,process_name,"unknown"),"\\\\","/"),"/"),-1)'
+PARENT = r' | eval parent=mvindex(split(replace(coalesce(ParentImage,"unknown"),"\\\\","/"),"/"),-1)'
+SUMMARY = "count min(_time) as starttime max(_time) as endtime"
+ROLL = " | eval starttime=floor(starttime), endtime=ceil(endtime)"
+SAFE_HOST = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}")
+RANK = {
+    "audit_clear": 10,
+    "process_review": 9,
+    "explicit_auth": 7,
+    "registry": 2,
+    "process_access": 2,
+    "account_change": 6,
+    "failed_login": 5,
+    "process": 4,
+    "network": 3,
+    "file": 2,
+    "dns": 1,
+    "login": 1,
+    "other": 0,
+}
+HYPOTHESES = {
+    "process_review": "Process fields show a temporary location, URL or encoded command. Test updater and administrative explanations against lineage and network observations.",
+    "explicit_auth": "An explicit credential-use event may be routine administration. Check timing, account scope and related hosts.",
+    "registry": "A registry operation may reflect installation or persistence. Verify the source process.",
+    "process_access": "Cross-process access may be a monitoring tool. Check provenance before escalation.",
+    "audit_clear": "An audit gap may conceal activity. Check surrounding events and authorized maintenance.",
+    "account_change": "Account changes may precede unusual access. Compare actors, times and devices.",
+    "failed_login": "Failed authentication may be followed by access. Compare identities and outcomes.",
+    "process": "An unusual process may have related file or network activity. Compare time and device.",
+    "network": "A network connection may be linked to an unusual process. Check nearby activity.",
+    "file": "File creation may have a related process. Check source and timing.",
+    "dns": "Name lookups may precede connections. Look for matching devices and times.",
+    "login": "A login may be part of a broader session. Check account and device distribution.",
+    "other": "Activity may cluster on a device. Verify source semantics before classification.",
+}
+
+
+def token(value):
+    return bool(SAFE_HOST.fullmatch(value)) and value.lower() not in {
+        "unknown",
+        "null",
+        "none",
+        "redacted",
+        "localhost",
+    }
+
+
+# Use standard visible result tables. No raw records, full command lines or message fields.
+def facet(stage, marker, pivot):
+    host, when, _ = pivot
+    if not token(host) or type(when) != int or not 1 <= when < 4102444800:
+        raise ValueError("invalid evidence pivot")
+    fields = ' | eval device=coalesce(Computer,ComputerName,host,"unknown"), actor=coalesce(User,TargetUserName,SubjectUserName,Account_Name,user,"unknown"), kind=coalesce(EventCode,EventID,"unknown")'
+    # Keep account labels inside the approved case, never in a URL pivot.
+    fields += r' | eval actor=if(match(actor,"^[a-zA-Z0-9_.@\\\\$-]{1,64}$"),actor,"redacted")'
+    if stage == "lineage":
+        body = (
+            fields
+            + ' | where device="'
+            + host
+            + '" AND (isnotnull(CommandLine) OR isnotnull(ParentImage))'
+            + PROGRAM
+            + PARENT
+        )
+        body += (
+            ' | eval cmd=lower(coalesce(CommandLine,"")), pid=substr(sha256(coalesce(ProcessGuid,ProcessGUID,ProcessId,"unknown")),1,12),'
+            ' hint=case(like(cmd,"%encodedcommand%"),"encoded",like(cmd,"%upload%") OR like(cmd,"%--data%") OR like(cmd,"% -t %"),"possible_upload",'
+            ' like(cmd,"%http%"),"web_reference",like(cmd,"%compress%") OR like(cmd,"%.zip%") OR like(cmd,"%.7z%"),"archive_reference",'
+            ' like(cmd,"%temp%") OR like(cmd,"%downloads%"),"user_directory",like(cmd,"%hidden%"),"hidden",true(),"ordinary")'
+        )
+        names = "device actor parent program pid hint"
+        rank = 'if(hint="ordinary",0,1)'
+    elif stage == "resources":
+        body = (
+            fields
+            + ' | where device="'
+            + host
+            + '" AND (isnotnull(TargetFilename) OR isnotnull(QueryName) OR isnotnull(TargetObject))'
+            + PROGRAM
+        )
+        body += (
+            r' | eval object=substr(replace(coalesce(TargetFilename,QueryName,TargetObject),"\\\\","/"),1,108),'
+            ' category=case(isnotnull(QueryName),"dns",match(lower(object),"[.](zip|7z|rar|tar|gz)$"),"archive",'
+            ' match(lower(object),"[.](exe|ps1|cmd|bat|vbs|js|dll|lnk|hta|iso)$"),"executable_or_script",'
+            ' like(lower(object),"%/downloads/%"),"download_path",like(lower(object),"%/run/%"),"autorun_path",'
+            ' like(lower(object),"%/users/%") AND NOT like(lower(object),"%/appdata/%"),"user_file",true(),"routine")'
+        )
+        names = "device actor program category object"
+        rank = 'case(category="archive",5,category="download_path",4,category="user_file",3,category="executable_or_script",2,category="dns",1,true(),0)'
+    elif stage == "access":
+        body = fields + (
+            " | eval LogonType=coalesce(LogonType,Logon_Type), ShareName=coalesce(ShareName,Share_Name), TargetServerName=coalesce(TargetServerName,Target_Server_Name), TaskName=coalesce(TaskName,Task_Name)"
+            " | where isnotnull(LogonType) OR isnotnull(ShareName) OR isnotnull(TargetServerName) OR isnotnull(TaskName)"
+            ' | eval sourcehost=coalesce(IpAddress,SourceNetworkAddress,Source_Network_Address,WorkstationName,Workstation_Name,"unknown"),'
+            " destination=coalesce(ShareName,TargetServerName,TaskName,device),"
+            ' access=case(isnotnull(ShareName),"share_event",isnotnull(TaskName),"task_event",'
+            ' kind=4648,"explicit_credentials",kind=4625,"failure",kind=4624 AND in(LogonType,3,10),"remote_login",true(),"local")'
+        )
+        names = "device actor sourcehost destination access"
+        rank = 'case(access="local",0,access="remote_login",1,true(),2)'
+    elif stage == "edges":
+        body = (
+            fields
+            + (" | where isnotnull(DestinationIp) OR isnotnull(SourceIp)")
+            + PROGRAM
+            + (
+                ' | eval peer=coalesce(DestinationIp,"unknown"), port=coalesce(DestinationPort,"unknown"), sourcehost=coalesce(SourceIp,"unknown"), pid=substr(sha256(coalesce(ProcessGuid,ProcessGUID,ProcessId,"unknown")),1,12)'
+            )
+        )
+        names = "device actor program peer port sourcehost pid"
+        rank = 'if(device="' + host + '",1,0)'
+    else:
+        raise ValueError("unknown facet")
+    keys = names.split() + ["count", "starttime", "endtime"]
+    spl = (
+        BASE
+        + " | head 50000"
+        + body
+        + " | stats "
+        + SUMMARY
+        + " by "
+        + names
+        + ROLL
+        + " | eval priority="
+        + rank
+        + " | sort 50 -priority "
+        + ("-count" if stage == "edges" else "+count")
+        + " +starttime | table "
+        + " ".join(keys)
+        + " | appendpipe [ stats count as records | where records=0 | eval count=0 ] | rename count as "
+        + marker
+    )
+    return dict(
+        stage=stage,
+        marker=marker,
+        spl=spl,
+        columns=[marker if k == "count" else k for k in keys],
+        max_rows=50,
+    )
+
+
+def query(stage, marker, pivot=None):
+    if not re.fullmatch("g[a-f0-9]{10}", marker):
+        raise ValueError("invalid result marker")
+    if stage in {"access", "edges", "resources", "lineage"}:
+        return facet(stage, marker, pivot)
+    base = BASE
+    if stage == "inventory":
+        body = FIELDS + " | stats " + SUMMARY + " by stream device"
+        columns = "stream device count starttime endtime"
+    elif stage == "signals":
+        body = (
+            FIELDS
+            + SIGNALS
+            + PROGRAM
+            + " | stats "
+            + SUMMARY
+            + " by stream device signal kind program"
+        )
+        columns = "stream device signal kind program count starttime endtime"
+    elif stage in {"timeline", "entities", "connections", "processes", "identity"}:
+        host, when, actor = pivot
+        if not token(host) or type(when) != int or not 1 <= when < 4102444800:
+            raise ValueError("untrusted pivot")
+        if stage == "identity":
+            if not re.fullmatch("[a-f0-9]{64}", actor):
+                raise ValueError("invalid actor pivot")
+            body = (
+                FIELDS
+                + ' | where sha256(actor)="'
+                + actor
+                + '"'
+                + SIGNALS
+                + " | stats "
+                + SUMMARY
+                + " by device signal"
+            )
+            columns = "device signal count starttime endtime"
+        else:
+            if stage == "timeline":
+                base = f"index=* earliest={max(0,when-1800)} latest={when+1801}"
+            body = FIELDS + ' | where device="' + host + '"' + SIGNALS
+            if stage == "entities":
+                body += (
+                    ' | eval principal=if(actor="unknown","unknown",sha256(actor)) | stats '
+                    + SUMMARY
+                    + " by principal signal"
+                )
+                columns = "principal signal count starttime endtime"
+            elif stage == "timeline":
+                body += (
+                    PROGRAM + " | stats " + SUMMARY + " by signal kind stream program"
+                )
+                columns = "signal kind stream program count starttime endtime"
+            elif stage == "connections":
+                body = (
+                    FIELDS
+                    + " | where isnotnull(DestinationIp) AND isnotnull(DestinationPort)"
+                    + PROGRAM
+                    + (
+                        ' | eval peer=DestinationIp, port=DestinationPort, direction=coalesce(Initiated,"unknown") | stats '
+                        + SUMMARY
+                        + " by device program peer port direction"
+                    )
+                )
+                columns = "device program peer port direction count starttime endtime"
+            else:
+                body = (
+                    FIELDS
+                    + " | where isnotnull(ParentImage) OR isnotnull(CommandLine)"
+                    + PROGRAM
+                    + PARENT
+                    + (
+                        ' | eval hint=case(like(lower(CommandLine),"%encodedcommand%"),"encoded",like(lower(CommandLine),"%http%"),"url",like(lower(Image),"%temp%"),"temp",true(),"ordinary"),principal=substr(sha256(actor),1,12) | stats '
+                        + SUMMARY
+                        + " by device principal parent program hint"
+                    )
+                )
+                columns = "device principal parent program hint count starttime endtime"
+    else:
+        raise ValueError("unsupported query")
+    body = " | head 50000" + body
+    if stage in {"signals", "entities"}:
+        sort = (
+            " | eval priority=case("
+            + ",".join('signal="' + k + '",' + str(v) for k, v in RANK.items())
+            + ",true(),0) | sort 8 -priority -count"
+        )
+    elif stage == "timeline":
+        sort = " | sort 8 +starttime"
+    elif stage == "processes":
+        sort = ' | eval priority=if(hint="ordinary",0,1) | sort 8 -priority +count +starttime'
+    elif stage == "connections":
+        sort = ' | eval priority=if(cidrmatch("10.0.0.0/8",peer) OR cidrmatch("192.168.0.0/16",peer) OR cidrmatch("172.16.0.0/12",peer) OR cidrmatch("127.0.0.0/8",peer),0,1) | sort 8 -priority +count +starttime'
+    else:
+        sort = " | sort 8 -count"
+    names = columns.split()
+    # Bind the displayed table to this dispatch, including zero-result searches.
+    spl = (
+        base
+        + body
+        + ROLL
+        + sort
+        + " | table "
+        + columns
+        + " | appendpipe [ stats count as records | where records=0 | eval count=0 ] | rename count as "
+        + marker
+    )
+    return dict(
+        stage=stage,
+        marker=marker,
+        spl=spl,
+        columns=[marker if k == "count" else k for k in names],
+    )
+
+
+def parse(plan, table):
+    # Some renderers retain the appendpipe counter only on the empty branch.
+    empty = ["0" if c == plan["marker"] else "" for c in plan["columns"]]
+    if table == [plan["columns"] + ["records"], empty + ["0"]]:
+        return []
+    if (
+        not isinstance(table, list)
+        or not 2 <= len(table) <= plan.get("max_rows", LIMIT) + 1
+        or table[0] != plan["columns"]
+    ):
+        raise ValueError("missing, stale or unexpected result table")
+    rows = []
+    for line in table[1:]:
+        if (
+            not isinstance(line, list)
+            or len(line) != len(table[0])
+            or not all(
+                type(x) is str and len(x) <= 160 and x.isprintable() for x in line
+            )
+        ):
+            raise ValueError("unexpected result cell")
+        row = dict(zip(table[0], line))
+        n = row.pop(plan["marker"])
+        if n == "0" and len(table) == 2 and not any(row.values()):
+            return []
+        if not re.fullmatch(r"[1-9][0-9]{0,4}", n) or int(n) > 50000:
+            raise ValueError("invalid count")
+        row["count"] = int(n)
+        for key in ("starttime", "endtime"):
+            if not re.fullmatch(r"[0-9]{1,10}", row[key]):
+                raise ValueError("invalid timestamp")
+            row[key] = int(row[key])
+        if not 0 < row["starttime"] <= row["endtime"] < 4102444800:
+            raise ValueError("invalid interval")
+        if "signal" in row and row["signal"] not in RANK:
+            raise ValueError("invalid category")
+        rows.append(row)
+    return rows
+
+
+class Hunt:
+    def __init__(self, blocked=()):
+        self.blocked = frozenset(blocked)
+        self.case = str(uuid4())
+        self.receipts = []
+        self.pending = None
+        self.hypothesis = None
+        self.pivot = None
+        self.queue = ["inventory"]
+        self.samples = []
+        self.gaps = []
+        self.closed = False
+        self.interrupted = False
+
+    def plan(self):
+        if self.closed or self.pending:
+            raise ValueError("session unavailable")
+        while self.queue and self.queue[0] in self.blocked:
+            self.interrupted = True
+            self.gaps.append(
+                "Previously denied operation excluded: " + self.queue.pop(0)
+            )
+        if not self.queue or len(self.receipts) >= 7:
+            return None
+        self.pending = query(self.queue.pop(0), "g" + uuid4().hex[:10], self.pivot)
+        return self.pending
+
+    def accept(self, table):
+        if self.closed or not self.pending:
+            raise ValueError("no outstanding query")
+        plan = self.pending
+        rows = parse(plan, table)
+        self.pending = None
+        stage = plan["stage"]
+        now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        ref = "Q" + str(len(self.receipts) + 1)
+        raw = json.dumps([plan["spl"], table], ensure_ascii=True, separators=(",", ":"))
+        digest = sha256(raw.encode()).hexdigest()
+        self.receipts.append(
+            dict(
+                ref=ref,
+                stage=stage,
+                at=now,
+                rows=rows,
+                digest=digest,
+                query=plan["spl"],
+            )
+        )
+        if not rows:
+            self.gaps.append(ref + " returned no matching groups.")
+        if stage == "inventory" and rows:
+            self.queue.append("signals")
+        if stage == "signals":
+            valid = [r for r in rows if token(r["device"])]
+            if any(r["signal"] == "other" for r in rows):
+                self.gaps.append(
+                    "Some rows lacked a supported schema. No numeric-only event classifications."
+                )
+            if valid and all(r["signal"] == "other" for r in valid):
+                self.gaps.append("All returned groups are unclassified.")
+            if valid:
+                lead = pivots.select_lead(valid, RANK)
+                self.hypothesis = dict(
+                    ref=ref,
+                    signal=lead["signal"],
+                    device=lead["device"],
+                    text=HYPOTHESES[lead["signal"]],
+                )
+                self.pivot = (lead["device"], lead["starttime"], "")
+                self.queue.extend(["timeline", "entities"])
+                if lead["signal"] in {
+                    "process_review",
+                    "explicit_auth",
+                    "account_change",
+                    "audit_clear",
+                }:
+                    self.queue.extend(["processes", "connections"])
+                for kind, probe in [
+                    ("process", "processes"),
+                    ("network", "connections"),
+                ]:
+                    if any(
+                        (
+                            r["signal"] == kind
+                            or (
+                                kind == "process"
+                                and r["signal"] in {"process_review", "process_access"}
+                            )
+                        )
+                        for r in rows
+                    ):
+                        if probe not in self.queue:
+                            self.queue.append(probe)
+            else:
+                self.gaps.append("No safe device key for a scoped pivot.")
+            if (
+                len(valid) > 1
+                and self.hypothesis
+                and self.hypothesis["signal"]
+                in {
+                    "process_review",
+                    "audit_clear",
+                    "explicit_auth",
+                    "account_change",
+                }
+            ):
+                self.queue = ["connections", "lineage", "resources", "access", "edges"]
+        if stage == "connections" and self.hypothesis and "lineage" in self.queue:
+            anchor = pivots.choose_anchor(rows, self.hypothesis)
+            if anchor:
+                self.pivot = (anchor["device"], anchor["starttime"], "")
+                self.hypothesis["follow_up"] = (
+                    "Public peer in "
+                    + ref
+                    + " selected "
+                    + anchor["device"]
+                    + " for independent checks."
+                )
+        if stage == "timeline":
+            for kind, probe in [("process", "processes"), ("network", "connections")]:
+                if probe not in self.queue and any(r["signal"] == kind for r in rows):
+                    self.queue.append(probe)
+        if stage == "entities":
+            actor = next(
+                (
+                    r["principal"]
+                    for r in rows
+                    if re.fullmatch("[a-f0-9]{64}", r["principal"])
+                ),
+                None,
+            )
+            if actor:
+                self.pivot = (*self.pivot[:2], actor)
+                self.queue.insert(0, "identity")
+            else:
+                self.gaps.append("No usable principal for a cross-device check.")
+        # Feed only typed assertions. Raw strings cannot introduce instructions or facts.
+        sample = interpret(
+            self.case,
+            "lab",
+            str(uuid4()),
+            digest,
+            now,
+            "",
+            dict(
+                source_url="https://snapshot.invalid/" + stage,
+                reported_page_candidates=[],
+                read_only_candidate_count=0,
+                read_only_candidates=[],
+            ),
+            dict(title="Splunk Search", headings=["Statistics"]),
+        )
+        if stage in {"connections", "access", "resources", "edges", "lineage"}:
+            category = {
+                "connections": "network",
+                "access": "authentication",
+                "resources": "file",
+                "edges": "network",
+                "lineage": "process",
+            }[stage]
+            for row in rows[:12]:
+                if stage == "resources" and row["category"] not in {
+                    "archive",
+                    "executable_or_script",
+                    "user_file",
+                    "download_path",
+                }:
+                    continue
+                if stage == "access" and row["access"] not in {
+                    "remote_login",
+                    "failure",
+                    "explicit_credentials",
+                }:
+                    continue
+                sample["facts"].append(
+                    dict(
+                        type="activity",
+                        id=str(uuid4()),
+                        entity_id=None,
+                        evidence_id=sample["evidence"],
+                        evidence_digest=digest,
+                        event_time=now,  # receipt time, group intervals stay in the chronology
+                        data=dict(
+                            category=category, count=row["count"], outcome="observed"
+                        ),
+                    )
+                )
+        if stage == "signals":
+            for row in rows:
+                category = {
+                    "failed_login": "authentication",
+                    "login": "authentication",
+                    "explicit_auth": "authentication",
+                    "process_review": "process",
+                    "process_access": "process",
+                    "dns": "network",
+                    "process": "process",
+                    "network": "network",
+                    "file": "file",
+                }.get(row["signal"])
+                if not category:
+                    continue
+                sample["facts"].append(
+                    dict(
+                        type="activity",
+                        id=str(uuid4()),
+                        entity_id=None,
+                        evidence_id=sample["evidence"],
+                        evidence_digest=digest,
+                        event_time=now,
+                        data=dict(
+                            category=category,
+                            count=row["count"],
+                            outcome={"login": "success", "failed_login": "failure"}.get(
+                                row["signal"], "observed"
+                            ),
+                        ),
+                    )
+                )
+        self.samples.append(sample)
+
+    def report(self):
+        self.closed = True
+        if not self.samples:
+            return dict(status="incomplete", receipts=[], roles={}, gaps=self.gaps)
+        review = coordinate(self.case, self.samples)
+        lookup = {s["evidence"]: q["ref"] for s, q in zip(self.samples, self.receipts)}
+        for role in review["roles"].values():
+            skill = role["skill"]
+            skill["evidence"] = [lookup[k] for k in skill["evidence"]]
+            role["evidence"] = [lookup[k] for k in role["evidence"]]
+        for item in review["exchanges"]:
+            item["evidence"] = [lookup[k] for k in item["evidence"]]
+        assert set(review["roles"]) == set(ROLES) == set(TRANSFER)
+        groups = {q["stage"]: q for q in self.receipts}
+        checks = pivots.role_review(groups, review)
+        review["exchanges"] = []
+        for sender, recipient in TRANSFER.items():
+            a, b = review["roles"][sender], review["roles"][recipient]
+            if not a["evidence"]:
+                continue
+            review["exchanges"].append(
+                dict(
+                    sender=sender,
+                    recipient=recipient,
+                    finding=a["finding"],
+                    reply=b["challenge"],
+                    evidence=list(dict.fromkeys(a["evidence"] + b["evidence"])),
+                )
+            )
+        timeline = groups.get("timeline", {}).get("rows", [])
+        identity = groups.get("identity", {}).get("rows", [])
+        devices = sorted({r["device"] for r in identity})
+        observations = []
+        if self.hypothesis:
+            h = self.hypothesis
+            observations.append(
+                "Q2 selected "
+                + h["device"]
+                + " for "
+                + h["signal"]
+                + " review. This is a lead, not a verdict."
+            )
+            if timeline:
+                concurrent = sorted({r["signal"] for r in timeline})
+                observations.append(
+                    groups["timeline"]["ref"]
+                    + " · Within 30 minutes of the selected timestamp: "
+                    + ", ".join(concurrent)
+                    + ". Co-occurrence cannot establish causation."
+                )
+            if identity:
+                observations.append(
+                    groups["identity"]["ref"]
+                    + " · One pseudonymous principal appears on "
+                    + str(len(devices))
+                    + " device(s). Shared services can also explain this."
+                )
+        chronology = []
+        for name in ("processes", "connections"):
+            for row in groups.get(name, {}).get("rows", []):
+                description = (
+                    row["parent"] + " → " + row["program"] + " (" + row["hint"] + ")"
+                    if name == "processes"
+                    else row["program"] + " · " + row["peer"] + ":" + row["port"]
+                )
+                chronology.append(
+                    dict(
+                        ref=groups[name]["ref"],
+                        time=row["starttime"],
+                        device=row["device"],
+                        description=description,
+                    )
+                )
+        if groups.keys() & {"lineage", "resources", "access", "edges"}:
+            chronology = pivots.summarize(groups)
+            if self.hypothesis.get("follow_up"):
+                observations.append(self.hypothesis["follow_up"])
+            for k in ("threat_intelligence", "threat_hunting", "identity_access"):
+                if k in checks:
+                    observations.append(
+                        ", ".join(checks[k]["evidence"]) + " · " + checks[k]["finding"]
+                    )
+        chronology.sort(key=lambda e: e["time"])
+        for a in groups.get("processes", {}).get("rows", []):
+            if a["hint"] == "ordinary":
+                continue
+            for c in groups.get("connections", {}).get("rows", []):
+                if (
+                    a["program"].lower() == c["program"].lower()
+                    and a["device"] == c["device"]
+                    and 0 <= c["starttime"] - a["starttime"] <= 600
+                ):
+                    observations.append(
+                        groups["processes"]["ref"]
+                        + " + "
+                        + groups["connections"]["ref"]
+                        + " · "
+                        + a["device"]
+                        + " · "
+                        + a["program"]
+                        + " has activity with "
+                        + c["peer"]
+                        + " within ten minutes. Same name alone does not prove process identity or transfer."
+                    )
+        return dict(
+            chronology=chronology,
+            status="incomplete"
+            if self.interrupted or self.pending or self.queue
+            else "bounded review",
+            hypothesis=self.hypothesis,
+            observations=observations,
+            devices=devices,
+            receipts=self.receipts,
+            roles=review["roles"],
+            exchanges=review["exchanges"],
+            model_used=False,
+            assessment="Unconfirmed",
+            gaps=self.gaps
+            + [
+                "Up to 50,000 recent records per search and eight result rows (up to 50 visible groups for detailed checks). Counts overlap across searches.",
+                "Labels and timestamps are source assertions. Group intervals do not establish a session or an attack chain.",
+                "No independent indicator feed or complete baseline. Missing results cannot establish safety.",
+            ],
+        )
+
+
+def replay(receipts, blocked=()):
+    """Reconstruct a local review only if templates and every table digest still match."""
+    h = Hunt(blocked)
+    for receipt in receipts:
+        plan = h.plan()
+        if not plan or plan["stage"] != receipt["stage"]:
+            raise ValueError("unexpected receipt order")
+        marker = receipt["query"].split()[-1]
+        plan = query(plan["stage"], marker, h.pivot)
+        if plan["spl"] != receipt["query"]:
+            raise ValueError("query mismatch")
+        h.pending = plan
+        table = [plan["columns"]] + [
+            [str(r["count" if k == marker else k]) for k in plan["columns"]]
+            for r in receipt["rows"]
+        ]
+        if not receipt["rows"]:
+            empty = ["0" if k == marker else "" for k in plan["columns"]]
+            table.append(empty)
+            if (
+                sha256(
+                    json.dumps([plan["spl"], table], separators=(",", ":")).encode()
+                ).hexdigest()
+                != receipt["digest"]
+            ):
+                table = [plan["columns"] + ["records"], empty + ["0"]]
+        h.accept(table)
+        actual = h.receipts[-1]
+        if any(actual[k] != receipt[k] for k in ("ref", "rows", "digest")):
+            raise ValueError("receipt mismatch")
+        actual["at"] = receipt["at"]
+    report = h.report()
+    report["replayed"] = True
+    return report
+
+
+def serve():
+    h = Hunt(sys.argv[1:])
+    while True:
+        plan = h.plan()
+        if not plan:
+            break
+        print(json.dumps(dict(plan=plan, hypothesis=h.hypothesis)), flush=True)
+        line = sys.stdin.readline(150000)
+        if not line:
+            return
+        msg = json.loads(line)
+        if msg.get("stop"):
+            h.gaps.append("Stopped before the next verified result.")
+            break
+        try:
+            h.accept(msg["table"])
+        except (ValueError, KeyError, TypeError):
+            h.interrupted = True
+            h.gaps.append(
+                "Result validation failed. Only earlier verified receipts retained."
+            )
+            del h.receipts[len(h.samples) :]
+            break
+    print(json.dumps(dict(report=h.report())), flush=True)
+
+
+if __name__ == "__main__":
+    serve()

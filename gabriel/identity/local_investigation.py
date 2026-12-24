@@ -12,26 +12,15 @@ from gabriel.identity.browser_text_review import candidate_passages
 from gabriel.identity.specialist_contracts import ROLES
 from gabriel.identity.service import AccessDenied, InvalidIdentityInput
 
-# Only observed, plain list views. Never replay search parameters or action endpoints.
-VIEW = re.compile(
-    r"/(?:[a-z]{2}-[A-Z]{2}/)?(?:app/[a-zA-Z0-9_-]{1,48}/)?"
-    r"(?:alerts|detections|events|audit|incidents|cases|logs|evidence|overview|dashboards|security|traffic|threats)/?"
-)
+from gabriel.identity.page_context import section, understand
 
 
 def allowed_links(orientation):
-    origin = urlsplit(orientation["source_url"])
+    origin = "https://" + urlsplit(orientation["source_url"]).netloc
     for link in dict.fromkeys(
         [orientation["source_url"], *orientation["read_only_candidates"]]
     ):
-        parsed = urlsplit(link)
-        if (
-            (parsed.scheme, parsed.netloc) == ("https", origin.netloc)
-            and VIEW.fullmatch(parsed.path)
-            and not parsed.query
-            and not parsed.fragment
-            and link == parsed.geturl()
-        ):
+        if section(origin, link):
             yield link
 
 
@@ -231,7 +220,11 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             )
     add("artifact", integrity="match", custody="unknown")
     passages = candidate_passages(content)
+    overview = understand(
+        survey["title"], survey["headings"], lines, list(allowed_links(orientation))
+    )
     return dict(
+        overview=overview,
         tab=lease,
         evidence=evidence,
         when=when,
@@ -244,6 +237,58 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         capabilities=caps,
         leads=sorted({x["family"] for x in passages["findings"]}),
         links=orientation["read_only_candidate_count"],
+    )
+
+
+# Each invocation runs only on a projection of admissible, typed case facts.
+# Do not attach a source-verification claim or pass a synthetic custody chain.
+SKILL_INPUTS = {
+    "telemetry_health": ("assess_visibility_gaps", "coverage"),
+    "alert_triage": ("prioritize_escalation_queue", "alert"),
+    "incident_scoping": (
+        "review_incident_evidence_gaps",
+        "activity alert identity cloud",
+    ),
+    "threat_intelligence": ("review_indicator_freshness", "intelligence"),
+    "threat_hunting": ("summarize_hunt_hypotheses", "activity identity cloud"),
+    "dfir_evidence": ("validate_evidence_provenance", "artifact"),
+    "detection_engineering": ("review_detection_regression", "detection"),
+    "exposure_vulnerability": ("review_exposure_context", "exposure"),
+    "identity_access": ("review_privileged_access_changes", "identity"),
+    "cloud_supply_chain": ("review_cloud_change_assertions", "cloud"),
+    "response_remediation": ("review_response_dependencies", "response_check"),
+    "recovery_learning": ("review_recovery_baselines", "recovery"),
+    "malware_memory_exploit": ("review_malware_memory_artifacts", "forensic_artifact"),
+}
+
+
+def local_skill(role, doc):
+    from gabriel.identity import grounded_skills
+
+    name, required = SKILL_INPUTS[role]
+    inputs = [
+        f
+        for f in doc["facts"]
+        if f["type"] in required.split() and f["type"] in rules.ROLE_TYPES[role]
+    ]
+    if not inputs:
+        return dict(
+            name=name,
+            executed=False,
+            status="needs " + required.replace(" ", " or "),
+            metrics={},
+            evidence=[],
+        )
+    result = grounded_skills.evaluate(name, dict(doc, facts=inputs))
+    metrics = {
+        k: v for k, v in result.items() if type(v) is int and k.endswith("_count")
+    }
+    return dict(
+        name=name,
+        executed=True,
+        status=result["status"],
+        metrics=metrics,
+        evidence=list(dict.fromkeys(f["evidence_id"] for f in inputs)),
     )
 
 
@@ -294,6 +339,7 @@ def coordinate(case, samples):
             cited = [ref.split("/")[-1] for ref in notes[0]["references"]]
             refs = [ref for ref in refs if ref in cited] or refs
         roles[role] = dict(
+            skill=local_skill(role, doc),
             state=result["incident_assessment"],
             confidence=result["confidence"],
             evidence=refs,
@@ -352,6 +398,7 @@ def coordinate(case, samples):
                     "evidence",
                     "when",
                     "platform",
+                    "overview",
                     "capabilities",
                     "leads",
                     "counts",
