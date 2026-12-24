@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tooling.scripts.gabriel_hunt_pilot import FIXTURE, PATH, Halt, run, approved_url
 
 
-def exercise(browser, image, stop=False, transfer=False):
+def exercise(browser, image, stop=False, transfer=False, supervisor=None):
     ctx = browser.new_context(service_workers="block")
     source = ctx.new_page()
     panel = ctx.new_page()
@@ -131,6 +131,20 @@ def exercise(browser, image, stop=False, transfer=False):
         route.fulfill(content_type="text/html", body=body)
 
     ctx.route("**/*", serve)
+    extra = []
+    if supervisor:
+        aux = ctx.new_page()
+        site = "https://secondary.invalid"
+
+        def generated(route):
+            route.fulfill(
+                content_type="text/html",
+                body='<h1>Monitoring</h1><a href="/alerts">Alerts</a> <a href="/events">Events</a> <a href="/delete">Delete</a>',
+            )
+
+        aux.route(site + "/**", generated)
+        aux.goto(site + "/overview")
+        extra = [(aux, site)]
     source.goto(FIXTURE + PATH)
     try:
         run(source, panel, FIXTURE, image)
@@ -147,6 +161,8 @@ def exercise(browser, image, stop=False, transfer=False):
         approved=True,
         search_approved=True,
         blocked=("lineage",) if transfer else (),
+        supervisor=supervisor,
+        extra_tabs=extra,
     )
     if stop:
         assert len(calls) == 1 and not r["receipts"], (len(calls), r["status"])
@@ -169,9 +185,24 @@ def exercise(browser, image, stop=False, transfer=False):
             "test-93 / unit.exe (Q2 row 3) · no matching connection"
             in panel.locator("#findings").inner_text()
         )
-        assert check["examples"] == [["Q2 row 1", "Q4 row 1", "Q3 row 1"]]
+        refs = {q["stage"]: q["ref"] for q in r["receipts"]}
+        if supervisor:
+            assert r["other_views"][0]["views"] == 3
+            assert r["model_used"] and not r["specialist_model_used"]
+            assert any(d["selected"].startswith("inspect ") for d in r["supervision"])
+            assert any(d["selected"].startswith("review ") for d in r["supervision"])
+            assert "13 specialists ran skills" in panel.locator("#log").inner_text()
+            print(
+                "Native Hermes decisions",
+                [d["selected"] for d in r["supervision"]],
+                flush=True,
+            )
+        assert check["examples"] == [
+            ["Q2 row 1", refs["resources"] + " row 1", "Q3 row 1"]
+        ]
         assert (
-            "Q2 row 1 → Q4 row 1 → Q3 row 1" in panel.locator("#findings").inner_text()
+            f"Q2 row 1 → {refs['resources']} row 1 → Q3 row 1"
+            in panel.locator("#findings").inner_text()
         )
         assert "Handoffs" in panel.locator("#findings").inner_text()
         assert (
@@ -181,7 +212,7 @@ def exercise(browser, image, stop=False, transfer=False):
         assert "Sent · Q2" in panel.locator("#findings").text_content()
         assert "Competing explanations" in panel.locator("#findings").inner_text()
         assert "Devices and account labels" in panel.locator("#findings").inner_text()
-        assert "Q5 row 2" in panel.locator("#findings").text_content()
+        assert refs["access"] + " row 2" in panel.locator("#findings").text_content()
         assert "Detection Engineering · Q2" in panel.locator("#findings").inner_text()
         assert req["verification"]["repeated_authentication_groups"] == 1
         assert (
@@ -383,7 +414,20 @@ if __name__ == "__main__":
         unavailable(b)
         menus(b)
         general(b)
-        exercise(b, sys.argv[1], transfer=True)
+        if len(sys.argv) == 4:
+            from tempfile import TemporaryDirectory
+            from tooling.scripts.gabriel_local_supervisor import Supervisor
+
+            with TemporaryDirectory() as home, Supervisor(
+                sys.argv[2],
+                sys.argv[3],
+                home,
+                "generated",
+                [FIXTURE, "https://secondary.invalid"],
+            ) as supervisor:
+                exercise(b, sys.argv[1], transfer=True, supervisor=supervisor)
+        else:
+            exercise(b, sys.argv[1], transfer=True)
         exercise(b, sys.argv[1])
         exercise(b, sys.argv[1], True)
         b.close()

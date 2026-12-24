@@ -228,6 +228,18 @@ def show(panel, report):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    if report.get("supervision"):
+        out.append(
+            "<h2>Hermes · local routing decisions</h2><p>Local skill checks evaluate evidence. The model chooses among approved options.</p>"
+        )
+        for decision in report["supervision"]:
+            out.append(
+                "<p>"
+                + e(decision["selected"])
+                + " · "
+                + str(len(decision["options"]))
+                + " options</p>"
+            )
     if report.get("replayed"):
         out.append(
             "<p>Offline replay of saved receipts. No new search was submitted.</p>"
@@ -508,6 +520,8 @@ def run(
     memory_root=None,
     case=None,
     blocked=(),
+    supervisor=None,
+    extra_tabs=(),
 ):
     if (
         approved is not True
@@ -516,6 +530,19 @@ def run(
         or source.context != panel.context
     ):
         raise Halt("A separate blank panel and explicit lab approval are required")
+    if extra_tabs and not supervisor:
+        raise Halt("Supervisor required for additional tabs")
+    participants = [(source, origin), *extra_tabs]
+    if supervisor and (
+        tuple(o for _, o in participants) != supervisor.origins
+        or len({p for p, _ in participants}) != len(participants)
+        or any(
+            p == panel or p.context != source.context or not same_site(o, p.url)
+            for p, o in participants
+        )
+        or (search_approved and not supervisor.blind)
+    ):
+        raise Halt("Invalid supervisor scope")
     deadline = monotonic() + 600
     if not same_site(origin, source.url):
         raise Halt("Choose a plain HTTPS page on the approved site")
@@ -548,16 +575,46 @@ def run(
             item,
         )
 
+    other_views = []
+    starting_pages = {tab: tab.url for tab, _ in participants}
+
+    def verify_tabs(moving):
+        guard(panel, source, deadline)
+        if any(
+            p.is_closed() or p.url != starting_pages[p]
+            for p, _ in participants
+            if p != moving
+        ):
+            raise Halt("Approved tab changed")
+
     try:
+        for tab, site in extra_tabs:
+
+            def check_extra():
+                verify_tabs(tab)
+                guard(panel, tab, deadline)
+
+            other_views.append(
+                discover(
+                    tab,
+                    panel,
+                    site,
+                    check_extra,
+                    blind=True,
+                    limit=4,
+                    supervisor=supervisor,
+                )
+            )
         surface = discover(
             source,
             panel,
             origin,
-            lambda: guard(panel, source, deadline),
+            lambda: verify_tabs(source),
             memory,
             blind=search_approved is True,
             limit=6 if search_approved else 5,
             view_callback=None if search_approved else summary,
+            supervisor=supervisor,
         )
     except Exception as exc:
         if not panel.is_closed():
@@ -578,9 +635,10 @@ def run(
         return dict(
             views=views,
             surface=surface,
+            other_views=other_views,
             status="bounded review",
             scope="same-origin observation",
-            model_used=False,
+            model_used=bool(supervisor and supervisor.log),
         )
     source.get_by_text("Search History", exact=True).first.wait_for(
         state="visible", timeout=12000
@@ -588,7 +646,7 @@ def run(
     identify_search(source, origin)
     guard(panel, source, deadline)
     current = source.url
-    engine = start_engine(image, blocked)
+    engine = start_engine(image, [*blocked, "--supervised"] if supervisor else blocked)
     jobs = 0
     failure = None
     try:
@@ -597,9 +655,52 @@ def run(
             if not line:
                 raise Halt("Planner ended without a verified report")
             msg = json.loads(line)
+            if "supervision" in msg and supervisor:
+                try:
+
+                    def check():
+                        verify_tabs(source)
+                        if source.url != current:
+                            raise Halt("Approved tab changed")
+
+                    check()
+                    stage = supervisor.stage(msg, check)
+                    check()
+                    active = [
+                        name.replace("_", " ") for name, n in msg["skills"].items() if n
+                    ]
+                    label = (
+                        f"Q{msg['receipts']} · {len(active)} of {len(msg['skills'])} specialists ran skills · "
+                        + ", ".join(active)
+                    )
+                    if len(msg["supervision"]) > 1:
+                        label += " · Hermes prioritized " + stage
+                    panel.evaluate(
+                        """text=>{const li=document.createElement("li");li.textContent=text;document.querySelector("#log").append(li);document.querySelector("#status").textContent=text}""",
+                        label,
+                    )
+                    payload = {"stage": stage}
+                except Exception as exc:
+                    failure = (
+                        str(exc)
+                        if isinstance(exc, Halt)
+                        else "Supervisor decision unavailable"
+                    )
+                    payload = {"stop": True}
+                engine.stdin.write(json.dumps(payload) + "\n")
+                engine.stdin.flush()
+                continue
             if "report" in msg:
                 report = msg["report"]
                 report["surface"] = surface
+                report["other_views"] = other_views
+                if supervisor:
+                    report["supervision"] = supervisor.log.copy()
+                    report["specialist_model_used"] = report["model_used"]
+                    report["model_used"] = bool(supervisor.log)
+                    report["routing_model"] = (
+                        "Apple on-device via native Hermes" if supervisor.log else None
+                    )
                 report["interruption"] = failure
                 if not panel.is_closed():
                     show(panel, report)
@@ -615,6 +716,7 @@ def run(
             plan = msg["plan"]
             try:
                 guard(panel, source, deadline)
+                verify_tabs(source)
                 if failure or source.url != current or jobs >= MAX_JOBS:
                     raise Halt("Source changed or search limit reached")
                 jobs += 1

@@ -419,7 +419,7 @@ class Hunt:
             )
         return query(stage, marker, self.pivot)
 
-    def plan(self):
+    def choices(self):
         if self.closed or self.pending:
             raise ValueError("session unavailable")
         while self.queue and self.queue[0] in self.blocked:
@@ -428,7 +428,21 @@ class Hunt:
                 "Previously denied operation excluded: " + self.queue.pop(0)
             )
         if not self.queue or len(self.receipts) >= 7:
+            return []
+        # Only independent projections with the same immutable pivot can move.
+        if self.queue[:2] == ["resources", "access"] and "access" not in self.blocked:
+            return self.queue[:2]
+        return self.queue[:1]
+
+    def plan(self, preferred=None):
+        choices = self.choices()
+        if not choices:
             return None
+        if preferred is not None:
+            if preferred not in choices:
+                raise ValueError("unoffered stage")
+            self.queue.remove(preferred)
+            self.queue.insert(0, preferred)
         self.pending = self.template(self.queue.pop(0), "g" + uuid4().hex[:10])
         if self.pending["stage"] == "window":
             self.pending["request"] = self.requests[-1]
@@ -1152,7 +1166,7 @@ def replay(receipts, blocked=()):
     """Reconstruct a local review only if templates and every table digest still match."""
     h = Hunt(blocked)
     for receipt in receipts:
-        plan = h.plan()
+        plan = h.plan(receipt["stage"] if receipt["stage"] in h.choices() else None)
         if not plan or plan["stage"] != receipt["stage"]:
             raise ValueError("unexpected receipt order")
         marker = receipt["query"].split()[-1]
@@ -1205,9 +1219,40 @@ def replay(receipts, blocked=()):
 
 
 def serve():
-    h = Hunt(sys.argv[1:])
+    supervised = "--supervised" in sys.argv[1:]
+    h = Hunt([arg for arg in sys.argv[1:] if arg != "--supervised"])
     while True:
-        plan = h.plan()
+        preferred = None
+        if supervised and h.samples and h.choices():
+            from copy import deepcopy
+
+            partial = deepcopy(h).report()
+            status = {
+                role: sum(
+                    1
+                    for run in [item["skill"], *item["additional_skills"]]
+                    if run["executed"] and run["evidence"]
+                )
+                for role, item in partial["roles"].items()
+            }
+            print(
+                json.dumps(
+                    dict(
+                        supervision=h.choices(),
+                        skills=status,
+                        signal=(h.hypothesis or {}).get("signal"),
+                        receipts=len(h.receipts),
+                    )
+                ),
+                flush=True,
+            )
+            decision = json.loads(sys.stdin.readline(512))
+            if decision.get("stop"):
+                h.interrupted = True
+                h.gaps.append("Supervisor stopped before dispatch.")
+                break
+            preferred = decision["stage"]
+        plan = h.plan(preferred)
         if not plan:
             break
         print(json.dumps(dict(plan=plan, hypothesis=h.hypothesis)), flush=True)

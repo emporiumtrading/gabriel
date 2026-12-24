@@ -136,7 +136,7 @@ def snapshot(source, origin):
 
 
 def discover(
-    source, panel, origin, check, memory=None, blind=False, limit=6, view_callback=None
+    source, panel, origin, check, memory=None, blind=False, limit=6, view_callback=None, supervisor=None
 ):
     start = source.url
     prior = memory.read() if memory and not blind else {}
@@ -336,7 +336,12 @@ def discover(
                 )
             )
         )
-        destination = queue.pop(0)
+        index = 0
+        if supervisor and len(queue)>1:
+            index=supervisor.route(origin,queue,validate)
+            announce("Hermes · " + supervisor.log[-1]["selected"])
+            validate()
+        destination = queue.pop(index)
         if not section(origin, destination):
             raise RuntimeError("Route changed")
         open_view(destination, f"View {len(visited)+1}")

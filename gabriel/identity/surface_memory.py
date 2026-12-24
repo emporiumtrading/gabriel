@@ -47,7 +47,7 @@ class SurfaceMemory:
         now = time.time()
         return {k: v for k, v in value["controls"].items() if 0 <= now - v["at"] < TTL}
 
-    def update(self, items, *, blind=False):
+    def update(self, items, *, blind=False, steps=None):
         saved = {} if blind else self.read()
         now = time.time()
         for item in items:
@@ -63,6 +63,8 @@ class SurfaceMemory:
                 attempts=prior.get("attempts", 0) + int(item.get("attempted", False)),
                 changed=bool(item.get("changed") or prior.get("changed")),
             )
+        if steps is not None:
+            saved["decisions"]["steps"] = steps
         saved = dict(sorted(saved.items(), key=lambda p: -p[1]["at"])[:512])
         with tempfile.NamedTemporaryFile(mode="w", dir=self.root, delete=False) as f:
             json.dump(dict(scope=self.scope, controls=saved), f)

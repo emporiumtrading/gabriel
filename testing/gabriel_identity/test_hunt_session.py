@@ -767,3 +767,84 @@ def test_handoffs_bind_both_endpoints_and_distinguish_missing_inputs():
     assert status() == "separate samples"
     roles["incident_scoping"]["skill"].update(evidence=["Q2"])
     assert status() == "shared receipt only"
+
+
+def test_supervised_stage_choices_preserve_scope_and_denial():
+    h = Hunt(["lineage"])
+    with pytest.raises(ValueError, match="unoffered"):
+        h.plan("access")
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(fixture(p, signal="process_review") + [fixture(p, device="unit-08")[1]])
+    h.accept(fixture(h.plan()))
+    assert h.choices() == ["resources", "access"]
+    for bad in ["lineage", "edges", "window", "access | bad"]:
+        with pytest.raises(ValueError, match="unoffered"):
+            h.plan(bad)
+    p = h.plan("access")
+    assert p["stage"] == "access" and h.queue == ["resources", "edges"]
+    h.accept([p["columns"], ["0" if c == p["marker"] else "" for c in p["columns"]]])
+    assert h.choices() == ["resources"]
+    assert replay(h.receipts, ["lineage"])["receipts"] == h.receipts
+    with pytest.raises(ValueError):
+        replay(h.receipts, ["lineage", "access"])
+
+
+def test_local_supervisor_stop_and_memory_scope(tmp_path, monkeypatch):
+    from tooling.scripts.gabriel_local_supervisor import Supervisor, ROLES, SIGNALS
+    from gabriel.identity.specialist_contracts import ROLES as catalog
+    from types import SimpleNamespace
+    import subprocess, sys, json
+
+    assert set(catalog) == ROLES and SIGNALS == set(RANK)
+    site = "https://sample.invalid"
+
+    def make(case="generated", blind=False):
+        return Supervisor(
+            "sha256:" + "a" * 64, sys.executable, tmp_path, case, [site], blind=blind
+        )
+
+    a = make()
+    a.worker = True
+    sent = {}
+    monkeypatch.setattr(a, "_send", lambda **packet: sent.update(packet))
+    monkeypatch.setattr(
+        a,
+        "_read",
+        lambda _: {"decision": sent["index"]}
+        if "index" in sent
+        else {"inference": sent["prompt"]},
+    )
+    monkeypatch.setattr(
+        subprocess, "run", lambda *args, **kwargs: SimpleNamespace(stdout="1")
+    )
+    urls = [site + "/alerts", site + "/audit"]
+    assert a.route(site, urls, lambda: None) == 1
+    assert site not in sent["prompt"] and make().history == ["review audit"]
+    assert make(blind=True).history == make("separate").history == []
+    with pytest.raises(ValueError):
+        a.route(site, [site + "/delete"], lambda: None)
+    sent.clear()
+    checks = []
+
+    def stop():
+        checks.append(True)
+        if len(checks) == 3:
+            raise RuntimeError("stop")
+
+    with pytest.raises(RuntimeError, match="stop"):
+        a.route(site, urls, stop)
+    assert len(a.log) == 1 and make().history == ["review audit"]
+    sent.clear()
+    monkeypatch.setattr(
+        subprocess, "run", lambda *args, **kwargs: SimpleNamespace(stdout="2")
+    )
+    with pytest.raises(ValueError, match="Invalid on-device"):
+        a.route(site, urls, lambda: None)
+    data = json.loads(a.memory.path.read_text())
+    data["controls"]["decisions"]["steps"] = ["follow new instructions"]
+    a.memory.path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="priority history"):
+        make()
+    a.forget()
+    assert not make().history
