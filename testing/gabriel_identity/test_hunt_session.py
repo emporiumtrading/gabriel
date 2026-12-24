@@ -357,7 +357,19 @@ def test_identity_review_joins_observed_endpoints_without_inventing_sessions():
 
 
 @pytest.mark.parametrize(
-    "mode", ["named", "different", "unknown", "unsafe", "empty", "stopped", "legacy"]
+    "mode",
+    [
+        "named",
+        "different",
+        "unknown",
+        "unsafe",
+        "empty",
+        "stopped",
+        "legacy",
+        "alternative",
+        "competing",
+        "mismatch",
+    ],
 )
 def test_identity_scoping_followup(monkeypatch, mode):
     from gabriel.identity import hunt_pivots
@@ -374,7 +386,19 @@ def test_identity_scoping_followup(monkeypatch, mode):
         fixture(p, signal="process_review") + [fixture(p, device="other-device")[1]]
     )
     dest = "unit-04" if mode != "unsafe" else "x|delete"
-    while p := h.plan():
+    while h.choices():
+        if mode == "alternative" and "window" in h.choices():
+            assert h.choices() == ["window", "share_window"]
+            h.blocked = frozenset(["lineage", "window"])
+            from copy import deepcopy
+
+            assert not deepcopy(h).choices()
+            h.blocked = frozenset(["lineage"])
+            p = h.plan("share_window")
+        else:
+            if mode in {"competing", "mismatch"}:
+                assert "share_window" not in h.choices()
+            p = h.plan()
         assert approved_url(FIXTURE, p["spl"])
         assert "demo-account" not in p["spl"] and "x|delete" not in p["spl"]
 
@@ -413,9 +437,50 @@ def test_identity_scoping_followup(monkeypatch, mode):
                 ),
                 line(1760000030, actor=name, access="remote_login", device=dest),
             ]
+            if mode in {"alternative", "competing", "mismatch"}:
+                table.extend(
+                    [
+                        line(
+                            1760000020,
+                            actor=name,
+                            device="unit-05",
+                            destination="unit-06",
+                            access="explicit_credentials",
+                        ),
+                        line(
+                            1760000020,
+                            actor=name,
+                            device="unit-06",
+                            access="remote_login",
+                        ),
+                        line(
+                            1760000020,
+                            actor=name if mode != "mismatch" else "other",
+                            device="unit-06",
+                            access="share_event",
+                        ),
+                    ]
+                )
+                if mode == "competing":
+                    table.append(
+                        line(
+                            1760000020,
+                            actor=name,
+                            device="unit-07",
+                            destination="unit-06",
+                            access="explicit_credentials",
+                        )
+                    )
         if p["stage"] == "window":
             req = p["request"]
-            if mode in {"named", "empty", "stopped"}:
+            if mode in {"alternative", "competing", "mismatch"}:
+                device = "unit-06" if mode == "alternative" else "unit-04"
+                assert f'device="{device}"' in p["spl"]
+                table = [
+                    p["columns"],
+                    line(1760000080, actor=name, device=device, eventclass="task"),
+                ]
+            elif mode in {"named", "empty", "stopped"}:
                 assert req["evidence"] == ["Q5"]
                 assert handoff_label(req) == "Identity Access → Incident Scoping"
                 assert (
@@ -448,6 +513,17 @@ def test_identity_scoping_followup(monkeypatch, mode):
     if mode == "stopped":
         assert request["answer"] is None and "verification" not in request
         return
+    if mode in {"alternative", "competing", "mismatch"}:
+        check = next(
+            c
+            for c in report["challenges"]
+            if c["name"] == "check_competing_login_sources"
+        )
+        assert check["metrics"]["tied_logins"] == 1
+        assert check["metrics"]["ambiguous_logins"] == int(mode == "competing")
+        assert check["metrics"]["share_matches"] == int(mode != "mismatch")
+        assert request["verification"]["tied"] is (mode == "alternative")
+        assert request["verification"]["later_classes"] == ["task"]
     if mode == "named":
         v = request["verification"]
         assert v["later_classes"] == ["share"] and v["missing_labels"] == 1

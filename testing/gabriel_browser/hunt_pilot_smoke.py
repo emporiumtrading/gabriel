@@ -97,9 +97,23 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                         endtime="1760000081",
                     )
                 )
+                if supervisor:
+                    alt = dict(
+                        values,
+                        destination="test-94",
+                        starttime="1760000080",
+                        endtime="1760000080",
+                    )
+                    rows.extend(
+                        [
+                            alt,
+                            dict(alt, device="test-94", access="remote_login"),
+                            dict(alt, device="test-94", access="share_event"),
+                        ]
+                    )
             if "eventclass" in columns:
                 values.update(
-                    device="test-82",
+                    device="test-94" if 'device="test-94"' in spl else "test-82",
                     eventclass="authentication",
                     minute=str(1760000080 // 60),
                     starttime="1760000080",
@@ -195,7 +209,19 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         assert len(calls) == 7 == len(r["receipts"]), panel.locator(
             "#status"
         ).inner_text()
-        assert 'device="test-82"' in calls[-1] and all(
+        expected = "test-82"
+        if supervisor:
+            from tooling.scripts.gabriel_local_supervisor import WINDOW_OPTIONS
+
+            decisions = [
+                d["selected"]
+                for d in r["supervision"]
+                if d["options"] == WINDOW_OPTIONS
+            ]
+            assert len(decisions) == 1
+            if decisions[0] == WINDOW_OPTIONS[1]:
+                expected = "test-94"
+        assert f'device="{expected}"' in calls[-1] and all(
             "fixture-user" not in call for call in calls
         )
         (req,) = r["requests"]

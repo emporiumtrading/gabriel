@@ -718,7 +718,10 @@ def run(
                         + ", ".join(active)
                     )
                     if len(msg["supervision"]) > 1:
-                        label += " · Gabriel prioritized " + stage
+                        label += " · Gabriel prioritized " + {
+                            "share_window": "login with share activity",
+                            "window": "ordered login",
+                        }.get(stage, stage)
                     panel.evaluate(
                         """text=>{const li=document.createElement("li");li.textContent=text;document.querySelector("#log").append(li);document.querySelector("#status").textContent=text}""",
                         label,

@@ -19,6 +19,11 @@ ALLOWED = {"review " + part for part in SECTIONS} | {
     "inspect resource groups for file activity",
     "inspect access groups for identity activity",
 }
+WINDOW_OPTIONS = [
+    "review ordered login with named destination",
+    "review login with matching share activity",
+]
+ALLOWED.update(WINDOW_OPTIONS)
 ALLOWED.update("delegate " + role for role in ROLES)
 SIGNALS = frozenset(
     "audit_clear process_review explicit_auth registry process_access account_change failed_login process network file dns login other".split()
@@ -209,6 +214,14 @@ class Supervisor:
         choices = packet["supervision"]
         if len(choices) == 1:
             return choices[0]
+        if choices == ["window", "share_window"]:
+            return choices[
+                self.choose(
+                    WINDOW_OPTIONS,
+                    "One identity review remains. Choose which destination has the best evidence for checking later activity. The share observation may coincide with the login.",
+                    check,
+                )
+            ]
         if choices != ["resources", "access"]:
             raise ValueError("unexpected choices")
         missing = [k.replace("_", " ") for k, n in packet["skills"].items() if not n]

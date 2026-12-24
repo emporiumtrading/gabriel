@@ -397,6 +397,7 @@ class Hunt:
         self.samples = []
         self.requests = []
         self.arrival = None
+        self.share_option = None
         self.network_pivot = None
         self.gaps = []
         self.closed = False
@@ -444,6 +445,12 @@ class Hunt:
             )
         if not self.queue or len(self.receipts) >= 7:
             return []
+        if (
+            self.queue[0] == "window"
+            and self.share_option
+            and "share_window" not in self.blocked
+        ):
+            return ["window", "share_window"]
         # Only independent projections with the same immutable pivot can move.
         if self.queue[:2] == ["resources", "access"] and "access" not in self.blocked:
             return self.queue[:2]
@@ -456,6 +463,15 @@ class Hunt:
         if preferred is not None:
             if preferred not in choices:
                 raise ValueError("unoffered stage")
+            if preferred == "share_window":
+                self.arrival = self.share_option
+                login = self.arrival[1]
+                self.pivot = (login["device"], login["starttime"], "")
+                self.requests[-1].update(
+                    skill="check_competing_login_sources",
+                    question="A named destination has a remote login and share activity under the same label. Check for distinct later activity. Equal timestamps cannot establish order.",
+                )
+                preferred = "window"
             self.queue.remove(preferred)
             self.queue.insert(0, preferred)
         self.pending = self.template(self.queue.pop(0), "g" + uuid4().hex[:10])
@@ -922,6 +938,33 @@ class Hunt:
                         answer=None,
                     )
                 )
+                # A second destination may have stronger context. Offer one
+                # alternative for the same final query budget, never both.
+                for login, origins, shares in pivots.arrival_context(
+                    groups["access"]["rows"]
+                ):
+                    if (
+                        not shares
+                        or not token(login["device"])
+                        or login["device"].lower() == destination["device"].lower()
+                    ):
+                        continue
+                    if (
+                        login["starttime"]
+                        > datetime.fromisoformat(
+                            groups["access"]["at"].replace("Z", "+00:00")
+                        ).timestamp()
+                    ):
+                        continue
+                    candidates = [r for r in origins if token(r["device"])]
+                    if len({r["device"].lower() for r in candidates}) == 1 and len(
+                        candidates
+                    ) == len(origins):
+                        self.share_option = (
+                            max(candidates, key=lambda r: r["endtime"]),
+                            login,
+                        )
+                        break
                 self.queue.append("window")
                 return
         self.request_network_context(groups, checks)
@@ -982,6 +1025,10 @@ class Hunt:
         groups = {q["stage"]: q for q in self.receipts}
         checks = pivots.role_review(groups, review)
         challenges = list(hunt_challenges.analyze(groups, pivots.external))
+        if "access" in groups and (
+            comparison := pivots.access_challenge(groups["access"])
+        ):
+            challenges.append(comparison)
         for check in challenges:
             role = review["roles"][check["role"]]
             role["additional_skills"].append(
@@ -1072,8 +1119,13 @@ class Hunt:
                         f"{result['destination']} (remote login at {pivots.moment(result['login_time'])}). "
                         f"{result['repeated_authentication_groups']} authentication groups may repeat the original observation. "
                         f"Later activity with the same account label: {classes}. "
-                        f"{result['missing_labels']} groups lacked a usable label. "
-                        "No shared session identifier or verified clock alignment. A separate lead from the network connection."
+                        f"{result['absent_labels']} groups had no account label and {result['excluded_labels']} had excluded labels. "
+                        + (
+                            "Credential and login timestamps coincide. Their order is unknown. "
+                            if result["tied"]
+                            else ""
+                        )
+                        + "No shared session identifier or verified clock alignment. A separate lead from the network connection."
                     )
                     observations.append(
                         ", ".join(request["evidence"] + [request["answer"]])
@@ -1181,7 +1233,17 @@ def replay(receipts, blocked=()):
     """Reconstruct a local review only if templates and every table digest still match."""
     h = Hunt(blocked)
     for receipt in receipts:
-        plan = h.plan(receipt["stage"] if receipt["stage"] in h.choices() else None)
+        choices = h.choices()
+        preferred = receipt["stage"] if receipt["stage"] in choices else None
+        if preferred == "window" and "share_window" in choices:
+            login = h.share_option[1]
+            candidate = (login["device"], login["starttime"], "")
+            if (
+                query("window", receipt["query"].split()[-1], candidate)["spl"]
+                == receipt["query"]
+            ):
+                preferred = "share_window"
+        plan = h.plan(preferred)
         if not plan or plan["stage"] != receipt["stage"]:
             raise ValueError("unexpected receipt order")
         marker = receipt["query"].split()[-1]

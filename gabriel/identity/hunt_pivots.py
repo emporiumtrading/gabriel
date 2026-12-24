@@ -334,6 +334,79 @@ def named_destinations(rows):
     )
 
 
+def arrival_context(rows):
+    """Preserve clock ties as competing explanations, never ordered steps."""
+    credentials = [
+        r for r in rows if r["access"] == "explicit_credentials" and actor(r)
+    ]
+    shares = [r for r in rows if r["access"] == "share_event" and actor(r)]
+    for login in rows:
+        if login["access"] != "remote_login" or not actor(login):
+            continue
+        at = login["starttime"]
+        target = login["device"].lower()
+        origins = [
+            r
+            for r in credentials
+            if actor(r) == actor(login)
+            and r["device"].lower() != target
+            and r.get("destination", "").lower() == target
+            and 0 <= at - r["endtime"] <= 900
+        ]
+        related = [
+            r
+            for r in shares
+            if actor(r) == actor(login)
+            and r["device"].lower() == target
+            and 0 <= r["starttime"] - at <= 900
+        ]
+        if origins:
+            yield login, origins, related
+
+
+def access_challenge(group):
+    rows = group["rows"]
+    contexts = list(arrival_context(rows))
+    if not contexts:
+        return None
+    refs = {id(r): f"{group['ref']} row {i}" for i, r in enumerate(rows, 1)}
+    ties = ambiguous = share_matches = 0
+    examples = []
+    links = []
+    for login, origins, shares in contexts:
+        at = login["starttime"]
+        simultaneous = [r for r in origins if r["endtime"] == at]
+        candidates = {r["device"].lower() for r in origins}
+        ties += bool(simultaneous)
+        ambiguous += len(candidates) > 1
+        share_matches += bool(shares)
+        if simultaneous or shares or len(candidates) > 1:
+            links.append([refs[id(r)] for r in [login, *origins, *shares]])
+            examples.append(
+                f"{login['device']} ({refs[id(login)]}) · {len(candidates)} possible source devices, "
+                f"{len(simultaneous)} credential groups ending at login time and {len(shares)} nearby share groups. "
+                + "Related rows: "
+                + ", ".join(links[-1][1:])
+                + "."
+            )
+    return dict(
+        role="identity_access",
+        name="check_competing_login_sources",
+        evidence=[group["ref"]],
+        links=links,
+        metrics=dict(
+            named_logins=len(contexts),
+            tied_logins=ties,
+            ambiguous_logins=ambiguous,
+            share_matches=share_matches,
+        ),
+        question="Could the same account label point to more than one source device?",
+        finding=f"{ambiguous} of {len(contexts)} matched login groups have competing sources. "
+        + " ".join(examples[:5]),
+        challenge="A shared label is not a session. Equal timestamps cannot establish order. A share event does not prove that a file was read.",
+    )
+
+
 def challenge_arrival(pair, rows):
     origin, arrival = pair
     when = arrival["starttime"]
@@ -350,7 +423,8 @@ def challenge_arrival(pair, rows):
     later = [
         r
         for r in labeled
-        if r["eventclass"] != "authentication" and when < r["starttime"] <= when + 900
+        if r["eventclass"] != "authentication"
+        and arrival["endtime"] < r["starttime"] <= when + 900
     ]
     kinds = sorted({r["eventclass"] for r in later})
     return dict(
@@ -358,6 +432,11 @@ def challenge_arrival(pair, rows):
         later_matching_groups=len(later),
         later_classes=kinds,
         missing_labels=sum(not actor(r) for r in rows),
+        absent_labels=sum(r["actor"].lower() == "unknown" for r in rows),
+        excluded_labels=sum(
+            not actor(r) and r["actor"].lower() != "unknown" for r in rows
+        ),
+        tied=origin["endtime"] == when,
         origin=origin["device"],
         destination=arrival["device"],
         explicit_time=origin["endtime"],
