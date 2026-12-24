@@ -788,8 +788,6 @@ class Hunt:
             self.request_context()
 
     def add_context_facts(self, sample, stage, rows, digest):
-        from ipaddress import ip_address
-
         def stamp(seconds):
             return (
                 datetime.fromtimestamp(seconds, timezone.utc)
@@ -848,31 +846,7 @@ class Hunt:
                     clock_offset_ms=None,
                     uncertainty_ms=None,
                 )
-            if stage == "edges":
-                try:
-                    address = ip_address(row["sourcehost"])
-                except ValueError:
-                    continue
-                if (
-                    address.is_loopback
-                    or address.is_multicast
-                    or address.is_unspecified
-                ):
-                    continue
-                add(
-                    "scope_relation_v2",
-                    device,
-                    end,
-                    check="reconcile_hostname_ip_history",
-                    relation="hostname_ip",
-                    target_entity=alias("address", str(address)),
-                    state="observed",
-                    first_seen=start,
-                    last_seen=end,
-                    clock_state="unverified",
-                    source_binding="unknown",
-                    tenant_binding="unknown",
-                )
+            # Edge sources can be remote. Never bind them to the observer.
 
     def correlate(self):
         # Use source times only. Never correlate receipt ingestion timestamps.
@@ -1083,6 +1057,8 @@ class Hunt:
             comparison := pivots.access_challenge(groups["access"])
         ):
             challenges.append(comparison)
+        if observer_check := pivots.login_observers(groups):
+            challenges.append(observer_check)
         for check in challenges:
             role = review["roles"][check["role"]]
             role["additional_skills"].append(

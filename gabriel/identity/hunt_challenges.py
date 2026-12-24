@@ -427,6 +427,13 @@ def sequence_review(groups, external):
 # Each side selects a key from a complete comparison. In particular, triage
 # must hand over both endpoints of the same pair to the scoping specialist.
 LINK_RULES = {
+    ("identity_access", "incident_scoping"): (
+        "check_competing_login_sources",
+        (0,),
+        "compare_login_network_observers",
+        (0,),
+        "Which of these exact login rows have a nearby network observation with the same source address?",
+    ),
     ("alert_triage", "incident_scoping"): (
         "compare_process_and_connection_times",
         (0, 1),

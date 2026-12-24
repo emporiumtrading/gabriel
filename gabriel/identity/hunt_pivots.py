@@ -1,5 +1,5 @@
 """Follow observations through a normalized activity model. No target-specific constants."""
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from ipaddress import ip_address
 import re
@@ -364,6 +364,102 @@ def arrival_context(rows):
             yield login, origins, related
 
 
+def login_observers(groups):
+    """Compare reported endpoints, never treat an observer as an address owner."""
+    access, edges = groups.get("access"), groups.get("edges")
+    if not access or not edges or not edges["rows"]:
+        return None
+
+    def address(value):
+        try:
+            ip = ip_address(value)
+        except ValueError:
+            return None
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if (
+            ip.is_loopback
+            or ip.is_multicast
+            or ip.is_unspecified
+            or ip.is_link_local
+            or getattr(ip, "scope_id", None)
+        ):
+            return None
+        return ip
+
+    contexts = list(arrival_context(access["rows"]))
+    if not contexts:
+        return None
+    refs = {id(r): f"{access['ref']} row {i}" for i, r in enumerate(access["rows"], 1)}
+    links, examples = [], []
+    comparable = repeated = 0
+    for login, origins, _ in contexts:
+        source = address(login["sourcehost"])
+        if not source:
+            continue
+        comparable += 1
+        at = login["starttime"]
+        observations = defaultdict(list)
+        for i, edge in enumerate(edges["rows"], 1):
+            if not valid(edge["device"]) or address(edge["sourcehost"]) != source:
+                continue
+            peer = address(edge["peer"])
+            if (
+                not peer
+                or peer == source
+                or not re.fullmatch("[0-9]{1,5}", edge["port"])
+                or not 1 <= int(edge["port"]) <= 65535
+            ):
+                continue
+            # No interpolation within a long group. Compare observed boundaries only.
+            for moment in {edge["starttime"], edge["endtime"]}:
+                if abs(moment - at) <= 120:
+                    observations[peer, int(edge["port"]), moment].append(
+                        (edge["device"].lower(), f"{edges['ref']} row {i}")
+                    )
+        if not observations:
+            continue
+        target = login["device"].lower()
+        candidates = {r["device"].lower() for r in origins}
+
+        def rank(key):
+            devices = {d for d, _ in observations[key]}
+            return (
+                not (target in devices and len(devices) > 1),
+                target not in devices,
+                abs(key[2] - at),
+                key[2],
+                str(key[0]),
+                key[1],
+            )
+
+        best = min(observations, key=rank)
+        devices = {d for d, _ in observations[best]}
+        repeated += target in devices and len(devices) > 1
+        path = [refs[id(login)], *[ref for _, ref in observations[best]]]
+        links.append(path)
+        examples.append(
+            f"{path[0]} · {len(devices)} devices reported the same network tuple at a boundary {best[2]-at:+d} s from login. Destination observed it: {'yes' if target in devices else 'no'}. Credential-origin observers: {len(candidates & devices)}. Other observers: {len(devices - candidates - {target})}. "
+            + ", ".join(path[1:6])
+            + "."
+        )
+    return dict(
+        role="incident_scoping",
+        name="compare_login_network_observers",
+        evidence=[access["ref"], edges["ref"]],
+        links=links,
+        question="Do network records near the login report its source address on the destination and another device?",
+        finding=f"{len(links)} of {comparable} address-bearing login groups have nearby source matches. {repeated} have a common tuple and timestamp on the destination and another observer. "
+        + " ".join(examples[:5]),
+        challenge="A source address can be shared or translated. Observers may record incoming traffic. Verify direction, clock alignment and session identifiers before assigning origin or linking a login to a connection.",
+        metrics=dict(
+            named_logins=len(contexts),
+            comparable_logins=comparable,
+            nearby_sources=len(links),
+            multiple_observers=repeated,
+        ),
+    )
+
+
 def access_challenge(group):
     rows = group["rows"]
     contexts = list(arrival_context(rows))
@@ -380,7 +476,7 @@ def access_challenge(group):
         ties += bool(simultaneous)
         ambiguous += len(candidates) > 1
         share_matches += bool(shares)
-        if simultaneous or shares or len(candidates) > 1:
+        if origins:
             links.append([refs[id(r)] for r in [login, *origins, *shares]])
             examples.append(
                 f"{login['device']} ({refs[id(login)]}) · {len(candidates)} possible source devices, "

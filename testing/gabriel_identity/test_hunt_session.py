@@ -1139,3 +1139,58 @@ def test_analyst_inventory_groups_only_source_records_and_escapes_labels():
     ]
     summary = coverage_summary(report)
     assert "network flow records" in summary and "mail delivery records" not in summary
+
+
+@pytest.mark.parametrize(
+    "change,matched,dual",
+    [
+        ({}, 1, 1),
+        ({"peer": "10.0.0.3"}, 1, 0),
+        ({"port": "443"}, 1, 0),
+        ({"starttime": 990, "endtime": 1010}, 1, 0),
+        ({"sourcehost": "127.0.0.1"}, 1, 0),
+        ({"device": "target"}, 1, 0),
+    ],
+)
+def test_login_observers_require_same_tuple_time_and_distinct_observers(
+    change, matched, dual
+):
+    from gabriel.identity import hunt_pivots as pivots
+
+    first = dict(
+        access="explicit_credentials",
+        device="sender",
+        actor="case-test",
+        destination="target",
+        endtime=995,
+    )
+    login = dict(
+        access="remote_login",
+        device="target",
+        actor="case-test",
+        sourcehost="10.0.0.1",
+        starttime=1000,
+    )
+    edge = dict(
+        device="target",
+        sourcehost="::ffff:10.0.0.1",
+        peer="10.0.0.2",
+        port="445",
+        starttime=1001,
+        endtime=1002,
+    )
+    second = {**edge, "device": "other", **change}
+    groups = dict(
+        access=dict(ref="Q4", rows=[first, login]),
+        edges=dict(ref="Q6", rows=[edge, second]),
+    )
+    result = pivots.login_observers(groups)
+    assert result["metrics"]["nearby_sources"] == matched
+    assert result["metrics"]["multiple_observers"] == dual
+    assert result["links"][0][0] == "Q4 row 2"
+    assert "10.0.0." not in result["finding"]
+    for row in groups["edges"]["rows"]:
+        row.update(starttime=800, endtime=1201)
+    assert not pivots.login_observers(groups)["links"]
+    login.update(sourcehost="unknown")
+    assert not pivots.login_observers(groups)["metrics"]["comparable_logins"]
