@@ -1135,6 +1135,8 @@ class Hunt:
             comparison := pivots.access_challenge(groups["access"])
         ):
             challenges.append(comparison)
+        if attribution := pivots.arrival_resources(groups):
+            challenges.append(attribution)
         if observer_check := pivots.login_observers(groups):
             challenges.append(observer_check)
         for check in challenges:

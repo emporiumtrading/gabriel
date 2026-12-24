@@ -175,3 +175,24 @@ class HuntArchive:
                 "Recovered partial review. No new searches were sent."
             )
         return report
+
+    def workbench_bundle(self, image, case_id, purpose):
+        """Return sensitive JSON only for explicit import to one Workbench case."""
+        from uuid import UUID
+
+        if purpose not in {"investigation", "performance_test"} or self.recover()[
+            "blocked"
+        ] != ["lineage"]:
+            raise ValueError("Unsupported review scope")
+        case = str(UUID(str(case_id)))
+        report = self.replay(image)
+        return json.dumps(
+            dict(
+                version="aggregate-review-v1",
+                case=case,
+                purpose=purpose,
+                run=self.case,
+                receipts=report["receipts"],
+            ),
+            separators=(",", ":"),
+        )

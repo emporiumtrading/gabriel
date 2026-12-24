@@ -50,7 +50,8 @@ def previous_gaps(service, conn, p, case, run):
         " AND e.source_label<>%s ORDER BY e.observed_at DESC,e.id DESC LIMIT 1",
         (*scope, RUN_PREFIX + run)).fetchone()
     if not latest:
-        return []
+        from gabriel.identity.hunt_review import initial_gaps
+        return initial_gaps(service, conn, p, case)
     rows = conn.execute("SELECT e.*" + BOUND +
         " AND e.source_label=%s ORDER BY e.observed_at,e.id LIMIT 257 FOR UPDATE OF e",
         (*scope, latest["source_label"])).fetchall()

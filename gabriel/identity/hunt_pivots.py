@@ -682,3 +682,64 @@ def field_coverage(group):
         finding=finding,
         challenge="Field names and coverage vary by source. Counts can overlap. Markers cannot establish origin, and byte counters cannot establish which content was sent.",
     )
+
+
+def arrival_resources(groups):
+    """Test alternative label explanations for resource activity after a login."""
+    access, resources = groups.get("access"), groups.get("resources")
+    if not access or not resources or not resources["rows"]:
+        return None
+    rows = access["rows"]
+    labels = Counter()
+    examples, links = [], []
+    referenced = set()
+    origins = defaultdict(list)
+    for origin, login in named_destinations(rows):
+        origins[id(login)].append(origin)
+    if not origins:
+        return None
+    for i, login in enumerate(rows, 1):
+        if id(login) not in origins:
+            continue
+        ref = f"{access['ref']} row {i}"
+        for j, resource in enumerate(resources["rows"], 1):
+            if (
+                resource["device"].lower() != login["device"].lower()
+                or not follows(login, resource)
+                or resource["endtime"] > login["endtime"] + 900
+            ):
+                continue
+            label = actor(resource)
+            relation = (
+                "unavailable"
+                if not label
+                else "same"
+                if label == actor(login)
+                else "different"
+            )
+            labels[relation] += 1
+            item = f"{resources['ref']} row {j}"
+            referenced.add(item)
+            links.append([ref, item])
+            if len(examples) < 5:
+                seconds = resource["starttime"] - login["endtime"]
+                examples.append(
+                    f"{ref} → {item} · {resource['category']} after {seconds}s · account label {relation}."
+                )
+    return dict(
+        role="incident_scoping",
+        name="challenge_login_resource_attribution",
+        question="Do later resource groups on the destination carry the login account label?",
+        evidence=[access["ref"], resources["ref"]],
+        links=links,
+        finding=f"{len(referenced)} distinct resource groups within 15 minutes. Across {len(links)} comparisons, {labels['same']} labels matched, {labels['different']} differed and {labels['unavailable']} were unavailable. "
+        + " ".join(examples),
+        challenge="Background services and other users may generate activity on this device. Even matching labels do not bind a session. A DNS query does not establish a connection or transfer.",
+        metrics=dict(
+            resource_groups=len(referenced),
+            comparisons=len(links),
+            same_label=labels["same"],
+            different_label=labels["different"],
+            unavailable_label=labels["unavailable"],
+        ),
+    )

@@ -199,6 +199,11 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         if transfer:
             from tooling.scripts.gabriel_hunt_pilot import offline_report
 
+            import json
+            target = str(uuid4())
+            bundle = json.loads(reopened.workbench_bundle(image, target, "performance_test"))
+            assert bundle == dict(version="aggregate-review-v1", case=target,
+                                  purpose="performance_test", run=case, receipts=r["receipts"])
             rebuilt = reopened.replay(image)
             snapshot = offline_report(rebuilt)
             assert "Offline replay" in snapshot and "<button" not in snapshot

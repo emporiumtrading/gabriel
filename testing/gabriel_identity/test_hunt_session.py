@@ -1309,3 +1309,44 @@ def test_login_replans_resource_scope(mode):
         h.accept([p["columns"], row(h.pivot[0], when + 5)])
     report = h.report()
     assert replay(report["receipts"], ["lineage"])["requests"] == report["requests"]
+
+
+def test_distinguish_destination_activity_from_account_attribution():
+    from gabriel.identity.hunt_pivots import arrival_resources
+
+    first = dict(
+        device="unit-x",
+        access="explicit_credentials",
+        destination="unit-y",
+        actor="test",
+        endtime=10,
+    )
+    login = dict(
+        device="unit-y", access="remote_login", actor="test", starttime=15, endtime=20
+    )
+    item = dict(
+        device="unit-y", category="dns", actor="unknown", starttime=21, endtime=22
+    )
+    resources = [
+        item,
+        dict(item, actor="other"),
+        dict(item, actor="TEST"),
+        dict(item, starttime=20),
+        dict(item, device="elsewhere"),
+        dict(item, endtime=921),
+    ]
+    groups = dict(
+        access=dict(ref="Q4", rows=[first, login]),
+        resources=dict(ref="Q5", rows=resources),
+    )
+    review = arrival_resources(groups)
+    assert review["metrics"] == dict(
+        resource_groups=3,
+        comparisons=3,
+        same_label=1,
+        different_label=1,
+        unavailable_label=1,
+    )
+    assert review["links"] == [["Q4 row 2", f"Q5 row {i}"] for i in (1, 2, 3)]
+    first["endtime"] = 15
+    assert arrival_resources(groups) is None

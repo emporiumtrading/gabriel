@@ -72,7 +72,7 @@ COPY gabriel/identity/model_input.py /app/gabriel/identity/
 COPY gabriel/identity/attack_patterns.py gabriel/identity/hunt_playbooks.py /app/gabriel/identity/
 COPY gabriel/identity/wazuh_events.py gabriel/identity/source_events.py gabriel/identity/console_orientation.py /app/gabriel/identity/
 COPY gabriel/identity/attack_pattern_runs.py gabriel/identity/schema_v23.sql /app/gabriel/identity/
-COPY --chmod=0644 gabriel/identity/surface_memory.py gabriel/identity/hunt_pivots.py gabriel/identity/hunt_challenges.py gabriel/identity/page_context.py gabriel/identity/hermes_dispatch.py gabriel/identity/local_investigation.py gabriel/identity/hunt_session.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/surface_memory.py gabriel/identity/hunt_pivots.py gabriel/identity/hunt_challenges.py gabriel/identity/page_context.py gabriel/identity/hermes_dispatch.py gabriel/identity/local_investigation.py gabriel/identity/hunt_session.py gabriel/identity/hunt_render.py gabriel/identity/hunt_review.py /app/gabriel/identity/
 COPY gabriel/identity/browser_events.py gabriel/identity/browser_specialists.py gabriel/identity/schema_v24.sql gabriel/identity/schema_v26.sql /app/gabriel/identity/
 COPY gabriel/identity/specialist_analysis_runs.py gabriel/identity/schema_v20.sql /app/gabriel/identity/
 COPY gabriel/identity/provider_onboarding.py gabriel/identity/schema_v19.sql gabriel/identity/specialist_analysis.py /app/gabriel/identity/

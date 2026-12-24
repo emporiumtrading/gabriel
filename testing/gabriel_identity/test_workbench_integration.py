@@ -3119,3 +3119,53 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     artifact.write_bytes(b'generated damaged record')
     code,blocked,_=call(server,link,cookie=cookie)
     assert code==200 and 'Review unavailable' in blocked and 'primary skills ran' not in blocked
+
+
+def test_imported_hunt_review(cases,tenant,server):
+    from testing.gabriel_identity.test_hunt_session import Hunt,fixture
+    cookie,csrf,_=connect(server)
+    case=cases.create_case(tenant.token,'Generated hunt',purpose='performance_test')
+    other=cases.create_case(tenant.token,'Other generated case')
+    path='/cases/'+str(case['id'])+'/hunt-reviews'
+    second='/cases/'+str(other['id'])+'/hunt-reviews'
+    assert path in call(server,path.rsplit('/',1)[0],cookie=cookie)[1]
+    assert 'Import a saved hunt' in call(server,path,cookie=cookie)[1]
+    h=Hunt(['lineage'])
+    while p:=h.plan():
+        table=fixture(p)
+        if p['stage']=='inventory':
+            table[1][p['columns'].index('stream')]='<script>test()</script>'
+        h.accept(table)
+    data=dict(version="aggregate-review-v1",run=uuid4().hex,case=str(case['id']),
+              purpose='performance_test',receipts=h.receipts)
+    fields=dict(csrf=csrf,confirm='yes',content=json.dumps(data))
+    for bad in [dict(fields,confirm='no'),dict(fields,csrf='wrong'),
+                dict(fields,content=json.dumps(dict(data,purpose='investigation'))),
+                dict(fields,content=fields['content'].replace('unit-01','unit-99')),
+                dict(fields,content=json.dumps(dict(data,assessment='safe'))),
+                dict(fields,content='{"run":"bad",'+fields['content'][1:])]:
+        assert call(server,path,bad,cookie=cookie)[0]==403
+    assert call(server,second,fields,cookie=cookie)[0]==403
+    status,_,headers=call(server,path,fields,cookie=cookie)
+    assert status==303
+    link=headers['Location']
+    assert call(server,path,fields,cookie=cookie)[2]['Location']==link
+    assert link in call(server,path,cookie=cookie)[1]
+    assert call(server,link.replace(path,second),cookie=cookie)[0]==403
+    status,page,_=call(server,link,cookie=cookie)
+    assert status==200 and 'Offline replay' in page and 'Evidence and custody' in page
+    assert 'Source authenticity' in page and 'Hermes' not in page
+    assert '<script>test()' not in page and '&lt;script&gt;' in page
+    from gabriel.identity.browser_review import previous_gaps
+    from gabriel.identity.service import connection
+    def prior(target):
+        with connection(cases._dsn) as conn:
+            p=cases._human(conn,tenant.token,content=True)
+            return previous_gaps(cases,conn,p,target['id'],str(uuid4()))
+    assert not prior(case) and not prior(other)
+    imported=dict(data,run=uuid4().hex,case=str(other['id']),purpose='investigation')
+    assert call(server,second,dict(fields,content=json.dumps(imported)),cookie=cookie)[0]==303
+    missing={role for role,item in h.report()['roles'].items()
+             if not any(s['executed'] and s['evidence'] for s in [item['skill'],*item['additional_skills']])}
+    assert missing and set(prior(other))==missing
+    assert not prior(case)

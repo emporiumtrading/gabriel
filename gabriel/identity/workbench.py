@@ -932,7 +932,7 @@ class Workbench:
     def _fields(self,environ):
         length=environ.get('CONTENT_LENGTH','')
         path_info=environ.get('PATH_INFO','')
-        acquisition_form=re.fullmatch('/cases/'+ID+'/acquire',path_info) is not None
+        acquisition_form=re.fullmatch('/cases/'+ID+'/(?:acquire|hunt-reviews)',path_info) is not None
         form_limit=400000 if acquisition_form else 16384
         if (environ.get('CONTENT_TYPE')!='application/x-www-form-urlencoded' or not re.fullmatch('[0-9]{1,6}',length)
                 or not 1<=int(length)<=form_limit or environ.get('HTTP_CONTENT_ENCODING') or environ.get('HTTP_TRANSFER_ENCODING')):
@@ -1276,6 +1276,17 @@ class Workbench:
             elif not rows:
                 body+='<p>No current reminders for this account.</p>'
             return '200 OK',self._page('Local reminders',body,principal,alert_revision=alert_summary(result)['revision']),[]
+        hunt=re.fullmatch('/cases/('+ID+')/hunt-reviews(?:/('+ID+'))?',path)
+        if hunt:
+            if principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
+                raise AccessDenied('workbench_browser_pairing_unavailable')
+            from gabriel.identity import hunt_review
+            if method=='POST' and not hunt[2] and set(fields)=={'csrf','content','confirm'} and fields['confirm']=='yes':
+                artifact=hunt_review.save(self.service,self._token,hunt[1],fields['content'])
+                return '303 See Other',b'',[('Location',path+'/'+artifact)]
+            if method!='GET':raise AccessDenied('explicit_evidence_acquisition_required')
+            body=hunt_review.history(self.service,self._token,*hunt.groups(),self._form)
+            return '200 OK',self._page('Saved hunt reviews',body,principal),[]
         review=re.fullmatch('/cases/('+ID+')/browser-reviews(?:/('+ID+'))?',path)
         if review:
             if method!='GET' or principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
@@ -3736,7 +3747,7 @@ class Workbench:
         body+='<a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a>'
         body+=guardian_ui.strip(path)+'</nav>'
         if self._browser_pairing.enabled and principal.role!='viewer':
-            body+='<p><a href="'+path+'/browser-reviews">Review past browser investigations</a></p>'
+            body+='<p><a href="'+path+'/browser-reviews">Review past browser investigations</a> · <a href="'+path+'/hunt-reviews">Saved hunt reviews</a></p>'
         body+=guardian_ui.case_tools(path,principal.role)
         body+='<details class="case-management" id="management"><summary>Assignment and case closure</summary>'
         workflow=self.service.case_workflow(self._token,case_id)
