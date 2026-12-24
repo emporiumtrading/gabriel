@@ -132,3 +132,11 @@ This is a reconstruction, not an exact transcript. Live headings and navigation 
 The incident scoping role checks whether a reviewed device and program label also occurs in resource activity and a subsequent initiated connection. The three groups must have strictly separated reported intervals within ten minutes in total. Two pairwise matches involving different middle rows cannot satisfy this check. The report cites up to five examples by receipt and row in time order. For unmatched pairs it lists missing resource or connection groups, incompatible timing or unverified initiation. Missing categories may overlap and apply only to the returned sample.
 
 The comparison uses grouped labels. It cannot establish a shared process instance, resource contents, bytes transferred or malicious intent. It makes no additional browser requests.
+
+### Resource coverage across observed devices
+
+The browser pilot keeps one resource search. When a signal receipt contains reviewed process groups, the planner derives up to eight case-insensitive device and program pairs from safe labels. It includes the selected device and those exact pairs only. Each additional pair uses a digest in the query. This avoids inserting additional raw labels into the query text. It does not anonymize the underlying search results.
+
+Among the same first 50,000 records, the query prioritizes a group per reviewed device, program and category before repeated objects. It still returns at most 50 groups. The planner rejects an entire table if any row outside the selected device lacks a matching reviewed pair. The report counts pairs with returned resource groups separately from pairs that support a time-ordered sequence. A full table signals possible truncation. Neither missing groups nor missing matches demonstrate absence.
+
+Offline replay reconstructs the prior device-only template for earlier receipts and enforces its narrower scope. It cannot supply evidence that was never collected.

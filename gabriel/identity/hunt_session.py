@@ -11,7 +11,7 @@ from gabriel.identity import hunt_pivots as pivots
 from gabriel.identity.local_investigation import interpret, coordinate, ROLES, TRANSFER
 
 # Never interpolate source text, search history, or model output. The only pivot
-# parameters are a strict host token, integer times and a digest of the actor.
+# parameters are a strict host token, integer times and locally derived digests.
 BASE = "index=* earliest=0 latest=now"
 LIMIT = 8
 # Prefer declared schema fields. Shape-only matches are leads, never definitive
@@ -84,7 +84,21 @@ def token(value):
 
 
 # Use standard visible result tables. No raw records, full command lines or message fields.
-def facet(stage, marker, pivot):
+def resource_key(row):
+    device, program = row["device"], row["program"]
+    if not (token(device) and token(program) and hunt_challenges.program_key(row)):
+        return None
+    return sha256((device.lower() + "~" + program.lower()).encode()).hexdigest()
+
+
+def facet(stage, marker, pivot, *, reviewed=()):
+    if reviewed and (
+        stage != "resources"
+        or len(reviewed) > LIMIT
+        or any(not re.fullmatch("[a-f0-9]{64}", digest) for digest in reviewed)
+    ):
+        raise ValueError("invalid resource scope")
+    diversity = ""
     host, when, _ = pivot
     if not token(host) or type(when) != int or not 1 <= when < 4102444800:
         raise ValueError("invalid evidence pivot")
@@ -127,13 +141,23 @@ def facet(stage, marker, pivot):
         names = "device actor parent program pid hint"
         rank = 'if(hint="ordinary",0,1)'
     elif stage == "resources":
-        body = (
-            fields
-            + ' | where device="'
-            + host
-            + '" AND (isnotnull(TargetFilename) OR isnotnull(QueryName) OR isnotnull(TargetObject))'
-            + PROGRAM
-        )
+        predicate = 'device="' + host + '"'
+        if reviewed:
+            keys = ",".join('"' + digest + '"' for digest in reviewed)
+            body = (
+                fields
+                + PROGRAM
+                + ' | eval reviewpair=if(in(sha256(lower(device)."~".lower(program)),'
+                + keys
+                + "),1,0) | where ("
+                + predicate
+                + " OR reviewpair=1)"
+            )
+        else:
+            body = fields + " | where " + predicate
+        body += " AND (isnotnull(TargetFilename) OR isnotnull(QueryName) OR isnotnull(TargetObject))"
+        if not reviewed:
+            body += PROGRAM
         body += (
             r' | eval object=substr(replace(coalesce(TargetFilename,QueryName,TargetObject),"\\\\","/"),1,108),'
             ' category=case(isnotnull(QueryName),"dns",match(lower(object),"[.](zip|7z|rar|tar|gz)$"),"archive",'
@@ -143,6 +167,11 @@ def facet(stage, marker, pivot):
         )
         names = "device actor program category object"
         rank = 'case(category="archive",5,category="download_path",4,category="user_file",3,category="executable_or_script",2,category="dns",1,true(),0)'
+        if reviewed:
+            # Reserve the first rank for each observed pair/category before
+            # repeated objects. Keep the anchor as a source of other leads.
+            diversity = " | streamstats count as slot by device program category"
+            rank = "if(reviewpair=1,if(slot=1,20,10),0)+" + rank
     elif stage == "access":
         body = fields + (
             " | eval LogonType=coalesce(LogonType,Logon_Type), ShareName=coalesce(ShareName,Share_Name), TargetServerName=coalesce(TargetServerName,Target_Server_Name), TaskName=coalesce(TaskName,Task_Name)"
@@ -180,7 +209,9 @@ def facet(stage, marker, pivot):
         + SUMMARY
         + " by "
         + names
+        + (" reviewpair" if reviewed else "")
         + ROLL
+        + diversity
         + " | eval priority="
         + rank
         + " | sort 50 -priority "
@@ -371,6 +402,23 @@ class Hunt:
         self.closed = False
         self.interrupted = False
 
+    def template(self, stage, marker):
+        if stage == "resources":
+            pairs = sorted(
+                {
+                    key
+                    for receipt in self.receipts
+                    if receipt["stage"] == "signals"
+                    for row in receipt["rows"]
+                    if row["signal"] == "process_review"
+                    if (key := resource_key(row))
+                }
+            )
+            return dict(
+                facet(stage, marker, self.pivot, reviewed=pairs), reviewed=pairs
+            )
+        return query(stage, marker, self.pivot)
+
     def plan(self):
         if self.closed or self.pending:
             raise ValueError("session unavailable")
@@ -381,7 +429,7 @@ class Hunt:
             )
         if not self.queue or len(self.receipts) >= 7:
             return None
-        self.pending = query(self.queue.pop(0), "g" + uuid4().hex[:10], self.pivot)
+        self.pending = self.template(self.queue.pop(0), "g" + uuid4().hex[:10])
         if self.pending["stage"] == "window":
             self.pending["request"] = self.requests[-1]
         return self.pending
@@ -392,6 +440,13 @@ class Hunt:
         plan = self.pending
         rows = parse(plan, table)
         stage = plan["stage"]
+        if stage == "resources":
+            if any(
+                r["device"] != self.pivot[0]
+                and resource_key(r) not in plan.get("reviewed", [])
+                for r in rows
+            ):
+                raise ValueError("resource scope mismatch")
         if stage == "window":
             host, when, _ = self.pivot
             if any(
@@ -423,6 +478,22 @@ class Hunt:
         )
         if not rows:
             self.gaps.append(ref + " returned no matching groups.")
+        if stage == "resources":
+            requested = set(plan.get("reviewed", []))
+            observed = {resource_key(row) for row in rows}
+            scope = (
+                f"{len(requested & observed)} of {len(requested)} prioritized device and program pairs returned resource groups."
+                if requested
+                else "Resource search limited to the anchor device."
+            )
+            self.gaps.append(
+                f"{ref} · {scope}"
+                + (
+                    " Result limit reached. Additional groups may be omitted."
+                    if len(rows) == 50
+                    else ""
+                )
+            )
         if stage == "inventory" and rows:
             self.queue.append("signals")
         if stage == "signals":
@@ -1057,7 +1128,7 @@ class Hunt:
             correlation=self.correlate(),
             chronology=chronology,
             challenges=challenges,
-            scope=hunt_challenges.scope(groups,pivots.external),
+            scope=hunt_challenges.scope(groups, pivots.external),
             status="incomplete"
             if self.interrupted or self.pending or self.queue
             else "bounded review",
@@ -1102,7 +1173,11 @@ def replay(receipts, blocked=()):
             if not h.requests:
                 raise ValueError("query mismatch")
             h.queue.pop()
-        plan = query(plan["stage"], marker, h.pivot)
+        plan = h.template(plan["stage"], marker)
+        if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
+            # Prior receipts used only the selected device. Rebuild that exact
+            # template and retain its original scope during offline verification.
+            plan = query("resources", marker, h.pivot)
         if plan["spl"] != receipt["query"]:
             raise ValueError("query mismatch")
         h.pending = plan

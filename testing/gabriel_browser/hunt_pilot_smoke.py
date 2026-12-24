@@ -69,6 +69,7 @@ def exercise(browser, image, stop=False, transfer=False):
             if "signal" in columns:
                 values["signal"] = "process_review"
                 rows.append(dict(values, device="test-82", signal="process"))
+                rows.append(dict(values, device="test-93", count="9"))
             if "category" in columns:
                 values.update(
                     category="user_file",
@@ -76,6 +77,11 @@ def exercise(browser, image, stop=False, transfer=False):
                     starttime="1760000100",
                     endtime="1760000101",
                 )
+                from hashlib import sha256
+
+                assert sha256(b"test-93~unit.exe").hexdigest() in spl
+                assert "test-93" not in spl and "unit.exe" not in spl
+                rows.append(dict(values, device="test-93"))
             if "direction" in columns:
                 values.update(
                     direction="true", starttime="1760000130", endtime="1760000131"
@@ -157,6 +163,11 @@ def exercise(browser, image, stop=False, transfer=False):
             c
             for c in r["challenges"]
             if c["name"] == "test_ordered_resource_and_network_groups"
+        )
+        assert "2 of 2 prioritized" in panel.locator("#findings").inner_text()
+        assert (
+            "test-93 / unit.exe (Q2 row 3) · no matching connection"
+            in panel.locator("#findings").inner_text()
         )
         assert check["examples"] == [["Q2 row 1", "Q4 row 1", "Q3 row 1"]]
         assert (

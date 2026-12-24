@@ -632,3 +632,63 @@ def test_three_stage_review_requires_one_ordered_row_path():
     assert not review()["examples"]
     del groups["connections"]
     assert review() is None
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_resource_scope_derives_only_exact_review_pairs(legacy):
+    from gabriel.identity.hunt_session import resource_key, facet
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    plan = h.plan()
+    rows = fixture(plan, signal="process_review")
+    for i in range(1, 8):
+        row = fixture(plan, f"asset-{i}", "process_review")[1]
+        row[plan["columns"].index("program")] = f"utility-{i}.exe"
+        rows.append(row)
+    h.accept(rows)
+    h.accept(fixture(h.plan()))
+    plan = h.plan()
+    assert plan["stage"] == "resources" and len(plan["reviewed"]) == 8
+    assert "utility-" not in plan["spl"] and "streamstats count as slot" in plan["spl"]
+    assert approved_url(FIXTURE, plan["spl"])
+    assert (
+        resource_key(dict(device="asset-2", program="UTILITY-2.exe"))
+        in plan["reviewed"]
+    )
+    assert resource_key(dict(device="asset-2", program="x|delete")) is None
+    with pytest.raises(ValueError, match="invalid resource scope"):
+        facet("resources", plan["marker"], h.pivot, reviewed=['" | bad'])
+    if legacy:
+        plan = h.pending = query("resources", plan["marker"], h.pivot)
+
+    def table(device, program):
+        values = dict(
+            device=device,
+            program=program,
+            actor="demo",
+            category="user_file",
+            object="item.txt",
+            starttime="1760000010",
+            endtime="1760000011",
+        )
+        values[plan["marker"]] = "1"
+        return [plan["columns"], [values[k] for k in plan["columns"]]]
+
+    with pytest.raises(ValueError, match="resource scope mismatch"):
+        h.accept(table("asset-2", "utility-3.exe"))
+    if legacy:
+        with pytest.raises(ValueError, match="resource scope mismatch"):
+            h.accept(table("asset-2", "utility-2.exe"))
+        h.accept(table(h.pivot[0], "demo"))
+    else:
+        h.accept(table("ASSET-2", "Utility-2.exe"))
+    result = replay(h.receipts, ["lineage"])
+    assert any(
+        ("anchor device" if legacy else "1 of 8 prioritized") in x
+        for x in result["gaps"]
+    )
+    h.receipts[-1]["query"] += " "
+    with pytest.raises(ValueError, match="query mismatch"):
+        replay(h.receipts, ["lineage"])
