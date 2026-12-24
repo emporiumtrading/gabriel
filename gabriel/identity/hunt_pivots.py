@@ -286,6 +286,85 @@ def role_review(groups, review):
     return checks
 
 
+def valid(value):
+    return re.fullmatch(r"[a-zA-Z0-9_.@\\$-]{1,80}", value) and value.lower() not in {
+        "-",
+        "unknown",
+        "redacted",
+        "none",
+        "null",
+        "anonymous",
+        "system",
+    }
+
+
+def actor(row):
+    return (
+        row["actor"].lower() if valid(row["actor"]) and valid(row["device"]) else None
+    )
+
+
+def follows(first, second):
+    return 0 < second["starttime"] - first["endtime"] <= 900
+
+
+def named_destinations(rows):
+    """Keep account labels local. Require a device match independent of the clock."""
+    candidates = []
+    for origin in rows:
+        if origin["access"] != "explicit_credentials" or not actor(origin):
+            continue
+        for arrival in rows:
+            if (
+                arrival["access"] == "remote_login"
+                and actor(origin) == actor(arrival)
+                and origin["device"].lower() != arrival["device"].lower()
+                and origin.get("destination", "").lower() == arrival["device"].lower()
+                and follows(origin, arrival)
+            ):
+                candidates.append((origin, arrival))
+    return sorted(
+        candidates,
+        key=lambda pair: (
+            pair[1]["starttime"] - pair[0]["endtime"],
+            pair[1]["starttime"],
+            pair[1]["device"],
+            pair[0]["device"],
+        ),
+    )
+
+
+def challenge_arrival(pair, rows):
+    origin, arrival = pair
+    when = arrival["starttime"]
+    labeled = [
+        r
+        for r in rows
+        if r["device"] == arrival["device"] and actor(r) == actor(arrival)
+    ]
+    # Authentication in both projections can be the very same event.
+    repeats = sum(
+        r["eventclass"] == "authentication" and abs(r["starttime"] - when) <= 1
+        for r in labeled
+    )
+    later = [
+        r
+        for r in labeled
+        if r["eventclass"] != "authentication" and when < r["starttime"] <= when + 900
+    ]
+    kinds = sorted({r["eventclass"] for r in later})
+    return dict(
+        repeated_authentication_groups=repeats,
+        later_matching_groups=len(later),
+        later_classes=kinds,
+        missing_labels=sum(not actor(r) for r in rows),
+        origin=origin["device"],
+        destination=arrival["device"],
+        explicit_time=origin["endtime"],
+        login_time=when,
+    )
+
+
 def compare_access_sequences(groups):
     """Compare observed endpoints only, never fill in gaps in a grouped time span."""
     access = groups.get("access", {}).get("rows", [])
@@ -301,29 +380,6 @@ def compare_access_sequences(groups):
     nearby = [r for r in window if r["eventclass"] == "authentication"]
     if not rows and not nearby:
         return None
-
-    def valid(value):
-        return re.fullmatch(
-            r"[a-zA-Z0-9_.@\\$-]{1,80}", value
-        ) and value.lower() not in {
-            "-",
-            "unknown",
-            "redacted",
-            "none",
-            "null",
-            "anonymous",
-            "system",
-        }
-
-    def actor(row):
-        return (
-            row["actor"].lower()
-            if valid(row["actor"]) and valid(row["device"])
-            else None
-        )
-
-    def follows(first, second):
-        return 0 < second["starttime"] - first["endtime"] <= 900
 
     def endpoints(row):
         return (row["starttime"], row["endtime"])
@@ -367,6 +423,7 @@ def compare_access_sequences(groups):
         failure_then_login=counts["failure_then_login"],
         login_then_share_or_task=counts["login_then_share_or_task"],
         cross_device_label=counts["cross_device_label"],
+        named_destination_pairs=len(named_destinations(rows)),
         nearby_label_count=len(overlaps),
     )
     refs = [
@@ -378,6 +435,7 @@ def compare_access_sequences(groups):
         f"{metrics['cross_device_label']} explicit credential/remote login pairs on different devices shared an account label."
     )
     if matched:
+        finding += f" The explicit destination matched the remote login device in {metrics['named_destination_pairs']} pairs."
         finding += (
             " Candidate device pairs: "
             + ", ".join(a + " → " + b for a, b in sorted(matched)[:4])

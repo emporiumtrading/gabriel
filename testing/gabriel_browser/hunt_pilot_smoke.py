@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tooling.scripts.gabriel_hunt_pilot import FIXTURE, PATH, Halt, run, approved_url
 
 
-def exercise(browser, image, stop=False):
+def exercise(browser, image, stop=False, transfer=False):
     ctx = browser.new_context(service_workers="block")
     source = ctx.new_page()
     panel = ctx.new_page()
@@ -57,6 +57,46 @@ def exercise(browser, image, stop=False):
             peer="unit.invalid",
             port="80",
         )
+        rows = [values]
+        if transfer:
+            values.update(
+                actor="fixture-user",
+                sourcehost="test-71",
+                pid="id",
+                category="routine",
+                object="sample",
+            )
+            if "signal" in columns:
+                values["signal"] = "process_review"
+                rows.append(dict(values, device="test-82", signal="process"))
+            if "access" in columns:
+                values.update(access="explicit_credentials", destination="test-82")
+                rows.append(
+                    dict(
+                        values,
+                        device="test-82",
+                        access="remote_login",
+                        starttime="1760000080",
+                        endtime="1760000081",
+                    )
+                )
+            if "eventclass" in columns:
+                values.update(
+                    device="test-82",
+                    eventclass="authentication",
+                    minute=str(1760000080 // 60),
+                    starttime="1760000080",
+                    endtime="1760000081",
+                )
+                rows.append(
+                    dict(
+                        values,
+                        eventclass="task",
+                        minute=str(1760000200 // 60),
+                        starttime="1760000200",
+                        endtime="1760000201",
+                    )
+                )
         body = (
             "<title>Fixture | Splunk</title><table><tr>"
             + "".join(
@@ -64,7 +104,9 @@ def exercise(browser, image, stop=False):
                 for k in columns
             )
             + "</tr><tr>"
-            + "".join("<td>" + values[k] + "</td>" for k in columns)
+            + "</tr><tr>".join(
+                "".join("<td>" + row[k] + "</td>" for k in columns) for row in rows
+            )
             + "</tr></table>"
         )
         if stop:
@@ -80,9 +122,34 @@ def exercise(browser, image, stop=False):
     else:
         raise AssertionError("approval missing")
     assert not calls
-    r = run(source, panel, FIXTURE, image, approved=True, search_approved=True)
+    r = run(
+        source,
+        panel,
+        FIXTURE,
+        image,
+        approved=True,
+        search_approved=True,
+        blocked=("lineage",) if transfer else (),
+    )
     if stop:
         assert len(calls) == 1 and not r["receipts"], (len(calls), r["status"])
+    elif transfer:
+        assert len(calls) == 7 == len(r["receipts"]), panel.locator(
+            "#status"
+        ).inner_text()
+        assert 'device="test-82"' in calls[-1] and all(
+            "fixture-user" not in call for call in calls
+        )
+        (req,) = r["requests"]
+        assert req["verification"]["later_classes"] == ["task"]
+        assert req["verification"]["repeated_authentication_groups"] == 1
+        assert (
+            "Identity Access → Incident Scoping" in panel.locator("#log").inner_text()
+        )
+        assert (
+            "Later activity with the same account label: task"
+            in panel.locator("#findings").inner_text()
+        )
     else:
         assert (
             len(calls) == 6 == len(r["receipts"])
@@ -242,6 +309,7 @@ if __name__ == "__main__":
         )
         menus(b)
         general(b)
+        exercise(b, sys.argv[1], transfer=True)
         exercise(b, sys.argv[1])
         exercise(b, sys.argv[1], True)
         b.close()

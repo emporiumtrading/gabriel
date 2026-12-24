@@ -217,6 +217,12 @@ def search(source, panel, origin, plan, deadline):
     raise Halt("No stable, uniquely marked aggregate table before timeout")
 
 
+def handoff_label(request):
+    return " → ".join(
+        request[key].replace("_", " ").title() for key in ("sender", "recipient")
+    )
+
+
 def show(panel, report):
     def e(x):
         return html.escape(str(x))
@@ -264,7 +270,9 @@ def show(panel, report):
         )
     for request in report.get("requests", []):
         out.append(
-            "<h2>Threat hunting → incident scoping</h2><p>"
+            "<h2>"
+            + e(handoff_label(request))
+            + "</h2><p>"
             + e(
                 ", ".join(request["evidence"])
                 + " · "
@@ -546,7 +554,9 @@ def run(
                 if plan.get("request"):
                     req = plan["request"]
                     status += (
-                        " · Threat hunting → Incident scoping · "
+                        " · "
+                        + handoff_label(req)
+                        + " · "
                         + ", ".join(req["evidence"])
                         + " · "
                         + req["question"]

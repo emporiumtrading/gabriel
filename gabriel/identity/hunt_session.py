@@ -365,6 +365,8 @@ class Hunt:
         self.queue = ["inventory"]
         self.samples = []
         self.requests = []
+        self.arrival = None
+        self.network_pivot = None
         self.gaps = []
         self.closed = False
         self.interrupted = False
@@ -615,12 +617,7 @@ class Hunt:
                     )
         self.add_context_facts(sample, stage, rows, digest)
         self.samples.append(sample)
-        if (
-            stage == "edges"
-            and len(self.receipts) < 7
-            and self.hypothesis
-            and self.hypothesis.get("follow_up")
-        ):
+        if stage == "edges" and len(self.receipts) < 7 and self.hypothesis:
             self.request_context()
 
     def add_context_facts(self, sample, stage, rows, digest):
@@ -791,8 +788,52 @@ class Hunt:
         groups = {q["stage"]: q for q in self.receipts}
         review = coordinate(self.case, self.samples)
         checks = pivots.role_review(groups, review)
+        identity = checks.get("identity_access", {})
+        if any(
+            run["name"] == "compare_access_sequences"
+            and run["executed"]
+            and run["metrics"]["named_destination_pairs"]
+            for run in identity.get("additional_skills", [])
+        ):
+            for origin, destination in pivots.named_destinations(
+                groups["access"]["rows"]
+            ):
+                when = destination["starttime"]
+                if (
+                    not token(origin["device"])
+                    or not token(destination["device"])
+                    or when
+                    > datetime.fromisoformat(
+                        groups["access"]["at"].replace("Z", "+00:00")
+                    ).timestamp()
+                ):
+                    continue
+                self.arrival = (origin, destination)
+                self.network_pivot = self.pivot
+                self.pivot = (destination["device"], when, "")
+                self.requests.append(
+                    dict(
+                        sender="identity_access",
+                        recipient="incident_scoping",
+                        evidence=[groups["access"]["ref"]],
+                        skill="compare_access_sequences",
+                        stage="window",
+                        question="A credential event named a different device with a subsequent remote login under the same label. Check for distinct activity on that device in the following 15 minutes.",
+                        answer=None,
+                    )
+                )
+                self.queue.append("window")
+                return
+        self.request_network_context(groups, checks)
+
+    def request_network_context(self, groups, checks):
         hunter = checks.get("threat_hunting")
-        if not hunter or not hunter["skill"]["executed"] or "edges" not in groups:
+        if (
+            not self.hypothesis.get("follow_up")
+            or not hunter
+            or not hunter["skill"]["executed"]
+            or "edges" not in groups
+        ):
             return
         if groups["edges"]["ref"] not in hunter["evidence"]:
             return
@@ -909,6 +950,24 @@ class Hunt:
                     + (", ".join(categories) or "no returned groups")
                     + ". Shared timing alone cannot identify the connection owner."
                 )
+                if self.arrival:
+                    result = pivots.challenge_arrival(self.arrival, groups_seen)
+                    request["verification"] = result
+                    classes = ", ".join(result["later_classes"]) or "none observed"
+                    detail = (
+                        f"{result['origin']} ({pivots.moment(result['explicit_time'])}) named "
+                        f"{result['destination']} (remote login at {pivots.moment(result['login_time'])}). "
+                        f"{result['repeated_authentication_groups']} authentication groups may repeat the original observation. "
+                        f"Later activity with the same account label: {classes}. "
+                        f"{result['missing_labels']} groups lacked a usable label. "
+                        "No shared session identifier or verified clock alignment. A separate lead from the network connection."
+                    )
+                    observations.append(
+                        ", ".join(request["evidence"] + [request["answer"]])
+                        + " · "
+                        + detail
+                    )
+                    checks["identity_access"]["finding"] += " " + detail
                 if groups_seen and "identity_access" in checks:
                     reply = checks["identity_access"]
                     review["exchanges"].append(
@@ -1001,6 +1060,22 @@ def replay(receipts, blocked=()):
         if not plan or plan["stage"] != receipt["stage"]:
             raise ValueError("unexpected receipt order")
         marker = receipt["query"].split()[-1]
+        # Older reports may contain the original connection window. Recognize
+        # only its exact independently reconstructed template during replay.
+        if (
+            h.arrival
+            and plan["stage"] == "window"
+            and query("window", marker, h.pivot)["spl"] != receipt["query"]
+        ):
+            h.pivot = h.network_pivot
+            h.arrival = None
+            h.requests.clear()
+            groups = {q["stage"]: q for q in h.receipts}
+            checks = pivots.role_review(groups, coordinate(h.case, h.samples))
+            h.request_network_context(groups, checks)
+            if not h.requests:
+                raise ValueError("query mismatch")
+            h.queue.pop()
         plan = query(plan["stage"], marker, h.pivot)
         if plan["spl"] != receipt["query"]:
             raise ValueError("query mismatch")

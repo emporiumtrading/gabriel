@@ -335,6 +335,7 @@ def test_identity_review_joins_observed_endpoints_without_inventing_sessions():
         failure_then_login=1,
         login_then_share_or_task=1,
         cross_device_label=1,
+        named_destination_pairs=0,
         nearby_label_count=1,
     )
     assert "unit-01 → unit-02" in finding and "lab-user" not in finding
@@ -343,3 +344,110 @@ def test_identity_review_joins_observed_endpoints_without_inventing_sessions():
     window[0]["eventclass"] = "network"
     assert compare_access_sequences(groups)[0]["evidence"] == ["Q3"]
     assert compare_access_sequences({"window": groups["window"]}) is None
+
+
+@pytest.mark.parametrize(
+    "mode", ["named", "different", "unknown", "unsafe", "empty", "stopped", "legacy"]
+)
+def test_identity_scoping_followup(monkeypatch, mode):
+    from gabriel.identity import hunt_pivots
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE, handoff_label
+
+    monkeypatch.setattr(hunt_pivots, "external", lambda peer: peer == "fixture.invalid")
+    choose = hunt_pivots.named_destinations
+    if mode == "legacy":
+        monkeypatch.setattr(hunt_pivots, "named_destinations", lambda rows: [])
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(
+        fixture(p, signal="process_review") + [fixture(p, device="other-device")[1]]
+    )
+    dest = "unit-04" if mode != "unsafe" else "x|delete"
+    while p := h.plan():
+        assert approved_url(FIXTURE, p["spl"])
+        assert "demo-account" not in p["spl"] and "x|delete" not in p["spl"]
+
+        def line(at=1760000000, **kwargs):
+            values = dict(
+                device="unit-01",
+                actor="unknown",
+                program="viewer",
+                peer="fixture.invalid",
+                direction="true",
+                port="443",
+                sourcehost="unit-02",
+                pid="a",
+                category="user_file",
+                object="file",
+                access="local",
+                destination="test",
+                count="2",
+                starttime=str(at),
+                endtime=str(at),
+                minute=str(at // 60),
+                eventclass="network",
+            )
+            values.update(kwargs)
+            return [values["count" if k == p["marker"] else k] for k in p["columns"]]
+
+        table = [p["columns"], line()]
+        if p["stage"] == "access":
+            name = "unknown" if mode == "unknown" else "demo-account"
+            table = [
+                p["columns"],
+                line(
+                    actor=name,
+                    access="explicit_credentials",
+                    destination=dest if mode != "different" else "unit-99",
+                ),
+                line(1760000030, actor=name, access="remote_login", device=dest),
+            ]
+        if p["stage"] == "window":
+            req = p["request"]
+            if mode in {"named", "empty", "stopped"}:
+                assert req["evidence"] == ["Q5"]
+                assert handoff_label(req) == "Identity Access → Incident Scoping"
+                assert (
+                    'device="unit-04"' in p["spl"] and "earliest=1759999130" in p["spl"]
+                )
+                if mode == "stopped":
+                    break
+                with pytest.raises(ValueError, match="window mismatch"):
+                    h.accept(table)
+                table = [
+                    p["columns"],
+                    line(
+                        1760000030, actor=name, device=dest, eventclass="authentication"
+                    ),
+                    line(1760000040, actor="other", device=dest, eventclass="file"),
+                    line(1760000031, device=dest, eventclass="network"),
+                    line(1760000080, actor=name, device=dest, eventclass="share"),
+                ]
+                if mode == "empty":
+                    table = [
+                        p["columns"],
+                        ["0" if c == p["marker"] else "" for c in p["columns"]],
+                    ]
+            else:
+                assert req["sender"] == "threat_hunting"
+        h.accept(table)
+    report = h.report()
+    (request,) = report["requests"]
+    assert len(report["receipts"]) == (6 if mode == "stopped" else 7)
+    if mode == "stopped":
+        assert request["answer"] is None and "verification" not in request
+        return
+    if mode == "named":
+        v = request["verification"]
+        assert v["later_classes"] == ["share"] and v["missing_labels"] == 1
+        assert v["repeated_authentication_groups"] == 1
+    if mode == "empty":
+        assert request["verification"]["later_classes"] == []
+    monkeypatch.setattr(hunt_pivots, "named_destinations", choose)
+    assert replay(report["receipts"], ["lineage"])["requests"] == report["requests"]
+    report["receipts"][-1]["query"] = report["receipts"][-1]["query"].replace(
+        'device="unit-', 'device="alt-'
+    )
+    with pytest.raises(ValueError, match="query mismatch"):
+        replay(report["receipts"], ["lineage"])
