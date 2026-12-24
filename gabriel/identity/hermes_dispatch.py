@@ -13,7 +13,7 @@ ROLES = frozenset(
 
 
 def validated(packet):
-    if type(packet) is not dict or set(packet) != {
+    if type(packet) is not dict or set(packet) - {"pending"} != {
         "options",
         "gaps",
         "prior",
@@ -21,8 +21,8 @@ def validated(packet):
         "conflict",
     }:
         raise ValueError("Invalid delegation")
-    for key in ("options", "gaps", "prior", "last"):
-        group = packet[key]
+    for key in ("options", "gaps", "prior", "last", "pending"):
+        group = packet.get(key, [])
         if (
             type(group) is not list
             or len(group) > len(ROLES)
@@ -31,7 +31,8 @@ def validated(packet):
         ):
             raise ValueError("Unknown role")
     if (
-        not packet["options"]
+        not set(packet.get("pending", [])).issubset(packet["options"])
+        or not packet["options"]
         or len(packet["last"]) > 1
         or type(packet["conflict"]) is not bool
     ):
@@ -88,7 +89,7 @@ def request(root, packet, cancelled, timeout=25):
 
 def serve(root, supervisor, stop):
     """Serve a private, single-installation directory. Never retain cross-run history."""
-    for _ in range(60):
+    while not stop.is_set():
         while not stop.is_set():
             query = next(
                 (
@@ -115,7 +116,9 @@ def serve(root, supervisor, stop):
 
             def labels(key):
                 return (
-                    ", ".join(x.replace("_", " ") for x in packet[key] if x in options)
+                    ", ".join(
+                        x.replace("_", " ") for x in packet.get(key, []) if x in options
+                    )
                     or "none"
                 )
 
@@ -125,7 +128,9 @@ def serve(root, supervisor, stop):
                 + labels("gaps")
                 + ". Previous coverage gaps: "
                 + labels("prior")
-                + ". Last lead among these roles: "
+                + ". Unanswered questions from the previous review: "
+                + labels("pending")
+                + ". Treat them as priorities only, never as current findings. Last lead among these roles: "
                 + labels("last")
                 + ". Conflicting observations: "
                 + str(packet["conflict"])

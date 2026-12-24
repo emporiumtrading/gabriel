@@ -1,6 +1,5 @@
 """Native Hermes decisions via a private stdin/stdout on-device inference bridge."""
 import contextlib
-import io
 import json
 import os
 from pathlib import Path
@@ -19,7 +18,9 @@ def send(**packet):
 
 def read():
     line = sys.stdin.buffer.readline(8193)
-    if not line or len(line) > 8192 or not line.endswith(b"\n"):
+    if not line:
+        raise EOFError
+    if len(line) > 8192 or not line.endswith(b"\n"):
         raise ValueError("invalid frame")
     return json.loads(line)
 
@@ -191,18 +192,25 @@ def main():
 
     loop.handle_api_error = fail
     send(ready=REVISION)
-    for _ in range(64):
-        packet = read()
+    serve(AIAgent)
+
+
+def serve(agent_class):
+    while True:
+        try:
+            packet = read()
+        except EOFError:
+            return
         if packet == {"close": True}:
             return
-        send(decision=decide(AIAgent, packet))
+        send(decision=decide(agent_class, packet))
 
 
 if __name__ == "__main__":
     try:
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
-            io.StringIO()
-        ):
+        with open(os.devnull, "w") as sink, contextlib.redirect_stdout(
+            sink
+        ), contextlib.redirect_stderr(sink):
             main()
     except Exception as exc:
         import traceback

@@ -158,7 +158,7 @@ def history(service, token, case_id, record, form):
                     + str(case["id"])
                     + " · "
                     + case["purpose"].replace("_", " ")
-                    + ". Saving adds persistent evidence visible to authorized case users. Tables can include account names, hosts and file paths. Do not paste keys, raw logs or HTML. Import runs locally. In investigation cases with memory enabled, the first approved browser investigation can use missing specialist roles as priorities. Performance tests exclude prior memory.</p>"
+                    + ". Saving adds persistent evidence visible to authorized case users. Tables can include account names, hosts and file paths. Do not paste keys, raw logs or HTML. Import runs locally. In investigation cases with memory enabled, the first approved browser investigation can prioritize roles with missing evidence or unanswered questions. Performance tests exclude prior memory.</p>"
                 )
                 body += form(
                     path,
@@ -183,7 +183,27 @@ def history(service, token, case_id, record, form):
     )
 
 
-def initial_gaps(service, conn, p, case_id):
+def review_priorities(report):
+    # No free text, evidence identifiers, URLs or analyst labels leave the case.
+    pending = list(
+        dict.fromkeys(
+            q["recipient"]
+            for q in report.get("proposed", [])
+            if q["recipient"] in report["roles"] and q.get("answer") is None
+        )
+    )
+    missing = [
+        role
+        for role, item in report["roles"].items()
+        if not any(
+            s["executed"] and s["evidence"]
+            for s in [item["skill"], *item["additional_skills"]]
+        )
+    ]
+    return missing, pending
+
+
+def initial_gaps(service, conn, p, case_id, *, pending=None):
     """Priorities only, and only when no native run is available."""
     case = service._case(conn, p, case_id)
     if case["purpose"] != "investigation":
@@ -200,11 +220,7 @@ def initial_gaps(service, conn, p, case_id):
     _, _, report = validate(raw, case)
     service._custody(conn, p, row, "accessed")
     _audit(conn, "evidence.accessed", p, row["id"])
-    return [
-        role
-        for role, item in report["roles"].items()
-        if not any(
-            skill["executed"] and skill["evidence"]
-            for skill in [item["skill"], *item["additional_skills"]]
-        )
-    ]
+    missing, questions = review_priorities(report)
+    if pending is not None:
+        pending.extend(questions)
+    return missing

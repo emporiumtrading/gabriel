@@ -163,14 +163,15 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None,remem
         value=orient(snapshot,case_id=str(lease['case_id']),evidence_id=str(artifact['id']),
             evidence_digest=artifact['digest'],source_url=context['page_url'],automatic=room is not None)
         case_id=lease['case_id'];parent_id=artifact['id']
+        pending=[]
         if room is not None and room.queue and remember:
             from gabriel.identity.browser_review import previous_gaps
-            prior=previous_gaps(service,conn,p,case_id,room.run_id)
+            prior=previous_gaps(service,conn,p,case_id,room.run_id,pending=pending)
         else:
             prior=[]
     if room is not None and room.queue:
         from gabriel.identity.cases import iso
-        value["supervision"]=room.plan(case_id,prior,lease=str(lease["id"]),evidence=str(parent_id),
+        value["supervision"]=room.plan(case_id,prior,pending=pending,lease=str(lease["id"]),evidence=str(parent_id),
             digest=artifact["digest"],when=iso(observation["observed_at"]).replace("+00:00","Z"),
             content=verified.decode("utf-8"),orientation=value,survey=snapshot)
         with connection(service._dsn) as conn:

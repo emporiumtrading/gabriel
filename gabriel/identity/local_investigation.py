@@ -99,6 +99,8 @@ def order_views(orientation, report, tab=None):
             return -1
         if lead and role == lead:
             return -0.5
+        if role and role in orientation.get("supervision", {}).get("pending", []):
+            return -0.25
         if role in missing:
             return 0 if role in requests else 1
         return 2 if role else 3
@@ -1010,7 +1012,7 @@ class LocalRoom:
         self.decisions = {}
         self.tab_versions = defaultdict(int)
 
-    def plan(self, case, prior, **values):
+    def plan(self, case, prior, *, pending=(), **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -1040,6 +1042,8 @@ class LocalRoom:
                 if module_role(link) and sha256(link.encode()).digest() not in seen
             )
         )
+        # A past question may rank only an observed, unvisited destination.
+        relevant = [role for role in pending if role in options]
         if not options:
             options = [role for role in ROLES if role not in gaps] or list(ROLES)
         packet = dict(
@@ -1049,6 +1053,8 @@ class LocalRoom:
             last=[last] if last else [],
             conflict=bool(report["alert_conflicts"]),
         )
+        if relevant:
+            packet["pending"] = relevant
         lead = hermes_dispatch.request(
             self.queue,
             packet,
@@ -1066,6 +1072,8 @@ class LocalRoom:
                 prior=prior,
                 conflict=packet["conflict"],
             )
+            if relevant:
+                decision["pending"] = relevant
             if len(self.decisions) >= 256:
                 raise AccessDenied("investigation_view_limit")
             return self.decisions.setdefault(item["evidence"], decision)

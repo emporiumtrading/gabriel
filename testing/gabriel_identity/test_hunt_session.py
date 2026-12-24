@@ -1805,6 +1805,11 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
             table.append(["0" if c == p["marker"] else "" for c in p["columns"]])
         h.accept(table)
     report = replay(h.receipts, ["lineage"])
+    from gabriel.identity.hunt_review import review_priorities
+
+    missing, pending = review_priorities(report)
+    assert pending == ["threat_intelligence"]
+    assert "threat_intelligence" not in missing
     assert [q["stage"] for q in report["proposed"]] == [PEER_STAGE]
     assert "Unresolved questions" in render_findings(report)
     resumed = _restore(h.receipts, ["lineage"])
@@ -1819,6 +1824,7 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
     assert not resumed.choices()
     saved = replay(resumed.receipts, ["lineage"])
     assert not saved["proposed"]
+    assert not review_priorities(saved)[1]
     assert "matching destination counts" in saved["assessment"]
     assert "Compromise unconfirmed" in saved["assessment"]
     assert saved["requests"][-1]["answer"] == resumed.receipts[-1]["ref"]

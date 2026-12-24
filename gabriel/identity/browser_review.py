@@ -43,7 +43,7 @@ def read_view(service, conn, p, row):
                      raw.decode("utf-8"), value, dict(title="", headings=[]))
 
 
-def previous_gaps(service, conn, p, case, run):
+def previous_gaps(service, conn, p, case, run, *, pending=None):
     # Only verified evidence from the most recent distinct run in this case.
     scope = (p.organization_id, case)
     latest = conn.execute("SELECT e.source_label" + BOUND +
@@ -51,7 +51,7 @@ def previous_gaps(service, conn, p, case, run):
         (*scope, RUN_PREFIX + run)).fetchone()
     if not latest:
         from gabriel.identity.hunt_review import initial_gaps
-        return initial_gaps(service, conn, p, case)
+        return initial_gaps(service, conn, p, case, pending=pending)
     rows = conn.execute("SELECT e.*" + BOUND +
         " AND e.source_label=%s ORDER BY e.observed_at,e.id LIMIT 257 FOR UPDATE OF e",
         (*scope, latest["source_label"])).fetchall()
@@ -126,6 +126,8 @@ def render(base, report, count):
         if plan:
             label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]
                      else "Gabriel · local rules used for this view")
+            if plan.get("pending"):
+                label += " · Prior questions for " + ", ".join(role.replace("_"," ") for role in plan["pending"])
             body += f'<p>{escape(label)} · {len(plan["prior"])} previous gaps · {len(plan["gaps"])} current gaps {cites([view["evidence"]])}</p>'
     for item in report["alert_conflicts"]:
         body += f'<p class="notice">{escape(item["challenge"])} {cites(item["evidence"])}</p>'

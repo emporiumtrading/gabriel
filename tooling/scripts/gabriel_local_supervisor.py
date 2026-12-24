@@ -178,7 +178,8 @@ class Supervisor:
             raise RuntimeError("Decision mismatch")
         check()
         choice = options[int(answer)]
-        self.log.append(dict(selected=choice, options=options))
+        if self.origins != ("workbench",):
+            self.log.append(dict(selected=choice, options=options))
         if choice.startswith("delegate "):
             return int(answer)
         self.history = (self.history + [choice])[-32:]
@@ -324,7 +325,7 @@ def workbench():
     with TemporaryDirectory() as root, Supervisor(
         args.image, args.model, root, uuid4().hex, ["workbench"], blind=True
     ) as agent:
-        print("Local Hermes ready for up to 60 Workbench decisions.", flush=True)
+        print("Gabriel is ready for local Workbench delegation.", flush=True)
         serve(args.queue, agent, Event())
 
 

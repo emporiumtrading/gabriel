@@ -383,6 +383,7 @@ def test_hermes_closed_vocabulary_and_all_roles(tmp_path):
         def choose(self, options, summary, check):
             check()
             assert options == ["delegate " + role for role in ROLES]
+            self.summary = summary
             return self.index
 
     stop = Event()
@@ -391,9 +392,14 @@ def test_hermes_closed_vocabulary_and_all_roles(tmp_path):
     worker.start()
     packet = dict(options=list(ROLES), gaps=[], prior=[], last=[], conflict=False)
     try:
-        for i, role in enumerate(ROLES):
-            agent.index = i
-            assert dispatch.request(tmp_path, packet, lambda: False) == role
+        packet["pending"] = ["threat_hunting"]
+        for i in range(65):
+            agent.index = i % len(ROLES)
+            assert dispatch.request(tmp_path, packet, lambda: False) == ROLES[agent.index]
+            assert "previous review: threat hunting." in agent.summary
+        for roles in (["invalid"], ["threat_hunting"] * 2, ["identity_access"]):
+            with pytest.raises(ValueError):
+                dispatch.validated(dict(packet, options=["threat_hunting"], pending=roles))
         for value in (["https://evil.invalid"], ["save"], list(ROLES) * 2):
             with pytest.raises(ValueError):
                 dispatch.validated(dict(packet, prior=value))
@@ -427,11 +433,15 @@ def test_hermes_route_bound_to_observed_views(monkeypatch):
     def select(root, packet, cancelled):
         assert set(packet["options"]) == {"recovery_learning", "threat_hunting"}
         assert packet["prior"] == ["identity_access"]
+        assert packet["pending"] == ["threat_hunting"]
         assert "example" not in json.dumps(packet)
         return "recovery_learning"
 
     monkeypatch.setattr(hermes_dispatch, "request", select)
-    plan = room.plan(room.case, ["identity_access"], **values)
+    plan = room.plan(
+        room.case, ["identity_access"], pending=["threat_hunting", "identity_access"], **values
+    )
+    assert plan["pending"] == ["threat_hunting"]
     values["orientation"]["supervision"] = plan
     links = room.record(room.case, **values)
     assert links[1] == url + "backups" and url + "delete" not in links
@@ -443,3 +453,25 @@ def test_hermes_route_bound_to_observed_views(monkeypatch):
     room.close()
     with pytest.raises(AccessDenied):
         room.plan(room.case, [], **values)
+
+
+@pytest.mark.parametrize("close", [True, False])
+def test_native_supervisor_lifetime(monkeypatch, close):
+    from gabriel.hermes import local_supervisor as worker
+
+    frames = iter([{"index": i} for i in range(70)] + ([{"close": True}] if close else []))
+    replies = []
+
+    def read():
+        packet = next(frames, None)
+        if packet is None:
+            if close:
+                pytest.fail("worker read past close")
+            raise EOFError
+        return packet
+
+    monkeypatch.setattr(worker, "read", read)
+    monkeypatch.setattr(worker, "decide", lambda agent, packet: packet["index"])
+    monkeypatch.setattr(worker, "send", lambda decision: replies.append(decision))
+    worker.serve(None)
+    assert replies == list(range(70))
