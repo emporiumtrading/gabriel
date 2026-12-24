@@ -94,6 +94,7 @@ def run(automatic=False):
                                 ],
                                 roles={
                                     "alert_triage": dict(
+                                        skill=dict(name="review_alert", executed=True, evidence=[CASE], metrics={}, status="review"),
                                         finding="Reported alert",
                                         challenge="Check source",
                                         confidence="unqualified",
@@ -126,17 +127,17 @@ def run(automatic=False):
                         body="<title>Generated alerts</title><p>Sign-in denied</p><form>PRIVATE</form>",
                     )
                 if req.url == WORK:
-                    if automatic and calls.count("claim") == 2:
+                    if automatic and calls.count("claim") == 2 and "stop" not in calls:
                         return route.fulfill(
                             content_type="text/html",
                             body='<form action="/cases/11111111-2222-3333-4444-555555555555/connect-tab/stop" method="post"><button>Stop</button></form><section id="local-room"><p id="room-status"></p><div id="room-results"></div></section>',
                         )
-                    if "claim" in calls:
+                    if "claim" in calls and "stop" not in calls:
                         ui = '<section id="gabriel-review"><button id="picker-preview" disabled>Preview</button><div id="picker-review" hidden><textarea id="picker-text"></textarea><button id="picker-save">Save</button></div></section>'
                     else:
                         ui = f'<section id="gabriel-picker"><fieldset id="picker-fields" disabled><select id="picker-browser"><option value="chrome">Chrome</option></select><select id="picker-source"></select><button id="picker-connect">Connect</button><button id="picker-refresh">Refresh</button></fieldset></section><form action="/cases/{CASE}/connect-tab/start"><input name="csrf" value="testing"></form>'
                     if automatic:
-                        ui += '<div id="auto-section"><div id="auto-tabs"></div><button id="auto-start" disabled>Start</button></div>'
+                        ui += '<div id="auto-section" data-view-memory="allowed"><div id="auto-tabs"></div><button id="auto-start" disabled>Start</button></div>'
                     return route.fulfill(
                         content_type="text/html", body='<p id="picker-status"></p>' + ui
                     )
@@ -169,6 +170,7 @@ def run(automatic=False):
                                 scheduled_review_enabled=True,
                                 discovery_enabled=True,
                                 local_investigation=True,
+                                view_memory_allowed=True,
                                 ai_review_enabled=False,
                             )
                         if op == "navigation-plan":
@@ -248,6 +250,11 @@ def run(automatic=False):
                 checks = work.locator("#auto-tabs input[type=checkbox]")
                 expect(checks).to_have_count(2)
                 expect(work.locator("#auto-start")).to_be_disabled()
+                memory = work.locator(
+                    "#auto-section > div > label input[type=checkbox]"
+                )
+                expect(memory).not_to_be_checked()
+                memory.check()
                 checks.first.check()
                 checks.last.check()
                 work.once("dialog", lambda d: d.dismiss())
@@ -264,6 +271,8 @@ def run(automatic=False):
                 except AssertionError:
                     print(calls, visits, work.locator("body").inner_text()[:350])
                     raise
+                expect(work.locator("#room-status")).to_contain_text("1 of 1 specialists ran evidence-linked skills")
+                expect(work.locator("#room-results summary")).to_contain_text("1 skill ran")
                 assert (
                     calls.count("observe") == calls.count("orientation-review") == 4
                     and "ai-review" not in calls
@@ -311,6 +320,27 @@ def run(automatic=False):
                         break
                     work.wait_for_timeout(100)
                 assert calls.count("disconnect") == 2 and "stop" in calls, calls
+                history = """async()=>Object.entries(await chrome.storage.local.get(null)).filter(([k])=>k.startsWith('gabriel.view-map.'))"""
+                saved = worker.evaluate(history)
+                assert len(saved) == 1 and len(saved[0][1]["visits"]) == 4
+                assert not any(
+                    s in json.dumps(saved)
+                    for s in (
+                        "Analyst",
+                        "fixture",
+                        "/alerts",
+                        "https://",
+                        CASE,
+                        "PRIVATE",
+                    )
+                )
+                work.bring_to_front()
+                work.goto(WORK)
+                work.get_by_text("Forget this case’s view history", exact=True).click()
+                expect(work.locator("#picker-status")).to_contain_text(
+                    "view history cleared"
+                )
+                assert worker.evaluate(history) == []
                 source.evaluate(
                     "document.body.append('Critical alert open AFTER-STOP')"
                 )

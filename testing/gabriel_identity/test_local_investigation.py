@@ -51,6 +51,8 @@ def test_all_roles_and_cross_checks():
     for role, item in report["roles"].items():
         assert item["state"] == "bounded_rule_review" and item["evidence"], role
         assert item["confidence"] == "unqualified"
+        assert item["skill"]["executed"] and item["skill"]["evidence"]
+        assert set(item["skill"]["evidence"]) <= set(ids)
     assert "disagree" in report["roles"]["detection_engineering"]["finding"]
     assert any("resolved" in item["reply"] for item in report["exchanges"])
     assert report["sources"][-1]["counts"] == [("4625", 7)]

@@ -1,5 +1,5 @@
 import {approvedURL,inspectNavigationIdentity,readOnlyURL} from "./navigator.js";
-import {createChannel, recoveryStatus} from "./channel.js";
+import {createChannel, recoveryStatus, forgetViewHistory, pruneViewHistory} from "./channel.js";
 
 const trusted = chrome.runtime.getURL("popup.html");
 const PREFIX = "gabriel.channel.";
@@ -86,7 +86,7 @@ async function startGroup(current,message,revision,minimum=2) {
   const results=await Promise.allSettled(rows.map(async row=>{
     const engine=channel(row.id);
     await engine.handle({operation:"monitor-start",mode:"discover",approved:true,
-      inspectMenus:message.inspectMenus===true,ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
+      rememberViews:message.rememberViews===true,inspectMenus:message.inspectMenus===true,ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
     await engine.tick();
     const state=await engine.handle({operation:"state"});
     if (!state.monitoring?.enabled || state.paused) throw new Error("Interrupted");
@@ -175,11 +175,19 @@ chrome.tabs.onRemoved.addListener(tabId=>{ready.then(async()=>{if ((await record
 chrome.tabs.onUpdated.addListener((tabId,change)=>{ready.then(async()=>{if ((await records()).some(r=>r.id===String(tabId))) await channel(String(tabId)).onUpdated(tabId,change);});});
 chrome.permissions.onRemoved.addListener(()=>ready.then(stopAll));
 chrome.alarms.onAlarm.addListener(alarm=>{
+  if (alarm.name==="gabriel-memory-expiry") {
+    ready.then(pruneViewHistory).catch(()=>{});
+    return;
+  }
   if (alarm.name!=="gabriel-review") return;
   ready.then(async()=>{await Promise.allSettled((await records()).map(row=>eligible(row)
     ? channel(row.id).handle({operation:"status"}) : channel(row.id).tick()));});
 });
 ready.then(async()=>{
+  if (typeof pruneViewHistory==="function") {
+    await pruneViewHistory();
+    if (!await chrome.alarms.get("gabriel-memory-expiry")) await chrome.alarms.create("gabriel-memory-expiry",{periodInMinutes:60});
+  }
   if (!await chrome.alarms.get("gabriel-review")) await chrome.alarms.create("gabriel-review",{periodInMinutes:0.5});
 });
 
@@ -235,6 +243,11 @@ async function caseAction(m,sender) {
   const rows = await records();
   const sessionRow = rows.find(r=>r.session?.case_id===caseId && r.session.endpoint===endpoint &&
     !r.session.ai_review_enabled && !r.session.scheduled_review_enabled && !r.session.discovery_enabled);
+  if (m.action==="forget-views") {
+    if (!sender.tab.active || rows.some(r=>r.session?.case_id===caseId && r.session.endpoint===endpoint)) throw Error();
+    await forgetViewHistory(endpoint,caseId);
+    return true;
+  }
   if (m.action==="halt") {
     const related=rows.filter(r=>r.session?.local_investigation && r.session.case_id===caseId && r.session.endpoint===endpoint);
     await Promise.allSettled(related.map(row=>channel(row.id).stop()));
@@ -262,7 +275,7 @@ async function caseAction(m,sender) {
       if (!row?.session?.local_investigation || row.session.case_id!==caseId || row.session.endpoint!==endpoint ||
           row.session.ai_review_enabled || (await chrome.tabs.get(Number(row.id))).windowId!==sender.tab.windowId) throw Error();
     }
-    return startGroup(rows,{approved:true,ai_approved:false,inspectMenus:m.inspectMenus===true,leases:leases.join(",")},epoch,1);
+    return startGroup(rows,{approved:true,ai_approved:false,rememberViews:m.rememberViews===true,inspectMenus:m.inspectMenus===true,leases:leases.join(",")},epoch,1);
   }
   if (m.action==="identify") {
     const tab=await chrome.tabs.get(m.id);
@@ -354,7 +367,13 @@ async function casePicker(expected,selectedId) {
     };
     function render({tabs,report:r}) {
       const current=tabs.filter(t=>t.current).length;
-      const line=current+" of "+tabs.length+" connections current · "+(r?.revision||0)+" views processed · local rules only";
+      const skills=x=>[x.skill,...(x.additional_skills||[])].filter(Boolean);
+      const executed=x=>skills(x).filter(s=>s.executed && s.evidence?.length);
+      const roles=Object.values(r?.roles||{});
+      const active=roles.filter(x=>executed(x).length);
+      const calls=active.reduce((total,x)=>total+executed(x).length,0);
+      const line=current+" of "+tabs.length+" connections current · "+(r?.revision||0)+" views processed · local rules only"+
+        (roles.length?" · "+active.length+" of "+roles.length+" specialists ran evidence-linked skills ("+calls+" calls)":"");
       if (status.textContent!==line) status.textContent=line;
       const signature=JSON.stringify([tabs,r?.revision]);
       if (last===signature) return;
@@ -391,8 +410,11 @@ async function casePicker(expected,selectedId) {
           const detail=node(panel,"details","");
           detail.open=!!results.querySelector('details[data-role="'+role+'"][open]');
           detail.dataset.role=role;
-          node(detail,"summary",name(role)+" · "+(x.evidence.length?name(x.priority):"waiting for evidence"));
-          for (const s of [x.skill,...(x.additional_skills||[])].filter(Boolean)) {
+          const count=executed(x).length;
+          const state=count?count+(count===1?" skill ran":" skills ran"):
+            "No skill ran · "+(x.skill?.executed===false?name(x.skill.status):"waiting for evidence");
+          node(detail,"summary",name(role)+" · "+state+(x.evidence.length?" · "+name(x.priority):""));
+          for (const s of skills(x)) {
             node(detail,"p",(s.executed?"Ran ":"Skipped ")+s.name.replaceAll("_"," ")+" · "+s.status.replaceAll("_"," "));
             if (s.executed) cite(node(detail,"p",Object.entries(s.metrics).map(([k,v])=>k.replaceAll("_"," ")+" "+v).join(" · ")),s.evidence);
           }
@@ -477,7 +499,27 @@ async function casePicker(expected,selectedId) {
       return response.text();
     };
   const auto=byId("auto-start");
-  let choices=[];
+  let choices=[],remember=false;
+  if (auto && byId("auto-section")?.dataset.viewMemory==="allowed") {
+    const box=document.createElement("div");
+    auto.before(box);
+    const label=node(box,"label","");
+    const memory=node(label,"input","");
+    memory.type="checkbox";
+    memory.autocomplete="off";
+    memory.addEventListener("change",event=>{if(event.isTrusted) remember=memory.checked;});
+    label.append(document.createTextNode(" Prioritize unvisited views across sessions. Keep hashed page identifiers and visit times in this profile for seven days. Leave off for a blind review."));
+    const forget=node(box,"button","Forget this case’s view history");
+    forget.type="button";
+    forget.onclick=async event=>{
+      if (!event.isTrusted || busy) return;
+      try {
+        await send("forget-views");
+        memory.checked=remember=false;
+        say("Local view history cleared. Case evidence is unchanged.");
+      } catch {say("Stop active connections before clearing view history.");}
+    };
+  }
   function populate(list) {
     if (!auto) return;
     const container=byId("auto-tabs");
@@ -509,9 +551,11 @@ async function casePicker(expected,selectedId) {
   if (auto) auto.onclick=async event=>{
     if (!event.isTrusted || busy) return;
     const selected=choices.filter(c=>c.check.checked).map(c=>({...c.t,account:c.account.value.trim()}));
+    const rememberViews=remember;
     if (!selected.length || selected.length>8 || !confirm("Allow automatic read-only investigation?\n"+
         selected.map(t=>t.label+" · "+(t.account||"detect account")).join("\n")+
-        "\n\nEach tab may expand native navigation sections, load observed same-site list views and save visible content, URLs and account labels locally without preview for up to 15 minutes (20 views, 32 captures). Use read-only accounts. Opening sections or pages may have side effects. No external AI.")) return;
+        "\n\nEach tab may expand native navigation sections, load observed same-site list views and save visible content, URLs and account labels locally without preview for up to 15 minutes (20 views, 32 captures). Use read-only accounts. Opening sections or pages may have side effects. No external AI."+
+        (rememberViews?"\nUse local seven-day view history.":"\nView history is off."))) return;
     busy=true;
     auto.disabled=true;
     el("fields").disabled=true;
@@ -550,7 +594,7 @@ async function casePicker(expected,selectedId) {
       }
       if (stopped) return;
       say("Reading approved views in parallel…");
-      const result=await send("investigate",{leases,inspectMenus:true});
+      const result=await send("investigate",{leases,inspectMenus:true,rememberViews});
       if (result.failed) throw Error();
       if (!stopped) location.reload();
     } catch {

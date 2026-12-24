@@ -2952,7 +2952,9 @@ def test_parallel_discovery_and_group_stop(case,server,context,payload):
         assert extension_call(server,'observe',dict(payload,context=tab,request_id=str(uuid4()),sequence=2),token)[0]==403
 
 
-def test_scoped_local_case_room(case,server,context,payload):
+@pytest.mark.parametrize("purpose",["investigation","performance_test"])
+def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
+    case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])+'/connect-tab'
@@ -2961,6 +2963,7 @@ def test_scoped_local_case_room(case,server,context,payload):
     assert call(server,path+'/feed',cookie=cookie)[0]==403
     status,html,_=call(server,path,cookie=cookie)
     assert status==200 and 'id="auto-start" disabled' in html and 'id="auto-tabs"' in html
+    assert ('data-view-memory="allowed"' in html)==(purpose=="investigation")
     for i in range(2):
         route='/additional' if i else '/start'
         fields=csrf if i else dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1])
@@ -2978,6 +2981,7 @@ def test_scoped_local_case_room(case,server,context,payload):
         assert code==200
         info=response['result']
         assert info['local_investigation'] and info['discovery_enabled'] and not info['ai_review_enabled']
+        assert info["view_memory_allowed"] is (purpose=="investigation")
         peers.append((tab,info['token']))
     def capture(index):
         tab,token=peers[index]

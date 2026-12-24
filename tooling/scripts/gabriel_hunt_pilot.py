@@ -294,10 +294,20 @@ def show(panel, report):
             )
     for text in report["gaps"]:
         out.append('<p class="quiet">' + e(text) + "</p>")
-    out.append("<h2>Specialists · " + str(len(report["roles"])) + "</h2>")
+    counts = {
+        role: sum(
+            bool(s["executed"] and s["evidence"])
+            for s in [item["skill"], *item.get("additional_skills", [])]
+        )
+        for role, item in report["roles"].items()
+    }
+    out.append(
+        f"<h2>Specialists · {sum(n > 0 for n in counts.values())} of {len(counts)} "
+        f"ran evidence-linked skills ({sum(counts.values())} calls)</h2>"
+    )
     for role, item in report["roles"].items():
         skill = item["skill"]
-        runs = sum(s["executed"] for s in [skill, *item.get("additional_skills", [])])
+        runs = counts[role]
         label = (
             ("Ran " if skill["executed"] else "Skipped ")
             + skill["name"].replace("_", " ")
@@ -314,7 +324,11 @@ def show(panel, report):
             + " · "
             + e(", ".join(item["evidence"]) or "abstained")
             + " · "
-            + e(f"{runs} local skill" + ("s" if runs != 1 else ""))
+            + e(
+                f"{runs} local skill" + ("s" if runs != 1 else "")
+                if runs
+                else "No skill ran · " + skill["status"].replace("_", " ")
+            )
             + "</summary><p><strong>"
             + e(label)
             + "</strong><br>"

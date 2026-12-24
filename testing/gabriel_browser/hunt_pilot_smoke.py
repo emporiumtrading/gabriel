@@ -90,6 +90,8 @@ def exercise(browser, image, stop=False):
             and r["exchanges"]
         ), (len(calls), r["status"], panel.locator("#status").inner_text())
         assert panel.locator("details").count() >= 19 and "test-71" in calls[2]
+        assert "of 13 ran evidence-linked skills" in panel.locator("body").inner_text()
+        assert "No skill ran" in panel.locator("body").inner_text()
     print(
         "stopped" if stop else "complete",
         len(calls),

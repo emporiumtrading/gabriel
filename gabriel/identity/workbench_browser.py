@@ -92,7 +92,7 @@ class WorkbenchBrowser:
         self.previous = []
         return other,ticket
 
-    def confirm(self, case_id, *, discovery=False, autonomous=False):
+    def confirm(self, case_id, *, discovery=False, autonomous=False, view_memory=False):
         if self.case_id != case_id or not self.pending() or self.context is None or self.gateway:
             raise AccessDenied('fresh_browser_offer_required')
         # These are ordinary auditable browser-task and case-bound lease operations.
@@ -117,6 +117,7 @@ class WorkbenchBrowser:
             from gabriel.identity.local_investigation import LocalRoom
             if not self.room:self.room=LocalRoom(case_id)
             self.gateway.local_room=self.room
+            self.gateway.view_memory_allowed=view_memory is True
 
     def stop(self):
         if self.room:self.room.close()

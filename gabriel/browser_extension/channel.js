@@ -5,6 +5,68 @@ import {inspectEventSection} from "./events.js";
 // A browser process exit erases session storage before disconnect can run.
 // Keep only an unrelated random marker and time. Never persist tab identity,
 // account, content, endpoint, lease, ticket or authority across a restart.
+// Optional coverage hints only. Persist salted scope/route digests and visit times.
+// No saved digest ever grants a destination. The caller intersects with live links.
+const MAP_PREFIX="gabriel.view-map.";
+const MAX_AGE=7*86400000;
+let memoryQueue=Promise.resolve();
+function serializeMap(op) {
+  const done=memoryQueue.then(op);
+  memoryQueue=done.catch(()=>{});
+  return done;
+}
+async function mapHash(parts) {
+  const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(parts)));
+  return Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,"0")).join("");
+}
+async function scopedMap(endpoint,caseId) {
+  const store=await chrome.storage.local.get(null);
+  const salt=store.installation_id;
+  if (!salt || !endpoint || !caseId) throw new Error("Missing coverage scope");
+  const key=MAP_PREFIX+await mapHash([salt,endpoint,caseId]);
+  const now=Date.now();
+
+  const valid=t=>Number.isSafeInteger(t) && t<=now && now-t<MAX_AGE;
+  const history=valid(store[key]?.at) ? store[key].visits : {};
+  const visits=Object.fromEntries(Object.entries(history||{}).filter(([id,t])=>/^[0-9a-f]{64}$/.test(id)&&valid(t)));
+  return {key,visits,now};
+}
+export function pruneViewHistory() {
+  return serializeMap(async()=>{
+    const values=await chrome.storage.local.get(null);
+    const now=Date.now();
+    for (const [key,row] of Object.entries(values)) {
+      if (!key.startsWith(MAP_PREFIX)) continue;
+      const visits=Object.entries(row?.visits||{}).filter(([id,t])=>
+        /^[0-9a-f]{64}$/.test(id) && Number.isSafeInteger(t) && t<=now && now-t<MAX_AGE);
+      if (!visits.length) await chrome.storage.local.remove(key);
+      else if (visits.length!==Object.keys(row.visits).length)
+        await chrome.storage.local.set({[key]:{at:Math.max(...visits.map(v=>v[1])),visits:Object.fromEntries(visits)}});
+    }
+  });
+}
+export function forgetViewHistory(endpoint,caseId) {
+  return serializeMap(async()=>{
+    const {installation_id:salt}=await chrome.storage.local.get("installation_id");
+    if (salt) await chrome.storage.local.remove(MAP_PREFIX+await mapHash([salt,endpoint,caseId]));
+  });
+}
+export function prioritizeViews(session,selected,links,check) {
+  return serializeMap(async()=>{
+    check();
+    const {key,visits,now}=await scopedMap(session.endpoint,session.case_id);
+    if (!session.organization_id || !selected.account_label) throw new Error("Missing account scope");
+    const route=url=>mapHash([key,session.organization_id,selected.account_label,url]);
+    const ranked=await Promise.all(links.map(async url=>({url,last:visits[await route(url)]||0})));
+    visits[await route(selected.page_url)]=now;
+    check();
+    const recent=Object.fromEntries(Object.entries(visits).sort((a,b)=>b[1]-a[1]).slice(0,512));
+    await chrome.storage.local.set({[key]:{at:now,visits:recent}});
+    check();
+    return ranked.sort((a,b)=>a.last-b.last).map(x=>x.url);
+  });
+}
+
 const RECOVERY = "gabriel.interruption.";
 export async function recoveryStatus(channels) {
   const active = new Set(channels.map(row => row.session?.marker));
@@ -196,7 +258,7 @@ async function handle(message) {
       await persist({session: {endpoint: target, token: result.token, context: selected, marker, expires_at: result.expires_at,
         lease_id: result.lease_id, organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id,
         sharing_approved: result.sharing_approved, scheduled_review_enabled: result.scheduled_review_enabled, discovery_enabled: result.discovery_enabled,
-        local_investigation:result.local_investigation===true, ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
+        view_memory_allowed:result.view_memory_allowed===true,local_investigation:result.local_investigation===true, ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
       return {message: "Paired. Sharing requires preview and explicit approval.", expires_at: result.expires_at,
         organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id};
     }
@@ -224,6 +286,7 @@ async function handle(message) {
         } else if (reviewed_plan!==signature) throw new Error("Review the current navigation plan before scheduling it.");
       }
       await persist({monitoring: {enabled: true, state: "scheduled", mode: message.mode,
+        rememberViews:message.rememberViews===true && session.view_memory_allowed===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
         inspectMenus:message.inspectMenus===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
         ai_approved: session.ai_review_enabled && message.ai_approved === true,
         last_tick: Date.now(), last_checked: null, last_capture: null, captures: 0, max_captures: message.mode === "discover" ? 32 : 8, unchanged: 0, digests: {}, queue:[selected.page_url], cursor:0}}, revision);
@@ -331,7 +394,12 @@ async function handle(message) {
           }
           // Unreviewed links and arbitrary queries cannot expand the approved route set.
           const views=session.local_investigation ? (receipt ? tour.sections.at(-1).orientation.investigation_views : []) : survey.links;
-          for (const link of views) {
+          const candidates=views.filter(link=>!session.local_investigation || survey.links.includes(link));
+          let ordered=candidates;
+          if (receipt && session.local_investigation && schedule.rememberViews && !session.ai_review_enabled) {
+            ordered=await prioritizeViews(session,selected,candidates,()=>stillCurrent(revision));
+          }
+          for (const link of ordered) {
             if (session.local_investigation && !survey.links.includes(link)) continue;
             try {
               readOnlyURL(link);

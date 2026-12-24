@@ -74,3 +74,11 @@ The training-console companion uses a separate result-table parser with per-quer
 ### Native navigation sections
 
 The Workbench automatic approval prompt includes expansion of native navigation sections. In that local-only workflow the extension can open up to three visible, recognized HTML details disclosures per newly loaded document in a navigation area. It checks the document, account and session again before capture. It skips named accordion groups, forms, custom buttons, downloads and unsupported headings. Discovered links still require the existing same-origin route review and gateway approval. No custom button is clicked. A site may react to a disclosure opening. Use a read-only account. Stop prevents future openings and leaves the current screen in place.
+
+### Specialist execution and view history
+
+Both reports count a specialist once when at least one local skill executed with evidence. The calls total includes additional skills in the current report. A handoff, a rule check or a roster entry alone contributes zero. Expand a role to inspect the skill, status and evidence. A missing input describes an evidence gap. It cannot establish that the activity did not occur.
+
+In investigation cases, “Prioritize unvisited views” is optional and off by default. With consent, this browser profile keeps up to 512 hashed view identifiers and visit times per Workbench endpoint and case. The route hash also incorporates organization and account. This map contains no page text or plain URLs. Hashes can still be linkable to known pages. Entries expire after seven days and are pruned periodically when the extension runs. Performance tests disable this map. Leave it off for blind investigations.
+
+Only newly observed permitted links can be reordered. History cannot authorize navigation. Stop ends the connection and retains the map. After stopping, use “Forget this case’s view history” in the automatic tab picker to clear the map in this profile. This leaves saved case evidence intact.

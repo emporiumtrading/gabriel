@@ -99,6 +99,7 @@ class BrowserGateway:
         self._started=time.monotonic()
         self._claimed=False
         self.local_room=None
+        self.view_memory_allowed=False
         self._lock=Lock()
         self._window=time.monotonic()
         self._calls=0
@@ -167,7 +168,7 @@ class BrowserGateway:
                     if not isinstance(self.service,BrowserNavigationService): raise AccessDenied('navigation_service_required')
                     self.service.grant_navigation(self._human,self._peer,uuid5(lease['id'],DISCOVERED_PAGES),DISCOVERED_PAGES,[self.context['page_url']],max_moves=1000)
                 self._claimed=True
-                return dict(paired,**({"local_investigation":True} if self.local_room else {}),token=self._peer,context=self.context,organization_id=str(lease['organization_id']),
+                return dict(paired,**({"local_investigation":True,"view_memory_allowed":self.view_memory_allowed} if self.local_room else {}),token=self._peer,context=self.context,organization_id=str(lease['organization_id']),
                     case_id=str(lease['case_id']),task_id=str(lease['task_id']),ai_review_enabled=self.ai_model is not None)
             self._peer_authorized(authorization)
             self._bound(sync_context=operation!='disconnect')
