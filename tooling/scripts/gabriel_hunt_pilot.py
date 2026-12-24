@@ -230,7 +230,7 @@ def show(panel, report):
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
     if report.get("supervision"):
         out.append(
-            "<h2>Hermes · local routing decisions</h2><p>Local skill checks evaluate evidence. The model chooses among approved options.</p>"
+            "<h2>Gabriel · investigation decisions</h2><p>Gabriel prioritizes approved views and checks. Specialists evaluate the evidence locally.</p>"
         )
         for decision in report["supervision"]:
             out.append(
@@ -559,6 +559,10 @@ def run(
             "Only visible links are considered. Page labels are unverified.",
         )
     )
+    if supervisor:
+        display = display.replace(
+            "local rules only", "Gabriel and specialists · on-device review"
+        )
     panel.set_content(display)
     panel.evaluate(
         """()=>{const b=document.querySelector('#stop');b.onclick=()=>{b.disabled=true;b.innerText='Stopped';document.querySelector('#status').innerText='Stopped'}}"""
@@ -674,7 +678,7 @@ def run(
                         + ", ".join(active)
                     )
                     if len(msg["supervision"]) > 1:
-                        label += " · Hermes prioritized " + stage
+                        label += " · Gabriel prioritized " + stage
                     panel.evaluate(
                         """text=>{const li=document.createElement("li");li.textContent=text;document.querySelector("#log").append(li);document.querySelector("#status").textContent=text}""",
                         label,

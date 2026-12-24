@@ -173,7 +173,7 @@ def run(pw, port, pin, ticket, *, hermes=False):
                 plans = [x["routing"]["supervision"] for x in report["sources"]]
                 print("Local lead assignments", [x["lead"] for x in plans], flush=True)
                 assert all(x["lead"] and x["recipient"] for x in plans)
-                expect(work.locator("#room-results")).to_contain_text("Hermes ·")
+                expect(work.locator("#room-results")).to_contain_text("Gabriel ·")
             else:
                 expect(work.locator("#room-results")).to_contain_text(
                     "recovery learning needed evidence"
@@ -242,7 +242,7 @@ def run(pw, port, pin, ticket, *, hermes=False):
             work.locator('a[href*="/browser-reviews/"]').first.click()
             expect(work.locator("body")).to_contain_text("13 of 13 primary skills ran")
             if hermes:
-                expect(work.locator("body")).to_contain_text("Hermes ·")
+                expect(work.locator("body")).to_contain_text("Gabriel ·")
             expect(work.locator("body")).to_contain_text("8 views selected from 8")
             expect(work.locator("body")).to_contain_text("same device and alert ID")
             work.goto(feed2.removesuffix("/feed"))

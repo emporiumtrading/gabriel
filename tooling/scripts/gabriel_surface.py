@@ -339,7 +339,7 @@ def discover(
         index = 0
         if supervisor and len(queue)>1:
             index=supervisor.route(origin,queue,validate)
-            announce("Hermes · " + supervisor.log[-1]["selected"])
+            announce("Gabriel · " + supervisor.log[-1]["selected"])
             validate()
         destination = queue.pop(index)
         if not section(origin, destination):

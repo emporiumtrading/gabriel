@@ -191,6 +191,12 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             assert r["model_used"] and not r["specialist_model_used"]
             assert any(d["selected"].startswith("inspect ") for d in r["supervision"])
             assert any(d["selected"].startswith("review ") for d in r["supervision"])
+            assert "Hermes" not in panel.locator("body").text_content()
+            assert (
+                "Gabriel · investigation decisions"
+                in panel.locator("#findings").inner_text()
+            )
+            assert "Gabriel · review" in panel.locator("#log").inner_text()
             assert "13 specialists ran skills" in panel.locator("#log").inner_text()
             print(
                 "Native Hermes decisions",

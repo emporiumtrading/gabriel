@@ -123,8 +123,8 @@ def render(base, report, count):
     for view in report["sources"]:
         plan = (view.get("routing") or {}).get("supervision")
         if plan:
-            label = (f'Hermes · {plan["lead"]} → {plan["recipient"]}' if plan["lead"]
-                     else "Local rules · Hermes unavailable or superseded")
+            label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]
+                     else "Gabriel · local rules used for this view")
             body += f'<p>{escape(label)} · {len(plan["prior"])} previous gaps · {len(plan["gaps"])} current gaps {cites([view["evidence"]])}</p>'
     for item in report["alert_conflicts"]:
         body += f'<p class="notice">{escape(item["challenge"])} {cites(item["evidence"])}</p>'
