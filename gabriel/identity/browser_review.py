@@ -100,6 +100,8 @@ def render(base, report, count):
             f'<p>{len(ids)} views selected from {count} recorded captures. '
             'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
             'Source authenticity and compromise remain unverified.</p>')
+    for item in report["alert_conflicts"]:
+        body += f'<p class="notice">{escape(item["challenge"])} {cites(item["evidence"])}</p>'
     for name, role in roles.items():
         body += (f'<details><summary>{escape(name.replace("_", " ").title())} · '
                  f'{escape(role["skill"]["status"])}</summary>'

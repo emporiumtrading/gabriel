@@ -395,12 +395,15 @@ async function casePicker(expected,selectedId) {
           const routes=view.routing;
           const coverage=routes ? routes.observed+" links seen · "+routes.eligible+" eligible destinations" : view.links+" candidate links";
           cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+coverage),[view.evidence]);
-          if (routes?.missing_role)
+          if (routes?.alert_history)
+            node(panel,"p","Review priority at capture · check alert history because two tabs reported different states.");
+          else if (routes?.missing_role)
             node(panel,"p","Review priority at capture · "+name(routes.missing_role)+" needed evidence for its primary skill.");
         }
       }
       if (r) {
         node(panel,"h3","Across tabs");
+        for (const c of r.alert_conflicts||[]) cite(node(panel,"p",c.challenge),c.evidence);
         if (!r.correlations.length) node(panel,"p","No shared identifiers observed yet.");
         for (const c of r.correlations) cite(node(panel,"p",c.distinct_sites+" sites · "+c.challenge),c.evidence);
         node(panel,"h3","Specialist handoffs");

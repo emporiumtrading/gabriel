@@ -3016,6 +3016,7 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     status,html,_=call(server,path,cookie=cookie)
     assert status==200 and 'id="local-room"' in html and 'Stop all case connections' in html
     assert report['revision']==2 and len(report['roles'])==13
+    assert len(report['alert_conflicts'])==1 and len(report['alert_conflicts'][0]['evidence'])==2
     assert 'case-91' not in data
     assert all(view['table_stats']['accepted']==3 for view in report['sources'])
     for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
@@ -3038,6 +3039,7 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     code,review,headers=call(server,link,cookie=cookie)
     assert code==200 and '2 views selected' in review, headers.get('X-Gabriel-Test-Location')
     assert 'fixture-01' not in review and 'case-91' not in review
+    assert 'same device and alert ID' in review
     for source in report['sources']:
         assert '/evidence/'+source['evidence'] in review
     assert call(server,history+'/'+str(uuid4()),cookie=cookie)[0]==403

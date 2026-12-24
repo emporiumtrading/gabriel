@@ -106,10 +106,12 @@ def run(pw, port, pin, ticket):
                             "Device|Cloud finding|State|Authorized",
                             "fixture-01|Policy drift|Present|No",
                         ),
-                        "alerts": "<p>Indicator match valid until 2027-01-01T00:00:00Z</p>",
+                        "timeline": "<p>Indicator match valid until 2027-01-01T00:00:00Z</p>",
                         "evidence": "<p>Memory dump SHA256: " + "a" * 64 + "</p>",
                     },
                 ][int("other.invalid" in req)]
+                state = "Resolved" if "other.invalid" in req else "Open"
+                modules["security"] += table("Host|Alert ID|Severity|State", "fixture-01|item-42|High|" + state)
                 # Early help links cannot consume the review budget before
                 # supported modules are assessed.
                 ignored = "".join(f'<a href="/unlisted-{n}">.</a>' for n in range(25))
@@ -171,8 +173,11 @@ def run(pw, port, pin, ticket):
             first_console = [
                 link for link in visits if link.startswith("https://console.invalid/")
             ]
-            assert first_console[:2] == [
+            # The alert activates incident scoping, which requests hunting
+            # evidence. The response check still calls for recovery evidence.
+            assert first_console[:3] == [
                 "https://console.invalid/security",
+                "https://console.invalid/events",
                 "https://console.invalid/backups",
             ]
             assert (
@@ -184,6 +189,12 @@ def run(pw, port, pin, ticket):
                 for r in report["roles"].values()
             )
             assert "fixture-01" not in json.dumps(report)
+            assert "item-42" not in json.dumps(report)
+            assert len(report["alert_conflicts"]) == 1
+            expect(work.locator("#room-results")).to_contain_text("same device and alert ID")
+            expect(work.locator("#room-results")).to_contain_text("check alert history")
+            other = [link for link in visits if link.startswith("https://other.invalid/")]
+            assert other[:2] == ["https://other.invalid/security","https://other.invalid/timeline"]
             handoff = next(
                 item
                 for item in report["exchanges"]
@@ -209,6 +220,7 @@ def run(pw, port, pin, ticket):
             work.locator('a[href*="/browser-reviews/"]').first.click()
             expect(work.locator("body")).to_contain_text("13 of 13 primary skills ran")
             expect(work.locator("body")).to_contain_text("8 views selected from 8")
+            expect(work.locator("body")).to_contain_text("same device and alert ID")
             work.goto(feed2.removesuffix("/feed"))
             assert work.evaluate("async url=>(await fetch(url)).status", feed2) == 403
             assert pop.evaluate(history) == []

@@ -309,3 +309,65 @@ def test_specialist_order_uses_missing_evidence_and_preserves_admission():
     assert order_views(orientation, room.report)[1] == root + "/events"
     with pytest.raises(AccessDenied):
         room.authorize(1, root + "/backups")
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["same", "different_host", "different_alert", "split", "one_tab", "unknown"],
+)
+def test_conflicting_alerts_prioritize_only_observed_history_on_affected_tabs(change):
+    room = LocalRoom(uuid4())
+    header = "\t\tHost\tAlert ID\tSeverity\tState\n"
+    original = header + "\tunit-01\titem-42\tCritical\tOpen"
+    first = record(room, 1, original)
+    other = {
+        "different_host": "\tunit-02\titem-42",
+        "different_alert": "\tunit-01\titem-43",
+        "unknown": "\tunknown\titem-42",
+        "split": "\tunit-02\titem-42\tHigh\tResolved\n\tunit-01\titem-44",
+    }.get(change, "\tunit-01\titem-42")
+
+    def capture(tab, data, page="alerts"):
+        root = f"https://{tab}.invalid/"
+        ref = str(uuid4())
+        views = room.record(
+            room.case,
+            lease=str(tab),
+            evidence=ref,
+            digest="b" * 64,
+            when="2026-01-02T00:01:00Z",
+            content=data,
+            orientation=dict(
+                source_url=root + page,
+                reported_page_candidates=["alerts"],
+                read_only_candidate_count=5,
+                read_only_candidates=[
+                    root + "cloud",
+                    root + "timeline",
+                    root + "audit",
+                    root + "audit?force=1",
+                    "https://outside.invalid/timeline",
+                ],
+            ),
+            survey=dict(title="Generated", headings=[]),
+        )
+        return ref, [x.removeprefix(root) for x in views]
+
+    second, ordered = capture(
+        1 if change == "one_tab" else 2, header + other + "\tHigh\tResolved"
+    )
+    assert "item-42" not in json.dumps(room.report)
+    assert "unit-01" not in json.dumps(room.report)
+    assert len(ordered) == 4 and ordered[0] == "alerts"
+    if change != "same":
+        assert not room.report["alert_conflicts"]
+        assert not room.report["sources"][-1]["routing"]["alert_history"]
+        return
+    assert ordered[1:3] == ["timeline", "audit"]
+    assert room.report["alert_conflicts"][0]["evidence"] == [first, second]
+    assert room.report["sources"][-1]["routing"]["alert_history"]
+    capture(3, "No evidence")
+    assert not room.report["sources"][-1]["routing"]["alert_history"]
+    capture(2, original)
+    assert not room.report["alert_conflicts"]
+    assert not room.report["sources"][-1]["routing"]["alert_history"]

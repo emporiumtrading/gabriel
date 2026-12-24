@@ -63,7 +63,21 @@ def distinct_sections(origin, links):
     return first + rest
 
 
-def order_views(orientation, report):
+def alert_followup(report, tab):
+    refs = {s["evidence"] for s in report["sources"] if s["tab"] == tab}
+    return any(
+        refs.intersection(item["evidence"]) for item in report["alert_conflicts"]
+    )
+
+
+def history_route(url):
+    return urlsplit(url).path.rstrip("/").split("/")[-1].lower() in {
+        "timeline",
+        "audit",
+    }
+
+
+def order_views(orientation, report, tab=None):
     roles = report["roles"]
     missing = {
         role for role, result in roles.items() if not result["skill"]["executed"]
@@ -72,10 +86,13 @@ def order_views(orientation, report):
         TRANSFER[role] for role, result in roles.items() if result["skill"]["executed"]
     }
     source = orientation["source_url"]
+    followup = tab is not None and alert_followup(report, tab)
 
     def priority(link):
         role = module_role(link)
         if link == source:
+            return -2
+        if followup and history_route(link):
             return -1
         if role in missing:
             return 0 if role in requests else 1
@@ -321,6 +338,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             caps.append("structured_events")
     fact_keys = {}
     table_states = defaultdict(set)
+    alert_rows = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
     for row in visible_rows(content):
         if (
@@ -339,6 +357,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             continue
         kind, data = typed
         aliases = []
+        row_keys = {}
         host_bound = False
         for field in ("host", "alert_id", "incident"):
             value = row.get(field, "")
@@ -353,6 +372,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             }:
                 continue
             key = sha256((case + "|" + field + "|" + value).encode()).digest()
+            row_keys[field] = key
             aliases.append(key)
             host_bound |= field == "host"
             if kind == "alert":
@@ -360,6 +380,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         if kind in {"response_check", "recovery", "exposure"} and not host_bound:
             table_stats["skipped"] += 1
             continue
+        if kind == "alert" and host_bound and "alert_id" in row_keys:
+            alert_rows[(row_keys["host"], row_keys["alert_id"])].add(data["state"])
         keys.update(aliases)
         entity = str(uuid5(UUID(case), aliases[0].hex())) if aliases else None
         add(kind, entity, **data)
@@ -494,6 +516,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         overview=overview,
         table_stats=table_stats,
         table_states=table_states,
+        alert_rows=alert_rows,
         fact_keys=fact_keys,
         tab=lease,
         evidence=evidence,
@@ -686,6 +709,31 @@ def run_skill(name, doc, inputs):
     )
 
 
+def conflicting_alerts(samples):
+    """Compare only host and alert IDs present together on the same typed row."""
+    seen = defaultdict(list)
+    for sample in samples:
+        for pair, states in sample.get("alert_rows", {}).items():
+            seen[pair].append((sample["tab"], sample["evidence"], states))
+    for entries in seen.values():
+        refs = list(
+            dict.fromkeys(
+                ref
+                for tab, ref, states in entries
+                if any(
+                    tab != other
+                    and any(left != right for left in states for right in statuses)
+                    for other, _, statuses in entries
+                )
+            )
+        )
+        if len(refs) >= 2:
+            yield dict(
+                evidence=refs,
+                challenge="The same device and alert ID appear open and resolved across tabs. Check the timeline and audit history for state changes, stale views or reused identifiers. Current status is unknown.",
+            )
+
+
 def coordinate(case, samples):
     sources = defaultdict(list)
     for row in samples:
@@ -855,6 +903,7 @@ def coordinate(case, samples):
     return dict(
         roles=roles,
         correlations=links[:16],
+        alert_conflicts=list(conflicting_alerts(samples)),
         exchanges=exchanges,
         attack_status="unknown",
         model_used=False,
@@ -954,7 +1003,9 @@ class LocalRoom:
             if any(s["evidence"] == item["evidence"] for s in self.samples):
                 return [
                     link
-                    for link in order_views(values["orientation"], self.report)
+                    for link in order_views(
+                        values["orientation"], self.report, item["tab"]
+                    )
                     if link in self.routes[item["tab"]]
                 ]
             if len({s["tab"] for s in self.samples} | {item["tab"]}) > 8:
@@ -962,7 +1013,7 @@ class LocalRoom:
             samples = update_views(self.samples, item)
             report = coordinate(self.case, samples)
             routes = self.routes[item["tab"]]
-            ordered = order_views(values["orientation"], report)
+            ordered = order_views(values["orientation"], report, item["tab"])
             for link in ordered:
                 if len(routes) < 20:
                     routes.add(link)
@@ -975,11 +1026,19 @@ class LocalRoom:
             role = module_role(candidates[0]) if candidates else None
             # Keep the reason at observation time. Only aggregate counts and
             # fixed role names may leave the navigation channel.
+            checking_state = bool(
+                candidates
+                and history_route(candidates[0])
+                and alert_followup(report, item["tab"])
+            )
             item["routing"] = dict(
+                alert_history=checking_state,
                 observed=orientation.get("observed_link_count", item["links"]),
                 eligible=len(candidates),
                 missing_role=role
-                if role and not report["roles"][role]["skill"]["executed"]
+                if not checking_state
+                and role
+                and not report["roles"][role]["skill"]["executed"]
                 else None,
             )
             report["sources"][-1]["routing"] = item["routing"]

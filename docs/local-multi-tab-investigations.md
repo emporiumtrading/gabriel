@@ -146,3 +146,9 @@ Offline replay reconstructs the prior device-only template for earlier receipts 
 Each entry describes a routing decision. A routing decision does not establish that a specialist received a candidate, ran a skill or corroborated a finding. The pilot separates the sending and receiving evidence and names the receiving checks. It labels empty candidate sets, missing inputs, shared receipts, separate samples and follow-up windows explicitly.
 
 Four comparisons can identify common rows. Detection engineering and alert triage compare the reviewed process row. Threat intelligence and triage compare the connection row. The file-name comparison and threat intelligence also use the connection row. Triage and incident scoping require **both** the same process row and the same connection row in one ordered path. The panel shows up to five matching examples. A shared row links checks on a sample and cannot establish independent confirmation.
+
+### Conflicting alert states across tabs
+
+When one approved tab reports an open alert and another reports a resolved alert, the Workbench checks whether the normalized device and alert ID occur together in each typed table row. Only a match on both fields triggers the follow-up. The live room and rebuilt history cite the affected captures and leave current status unknown. The output omits the identifiers and their internal matching keys.
+
+On the affected tabs, available timeline or audit list views take priority over missing specialist inputs. This only reorders eligible destinations already seen on the page. It cannot add a route, revisit a completed destination ahead of schedule, grant access or resolve an alert. A later capture replacing the conflicting view can remove the priority.
