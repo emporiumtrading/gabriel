@@ -248,6 +248,8 @@ def analyze(groups, external):
 
     if timing := network_rhythm(groups):
         yield timing
+        if interleaved := interleaved_resources(groups, timing):
+            yield interleaved
         if peer_check := compare_rhythm_peers(groups, timing, external):
             yield peer_check
     sequence = sequence_review(groups, external)
@@ -476,6 +478,22 @@ LINK_RULES = {
 def handoffs(roles, transfers, challenges):
     """Keep skill evidence, receipt overlap and exact comparisons distinct."""
     checks = {(check["role"], check["name"]): check for check in challenges}
+    timing = checks.get(("detection_engineering", "check_repeated_network_intervals"))
+    nested = checks.get(("malware_memory_exploit", "check_interleaved_resources"))
+    if timing and nested and nested["links"]:
+        yield dict(
+            sender=timing["role"],
+            recipient=nested["role"],
+            status="matching rows",
+            question=nested["question"],
+            finding=timing["finding"],
+            sender_evidence=timing["evidence"],
+            recipient_evidence=nested["evidence"],
+            recipient_skills=[nested["name"]],
+            evidence=list(dict.fromkeys(timing["evidence"] + nested["evidence"])),
+            reply=nested["finding"] + " " + nested["challenge"],
+            links=nested["links"],
+        )
     resources = checks.get(("threat_hunting", "compare_resource_and_public_connection"))
     peers = checks.get(("threat_intelligence", "compare_recurring_peer_groups"))
     if resources and peers and resources["links"] and peers["links"]:
@@ -750,4 +768,51 @@ def compare_rhythm_peers(groups, timing, external):
         challenge="The same events can populate all three tables. Counts and endpoints cannot assign every event to a peer. Confirm event-level destination, process identity, ownership and expected service schedules before classifying traffic.",
         links=links,
         metrics=dict(consistent_peer_candidates=len(links), ambiguous=ambiguous),
+    )
+
+
+def interleaved_resources(groups, timing):
+    """Challenge recurring traffic against strictly intervening resource groups."""
+    resources = groups.get("resources")
+    if not resources or not resources["rows"] or not timing["links"]:
+        return
+    windows = {q["ref"]: q["rows"] for q in groups.values()}
+    links, details = [], []
+    evidence = [resources["ref"]]
+    for path in timing["links"]:
+        ref = path[0].split()[0]
+        sequence = [windows[ref][int(label.split()[-1]) - 1] for label in path]
+        if ref not in evidence:
+            evidence.append(ref)
+        key = program_key(sequence[0])
+        for i, row in enumerate(resources["rows"], 1):
+            if not key or program_key(row) != key or row["category"] == "routine":
+                continue
+            for j, (left, right) in enumerate(zip(sequence, sequence[1:])):
+                if (
+                    not left["endtime"]
+                    < row["starttime"]
+                    <= row["endtime"]
+                    < right["starttime"]
+                ):
+                    continue
+                label = f"{resources['ref']} row {i}"
+                links.append([path[j], label, path[j + 1]])
+                kind = (
+                    "path containing /run/"
+                    if row["category"] == "autorun_path"
+                    else row["category"].replace("_", " ")
+                )
+                details.append(
+                    f"{label} ({kind}) between {path[j]} and {path[j+1]}, ending {right['starttime']-row['endtime']}s before group {j+2} of five."
+                )
+    return dict(
+        role="malware_memory_exploit",
+        name="check_interleaved_resources",
+        evidence=evidence,
+        links=links,
+        metrics=dict(sequences=len(timing["links"]), intervening_groups=len(links)),
+        question="Which resource groups fall strictly between recurring network observations under the same device and program labels?",
+        finding=f"{len(links)} intervening resource groups. " + " ".join(details),
+        challenge="An updater can write files while polling. A path fragment cannot establish a registry change or persistence. The groups lack a verified process instance, intent and transfer contents.",
     )

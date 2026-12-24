@@ -293,7 +293,9 @@ def test_specialist_feedback_window(monkeypatch, mode):
         assert "0 of 1 network groups" in reply["reply"]
         triage = report["roles"]["alert_triage"]
         assert not triage["skill"]["executed"]
-        assert triage["additional_skills"][-1]["evidence"] == ["Q2", "Q3"]
+        evidence = {s["name"]: s["evidence"] for s in triage["additional_skills"]}
+        assert evidence["compare_process_and_connection_times"] == ["Q2", "Q3"]
+        assert evidence["reuse_verified_context"] == ["Q2", "Q7"]
         assert "compare_process_and_connection_times" in {
             c["name"] for c in report["challenges"]
         }
@@ -1829,3 +1831,98 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
     assert "Compromise unconfirmed" in saved["assessment"]
     assert saved["requests"][-1]["answer"] == resumed.receipts[-1]["ref"]
     assert "Unresolved questions" not in render_findings(saved)
+
+
+@pytest.mark.parametrize(
+    "offset,program,expected",
+    [
+        (110, "viewer", 1),
+        (100, "viewer", 0),
+        (110, "other", 0),
+    ],
+)
+def test_one_window_answers_another_specialist_without_a_new_job(
+    offset, program, expected
+):
+    h = Hunt(["lineage"], adaptive=True, open_review=True)
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(fixture(p, signal="process_review") + [fixture(p, "unit-02")[1]])
+    p = h.plan()
+    table = fixture(p)
+    table[1][p["columns"].index("peer")] = "8.8.8.8"
+    table[1][p["columns"].index("direction")] = "true"
+    h.accept(table)
+    while h.choices():
+        p = h.plan()
+        if p["stage"].startswith("follow_") or p["stage"] == "window":
+            at = 1760000000 + offset
+            row = dict(
+                device="unit-01",
+                actor="fixture",
+                program=program,
+                eventclass="file",
+                minute=str(at // 60),
+                starttime=str(at),
+                endtime=str(at),
+            )
+            row[p["marker"]] = "1"
+            h.accept([p["columns"], [row[k] for k in p["columns"]]])
+        else:
+            h.accept(
+                [p["columns"], ["0" if k == p["marker"] else "" for k in p["columns"]]]
+            )
+    assert len(h.windows) == 1
+    report = h.report()
+    checks = [
+        c
+        for c in report["challenges"]
+        if c["name"] == "reuse_verified_context" and c["role"] == "alert_triage"
+    ]
+    assert len(checks) == 1
+    assert checks[0]["metrics"]["matched_anchors"] == expected
+    if expected:
+        assert checks[0]["links"] == [
+            ["Q2 row 1", report["receipts"][-1]["ref"] + " row 1"]
+        ]
+    assert replay(report["receipts"], ["lineage"])["challenges"] == report["challenges"]
+
+
+def test_recurring_groups_require_strictly_intervening_resource_evidence():
+    from gabriel.identity import hunt_challenges as checks
+
+    def sample(t):
+        return dict(
+            device="station",
+            program="worker",
+            eventclass="network",
+            starttime=t,
+            endtime=t,
+            count=1,
+        )
+
+    r = dict(sample(116), category="autorun_path")
+    groups = dict(
+        window=dict(ref="Q9", rows=[sample(t) for t in range(50, 151, 25)]),
+        resources=dict(
+            ref="Q4",
+            rows=[
+                r,
+                dict(r, device="different"),
+                dict(r, program="other"),
+                dict(r, starttime=100),
+                dict(r, endtime=125),
+                dict(r, category="routine"),
+            ],
+        ),
+    )
+    timing = checks.network_rhythm(groups)
+    result = checks.interleaved_resources(groups, timing)
+    assert result["links"] == [["Q9 row 3", "Q4 row 1", "Q9 row 4"]]
+    assert "9s before group 4" in result["finding"]
+    assert "cannot establish" in result["challenge"]
+    (exchange,) = checks.handoffs({}, {}, [timing, result])
+    assert exchange["sender"] == "detection_engineering"
+    assert exchange["recipient"] == "malware_memory_exploit"
+    assert exchange["links"] == result["links"]
+    assert "Compromise unconfirmed" in checks.assessment([timing, result], [])

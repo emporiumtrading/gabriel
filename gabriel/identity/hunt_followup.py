@@ -21,6 +21,31 @@ def options(hunt, token):
         and not any(r["metrics"]["new_matches"] for r in hunt.follow_checks[-2:])
     ):
         return {}
+    result = {}
+    for proposal in context_candidates(hunt, token):
+        if not any(
+            d.lower() == proposal["device"].lower() and abs(proposal["at"] - t) <= 900
+            for d, t in hunt.windows
+        ):
+            result.setdefault(proposal["request"]["stage"], proposal)
+    if (
+        not result
+        and hunt.open_review
+        and PEER_STAGE not in hunt.blocked
+        and "follow_threat_intelligence" not in hunt.blocked
+        and "connections" not in hunt.blocked
+    ):
+        target = peer_question(hunt.receipts, token)
+        if target:
+            result[PEER_STAGE] = target
+    return result
+
+
+def context_candidates(hunt, token):
+    """Derive questions independently from permission to issue a new search."""
+    groups = {q["stage"]: q for q in hunt.receipts}
+    if "window" in hunt.blocked or not hunt.hypothesis or "edges" not in groups:
+        return
     prefix = "follow_open_" if hunt.open_review else PREFIX
     used = list(hunt.windows)
     proposals = []
@@ -37,7 +62,6 @@ def options(hunt, token):
             and not pivots.actor(row)
             or at
             > datetime.fromisoformat(receipt["at"].replace("Z", "+00:00")).timestamp()
-            or any(d.lower() == device.lower() and abs(at - t) <= 900 for d, t in used)
         ):
             return
         # First revisit devices with unresolved observations, then distinct periods.
@@ -128,22 +152,9 @@ def options(hunt, token):
                 4,
                 "Is there later file or network activity under the reviewed program label?",
             )
-    result = {}
     for _, role, proposal in sorted(proposals, key=lambda x: x[0]):
-        stage = prefix + role
-        if stage not in hunt.blocked and PREFIX + role not in hunt.blocked:
-            result.setdefault(stage, proposal)
-    if (
-        not result
-        and hunt.open_review
-        and PEER_STAGE not in hunt.blocked
-        and "follow_threat_intelligence" not in hunt.blocked
-        and "connections" not in hunt.blocked
-    ):
-        target = peer_question(hunt.receipts, token)
-        if target:
-            result[PEER_STAGE] = target
-    return result
+        if not {PREFIX + role, "follow_open_" + role}.intersection(hunt.blocked):
+            yield proposal
 
 
 def compare(proposal, rows, ref, seen):
@@ -206,6 +217,70 @@ def compare(proposal, rows, ref, seen):
         + examples,
         challenge="Recurring names can describe separate sessions or processes. Background activity and clock differences remain plausible. A missing match in a capped window cannot exclude activity.",
     )
+
+
+def reuse_context(hunt, token):
+    """Answer other specialists' questions from overlapping verified windows."""
+    if not hunt.windows:
+        return
+    windows = [
+        q
+        for q in hunt.receipts
+        if q["stage"] == "window"
+        or (q["stage"].startswith(PREFIX) and q["stage"] != PEER_STAGE)
+    ]
+    by_role = {}
+    asked = {r["question"] for r in hunt.follow_requests}
+    for proposal in context_candidates(hunt, token):
+        request = proposal["request"]
+        if request["question"] in asked:
+            continue
+        seen = set()
+        for (device, center), q in zip(hunt.windows, windows, strict=True):
+            if (
+                device.lower() != proposal["device"].lower()
+                or abs(center - proposal["at"]) > 900
+                or not q["rows"]
+            ):
+                continue
+            check = compare(proposal, q["rows"], q["ref"], seen)
+            role = proposal["role"]
+            group = by_role.setdefault(
+                role,
+                dict(
+                    question=request["question"].split(" · ", 1)[1],
+                    sources=set(),
+                    evidence={},
+                    links=[],
+                    windows=set(),
+                ),
+            )
+            group["sources"].add(proposal["source"])
+            group["evidence"].update(dict.fromkeys(check["evidence"]))
+            group["windows"].add(q["ref"])
+            group["links"].extend(check["links"])
+    for role, group in by_role.items():
+        links = group["links"]
+        matched = len({pair[0] for pair in links})
+        total = len(group["sources"])
+        examples = " ".join(f"{a} → {b}." for a, b in links[:5])
+        yield dict(
+            role=role,
+            name="reuse_verified_context",
+            question=group["question"],
+            evidence=list(group["evidence"]),
+            links=links,
+            metrics=dict(
+                anchors=total,
+                matched_anchors=matched,
+                reused_windows=len(group["windows"]),
+                row_pairs=len(links),
+            ),
+            finding=f"Existing windows support label and time matches for {matched} of {total} additional leads. "
+            + examples,
+            challenge="These are comparisons of existing samples, not independent observations. "
+            "Windows may cover only part of the relevant interval. Shared labels cannot establish a session or process identity.",
+        )
 
 
 def decision_counts(hunt, token):

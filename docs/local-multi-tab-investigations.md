@@ -237,3 +237,9 @@ Detection Engineering tests for five consecutive single-second groups on one dev
 Threat Intelligence compares these observations to a unique overlapping endpoint group with exactly the same count and interval and a compatible initiated public connection. For open-ended sessions, once ordinary context checks are exhausted, the planner may request a separate check of the first qualifying candidate. It compares the observed count at each of the five seconds to the count initiated toward that peer and port. Missing or inconsistent groups keep attribution unresolved. This does not establish malicious intent or show what was transferred.
 
 Saved reviews can display unanswered questions without submitting a search. Replay does not restore browser permission or contact the console. The search adapter and authorization remain separate from the offline verifier.
+
+### Reusing verified windows
+
+During report generation and replay, Gabriel checks additional specialist questions against previously returned context windows for the same device. A shared time window can support multiple questions without another search. Each comparison requires the relevant account or program label, event category and strict time ordering. Repeated groups across overlapping samples count once per lead. Row pairs can share observations and must not be summed as distinct events. A partial interval or missing match cannot clear a lead.
+
+Detection Engineering also passes recurring network groups to the malware specialist. The specialist checks whether non-routine resource groups under the same device and program labels fall entirely between consecutive observations. The report cites both bounding rows and the intervening row. A path containing `/run/` can occur outside the registry. These comparisons do not prove persistence, common process identity, malicious intent or data transfer.

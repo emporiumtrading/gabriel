@@ -1296,6 +1296,7 @@ class Hunt:
         if observer_check := pivots.login_observers(groups):
             challenges.append(observer_check)
         challenges.extend(self.follow_checks)
+        challenges.extend(follow.reuse_context(self, token))
         for check in challenges:
             role = review["roles"][check["role"]]
             role["additional_skills"].append(
