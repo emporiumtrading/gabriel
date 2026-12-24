@@ -142,6 +142,10 @@ def exercise(browser, image, stop=False, transfer=False):
         )
         (req,) = r["requests"]
         assert req["verification"]["later_classes"] == ["task"]
+        assert "Competing explanations" in panel.locator("#findings").inner_text()
+        assert "Devices and account labels" in panel.locator("#findings").inner_text()
+        assert "Q5 row 2" in panel.locator("#findings").text_content()
+        assert "Detection Engineering · Q2" in panel.locator("#findings").inner_text()
         assert req["verification"]["repeated_authentication_groups"] == 1
         assert (
             "Identity Access → Incident Scoping" in panel.locator("#log").inner_text()

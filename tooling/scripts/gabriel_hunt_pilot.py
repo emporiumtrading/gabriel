@@ -228,8 +228,55 @@ def show(panel, report):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    if report.get("replayed"):
+        out.append(
+            "<p>Offline replay of saved receipts. No new search was submitted.</p>"
+        )
     for text in report.get("observations", []):
         out.append("<p>" + e(text) + "</p>")
+    if report.get("scope"):
+        out.append(
+            "<h2>Devices and account labels</h2><p>These devices have review leads. This list does not establish compromise. Account labels apply only to the cited rows. Rows are numbered from 1 within each search receipt.</p>"
+        )
+        for entity in report["scope"]:
+            out.append(
+                "<details><summary>"
+                + e(entity["device"])
+                + " · "
+                + e(", ".join(k.replace("_", " ") for k in entity["observations"]))
+                + "</summary>"
+            )
+            for title, field in [
+                ("Observations", "observations"),
+                ("Account labels", "labels"),
+            ]:
+                out.append("<p><strong>" + title + "</strong></p>")
+                if not entity[field]:
+                    out.append("<p>No usable labels on these rows.</p>")
+                for key, refs in entity[field].items():
+                    name = key.replace("_", " ") if field == "observations" else key
+                    out.append("<p>" + e(name) + " · " + e(", ".join(refs)) + "</p>")
+            out.append("</details>")
+    if report.get("challenges"):
+        out.append(
+            "<h2>Competing explanations</h2><p>Local comparisons use sampled group endpoints. A missing match cannot exclude activity.</p>"
+        )
+        for challenge in report["challenges"]:
+            out.append(
+                "<details open><summary>"
+                + e(challenge["question"])
+                + "</summary><p class=quiet>"
+                + e(
+                    challenge["role"].replace("_", " ").title()
+                    + " · "
+                    + ", ".join(challenge["evidence"])
+                )
+                + "</p><p>"
+                + e(challenge["finding"])
+                + "</p><p>"
+                + e(challenge["challenge"])
+                + "</p></details>"
+            )
     if report.get("surface"):
         surface = report["surface"]
         out.append(

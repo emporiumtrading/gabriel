@@ -1,0 +1,206 @@
+"""Competing explanations for grouped observations. No provider or browser access."""
+from collections import defaultdict
+import re
+
+
+def known(value):
+    return bool(value.strip()) and value.lower() not in {
+        "unknown",
+        "redacted",
+        "-",
+        "null",
+        "none",
+        "n/a",
+    }
+
+
+def program_key(row):
+    if not known(row["device"]) or not known(row["program"]):
+        return None
+    return row["device"].lower(), row["program"].lower()
+
+
+def nearby(first, second):
+    # Use only observed endpoints. Wide min/max spans imply no activity inside.
+    return any(
+        0 <= second[b] - first[a] <= 600
+        for a in ("starttime", "endtime")
+        for b in ("starttime", "endtime")
+    )
+
+
+def analyze(groups, external):
+    def rows(stage):
+        return groups.get(stage, {}).get("rows", [])
+
+    def result(role, name, stages, question, finding, challenge, **metrics):
+        return dict(
+            role=role,
+            name=name,
+            evidence=[groups[s]["ref"] for s in stages],
+            question=question,
+            finding=finding,
+            challenge=challenge,
+            metrics=metrics,
+        )
+
+    signals = [r for r in rows("signals") if program_key(r)]
+    leads = [r for r in signals if r["signal"] == "process_review"]
+    ordinary = [r for r in signals if r["signal"] == "process"]
+    if leads and ordinary:
+        names = {program_key(r)[1] for r in leads}
+        collisions = names & {program_key(r)[1] for r in ordinary}
+        shared = {program_key(r) for r in leads} & {program_key(r) for r in ordinary}
+        yield result(
+            "detection_engineering",
+            "check_process_name_specificity",
+            ["signals"],
+            "Would a program-name rule also select other process groups?",
+            f"{len(collisions)} of {len(names)} reviewed names also appear in process groups without the review flag. {len(shared)} device and program pairs occur in both sets.",
+            "Unflagged groups are not labeled benign. Validate any proposed rule against independent examples and a known baseline.",
+            reviewed_names=len(names),
+            overlapping_names=len(collisions),
+            overlapping_device_programs=len(shared),
+        )
+
+    public = [r for r in rows("connections") if external(r["peer"]) and program_key(r)]
+    if public:
+        devices = defaultdict(set)
+        programs = defaultdict(set)
+        for row in public:
+            devices[row["peer"]].add(program_key(row)[0])
+            programs[row["peer"]].add(program_key(row)[1])
+        shared = sorted(k for k, v in devices.items() if len(v) > 1)
+        multiple = sum(len(v) > 1 for v in programs.values())
+        yield result(
+            "threat_intelligence",
+            "compare_public_peer_prevalence",
+            ["connections"],
+            "Are the observed public peers specific to one device or program?",
+            f"Of {len(devices)} public peers, {len(shared)} appear on multiple devices and {multiple} with multiple program names."
+            + (
+                " Shared peers include " + ", ".join(shared[:3]) + "." if shared else ""
+            ),
+            "Common infrastructure and shared services can produce these patterns. Check independent ownership and reputation evidence before treating a peer as malicious.",
+            public_peers=len(devices),
+            multi_device_peers=len(shared),
+            multi_program_peers=multiple,
+        )
+
+    if leads and public:
+        matched = set()
+        uncertain = set()
+        for lead in leads:
+            for connection in public:
+                if program_key(lead) != program_key(connection) or not nearby(
+                    lead, connection
+                ):
+                    continue
+                direction = connection.get("direction", "").lower()
+                if direction in {"true", "yes", "1"}:
+                    matched.add(program_key(lead))
+                elif direction not in {"false", "no", "0"}:
+                    uncertain.add(program_key(lead))
+        examples = ", ".join(f"{d} / {p}" for d, p in sorted(matched)[:3])
+        yield result(
+            "alert_triage",
+            "compare_process_and_connection_times",
+            ["signals", "connections"],
+            "Did a flagged program also initiate a public connection on the same device?",
+            f"{len(matched)} device and program pairs had an initiated connection within ten minutes of a flagged timestamp. {len(uncertain-matched)} other pairs lack a known direction."
+            + (" Matches include " + examples + "." if examples else ""),
+            "Compare process identifiers, signer information and maintenance records. Program names and nearby times cannot distinguish an updater from unauthorized activity.",
+            initiated_matches=len(matched),
+            direction_unverified=len(uncertain - matched),
+        )
+
+    files = [
+        r
+        for r in rows("resources")
+        if r["category"] == "executable_or_script"
+        and known(r["device"])
+        and len(r["object"]) < 108
+        and re.search(
+            r"[.](exe|ps1|cmd|bat|vbs|js|dll|lnk|hta|iso)$", r["object"], re.I
+        )
+    ]
+    if files and public:
+        candidates = set()
+        for file in files:
+            name = file["object"].replace(chr(92), "/").rsplit("/", 1)[-1].lower()
+            key = (file["device"].lower(), name)
+            for connection in public:
+                if (
+                    program_key(connection) == key
+                    and connection.get("direction", "").lower() in {"true", "yes", "1"}
+                    and nearby(file, connection)
+                ):
+                    candidates.add(key)
+        yield result(
+            "malware_memory_exploit",
+            "compare_file_and_network_program_names",
+            ["resources", "connections"],
+            "Does an reported executable or script name recur in subsequent network activity?",
+            f"{len(candidates)} distinct device and file names matched initiated public connections within ten minutes across {len(files)} resource groups."
+            + (
+                " Matches include "
+                + ", ".join(f"{d} / {n}" for d, n in sorted(candidates)[:3])
+                + "."
+                if candidates
+                else ""
+            ),
+            "Resource labels may also be registry entries. A basename match cannot establish execution or identify a binary. Obtain path, hash and signature evidence before classifying a file.",
+            file_groups=len(files),
+            candidate_matches=len(candidates),
+        )
+
+
+def scope(groups, external):
+    """Index leads by observed device, keeping account labels tied to their rows."""
+    devices = {}
+    for stage, receipt in groups.items():
+        for index, row in enumerate(receipt["rows"], 1):
+            device = row.get("device", "")
+            if not known(device):
+                continue
+            if stage == "signals" and row["signal"] in {
+                "process_review",
+                "explicit_auth",
+                "audit_clear",
+                "account_change",
+                "failed_login",
+            }:
+                kind = row["signal"]
+            elif stage == "connections" and external(row["peer"]):
+                kind = "public_peer"
+            elif stage == "access" and row["access"] in {
+                "remote_login",
+                "explicit_credentials",
+                "share_event",
+                "task_event",
+                "failure",
+            }:
+                kind = row["access"]
+            elif stage == "resources" and row["category"] in {
+                "archive",
+                "autorun_path",
+                "executable_or_script",
+                "download_path",
+            }:
+                kind = row["category"]
+            elif stage == "window":
+                kind = "follow_up"
+            else:
+                continue
+            entry = devices.setdefault(
+                device, dict(device=device, observations={}, labels={})
+            )
+            key = f"{receipt['ref']} row {index}"
+            entry["observations"].setdefault(kind, []).append(key)
+            label = row.get("actor", "")
+            if known(label):
+                entry["labels"].setdefault(label, []).append(key)
+    return sorted(
+        devices.values(),
+        key=lambda entry: (-len(entry["observations"]), entry["device"]),
+    )

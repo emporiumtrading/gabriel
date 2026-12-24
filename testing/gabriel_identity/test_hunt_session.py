@@ -278,6 +278,16 @@ def test_specialist_feedback_window(monkeypatch, mode):
         reply = report["exchanges"][-1]
         assert reply["recipient"] == "identity_access" and "Q7" in reply["evidence"]
         assert "0 of 1 network groups" in reply["reply"]
+        triage = report["roles"]["alert_triage"]
+        assert not triage["skill"]["executed"]
+        assert triage["additional_skills"][-1]["evidence"] == ["Q2", "Q3"]
+        assert "compare_process_and_connection_times" in {
+            c["name"] for c in report["challenges"]
+        }
+        assert (
+            replay(report["receipts"], ["lineage"])["challenges"]
+            == report["challenges"]
+        )
         assert replay(report["receipts"], ["lineage"])["requests"] == report["requests"]
 
 
@@ -451,3 +461,118 @@ def test_identity_scoping_followup(monkeypatch, mode):
     )
     with pytest.raises(ValueError, match="query mismatch"):
         replay(report["receipts"], ["lineage"])
+
+
+def test_independent_cross_checks_are_bounded_and_cited():
+    from gabriel.identity.hunt_challenges import analyze
+
+    def event(device="unit-a", program="agent.exe", when=100, **data):
+        return dict(
+            device=device, program=program, starttime=when, endtime=when, **data
+        )
+
+    groups = {
+        "signals": dict(
+            ref="Q2",
+            rows=[
+                event(signal="process_review"),
+                event(signal="process"),
+                event("unit-b", "alt.exe", signal="process_review"),
+            ],
+        ),
+        "connections": dict(
+            ref="Q3",
+            rows=[
+                event(
+                    program="AGENT.exe",
+                    when=700,
+                    peer="shared.invalid",
+                    direction="true",
+                ),
+                event(
+                    "unit-b", "alt.exe", 120, peer="shared.invalid", direction="unknown"
+                ),
+                event(
+                    "unit-a",
+                    "agent.exe",
+                    110,
+                    peer="internal.invalid",
+                    direction="true",
+                ),
+            ],
+        ),
+        "resources": dict(
+            ref="Q4",
+            rows=[event(category="executable_or_script", object="folder/Agent.exe")],
+        ),
+    }
+
+    def review():
+        return {
+            c["role"]: c for c in analyze(groups, lambda peer: peer == "shared.invalid")
+        }
+
+    checks = review()
+    assert checks["alert_triage"]["metrics"] == dict(
+        initiated_matches=1, direction_unverified=1
+    )
+    assert checks["malware_memory_exploit"]["metrics"]["candidate_matches"] == 1
+    assert checks["malware_memory_exploit"]["evidence"] == ["Q4", "Q3"]
+    assert checks["threat_intelligence"]["metrics"] == dict(
+        public_peers=1, multi_device_peers=1, multi_program_peers=1
+    )
+    assert checks["detection_engineering"]["metrics"]["overlapping_names"] == 1
+    assert checks["detection_engineering"]["evidence"] == ["Q2"]
+    conn = groups["connections"]["rows"][0]
+    for change in [
+        dict(direction="false"),
+        dict(device="unit-c"),
+        dict(program="unknown"),
+        dict(starttime=701, endtime=701),
+        dict(starttime=50, endtime=3000),
+    ]:
+        original = conn.copy()
+        conn.update(change)
+        checks = review()
+        assert checks["alert_triage"]["metrics"]["initiated_matches"] == 0
+        assert checks["malware_memory_exploit"]["metrics"]["candidate_matches"] == 0
+        conn.update(original)
+    groups["resources"]["rows"][0]["object"] = "x" * 98 + "/agent.exe"
+    assert "malware_memory_exploit" not in review()
+    del groups["connections"]
+    assert set(review()) == {"detection_engineering"}
+    assert list(analyze({}, lambda _: True)) == []
+
+
+def test_scope_retains_row_bound_labels_without_inferring_impact():
+    from gabriel.identity.hunt_challenges import scope
+
+    groups = {
+        "inventory": dict(ref="Q1", rows=[dict(device="elsewhere")]),
+        "access": dict(
+            ref="Q3",
+            rows=[
+                dict(device="unknown", access="remote_login", actor="demo"),
+                dict(device="test-2", access="remote_login", actor="demo"),
+                dict(device="test-1", access="share_event", actor="redacted"),
+            ],
+        ),
+        "connections": dict(
+            ref="Q4",
+            rows=[
+                dict(device="test-1", peer="shared.invalid"),
+                dict(device="test-2", peer="private.invalid"),
+            ],
+        ),
+    }
+    first, second = scope(groups, lambda k: k == "shared.invalid")
+    assert first == dict(
+        device="test-1",
+        labels={},
+        observations={"share_event": ["Q3 row 3"], "public_peer": ["Q4 row 1"]},
+    )
+    assert second == dict(
+        device="test-2",
+        labels={"demo": ["Q3 row 2"]},
+        observations={"remote_login": ["Q3 row 2"]},
+    )

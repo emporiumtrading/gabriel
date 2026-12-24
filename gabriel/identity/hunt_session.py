@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from hashlib import sha256
 from uuid import UUID, uuid4, uuid5
-from gabriel.identity import grounded_skills
+from gabriel.identity import grounded_skills, hunt_challenges
 import json
 import re
 import sys
@@ -881,6 +881,30 @@ class Hunt:
         assert set(review["roles"]) == set(ROLES) == set(TRANSFER)
         groups = {q["stage"]: q for q in self.receipts}
         checks = pivots.role_review(groups, review)
+        challenges = list(hunt_challenges.analyze(groups, pivots.external))
+        for check in challenges:
+            role = review["roles"][check["role"]]
+            role["additional_skills"].append(
+                dict(
+                    name=check["name"],
+                    executed=True,
+                    status="local_aggregate_comparison",
+                    metrics=check["metrics"],
+                    evidence=check["evidence"],
+                )
+            )
+            if role["state"] == "abstained":
+                role.update(
+                    state="bounded_rule_review",
+                    priority="review",
+                    confidence="unqualified",
+                    finding=check["finding"],
+                    challenge=check["challenge"],
+                )
+            else:
+                role["finding"] += " " + check["finding"]
+                role["challenge"] += " " + check["challenge"]
+            role["evidence"] = list(dict.fromkeys(role["evidence"] + check["evidence"]))
         review["exchanges"] = []
         for sender, recipient in TRANSFER.items():
             a, b = review["roles"][sender], review["roles"][recipient]
@@ -1032,6 +1056,8 @@ class Hunt:
             requests=self.requests,
             correlation=self.correlate(),
             chronology=chronology,
+            challenges=challenges,
+            scope=hunt_challenges.scope(groups,pivots.external),
             status="incomplete"
             if self.interrupted or self.pending or self.queue
             else "bounded review",
