@@ -419,21 +419,39 @@ def show(panel, report):
                 + "</p>"
             )
         out.append("</details>")
-    out.append("<h2>Handoffs</h2>")
+    out.append(
+        "<h2>Handoffs</h2><p>Matching rows connect checks on the same sample. They do not provide independent confirmation.</p>"
+    )
     for item in report.get("exchanges", []):
         out.append(
             "<details><summary>"
-            + e((item["sender"] + " → " + item["recipient"]).replace("_", " "))
+            + e(handoff_label(item))
+            + " · "
+            + e(item.get("status", "unverified"))
             + "</summary>"
-            + e(
-                item["finding"]
-                + " "
-                + item["reply"]
-                + " "
-                + ", ".join(item["evidence"])
-            )
-            + "</details>"
         )
+        if item.get("question"):
+            out.append("<p><strong>" + e(item["question"]) + "</strong></p>")
+        out.append(
+            "<p>"
+            + e(item["finding"])
+            + "</p><p class=quiet>Sent · "
+            + e(", ".join(item.get("sender_evidence", item["evidence"])))
+            + "</p>"
+        )
+        skills = ", ".join(item.get("recipient_skills", [])).replace("_", " ")
+        out.append(
+            "<p>"
+            + e(item["reply"])
+            + "</p><p class=quiet>"
+            + e(skills or "No linked skill result")
+            + " · "
+            + e(", ".join(item.get("recipient_evidence", [])) or "No linked receipt")
+            + "</p>"
+        )
+        for link in item.get("links", []):
+            out.append("<p>" + e(" · ".join(link)) + "</p>")
+        out.append("</details>")
     out.append("<h2>Search receipts · UTC</h2>")
     for q in report["receipts"]:
         out.append(

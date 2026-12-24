@@ -33,7 +33,11 @@ def analyze(groups, external):
     def rows(stage):
         return groups.get(stage, {}).get("rows", [])
 
-    def result(role, name, stages, question, finding, challenge, **metrics):
+    def cite(stage, row):
+        index = next(i for i, item in enumerate(rows(stage), 1) if item is row)
+        return f"{groups[stage]['ref']} row {index}"
+
+    def result(role, name, stages, question, finding, challenge, *, links, **metrics):
         return dict(
             role=role,
             name=name,
@@ -42,6 +46,7 @@ def analyze(groups, external):
             finding=finding,
             challenge=challenge,
             metrics=metrics,
+            links=links,
         )
 
     signals = [r for r in rows("signals") if program_key(r)]
@@ -58,6 +63,12 @@ def analyze(groups, external):
             "Would a program-name rule also select other process groups?",
             f"{len(collisions)} of {len(names)} reviewed names also appear in process groups without the review flag. {len(shared)} device and program pairs occur in both sets.",
             "Unflagged groups are not labeled benign. Validate any proposed rule against independent examples and a known baseline.",
+            links=[
+                [cite("signals", lead), cite("signals", other)]
+                for lead in leads
+                for other in ordinary
+                if program_key(lead)[1] == program_key(other)[1]
+            ],
             reviewed_names=len(names),
             overlapping_names=len(collisions),
             overlapping_device_programs=len(shared),
@@ -82,6 +93,7 @@ def analyze(groups, external):
                 " Shared peers include " + ", ".join(shared[:3]) + "." if shared else ""
             ),
             "Common infrastructure and shared services can produce these patterns. Check independent ownership and reputation evidence before treating a peer as malicious.",
+            links=[[cite("connections", row)] for row in public],
             public_peers=len(devices),
             multi_device_peers=len(shared),
             multi_program_peers=multiple,
@@ -90,6 +102,7 @@ def analyze(groups, external):
     if leads and public:
         matched = set()
         uncertain = set()
+        matches = []
         for lead in leads:
             for connection in public:
                 if program_key(lead) != program_key(connection) or not nearby(
@@ -99,6 +112,9 @@ def analyze(groups, external):
                 direction = connection.get("direction", "").lower()
                 if direction in {"true", "yes", "1"}:
                     matched.add(program_key(lead))
+                    matches.append(
+                        [cite("signals", lead), cite("connections", connection)]
+                    )
                 elif direction not in {"false", "no", "0"}:
                     uncertain.add(program_key(lead))
         examples = ", ".join(f"{d} / {p}" for d, p in sorted(matched)[:3])
@@ -110,6 +126,7 @@ def analyze(groups, external):
             f"{len(matched)} device and program pairs had an initiated connection within ten minutes of a flagged timestamp. {len(uncertain-matched)} other pairs lack a known direction."
             + (" Matches include " + examples + "." if examples else ""),
             "Compare process identifiers, signer information and maintenance records. Program names and nearby times cannot distinguish an updater from unauthorized activity.",
+            links=matches,
             initiated_matches=len(matched),
             direction_unverified=len(uncertain - matched),
         )
@@ -126,6 +143,7 @@ def analyze(groups, external):
     ]
     if files and public:
         candidates = set()
+        matches = []
         for file in files:
             name = file["object"].replace(chr(92), "/").rsplit("/", 1)[-1].lower()
             key = (file["device"].lower(), name)
@@ -136,6 +154,9 @@ def analyze(groups, external):
                     and nearby(file, connection)
                 ):
                     candidates.add(key)
+                    matches.append(
+                        [cite("resources", file), cite("connections", connection)]
+                    )
         yield result(
             "malware_memory_exploit",
             "compare_file_and_network_program_names",
@@ -150,6 +171,7 @@ def analyze(groups, external):
                 else ""
             ),
             "Resource labels may also be registry entries. A basename match cannot establish execution or identify a binary. Obtain path, hash and signature evidence before classifying a file.",
+            links=matches,
             file_groups=len(files),
             candidate_matches=len(candidates),
         )
@@ -236,6 +258,7 @@ def sequence_review(groups, external):
             peers[key].append((row, ref))
 
     ordered, resources, other = {}, set(), set()
+    paths = {}
     for key, middle, resource_ref in rows("resources"):
         if middle["category"] not in {
             "archive",
@@ -259,6 +282,7 @@ def sequence_review(groups, external):
                 elif last["direction"].lower() not in {"true", "1", "yes"}:
                     other.add(key)
                 else:
+                    paths.setdefault((signal_ref, network_ref), list(refs))
                     ordered.setdefault(
                         key, (refs, middle["category"], external(last["peer"]))
                     )
@@ -303,5 +327,128 @@ def sequence_review(groups, external):
             timing_unresolved=len(uncertain),
             initiation_unverified=len(direction),
         ),
+        links=list(paths.values()),
         examples=[list(entry[0]) for _, entry in sorted(ordered.items())[:5]],
     )
+
+
+# Each side selects a key from a complete comparison. In particular, triage
+# must hand over both endpoints of the same pair to the scoping specialist.
+LINK_RULES = {
+    ("alert_triage", "incident_scoping"): (
+        "compare_process_and_connection_times",
+        (0, 1),
+        "test_ordered_resource_and_network_groups",
+        (0, 2),
+        "Did a resource group fall strictly between these same two observations?",
+    ),
+    ("detection_engineering", "alert_triage"): (
+        "check_process_name_specificity",
+        (0,),
+        "compare_process_and_connection_times",
+        (0,),
+        "Did a reviewed name also seen in ordinary groups have a nearby initiated public connection on the reviewed device?",
+    ),
+    ("threat_intelligence", "alert_triage"): (
+        "compare_public_peer_prevalence",
+        (0,),
+        "compare_process_and_connection_times",
+        (1,),
+        "Which public connection rows also matched a nearby reviewed program?",
+    ),
+    ("malware_memory_exploit", "threat_intelligence"): (
+        "compare_file_and_network_program_names",
+        (1,),
+        "compare_public_peer_prevalence",
+        (0,),
+        "Which file-name leads used connection rows included in the peer review?",
+    ),
+}
+
+
+def handoffs(roles, transfers, challenges):
+    """Keep skill evidence, receipt overlap and exact comparisons distinct."""
+    checks = {(check["role"], check["name"]): check for check in challenges}
+    for sender, recipient in transfers.items():
+        a, b = roles[sender], roles[recipient]
+        if not a["evidence"]:
+            continue
+        runs = [
+            skill
+            for skill in [b["skill"], *b["additional_skills"]]
+            if skill["executed"] and skill["evidence"]
+        ]
+        checked = list(dict.fromkeys(ref for run in runs for ref in run["evidence"]))
+        item = dict(
+            sender=sender,
+            recipient=recipient,
+            finding=a["finding"],
+            sender_evidence=a["evidence"],
+            recipient_evidence=checked,
+            recipient_skills=[run["name"] for run in runs],
+            evidence=list(dict.fromkeys(a["evidence"] + checked)),
+            reply=b["challenge"],
+            links=[],
+        )
+        rule = LINK_RULES.get((sender, recipient))
+        if rule and (source := checks.get((sender, rule[0]))):
+            _, left, name, right, question = rule
+            target = checks.get((recipient, name))
+            item.update(
+                question=question,
+                finding=source["finding"],
+                sender_evidence=source["evidence"],
+                recipient_evidence=target["evidence"] if target else [],
+                recipient_skills=[name] if target else [],
+                evidence=list(
+                    dict.fromkeys(
+                        source["evidence"] + (target["evidence"] if target else [])
+                    )
+                ),
+            )
+            if not source["links"]:
+                item.update(
+                    status="no candidate to send",
+                    reply="The sending check found no qualifying rows for this question. No comparison of those rows was possible.",
+                    recipient_skills=[],
+                    recipient_evidence=[],
+                    evidence=source["evidence"],
+                )
+            elif not target:
+                item.update(
+                    status="missing inputs",
+                    reply="The receiving comparison could not run. " + b["challenge"],
+                )
+            else:
+                index = {
+                    tuple(path[i] for i in right): path for path in target["links"]
+                }
+                matches = {}
+                for path in source["links"]:
+                    key = tuple(path[i] for i in left)
+                    if key in index:
+                        matches.setdefault(key, list(dict.fromkeys(path + index[key])))
+                item.update(
+                    status="matching rows" if matches else "no matching rows",
+                    links=list(matches.values())[:5],
+                    matched_keys=len(matches),
+                    reply=f"{len(matches)} distinct matching keys in the returned groups. "
+                    + target["challenge"],
+                )
+        elif not runs:
+            item.update(
+                status="missing inputs",
+                reply="No receiving skill ran. " + b["challenge"],
+            )
+        elif set(checked).intersection(a["evidence"]):
+            item.update(
+                status="shared receipt only",
+                reply="The reviews share a sample. No row match was established. "
+                + b["challenge"],
+            )
+        else:
+            item.update(
+                status="separate samples",
+                reply="No direct evidence link was established. " + b["challenge"],
+            )
+        yield item

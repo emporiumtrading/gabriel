@@ -140,3 +140,9 @@ The browser pilot keeps one resource search. When a signal receipt contains revi
 Among the same first 50,000 records, the query prioritizes a group per reviewed device, program and category before repeated objects. It still returns at most 50 groups. The planner rejects an entire table if any row outside the selected device lacks a matching reviewed pair. The report counts pairs with returned resource groups separately from pairs that support a time-ordered sequence. A full table signals possible truncation. Neither missing groups nor missing matches demonstrate absence.
 
 Offline replay reconstructs the prior device-only template for earlier receipts and enforces its narrower scope. It cannot supply evidence that was never collected.
+
+### Reading the pilot handoffs
+
+Each entry describes a routing decision. A routing decision does not establish that a specialist received a candidate, ran a skill or corroborated a finding. The pilot separates the sending and receiving evidence and names the receiving checks. It labels empty candidate sets, missing inputs, shared receipts, separate samples and follow-up windows explicitly.
+
+Four comparisons can identify common rows. Detection engineering and alert triage compare the reviewed process row. Threat intelligence and triage compare the connection row. The file-name comparison and threat intelligence also use the connection row. Triage and incident scoping require **both** the same process row and the same connection row in one ordered path. The panel shows up to five matching examples. A shared row links checks on a sample and cannot establish independent confirmation.

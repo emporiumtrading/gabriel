@@ -692,3 +692,78 @@ def test_resource_scope_derives_only_exact_review_pairs(legacy):
     h.receipts[-1]["query"] += " "
     with pytest.raises(ValueError, match="query mismatch"):
         replay(h.receipts, ["lineage"])
+
+
+def test_handoffs_bind_both_endpoints_and_distinguish_missing_inputs():
+    from gabriel.identity.hunt_challenges import analyze, handoffs
+
+    def row(at, **fields):
+        return dict(
+            device="test-01", program="unit.exe", starttime=at, endtime=at, **fields
+        )
+
+    groups = dict(
+        signals=dict(
+            ref="Q2",
+            rows=[row(100, signal="process_review"), row(50, signal="process")],
+        ),
+        connections=dict(
+            ref="Q3",
+            rows=[
+                row(120, direction="true", peer="public.invalid"),
+                row(150, direction="true", peer="private.invalid"),
+            ],
+        ),
+        resources=dict(ref="Q4", rows=[row(130, category="user_file", object="x")]),
+    )
+    transfers = {
+        "alert_triage": "incident_scoping",
+        "threat_intelligence": "alert_triage",
+        "detection_engineering": "alert_triage",
+    }
+    roles = {
+        name: dict(
+            evidence=["Q2"],
+            finding="lead",
+            challenge="verify",
+            skill=dict(executed=False),
+            additional_skills=[],
+        )
+        for name in {*transfers, *transfers.values()}
+    }
+
+    def review():
+        checks = list(analyze(groups, lambda x: x == "public.invalid"))
+        return {r["sender"]: r for r in handoffs(roles, transfers, checks)}
+
+    records = review()
+    # Same device, program and receipts, but the ordered path ends at a different peer.
+    assert records["alert_triage"]["status"] == "no matching rows"
+    assert records["threat_intelligence"]["links"] == [["Q3 row 1", "Q2 row 1"]]
+    assert records["detection_engineering"]["links"] == [
+        ["Q2 row 1", "Q2 row 2", "Q3 row 1"]
+    ]
+    groups["resources"]["rows"].append(row(110, category="user_file", object="y"))
+    scope = review()["alert_triage"]
+    assert scope["links"] == [["Q2 row 1", "Q3 row 1", "Q4 row 2"]]
+    assert scope["matched_keys"] == 1
+    assert scope["sender_evidence"] == ["Q2", "Q3"]
+    assert scope["recipient_evidence"] == ["Q2", "Q4", "Q3"]
+    groups["signals"]["rows"][1]["program"] = "other.exe"
+    empty = review()["detection_engineering"]
+    assert empty["status"] == "no candidate to send"
+    assert not empty["recipient_evidence"] and not empty["recipient_skills"]
+    del groups["resources"]
+    assert review()["alert_triage"]["status"] == "missing inputs"
+    fallback = {"alert_triage": "incident_scoping"}
+
+    def status():
+        return next(handoffs(roles, fallback, []))["status"]
+
+    assert status() == "missing inputs"
+    roles["incident_scoping"]["skill"].update(
+        executed=True, name="sample", evidence=["Q5"]
+    )
+    assert status() == "separate samples"
+    roles["incident_scoping"]["skill"].update(evidence=["Q2"])
+    assert status() == "shared receipt only"

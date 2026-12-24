@@ -976,20 +976,9 @@ class Hunt:
                 role["finding"] += " " + check["finding"]
                 role["challenge"] += " " + check["challenge"]
             role["evidence"] = list(dict.fromkeys(role["evidence"] + check["evidence"]))
-        review["exchanges"] = []
-        for sender, recipient in TRANSFER.items():
-            a, b = review["roles"][sender], review["roles"][recipient]
-            if not a["evidence"]:
-                continue
-            review["exchanges"].append(
-                dict(
-                    sender=sender,
-                    recipient=recipient,
-                    finding=a["finding"],
-                    reply=b["challenge"],
-                    evidence=list(dict.fromkeys(a["evidence"] + b["evidence"])),
-                )
-            )
+        review["exchanges"] = list(
+            hunt_challenges.handoffs(review["roles"], TRANSFER, challenges)
+        )
         timeline = groups.get("timeline", {}).get("rows", [])
         identity = groups.get("identity", {}).get("rows", [])
         devices = sorted({r["device"] for r in identity})
@@ -1069,6 +1058,16 @@ class Hunt:
                         dict(
                             sender="incident_scoping",
                             recipient="identity_access",
+                            status="follow-up window",
+                            sender_evidence=request["evidence"],
+                            recipient_evidence=reply["evidence"],
+                            recipient_skills=[
+                                run["name"]
+                                for run in [reply["skill"], *reply["additional_skills"]]
+                                if run["executed"]
+                                and request["answer"] in run["evidence"]
+                            ],
+                            links=[],
                             finding=request["question"],
                             reply=reply["finding"] + " " + reply["challenge"],
                             evidence=list(

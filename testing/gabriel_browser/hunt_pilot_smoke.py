@@ -173,6 +173,12 @@ def exercise(browser, image, stop=False, transfer=False):
         assert (
             "Q2 row 1 → Q4 row 1 → Q3 row 1" in panel.locator("#findings").inner_text()
         )
+        assert "Handoffs" in panel.locator("#findings").inner_text()
+        assert (
+            "Detection Engineering → Alert Triage · missing inputs"
+            in panel.locator("#findings").inner_text()
+        )
+        assert "Sent · Q2" in panel.locator("#findings").text_content()
         assert "Competing explanations" in panel.locator("#findings").inner_text()
         assert "Devices and account labels" in panel.locator("#findings").inner_text()
         assert "Q5 row 2" in panel.locator("#findings").text_content()
