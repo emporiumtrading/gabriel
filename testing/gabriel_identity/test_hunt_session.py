@@ -279,3 +279,20 @@ def test_specialist_feedback_window(monkeypatch, mode):
         assert reply["recipient"] == "identity_access" and "Q7" in reply["evidence"]
         assert "0 of 1 network groups" in reply["reply"]
         assert replay(report["receipts"], ["lineage"])["requests"] == report["requests"]
+
+
+def test_source_coverage_and_clocks_use_their_own_receipts():
+    h = Hunt()
+    h.accept(fixture(h.plan()))
+    h.accept(fixture(h.plan()))
+    roles = h.report()["roles"]
+    (coverage,) = roles["telemetry_health"]["additional_skills"]
+    assert coverage["name"] == "map_source_coverage" and coverage["evidence"] == ["Q1"]
+    assert coverage["metrics"]["reported_source_count"] == 1
+    (timeline,) = roles["incident_scoping"]["additional_skills"]
+    assert timeline["name"] == "normalize_incident_timeline" and timeline[
+        "evidence"
+    ] == ["Q2"]
+    assert timeline["metrics"]["unordered_report_count"] == 1
+    assert timeline["metrics"]["normalized_interval_count"] == 0
+    assert not roles["identity_access"]["additional_skills"]

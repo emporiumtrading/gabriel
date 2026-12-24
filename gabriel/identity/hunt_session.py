@@ -613,6 +613,7 @@ class Hunt:
                             ),
                         )
                     )
+        self.add_context_facts(sample, stage, rows, digest)
         self.samples.append(sample)
         if (
             stage == "edges"
@@ -621,6 +622,93 @@ class Hunt:
             and self.hypothesis.get("follow_up")
         ):
             self.request_context()
+
+    def add_context_facts(self, sample, stage, rows, digest):
+        from ipaddress import ip_address
+
+        def stamp(seconds):
+            return (
+                datetime.fromtimestamp(seconds, timezone.utc)
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
+
+        def alias(kind, value):
+            return str(uuid5(UUID(self.case), kind + "/" + value.lower()))
+
+        def add(kind, entity, when, **data):
+            sample["facts"].append(
+                dict(
+                    type=kind,
+                    id=str(uuid4()),
+                    entity_id=entity,
+                    evidence_id=sample["evidence"],
+                    evidence_digest=digest,
+                    event_time=when,
+                    data=data,
+                )
+            )
+
+        # First/last records are observations only. Never infer health, continuous
+        # coverage, a logon identity, or clock calibration from an aggregate.
+        for row in rows[:8]:
+            if (
+                not token(row.get("device", ""))
+                or row["endtime"]
+                > datetime.fromisoformat(
+                    sample["when"].replace("Z", "+00:00")
+                ).timestamp()
+            ):
+                continue
+            start, end = stamp(row["starttime"]), stamp(row["endtime"])
+            device = alias("device", row["device"])
+            if (
+                stage == "inventory"
+                and row["starttime"] < row["endtime"]
+                and row["stream"].lower() not in {"unknown", "", "-"}
+            ):
+                add(
+                    "source_coverage",
+                    alias("stream", device + "/" + row["stream"]),
+                    end,
+                    window_start=start,
+                    state="available",
+                    source_kind="unknown",
+                )
+            if stage in {"signals", "connections"}:
+                add(
+                    "timeline_event",
+                    device,
+                    start,
+                    offset_status="unknown",
+                    clock_offset_ms=None,
+                    uncertainty_ms=None,
+                )
+            if stage == "edges":
+                try:
+                    address = ip_address(row["sourcehost"])
+                except ValueError:
+                    continue
+                if (
+                    address.is_loopback
+                    or address.is_multicast
+                    or address.is_unspecified
+                ):
+                    continue
+                add(
+                    "scope_relation_v2",
+                    device,
+                    end,
+                    check="reconcile_hostname_ip_history",
+                    relation="hostname_ip",
+                    target_entity=alias("address", str(address)),
+                    state="observed",
+                    first_seen=start,
+                    last_seen=end,
+                    clock_state="unverified",
+                    source_binding="unknown",
+                    tenant_binding="unknown",
+                )
 
     def correlate(self):
         # Use source times only. Never correlate receipt ingestion timestamps.
@@ -744,8 +832,8 @@ class Hunt:
         review = coordinate(self.case, self.samples)
         lookup = {s["evidence"]: q["ref"] for s, q in zip(self.samples, self.receipts)}
         for role in review["roles"].values():
-            skill = role["skill"]
-            skill["evidence"] = [lookup[k] for k in skill["evidence"]]
+            for skill in [role["skill"], *role["additional_skills"]]:
+                skill["evidence"] = [lookup[k] for k in skill["evidence"]]
             role["evidence"] = [lookup[k] for k in role["evidence"]]
         for item in review["exchanges"]:
             item["evidence"] = [lookup[k] for k in item["evidence"]]
@@ -770,6 +858,29 @@ class Hunt:
         identity = groups.get("identity", {}).get("rows", [])
         devices = sorted({r["device"] for r in identity})
         observations = []
+        for role in review["roles"].values():
+            for run in role["additional_skills"]:
+                m = run["metrics"]
+                prefix = ", ".join(run["evidence"]) + " · "
+                if (
+                    run["name"] == "normalize_incident_timeline"
+                    and m["unordered_report_count"]
+                ):
+                    observations.append(
+                        prefix
+                        + f"{m['unordered_report_count']} reported times lack verified clock offsets. The chronology shows source timestamps and cannot establish event order across systems."
+                    )
+                elif run["name"] == "map_source_coverage":
+                    observations.append(
+                        prefix
+                        + f"{m['reported_source_count']} device and stream combinations have observed activity spans. Source inventory and continuous coverage are unknown."
+                    )
+                elif run["name"] == "reconcile_hostname_ip_history":
+                    observations.append(
+                        prefix
+                        + f"{m['reported_relationship_count']} device and source address pair(s) appear in the sample. The address may be a remote peer. Ownership is unverified."
+                    )
+
         if self.hypothesis:
             h = self.hypothesis
             observations.append(h["ref"] + " · " + h["device"] + " · " + h["text"])

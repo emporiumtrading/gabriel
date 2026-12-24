@@ -119,6 +119,7 @@ def role_review(groups, review):
             return
         checks[role] = dict(
             skill=review["roles"][role]["skill"],
+            additional_skills=review["roles"][role].get("additional_skills", []),
             evidence=refs,
             finding=finding,
             challenge=challenge,

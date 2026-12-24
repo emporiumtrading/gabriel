@@ -42,7 +42,7 @@ Run the Python contract tests inside the identity test container. Run `python3 -
 
 ### Local specialist execution
 
-The case room and companion distinguish a role's local rule review from its named skill invocation. Each of the 13 roles has one initial skill binding in `SKILL_INPUTS`. Each binding filters the role's allowed fact types before calling the local skill library. The report includes the skill, execution status, evidence references and numeric counters. A skipped skill names its missing inputs. A skill that ran can still report an unresolved verification gap. A receipt digest does not prove source custody.
+The case room and companion distinguish a role's local rule review from its named skill invocation. Each of the 13 roles has an initial binding in `SKILL_INPUTS`. The local selector can also dispatch several case-scoped checks per role using the fact type and closed catalog fields. Each binding filters the role's allowed fact types before calling the local skill library. The report includes the skill, execution status, evidence references and numeric counters. A skipped initial skill names its missing inputs. Additional checks appear only when selected. Each lists its own sources, which may differ from the sources for the role's main finding. A skill that ran can still report an unresolved verification gap. A receipt digest does not prove source custody.
 
 The companion projects up to 12 groups per detailed search into activity facts. The receipt retains the original group intervals. Fact counts describe supplied groups, which may overlap. The search planner uses bounded templates. Roles do not independently control the browser or choose from the entire catalog. No model or remote skill service is invoked.
 
@@ -55,3 +55,10 @@ During the detailed review, the incident scoping specialist can run `correlate_s
 If the threat hunter identifies matching network observations with unresolved ownership, and scoping finds nearby activity, the planner can use a remaining search slot for a time-window request. Both groups must match on the selected device, program, peer and port, and their start times must be within five minutes. The follow-up covers fifteen minutes on each side of the selected connection. It groups visible activity by minute and class. It does not retrieve parent processes or command lines. The report preserves the requesting roles, source receipts and answer, including an unanswered request if the session ends early. A nearby account does not establish which account initiated a connection.
 
 The seven-search budget and denial list apply to all requests. An earlier denial remains a coverage gap even when the time-window check succeeds. Stop prevents further dispatch. The companion cannot cancel a job already submitted to a console.
+
+
+### Selecting additional checks
+
+The selector accepts validated local evidence packets. A displayed command, a catalog name in a page heading or an instruction in a log does not select a skill. Role and schema restrictions apply together. The browser supplies only a subset of the fact types supported by the catalog. For example, a successful generated test with a recovery validation packet does not imply that a browser can infer a recovery baseline from login events.
+
+The aggregate pilot can supply observed source spans, uncalibrated timeline points and candidate device/source-address associations. It takes at most eight groups from each of the relevant tables for these checks. Source timestamps are distinct from receipt time. Missing clock calibration prevents verified ordering. A source address can be a remote peer, and the existence of a record cannot prove uninterrupted monitoring. The separate correlation step counts overlapping groups and does not add to the number of per-role skills shown in the summary.

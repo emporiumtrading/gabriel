@@ -275,7 +275,7 @@ def show(panel, report):
             + "</p>"
         )
     if report.get("chronology"):
-        out.append("<h2>First observations · UTC</h2>")
+        out.append("<h2>Source timestamps · UTC · clock offsets unverified</h2>")
         for item in report["chronology"]:
             out.append(
                 "<p>"
@@ -297,6 +297,7 @@ def show(panel, report):
     out.append("<h2>Specialists · " + str(len(report["roles"])) + "</h2>")
     for role, item in report["roles"].items():
         skill = item["skill"]
+        runs = sum(s["executed"] for s in [skill, *item.get("additional_skills", [])])
         label = (
             ("Ran " if skill["executed"] else "Skipped ")
             + skill["name"].replace("_", " ")
@@ -313,8 +314,10 @@ def show(panel, report):
             + " · "
             + e(", ".join(item["evidence"]) or "abstained")
             + " · "
+            + e(f"{runs} local skill" + ("s" if runs != 1 else ""))
+            + "</summary><p><strong>"
             + e(label)
-            + "</summary><p>"
+            + "</strong><br>"
             + e(
                 metrics + " · " + ", ".join(skill["evidence"])
                 if skill["executed"]
@@ -326,8 +329,27 @@ def show(panel, report):
             + e(item["challenge"])
             + " Confidence: "
             + e(item["confidence"])
-            + "</p></details>"
+            + "</p>"
         )
+        for extra in item.get("additional_skills", []):
+            label = (
+                extra["name"].replace("_", " ")
+                + " · "
+                + extra["status"].replace("_", " ")
+            )
+            detail = " · ".join(
+                k.replace("_", " ") + " " + str(v) for k, v in extra["metrics"].items()
+            )
+            out.append(
+                "<p><strong>"
+                + e(label)
+                + "</strong> · "
+                + e(", ".join(extra["evidence"]))
+                + "<br>"
+                + e(detail)
+                + "</p>"
+            )
+        out.append("</details>")
     out.append("<h2>Handoffs</h2>")
     for item in report.get("exchanges", []):
         out.append(

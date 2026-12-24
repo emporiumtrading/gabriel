@@ -390,8 +390,7 @@ async function casePicker(expected,selectedId) {
           detail.open=!!results.querySelector('details[data-role="'+role+'"][open]');
           detail.dataset.role=role;
           node(detail,"summary",name(role)+" · "+(x.evidence.length?name(x.priority):"waiting for evidence"));
-          if (x.skill) {
-            const s=x.skill;
+          for (const s of [x.skill,...(x.additional_skills||[])].filter(Boolean)) {
             node(detail,"p",(s.executed?"Ran ":"Skipped ")+s.name.replaceAll("_"," ")+" · "+s.status.replaceAll("_"," "));
             if (s.executed) cite(node(detail,"p",Object.entries(s.metrics).map(([k,v])=>k.replaceAll("_"," ")+" "+v).join(" · ")),s.evidence);
           }

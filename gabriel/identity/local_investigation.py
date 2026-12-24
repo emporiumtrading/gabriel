@@ -262,9 +262,126 @@ SKILL_INPUTS = {
 }
 
 
-def local_skill(role, doc):
-    from gabriel.identity import grounded_skills
+# Local analysis only. A data field never becomes a callable or a command.
+# Match a closed catalog discriminator *and* its role and fact type.
+def additional_skills(role, doc):
+    from gabriel.identity import (
+        catalog_skills as catalog,
+        catalog_intel_hunt as intel,
+        catalog_response_recovery as response,
+        catalog_exposure_cloud_extended as exposure,
+        catalog_scope_extended as scope,
+        catalog_telemetry_triage as triage,
+    )
 
+    direct = {
+        "source_coverage": "map_source_coverage",
+        "timeline_event": "normalize_incident_timeline",
+        "powershell_execution": "review_powershell_activity",
+        "intel_lifecycle": "review_intelligence_lifecycle",
+        "vulnerability_sla": "review_vulnerability_sla",
+        "identity_location": "review_impossible_travel_candidates",
+        "identity_account": "identify_orphaned_accounts",
+        "identity_group_change": "monitor_privileged_group_membership",
+        "identity_workload": "review_non_human_identity_governance",
+        "identity_edge": "analyze_privilege_escalation_paths",
+        "identity_permission": "identify_excessive_permissions",
+        "identity_session": "investigate_session_hijacking_indicators",
+        "identity_token": "detect_suspicious_token_usage",
+        "identity_oauth": "analyze_oauth_application_permissions",
+        "identity_policy": "assess_conditional_access_policy",
+        "identity_lifecycle": "verify_identity_lifecycle_controls",
+        "identity_federation": "assess_federation_sso_configuration",
+        "cloud_storage_access": "assess_cloud_storage_exposure",
+        "cloud_audit_window": "review_cloud_audit_coverage",
+        "response_plan": "plan_incident_response",
+        "response_authorization": "validate_response_authorization",
+        "response_escalation": "coordinate_incident_escalation",
+        "change_impact": "assess_emergency_change_impact",
+        "service_continuity": "assess_business_continuity_impact",
+        "recovery_point": "review_recovery_point",
+        "recovery_time": "review_recovery_time",
+        "recovery_readiness": "assess_disaster_recovery_readiness",
+        "recovery_dependency": "map_recovery_dependencies",
+        "residual_risk": "track_residual_risk_acceptance",
+        "malware_indicator_assertion": "review_reported_malware_indicators",
+        "binary_analysis_coverage": "review_binary_analysis_coverage",
+    }
+    keyed = {
+        "telemetry_metric": triage.TELEMETRY_SKILLS,
+        "triage_signal": triage.ALERT_SKILLS,
+        "scope_relation_v2": scope.SKILL_RELATIONS,
+    }
+    mapped = {
+        "directory_control": (
+            "platform",
+            {
+                "review_active_directory_posture": "active_directory",
+                "review_entra_id_posture": "entra_id",
+            },
+        ),
+        "backup_assurance": (
+            "check",
+            {
+                "verify_backup_integrity": "integrity",
+                "assess_backup_immutability": "immutability",
+            },
+        ),
+        "intelligence_assertion": ("topic", intel.INTELLIGENCE_SKILLS),
+        "hunt_observation": ("behavior", intel.HUNT_SKILLS),
+        "response_target": ("action", response.RESPONSE_TARGET_SKILLS),
+        "recovery_validation": ("check", response.RECOVERY_VALIDATION_SKILLS),
+        "learning_finding": ("category", response.LEARNING_SKILLS),
+    }
+    selected = defaultdict(list)
+    for fact in doc["facts"]:
+        kind, data = fact["type"], fact["data"]
+        if kind not in rules.ROLE_TYPES[role]:
+            continue
+        names = []
+        if kind in direct:
+            names.append(direct[kind])
+        if kind == "identity_account" and data["kind"] == "human":
+            names.append("identify_dormant_accounts")
+            if data["enabled"]:
+                names.append("review_mfa_coverage_bypass")
+        if kind == "identity_workload" and data["kind"] == "service":
+            names.append("analyze_service_account_security")
+        if kind == "identity_policy":
+            names.append("evaluate_zero_trust_access_policy")
+        if kind == "identity_lifecycle":
+            names.append("review_joiner_mover_leaver_access")
+        if kind in keyed and data["check"] in keyed[kind]:
+            names.append(data["check"])
+        if kind in mapped:
+            field, values = mapped[kind]
+            names.extend(n for n, v in values.items() if v == data[field])
+        if kind == "detection_trial" and data["cohort"] in {"malicious", "adversarial"}:
+            names.append("analyze_false_negatives")
+        if kind == "detection_trial" and data["cohort"] == "benign":
+            names.append("review_false_positive_fixtures")
+        if kind == "artifact":
+            names.append("audit_provenance")
+        for name, (owner, expected, field, conditions) in exposure.SKILL_SPECS.items():
+            if owner == role and kind == expected and data[field] in conditions:
+                names.append(name)
+        for name in names:
+            if catalog.SKILLS.get(name) == role or (
+                name == "audit_provenance" and role == "dfir_evidence"
+            ):
+                selected[name].append(fact)
+    # Once triggered, preserve contrary observations for the same schema.
+    for name in selected:
+        if name in exposure.SKILL_SPECS or name in {
+            "analyze_false_negatives",
+            "review_false_positive_fixtures",
+        }:
+            kind = selected[name][0]["type"]
+            selected[name] = [f for f in doc["facts"] if f["type"] == kind]
+    return [run_skill(name, doc, inputs) for name, inputs in sorted(selected.items())]
+
+
+def local_skill(role, doc):
     name, required = SKILL_INPUTS[role]
     inputs = [
         f
@@ -279,6 +396,12 @@ def local_skill(role, doc):
             metrics={},
             evidence=[],
         )
+    return run_skill(name, doc, inputs)
+
+
+def run_skill(name, doc, inputs):
+    from gabriel.identity import grounded_skills
+
     result = grounded_skills.evaluate(name, dict(doc, facts=inputs))
     metrics = {
         k: v for k, v in result.items() if type(v) is int and k.endswith("_count")
@@ -340,6 +463,7 @@ def coordinate(case, samples):
             refs = [ref for ref in refs if ref in cited] or refs
         roles[role] = dict(
             skill=local_skill(role, doc),
+            additional_skills=additional_skills(role, doc),
             state=result["incident_assessment"],
             confidence=result["confidence"],
             evidence=refs,
