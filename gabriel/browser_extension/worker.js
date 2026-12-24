@@ -392,7 +392,11 @@ async function casePicker(expected,selectedId) {
           if (view.table_stats && (view.table_stats.accepted || view.table_stats.skipped))
             node(panel,"p",view.table_stats.accepted+" visible table rows interpreted · "+view.table_stats.skipped+" unsupported or over budget");
           const text=[...view.capabilities,...view.leads,...view.counts.map(([code,n])=>"Code "+code+" × "+n)].map(name).join(", ");
-          cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+view.links+" candidate links"),[view.evidence]);
+          const routes=view.routing;
+          const coverage=routes ? routes.observed+" links seen · "+routes.eligible+" eligible destinations" : view.links+" candidate links";
+          cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+coverage),[view.evidence]);
+          if (routes?.missing_role)
+            node(panel,"p","Review priority at capture · "+name(routes.missing_role)+" needed evidence for its primary skill.");
         }
       }
       if (r) {

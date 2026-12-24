@@ -67,6 +67,19 @@ export function prioritizeViews(session,selected,links,check) {
   });
 }
 
+// Reorder only pending, already-admitted views. A fresh ranking cannot add a
+// destination, rewind the cursor or redirect a scheduled revisit.
+export function orderPending(queue,index,layouts,ordered) {
+  const rank=new Map(ordered.map((url,i)=>[url,i]));
+  const slots=[];
+  for(let i=index+1;i<queue.length;i++) {
+    if (!Object.hasOwn(layouts,queue[i])) slots.push(i);
+  }
+  const pending=slots.map(i=>queue[i]).sort((a,b)=>
+    (rank.get(a)??rank.size)-(rank.get(b)??rank.size));
+  slots.forEach((position,i)=>{queue[position]=pending[i];});
+}
+
 const RECOVERY = "gabriel.interruption.";
 export async function recoveryStatus(channels) {
   const active = new Set(channels.map(row => row.session?.marker));
@@ -406,6 +419,7 @@ async function handle(message) {
               if (new URL(link).origin===new URL(selected.page_url).origin && !queue.includes(link) && queue.length<20) queue.push(link);
             } catch { /* Unsupported links confer no navigation authority. */ }
           }
+          if (receipt && session.local_investigation) orderPending(queue,index,layouts,ordered);
           processed++;
           const {monitoring: latest}=await storage.get("monitoring");
           await persist({monitoring:{...latest,queue,layouts,revisitStart:latest.revisitStart ?? views.includes(queue[0]),

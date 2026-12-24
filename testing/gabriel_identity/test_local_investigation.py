@@ -280,3 +280,32 @@ def test_missing_or_unbound_readiness_facts(row):
     record(room, 1, "\t\t" + row)
     assert not room.report["roles"]["response_remediation"]["skill"]["executed"]
     assert not room.report["roles"]["recovery_learning"]["skill"]["executed"]
+
+
+def test_specialist_order_uses_missing_evidence_and_preserves_admission():
+    from gabriel.identity.local_investigation import MODULES, order_views
+
+    assert set(MODULES) == set(ROLES)
+    room = LocalRoom(uuid4())
+    record(room, 1, "\t\tHost\tResponse check\tPassed\n\tunit-01\tDependencies\tNo")
+    root = "https://1.invalid"
+    orientation = dict(
+        source_url=root + "/security",
+        read_only_candidates=[
+            root + "/reports",
+            root + "/events",
+            root + "/backups",
+            root + "/dependencies",
+            root + "/delete",
+            root + "/cloud?hidden=1",
+            "https://other.invalid/backups",
+        ],
+    )
+    assert order_views(orientation, room.report) == [
+        root + s
+        for s in ["/security", "/backups", "/events", "/dependencies", "/reports"]
+    ]
+    record(room, 2, "Restore check failed")
+    assert order_views(orientation, room.report)[1] == root + "/events"
+    with pytest.raises(AccessDenied):
+        room.authorize(1, root + "/backups")

@@ -44,3 +44,6 @@ now+=7*86400000;
 await api.pruneViewHistory();
 assert.deepEqual(Object.keys(state),["installation_id"]);
 console.log("Coverage memory passed · restart, concurrent writes, scope, Stop, expiry and case clearing");
+const queue=["first","current","plain","visited","logs","alerts"];
+api.orderPending(queue,1,{visited:"layout"},["outside","alerts","logs","visited","first"]);
+assert.deepEqual(queue,["first","current","alerts","visited","logs","plain"]);

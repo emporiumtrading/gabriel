@@ -24,6 +24,66 @@ def allowed_links(orientation):
             yield link
 
 
+# Fixed list-view hints only. A route name is neither evidence nor permission.
+MODULES = {
+    "telemetry_health": "monitoring health service-health status",
+    "alert_triage": "alerts",
+    "incident_scoping": "incidents cases timeline",
+    "threat_intelligence": "threats",
+    "threat_hunting": "hunting events logs traffic",
+    "dfir_evidence": "evidence",
+    "detection_engineering": "detections",
+    "exposure_vulnerability": "vulnerabilities posture exposure assets",
+    "identity_access": "audit",
+    "cloud_supply_chain": "cloud policies compliance",
+    "response_remediation": "dependencies readiness",
+    "recovery_learning": "backups backup-status recovery-status",
+    "malware_memory_exploit": "endpoints",
+}
+MODULE_ROLE = {term: role for role, terms in MODULES.items() for term in terms.split()}
+
+
+def module_role(link):
+    for part in reversed(urlsplit(link).path.lower().split("/")):
+        if part in MODULE_ROLE:
+            return MODULE_ROLE[part]
+    return None
+
+
+def distinct_sections(origin, links):
+    """Consider one route per module before multiple variants of the same list."""
+    seen = set()
+    first, rest = [], []
+    for link in links:
+        if not section(origin, link):
+            continue
+        role = module_role(link)
+        (first if role and role not in seen else rest).append(link)
+        seen.add(role)
+    return first + rest
+
+
+def order_views(orientation, report):
+    roles = report["roles"]
+    missing = {
+        role for role, result in roles.items() if not result["skill"]["executed"]
+    }
+    requests = {
+        TRANSFER[role] for role, result in roles.items() if result["skill"]["executed"]
+    }
+    source = orientation["source_url"]
+
+    def priority(link):
+        role = module_role(link)
+        if link == source:
+            return -1
+        if role in missing:
+            return 0 if role in requests else 1
+        return 2 if role else 3
+
+    return sorted(allowed_links(orientation), key=priority)
+
+
 # Console terms are leads. Only narrow, positive assertions become rule inputs.
 LABELS = (
     "Splunk",
@@ -447,6 +507,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         capabilities=caps,
         leads=sorted({x["family"] for x in passages["findings"]}),
         links=orientation["read_only_candidate_count"],
+        routing=None,
     )
 
 
@@ -813,6 +874,7 @@ def coordinate(case, samples):
                     "leads",
                     "counts",
                     "links",
+                    "routing",
                 )
             }
             for r in samples
@@ -883,7 +945,11 @@ class LocalRoom:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
             if any(s["evidence"] == item["evidence"] for s in self.samples):
-                return
+                return [
+                    link
+                    for link in order_views(values["orientation"], self.report)
+                    if link in self.routes[item["tab"]]
+                ]
             if len({s["tab"] for s in self.samples} | {item["tab"]}) > 8:
                 raise AccessDenied("investigation_tab_limit")
             prior = [
@@ -894,12 +960,31 @@ class LocalRoom:
             samples = retain_views(prior + [item])
             report = coordinate(self.case, samples)
             routes = self.routes[item["tab"]]
-            for link in allowed_links(values["orientation"]):
+            ordered = order_views(values["orientation"], report)
+            for link in ordered:
                 if len(routes) < 20:
                     routes.add(link)
+            orientation = values["orientation"]
+            candidates = [
+                link
+                for link in ordered
+                if link in routes and link != orientation["source_url"]
+            ]
+            role = module_role(candidates[0]) if candidates else None
+            # Keep the reason at observation time. Only aggregate counts and
+            # fixed role names may leave the navigation channel.
+            item["routing"] = dict(
+                observed=orientation.get("observed_link_count", item["links"]),
+                eligible=len(candidates),
+                missing_role=role
+                if role and not report["roles"][role]["skill"]["executed"]
+                else None,
+            )
+            report["sources"][-1]["routing"] = item["routing"]
             self.revision += 1
             self.samples = samples
             self.report = dict(report, revision=self.revision)
+            return [link for link in ordered if link in routes]
 
     def read(self, case, available):
         with self.lock:

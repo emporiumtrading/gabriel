@@ -110,8 +110,12 @@ def run(pw, port, pin, ticket):
                         "evidence": "<p>Memory dump SHA256: " + "a" * 64 + "</p>",
                     },
                 ][int("other.invalid" in req)]
-                links = "".join(
-                    '<a href="/' + key + '">' + key + "</a> " for key in modules
+                # Early help links cannot consume the review budget before
+                # supported modules are assessed.
+                ignored = "".join(f'<a href="/unlisted-{n}">.</a>' for n in range(25))
+                links = ignored + "".join(
+                    '<a href="/' + key + '">' + key + "</a> "
+                    for key in reversed(modules)
                 )
                 route.fulfill(
                     content_type="text/html",
@@ -153,6 +157,23 @@ def run(pw, port, pin, ticket):
                 "async()=> (await (await fetch(location.pathname+'/feed')).json()).report"
             )
             assert len(set(visits)) == 8 == len(report["sources"])
+            expect(work.locator("#room-results")).to_contain_text(
+                "29 links seen · 3 eligible destinations"
+            )
+            expect(work.locator("#room-results")).to_contain_text(
+                "recovery learning needed evidence"
+            )
+            assert all(s["routing"]["eligible"] == 3 for s in report["sources"])
+            assert "unlisted-" not in json.dumps(
+                [s["routing"] for s in report["sources"]]
+            )
+            first_console = [
+                link for link in visits if link.startswith("https://console.invalid/")
+            ]
+            assert first_console[:2] == [
+                "https://console.invalid/security",
+                "https://console.invalid/backups",
+            ]
             assert (
                 len(report["exchanges"]) == 13 == len(report["roles"])
                 and not report["model_used"]

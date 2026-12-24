@@ -170,3 +170,21 @@ def test_generated_layout_changes_preserve_review_boundary(labels):
     for row in (a, b):
         assert not row['navigation_granted'] and not row['external_actions_authorized']
         assert row['status'] == 'analyst_review_required'
+
+
+def test_automatic_scope_filters_before_limit_and_diversifies_modules():
+    root="https://console.example.org"
+    links=[root+"/unlisted-"+str(i) for i in range(24)]
+    links += [root+"/alerts?view=all",root+"/settings","https://other.invalid/events"]
+    links += [root+"/app/list"+str(i)+"/alerts" for i in range(24)]
+    links += [root+"/backups",root+"/exposure",root+"/cloud"]
+    snapshot=visible(*links)
+    automatic=orient(snapshot,case_id=str(uuid4()),evidence_id=str(uuid4()),
+                     evidence_digest="b"*64,source_url=root+"/home",automatic=True)
+    assert automatic["observed_link_count"]==len(links)
+    elected=automatic["read_only_candidates"]
+    assert len(elected)==20
+    assert elected[:4]==[root+"/app/list0/alerts",*links[-3:]]
+    assert set(elected)<=set(links[27:])
+    assert not automatic["navigation_granted"]
+    assert review(snapshot)["read_only_candidates"]==links[:20]

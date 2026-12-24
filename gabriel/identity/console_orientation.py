@@ -73,7 +73,7 @@ def candidate(url, origin):
         return False
 
 
-def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
+def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url, automatic=False):
     """Return a bounded list of possible read-only pages for analyst review.
 
     The caller must verify case/observation rights and evidence content/digest
@@ -99,6 +99,9 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
     for url in links:
         if url != source_url and candidate(url, origin) and url not in admitted:
             admitted.append(url)
+    if automatic:
+        from gabriel.identity.local_investigation import distinct_sections
+        admitted=distinct_sections("https://"+page.netloc,admitted)
     admitted=admitted[:MAX_CANDIDATES]
     labels=' '.join([snapshot['title'],*snapshot['headings']]).lower()
     hints=[family for family,pattern in (
@@ -157,7 +160,7 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None):
         verified=service._verify(conn,artifact)
         service._custody(conn,p,artifact,'accessed')
         value=orient(snapshot,case_id=str(lease['case_id']),evidence_id=str(artifact['id']),
-            evidence_digest=artifact['digest'],source_url=context['page_url'])
+            evidence_digest=artifact['digest'],source_url=context['page_url'],automatic=room is not None)
         case_id=lease['case_id'];parent_id=artifact['id']
     holder=service.acquire(human,case_id,uuid5(observation_id,VERSION),canonical(value).decode(),
         'Browser console orientation - analyst review required',approved=True,parent_id=parent_id,
@@ -166,11 +169,10 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None):
         p,_,_=service._observer(conn,human,peer,context)
         if room is not None:
             from gabriel.identity.cases import iso
-            room.record(case_id,lease=str(lease['id']),evidence=str(parent_id),digest=artifact['digest'],
+            ordered=room.record(case_id,lease=str(lease['id']),evidence=str(parent_id),digest=artifact['digest'],
                 when=iso(observation['observed_at']).replace('+00:00','Z'),content=verified.decode('utf-8'),
                 orientation=value,survey=snapshot)
         _audit(conn,'browser.console_orientation_reviewed',p,observation_id)
     if room is not None:
-        from gabriel.identity.local_investigation import allowed_links
-        value=dict(value,investigation_views=list(allowed_links(value)))
+        value=dict(value,investigation_views=ordered)
     return dict(value,orientation_evidence_id=str(holder['id']))
