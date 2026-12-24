@@ -199,3 +199,84 @@ def test_keyed_rows_respect_count_and_fact_limits():
         "exposure",
         "artifact",
     ]
+
+
+def test_specialist_handoffs_require_the_same_row_key():
+    room = LocalRoom(uuid4())
+    first = record(
+        room,
+        1,
+        "\t\tDevice\tSeverity\tReachable\tMitigated\n\talpha-41\tHigh\tYes\tNo\n"
+        "\t\tHost\tCloud finding\tState\tAuthorized\n\tbeta-42\tPolicy drift\tPresent\tNo",
+    )
+    other = record(
+        room, 2, "\t\tHost\tResponse check\tPassed\n\tbeta-42\tDependencies\tNo"
+    )
+
+    def handoff():
+        return next(
+            x
+            for x in room.report["exchanges"]
+            if x["sender"] == "exposure_vulnerability"
+        )
+
+    assert room.report["correlations"] and "No linked" in handoff()["reply"]
+    current = record(
+        room, 2, "\t\tHost\tResponse check\tPassed\n\talpha-41\tDependencies\tNo"
+    )
+    assert set(handoff()["evidence"]) == {first, current}
+    assert "Shared key" in handoff()["reply"] and other not in json.dumps(room.report)
+    assert all(
+        v not in json.dumps(room.report) for v in ("alpha-41", "beta-42", "fact_keys")
+    )
+
+
+def test_case_budget_preserves_early_specialist_evidence_and_latest_views():
+    room = LocalRoom(uuid4())
+    ids = [
+        record(
+            room,
+            0,
+            "\t\tDevice\tRecovery check\tResult\tBaseline\n\talpha-21\tRestore\tFail\tStale",
+            "backups",
+        )
+    ]
+    for tab in range(3):
+        for i in range(10):
+            ids.append(record(room, tab, "High alert open", f"news/{i}"))
+    report = room.read(room.case, ids)
+    assert len(report["sources"]) == 24
+    assert {ids[0], ids[10], ids[20], ids[30]} <= {
+        r["evidence"] for r in report["sources"]
+    }
+    assert report["roles"]["recovery_learning"]["skill"]["evidence"] == [ids[0]]
+    with pytest.raises(AccessDenied):
+        room.read(room.case, ids[1:])
+    record(room, 0, "No current evidence", "backups")
+    assert not room.report["roles"]["recovery_learning"]["skill"]["executed"]
+
+
+def test_readiness_is_not_combined_across_unrelated_targets():
+    room = LocalRoom(uuid4())
+    record(
+        room,
+        1,
+        "\t\tDevice\tResponse check\tPassed\n\talpha-21\tTarget binding\tYes\n\talpha-21\tDependencies\tYes\n\tbeta-22\tRecovery\tYes",
+    )
+    assert "unestablished" in room.report["roles"]["response_remediation"]["finding"]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Host\tResponse check\tPassed\n\tunknown\tDependencies\tYes",
+        "Host\tRecovery check\tResult\tBaseline\n\tunit-02\tRestore\tPass\tOutdated",
+        "Host\tRecovery check\tResult\tBaseline\tNotes\n\tunit-02\tRestore\tPass\tCurrent\tInvalid",
+        "Response check\tPassed\n\tDependencies\tNo",
+    ],
+)
+def test_missing_or_unbound_readiness_facts(row):
+    room = LocalRoom(uuid4())
+    record(room, 1, "\t\t" + row)
+    assert not room.report["roles"]["response_remediation"]["skill"]["executed"]
+    assert not room.report["roles"]["recovery_learning"]["skill"]["executed"]

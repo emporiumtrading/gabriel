@@ -2986,6 +2986,11 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     def capture(index):
         tab,token=peers[index]
         text='\t\tHost\tAlert ID\tSeverity\tStatus\n\tfixture-01\tcase-91\t'+('Critical\tOpen\nFailed login: 7' if not index else 'High\tResolved\nMFA disabled')
+        text+=('\n\t\tHost\tSeverity\tReachable\tMitigated\n\tfixture-01\tHigh\tYes\tNo'
+               '\n\t\tHost\tCloud finding\tState\tAuthorized\n\tfixture-01\tPolicy drift\tPresent\tNo'
+               if not index else
+               '\n\t\tHost\tResponse check\tPassed\n\tfixture-01\tDependencies\tNo'
+               '\n\t\tHost\tRecovery check\tResult\tBaseline\n\tfixture-01\tRestore\tFail\tStale')
         code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
         assert code==200
         dest=tab['page_url'].replace('/security','/alerts')
@@ -3012,7 +3017,11 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     assert status==200 and 'id="local-room"' in html and 'Stop all case connections' in html
     assert report['revision']==2 and len(report['roles'])==13
     assert 'case-91' not in data
-    assert all(view['table_stats']['accepted']==1 for view in report['sources'])
+    assert all(view['table_stats']['accepted']==3 for view in report['sources'])
+    for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
+        assert report['roles'][role]['skill']['executed']
+    handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
+    assert len(handoff['evidence'])==2 and 'Shared key' in handoff['reply']
     assert report['roles']['alert_triage']['skill']['executed']
     assert report['roles']['identity_access']['priority']=='urgent_review'
     assert report['correlations'][0]['distinct_sites']==2

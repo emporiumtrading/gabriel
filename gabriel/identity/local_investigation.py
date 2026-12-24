@@ -103,7 +103,8 @@ def visible_rows(content):
             if any(
                 NEGATIVE.search(value)
                 and not (
-                    value == "no" and key in {"authorized", "mitigated", "reachable"}
+                    value == "no"
+                    and key in {"authorized", "mitigated", "reachable", "passed"}
                 )
                 for key, value in fields.items()
             ):
@@ -186,6 +187,26 @@ def table_fact(row):
             state=row["state"],
             authorized=row["authorized"],
         )
+    if "host" in row and fields == {"response check", "passed"}:
+        if row["response check"] in {
+            "target binding",
+            "dependencies",
+            "recovery",
+        } and row["passed"] in {"yes", "no", "unknown"}:
+            return "response_check", dict(
+                check=row["response check"].replace(" ", "_"), passed=row["passed"]
+            )
+    if "host" in row and fields == {"recovery check", "outcome", "baseline"}:
+        if (
+            row["recovery check"] in {"restore", "service health", "security control"}
+            and row["outcome"] in {"pass", "fail", "unknown"}
+            and row["baseline"] in {"current", "stale", "unknown"}
+        ):
+            return "recovery", dict(
+                check=row["recovery check"].replace(" ", "_"),
+                result=row["outcome"],
+                baseline=row["baseline"],
+            )
     return None
 
 
@@ -238,6 +259,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             for (category, outcome), n in grouped.items():
                 add("activity", category=category, outcome=outcome, count=n)
             caps.append("structured_events")
+    fact_keys = {}
     table_states = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
     for row in visible_rows(content):
@@ -257,6 +279,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             continue
         kind, data = typed
         aliases = []
+        host_bound = False
         for field in ("host", "alert_id", "incident"):
             value = row.get(field, "")
             if not re.fullmatch("[a-z0-9][a-z0-9._-]{1,127}", value) or value in {
@@ -271,11 +294,16 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 continue
             key = sha256((case + "|" + field + "|" + value).encode()).digest()
             aliases.append(key)
-            keys.add(key)
+            host_bound |= field == "host"
             if kind == "alert":
                 table_states[key].add(data["state"])
+        if kind in {"response_check", "recovery", "exposure"} and not host_bound:
+            table_stats["skipped"] += 1
+            continue
+        keys.update(aliases)
         entity = str(uuid5(UUID(case), aliases[0].hex())) if aliases else None
         add(kind, entity, **data)
+        fact_keys[facts[-1]["id"]] = set(aliases)
         table_stats["accepted"] += 1
     if table_stats["accepted"]:
         caps.append("visible_table")
@@ -406,6 +434,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         overview=overview,
         table_stats=table_stats,
         table_states=table_states,
+        fact_keys=fact_keys,
         tab=lease,
         evidence=evidence,
         when=when,
@@ -670,6 +699,42 @@ def coordinate(case, samples):
             challenge=result["alternatives"][0]["statement"],
             priority=result["urgency"],
         )
+
+    response = [f for f in doc["facts"] if f["type"] == "response_check"]
+    if response and (
+        any(f["entity_id"] is None for f in response)
+        or len({f["entity_id"] for f in response}) != 1
+    ):
+        # Independent browser rows may refer to unrelated devices. A union of
+        # successful checks must never read as one complete response plan.
+        roles["response_remediation"].update(
+            finding="Checks span different or unverified targets. Response readiness is unestablished.",
+            evidence=list(dict.fromkeys(f["evidence_id"] for f in response)),
+        )
+
+    def role_bindings(role):
+        bindings = defaultdict(list)
+        for sample in samples:
+            if sample["evidence"] not in roles[role]["evidence"]:
+                continue
+            for fact in sample["facts"]:
+                if fact["type"] not in rules.ROLE_TYPES[role]:
+                    continue
+                # A shared identifier elsewhere on a multi-row page cannot
+                # bind an unrelated row to the recipient's finding.
+                aliases = sample["fact_keys"].get(fact["id"])
+                if aliases is None:
+                    aliases = (
+                        sample["keys"]
+                        if not sample["table_stats"]["accepted"]
+                        and len(sample["keys"]) == 1
+                        else ()
+                    )
+                for key in aliases:
+                    bindings[key].append(sample)
+        return bindings
+
+    bindings = {role: role_bindings(role) for role in roles}
     exchanges = []
     for sender, recipient in TRANSFER.items():
         a, b = roles[sender], roles[recipient]
@@ -678,16 +743,39 @@ def coordinate(case, samples):
         shared = [ref for ref in a["evidence"] if ref in b["evidence"]]
         linked = next(
             (
-                link
-                for link in links
-                if set(link["evidence"]).intersection(a["evidence"])
-                and set(link["evidence"]).intersection(b["evidence"])
+                (key, left, right)
+                for key in sorted(bindings[sender].keys() & bindings[recipient].keys())
+                for left in bindings[sender][key]
+                for right in bindings[recipient][key]
+                if left["tab"] != right["tab"]
             ),
             None,
         )
         if linked:
-            reply = linked["challenge"] + " " + b["challenge"]
-            refs = linked["evidence"]
+            key, left, right = linked
+            refs = [left["evidence"], right["evidence"]]
+            issue = (
+                "Shared key across tabs. Check for mirrored data or reused identifiers."
+            )
+            if sender == "alert_triage":
+                states = defaultdict(list)
+                for sample in sources[key]:
+                    for fact in sample["facts"]:
+                        if fact["type"] != "alert":
+                            continue
+                        aliases = sample["fact_keys"].get(fact["id"])
+                        if (
+                            aliases is None
+                            and len(sample["keys"]) == 1
+                            and not sample["table_stats"]["accepted"]
+                        ):
+                            aliases = sample["keys"]
+                        if aliases and key in aliases:
+                            states[fact["data"]["state"]].append(sample["evidence"])
+                if "open" in states and "resolved" in states:
+                    refs.extend([states["open"][0], states["resolved"][0]])
+                    issue = "Open and resolved alerts appear near the same key. Verify alert IDs and time order."
+            reply = issue + " " + b["challenge"]
         elif shared:
             reply = "Same capture, no independent confirmation. " + b["challenge"]
             refs = shared
@@ -732,8 +820,51 @@ def coordinate(case, samples):
     )
 
 
+def retain_views(samples):
+    # At most 24 x 5 typed facts. Preserve the latest page of every approved
+    # tab, then evict the oldest redundant view from a well-represented tab.
+    if len(samples) <= 24:
+        return samples
+    latest = {s["tab"]: i for i, s in enumerate(samples)}
+    tabs = Counter(s["tab"] for s in samples)
+    features = []
+    sites = defaultdict(set)
+    for s in samples:
+        for key in s["keys"]:
+            sites[key].add(s["tab"])
+        features.append(
+            {
+                (
+                    f["type"],
+                    f["data"].get("check"),
+                    f["data"].get("state"),
+                    f["data"].get("result"),
+                    f["data"].get("passed"),
+                )
+                for f in s["facts"]
+                if f["type"] != "artifact"
+            }
+        )
+    occurrences = Counter(item for group in features for item in group)
+
+    def loss(i):
+        sample = samples[i]
+        unique = sum(occurrences[x] == 1 for x in features[i])
+        linked = any(len(sites[k]) > 1 for k in sample["keys"])
+        return (
+            unique,
+            linked,
+            bool(features[i] or sample["counts"]),
+            -tabs[sample["tab"]],
+            i,
+        )
+
+    victim = min((i for i, s in enumerate(samples) if i != latest[s["tab"]]), key=loss)
+    return samples[:victim] + samples[victim + 1 :]
+
+
 class LocalRoom:
-    """Keep only the last three changed views per approved tab. Raw text stays in evidence storage."""
+    """Session-only evidence selection. Raw text stays in evidence storage."""
 
     def __init__(self, case):
         self.case = str(case)
@@ -753,15 +884,14 @@ class LocalRoom:
                 raise AccessDenied("investigation_stopped")
             if any(s["evidence"] == item["evidence"] for s in self.samples):
                 return
-            others = [r for r in self.samples if r["tab"] != item["tab"]]
-            prior = [
-                r
-                for r in self.samples
-                if r["tab"] == item["tab"] and r["page"] != item["page"]
-            ]
-            if len({r["tab"] for r in others}) >= 8:
+            if len({s["tab"] for s in self.samples} | {item["tab"]}) > 8:
                 raise AccessDenied("investigation_tab_limit")
-            samples = others + prior[-2:] + [item]
+            prior = [
+                s
+                for s in self.samples
+                if (s["tab"], s["page"]) != (item["tab"], item["page"])
+            ]
+            samples = retain_views(prior + [item])
             report = coordinate(self.case, samples)
             routes = self.routes[item["tab"]]
             for link in allowed_links(values["orientation"]):
