@@ -1,5 +1,5 @@
 import {inspectPage} from "./collector.js";
-import {inspectNavigationIdentity, validatePlan, approvedURL, readOnlyURL, inspectConsole} from "./navigator.js";
+import {inspectNavigationIdentity, validatePlan, approvedURL, readOnlyURL, inspectConsole, expandNavigationSection} from "./navigator.js";
 import {inspectEventSection} from "./events.js";
 
 // A browser process exit erases session storage before disconnect can run.
@@ -224,6 +224,7 @@ async function handle(message) {
         } else if (reviewed_plan!==signature) throw new Error("Review the current navigation plan before scheduling it.");
       }
       await persist({monitoring: {enabled: true, state: "scheduled", mode: message.mode,
+        inspectMenus:message.inspectMenus===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
         ai_approved: session.ai_review_enabled && message.ai_approved === true,
         last_tick: Date.now(), last_checked: null, last_capture: null, captures: 0, max_captures: message.mode === "discover" ? 32 : 8, unchanged: 0, digests: {}, queue:[selected.page_url], cursor:0}}, revision);
       return {message: "Scheduled review enabled for this tab until pairing expiry. Visibility remains partial; browser sleep can interrupt review."};
@@ -292,6 +293,29 @@ async function handle(message) {
         await request(session, "heartbeat", {context: wireContext(selected)});
         await current(selected);
         if (discovery) {
+          if (schedule.inspectMenus && session.local_investigation && !session.ai_review_enabled &&
+              (intent || !layouts[selected.page_url])) {
+            // A fresh document can start with collapsed navigation. Revalidate
+            // identity and collect the actual visible layout after each expansion.
+            const expiry=Math.min(Date.parse(session.expires_at),Date.parse(plan.expires_at));
+            for (let step=0;step<3;step++) {
+              stillCurrent(revision);
+              if (Date.now()>=expiry) throw new Error("Discovery expired.");
+              const result=await chrome.scripting.executeScript({
+                target:{tabId:selected.tab_id,documentIds:[selected.document_id]},
+                func:expandNavigationSection,args:[selected.page_url,expiry]});
+              stillCurrent(revision);
+              if (result.length!==1 || result[0].documentId!==selected.document_id ||
+                  result[0].frameId!==0 || typeof result[0].result!=="boolean") throw new Error("Unverified menu state.");
+              if (!result[0].result) break;
+              await new Promise(resolve=>setTimeout(resolve,160));
+              stillCurrent(revision);
+              await current(selected);
+              await navigationIdentity(selected.tab_id, selected.page_url, selected.account_label, plan.contract_version);
+            }
+            stillCurrent(revision);
+            await request(session,"heartbeat",{context:wireContext(selected)});
+          }
           const checked=await checkedLayout(selected,layouts[selected.page_url]);
           layouts[selected.page_url]=checked.signature;
           stillCurrent(revision);

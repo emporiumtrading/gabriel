@@ -62,9 +62,12 @@ def run(automatic=False):
                             if changed and req.url == consoles[0] + "/security"
                             else ""
                         )
-                        + '<table><tr><th>Alert ID</th><th>Severity</th><th>Status</th></tr><tr><td>A-1</td><td><span>High</span></td><td><strong>Open</strong></td></tr><tr><td>A-2</td><td hidden>PRIVATE</td><td>Resolved</td></tr></table>'
+                        + "<table><tr><th>Alert ID</th><th>Severity</th><th>Status</th></tr><tr><td>A-1</td><td><span>High</span></td><td><strong>Open</strong></td></tr><tr><td>A-2</td><td hidden>PRIVATE</td><td>Resolved</td></tr></table>"
                         + '<div role="grid"><div role="row"><span role="columnheader">Log source</span> <span role="columnheader">Coverage</span></div><div role="row"><span role="gridcell">Endpoint</span> <span role="gridcell">Stale</span></div></div>'
-                        + '<a href="/alerts">Alerts</a><a href="/delete">Delete</a><form>PRIVATE</form>',
+                        + '<nav><details><summary>Modules</summary><a href="/alerts">Alerts</a></details>'
+                        + '<details><summary>Settings</summary><a href="/devices">PRIVATE</a></details>'
+                        + '<details><summary>Reports</summary><button>Change</button><a href="/reports">PRIVATE</a></details></nav>'
+                        + '<a href="/delete">Delete</a><form>PRIVATE</form>',
                     )
                 if automatic and req.url == WORK + "/feed":
                     return route.fulfill(
@@ -194,9 +197,15 @@ def run(automatic=False):
                             )
                         if op == "observe":
                             observed = req.post_data_json["content"]
-                            assert "PRIVATE" not in observed
-                            assert "\t\tAlert ID\tSeverity\tStatus\n\tA-1\tHigh\tOpen" in observed, repr(observed)
-                            assert "\t\tLog source\tCoverage\n\tEndpoint\tStale" in observed, repr(observed)
+                            assert "PRIVATE" not in observed and "Alerts" in observed
+                            assert (
+                                "\t\tAlert ID\tSeverity\tStatus\n\tA-1\tHigh\tOpen"
+                                in observed
+                            ), repr(observed)
+                            assert (
+                                "\t\tLog source\tCoverage\n\tEndpoint\tStale"
+                                in observed
+                            ), repr(observed)
                             assert "\tA-2\tResolved" not in observed
                             result = dict(
                                 observation_id=str(len(calls)), evidence_id="fixture"
@@ -244,6 +253,8 @@ def run(automatic=False):
                 work.once("dialog", lambda d: d.dismiss())
                 work.click("#auto-start")
                 assert not calls
+                for tab in (source, other):
+                    assert tab.locator("details[open]").count() == 0
                 work.once("dialog", lambda d: d.accept())
                 work.click("#auto-start")
                 try:
@@ -257,6 +268,10 @@ def run(automatic=False):
                     calls.count("observe") == calls.count("orientation-review") == 4
                     and "ai-review" not in calls
                 )
+                for tab in (source, other):
+                    assert tab.locator("details[open] > summary").all_inner_texts() == [
+                        "Modules"
+                    ]
                 assert sorted(visits) == sorted(
                     x + y for x in consoles for y in ("/security", "/alerts")
                 ), visits
@@ -299,10 +314,12 @@ def run(automatic=False):
                 source.evaluate(
                     "document.body.append('Critical alert open AFTER-STOP')"
                 )
+                source.locator("details").first.evaluate("n=>n.open=false")
                 before = list(visits)
                 tick()
                 work.wait_for_timeout(600)
                 assert visits == before
+                assert source.locator("details[open]").count() == 0
                 assert calls.count("observe") == 5 and "ai-review" not in calls
                 assert not any("delete" in url for url in visits)
                 print(

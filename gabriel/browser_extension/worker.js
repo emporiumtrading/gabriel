@@ -86,7 +86,7 @@ async function startGroup(current,message,revision,minimum=2) {
   const results=await Promise.allSettled(rows.map(async row=>{
     const engine=channel(row.id);
     await engine.handle({operation:"monitor-start",mode:"discover",approved:true,
-      ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
+      inspectMenus:message.inspectMenus===true,ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
     await engine.tick();
     const state=await engine.handle({operation:"state"});
     if (!state.monitoring?.enabled || state.paused) throw new Error("Interrupted");
@@ -262,7 +262,7 @@ async function caseAction(m,sender) {
       if (!row?.session?.local_investigation || row.session.case_id!==caseId || row.session.endpoint!==endpoint ||
           row.session.ai_review_enabled || (await chrome.tabs.get(Number(row.id))).windowId!==sender.tab.windowId) throw Error();
     }
-    return startGroup(rows,{approved:true,ai_approved:false,leases:leases.join(",")},epoch,1);
+    return startGroup(rows,{approved:true,ai_approved:false,inspectMenus:m.inspectMenus===true,leases:leases.join(",")},epoch,1);
   }
   if (m.action==="identify") {
     const tab=await chrome.tabs.get(m.id);
@@ -511,7 +511,7 @@ async function casePicker(expected,selectedId) {
     const selected=choices.filter(c=>c.check.checked).map(c=>({...c.t,account:c.account.value.trim()}));
     if (!selected.length || selected.length>8 || !confirm("Allow automatic read-only investigation?\n"+
         selected.map(t=>t.label+" · "+(t.account||"detect account")).join("\n")+
-        "\n\nEach tab may load observed same-site list views and save visible content, URLs and account labels locally without preview for up to 15 minutes (20 views, 32 captures). Use read-only accounts. Page loads may have side effects. No external AI.")) return;
+        "\n\nEach tab may expand native navigation sections, load observed same-site list views and save visible content, URLs and account labels locally without preview for up to 15 minutes (20 views, 32 captures). Use read-only accounts. Opening sections or pages may have side effects. No external AI.")) return;
     busy=true;
     auto.disabled=true;
     el("fields").disabled=true;
@@ -550,7 +550,7 @@ async function casePicker(expected,selectedId) {
       }
       if (stopped) return;
       say("Reading approved views in parallel…");
-      const result=await send("investigate",{leases});
+      const result=await send("investigate",{leases,inspectMenus:true});
       if (result.failed) throw Error();
       if (!stopped) location.reload();
     } catch {

@@ -135,3 +135,25 @@ export function inspectConsole() {
   return {title:document.title.slice(0,160),headings,links:Array.from(new Set(links)).slice(0,100),
     identification:"page-reported, unverified",coverage:"partial; visible top-frame links only"};
 }
+
+// Only the explicitly approved local case workflow may expose native navigation
+// disclosures. Never click a custom button, follow a link or submit a form here.
+export function expandNavigationSection(url, expires) {
+  if (location.href!==url || document.readyState!=="complete" || !Number.isFinite(expires) || Date.now()>=expires ||
+      document.querySelector('input[type=password],dialog[open],[aria-modal=true]')) return false;
+  for (const section of Array.from(document.querySelectorAll('nav details:not([open]),[role=navigation] details:not([open])')).slice(0,24)) {
+    if (section.closest('form,[contenteditable],[hidden],[inert],[aria-hidden=true],[onclick],[ontoggle],[onbeforetoggle]') ||
+        section.hasAttribute("name") || section.querySelector("form,button,input,textarea,select,iframe,object,embed,script,img,video,audio,[role=button],[contenteditable],[onclick],[download]")) continue;
+    const label=section.firstElementChild;
+    if (!label?.matches("summary") || label.querySelector('a,button,[role=button]') ||
+        !label.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) ||
+        !/^(?:navigation|modules|monitoring|security|investigations|incidents|alerts|dashboards|reports|analytics|assets|devices|events|logs|markets|research|overview)$/i.test(label.innerText.trim())) continue;
+    const box=label.getBoundingClientRect();
+    if (box.width<=0 || box.height<=0 || box.top<0 || box.left<0 || box.bottom>innerHeight || box.right>innerWidth ||
+        !label.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))) continue;
+    if (!section.querySelector('a[href]')) continue;
+    section.open=true;
+    return true;
+  }
+  return false;
+}

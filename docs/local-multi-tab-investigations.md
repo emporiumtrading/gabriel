@@ -70,3 +70,7 @@ Automatic local investigations preserve row and column boundaries in the existin
 The collector reuses the top-frame text visibility checks. It reads no input values and grants no further actions. The case room accepts up to four typed assertions per view plus its artifact and up to ten descriptive event counters. The visible counts describe candidate rows parsed within these bounds. They do not measure total rows or coverage. Case-scoped hashes support correlation across tabs. Raw table identifiers stay out of the summary, while the locally retained evidence still contains approved visible text. Matches are leads. Different sites may reuse labels.
 
 The training-console companion uses a separate result-table parser with per-query markers. These extension changes require the matching Workbench and extension build. They do not update an already installed browser profile.
+
+### Native navigation sections
+
+The Workbench automatic approval prompt includes expansion of native navigation sections. In that local-only workflow the extension can open up to three visible, recognized HTML details disclosures per newly loaded document in a navigation area. It checks the document, account and session again before capture. It skips named accordion groups, forms, custom buttons, downloads and unsupported headings. Discovered links still require the existing same-origin route review and gateway approval. No custom button is clicked. A site may react to a disclosure opening. Use a read-only account. Stop prevents future openings and leaves the current screen in place.
