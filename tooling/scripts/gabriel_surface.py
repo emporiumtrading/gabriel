@@ -64,6 +64,23 @@ def accessible_name(control, visible, kind):
     return match[1]
 
 
+def component_controls(source):
+    # Playwright CSS locators pierce open shadow roots. Keep these observations
+    # separate from light-DOM indices so they cannot become click targets.
+    return source.locator(SELECTOR).evaluate_all(r"""nodes=>nodes.slice(0,1000).flatMap(n=>{
+      if (!(n.getRootNode() instanceof ShadowRoot) || !n.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return [];
+      const b=n.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+      if (!b.width||!b.height||b.top<0||b.left<0||b.bottom>innerHeight||b.right>innerWidth) return [];
+      for(let t=n;t;t=t.getRootNode().host) {
+        if(t.closest('form,[disabled],[aria-disabled=true],[onclick],[contenteditable],[hidden],[aria-hidden=true],[inert],[download],[role=dialog]') ||
+           !t.contains(t.getRootNode().elementFromPoint(x,y))) return [];
+      }
+      const link=n.matches('a[href]:not([role]),a[href][role=link]') && typeof n.href==='string';
+      return [{kind:link?'link':n.matches('[role=tab]')?'tab':'widget',href:link?n.href:'',
+               label:link?(n.innerText||'').trim().slice(0,80):''}];
+    })""")
+
+
 def snapshot(source, origin):
     results = []
     budget = 12
@@ -105,6 +122,16 @@ def snapshot(source, origin):
                 visited=row["active"],
             )
         )
+    for row in component_controls(source):
+        href, kind = row["href"], row["kind"]
+        name = clean(row["label"])
+        link = bool(href and name and not UNSAFE.search(name) and section(origin, href))
+        results.append(dict(
+            key=fingerprint("\n".join((source.url, "component", kind, name, href))),
+            source=fingerprint(source.url), destination=fingerprint(href) if link else None,
+            kind=kind, name=name if trusted_label(name) else kind, semantic=False,
+            i=None, url=href if link else None, expand=False, visited=False, component=True,
+        ))
     return results
 
 
@@ -331,6 +358,7 @@ def discover(
         inspections=inspections,
         kinds=dict(counts),
         controls=len(seen),
+        component_controls=sum(bool(r.get("component")) for r in seen.values()),
         accessible_names=sum(r["semantic"] for r in seen.values()),
         reobserved=len(set(seen) & set(prior)),
         actions=actions.copy(),

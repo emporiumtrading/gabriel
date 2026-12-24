@@ -995,7 +995,7 @@ class Workbench:
                     current=bool(lease['authorization_current'] and lease['heartbeat_fresh']),
                     expires=str(lease['expires_at'])))
             return '200 OK',json.dumps(dict(report=report,tabs=tabs)).encode(),[('Content-Type','application/json')]
-        body='<p><a href="/cases/'+case_id+'">Return to case</a></p><p class="notice">Manual preview is the default. Automatic investigation requires separate consent. AI sharing stays off.</p>'
+        body='<p><a href="/cases/'+case_id+'">Return to case</a> · <a href="/cases/'+case_id+'/browser-reviews">Browser investigation history</a></p><p class="notice">Manual preview is the default. Automatic investigation requires separate consent. AI sharing stays off.</p>'
         from gabriel.identity import specialist_agents as agents
         route_selection=dict(supervisor_provider='openrouter',specialist_model=agents.DEFAULT_MODEL,
             specialist_provider='openrouter',key_scope='personal')
@@ -1276,6 +1276,13 @@ class Workbench:
             elif not rows:
                 body+='<p>No current reminders for this account.</p>'
             return '200 OK',self._page('Local reminders',body,principal,alert_revision=alert_summary(result)['revision']),[]
+        review=re.fullmatch('/cases/('+ID+')/browser-reviews(?:/('+ID+'))?',path)
+        if review:
+            if method!='GET' or principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
+                raise AccessDenied('workbench_browser_pairing_unavailable')
+            from gabriel.identity.browser_review import history
+            body=history(self._browser_pairing.service,self._token,*review.groups())
+            return '200 OK',self._page('Browser investigation history',body,principal),[]
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(extension|start|route-check|approve|discover|investigate|feed|additional|stop))?',path)
         if tab_connection:
             return self._pair_tab(method,*tab_connection.groups(),fields,principal)
@@ -3728,6 +3735,8 @@ class Workbench:
             body+='<a href="'+path+'/connect-tab"><strong>Connect a browser tab</strong><span>Preview one tab or start a local investigation across up to eight approved tabs.</span></a>'
         body+='<a href="'+path+'/gabriel"><strong>Chat with Gabriel</strong><span>Ask about this case and receive an evidence-linked response.</span></a>'
         body+=guardian_ui.strip(path)+'</nav>'
+        if self._browser_pairing.enabled and principal.role!='viewer':
+            body+='<p><a href="'+path+'/browser-reviews">Review past browser investigations</a></p>'
         body+=guardian_ui.case_tools(path,principal.role)
         body+='<details class="case-management" id="management"><summary>Assignment and case closure</summary>'
         workflow=self.service.case_workflow(self._token,case_id)

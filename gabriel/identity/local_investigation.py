@@ -5,7 +5,7 @@ from hashlib import sha256
 import re
 from threading import Lock
 from urllib.parse import urlsplit
-from uuid import UUID, uuid5
+from uuid import UUID, uuid4, uuid5
 
 from gabriel.identity import specialist_analysis as rules
 from gabriel.identity.browser_text_review import candidate_passages
@@ -925,11 +925,18 @@ def retain_views(samples):
     return samples[:victim] + samples[victim + 1 :]
 
 
+def update_views(samples, item):
+    key = item["tab"], item["page"]
+    prior = [s for s in samples if (s["tab"], s["page"]) != key]
+    return retain_views(prior + [item])
+
+
 class LocalRoom:
     """Session-only evidence selection. Raw text stays in evidence storage."""
 
     def __init__(self, case):
         self.case = str(case)
+        self.run_id = str(uuid4())
         self.lock = Lock()
         self.samples = []
         self.report = None
@@ -952,12 +959,7 @@ class LocalRoom:
                 ]
             if len({s["tab"] for s in self.samples} | {item["tab"]}) > 8:
                 raise AccessDenied("investigation_tab_limit")
-            prior = [
-                s
-                for s in self.samples
-                if (s["tab"], s["page"]) != (item["tab"], item["page"])
-            ]
-            samples = retain_views(prior + [item])
+            samples = update_views(self.samples, item)
             report = coordinate(self.case, samples)
             routes = self.routes[item["tab"]]
             ordered = order_views(values["orientation"], report)

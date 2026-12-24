@@ -14,6 +14,7 @@ from gabriel.identity.browser_navigation import readonly_page
 from gabriel.identity.browser_sessions import VERSION as BROWSER_VERSION, checked_page_url
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 
+RUN_PREFIX = 'Local browser review / '
 VERSION = 'gabriel-console-orientation-v2'
 DISCOVERY_KEYS = frozenset({'title','headings','links','identification','coverage'})
 MAX_LINKS = 100
@@ -163,7 +164,7 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None):
             evidence_digest=artifact['digest'],source_url=context['page_url'],automatic=room is not None)
         case_id=lease['case_id'];parent_id=artifact['id']
     holder=service.acquire(human,case_id,uuid5(observation_id,VERSION),canonical(value).decode(),
-        'Browser console orientation - analyst review required',approved=True,parent_id=parent_id,
+        RUN_PREFIX+room.run_id if room is not None else 'Browser console orientation - analyst review required',approved=True,parent_id=parent_id,
         redaction_state='user_declared_redacted')
     with connection(service._dsn) as conn:
         p,_,_=service._observer(conn,human,peer,context)
@@ -172,6 +173,7 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None):
             ordered=room.record(case_id,lease=str(lease['id']),evidence=str(parent_id),digest=artifact['digest'],
                 when=iso(observation['observed_at']).replace('+00:00','Z'),content=verified.decode('utf-8'),
                 orientation=value,survey=snapshot)
+            _audit(conn,'browser.local_view_recorded',p,identifier(holder['id']))
         _audit(conn,'browser.console_orientation_reviewed',p,observation_id)
     if room is not None:
         value=dict(value,investigation_views=ordered)

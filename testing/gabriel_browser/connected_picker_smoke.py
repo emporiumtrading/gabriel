@@ -113,7 +113,7 @@ def run(pw, port, pin, ticket):
                 # Early help links cannot consume the review budget before
                 # supported modules are assessed.
                 ignored = "".join(f'<a href="/unlisted-{n}">.</a>' for n in range(25))
-                links = ignored + "".join(
+                links = ignored + '<span><template shadowrootmode="open"><span><template shadowrootmode="open">' + "".join(
                     '<a href="/' + key + '">' + key + "</a> "
                     for key in reversed(modules)
                 )
@@ -123,7 +123,8 @@ def run(pw, port, pin, ticket):
                     + modules[req.rsplit("/", 1)[-1]]
                     + "<nav><details><summary>Modules</summary>"
                     + links
-                    + "</details></nav>",
+                    + '</template></span></template></span></details></nav>'
+                    + '<form><span><template shadowrootmode="open"><a href="/alerts">Excluded</a></template></span></form>',
                 )
 
             ctx.route("https://*.invalid/**", demohandler)
@@ -203,6 +204,13 @@ def run(pw, port, pin, ticket):
             expect(work.locator("#picker-status")).to_contain_text(
                 "view history cleared"
             )
+            assert pop.evaluate(history) == []
+            work.get_by_text("Browser investigation history", exact=True).click()
+            work.locator('a[href*="/browser-reviews/"]').first.click()
+            expect(work.locator("body")).to_contain_text("13 of 13 primary skills ran")
+            expect(work.locator("body")).to_contain_text("8 views selected from 8")
+            work.goto(feed2.removesuffix("/feed"))
+            assert work.evaluate("async url=>(await fetch(url)).status", feed2) == 403
             assert pop.evaluate(history) == []
             print(
                 "Two generated tabs, eight views, thirteen primary skills, Stop and history clearing passed"

@@ -49,7 +49,7 @@ COPY gabriel/identity/browser_sessions.py gabriel/identity/browser_cli.py gabrie
 COPY gabriel/identity/browser_observations.py gabriel/identity/schema_v12.sql /app/gabriel/identity/
 COPY gabriel/identity/browser_navigation.py gabriel/identity/schema_v21.sql /app/gabriel/identity/
 COPY gabriel/identity/schema_v22.sql /app/gabriel/identity/
-COPY --chmod=0644 gabriel/identity/browser_gateway.py gabriel/identity/gateway_cli.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/browser_gateway.py gabriel/identity/browser_review.py gabriel/identity/gateway_cli.py /app/gabriel/identity/
 COPY gabriel/identity/reports.py gabriel/identity/environment.py /app/gabriel/identity/
 COPY gabriel/identity/browser_text_review.py gabriel/identity/browser_memory.py /app/gabriel/identity/
 COPY gabriel/identity/specialist_qualification.py /app/gabriel/identity/

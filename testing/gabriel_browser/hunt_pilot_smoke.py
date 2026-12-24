@@ -179,7 +179,7 @@ def general(browser):
     panel = ctx.new_page()
     origin = "https://information.invalid"
     pages = {
-        "/": "<h1>Markets</h1><a href='/quote/XYZ/'>Stock</a><a href='/trade'>Trade</a><a href='https://external.invalid/news'>News</a>",
+        "/": "<h1>Markets</h1><span><template shadowrootmode='open'><span><template shadowrootmode='open'><a href='/quote/XYZ/'>Stock</a><button role='tab'>Reports</button></template></span></template></span><form><span><template shadowrootmode='open'><a href='/news'>News</a></template></span></form><a href='/trade'>Trade</a><a href='https://external.invalid/news'>News</a>",
         "/quote/XYZ/": "<h1>Stock price</h1><p>XYZ $12.00 +2.5%</p><a href='/quote/XYZ/financials/'>Earnings</a>",
         "/quote/XYZ/financials/": "<h1>Quarterly earnings</h1><p>Revenue $40.2M</p>",
     }
@@ -203,6 +203,7 @@ def general(browser):
         raise AssertionError("unexpected vendor search capability")
     r = run(tab, panel, origin, approved=True)
     assert visited == [origin + x for x in pages], visited
+    assert r["surface"]["component_controls"] == 2
     assert "Financial markets" in r["views"][0]["topic"]
     assert "1 positive" in r["views"][1]["summary"]
     assert "Revenue $40.2M" in panel.locator("#log").inner_text()

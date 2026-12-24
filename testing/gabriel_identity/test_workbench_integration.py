@@ -3031,3 +3031,26 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     assert call(server,path+'/feed',cookie=cookie)[0]==403
     for tab,token in peers:
         assert extension_call(server,'heartbeat',dict(context=tab),token)[0]==403
+    history=path.removesuffix('/connect-tab')+'/browser-reviews'
+    code,index,_=call(server,history,cookie=cookie)
+    assert code==200 and '2 recorded views' in index, index[:180]
+    link=re.search(history+r'/[a-f0-9-]{36}',index)[0]
+    code,review,headers=call(server,link,cookie=cookie)
+    assert code==200 and '2 views selected' in review, headers.get('X-Gabriel-Test-Location')
+    assert 'fixture-01' not in review and 'case-91' not in review
+    for source in report['sources']:
+        assert '/evidence/'+source['evidence'] in review
+    assert call(server,history+'/'+str(uuid4()),cookie=cookie)[0]==403
+    assert call(server,link,csrf,cookie=cookie)[0]==403
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    other=cases.create_case(tenant.token,'Unrelated generated case')
+    assert call(server,link.replace(str(case['id']),str(other['id'])),cookie=cookie)[0]==403
+    # Matching a label is insufficient without the gateway's audit binding.
+    cases.acquire(tenant.token,case['id'],uuid4(),'{}','Local browser review / '+link.rsplit('/',1)[1],approved=True)
+    assert '2 views selected' in call(server,link,cookie=cookie)[1]
+    from testing.gabriel_identity.test_cases_integration import row_and_file
+    _,artifact=row_and_file(tenant,cases,dict(id=report['sources'][0]['evidence']))
+    artifact.chmod(0o600)
+    artifact.write_bytes(b'generated damaged record')
+    code,blocked,_=call(server,link,cookie=cookie)
+    assert code==200 and 'Review unavailable' in blocked and 'primary skills ran' not in blocked
