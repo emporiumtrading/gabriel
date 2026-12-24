@@ -575,6 +575,8 @@ class Hunt:
             target = follow.options(self, token).get(stage)
             if not target:
                 raise ValueError("unavailable context")
+            if stage == follow.PEER_STAGE:
+                return follow.peer_plan(target, marker, PROGRAM)
             pivot = (target["device"], target["at"], "")
             plan = query("window", marker, pivot)
             plan.update(stage=stage, target=target, request=target["request"])
@@ -702,7 +704,9 @@ class Hunt:
                 for r in rows
             ):
                 raise ValueError("resource scope mismatch")
-        if stage == "window" or stage.startswith(follow.PREFIX):
+        if stage == follow.PEER_STAGE:
+            follow.check_peer_rows(plan["target"], rows)
+        elif stage == "window" or stage.startswith(follow.PREFIX):
             host, when = (
                 self.pivot[:2]
                 if stage == "window"
@@ -720,7 +724,6 @@ class Hunt:
                 for r in rows
             ):
                 raise ValueError("window mismatch")
-        if stage == "window" or stage.startswith(follow.PREFIX):
             self.windows.append((host, when))
         self.pending = None
         now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -958,7 +961,11 @@ class Hunt:
                     )
                 )
         if stage.startswith(follow.PREFIX):
-            check = follow.compare(plan["target"], rows, ref, self.matched_context)
+            check = (
+                follow.peer_result(plan["target"], rows, ref)
+                if stage == follow.PEER_STAGE
+                else follow.compare(plan["target"], rows, ref, self.matched_context)
+            )
             self.follow_checks.append(check)
             self.follow_requests.append(
                 dict(plan["request"], answer=ref, groups=len(rows))
@@ -1473,7 +1480,12 @@ class Hunt:
                         + c["peer"]
                         + " within ten minutes. Same name alone does not prove process identity or transfer."
                     )
+        proposed = []
+        if self.open_review and not self.pending and not self.queue:
+            for target in follow.options(self, token).values():
+                proposed.append(target["request"])
         return dict(
+            proposed=proposed,
             requests=([self.resource_request] if self.resource_request else [])
             + self.requests
             + self.follow_requests,
@@ -1501,7 +1513,7 @@ class Hunt:
         )
 
 
-def replay(receipts, blocked=()):
+def _restore(receipts, blocked=()):
     """Reconstruct a local review only if templates and every table digest still match."""
     h = Hunt(
         blocked,
@@ -1580,7 +1592,11 @@ def replay(receipts, blocked=()):
         if any(actual[k] != receipt[k] for k in ("ref", "rows", "digest")):
             raise ValueError("receipt mismatch")
         actual["at"] = receipt["at"]
-    report = h.report()
+    return h
+
+
+def replay(receipts, blocked=()):
+    report = _restore(receipts, blocked).report()
     report["replayed"] = True
     return report
 

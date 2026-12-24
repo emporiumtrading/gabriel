@@ -107,6 +107,13 @@ def summarize(groups):
     for stage, receipt in groups.items():
         if stage.startswith("follow_"):
             for index, r in enumerate(receipt["rows"], 1):
+                if "matched" in r:
+                    note(
+                        stage,
+                        r,
+                        f"Row {index} · {r['program']} · {r['matched']} of {r['count']} events matched the candidate destination and direction.",
+                    )
+                    continue
                 note(
                     stage,
                     r,

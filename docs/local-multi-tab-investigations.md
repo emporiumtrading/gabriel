@@ -229,3 +229,11 @@ For an explicitly authorized open-ended search session, pass `adaptive=True, ope
 The open-ended planner considers remaining distinct evidence windows even after two unproductive comparisons. It ends when no eligible lead remains, the analyst presses Stop, a required table cannot be verified, the session changes, or a browser operation fails. Individual search and model timeouts remain in effect. Each search can create a job and search history on the approved console. The operator should keep the Stop control accessible.
 
 For multiple eligible follow-ups, the on-device supervisor receives role names and four numerical summaries per option. These count nearby tables with the same label and device, earlier windows on that device, earlier checks by the role and newly matched groups. No source strings, account names or raw logs enter this comparison prompt. The planner verifies each selected option against its own evidence. A single eligible choice proceeds without a model decision. The archive checks contiguous numbered records and authenticated contents even beyond twelve receipts.
+
+### Challenging recurring traffic
+
+Detection Engineering tests for five consecutive single-second groups on one device under the same program label. It uses four observed gaps with a median of at least ten seconds. Each gap must be within five percent of that median and within two seconds. Groups spanning multiple seconds break the sequence. Scheduled monitoring and routine updates are competing explanations.
+
+Threat Intelligence compares these observations to a unique overlapping endpoint group with exactly the same count and interval and a compatible initiated public connection. For open-ended sessions, once ordinary context checks are exhausted, the planner may request a separate check of the first qualifying candidate. It compares the observed count at each of the five seconds to the count initiated toward that peer and port. Missing or inconsistent groups keep attribution unresolved. This does not establish malicious intent or show what was transferred.
+
+Saved reviews can display unanswered questions without submitting a search. Replay does not restore browser permission or contact the console. The search adapter and authorization remain separate from the offline verifier.

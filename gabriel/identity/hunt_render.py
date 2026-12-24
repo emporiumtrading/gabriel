@@ -85,6 +85,20 @@ def render_findings(report):
             for link in item["links"]:
                 out.append("<p>" + e(" · ".join(link)) + "</p>")
             out.append("<p>" + e(item["reply"]) + "</p>")
+    if report.get("proposed"):
+        out.append(
+            "<h2>Unresolved questions</h2><p>Derived from the saved tables. No new search has been made for these questions.</p>"
+        )
+        for request in report["proposed"]:
+            out.append(
+                "<p><strong>"
+                + e(handoff_label(request))
+                + "</strong> · "
+                + e(", ".join(request["evidence"]))
+                + "</p><p>"
+                + e(request["question"])
+                + "</p>"
+            )
     out.append(coverage_summary(report))
     if report.get("supervision"):
         out.append(

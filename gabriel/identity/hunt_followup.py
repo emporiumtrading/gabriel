@@ -133,6 +133,16 @@ def options(hunt, token):
         stage = prefix + role
         if stage not in hunt.blocked and PREFIX + role not in hunt.blocked:
             result.setdefault(stage, proposal)
+    if (
+        not result
+        and hunt.open_review
+        and PEER_STAGE not in hunt.blocked
+        and "follow_threat_intelligence" not in hunt.blocked
+        and "connections" not in hunt.blocked
+    ):
+        target = peer_question(hunt.receipts, token)
+        if target:
+            result[PEER_STAGE] = target
     return result
 
 
@@ -224,3 +234,160 @@ def decision_counts(hunt, token):
             sum(c["metrics"]["new_matches"] for c in previous),
         ]
     return result
+
+
+PEER_STAGE = "follow_open_threat_intelligence"
+
+
+def peer_question(receipts, token):
+    """Use a cross-checked recurrence lead, without external indicators."""
+    from gabriel.identity import hunt_challenges as checks
+
+    if any(q["stage"] == PEER_STAGE for q in receipts):
+        return None
+    grouped = {
+        q["stage"] if not q["stage"].startswith(PREFIX) else PREFIX + q["ref"]: q
+        for q in receipts
+    }
+    timing = checks.network_rhythm(grouped)
+    if not timing:
+        return None
+    candidate = checks.compare_rhythm_peers(grouped, timing, pivots.external)
+    if not candidate or not candidate["links"]:
+        return None
+    by_ref = {q["ref"]: q for q in receipts}
+
+    def at(label):
+        ref, index = label.split(" row ")
+        return by_ref[ref]["rows"][int(index) - 1]
+
+    for path in candidate["links"]:
+        sequence = [at(name) for name in path[:-2]]
+        edge = at(path[-2])
+        if not token(edge["device"]) or not token(edge["program"]):
+            continue
+        if any(
+            at(label)["starttime"]
+            > datetime.fromisoformat(
+                by_ref[label.split()[0]]["at"].replace("Z", "+00:00")
+            ).timestamp()
+            for label in path
+        ):
+            continue
+        return dict(
+            anchor=edge,
+            device=edge["device"],
+            field="program",
+            at=edge["starttime"],
+            role="threat_intelligence",
+            path=path,
+            expected={r["starttime"]: r["count"] for r in sequence},
+            request=dict(
+                stage=PEER_STAGE,
+                sender="detection_engineering",
+                recipient="threat_intelligence",
+                skill="verify_recurring_destination",
+                evidence=list(dict.fromkeys(name.split()[0] for name in path)),
+                question="Do the initiated destination counts agree at each of the five recurring seconds?",
+                answer=None,
+            ),
+        )
+    return None
+
+
+def peer_plan(target, marker, program):
+    from hashlib import sha256
+    import re
+
+    if not re.fullmatch("g[a-f0-9]{10}", marker):
+        raise ValueError("invalid marker")
+    times = sorted(target["expected"])
+    if len(times) != 5 or any(type(t) != int or not 0 < t < 4102444800 for t in times):
+        raise ValueError("invalid recurrence")
+    edge = target["anchor"]
+
+    def digest(value):
+        return sha256(value.lower().encode()).hexdigest()
+
+    scope = digest(edge["device"] + "~" + edge["program"])
+    endpoint = digest(edge["peer"] + "~" + edge["port"])
+    spl = (
+        f"index=* earliest={times[0]} latest={times[-1]+1} | head 50000"
+        ' | eval device=coalesce(Computer,ComputerName,host,"unknown")'
+        + program
+        + " | eval starttime=floor(_time) | where isnotnull(DestinationIp) AND in(starttime,"
+        + ",".join(map(str, times))
+        + ') AND sha256(lower(device)."~".lower(program))="'
+        + scope
+        + '"'
+        ' | eval hit=if(in(lower(coalesce(Initiated,"unknown")),"true","yes","1") AND sha256(lower(DestinationIp)."~".DestinationPort)="'
+        + endpoint
+        + '",1,0)'
+        " | stats count sum(hit) as matched by device program starttime | eval endtime=starttime"
+        " | sort 5 +starttime | table device program starttime endtime matched count"
+        " | appendpipe [ stats count as records | where records=0 | eval count=0 ] | rename count as "
+        + marker
+    )
+    return dict(
+        stage=PEER_STAGE,
+        marker=marker,
+        spl=spl,
+        columns=["device", "program", "starttime", "endtime", "matched", marker],
+        max_rows=5,
+        target=target,
+        request=target["request"],
+    )
+
+
+def check_peer_rows(target, rows):
+    import re
+
+    seen = set()
+    for row in rows:
+        t = row["starttime"]
+        if (
+            t not in target["expected"]
+            or t in seen
+            or t != row["endtime"]
+            or any(
+                row[name].lower() != target["anchor"][name].lower()
+                for name in ("program", "device")
+            )
+            or not re.fullmatch("0|[1-9][0-9]{0,4}", row["matched"])
+            or int(row["matched"]) > row["count"]
+        ):
+            raise ValueError("unbound recurrence result")
+        seen.add(t)
+    if sum(r["count"] for r in rows) > 50000:
+        raise ValueError("invalid grouped count")
+
+
+def peer_result(target, rows, ref):
+    expected = target["expected"]
+    exact = [
+        i
+        for i, r in enumerate(rows, 1)
+        if int(r["matched"]) == r["count"] == expected[r["starttime"]]
+    ]
+    complete = len(exact) == 5
+    path = target["path"]
+    return dict(
+        role=target["role"],
+        name="verify_recurring_destination",
+        evidence=[*target["request"]["evidence"], ref],
+        question=target["request"]["question"],
+        links=[[*path, *[f"{ref} row {i}" for i in exact]]] if complete else [],
+        metrics=dict(
+            expected_seconds=5,
+            returned_seconds=len(rows),
+            aligned_seconds=len(exact),
+            new_matches=int(complete),
+        ),
+        finding=f"{len(exact)} of five observed seconds reproduce both the original count and the initiated destination count ({ref}, compared with {', '.join(path)}). "
+        + (
+            "This supports repeated traffic to the candidate peer."
+            if complete
+            else "The repeated destination remains unresolved."
+        ),
+        challenge="Compare expected schedules and destination ownership. Repeated connections alone cannot identify a controller, a transfer or a process instance.",
+    )

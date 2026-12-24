@@ -1700,3 +1700,126 @@ def test_recurring_traffic_handoff_requires_both_network_rows():
     for edge, conn in [("other", "conn"), ("edge", "other")]:
         peer["links"] = [["time", edge, conn]]
         assert not match()["links"]
+
+
+def test_evidence_driven_destination_check():
+    from gabriel.identity import hunt_followup as follow
+    from gabriel.identity.hunt_session import token, PROGRAM
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    base = dict(device="test-a", program="utility.exe")
+    seq = [
+        dict(base, starttime=i, endtime=i, eventclass="network", count=2)
+        for i in range(100, 501, 100)
+    ]
+    edge = dict(base, peer="8.8.8.8", port="443", starttime=100, endtime=500, count=10)
+    conn = dict(edge, direction="true", endtime=700, count=14)
+    h = Hunt(["lineage"], adaptive=True, open_review=True)
+    h.hypothesis = dict(signal="process_review")
+    h.queue = []
+    h.windows = [("test-a", 100)]
+    h.receipts = [
+        dict(ref=f"Q{i}", stage=stage, rows=rows, at="2022-02-02T00:00:00Z")
+        for i, (stage, rows) in enumerate(
+            [("connections", [conn]), ("edges", [edge]), ("window", seq)], 1
+        )
+    ]
+    assert h.choices() == [follow.PEER_STAGE]
+    h.blocked = frozenset(["lineage", "window"])
+    assert not h.choices()
+    h.blocked = frozenset(["lineage"])
+    plan = h.plan()
+    assert approved_url(FIXTURE, plan["spl"])
+    assert all(
+        v not in plan["spl"]
+        for v in ["8.8.8.8", "test-a", "utility.exe", "CommandLine"]
+    )
+    rows = [
+        dict(base, starttime=i, endtime=i, matched="2", count=2)
+        for i in range(100, 501, 100)
+    ]
+    for change in [
+        dict(device="elsewhere"),
+        dict(starttime=101, endtime=101),
+        dict(matched="3"),
+        dict(matched="-1"),
+        dict(starttime=200, endtime=200),
+    ]:
+        with pytest.raises(ValueError):
+            follow.check_peer_rows(plan["target"], [dict(rows[0], **change), *rows[1:]])
+    for incomplete in [rows[:4], [dict(rows[0], matched="1"), *rows[1:]]]:
+        assert not follow.peer_result(plan["target"], incomplete, "Q4")["links"]
+    h.accept(
+        [plan["columns"]]
+        + [
+            [str(r["count" if k == plan["marker"] else k]) for k in plan["columns"]]
+            for r in rows
+        ]
+    )
+    assert h.follow_checks[-1]["metrics"]["aligned_seconds"] == 5
+    assert h.follow_checks[-1]["links"]
+    assert not h.choices()
+
+
+def test_replayed_context_dispatches_only_the_outstanding_check():
+    from gabriel.identity.hunt_session import _restore
+    from gabriel.identity.hunt_followup import PEER_STAGE
+    from gabriel.identity.hunt_render import render_findings
+
+    h = Hunt(["lineage"], adaptive=True, open_review=True)
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(
+        fixture(p, signal="process_review") + [fixture(p, "unit-02", "process")[1]]
+    )
+    start = 1760000000
+    while h.choices() != [PEER_STAGE]:
+        p = h.plan()
+        assert p
+        table = [p["columns"]]
+
+        def add(t, count, end=None):
+            values = dict(
+                device="unit-01",
+                program="viewer",
+                direction="true",
+                peer="8.8.8.8",
+                port="443",
+                actor="tester",
+                pid="group",
+                sourcehost="unit-01",
+                starttime=str(t),
+                endtime=str(end or t),
+                minute=str(t // 60),
+                eventclass="network",
+            )
+            values[p["marker"]] = str(count)
+            table.append([values[c] for c in p["columns"]])
+
+        if p["stage"] in {"edges", "connections"}:
+            add(start, 5, start + 400)
+        elif p["stage"].startswith("follow_"):
+            for i in range(5):
+                add(start + i * 100, 1)
+        else:
+            table.append(["0" if c == p["marker"] else "" for c in p["columns"]])
+        h.accept(table)
+    report = replay(h.receipts, ["lineage"])
+    assert [q["stage"] for q in report["proposed"]] == [PEER_STAGE]
+    assert "Unresolved questions" in render_findings(report)
+    resumed = _restore(h.receipts, ["lineage"])
+    plan = resumed.plan(PEER_STAGE)
+    resumed.accept(
+        [plan["columns"]]
+        + [
+            ["unit-01", "viewer", str(t), str(t), "1", "1"]
+            for t in range(start, start + 401, 100)
+        ]
+    )
+    assert not resumed.choices()
+    saved = replay(resumed.receipts, ["lineage"])
+    assert not saved["proposed"]
+    assert "matching destination counts" in saved["assessment"]
+    assert "Compromise unconfirmed" in saved["assessment"]
+    assert saved["requests"][-1]["answer"] == resumed.receipts[-1]["ref"]
+    assert "Unresolved questions" not in render_findings(saved)

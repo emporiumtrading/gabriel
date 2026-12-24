@@ -263,6 +263,8 @@ def assessment(challenges, requests):
             continue
         if check["name"] == "test_ordered_resource_and_network_groups":
             leads.append("flagged program, resource and network sequence")
+        if check["name"] == "verify_recurring_destination":
+            leads.append("matching destination counts at five recurring times")
         if check["name"] == "check_repeated_network_intervals":
             leads.append("regular timing in sampled network activity")
         if check["name"] == "compare_resource_and_public_connection":
@@ -600,7 +602,7 @@ def network_rhythm(groups):
             continue
         series = defaultdict(dict)
         for i, row in enumerate(receipt["rows"], 1):
-            if row["eventclass"] != "network" or not (key := program_key(row)):
+            if row.get("eventclass") != "network" or not (key := program_key(row)):
                 continue
             # Keep non-point rows as breaks. Do not synthesize events inside
             # grouped intervals or combine observations from different windows.
