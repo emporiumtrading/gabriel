@@ -182,3 +182,11 @@ Wait for the readiness message. Start automatic investigation on the approved ta
 The encrypted case history records the decisions with their source captures. For investigation cases, Gabriel verifies the last distinct run in that case and recomputes missing primary skills for planning. Past evidence does not contribute to current findings. Performance tests skip this read. Forgetting browser navigation hints leaves case evidence intact. The blind search companion has a separate journal and receives no case history. The extension does not submit search forms.
 
 For local verification use the disposable two-console fixture with `connected_picker_smoke.run(..., hermes=True)`. Its generated cases must stay separate from live cases. Stop the bridge and the disposable Workbench before removing the private queue.
+
+### Recovering an interrupted pilot
+
+The operator companion accepts an optional `HuntArchive` from `tooling.scripts.gabriel_hunt_archive`. For each new investigation use a fresh 32-character lowercase UUID hex case ID, a separate random 32-byte key and a private operator-owned directory. Keep the key outside the archive in protected local storage. Never send it to a model or save it in the repository. Pass the same case ID and approved origin to the archive and the pilot, with `create=True` on the archive. Do not reuse an existing case directory for a fresh run.
+
+The planner waits for a durable encrypted checkpoint after accepting each table. The browser receives no instruction to continue until that write succeeds. A terminal record binds the number of saved results to the final run status. A missing terminal record means that recovery can establish only a partial review. Recovery never proves that absent results were empty. A crash before a checkpoint may lose the latest result.
+
+To recover, reopen the archive with `create=False`, the original origin, case ID and key. Call `replay(image)` with the same pinned planner image ID. This checks authenticated records, rebuilds the allowed search sequence and verifies table digests in a network-disabled container. Pass the returned report to `offline_report` in `gabriel_hunt_pilot` for a standalone summary. HTML exports contain readable case evidence and require private storage. No browser session, model access, or renewed search authority is restored.

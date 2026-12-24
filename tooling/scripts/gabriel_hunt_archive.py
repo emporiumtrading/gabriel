@@ -1,0 +1,177 @@
+"""Offline recovery for a single approved aggregate investigation."""
+import json
+import os
+from pathlib import Path
+import re
+import stat
+from uuid import uuid4
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+
+class HuntArchive:
+    """Append encrypted records. The caller manages a separate local key."""
+
+    def __init__(self, root, case, origin, key, *, create):
+        if not re.fullmatch("[a-f0-9]{32}", case) or len(key) != 32:
+            raise ValueError("Invalid case or archive key")
+        self.root = Path(root)
+        info = self.root.lstat()
+        if (
+            not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+        ):
+            raise ValueError("Private operator-owned directory required")
+        self.path = self.root / case
+        self.case = case
+        self.origin = origin
+        self.cipher = AESGCM(key)
+        self.writable = create is True
+        self.position = 0
+        if self.writable:
+            self.path.mkdir(mode=0o700)
+        info = self.path.lstat()
+        if (
+            not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+        ):
+            raise ValueError("Invalid archive directory")
+
+    def context(self, index):
+        return json.dumps(["gabriel-hunt-v1", self.case, self.origin, index]).encode()
+
+    def _save(self, index, value):
+        if not self.writable:
+            raise ValueError("Read-only archive")
+        body = json.dumps(value, separators=(",", ":")).encode()
+        if len(body) > 850000:
+            raise ValueError("Archive record too large")
+        nonce = os.urandom(12)
+        data = nonce + self.cipher.encrypt(nonce, body, self.context(index))
+        target = self.path / str(index)
+        tmp = self.path / ("." + uuid4().hex)
+        with os.fdopen(
+            os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+        ) as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(tmp, target)
+        finally:
+            tmp.unlink(missing_ok=True)
+        fd = os.open(self.path, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+    def _read(self, index):
+        fd = os.open(
+            self.path / str(index), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        )
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(fd)
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_mode & 0o077
+                or not 28 <= info.st_size <= 850028
+            ):
+                raise ValueError("Invalid archive record")
+            data = stream.read(850029)
+        return json.loads(
+            self.cipher.decrypt(data[:12], data[12:], self.context(index))
+        )
+
+    def begin(self, origin, image, blocked):
+        if self.origin != origin or not re.fullmatch("sha256:[a-f0-9]{64}", image):
+            raise ValueError("Archive scope mismatch")
+        self._save("scope", dict(image=image, blocked=sorted(blocked)))
+
+    def append(self, receipt):
+        index = self.position + 1
+        if index > 7 or receipt["ref"] != "Q" + str(index):
+            raise ValueError("Out of order receipt")
+        self._save(index, receipt)
+        self.position = index
+
+    def finish(self, report):
+        if self.recover()["receipts"] != report["receipts"]:
+            raise ValueError("Final receipt mismatch")
+        self._save("end", dict(count=self.position, status=report["status"]))
+        self.writable = False
+
+    def recover(self):
+        scope = self._read("scope")
+        receipts = []
+        for index in range(1, 8):
+            try:
+                item = self._read(index)
+            except FileNotFoundError:
+                continue
+            if index != len(receipts) + 1 or item["ref"] != "Q" + str(index):
+                raise ValueError("Missing or reordered receipt")
+            receipts.append(item)
+        try:
+            end = self._read("end")
+        except FileNotFoundError:
+            end = None
+        if end and end["count"] != len(receipts):
+            raise ValueError("Incomplete finalized archive")
+        return dict(**scope, receipts=receipts, terminal=end)
+
+    def replay(self, image):
+        """Rebuild from authenticated local tables. No browser or credentials."""
+        import subprocess
+
+        data = self.recover()
+        if (
+            not data["receipts"]
+            or data["image"] != image
+            or not re.fullmatch("sha256:[a-f0-9]{64}", image)
+        ):
+            raise ValueError("Missing receipts or incorrect pinned planner")
+        script = (
+            "import json,sys;from gabriel.identity.hunt_session import replay;"
+            "data=json.load(sys.stdin);print(json.dumps(replay(data['receipts'],data['blocked'])))"
+        )
+        run = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--pull=never",
+                "-i",
+                "--network",
+                "none",
+                "--read-only",
+                "--cap-drop",
+                "ALL",
+                "--security-opt",
+                "no-new-privileges",
+                "--memory=384m",
+                "--cpus=1",
+                "--entrypoint",
+                "python",
+                image,
+                "-B",
+                "-c",
+                script,
+            ],
+            input=json.dumps(data),
+            capture_output=True,
+            text=True,
+            timeout=90,
+            check=True,
+        )
+        report = json.loads(run.stdout)
+        if report["receipts"] != data["receipts"]:
+            raise ValueError("Replay mismatch")
+        if data["terminal"] is None or data["terminal"]["status"] == "incomplete":
+            report["status"] = "incomplete"
+            report["gaps"].append(
+                "Recovered partial review. No new searches were sent."
+            )
+        return report

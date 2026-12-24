@@ -153,17 +153,42 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
     else:
         raise AssertionError("approval missing")
     assert not calls
-    r = run(
-        source,
-        panel,
-        FIXTURE,
-        image,
-        approved=True,
-        search_approved=True,
-        blocked=("lineage",) if transfer else (),
-        supervisor=supervisor,
-        extra_tabs=extra,
-    )
+    from tempfile import TemporaryDirectory
+    from tooling.scripts.gabriel_hunt_archive import HuntArchive
+    from secrets import token_bytes
+    from uuid import uuid4
+
+    with TemporaryDirectory() as folder:
+        key = token_bytes(32)
+        case = uuid4().hex
+        archive = HuntArchive(folder, case, FIXTURE, key, create=True)
+        r = run(
+            source,
+            panel,
+            FIXTURE,
+            image,
+            approved=True,
+            search_approved=True,
+            blocked=("lineage",) if transfer else (),
+            supervisor=supervisor,
+            extra_tabs=extra,
+            archive=archive,
+            case=case,
+        )
+        reopened = HuntArchive(folder, case, FIXTURE, key, create=False)
+        assert reopened.recover()["receipts"] == r["receipts"]
+        if transfer:
+            from tooling.scripts.gabriel_hunt_pilot import offline_report
+
+            rebuilt = reopened.replay(image)
+            snapshot = offline_report(rebuilt)
+            assert "Offline replay" in snapshot and "<button" not in snapshot
+            assert "Gabriel" in snapshot and "Hermes" not in snapshot
+            assert all(
+                rebuilt[k] == r[k]
+                for k in ("roles", "challenges", "requests", "assessment", "scope")
+            )
+            print("Encrypted recovery and offline replay passed")
     if stop:
         assert len(calls) == 1 and not r["receipts"], (len(calls), r["status"])
     elif transfer:

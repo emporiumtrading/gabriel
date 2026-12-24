@@ -917,3 +917,46 @@ def test_resource_network_evidence_independent_of_initial_signal():
         assert not check()["links"]
         assert assessment([check()], []) == "Unconfirmed"
         record.update(original)
+
+
+def test_private_partial_recovery_and_wrong_scope(tmp_path):
+    from cryptography.exceptions import InvalidTag
+    from tooling.scripts.gabriel_hunt_archive import HuntArchive
+    import os
+
+    tmp_path.chmod(0o700)
+    origin = "https://generated.invalid"
+    case = "d" * 32
+    key = os.urandom(32)
+    image = "sha256:" + "a" * 64
+    archive = HuntArchive(tmp_path, case, origin, key, create=True)
+    archive.begin(origin, image, ["lineage"])
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    archive.append(h.receipts[0])
+    partial = HuntArchive(tmp_path, case, origin, key, create=False)
+    assert partial.recover() == dict(
+        image=image, blocked=["lineage"], receipts=h.receipts, terminal=None
+    )
+    record = tmp_path / case / "1"
+    assert b"unit-01" not in record.read_bytes()
+    with pytest.raises(ValueError):
+        partial.append(h.receipts[0])
+    with pytest.raises(FileExistsError):
+        HuntArchive(tmp_path, case, origin, key, create=True)
+    with pytest.raises(InvalidTag):
+        HuntArchive(
+            tmp_path, case, "https://other.invalid", key, create=False
+        ).recover()
+    with pytest.raises(InvalidTag):
+        HuntArchive(tmp_path, case, origin, os.urandom(32), create=False).recover()
+    with pytest.raises(ValueError):
+        partial.replay("sha256:" + "b" * 64)
+    archive.finish(h.report())
+    data = record.read_bytes()
+    record.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    with pytest.raises(InvalidTag):
+        partial.recover()
+    record.unlink()
+    with pytest.raises(ValueError):
+        partial.recover()

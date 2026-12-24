@@ -1238,7 +1238,10 @@ def replay(receipts, blocked=()):
 
 def serve():
     supervised = "--supervised" in sys.argv[1:]
-    h = Hunt([arg for arg in sys.argv[1:] if arg != "--supervised"])
+    checkpoint = "--checkpoint" in sys.argv[1:]
+    h = Hunt(
+        [arg for arg in sys.argv[1:] if arg not in {"--supervised", "--checkpoint"}]
+    )
     while True:
         preferred = None
         if supervised and h.samples and h.choices():
@@ -1283,6 +1286,12 @@ def serve():
             break
         try:
             h.accept(msg["table"])
+            if checkpoint:
+                print(json.dumps(dict(accepted=h.receipts[-1])), flush=True)
+                if json.loads(sys.stdin.readline(128)) != {
+                    "saved": h.receipts[-1]["ref"]
+                }:
+                    return
         except (ValueError, KeyError, TypeError):
             h.interrupted = True
             h.gaps.append(

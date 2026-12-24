@@ -223,7 +223,7 @@ def handoff_label(request):
     )
 
 
-def show(panel, report):
+def render_findings(report):
     def e(x):
         return html.escape(str(x))
 
@@ -477,9 +477,28 @@ def show(panel, report):
             + e(q["digest"])
             + "</small></details>"
         )
+    return "".join(out)
+
+
+def offline_report(report):
+    if not report.get("replayed") or not report.get("receipts"):
+        raise ValueError("Offline replay required")
+    return (
+        PANEL.split("<header>", 1)[0].replace("Blind review", "Offline review")
+        + "<header><small>GABRIEL / OFFLINE</small><h1>Investigation review</h1>"
+        + html.escape(report["status"])
+        + " · "
+        + str(len(report["receipts"]))
+        + " receipts</header><section id='findings'>"
+        + render_findings(report)
+        + "</section></html>"
+    )
+
+
+def show(panel, report):
     panel.evaluate(
         """s=>{document.querySelector('#findings').innerHTML=s;document.querySelector('#stop').hidden=true}""",
-        "".join(out),
+        render_findings(report),
     )
 
 
@@ -522,6 +541,7 @@ def run(
     blocked=(),
     supervisor=None,
     extra_tabs=(),
+    archive=None,
 ):
     if (
         approved is not True
@@ -543,6 +563,14 @@ def run(
         or (search_approved and not supervisor.blind)
     ):
         raise Halt("Invalid supervisor scope")
+    if archive is not None:
+        if (
+            search_approved is not True
+            or archive.case != case
+            or archive.origin != origin
+        ):
+            raise Halt("Separate matching case archive required")
+        archive.begin(origin, image, blocked)
     deadline = monotonic() + 600
     if not same_site(origin, source.url):
         raise Halt("Choose a plain HTTPS page on the approved site")
@@ -650,7 +678,12 @@ def run(
     identify_search(source, origin)
     guard(panel, source, deadline)
     current = source.url
-    engine = start_engine(image, [*blocked, "--supervised"] if supervisor else blocked)
+    flags = list(blocked)
+    if supervisor:
+        flags.append("--supervised")
+    if archive is not None:
+        flags.append("--checkpoint")
+    engine = start_engine(image, flags)
     jobs = 0
     failure = None
     try:
@@ -659,6 +692,13 @@ def run(
             if not line:
                 raise Halt("Planner ended without a verified report")
             msg = json.loads(line)
+            if "accepted" in msg and archive is not None:
+                archive.append(msg["accepted"])
+                engine.stdin.write(json.dumps({"saved": msg["accepted"]["ref"]}) + "\n")
+                engine.stdin.flush()
+                continue
+            if archive is not None and archive.position != jobs and "report" not in msg:
+                raise Halt("Missing checkpoint. No further searches allowed.")
             if "supervision" in msg and supervisor:
                 try:
 
@@ -706,6 +746,8 @@ def run(
                         "Apple on-device via native Hermes" if supervisor.log else None
                     )
                 report["interruption"] = failure
+                if archive is not None:
+                    archive.finish(report)
                 if not panel.is_closed():
                     show(panel, report)
                     panel.locator("#status").evaluate(
