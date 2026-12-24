@@ -67,10 +67,10 @@ function wireContext(selected) {
   return {...selected, document_id: [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-")};
 }
 
-async function current(selected, collect = false) {
+async function current(selected, collect = false, tables = false) {
   const tab = await chrome.tabs.get(selected.tab_id);
   if (tab.incognito || safeURL(tab.url) !== selected.page_url) throw new Error("Page changed. Stop and obtain fresh pairing.");
-  const results = await chrome.scripting.executeScript({target: {tabId: selected.tab_id, documentIds: [selected.document_id]}, func: inspectPage, args: [collect]});
+  const results = await chrome.scripting.executeScript({target: {tabId: selected.tab_id, documentIds: [selected.document_id]}, func: inspectPage, args: [collect,tables]});
   if (results.length !== 1 || results[0].frameId !== 0 || results[0].documentId !== selected.document_id || results[0].result?.page_url !== selected.page_url)
     throw new Error("Document changed or visibility was lost. Fresh pairing is required.");
   return results[0].result;
@@ -471,7 +471,7 @@ async function capture(selected, session, revision, tour, intent = null, dedupli
     const structured = await chrome.scripting.executeScript({target: {tabId: selected.tab_id, documentIds: [selected.document_id]}, func: inspectEventSection, args: [selected.account_label]});
         if (structured.length !== 1 || structured[0].frameId !== 0 || structured[0].documentId !== selected.document_id || structured[0].result === undefined)
           throw new Error("Event document changed during collection.");
-        const view = structured[0].result === null ? await current(selected, true) : structured[0].result;
+        const view = structured[0].result === null ? await current(selected, true, session.local_investigation === true) : structured[0].result;
         if (deduplicate && structured[0].result === null && !view.content.split("\n").some(line=>line.trim()===selected.account_label))
           throw new Error("Declared account label is no longer visibly identifiable. Check the account and pair again.");
         let hash = null;

@@ -370,6 +370,8 @@ async function casePicker(expected,selectedId) {
             node(panel,"p",view.overview.summary);
             if (view.overview.highlights.length) node(panel,"p",view.overview.highlights.join(" · "));
           }
+          if (view.table_stats && (view.table_stats.accepted || view.table_stats.skipped))
+            node(panel,"p",view.table_stats.accepted+" visible table rows interpreted · "+view.table_stats.skipped+" unsupported or over budget");
           const text=[...view.capabilities,...view.leads,...view.counts.map(([code,n])=>"Code "+code+" × "+n)].map(name).join(", ");
           cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+view.links+" candidate links"),[view.evidence]);
         }

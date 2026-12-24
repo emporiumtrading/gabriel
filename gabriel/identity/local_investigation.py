@@ -59,6 +59,136 @@ TRANSFER = {
 }
 
 
+# Only complete rows with explicit, closed schemas are interpreted. The markup
+# describes a reported observation. It cannot supply a skill name or permission.
+COLUMN_ALIASES = {
+    "hostname": "host",
+    "device": "host",
+    "computer": "host",
+    "asset": "host",
+    "alert id": "alert_id",
+    "alertid": "alert_id",
+    "incident id": "incident",
+    "status": "state",
+    "result": "outcome",
+    "event type": "activity",
+    "eventid": "eventcode",
+    "event id": "eventcode",
+    "event code": "eventcode",
+    "event count": "count",
+    "log source": "source",
+    "source status": "coverage",
+}
+
+
+def visible_rows(content):
+    header = None
+    for line in content.splitlines()[:1024]:
+        row = line.lstrip("\t")
+        prefix = len(line) - len(row)
+        if prefix not in (1, 2) or len(row) > 1024:
+            header = None
+            continue
+        cells = [x.strip().lower() for x in row.split("\t")]
+        if not 2 <= len(cells) <= 16 or any(
+            not x or len(x) > 160 or not x.isprintable() for x in cells
+        ):
+            header = None
+            continue
+        if prefix == 2:
+            names = [COLUMN_ALIASES.get(x, x) for x in cells]
+            header = names if len(names) == len(set(names)) else None
+        elif header and len(cells) == len(header):
+            fields = dict(zip(header, cells))
+            if any(
+                NEGATIVE.search(value)
+                and not (
+                    value == "no" and key in {"authorized", "mitigated", "reachable"}
+                )
+                for key, value in fields.items()
+            ):
+                continue
+            yield fields
+        else:
+            header = None
+
+
+def table_fact(row):
+    # Extra columns could negate a finding or change its meaning.
+    fields = set(row) - {"host", "alert_id", "incident"}
+    if (
+        fields == {"severity", "state"}
+        and row["severity"] in rules.SEVERITIES
+        and row["state"] in {"open", "resolved"}
+        and ("alert_id" in row or "incident" in row)
+    ):
+        return "alert", dict(severity=row["severity"], state=row["state"])
+    if fields == {"source", "coverage"} and row["coverage"] in {
+        "missing",
+        "stale",
+        "available",
+    }:
+        return "coverage", dict(state=row["coverage"])
+    if fields == {"activity", "outcome", "count"} and re.fullmatch(
+        "[1-9][0-9]{0,5}", row["count"]
+    ):
+        category = {"login": "authentication", "sign-in": "authentication"}.get(
+            row["activity"], row["activity"]
+        )
+        outcome = {"failed": "failure", "succeeded": "success"}.get(
+            row["outcome"], row["outcome"]
+        )
+        if category in {"authentication", "process", "network", "file"} and outcome in {
+            "success",
+            "failure",
+            "observed",
+            "blocked",
+        }:
+            return "activity", dict(
+                category=category, outcome=outcome, count=int(row["count"])
+            )
+    if (
+        fields == {"severity", "reachable", "mitigated"}
+        and "host" in row
+        and row["severity"] in rules.SEVERITIES
+        and all(row[k] in {"yes", "no", "unknown"} for k in ("reachable", "mitigated"))
+    ):
+        return "exposure", {k: row[k] for k in sorted(fields)}
+    if (
+        fields == {"identity event", "authorized"}
+        and row["identity event"]
+        in {
+            "login failure",
+            "login success",
+            "mfa disabled",
+            "privilege grant",
+            "session revocation",
+        }
+        and row["authorized"] in {"yes", "no", "unknown"}
+    ):
+        return "identity", dict(
+            event=row["identity event"].replace(" ", "_"), authorized=row["authorized"]
+        )
+    if (
+        fields == {"cloud finding", "state", "authorized"}
+        and row["cloud finding"]
+        in {
+            "unsigned component",
+            "privileged workload",
+            "policy drift",
+            "public access",
+        }
+        and row["state"] in {"present", "absent"}
+        and row["authorized"] in {"yes", "no", "unknown"}
+    ):
+        return "cloud", dict(
+            finding=row["cloud finding"].replace(" ", "_"),
+            state=row["state"],
+            authorized=row["authorized"],
+        )
+    return None
+
+
 def interpret(case, lease, evidence, digest, when, content, orientation, survey):
     title = " ".join([survey["title"], *survey["headings"]])
     labels = [x for x in LABELS if re.search(r"\b" + re.escape(x) + r"\b", title, re.I)]
@@ -108,7 +238,52 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             for (category, outcome), n in grouped.items():
                 add("activity", category=category, outcome=outcome, count=n)
             caps.append("structured_events")
-    lines = [line.strip() for line in content.splitlines() if line.strip()]
+    table_states = defaultdict(set)
+    table_stats = dict(accepted=0, skipped=0)
+    for row in visible_rows(content):
+        if (
+            set(row) == {"eventcode", "count"}
+            and all(re.fullmatch("[0-9]{1,9}", v) for v in row.values())
+            and len(counts) < 10
+        ):
+            counts.append((row["eventcode"], int(row["count"])))
+            table_stats["accepted"] += 1
+            if "event_counts" not in caps:
+                caps.append("event_counts")
+            continue
+        typed = table_fact(row)
+        if not typed or len(facts) >= 4:
+            table_stats["skipped"] += 1
+            continue
+        kind, data = typed
+        aliases = []
+        for field in ("host", "alert_id", "incident"):
+            value = row.get(field, "")
+            if not re.fullmatch("[a-z0-9][a-z0-9._-]{1,127}", value) or value in {
+                "unknown",
+                "missing",
+                "null",
+                "undefined",
+                "redacted",
+                "none",
+                "localhost",
+            }:
+                continue
+            key = sha256((case + "|" + field + "|" + value).encode()).digest()
+            aliases.append(key)
+            keys.add(key)
+            if kind == "alert":
+                table_states[key].add(data["state"])
+        entity = str(uuid5(UUID(case), aliases[0].hex())) if aliases else None
+        add(kind, entity, **data)
+        table_stats["accepted"] += 1
+    if table_stats["accepted"]:
+        caps.append("visible_table")
+    lines = [
+        line.strip()
+        for line in content.splitlines()
+        if line.strip() and not line.startswith("\t")
+    ]
     # Treat aggregate codes as counts only. Without a log provider a code is ambiguous.
     for i, line in enumerate(lines[:1024]):
         if len(line) > 512 or NEGATIVE.search(line):
@@ -129,6 +304,10 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 continue
             if field == "sha256" and not re.fullmatch("[a-fA-F0-9]{64}", value):
                 continue
+            if field in {"host", "device", "asset"}:
+                field, value = "host", value.lower()
+            if field in {"alert_id", "incident"}:
+                value = value.lower()
             keys.add(sha256((case + "|" + field + "|" + value).encode()).digest())
         if line.lower() in ("eventcode", "eventid", "event_id") and lines[
             i + 1 : i + 2
@@ -225,6 +404,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     )
     return dict(
         overview=overview,
+        table_stats=table_stats,
+        table_states=table_states,
         tab=lease,
         evidence=evidence,
         when=when,
@@ -421,15 +602,31 @@ def coordinate(case, samples):
         for key in sorted(row["keys"]):
             sources[key].append(row)
     links = []
-    for rows in sources.values():
+    for key, rows in sources.items():
         if len({r["tab"] for r in rows}) < 2:
             continue
         refs = list(dict.fromkeys(r["evidence"] for r in rows))
-        if any(link["evidence"] == refs for link in links):
-            continue
+        previous = next((link for link in links if link["evidence"] == refs), None)
         states = {
-            f["data"]["state"] for r in rows for f in r["facts"] if f["type"] == "alert"
+            state
+            for r in rows
+            for state in (
+                r["table_states"].get(key, set())
+                | {
+                    f["data"]["state"]
+                    for f in r["facts"]
+                    if f["type"] == "alert"
+                    and not f["entity_id"]
+                    and not r["table_stats"]["accepted"]
+                }
+            )
         }
+        if previous:
+            if states == {"open", "resolved"}:
+                previous[
+                    "challenge"
+                ] = "Open and resolved alerts appear near the same key. Verify alert IDs and time order."
+            continue
         links.append(
             dict(
                 evidence=refs,
@@ -523,6 +720,7 @@ def coordinate(case, samples):
                     "when",
                     "platform",
                     "overview",
+                    "table_stats",
                     "capabilities",
                     "leads",
                     "counts",

@@ -62,6 +62,8 @@ def run(automatic=False):
                             if changed and req.url == consoles[0] + "/security"
                             else ""
                         )
+                        + '<table><tr><th>Alert ID</th><th>Severity</th><th>Status</th></tr><tr><td>A-1</td><td><span>High</span></td><td><strong>Open</strong></td></tr><tr><td>A-2</td><td hidden>PRIVATE</td><td>Resolved</td></tr></table>'
+                        + '<div role="grid"><div role="row"><span role="columnheader">Log source</span> <span role="columnheader">Coverage</span></div><div role="row"><span role="gridcell">Endpoint</span> <span role="gridcell">Stale</span></div></div>'
                         + '<a href="/alerts">Alerts</a><a href="/delete">Delete</a><form>PRIVATE</form>',
                     )
                 if automatic and req.url == WORK + "/feed":
@@ -191,7 +193,11 @@ def run(automatic=False):
                                 current=True, context=req.post_data_json["context"]
                             )
                         if op == "observe":
-                            assert "PRIVATE" not in req.post_data_json["content"]
+                            observed = req.post_data_json["content"]
+                            assert "PRIVATE" not in observed
+                            assert "\t\tAlert ID\tSeverity\tStatus\n\tA-1\tHigh\tOpen" in observed, repr(observed)
+                            assert "\t\tLog source\tCoverage\n\tEndpoint\tStale" in observed, repr(observed)
+                            assert "\tA-2\tResolved" not in observed
                             result = dict(
                                 observation_id=str(len(calls)), evidence_id="fixture"
                             )

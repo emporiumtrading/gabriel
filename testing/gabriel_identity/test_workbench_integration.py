@@ -2981,7 +2981,7 @@ def test_scoped_local_case_room(case,server,context,payload):
         peers.append((tab,info['token']))
     def capture(index):
         tab,token=peers[index]
-        text='Host: fixture-01\n'+('Critical alert open\nFailed login: 7' if not index else 'High alert resolved\nMFA disabled')
+        text='\t\tHost\tAlert ID\tSeverity\tStatus\n\tfixture-01\tcase-91\t'+('Critical\tOpen\nFailed login: 7' if not index else 'High\tResolved\nMFA disabled')
         code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
         assert code==200
         dest=tab['page_url'].replace('/security','/alerts')
@@ -3007,6 +3007,9 @@ def test_scoped_local_case_room(case,server,context,payload):
     status,html,_=call(server,path,cookie=cookie)
     assert status==200 and 'id="local-room"' in html and 'Stop all case connections' in html
     assert report['revision']==2 and len(report['roles'])==13
+    assert 'case-91' not in data
+    assert all(view['table_stats']['accepted']==1 for view in report['sources'])
+    assert report['roles']['alert_triage']['skill']['executed']
     assert report['roles']['identity_access']['priority']=='urgent_review'
     assert report['correlations'][0]['distinct_sites']==2
     assert 'resolved' in report['correlations'][0]['challenge']

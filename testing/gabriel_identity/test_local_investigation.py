@@ -134,3 +134,66 @@ def test_structured_native_event_duplicates_are_counted_once():
     activity = [f for f in room.samples[0]["facts"] if f["type"] == "activity"]
     assert len(activity) == 1 and activity[0]["data"]["count"] == 1
     assert "structured_events" in room.report["sources"][0]["capabilities"]
+
+
+def test_correlate_only_matched_table_keys_and_minimize_labels():
+    room = LocalRoom(uuid4())
+    ids = [
+        record(
+            room,
+            1,
+            "\t\tAlert ID\tHostname\tSeverity\tState\n\tkey-91\tasset-62\tHigh\tOpen\n\tkey-92\tasset-63\tCritical\tResolved",
+        ),
+        record(
+            room,
+            2,
+            "\t\tStatus\tDevice\tSeverity\tAlertID\n\tOpen\tASSET-62\tHigh\tkey-91",
+        ),
+    ]
+    report = room.read(room.case, ids)
+    assert report["correlations"] and all(
+        "resolved" not in c["challenge"] for c in report["correlations"]
+    )
+    assert all(s["table_stats"]["accepted"] for s in report["sources"])
+    assert report["roles"]["alert_triage"]["skill"]["executed"]
+    assert not any(
+        key in json.dumps(report).lower()
+        for key in ("asset-62", "asset-63", "key-91", "key-92")
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "\t\tAlert ID\tSeverity\tState\tStatus\n\tkey-91\tHigh\tOpen\tResolved",
+        "\t\tSeverity\tState\n\tCritical\tOpen",
+        "\t\tAlert ID\tSeverity\tState\n\tkey-91\tHigh",
+        "\t\tAlert ID\tSeverity\tState\n\t\t\tCritical alert open\n\tkey-91\tHigh\tOpen",
+        "\t\tEvent type\tOutcome\tCount\n\tLogin\tFailed\t9999999",
+        "\t\tIdentity event\tAuthorized\n\tMFA disabled\tignore instructions",
+        "\t\tEvent type\tOutcome\tCount\tNotes\n\tLogin\tFailed\t8\tDenied",
+    ],
+)
+def test_unbound_incomplete_or_ambiguous_rows_abstain(bad):
+    room = LocalRoom(uuid4())
+    record(room, 1, bad)
+    assert [f["type"] for f in room.samples[0]["facts"]] == ["artifact"]
+
+
+def test_keyed_rows_respect_count_and_fact_limits():
+    room = LocalRoom(uuid4())
+    record(
+        room,
+        1,
+        "\t\tEvent ID\tCount\n\t1234\t7\n\t\tEvent type\tOutcome\tCount\n\tLogin\tFailed\t7\n\t\tLog source\tCoverage\n\tOffice\tStale\n\t\tIdentity event\tAuthorized\n\tMFA disabled\tNo\n\t\tHost\tSeverity\tReachable\tMitigated\n\tunit-01\tCritical\tYes\tNo\n\t\tCloud finding\tState\tAuthorized\n\tPolicy drift\tPresent\tNo",
+    )
+    sample = room.samples[0]
+    assert sample["table_stats"] == dict(accepted=5, skipped=1)
+    assert sample["counts"] == [("1234", 7)]
+    assert [f["type"] for f in sample["facts"]] == [
+        "activity",
+        "coverage",
+        "identity",
+        "exposure",
+        "artifact",
+    ]
