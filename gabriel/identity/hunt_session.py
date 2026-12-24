@@ -230,15 +230,47 @@ def facet(stage, marker, pivot, *, reviewed=()):
     )
 
 
-def query(stage, marker, pivot=None):
+# Only counts leave the source. Do not project mail content, addresses,
+# URLs, request bodies or object names from this coverage check.
+COVERAGE_FIELDS = {
+    "mailrows": "isnotnull(coalesce(MessageId,InternetMessageId,message_id)) AND isnotnull(coalesce(RecipientAddress,recipient))",
+    "webrows": "isnotnull(coalesce(http_method,HttpMethod,cs_method)) AND isnotnull(coalesce(url,uri_path,cs_uri_stem))",
+    "zonerows": 'like(lower(coalesce(TargetFilename,"")),"%:zone.identifier")',
+    "auditrows": "in(kind,4663,5145) AND isnotnull(coalesce(ObjectName,RelativeTargetName))",
+    "outrows": "tonumber(coalesce(bytes_out,BytesSent,sent_bytes))>0 AND isnotnull(coalesce(DestinationIp,dest_ip,dest))",
+}
+
+
+def query(stage, marker, pivot=None, *, legacy_inventory=False):
     if not re.fullmatch("g[a-f0-9]{10}", marker):
         raise ValueError("invalid result marker")
     if stage in {"access", "edges", "resources", "lineage", "window"}:
         return facet(stage, marker, pivot)
     base = BASE
     if stage == "inventory":
-        body = FIELDS + " | stats " + SUMMARY + " by stream device"
-        columns = "stream device count starttime endtime"
+        if legacy_inventory:
+            body = FIELDS + " | stats " + SUMMARY + " by stream device"
+            columns = "stream device count starttime endtime"
+        else:
+            flags = ", ".join(
+                f"{name}=if({test},1,0)" for name, test in COVERAGE_FIELDS.items()
+            )
+            measures = " ".join(f"sum({name}) as {name}" for name in COVERAGE_FIELDS)
+            body = (
+                FIELDS
+                + " | eval "
+                + flags
+                + " | stats "
+                + SUMMARY
+                + " "
+                + measures
+                + " by stream device"
+            )
+            columns = (
+                "stream device "
+                + " ".join(COVERAGE_FIELDS)
+                + " count starttime endtime"
+            )
     elif stage == "signals":
         body = (
             FIELDS
@@ -311,7 +343,13 @@ def query(stage, marker, pivot=None):
     else:
         raise ValueError("unsupported query")
     body = " | head 50000" + body
-    if stage in {"signals", "entities"}:
+    if stage == "inventory" and not legacy_inventory:
+        sort = (
+            " | eval priority="
+            + "+".join(COVERAGE_FIELDS)
+            + " | sort 50 -priority -count +stream +device"
+        )
+    elif stage in {"signals", "entities"}:
         sort = (
             " | eval priority=case("
             + ",".join('signal="' + k + '",' + str(v) for k, v in RANK.items())
@@ -342,6 +380,7 @@ def query(stage, marker, pivot=None):
         marker=marker,
         spl=spl,
         columns=[marker if k == "count" else k for k in names],
+        max_rows=50 if stage == "inventory" and not legacy_inventory else LIMIT,
     )
 
 
@@ -373,6 +412,12 @@ def parse(plan, table):
         if not re.fullmatch(r"[1-9][0-9]{0,4}", n) or int(n) > 50000:
             raise ValueError("invalid count")
         row["count"] = int(n)
+        for field in COVERAGE_FIELDS.keys() & row.keys():
+            if not re.fullmatch("0|[1-9][0-9]{0,4}", row[field]) or int(
+                row[field]
+            ) > int(n):
+                raise ValueError("invalid coverage count")
+            row[field] = int(row[field])
         for key in ("starttime", "endtime"):
             if not re.fullmatch(r"[0-9]{1,10}", row[key]):
                 raise ValueError("invalid timestamp")
@@ -382,6 +427,12 @@ def parse(plan, table):
         if "signal" in row and row["signal"] not in RANK:
             raise ValueError("invalid category")
         rows.append(row)
+    if plan["stage"] == "inventory" and "outrows" in plan["columns"]:
+        if (
+            len({(r["stream"], r["device"]) for r in rows}) != len(rows)
+            or sum(r["count"] for r in rows) > 50000
+        ):
+            raise ValueError("invalid inventory groups")
     return rows
 
 
@@ -1025,6 +1076,9 @@ class Hunt:
         groups = {q["stage"]: q for q in self.receipts}
         checks = pivots.role_review(groups, review)
         challenges = list(hunt_challenges.analyze(groups, pivots.external))
+        coverage = pivots.field_coverage(groups.get("inventory"))
+        if coverage:
+            challenges.append(coverage)
         if "access" in groups and (
             comparison := pivots.access_challenge(groups["access"])
         ):
@@ -1059,6 +1113,10 @@ class Hunt:
         identity = groups.get("identity", {}).get("rows", [])
         devices = sorted({r["device"] for r in identity})
         observations = []
+        if coverage:
+            observations.append(
+                groups["inventory"]["ref"] + " · " + coverage["finding"]
+            )
         for role in review["roles"].values():
             for run in role["additional_skills"]:
                 m = run["metrics"]
@@ -1270,6 +1328,8 @@ def replay(receipts, blocked=()):
                 raise ValueError("query mismatch")
             h.queue.pop()
         plan = h.template(plan["stage"], marker)
+        if plan["stage"] == "inventory" and plan["spl"] != receipt["query"]:
+            plan = query("inventory", marker, legacy_inventory=True)
         if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
             # Preserve the exact prior signal-only template, including its scope.
             plan = h.template("resources", marker, include_network=False)

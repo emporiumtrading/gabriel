@@ -43,6 +43,11 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         assert re.fullmatch("g[a-f0-9]{10}", marker)
         values = dict(
             stream="synthetic",
+            mailrows="1",
+            webrows="0",
+            zonerows="1",
+            auditrows="1",
+            outrows="2",
             device="test-71",
             kind="7",
             signal="process",

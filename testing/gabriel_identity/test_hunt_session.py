@@ -9,6 +9,11 @@ def fixture(plan, device="unit-01", signal="process"):
         signal=signal,
         kind="1",
         stream="fixture",
+        mailrows="0",
+        webrows="0",
+        zonerows="0",
+        auditrows="0",
+        outrows="0",
         starttime="1760000000",
         endtime="1760000100",
         principal="a" * 64,
@@ -31,7 +36,10 @@ def fixture(plan, device="unit-01", signal="process"):
 def test_blind_feedback():
     h = Hunt()
     while plan := h.plan():
-        assert "head 50000" in plan["spl"] and "sort 8" in plan["spl"]
+        assert (
+            "head 50000" in plan["spl"]
+            and ("sort 50" if plan["stage"] == "inventory" else "sort 8") in plan["spl"]
+        )
         if plan["stage"] == "timeline":
             assert "unit-01" in plan["spl"] and "1759998200" in plan["spl"]
         h.accept(fixture(plan))
@@ -296,7 +304,10 @@ def test_source_coverage_and_clocks_use_their_own_receipts():
     h.accept(fixture(h.plan()))
     h.accept(fixture(h.plan()))
     roles = h.report()["roles"]
-    (coverage,) = roles["telemetry_health"]["additional_skills"]
+    coverage, fields = roles["telemetry_health"]["additional_skills"]
+    assert fields["name"] == "check_evidence_field_coverage" and fields["evidence"] == [
+        "Q1"
+    ]
     assert coverage["name"] == "map_source_coverage" and coverage["evidence"] == ["Q1"]
     assert coverage["metrics"]["reported_source_count"] == 1
     (timeline,) = roles["incident_scoping"]["additional_skills"]
@@ -1059,3 +1070,47 @@ def test_followup_distinguishes_simultaneous_activity_and_overlapping_groups():
         [dict(group, actor="unknown")],
     )
     assert not missing["simultaneous"]
+
+
+def test_field_counts_validate_group_limits_and_do_not_prove_transfer():
+    from tooling.scripts.gabriel_hunt_pilot import FIXTURE, approved_url
+
+    h = Hunt()
+    plan = h.plan()
+    assert approved_url(FIXTURE, plan["spl"])
+    columns, row = fixture(plan)
+    assert set(columns) == {
+        "stream",
+        "device",
+        "starttime",
+        "endtime",
+        plan["marker"],
+        "mailrows",
+        "zonerows",
+        "webrows",
+        "auditrows",
+        "outrows",
+    }
+    for invalid in ("13", "-1", "00", "0.1", "unknown"):
+        row[columns.index("outrows")] = invalid
+        with pytest.raises(ValueError, match="coverage"):
+            parse(plan, [columns, row])
+    row[columns.index("outrows")] = "12"
+    with pytest.raises(ValueError, match="inventory"):
+        parse(plan, [columns, row, row])
+    h.accept([columns, row])
+    r = h.report()
+    check = next(x for x in r["challenges"] if x["role"] == "telemetry_health")
+    assert check["metrics"]["outrows"] == 12 and check["links"] == [["Q1 row 1"]]
+    assert r["assessment"] == "Unconfirmed"
+    assert replay(r["receipts"])["challenges"] == r["challenges"]
+
+
+def test_legacy_inventory_never_infers_missing_field_counts():
+    h = Hunt()
+    h.pending = query("inventory", h.plan()["marker"], legacy_inventory=True)
+    h.accept(fixture(h.pending))
+    report = replay(h.receipts)
+    assert not any(
+        c["name"] == "check_evidence_field_coverage" for c in report["challenges"]
+    )

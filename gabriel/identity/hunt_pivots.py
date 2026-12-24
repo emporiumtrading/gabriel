@@ -544,3 +544,45 @@ def compare_access_sequences(groups):
         ),
         finding,
     )
+
+
+def field_coverage(group):
+    if not group or not group["rows"] or "outrows" not in group["rows"][0]:
+        return None
+    rows = group["rows"]
+    names = {
+        "mailrows": "message and recipient fields",
+        "webrows": "web request fields",
+        "zonerows": "download zone markers",
+        "auditrows": "object or share audit fields",
+        "outrows": "positive outbound byte counters with destinations",
+    }
+    metrics = {key: sum(row[key] for row in rows) for key in names}
+    links = [
+        [f"{group['ref']} row {index}"]
+        for index, row in enumerate(rows, 1)
+        if any(row[k] for k in names)
+    ]
+    present = [
+        f"{text} ({metrics[key]} records)"
+        for key, text in names.items()
+        if metrics[key]
+    ]
+    missing = [text for key, text in names.items() if not metrics[key]]
+    finding = f"Reviewed {sum(row['count'] for row in rows)} records across {len(rows)} device and source groups."
+    if present:
+        finding += " Observed " + ", ".join(present) + "."
+    if missing:
+        finding += " No recognized " + ", ".join(missing) + " in the returned sample."
+    if len(rows) == 50:
+        finding += " Group limit reached."
+    return dict(
+        role="telemetry_health",
+        name="check_evidence_field_coverage",
+        evidence=[group["ref"]],
+        question="Which records can help test delivery, object access or outbound transfer?",
+        metrics=metrics,
+        links=links,
+        finding=finding,
+        challenge="Field names and coverage vary by source. Counts can overlap. Markers cannot establish origin, and byte counters cannot establish which content was sent.",
+    )
