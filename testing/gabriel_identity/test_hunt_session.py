@@ -1114,3 +1114,28 @@ def test_legacy_inventory_never_infers_missing_field_counts():
     assert not any(
         c["name"] == "check_evidence_field_coverage" for c in report["challenges"]
     )
+
+
+def test_analyst_inventory_groups_only_source_records_and_escapes_labels():
+    from tooling.scripts.gabriel_hunt_pilot import coverage_summary
+
+    rows = [
+        dict(stream="<untrusted>", count=6),
+        dict(stream="other", count=10),
+        dict(stream="<untrusted>", count=8),
+    ]
+    report = dict(
+        receipts=[
+            dict(stage="inventory", ref="Q1", rows=rows),
+            dict(stage="signals", ref="Q2", rows=rows),
+        ]
+    )
+    summary = coverage_summary(report)
+    assert "<untrusted>" not in summary and "&lt;untrusted&gt;" in summary
+    assert "<td>14</td><td>1, 3</td>" in summary
+    assert "not measured" in summary and "Evidence still needed" not in summary
+    report["challenges"] = [
+        dict(name="check_evidence_field_coverage", metrics=dict(mailrows=2, outrows=0))
+    ]
+    summary = coverage_summary(report)
+    assert "network flow records" in summary and "mail delivery records" not in summary

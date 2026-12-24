@@ -34,6 +34,9 @@ button{float:right;padding:.6rem 1rem;background:#ffdca0;color:#191e25;font:inhe
 details,li{padding:7px 0;border-bottom:1px solid #314459;overflow-wrap:anywhere}
 summary{cursor:pointer;color:#ffda97}p{margin:6px 0 10px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #status{color:#a2dfd6}#log{padding-left:22px}.quiet{color:#a5bacb}
+.sources{overflow-x:auto}.sources table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sources th,.sources td{padding:8px 6px;border-bottom:1px solid #314459;text-align:right;vertical-align:top}
+.sources tr>:first-child{text-align:left;overflow-wrap:anywhere;max-width:24em}.sources thead{color:#a2dfd6}
 </style><header><button id="stop">Stop</button><small>GABRIEL / LAB ONLY</small>
 <h1>Blind Splunk review</h1><div id="status" role="status">Checking console</div></header>
 <p class="quiet">One approved tab · up to seven read-only searches · ten minutes · local rules only. Stop prevents the next request. A submitted job may finish.</p>
@@ -223,11 +226,70 @@ def handoff_label(request):
     )
 
 
+def coverage_summary(report):
+    """Count inventory observations once, never add overlapping projections."""
+    group = next(
+        (q for q in report.get("receipts", []) if q["stage"] == "inventory"), None
+    )
+    if not group or not group["rows"]:
+        return ""
+    sources = {}
+    for index, row in enumerate(group["rows"], 1):
+        name = row["stream"]
+        item = sources.setdefault(name, dict(count=0, refs=[]))
+        item["count"] += row["count"]
+        item["refs"].append(str(index))
+    ref = html.escape(group["ref"])
+    out = [
+        '<h2>Source coverage</h2><div class="sources"><table><thead><tr><th scope="col">Reported source</th><th scope="col">Records</th><th scope="col">'
+        + ref
+        + " rows</th></tr></thead><tbody>"
+    ]
+    for name, row in sorted(
+        sources.items(), key=lambda item: (-item[1]["count"], item[0])
+    ):
+        out.append(
+            f'<tr><th scope="row">{html.escape(name)}</th><td>{row["count"]:,}</td><td>{", ".join(row["refs"])}</td></tr>'
+        )
+    out.append(
+        '</tbody></table></div><p class="quiet">Counts cover the displayed inventory groups. The other searches can include the same events.</p>'
+    )
+    check = next(
+        (
+            c
+            for c in report.get("challenges", [])
+            if c["name"] == "check_evidence_field_coverage"
+        ),
+        None,
+    )
+    if not check:
+        out.append("<p>Field coverage was not measured for this inventory.</p>")
+    else:
+        requests = []
+        for field, source in [
+            ("mailrows", "mail delivery records with message references"),
+            ("webrows", "web or proxy request logs"),
+            ("zonerows", "download origin metadata"),
+            ("auditrows", "file or share access audit records"),
+            ("outrows", "network flow records with outbound bytes and destinations"),
+        ]:
+            if check["metrics"].get(field) == 0:
+                requests.append("<li>" + source + "</li>")
+        if requests:
+            out.append(
+                "<h2>Evidence still needed</h2><p>These fields were absent from the sample. Check collection and field mappings before requesting additional sources.</p><ul>"
+                + "".join(requests)
+                + "</ul>"
+            )
+    return "".join(out)
+
+
 def render_findings(report):
     def e(x):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    out.append(coverage_summary(report))
     if report.get("supervision"):
         out.append(
             "<h2>Gabriel · investigation decisions</h2><p>Gabriel prioritizes approved views and checks. Specialists evaluate the evidence locally.</p>"
