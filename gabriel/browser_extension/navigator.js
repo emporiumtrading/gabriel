@@ -116,7 +116,24 @@ export function inspectConsole() {
     const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
     if (hit && node.contains(hit)) headings.push(node.innerText.trim().slice(0,160));
   }
-  const nodes=document.querySelectorAll("a[href]");
+  // Walk open component roots within this document only. Never dispatch a
+  // component event. Every URL still requires gateway admission.
+  const nodes=Array.from(document.querySelectorAll("a[href]"));
+  const roots=[document];
+  let remaining=5000;
+  for (const root of roots) {
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT);
+    while (remaining>0 && roots.length<65 && walker.nextNode()) {
+      remaining--;
+      const shadow=walker.currentNode.shadowRoot;
+      if (!shadow) continue;
+      roots.push(shadow);
+      for (const link of shadow.querySelectorAll("a[href]")) {
+        if (nodes.length>=2000) throw new Error("Too many navigation links. Narrow this view.");
+        nodes.push(link);
+      }
+    }
+  }
   if (nodes.length>2000) throw new Error("Too many navigation links. Narrow this view.");
   const links=[];
   for (const node of nodes) {
@@ -128,10 +145,39 @@ export function inspectConsole() {
     }
     const box=node.getBoundingClientRect();
     if (visible && box.width>0 && box.height>0 && box.top>=0 && box.left>=0 && box.bottom<=innerHeight && box.right<=innerWidth) {
-      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-      if (hit && node.contains(hit)) links.push(node.href);
+      const x=box.left+box.width/2,y=box.top+box.height/2;
+      let target=node;
+      while (target) {
+        const root=target.getRootNode();
+        if (target.closest('form,[contenteditable],[hidden],[aria-hidden=true],[inert],[onclick],[download],[aria-disabled=true],[role=dialog]') ||
+            !target.contains(root.elementFromPoint(x,y))) { visible=false; break; }
+        target=root.host;
+      }
+      if (visible && typeof node.href==="string") links.push(node.href);
     }
   }
   return {title:document.title.slice(0,160),headings,links:Array.from(new Set(links)).slice(0,100),
     identification:"page-reported, unverified",coverage:"partial; visible top-frame links only"};
+}
+
+// Only the explicitly approved local case workflow may expose native navigation
+// disclosures. Never click a custom button, follow a link or submit a form here.
+export function expandNavigationSection(url, expires) {
+  if (location.href!==url || document.readyState!=="complete" || !Number.isFinite(expires) || Date.now()>=expires ||
+      document.querySelector('input[type=password],dialog[open],[aria-modal=true]')) return false;
+  for (const section of Array.from(document.querySelectorAll('nav details:not([open]),[role=navigation] details:not([open])')).slice(0,24)) {
+    if (section.closest('form,[contenteditable],[hidden],[inert],[aria-hidden=true],[onclick],[ontoggle],[onbeforetoggle]') ||
+        section.hasAttribute("name") || section.querySelector("form,button,input,textarea,select,iframe,object,embed,script,img,video,audio,[role=button],[contenteditable],[onclick],[download]")) continue;
+    const label=section.firstElementChild;
+    if (!label?.matches("summary") || label.querySelector('a,button,[role=button]') ||
+        !label.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) ||
+        !/^(?:navigation|modules|monitoring|security|investigations|incidents|alerts|dashboards|reports|analytics|assets|devices|events|logs|markets|research|overview)$/i.test(label.innerText.trim())) continue;
+    const box=label.getBoundingClientRect();
+    if (box.width<=0 || box.height<=0 || box.top<0 || box.left<0 || box.bottom>innerHeight || box.right>innerWidth ||
+        !label.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))) continue;
+    if (!section.querySelector('a[href]')) continue;
+    section.open=true;
+    return true;
+  }
+  return false;
 }

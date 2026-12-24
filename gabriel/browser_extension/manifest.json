@@ -3,7 +3,7 @@
   "name": "Gabriel \u2014 The Defender",
   "version": "0.4.1",
   "minimum_chrome_version": "120",
-  "description": "Review explicitly approved console tabs with bounded scheduled evidence collection and visible coverage gaps.",
+  "description": "Connect an approved HTTPS console tab to a Gabriel case. Preview visible text, redact details and verify capture receipts.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -19,7 +19,14 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Gabriel \u2014 The Defender"
+    "default_title": "Gabriel \u2014 The Defender",
+    "default_icon": {
+      "16": "icon16.png",
+      "24": "icon24.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
   },
   "commands": {
     "_execute_action": {
@@ -31,5 +38,12 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
   },
-  "incognito": "not_allowed"
+  "incognito": "not_allowed",
+  "icons": {
+    "16": "icon16.png",
+    "24": "icon24.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }

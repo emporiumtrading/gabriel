@@ -832,7 +832,8 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     assert call(server,'/personal-providers/revoke',dict(csrf=token),cookie=cookie)[0]==303
 
 
-def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case,server,context,payload):
+@pytest.mark.parametrize("picker",[False,True])
+def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case,server,context,payload,picker):
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     from testing.gabriel_identity.test_browser_observations_integration import CONTENT as OBSERVATION_TEXT
 
@@ -877,7 +878,11 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     assert 'Budget period' in html and 'Capture consent is not yet granted' in html
     assert 'Separate AI-sharing consent is not granted' in html and 'No model call or external action' in html
     assert OBSERVATION_TEXT not in html
-    code,_,headers=call(server,path+'/approve',{'csrf':csrf_token,'observe':'yes'},cookie=cookie)
+    approval={'csrf':csrf_token,'observe':'yes'}
+    if picker:
+        assert call(server,path+'/approve',dict(approval,picker_ticket='bad'),cookie=cookie)[0]==403
+        approval['picker_ticket']=ticket
+    code,_,headers=call(server,path+'/approve',approval,cookie=cookie)
     assert code==303 and headers['Location']==path
     assert extension_call(server,'claim',dict(claim,context=dict(context,document_id=str(uuid4()))))[0]==403
     code,response,headers=extension_call(server,'claim',claim)
@@ -2945,3 +2950,242 @@ def test_parallel_discovery_and_group_stop(case,server,context,payload):
     assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
     for tab,token in moved:
         assert extension_call(server,'observe',dict(payload,context=tab,request_id=str(uuid4()),sequence=2),token)[0]==403
+
+
+@pytest.fixture(params=[False,True],ids=['rules','local-supervisor'])
+def generated_supervisor(tmp_path,monkeypatch,request):
+    if not request.param:
+        monkeypatch.delenv('GABRIEL_HERMES_QUEUE',raising=False)
+        yield False
+        return
+    # The HTTPS Workbench runs in a separate process. Exercise its actual
+    # private queue with generated choices, without starting a model.
+    from threading import Thread,Event
+    from gabriel.identity import hermes_dispatch
+    queue=tmp_path/"priorities"
+    queue.mkdir(mode=0o700)
+    monkeypatch.setenv('GABRIEL_HERMES_QUEUE',str(queue))
+    stop=Event()
+    class Generated:
+        def choose(self,options,summary,check):
+            check()
+            return 0
+    worker=Thread(target=hermes_dispatch.serve,args=(queue,Generated(),stop))
+    worker.start()
+    try:
+        yield True
+    finally:
+        stop.set()
+        worker.join(3)
+        assert not worker.is_alive()
+
+
+@pytest.mark.parametrize("purpose",["investigation","performance_test"])
+def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose):
+    case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/connect-tab'
+    csrf={'csrf':csrf_token}
+    peers=[]
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    status,html,_=call(server,path,cookie=cookie)
+    assert status==200 and 'id="auto-start" disabled' in html and 'id="auto-tabs"' in html
+    assert ('data-view-memory="allowed"' in html)==(purpose=="investigation")
+    for i in range(2):
+        route='/additional' if i else '/start'
+        fields=csrf if i else dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1])
+        code,html,_=call(server,path+route,fields,cookie=cookie)
+        assert code==200
+        ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        tab=dict(context,extension_version='0.4.1',tab_id=7+i,document_id=str(uuid4()),
+                 page_url=f'https://console-{i}.invalid/security')
+        claim=dict(ticket=ticket,context=tab)
+        assert extension_call(server,'workbench-offer',claim)[0]==200
+        approval=dict(csrf,autonomous='yes',picker_ticket=ticket)
+        assert call(server,path+'/investigate',dict(approval,picker_ticket='bad'),cookie=cookie)[0]==403
+        assert call(server,path+'/investigate',approval,cookie=cookie)[0]==303
+        code,response,_=extension_call(server,'claim',claim)
+        assert code==200
+        info=response['result']
+        assert info['local_investigation'] and info['discovery_enabled'] and not info['ai_review_enabled']
+        assert info["view_memory_allowed"] is (purpose=="investigation")
+        peers.append((tab,info['token']))
+    def capture(index):
+        tab,token=peers[index]
+        text='\t\tHost\tAlert ID\tSeverity\tStatus\n\tfixture-01\tcase-91\t'+('Critical\tOpen\nFailed login: 7' if not index else 'High\tResolved\nMFA disabled')
+        text+=('\n\t\tHost\tSeverity\tReachable\tMitigated\n\tfixture-01\tHigh\tYes\tNo'
+               '\n\t\tHost\tCloud finding\tState\tAuthorized\n\tfixture-01\tPolicy drift\tPresent\tNo'
+               if not index else
+               '\n\t\tHost\tResponse check\tPassed\n\tfixture-01\tDependencies\tNo'
+               '\n\t\tHost\tRecovery check\tResult\tBaseline\n\tfixture-01\tRestore\tFail\tStale')
+        code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
+        assert code==200
+        dest=tab['page_url'].replace('/security','/alerts')
+        def prepare(url):
+            return extension_call(server,'navigation-prepare',dict(context=tab,request_id=str(uuid4()),destination_url=url),token)
+        assert prepare(dest)[0]==403
+        snapshot=dict(title='Generated alerts',headings=['Events'],links=[dest,dest+'?filter=all'],identification='page-reported, unverified',
+            coverage='partial; visible top-frame links only')
+        body=dict(context=tab,observation_id=response['result']['observation_id'],snapshot=snapshot)
+        code,review,_=extension_call(server,'orientation-review',body,token)
+        assert code==200 and review['result']['investigation_views']==[tab['page_url'],dest]
+        assert prepare(dest+'?filter=all')[0]==403
+        assert prepare(dest.replace('alerts','traffic'))[0]==403
+        code,intent,_=prepare(dest)
+        assert code==200
+        updated=dict(tab,page_url=dest,document_id=str(uuid4()))
+        assert extension_call(server,'navigation-complete',dict(context=updated,intent_id=intent['result']['id']),token)[0]==200
+        assert extension_call(server,'ai-review',{},token)[0]==403
+    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(capture,range(2)))
+    code,data,headers=call(server,path+'/feed',cookie=cookie)
+    assert code==200 and 'fixture-01' not in data, headers.get('X-Gabriel-Test-Location')
+    report=json.loads(data)['report']
+    status,html,_=call(server,path,cookie=cookie)
+    assert status==200 and 'id="local-room"' in html and 'Stop all case connections' in html
+    assert report['revision']==2 and len(report['roles'])==13
+    assert len(report['alert_conflicts'])==1 and len(report['alert_conflicts'][0]['evidence'])==2
+    assert 'case-91' not in data
+    assert all(view['table_stats']['accepted']==3 for view in report['sources'])
+    for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
+        assert report['roles'][role]['skill']['executed']
+    handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
+    assert len(handoff['evidence'])==2 and 'Shared key' in handoff['reply']
+    assert report['roles']['alert_triage']['skill']['executed']
+    assert report['roles']['identity_access']['priority']=='urgent_review'
+    assert report['correlations'][0]['distinct_sites']==2
+    assert 'resolved' in report['correlations'][0]['challenge']
+    assert report['exchanges'] and report['model_used'] is generated_supervisor
+    if generated_supervisor:
+        assert all(not s['routing']['supervision']['prior'] for s in report['sources'])
+    assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    for tab,token in peers:
+        assert extension_call(server,'heartbeat',dict(context=tab),token)[0]==403
+    history=path.removesuffix('/connect-tab')+'/browser-reviews'
+    code,index,_=call(server,history,cookie=cookie)
+    assert code==200 and '2 recorded views' in index, index[:180]
+    link=re.search(history+r'/[a-f0-9-]{36}',index)[0]
+    code,review,headers=call(server,link,cookie=cookie)
+    assert code==200 and '2 views selected' in review, headers.get('X-Gabriel-Test-Location')
+    assert 'fixture-01' not in review and 'case-91' not in review
+    assert 'same device and alert ID' in review
+    for source in report['sources']:
+        assert '/evidence/'+source['evidence'] in review
+    assert call(server,history+'/'+str(uuid4()),cookie=cookie)[0]==403
+    assert call(server,link,csrf,cookie=cookie)[0]==403
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    other=cases.create_case(tenant.token,'Unrelated generated case')
+    assert call(server,link.replace(str(case['id']),str(other['id'])),cookie=cookie)[0]==403
+    # Matching a label is insufficient without the gateway's audit binding.
+    cases.acquire(tenant.token,case['id'],uuid4(),'{}','Local browser review / '+link.rsplit('/',1)[1],approved=True)
+    assert '2 views selected' in call(server,link,cookie=cookie)[1]
+    # A fresh approval can use verified prior gaps for prioritization only.
+    # No previous lease, source, or finding can become current evidence.
+    code,html,_=call(server,path+'/start',dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+    assert code==200
+    ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+    tab=dict(context,extension_version='0.4.1',tab_id=15,document_id=str(uuid4()),
+             page_url='https://generated-next.invalid/security')
+    claim=dict(ticket=ticket,context=tab)
+    assert extension_call(server,'workbench-offer',claim)[0]==200
+    assert call(server,path+'/investigate',dict(csrf,autonomous='yes',picker_ticket=ticket),cookie=cookie)[0]==303
+    code,response,_=extension_call(server,'claim',claim)
+    assert code==200
+    peers[:]=[(tab,response['result']['token'])]
+    capture(0)
+    missing={role for role,item in report['roles'].items() if not item['skill']['executed']}
+    assert missing
+    code,data,_=call(server,path+'/feed',cookie=cookie)
+    assert code==200
+    fresh=json.loads(data)['report']
+    decision=fresh['sources'][0]['routing'].get('supervision')
+    if generated_supervisor:
+        assert set(decision['prior'])==(missing if purpose=='investigation' else set())
+    else:
+        assert decision is None
+    assert fresh['model_used'] is generated_supervisor and fresh['revision']==1 and not fresh['alert_conflicts']
+    assert not fresh['roles']['recovery_learning']['skill']['executed']
+    assert all(s['evidence'] not in data for s in report['sources'])
+    assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    index=call(server,history,cookie=cookie)[1]
+    recent=next(href for href in re.findall(history+r'/[a-f0-9-]{36}',index) if href!=link)
+    saved=call(server,recent,cookie=cookie)[1]
+    assert ('Gabriel · Alert Triage' in saved) is generated_supervisor and 'Hermes' not in saved
+    from testing.gabriel_identity.test_cases_integration import row_and_file
+    _,artifact=row_and_file(tenant,cases,dict(id=report['sources'][0]['evidence']))
+    artifact.chmod(0o600)
+    artifact.write_bytes(b'generated damaged record')
+    code,blocked,_=call(server,link,cookie=cookie)
+    assert code==200 and 'Review unavailable' in blocked and 'primary skills ran' not in blocked
+
+
+def test_imported_hunt_review(cases,tenant,server):
+    from testing.gabriel_identity.test_hunt_session import Hunt,fixture
+    cookie,csrf,_=connect(server)
+    case=cases.create_case(tenant.token,'Generated hunt',purpose='performance_test')
+    other=cases.create_case(tenant.token,'Other generated case')
+    path='/cases/'+str(case['id'])+'/hunt-reviews'
+    second='/cases/'+str(other['id'])+'/hunt-reviews'
+    assert path in call(server,path.rsplit('/',1)[0],cookie=cookie)[1]
+    assert 'Import a saved hunt' in call(server,path,cookie=cookie)[1]
+    h=Hunt(['lineage'])
+    while p:=h.plan():
+        table=fixture(p)
+        if p['stage']=='inventory':
+            table[1][p['columns'].index('stream')]='<script>test()</script>'
+        h.accept(table)
+    data=dict(version="aggregate-review-v1",run=uuid4().hex,case=str(case['id']),
+              purpose='performance_test',receipts=h.receipts)
+    fields=dict(csrf=csrf,confirm='yes',content=json.dumps(data))
+    for bad in [dict(fields,confirm='no'),dict(fields,csrf='wrong'),
+                dict(fields,content=json.dumps(dict(data,purpose='investigation'))),
+                dict(fields,content=fields['content'].replace('unit-01','unit-99')),
+                dict(fields,content=json.dumps(dict(data,assessment='safe'))),
+                dict(fields,content='{"run":"bad",'+fields['content'][1:])]:
+        assert call(server,path,bad,cookie=cookie)[0]==403
+    assert call(server,second,fields,cookie=cookie)[0]==403
+    status,_,headers=call(server,path,fields,cookie=cookie)
+    assert status==303
+    link=headers['Location']
+    assert call(server,path,fields,cookie=cookie)[2]['Location']==link
+    assert link in call(server,path,cookie=cookie)[1]
+    assert call(server,link.replace(path,second),cookie=cookie)[0]==403
+    status,page,_=call(server,link,cookie=cookie)
+    assert status==200 and 'Offline replay' in page and 'Evidence and custody' in page
+    assert 'Source authenticity' in page and 'Hermes' not in page
+    assert '<script>test()' not in page and '&lt;script&gt;' in page
+    from gabriel.identity.browser_review import previous_gaps
+    from gabriel.identity.service import connection
+    def prior(target):
+        with connection(cases._dsn) as conn:
+            p=cases._human(conn,tenant.token,content=True)
+            return previous_gaps(cases,conn,p,target['id'],str(uuid4()))
+    assert not prior(case) and not prior(other)
+    from tooling.scripts.gabriel_hunt_archive import encode_bundle
+    continuation = encode_bundle(h.receipts, data["case"], data["purpose"], uuid4().hex, inherited=2)
+    for bad_count in (0, True, len(h.receipts)+1):
+        bad = dict(json.loads(continuation), inherited=bad_count)
+        assert call(server,path,dict(fields,content=json.dumps(bad)),cookie=cookie)[0]==403
+    status,_,headers=call(server,path,dict(fields,content=continuation),cookie=cookie)
+    assert status==303 and headers["Location"]!=link
+    assert "2 previously verified tables" in call(server,headers["Location"],cookie=cookie)[1]
+    assert "2 previously verified tables" not in call(server,link,cookie=cookie)[1]
+    assert call(server,path,dict(fields,content=continuation),cookie=cookie)[2]["Location"]==headers["Location"]
+    packed=[]
+    for q in data['receipts']:
+        keys=sorted(q['rows'][0]) if q['rows'] else []
+        packed.append(dict(q,columns=keys,rows=[[r[k] for k in keys] for r in q['rows']]))
+    imported=dict(data,run=uuid4().hex,case=str(other['id']),purpose='investigation',
+                  version='aggregate-review-v2',receipts=packed)
+    status,_,headers=call(server,second,dict(fields,content=json.dumps(imported)),cookie=cookie)
+    assert status==303
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and 'Offline replay' in html and '&lt;script&gt;' in html
+    packed[0]['rows'][0][0]='altered'
+    assert call(server,second,dict(fields,content=json.dumps(imported)),cookie=cookie)[0]==403
+    missing={role for role,item in h.report()['roles'].items()
+             if not any(s['executed'] and s['evidence'] for s in [item['skill'],*item['additional_skills']])}
+    assert missing and set(prior(other))==missing
+    assert not prior(case)

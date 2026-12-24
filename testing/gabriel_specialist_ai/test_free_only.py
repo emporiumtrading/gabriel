@@ -153,3 +153,69 @@ def test_transport_is_pinned(monkeypatch,provider):
     monkeypatch.delenv('GABRIEL_AI_EGRESS_PROXY')
     with pytest.raises(ProbeError):client.send(body)
     assert len(calls)==1
+
+
+def test_case_reservations_reduce_free_budget_without_scoring(tmp_path):
+    folder=tmp_path/'.case-usage'
+    folder.mkdir()
+    (folder/'1.json').write_text(json.dumps(dict(time=50,units=8000,status="reserved")))
+    assert f.capacity("groq",f.case_usage(tmp_path),60)==51
+    assert f.capacity("groq",f.case_usage(tmp_path),86451)==0
+
+
+def test_case_provider_minimized_and_single_attempt(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    from hunt_provider import submit
+    provider="groq"
+    folder=tmp_path/provider
+    folder.mkdir()
+    sent=[]
+    class Saved:
+        def revisions(self, token):return {provider:1}
+        def restore(self, token, p, revision):return ("opaque","")
+    class Transport:
+        def __init__(self, p, key, confirmed_plan, account):
+            assert p==provider and confirmed_plan=="groq:free"
+        def send(self,body):
+            sent.append(body)
+            return dict(model=body["model"],usage=dict(prompt_tokens=200,completion_tokens=80),
+                        choices=[dict(finish_reason="stop",message=dict(content=json.dumps(dict(
+                            reference="E1",hypothesis="May indicate maintenance",alternative="Could reflect misuse",question="Which records agree?"
+                        ))))])
+    monkeypatch.setattr(f,"FreeOnlyTransport",Transport)
+    args=(SimpleNamespace(root=tmp_path),Saved(),"local",provider,"identity_access")
+    with pytest.raises(ValueError):
+        submit(*args,["private-host"])
+    assert not sent
+    facts=["remote login group observed"]
+    result=submit(*args,facts)
+    assert result["status"]=="review"
+    assert f.case_usage(folder)[0]["units"]==280
+    with pytest.raises(ValueError,match="quota or pacing"):
+        submit(*args,facts)
+    assert len(sent)==1
+
+
+def test_hunt_panel_replays_and_stops_before_next_provider(monkeypatch):
+    import hunt_provider as hp
+    from gabriel.identity.hunt_reasoning import FOCUS
+    from testing.gabriel_identity.test_hunt_session import Hunt, fixture
+    h=Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    saved=[]
+    def send(settings,store,token,provider,role,facts,prior):
+        assert all("unit-01" not in x for x in facts)
+        return dict(role=role,opinion=dict(reference="E1"))
+    monkeypatch.setattr(hp,"submit",send)
+    assignments=dict.fromkeys(FOCUS,"cloudflare")
+    args=(None,None,None,h.receipts,assignments)
+    with pytest.raises(ValueError):
+        hp.review_case(*args,check=lambda:None,record=saved.append)
+    def stop():
+        if len(saved)==2:raise InterruptedError
+    with pytest.raises(InterruptedError):
+        hp.review_case(*args,approved=True,check=stop,record=saved.append)
+    assert len(saved)==2 and saved[1]["prior"]==("telemetry_health","E1")
+    saved.clear()
+    hp.review_case(*args,approved=True,check=lambda:None,record=saved.append)
+    assert len(saved)==13

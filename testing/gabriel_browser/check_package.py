@@ -24,7 +24,7 @@ def check():
             for item in archive.infolist():
                 content = archive.read(item)
                 if (item.create_system != 3 or item.external_attr >> 16 != 0o100644
-                        or content != (source / item.filename).read_bytes() or b'\r\n' in content):
+                        or content != (source / item.filename).read_bytes() or (not item.filename.endswith('.png') and b'\r\n' in content)):
                     raise ValueError('unexpected metadata or source bytes')
         try:
             package(source, first)

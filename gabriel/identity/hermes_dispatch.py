@@ -1,0 +1,157 @@
+"""Bounded, local-only role selection. The worker cannot supply a tool or URL."""
+import json
+import os
+from pathlib import Path
+import re
+import time
+import subprocess
+from uuid import uuid4
+
+ROLES = frozenset(
+    "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
+)
+
+
+def validated(packet):
+    if type(packet) is not dict or set(packet) - {"pending"} != {
+        "options",
+        "gaps",
+        "prior",
+        "last",
+        "conflict",
+    }:
+        raise ValueError("Invalid delegation")
+    for key in ("options", "gaps", "prior", "last", "pending"):
+        group = packet.get(key, [])
+        if (
+            type(group) is not list
+            or len(group) > len(ROLES)
+            or any(type(x) is not str or x not in ROLES for x in group)
+            or len(set(group)) != len(group)
+        ):
+            raise ValueError("Unknown role")
+    if (
+        not set(packet.get("pending", [])).issubset(packet["options"])
+        or not packet["options"]
+        or len(packet["last"]) > 1
+        or type(packet["conflict"]) is not bool
+    ):
+        raise ValueError("Invalid context")
+    return packet
+
+
+def publish(path, value):
+    temp = path.with_suffix(".tmp-" + uuid4().hex)
+    try:
+        with os.fdopen(
+            os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
+        ) as f:
+            json.dump(value, f)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def read(path):
+    with os.fdopen(
+        os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb"
+    ) as f:
+        data = f.read(4097)
+        if len(data) > 4096:
+            raise ValueError("Frame too large")
+        return json.loads(data)
+
+
+def request(root, packet, cancelled, timeout=25):
+    nonce = uuid4().hex
+    query = Path(root) / (nonce + ".request")
+    reply = query.with_suffix(".reply")
+    deadline = time.monotonic() + timeout
+    try:
+        publish(query, validated(packet))
+        while not cancelled() and time.monotonic() < deadline:
+            if reply.exists():
+                role = read(reply)
+                if role in packet["options"] and not cancelled():
+                    return role
+                break
+            time.sleep(0.05)
+    except (ValueError, OSError):
+        pass
+    finally:
+        for path in (query, reply):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+    return None
+
+
+def serve(root, supervisor, stop):
+    """Serve a private, single-installation directory. Never retain cross-run history."""
+    while not stop.is_set():
+        while not stop.is_set():
+            query = next(
+                (
+                    x
+                    for x in Path(root).glob("*.request")
+                    if re.fullmatch("[0-9a-f]{32}.request", x.name)
+                ),
+                None,
+            )
+            if query:
+                break
+            stop.wait(0.05)
+        else:
+            return
+        reply = query.with_suffix(".reply")
+
+        def check():
+            if stop.is_set() or not query.exists():
+                raise InterruptedError
+
+        try:
+            packet = validated(read(query))
+            options = packet["options"]
+
+            def labels(key):
+                return (
+                    ", ".join(
+                        x.replace("_", " ") for x in packet.get(key, []) if x in options
+                    )
+                    or "none"
+                )
+
+            summary = (
+                "Choose a lead for a read-only evidence review. Among the offered roles, "
+                + "current coverage gaps: "
+                + labels("gaps")
+                + ". Previous coverage gaps: "
+                + labels("prior")
+                + ". Unanswered questions from the previous review: "
+                + labels("pending")
+                + ". Treat them as priorities only, never as current findings. Last lead among these roles: "
+                + labels("last")
+                + ". Conflicting observations: "
+                + str(packet["conflict"])
+            )
+            index = supervisor.choose(
+                ["delegate " + role for role in options], summary, check
+            )
+            check()
+            publish(reply, options[index])
+            while query.exists() and not stop.wait(0.05):
+                pass
+        except (ValueError, OSError, subprocess.SubprocessError, RuntimeError):
+            if query.exists():
+                publish(reply, None)
+                while query.exists() and not stop.wait(0.05):
+                    pass
+            if (
+                not stop.is_set()
+                and hasattr(supervisor, "worker")
+                and not supervisor.worker
+            ):
+                supervisor.__enter__()
+        finally:
+            reply.unlink(missing_ok=True)

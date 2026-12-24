@@ -1,0 +1,148 @@
+"""Rebuild a local review from case evidence without acquiring a browser lease."""
+from html import escape
+import json
+from uuid import uuid5
+
+from gabriel.identity.cases import iso
+from gabriel.identity.console_orientation import RUN_PREFIX, VERSION
+from gabriel.identity.evidence_store import EvidenceError
+from gabriel.identity.local_investigation import coordinate, interpret, update_views
+from gabriel.identity.service import AccessDenied, _audit, connection, identifier
+
+# A user-supplied evidence label alone must never grant membership in a run.
+BOUND = """
+ FROM gabriel_identity.evidence_objects e
+ WHERE e.organization_id=%s AND e.case_id=%s AND EXISTS (
+ SELECT 1 FROM gabriel_identity.audit_events a WHERE a.organization_id=e.organization_id
+ AND a.target_id=e.id AND a.event='browser.local_view_recorded')
+"""
+
+
+def read_view(service, conn, p, row):
+    value = json.loads(service._verify(conn, row))
+    parent = service._evidence(conn, p, row["parent_id"])
+    obs = service._observation(conn, p, parent["ingestion_id"])
+    lease = conn.execute(
+        """SELECT id,case_id FROM gabriel_identity.browser_leases
+        WHERE organization_id=%s AND id=%s""", (p.organization_id, obs["lease_id"])
+    ).fetchone()
+    if (not lease or lease["case_id"] != row["case_id"]
+            or obs["state"] != "captured" or obs["evidence_id"] != parent["id"]
+            or row["ingestion_id"] != uuid5(obs["id"], VERSION)
+            or value["version"] != VERSION or value["case_id"] != str(row["case_id"])
+            or value["evidence_id"] != str(parent["id"])
+            or value["evidence_digest"] != parent["digest"]
+            or service._captured_artifact(conn, p, obs, lease)["id"] != parent["id"]):
+        raise EvidenceError("browser_review_binding_invalid")
+    service._receipt(conn, p, obs)
+    raw = service._verify(conn, parent)
+    for item in (parent, row):
+        service._custody(conn, p, item, "accessed")
+    return interpret(str(row["case_id"]), str(lease["id"]), str(parent["id"]),
+                     parent["digest"], iso(obs["observed_at"]).replace("+00:00", "Z"),
+                     raw.decode("utf-8"), value, dict(title="", headings=[]))
+
+
+def previous_gaps(service, conn, p, case, run, *, pending=None):
+    # Only verified evidence from the most recent distinct run in this case.
+    scope = (p.organization_id, case)
+    latest = conn.execute("SELECT e.source_label" + BOUND +
+        " AND e.source_label<>%s ORDER BY e.observed_at DESC,e.id DESC LIMIT 1",
+        (*scope, RUN_PREFIX + run)).fetchone()
+    if not latest:
+        from gabriel.identity.hunt_review import initial_gaps
+        return initial_gaps(service, conn, p, case, pending=pending)
+    rows = conn.execute("SELECT e.*" + BOUND +
+        " AND e.source_label=%s ORDER BY e.observed_at,e.id LIMIT 257 FOR UPDATE OF e",
+        (*scope, latest["source_label"])).fetchall()
+    if not rows or len(rows)>256:
+        return []
+    samples = []
+    for row in rows:
+        samples = update_views(samples, read_view(service, conn, p, row))
+    report = coordinate(str(case), samples)
+    return [role for role,v in report["roles"].items() if not v["skill"]["executed"]]
+
+
+def history(service, token, case_id, run_id):
+    with connection(service._dsn) as conn:
+        p = service._human(conn, token, content=True)
+        case = service._case(conn, p, case_id)
+        scope = (p.organization_id, case["id"])
+        base = "/cases/" + str(case["id"])
+        path = base + "/browser-reviews"
+        body = f'<p><a href="{base}">Return to case</a></p>'
+        if not run_id:
+            rows = conn.execute(
+                "SELECT e.source_label,max(e.observed_at) AS latest,count(*) AS total" + BOUND
+                + " GROUP BY e.source_label ORDER BY latest DESC LIMIT 12", scope
+            ).fetchall()
+            body += ("<p>Latest 12 automatic investigations with recorded run IDs. "
+                     "Manual captures and older ungrouped evidence remain in the case. "
+                     "Opening a review does not connect a tab or contact a model.</p>")
+            if not rows:
+                return body + "<p>No automatic runs recorded yet.</p>"
+            for row in rows:
+                key = identifier(row["source_label"].removeprefix(RUN_PREFIX))
+                body += (f'<p><a href="{path}/{key}">Review {iso(row["latest"])}</a>'
+                         f' · {row["total"]} recorded views</p>')
+            return body
+        rows = conn.execute(
+            "SELECT e.*" + BOUND
+            + " AND e.source_label=%s ORDER BY e.observed_at,e.id LIMIT 257 FOR UPDATE OF e",
+            (*scope, RUN_PREFIX + str(identifier(run_id)))
+        ).fetchall()
+        if not rows:
+            raise AccessDenied("browser_review_not_accessible")
+        body += f'<p><a href="{path}">All browser investigations</a></p>'
+        if len(rows) > 256:
+            return body + "<p>Review exceeds the 256 capture limit.</p>"
+        samples = []
+        try:
+            for row in rows:
+                samples = update_views(samples, read_view(service, conn, p, row))
+        except EvidenceError:
+            return body + "<p>Review unavailable. A required record could not be verified.</p>"
+        report = coordinate(str(case["id"]), samples)
+        _audit(conn, "browser.local_review_rebuilt", p, case["id"])
+        return body + render(base, report, len(rows))
+
+
+def render(base, report, count):
+    ids = [s["evidence"] for s in report["sources"]]
+
+    def cites(refs):
+        return " ".join(f'<a href="{base}/evidence/{identifier(ref)}">View {ids.index(ref)+1}</a>'
+                        for ref in refs if ref in ids)
+
+    roles = report["roles"]
+    ran = sum(r["skill"]["executed"] for r in roles.values())
+    body = (f'<h2>{ran} of {len(roles)} primary skills ran</h2>'
+            f'<p>{len(ids)} views selected from {count} recorded captures. '
+            'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
+            'Source authenticity and compromise remain unverified.</p>')
+    for view in report["sources"]:
+        plan = (view.get("routing") or {}).get("supervision")
+        if plan:
+            label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]
+                     else "Gabriel · local rules used for this view")
+            if plan.get("pending"):
+                label += " · Prior questions for " + ", ".join(role.replace("_"," ") for role in plan["pending"])
+            body += f'<p>{escape(label)} · {len(plan["prior"])} previous gaps · {len(plan["gaps"])} current gaps {cites([view["evidence"]])}</p>'
+    for item in report["alert_conflicts"]:
+        body += f'<p class="notice">{escape(item["challenge"])} {cites(item["evidence"])}</p>'
+    for name, role in roles.items():
+        body += (f'<details><summary>{escape(name.replace("_", " ").title())} · '
+                 f'{escape(role["skill"]["status"])}</summary>'
+                 f'<p>{escape(role["finding"])} {cites(role["evidence"])}</p>'
+                 f'<p>{escape(role["challenge"])}</p>')
+        for skill in [role["skill"], *role["additional_skills"]]:
+            metrics = ", ".join(f"{k.replace('_',' ')} {v}" for k,v in skill["metrics"].items())
+            body += (f'<p>{escape(skill["name"].replace("_"," "))} · {escape(skill["status"])} '
+                     f'{escape(metrics)} {cites(skill["evidence"])}</p>')
+        body += "</details>"
+    body += "<h2>Specialist handoffs</h2>"
+    for item in report["exchanges"]:
+        body += (f'<p>{escape(item["sender"])} → {escape(item["recipient"])} · '
+                 f'{escape(item["reply"])} {cites(item["evidence"])}</p>')
+    return body + "<h2>Selected evidence</h2><p>" + cites(ids) + "</p>"
