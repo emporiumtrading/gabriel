@@ -207,7 +207,7 @@ class BrowserGateway:
                 args=(self._human,self._peer,body['context'],body['observation_id'],body['snapshot'])
                 if self.local_room:
                     from gabriel.identity.console_orientation import process
-                    return process(self.service,*args,room=self.local_room)
+                    return process(self.service,*args,room=self.local_room,remember=self.view_memory_allowed)
                 return self.service.review_console_orientation(*args)
             if set(body)!={'context'} or approved_context(body['context'])!=self.context:
                 raise AccessDenied('gateway_scope_changed')

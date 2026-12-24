@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 from check_package import ROOT, package
 
 
-def run(pw, port, pin, ticket):
+def run(pw, port, pin, ticket, *, hermes=False):
     if (
         type(port) is not int
         or not 1024 <= port <= 65535
@@ -57,7 +57,7 @@ def run(pw, port, pin, ticket):
         )
 
         try:
-            ctx.set_default_timeout(6000)
+            ctx.set_default_timeout(20000 if hermes else 6000)
             work = ctx.pages[0]
             _ = work.goto(origin + "/claim")
             work.locator("input[name=ticket]").fill(ticket)
@@ -111,13 +111,19 @@ def run(pw, port, pin, ticket):
                     },
                 ][int("other.invalid" in req)]
                 state = "Resolved" if "other.invalid" in req else "Open"
-                modules["security"] += table("Host|Alert ID|Severity|State", "fixture-01|item-42|High|" + state)
+                modules["security"] += table(
+                    "Host|Alert ID|Severity|State", "fixture-01|item-42|High|" + state
+                )
                 # Early help links cannot consume the review budget before
                 # supported modules are assessed.
                 ignored = "".join(f'<a href="/unlisted-{n}">.</a>' for n in range(25))
-                links = ignored + '<span><template shadowrootmode="open"><span><template shadowrootmode="open">' + "".join(
-                    '<a href="/' + key + '">' + key + "</a> "
-                    for key in reversed(modules)
+                links = (
+                    ignored
+                    + '<span><template shadowrootmode="open"><span><template shadowrootmode="open">'
+                    + "".join(
+                        '<a href="/' + key + '">' + key + "</a> "
+                        for key in reversed(modules)
+                    )
                 )
                 route.fulfill(
                     content_type="text/html",
@@ -125,7 +131,7 @@ def run(pw, port, pin, ticket):
                     + modules[req.rsplit("/", 1)[-1]]
                     + "<nav><details><summary>Modules</summary>"
                     + links
-                    + '</template></span></template></span></details></nav>'
+                    + "</template></span></template></span></details></nav>"
                     + '<form><span><template shadowrootmode="open"><a href="/alerts">Excluded</a></template></span></form>',
                 )
 
@@ -154,7 +160,7 @@ def run(pw, port, pin, ticket):
             work.click("#auto-start")
 
             expect(work.locator("#room-status")).to_contain_text(
-                "13 of 13 specialists ran", timeout=65000
+                "13 of 13 specialists ran", timeout=185000 if hermes else 65000
             )
             report = work.evaluate(
                 "async()=> (await (await fetch(location.pathname+'/feed')).json()).report"
@@ -163,9 +169,15 @@ def run(pw, port, pin, ticket):
             expect(work.locator("#room-results")).to_contain_text(
                 "29 links seen · 3 eligible destinations"
             )
-            expect(work.locator("#room-results")).to_contain_text(
-                "recovery learning needed evidence"
-            )
+            if hermes:
+                plans = [x["routing"]["supervision"] for x in report["sources"]]
+                print("Local lead assignments", [x["lead"] for x in plans], flush=True)
+                assert all(x["lead"] and x["recipient"] for x in plans)
+                expect(work.locator("#room-results")).to_contain_text("Hermes ·")
+            else:
+                expect(work.locator("#room-results")).to_contain_text(
+                    "recovery learning needed evidence"
+                )
             assert all(s["routing"]["eligible"] == 3 for s in report["sources"])
             assert "unlisted-" not in json.dumps(
                 [s["routing"] for s in report["sources"]]
@@ -175,14 +187,16 @@ def run(pw, port, pin, ticket):
             ]
             # The alert activates incident scoping, which requests hunting
             # evidence. The response check still calls for recovery evidence.
-            assert first_console[:3] == [
-                "https://console.invalid/security",
-                "https://console.invalid/events",
-                "https://console.invalid/backups",
-            ]
+            assert first_console[0].endswith("/security")
+            if not hermes:
+                assert first_console[:3] == [
+                    "https://console.invalid/security",
+                    "https://console.invalid/events",
+                    "https://console.invalid/backups",
+                ]
             assert (
                 len(report["exchanges"]) == 13 == len(report["roles"])
-                and not report["model_used"]
+                and report["model_used"] is hermes
             )
             assert all(
                 r["skill"]["executed"] and r["skill"]["evidence"]
@@ -191,10 +205,18 @@ def run(pw, port, pin, ticket):
             assert "fixture-01" not in json.dumps(report)
             assert "item-42" not in json.dumps(report)
             assert len(report["alert_conflicts"]) == 1
-            expect(work.locator("#room-results")).to_contain_text("same device and alert ID")
+            expect(work.locator("#room-results")).to_contain_text(
+                "same device and alert ID"
+            )
             expect(work.locator("#room-results")).to_contain_text("check alert history")
-            other = [link for link in visits if link.startswith("https://other.invalid/")]
-            assert other[:2] == ["https://other.invalid/security","https://other.invalid/timeline"]
+            other = [
+                link for link in visits if link.startswith("https://other.invalid/")
+            ]
+            if not hermes:
+                assert other[:2] == [
+                    "https://other.invalid/security",
+                    "https://other.invalid/timeline",
+                ]
             handoff = next(
                 item
                 for item in report["exchanges"]
@@ -219,6 +241,8 @@ def run(pw, port, pin, ticket):
             work.get_by_text("Browser investigation history", exact=True).click()
             work.locator('a[href*="/browser-reviews/"]').first.click()
             expect(work.locator("body")).to_contain_text("13 of 13 primary skills ran")
+            if hermes:
+                expect(work.locator("body")).to_contain_text("Hermes ·")
             expect(work.locator("body")).to_contain_text("8 views selected from 8")
             expect(work.locator("body")).to_contain_text("same device and alert ID")
             work.goto(feed2.removesuffix("/feed"))

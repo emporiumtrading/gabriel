@@ -372,7 +372,7 @@ async function casePicker(expected,selectedId) {
       const roles=Object.values(r?.roles||{});
       const active=roles.filter(x=>executed(x).length);
       const calls=active.reduce((total,x)=>total+executed(x).length,0);
-      const line=current+" of "+tabs.length+" connections current · "+(r?.revision||0)+" views processed · local rules only"+
+      const line=current+" of "+tabs.length+" connections current · "+(r?.revision||0)+" views processed · "+(r?.model_used?"local Hermes + rules":"local rules only")+
         (roles.length?" · "+active.length+" of "+roles.length+" specialists ran evidence-linked skills ("+calls+" calls)":"");
       if (status.textContent!==line) status.textContent=line;
       const signature=JSON.stringify([tabs,r?.revision]);
@@ -395,6 +395,9 @@ async function casePicker(expected,selectedId) {
           const routes=view.routing;
           const coverage=routes ? routes.observed+" links seen · "+routes.eligible+" eligible destinations" : view.links+" candidate links";
           cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+coverage),[view.evidence]);
+          const plan=routes?.supervision;
+          if (plan) node(panel,"p",(plan.lead ? "Hermes · "+name(plan.lead)+" → "+name(plan.recipient) :
+            "Local rules · Hermes unavailable or superseded")+" · "+plan.prior.length+" previous gaps · "+plan.gaps.length+" current gaps");
           if (routes?.alert_history)
             node(panel,"p","Review priority at capture · check alert history because two tabs reported different states.");
           else if (routes?.missing_role)

@@ -6,6 +6,7 @@ import select
 import subprocess
 from urllib.parse import urlsplit
 
+from gabriel.identity.hermes_dispatch import ROLES
 from gabriel.identity.surface_memory import SurfaceMemory
 from gabriel.identity.page_context import SECTIONS, section
 from gabriel.hermes.local_supervisor import REVISION
@@ -18,9 +19,7 @@ ALLOWED = {"review " + part for part in SECTIONS} | {
     "inspect resource groups for file activity",
     "inspect access groups for identity activity",
 }
-ROLES = frozenset(
-    "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
-)
+ALLOWED.update("delegate " + role for role in ROLES)
 SIGNALS = frozenset(
     "audit_clear process_review explicit_auth registry process_access account_change failed_login process network file dns login other".split()
 )
@@ -94,7 +93,7 @@ class Supervisor:
             bufsize=0,
         )
         try:
-            if self._read(90) != {"ready": REVISION}:
+            if self._read(180) != {"ready": REVISION}:
                 raise RuntimeError("Unexpected Hermes runtime")
         except BaseException:
             self.__exit__()
@@ -123,30 +122,42 @@ class Supervisor:
             type(x) is str and re.fullmatch("[a-z0-9_ -]{1,72}", x) for x in recent
         ):
             raise ValueError("Invalid memory")
+
+        # Use human-readable role names in the local model prompt.
+        def label(value):
+            return value.replace("_", " ") if value.startswith("delegate ") else value
+
         prompt = (
             "Recent priorities: "
             + ", ".join(recent)
             + ". "
             + summary
             + " Options: "
-            + "; ".join(f"{i}: {x}" for i, x in enumerate(options))
+            + "; ".join(f"{i}: {label(x)}" for i, x in enumerate(options))
         )
         if len(prompt.encode()) > 5000:
             raise ValueError("Decision too large")
         self._send(prompt=prompt, count=len(options))
         if self._read(45) != {"inference": prompt}:
             raise RuntimeError("Unbound inference")
-        check()
-        answer = subprocess.run(
-            [self.model],
-            input=prompt + "\n",
-            capture_output=True,
-            text=True,
-            timeout=45,
-            check=True,
-        ).stdout.strip()
-        if not re.fullmatch("[0-9]{1,2}", answer) or int(answer) >= len(options):
-            raise ValueError("Invalid on-device selection")
+        try:
+            check()
+            answer = subprocess.run(
+                [self.model],
+                input=prompt + "\n",
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=True,
+            ).stdout.strip()
+            if not re.fullmatch("[0-9]{1,2}", answer) or int(answer) >= len(options):
+                raise ValueError("Invalid on-device selection")
+        except BaseException:
+            # Discard a partially completed native exchange before another tab
+            # can submit a prompt. No implicit choice on model failure.
+            if self.worker and hasattr(self.worker, "stdin"):
+                self.__exit__()
+            raise
         self._send(index=int(answer))
         result = self._read(45)
         if type(result.get("decision")) is not int or result != {
@@ -156,6 +167,8 @@ class Supervisor:
         check()
         choice = options[int(answer)]
         self.log.append(dict(selected=choice, options=options))
+        if choice.startswith("delegate "):
+            return int(answer)
         self.history = (self.history + [choice])[-32:]
         self.memory.update(
             [
@@ -222,3 +235,36 @@ class Supervisor:
         self.memory.forget()
         self.history = []
         self.log = []
+
+
+def workbench():
+    """Run the private bridge for one Workbench installation, without network access."""
+    import argparse
+    import os
+    from threading import Event
+    from uuid import uuid4
+    from gabriel.identity.hermes_dispatch import serve
+    from tempfile import TemporaryDirectory
+
+    parser = argparse.ArgumentParser(description=workbench.__doc__)
+    parser.add_argument("--image", required=True)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--queue", required=True, type=Path)
+    args = parser.parse_args()
+    info = args.queue.stat()
+    if (
+        args.queue.is_symlink()
+        or not args.queue.is_dir()
+        or info.st_uid != os.getuid()
+        or info.st_mode & 0o077
+    ):
+        parser.error("Use a private operator-owned queue directory")
+    with TemporaryDirectory() as root, Supervisor(
+        args.image, args.model, root, uuid4().hex, ["workbench"], blind=True
+    ) as agent:
+        print("Local Hermes ready for up to 60 Workbench decisions.", flush=True)
+        serve(args.queue, agent, Event())
+
+
+if __name__ == "__main__":
+    workbench()

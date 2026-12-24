@@ -1,6 +1,8 @@
 """Session-scoped, provider-free specialist review of approved console observations."""
 from collections import Counter, defaultdict
 import json
+import os
+from gabriel.identity import hermes_dispatch
 from hashlib import sha256
 import re
 from threading import Lock
@@ -78,6 +80,7 @@ def history_route(url):
 
 
 def order_views(orientation, report, tab=None):
+    lead = orientation.get("supervision", {}).get("lead")
     roles = report["roles"]
     missing = {
         role for role, result in roles.items() if not result["skill"]["executed"]
@@ -94,6 +97,8 @@ def order_views(orientation, report, tab=None):
             return -2
         if followup and history_route(link):
             return -1
+        if lead and role == lead:
+            return -0.5
         if role in missing:
             return 0 if role in requests else 1
         return 2 if role else 3
@@ -530,7 +535,9 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         capabilities=caps,
         leads=sorted({x["family"] for x in passages["findings"]}),
         links=orientation["read_only_candidate_count"],
-        routing=None,
+        routing=dict(supervision=orientation["supervision"])
+        if "supervision" in orientation
+        else None,
     )
 
 
@@ -735,6 +742,10 @@ def conflicting_alerts(samples):
 
 
 def coordinate(case, samples):
+    routing = samples[-1].get("routing") or {}
+    lead = (routing.get("supervision") or {}).get("lead")
+    priority = [lead, TRANSFER[lead]] if lead in ROLES else []
+    sequence = list(dict.fromkeys([*priority, *ROLES]))
     sources = defaultdict(list)
     for row in samples:
         for key in sorted(row["keys"]):
@@ -781,7 +792,7 @@ def coordinate(case, samples):
         facts=[f for s in samples for f in s["facts"]],
     )
     roles = {}
-    for role in ROLES:
+    for role in sequence:
         result = rules.analyze(role, doc, "evidence/" + samples[-1]["evidence"])
         refs = list(
             dict.fromkeys(
@@ -845,7 +856,8 @@ def coordinate(case, samples):
 
     bindings = {role: role_bindings(role) for role in roles}
     exchanges = []
-    for sender, recipient in TRANSFER.items():
+    for sender in sequence:
+        recipient = TRANSFER[sender]
         a, b = roles[sender], roles[recipient]
         if not a["evidence"]:
             continue
@@ -906,7 +918,9 @@ def coordinate(case, samples):
         alert_conflicts=list(conflicting_alerts(samples)),
         exchanges=exchanges,
         attack_status="unknown",
-        model_used=False,
+        model_used=any(
+            (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
+        ),
         confidence="unqualified",
         coverage="partial",
         sources=[
@@ -992,6 +1006,69 @@ class LocalRoom:
         self.revision = 0
         self.closed = False
         self.routes = defaultdict(set)
+        self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
+        self.decisions = {}
+        self.tab_versions = defaultdict(int)
+
+    def plan(self, case, prior, **values):
+        if str(case) != self.case:
+            raise AccessDenied("investigation_case_changed")
+        item = interpret(self.case, **values)
+        with self.lock:
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            if item["evidence"] in self.decisions:
+                return self.decisions[item["evidence"]]
+            revision = self.tab_versions[item["tab"]]
+            samples = update_views(self.samples, item)
+            last = next(
+                (
+                    s["routing"]["supervision"]["lead"]
+                    for s in reversed(self.samples)
+                    if (s["routing"] or {}).get("supervision", {}).get("lead")
+                ),
+                None,
+            )
+        report = coordinate(self.case, samples)
+        gaps = [k for k, v in report["roles"].items() if not v["skill"]["executed"]]
+        seen = {s["page"] for s in samples if s["tab"] == item["tab"]}
+        links = order_views(values["orientation"], report, item["tab"])
+        options = list(
+            dict.fromkeys(
+                module_role(link)
+                for link in links
+                if module_role(link) and sha256(link.encode()).digest() not in seen
+            )
+        )
+        if not options:
+            options = [role for role in ROLES if role not in gaps] or list(ROLES)
+        packet = dict(
+            options=options,
+            gaps=gaps,
+            prior=prior,
+            last=[last] if last else [],
+            conflict=bool(report["alert_conflicts"]),
+        )
+        lead = hermes_dispatch.request(
+            self.queue,
+            packet,
+            lambda: self.closed or self.tab_versions[item["tab"]] != revision,
+        )
+        with self.lock:
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            if revision != self.tab_versions[item["tab"]]:
+                lead = None
+            decision = dict(
+                lead=lead,
+                recipient=TRANSFER.get(lead),
+                gaps=gaps,
+                prior=prior,
+                conflict=packet["conflict"],
+            )
+            if len(self.decisions) >= 256:
+                raise AccessDenied("investigation_view_limit")
+            return self.decisions.setdefault(item["evidence"], decision)
 
     def record(self, case, **values):
         if str(case) != self.case:
@@ -1032,6 +1109,7 @@ class LocalRoom:
                 and alert_followup(report, item["tab"])
             )
             item["routing"] = dict(
+                **(item["routing"] or {}),
                 alert_history=checking_state,
                 observed=orientation.get("observed_link_count", item["links"]),
                 eligible=len(candidates),
@@ -1043,6 +1121,7 @@ class LocalRoom:
             )
             report["sources"][-1]["routing"] = item["routing"]
             self.revision += 1
+            self.tab_versions[item["tab"]] += 1
             self.samples = samples
             self.report = dict(report, revision=self.revision)
             return [link for link in ordered if link in routes]
@@ -1066,5 +1145,6 @@ class LocalRoom:
         with self.lock:
             self.closed = True
             self.routes.clear()
+            self.decisions.clear()
             self.samples = []
             self.report = None

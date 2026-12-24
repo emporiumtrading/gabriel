@@ -371,3 +371,75 @@ def test_conflicting_alerts_prioritize_only_observed_history_on_affected_tabs(ch
     capture(2, original)
     assert not room.report["alert_conflicts"]
     assert not room.report["sources"][-1]["routing"]["alert_history"]
+
+
+def test_hermes_closed_vocabulary_and_all_roles(tmp_path):
+    from threading import Event, Thread
+    from gabriel.identity import hermes_dispatch as dispatch
+
+    assert set(ROLES) == dispatch.ROLES
+
+    class Agent:
+        def choose(self, options, summary, check):
+            check()
+            assert options == ["delegate " + role for role in ROLES]
+            return self.index
+
+    stop = Event()
+    agent = Agent()
+    worker = Thread(target=dispatch.serve, args=(tmp_path, agent, stop))
+    worker.start()
+    packet = dict(options=list(ROLES), gaps=[], prior=[], last=[], conflict=False)
+    try:
+        for i, role in enumerate(ROLES):
+            agent.index = i
+            assert dispatch.request(tmp_path, packet, lambda: False) == role
+        for value in (["https://evil.invalid"], ["save"], list(ROLES) * 2):
+            with pytest.raises(ValueError):
+                dispatch.validated(dict(packet, prior=value))
+        assert dispatch.request(tmp_path, packet, lambda: True) is None
+    finally:
+        stop.set()
+        worker.join(2)
+    assert not worker.is_alive() and not list(tmp_path.iterdir())
+
+
+def test_hermes_route_bound_to_observed_views(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+
+    room = LocalRoom(uuid4())
+    url = "https://example.invalid/"
+    values = dict(
+        lease="1",
+        evidence=str(uuid4()),
+        digest="b" * 64,
+        when="2026-01-02T00:00:00Z",
+        content="Critical alert open",
+        orientation=dict(
+            source_url=url + "security",
+            reported_page_candidates=[],
+            read_only_candidates=[url + "events", url + "backups", url + "delete"],
+            read_only_candidate_count=3,
+        ),
+        survey=dict(title="", headings=[]),
+    )
+
+    def select(root, packet, cancelled):
+        assert set(packet["options"]) == {"recovery_learning", "threat_hunting"}
+        assert packet["prior"] == ["identity_access"]
+        assert "example" not in json.dumps(packet)
+        return "recovery_learning"
+
+    monkeypatch.setattr(hermes_dispatch, "request", select)
+    plan = room.plan(room.case, ["identity_access"], **values)
+    values["orientation"]["supervision"] = plan
+    links = room.record(room.case, **values)
+    assert links[1] == url + "backups" and url + "delete" not in links
+    assert list(room.report["roles"])[:2] == [plan["lead"], plan["recipient"]]
+    assert room.report["model_used"]
+    assert plan["prior"] == ["identity_access"]
+    with pytest.raises(AccessDenied):
+        room.authorize("1", url + "delete")
+    room.close()
+    with pytest.raises(AccessDenied):
+        room.plan(room.case, [], **values)

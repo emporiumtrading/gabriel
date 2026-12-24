@@ -43,6 +43,26 @@ def read_view(service, conn, p, row):
                      raw.decode("utf-8"), value, dict(title="", headings=[]))
 
 
+def previous_gaps(service, conn, p, case, run):
+    # Only verified evidence from the most recent distinct run in this case.
+    scope = (p.organization_id, case)
+    latest = conn.execute("SELECT e.source_label" + BOUND +
+        " AND e.source_label<>%s ORDER BY e.observed_at DESC,e.id DESC LIMIT 1",
+        (*scope, RUN_PREFIX + run)).fetchone()
+    if not latest:
+        return []
+    rows = conn.execute("SELECT e.*" + BOUND +
+        " AND e.source_label=%s ORDER BY e.observed_at,e.id LIMIT 257 FOR UPDATE OF e",
+        (*scope, latest["source_label"])).fetchall()
+    if not rows or len(rows)>256:
+        return []
+    samples = []
+    for row in rows:
+        samples = update_views(samples, read_view(service, conn, p, row))
+    report = coordinate(str(case), samples)
+    return [role for role,v in report["roles"].items() if not v["skill"]["executed"]]
+
+
 def history(service, token, case_id, run_id):
     with connection(service._dsn) as conn:
         p = service._human(conn, token, content=True)
@@ -100,6 +120,12 @@ def render(base, report, count):
             f'<p>{len(ids)} views selected from {count} recorded captures. '
             'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
             'Source authenticity and compromise remain unverified.</p>')
+    for view in report["sources"]:
+        plan = (view.get("routing") or {}).get("supervision")
+        if plan:
+            label = (f'Hermes · {plan["lead"]} → {plan["recipient"]}' if plan["lead"]
+                     else "Local rules · Hermes unavailable or superseded")
+            body += f'<p>{escape(label)} · {len(plan["prior"])} previous gaps · {len(plan["gaps"])} current gaps {cites([view["evidence"]])}</p>'
     for item in report["alert_conflicts"]:
         body += f'<p class="notice">{escape(item["challenge"])} {cites(item["evidence"])}</p>'
     for name, role in roles.items():

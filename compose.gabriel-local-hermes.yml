@@ -1,0 +1,11 @@
+# Opt in only with a private, empty directory shared with the Mac operator.
+services:
+  workbench:
+    environment:
+      GABRIEL_HERMES_QUEUE: /run/gabriel-priorities
+    volumes:
+      - type: bind
+        source: ${GABRIEL_HERMES_QUEUE:?Set a private delegation directory}
+        target: /run/gabriel-priorities
+        bind:
+          create_host_path: false

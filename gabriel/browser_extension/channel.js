@@ -155,7 +155,7 @@ async function request(session, operation, body) {
   const controller = new AbortController();
   // Revocation must survive concurrent Stop/Pause events that cancel ordinary work.
   if (operation !== "disconnect") inflight.add(controller);
-  const timer = setTimeout(() => controller.abort(), operation === "ai-review" ? 40000 : 15000);
+  const timer = setTimeout(() => controller.abort(), operation === "ai-review" ? 40000 : operation === "orientation-review" && session.local_investigation ? 35000 : 15000);
   try {
     const response = await fetch(session.endpoint + "/v1/browser/" + operation, {method: "POST", redirect: "error", credentials: "omit",
       cache: "no-store", referrerPolicy: "no-referrer", signal: controller.signal,
@@ -422,7 +422,7 @@ async function handle(message) {
           if (receipt && session.local_investigation) orderPending(queue,index,layouts,ordered);
           processed++;
           const {monitoring: latest}=await storage.get("monitoring");
-          await persist({monitoring:{...latest,queue,layouts,revisitStart:latest.revisitStart ?? views.includes(queue[0]),
+          await persist({monitoring:{...latest,queue,layouts,last_tick:Date.now(),revisitStart:latest.revisitStart ?? views.includes(queue[0]),
             cursor:session.local_investigation && !(latest.revisitStart ?? views.includes(queue[0])) && queue.length>1 && index+1===queue.length ? 1 : (index+1)%queue.length,
             interface_title:survey.title,
             discovery_coverage:survey.coverage,identified_by:survey.identification,

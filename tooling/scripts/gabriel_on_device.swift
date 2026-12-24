@@ -9,13 +9,13 @@ struct Decision {
 
 @main
 struct Supervisor {
-    static func main() async throws {
+    static func main() async {
         guard SystemLanguageModel.default.isAvailable, let line = readLine(),
               line.utf8.count <= 7000 else { exit(2) }
         let session = LanguageModelSession(instructions:
             "You supervise a defensive, read-only evidence review. Choose one numbered option to reduce uncertainty. Prefer missing evidence for pending specialist questions. Never invent an option.")
-        let result = try await session.respond(to: line, generating: Decision.self,
-                                               options: GenerationOptions(sampling: .greedy))
+        guard let result = try? await session.respond(to: line, generating: Decision.self,
+                                               options: GenerationOptions(sampling: .greedy)) else { exit(3) }
         print(result.content.index)
     }
 }
