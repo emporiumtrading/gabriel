@@ -7,18 +7,24 @@ permissions:
   contents: read
 jobs:
   activity:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: parent, source: '6c5ccef3c23b7780e48c22b850594df1d3a2c563'}
+          - {label: repair, source: '77256cac1199d1c35b69210179ecb336a5d33d83'}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: e2564fd82c1e044ed60d1f0b39ca4f3c97c16386
+          ref: ${{ matrix.source }}
           persist-credentials: false
       - name: Identify source locations for two generated activity journeys
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = e2564fd82c1e044ed60d1f0b39ca4f3c97c16386
+          test "$(git rev-parse HEAD)" = ${{ matrix.source }}
           export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/activity-db"
           export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/activity-provider"
           export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/activity-evidence"
@@ -28,36 +34,8 @@ jobs:
           compose=(docker compose -p "activity-$GITHUB_RUN_ID" -f compose.gabriel-identity.yml)
           "${compose[@]}" --profile test build identity-tests > "$RUNNER_TEMP/build.log" 2>&1
           "${compose[@]}" up -d --wait identity-db > "$RUNNER_TEMP/start.log" 2>&1
-          cat > "$RUNNER_TEMP/activity.py" <<'PY'
-          import http.client, re, sys
-          import pytest
-          original = http.client.HTTPResponse.getheaders
-          def checked_headers(response):
-              pairs = original(response)
-              if response.status == 500:
-                  h = dict(pairs)
-                  for key in ('X-Gabriel-Test-Error','X-Gabriel-Test-Location','X-Diagnostic-Frames','X-Diagnostic-Resource'):
-                      value=h.get(key,'missing')
-                      if re.fullmatch(r'[A-Za-z0-9_.:,/-]{1,400}',value):
-                          print(f'ACTIVITY {key} {value}',flush=True)
-              return pairs
-          http.client.HTTPResponse.getheaders = checked_headers
-          sys.exit(pytest.main(['-qs', '--tb=no', 'testing/gabriel_identity/test_workbench_integration.py', '-k',
-              'activity_refresh_is_opt_in_and_status_stays_case_scoped or live_activity_history_search_and_cursor_navigation']))
-          PY
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          p=Path("gabriel/identity/workbench.py")
-          s=p.read_text()
-          mark="frame=traceback.extract_tb(exc.__traceback__)[-1]"
-          assert s.count(mark)==2
-          suffix="; headers.append(('X-Diagnostic-Frames',','.join(f.filename.rsplit('/',1)[-1]+':'+str(f.lineno) for f in traceback.extract_tb(exc.__traceback__))))"
-          suffix+="; headers.append(('X-Diagnostic-Resource',next((p for p in ('captions.json','supervisor.mp3','room.js','portraits.svg','workbench.css','filter.js') if str(getattr(exc,'filename','')).endswith('/'+p)),'other')))"
-          (Path(os.environ['RUNNER_TEMP'])/'workbench.py').write_text(s.replace(mark,mark+suffix))
-          PY
           status=0
-          "${compose[@]}" --profile test run --rm --no-deps -T -v "$RUNNER_TEMP/activity.py:/tmp/activity.py:ro" -v "$RUNNER_TEMP/workbench.py:/app/gabriel/identity/workbench.py:ro" --entrypoint python identity-tests /tmp/activity.py > "$RUNNER_TEMP/tests.log" 2>&1 || status=$?
-          grep -oE 'ACTIVITY X-[A-Za-z-]+ [A-Za-z0-9_.:,/-]+' "$RUNNER_TEMP/tests.log" | sort -u || true
+          "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --tb=no testing/gabriel_identity/test_workbench_integration.py -k 'activity_refresh_is_opt_in_and_status_stays_case_scoped or live_activity_history_search_and_cursor_navigation' > "$RUNNER_TEMP/tests.log" 2>&1 || status=$?
           grep -oE '[0-9]+ (failed|passed), [0-9]+ deselected in [0-9.]+s' "$RUNNER_TEMP/tests.log" | tail -1 || true
+          if test "$status" -eq 0; then grep -qE '2 passed, [0-9]+ deselected' "$RUNNER_TEMP/tests.log"; fi
           exit "$status"
