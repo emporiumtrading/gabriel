@@ -413,7 +413,9 @@ def challenge_arrival(pair, rows):
     labeled = [
         r
         for r in rows
-        if r["device"] == arrival["device"] and actor(r) == actor(arrival)
+        if r["device"] == arrival["device"]
+        and actor(arrival)
+        and actor(r) == actor(arrival)
     ]
     # Authentication in both projections can be the very same event.
     repeats = sum(
@@ -427,7 +429,17 @@ def challenge_arrival(pair, rows):
         and arrival["endtime"] < r["starttime"] <= when + 900
     ]
     kinds = sorted({r["eventclass"] for r in later})
+    # Keep simultaneous events visible without inferring a direction or
+    # treating the second projection of a share event as another access.
+    simultaneous = [
+        dict(row=index, kind=row["eventclass"], count=row["count"])
+        for index, row in enumerate(rows, 1)
+        if row in labeled
+        and row["eventclass"] != "authentication"
+        and row["starttime"] == when == row["endtime"]
+    ]
     return dict(
+        simultaneous=simultaneous,
         repeated_authentication_groups=repeats,
         later_matching_groups=len(later),
         later_classes=kinds,

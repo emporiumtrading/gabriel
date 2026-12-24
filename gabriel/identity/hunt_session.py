@@ -1113,6 +1113,12 @@ class Hunt:
                 if self.arrival:
                     result = pivots.challenge_arrival(self.arrival, groups_seen)
                     request["verification"] = result
+                    for match in result["simultaneous"]:
+                        observations.append(
+                            f"{request['answer']} row {match['row']} · {match['kind']} activity under the same label and device "
+                            f"at the reported login second (group count {match['count']}). "
+                            "This may repeat events in the access results. It cannot establish what happened after login."
+                        )
                     classes = ", ".join(result["later_classes"]) or "none observed"
                     detail = (
                         f"{result['origin']} ({pivots.moment(result['explicit_time'])}) named "

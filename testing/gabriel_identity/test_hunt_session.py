@@ -1036,3 +1036,26 @@ def test_private_partial_recovery_and_wrong_scope(tmp_path):
     record.unlink()
     with pytest.raises(ValueError):
         partial.recover()
+
+
+def test_followup_distinguishes_simultaneous_activity_and_overlapping_groups():
+    from gabriel.identity.hunt_pivots import challenge_arrival
+
+    arrival = dict(actor="sample", device="unit-a", starttime=100, endtime=115)
+    group = dict(arrival, eventclass="share", count=2, endtime=100)
+    rows = [
+        dict(group, actor="other"),
+        group,
+        dict(group, starttime=104, endtime=109),
+        dict(group, eventclass="task", starttime=116, endtime=117),
+        dict(group, device="unit-b"),
+    ]
+    result = challenge_arrival((dict(endtime=99, device="unit-c"), arrival), rows)
+    assert result["simultaneous"] == [dict(row=2, kind="share", count=2)]
+    assert result["later_classes"] == ["task"]
+    assert result["later_matching_groups"] == 1
+    missing = challenge_arrival(
+        (dict(endtime=99, device="unit-c"), dict(arrival, actor="unknown")),
+        [dict(group, actor="unknown")],
+    )
+    assert not missing["simultaneous"]
