@@ -18,7 +18,9 @@ SCAN = r"""selector=>Array.from(document.querySelectorAll(selector)).slice(0,100
  n.matches('summary,[aria-expanded],[role=treeitem]')?'disclosure':n.matches('a[href]')?'link':'button';
  const blocked=!!n.closest('form,[download],[disabled],[aria-disabled=true],[onclick],[contenteditable]')||n.hasAttribute('form')||n.matches('button[type=submit],button[type=reset]')||!!n.closest('[role=dialog]');
  const active=n.matches('[aria-selected=true],[aria-expanded=true],details[open]>summary');
- return [{i,kind,label,blocked,active,href:n.href||''}];
+ const semantic=n.hasAttribute('aria-labelledby') && !n.querySelector('input,textarea,select,[contenteditable],iframe') && !n.matches('input,textarea,select,[contenteditable]');
+ const caption=semantic?(n.innerText||'').trim().slice(0,81):'';
+ return [{i,kind,label,caption,blocked,active,semantic,href:n.href||''}];
 })"""
 SAFE_LABEL = re.compile(
     "(?:apps|applications|menu|navigation|more|help|activity|modules|explore|view|show|open|expand|summary|insights|analytics|dashboards?|data|tools|search|history|timeline|events|alerts|incidents|investigations|monitoring|logs|devices|assets|endpoints|workspace|workbooks|reports|overview|details|statistics|performance|markets|finance|financials|news|quotes|prices|charts|metrics|status|network|services|documentation|resources|catalog|categories|products|trends|health|jobs|inventory|threats|detections|security|system|systems|cloud|identity|operations|policies|compliance|risk|vulnerabilities|exposure|activity|configuration|directory|datasets|hunting|discovery|analysis|observability|telemetry|all|sections|top|page|next|previous|and|the|of|&)",
@@ -36,12 +38,49 @@ def trusted_label(value):
     )
 
 
+def dom_control(source, index):
+    # The scan uses document.querySelectorAll. Keep the same light-DOM ordering
+    # even when Playwright's default CSS engine can traverse open shadow roots.
+    return source.locator("css:light=" + SELECTOR).nth(index)
+
+
+def accessible_name(control, visible, kind):
+    """Read a single navigation widget. Never persist the accessibility tree."""
+    from playwright.sync_api import TimeoutError as SnapshotTimeout
+
+    try:
+        tree = control.aria_snapshot(timeout=500)
+    except SnapshotTimeout:
+        return ""
+    role = {"tab": "tab", "menu": "button", "disclosure": "(?:treeitem|button)"}[kind]
+    match = re.fullmatch(
+        r"- " + role + r' "([^"]{1,80})"(?: \[(?:selected|expanded|checked)\])*:?',
+        tree.partition("\n")[0],
+    )
+    if not match or not trusted_label(match[1]):
+        return ""
+    if visible and visible.casefold() != match[1].casefold():
+        return ""
+    return match[1]
+
+
 def snapshot(source, origin):
     results = []
+    budget = 12
     for row in source.evaluate(SCAN, SELECTOR):
         name = clean(row["label"])
         kind = row["kind"]
         href = row["href"]
+        semantic = row["semantic"] and kind in ("tab", "menu", "disclosure")
+        if semantic and not row["blocked"]:
+            name = (
+                accessible_name(dom_control(source, row["i"]), name, kind)
+                if budget > 0
+                else ""
+            )
+            if row["caption"] and row["caption"].casefold() != name.casefold():
+                name = ""
+            budget -= 1
         approved = not row["blocked"] and bool(name) and not UNSAFE.search(name)
         link = approved and kind == "link" and section(origin, href)
         expand = (
@@ -59,6 +98,7 @@ def snapshot(source, origin):
                 destination=fingerprint(href) if link else None,
                 kind=kind,
                 name=name if trusted_label(name) else kind,
+                semantic=bool(semantic and approved),
                 i=row["i"],
                 url=href if link else None,
                 expand=expand,
@@ -179,7 +219,7 @@ def discover(
                 choices, key=lambda r: bool(prior.get(r["key"], {}).get("visited"))
             )
             validate()
-            control = source.locator(SELECTOR).nth(choice["i"])
+            control = dom_control(source, choice["i"])
             # Re-bind immediately before interaction. A DOM reorder invalidates the choice.
             if not any(r == choice for r in snapshot(source, origin)):
                 break
@@ -187,17 +227,44 @@ def discover(
                 "n=>!!n.closest('form,[download],[disabled],[aria-disabled=true],[onclick]')"
             ):
                 break
-            control.click(timeout=2200)
-            source.wait_for_timeout(360)
+            target = control.element_handle(timeout=1000)
+            if not target.evaluate(
+                "(n,a)=>document.querySelectorAll(a[0])[a[1]]===n",
+                [SELECTOR, choice["i"]],
+            ):
+                break
+            if not any(r == choice for r in snapshot(source, origin)):
+                break
             validate()
+            target.click(timeout=2200)
+            # Wait for delayed SPA controls without accumulating transient links.
+            previous = None
+            for attempt in range(8):
+                source.wait_for_timeout(160)
+                validate()
+                fresh = snapshot(source, origin)
+                signature = [(r["key"], r["visited"]) for r in fresh]
+                if attempt >= 4 and signature == previous:
+                    break
+                previous = signature
             newer = scan()
-            if choice["kind"] == "tab" and view_callback:
-                view_callback()
             seen[choice["key"]]["attempted"] = True
             changed = {x["key"] for x in newer} != {x["key"] for x in rows} or any(
                 r["key"] == choice["key"] and r["visited"] for r in newer
             )
             seen[choice["key"]].update(visited=changed, changed=changed)
+            if changed:
+                if view_callback and choice["kind"] == "tab":
+                    view_callback()
+                current_view = inspections[-1]
+                current_view["sections"] = sorted(
+                    set(current_view["sections"])
+                    | {r["name"] for r in newer if r["name"] != r["kind"]}
+                )
+                current_view["tables"] = max(
+                    current_view["tables"],
+                    source.locator("table:visible,[role=grid]:visible").count(),
+                )
             announce(
                 choice["kind"].title()
                 + " · "
@@ -206,6 +273,7 @@ def discover(
             )
             if choice["kind"] == "menu":
                 global_menus.add(choice["name"])
+                validate()
                 source.keyboard.press("Escape")
                 source.wait_for_timeout(180)
             rows = scan()
@@ -253,6 +321,7 @@ def discover(
         inspections=inspections,
         kinds=dict(counts),
         controls=len(seen),
+        accessible_names=sum(r["semantic"] for r in seen.values()),
         reobserved=len(set(seen) & set(prior)),
         actions=actions.copy(),
         remaining_links=len(queue),

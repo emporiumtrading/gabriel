@@ -150,7 +150,11 @@ def menus(browser):
     html = """<title>Operations</title><h1>System health</h1>
     <button id="menu" aria-haspopup="menu">Modules</button>
     <nav hidden><a href="/devices">Devices</a></nav>
-    <button role="tab" id="t">Metrics</button>
+    <span id="tab-name">Metrics</span>
+    <button role="tab" id="t" aria-labelledby="tab-name" style="height:22px;width:22px"></button>
+    <button aria-haspopup="menu" aria-labelledby="tab-name" id="bad">Delete</button>
+    <span id="other-label">Delete</span>
+    <button aria-haspopup="menu" aria-labelledby="other-label" id="bad2">Menu</button>
     <section hidden id="metrics">Latency 50 ms</section>
     <input type="search" value="secrets-do-not-store">
     <button id="remove" aria-haspopup="menu">Delete</button>
@@ -159,8 +163,9 @@ def menus(browser):
     <form><button aria-haspopup="menu">Reports</button></form>
     <a href="https://other.invalid/data">Data</a>
     <script>
-    document.querySelector('#menu').onclick=()=>document.querySelector('nav').hidden=false;
+    document.querySelector('#menu').onclick=()=>setTimeout(()=>document.querySelector('nav').hidden=false,620);
     document.querySelector('#t').onclick=()=>{document.querySelector('#metrics').hidden=false;document.querySelector('#t').setAttribute('aria-selected','true')};
+    for (const item of document.querySelectorAll('#bad,#bad2')) item.onclick=()=>location.href='/delete';
     document.querySelector('#remove').onclick=()=>location.href='/delete';
     </script>"""
     with TemporaryDirectory() as root:
@@ -186,6 +191,8 @@ def menus(browser):
             assert (
                 s["kinds"]["input"] == 1 and s["kinds"]["tab"] == 1 and s["views"] == 3
             ), s
+            assert s["accessible_names"] == 1, s
+            assert "Devices" in s["inspections"][0]["sections"]
             assert any("Tab · Metrics" in a for a in s["actions"])
             assert s["reobserved"] > 0 if run_id else s["reobserved"] == 0
             assert seen == [origin + "/", origin + "/alerts", origin + "/devices"], seen

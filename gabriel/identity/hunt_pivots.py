@@ -273,5 +273,125 @@ def role_review(groups, review):
             "Preserve session, process and connection evidence for analyst validation. No response action performed.",
             "Validate system ownership and service dependencies before containment.",
         )
+    sequence = compare_access_sequences(groups)
+    if sequence:
+        skill, detail = sequence
+        identity = checks["identity_access"]
+        identity["additional_skills"] = [*identity["additional_skills"], skill]
+        identity["finding"] += " " + detail
+        identity[
+            "challenge"
+        ] += " Check domain, session identifiers and clock alignment. Labels and grouped timestamps cannot prove movement or authorization."
     review["roles"].update(checks)
     return checks
+
+
+def compare_access_sequences(groups):
+    """Compare observed endpoints only, never fill in gaps in a grouped time span."""
+    access = groups.get("access", {}).get("rows", [])
+    window = groups.get("window", {}).get("rows", [])
+    events = {
+        "failure",
+        "remote_login",
+        "explicit_credentials",
+        "share_event",
+        "task_event",
+    }
+    rows = [r for r in access if r["access"] in events]
+    nearby = [r for r in window if r["eventclass"] == "authentication"]
+    if not rows and not nearby:
+        return None
+
+    def valid(value):
+        return re.fullmatch(
+            r"[a-zA-Z0-9_.@\\$-]{1,80}", value
+        ) and value.lower() not in {
+            "-",
+            "unknown",
+            "redacted",
+            "none",
+            "null",
+            "anonymous",
+            "system",
+        }
+
+    def actor(row):
+        return (
+            row["actor"].lower()
+            if valid(row["actor"]) and valid(row["device"])
+            else None
+        )
+
+    def follows(first, second):
+        return 0 < second["starttime"] - first["endtime"] <= 900
+
+    def endpoints(row):
+        return (row["starttime"], row["endtime"])
+
+    labeled = [r for r in rows if actor(r)]
+    logins = [r for r in labeled if r["access"] == "remote_login"]
+    matched = set()
+    counts = Counter()
+    for login in logins:
+        for other in labeled:
+            if actor(login) != actor(other):
+                continue
+            same = login["device"].lower() == other["device"].lower()
+            kind = other["access"]
+            if (
+                same
+                and kind == "failure"
+                and follows(other, login)
+                and valid(login["sourcehost"])
+                and login["sourcehost"] == other["sourcehost"]
+            ):
+                counts["failure_then_login"] += 1
+            elif (
+                same and kind in {"share_event", "task_event"} and follows(login, other)
+            ):
+                counts["login_then_share_or_task"] += 1
+            elif not same and kind == "explicit_credentials" and follows(other, login):
+                counts["cross_device_label"] += 1
+                matched.add((other["device"], login["device"]))
+    overlaps = {
+        actor(w)
+        for w in nearby
+        for r in labeled
+        if actor(w) == actor(r)
+        and w["device"].lower() == r["device"].lower()
+        and any(abs(a - b) <= 60 for a in endpoints(w) for b in endpoints(r))
+    }
+    metrics = dict(
+        remote_login_groups=len(logins),
+        missing_labels=sum(not actor(r) for r in rows + nearby),
+        failure_then_login=counts["failure_then_login"],
+        login_then_share_or_task=counts["login_then_share_or_task"],
+        cross_device_label=counts["cross_device_label"],
+        nearby_label_count=len(overlaps),
+    )
+    refs = [
+        groups[k]["ref"] for k, data in (("access", rows), ("window", nearby)) if data
+    ]
+    finding = (
+        f"Within 15 minutes by reported time, {metrics['failure_then_login']} failure/login pairs from matching sources, "
+        f"{metrics['login_then_share_or_task']} remote login/share or task pairs and "
+        f"{metrics['cross_device_label']} explicit credential/remote login pairs on different devices shared an account label."
+    )
+    if matched:
+        finding += (
+            " Candidate device pairs: "
+            + ", ".join(a + " → " + b for a, b in sorted(matched)[:4])
+            + "."
+        )
+    if nearby and rows:
+        finding += f" {len(overlaps)} labels also matched the same device within 60 seconds of a follow-up authentication timestamp."
+    return (
+        dict(
+            name="compare_access_sequences",
+            executed=True,
+            status="candidate_pairs_only",
+            evidence=refs,
+            metrics=metrics,
+        ),
+        finding,
+    )

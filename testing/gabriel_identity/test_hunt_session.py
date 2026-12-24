@@ -296,3 +296,50 @@ def test_source_coverage_and_clocks_use_their_own_receipts():
     assert timeline["metrics"]["unordered_report_count"] == 1
     assert timeline["metrics"]["normalized_interval_count"] == 0
     assert not roles["identity_access"]["additional_skills"]
+
+
+def test_identity_review_joins_observed_endpoints_without_inventing_sessions():
+    from gabriel.identity.hunt_pivots import compare_access_sequences
+
+    def row(kind, when, device="unit-02", actor="lab-user", source="unit-03"):
+        return dict(
+            access=kind,
+            actor=actor,
+            device=device,
+            starttime=when,
+            endtime=when,
+            sourcehost=source,
+        )
+
+    access = [
+        row("explicit_credentials", 5, "unit-01"),
+        row("failure", 6),
+        row("remote_login", 10),
+        row("task_event", 20),
+        row("share_event", 911),
+        row("failure", 6, source="unit-04"),
+        row("remote_login", 8, actor="unknown"),
+        row("share_event", 10),
+        row("task_event", 25, actor="other"),
+        dict(row("failure", 1), endtime=30),
+    ]
+    window = [dict(row("", 12), eventclass="authentication")]
+    groups = dict(
+        access=dict(ref="Q3", rows=access), window=dict(ref="Q4", rows=window)
+    )
+    run, finding = compare_access_sequences(groups)
+    assert run["evidence"] == ["Q3", "Q4"]
+    assert run["metrics"] == dict(
+        remote_login_groups=1,
+        missing_labels=1,
+        failure_then_login=1,
+        login_then_share_or_task=1,
+        cross_device_label=1,
+        nearby_label_count=1,
+    )
+    assert "unit-01 → unit-02" in finding and "lab-user" not in finding
+    window[0]["device"] = "unit-09"
+    assert not compare_access_sequences(groups)[0]["metrics"]["nearby_label_count"]
+    window[0]["eventclass"] = "network"
+    assert compare_access_sequences(groups)[0]["evidence"] == ["Q3"]
+    assert compare_access_sequences({"window": groups["window"]}) is None

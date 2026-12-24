@@ -233,7 +233,7 @@ def show(panel, report):
             + e(surface["limits"])
             + "</p><p>"
             + e(
-                f"{surface['controls']} controls seen · {surface['interactions']} interactions · {surface['verified_changes']} visible changes · {surface['remaining_links']} eligible links pending"
+                f"{surface['controls']} controls seen · {surface.get('accessible_names', 0)} names verified by accessibility snapshot · {surface['interactions']} interactions · {surface['verified_changes']} visible changes · {surface['remaining_links']} eligible links pending"
             )
             + "</p>"
         )
