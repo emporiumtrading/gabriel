@@ -3163,8 +3163,18 @@ def test_imported_hunt_review(cases,tenant,server):
             p=cases._human(conn,tenant.token,content=True)
             return previous_gaps(cases,conn,p,target['id'],str(uuid4()))
     assert not prior(case) and not prior(other)
-    imported=dict(data,run=uuid4().hex,case=str(other['id']),purpose='investigation')
-    assert call(server,second,dict(fields,content=json.dumps(imported)),cookie=cookie)[0]==303
+    packed=[]
+    for q in data['receipts']:
+        keys=sorted(q['rows'][0]) if q['rows'] else []
+        packed.append(dict(q,columns=keys,rows=[[r[k] for k in keys] for r in q['rows']]))
+    imported=dict(data,run=uuid4().hex,case=str(other['id']),purpose='investigation',
+                  version='aggregate-review-v2',receipts=packed)
+    status,_,headers=call(server,second,dict(fields,content=json.dumps(imported)),cookie=cookie)
+    assert status==303
+    status,html,_=call(server,headers['Location'],cookie=cookie)
+    assert status==200 and 'Offline replay' in html and '&lt;script&gt;' in html
+    packed[0]['rows'][0][0]='altered'
+    assert call(server,second,dict(fields,content=json.dumps(imported)),cookie=cookie)[0]==403
     missing={role for role,item in h.report()['roles'].items()
              if not any(s['executed'] and s['evidence'] for s in [item['skill'],*item['additional_skills']])}
     assert missing and set(prior(other))==missing

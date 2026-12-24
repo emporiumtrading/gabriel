@@ -1542,3 +1542,40 @@ def test_private_delegate_counts_and_durable_open_archive(tmp_path):
     (archive.path / "13").rename(archive.path / "missing")
     with pytest.raises(ValueError, match="Missing"):
         reopened.recover()
+
+
+def test_large_workbench_bundle_roundtrip():
+    from tooling.scripts.gabriel_hunt_archive import encode_bundle
+    from gabriel.identity.hunt_review import expand
+    import json
+
+    rows = [
+        dict(
+            device="generated",
+            eventclass="network",
+            actor="fixture",
+            program="test",
+            starttime=i,
+            endtime=i,
+            minute=0,
+            count=1,
+        )
+        for i in range(50)
+    ]
+    receipts = [dict(ref=f"Q{j}", rows=rows) for j in range(1, 25)] + [
+        dict(ref="Q25", rows=[])
+    ]
+    raw = encode_bundle(receipts, "case", "performance_test", "run")
+    data = json.loads(raw)
+    assert len(raw) < 128 * 1024 and data["version"] == "aggregate-review-v2"
+    assert [expand(r) for r in data["receipts"]] == receipts
+    first = data["receipts"][0]
+    for columns in [
+        first["columns"][:-1],
+        ["program"] * len(first["columns"]),
+        list(reversed(first["columns"])),
+    ]:
+        with pytest.raises(ValueError):
+            expand(dict(first, columns=columns))
+    with pytest.raises(ValueError):
+        encode_bundle(receipts * 4, "case", "performance_test", "run")

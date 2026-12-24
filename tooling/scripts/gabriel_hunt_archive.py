@@ -190,13 +190,42 @@ class HuntArchive:
             raise ValueError("Unsupported review scope")
         case = str(UUID(str(case_id)))
         report = self.replay(image)
-        return json.dumps(
+        return encode_bundle(report["receipts"], case, purpose, self.case)
+
+
+def encode_bundle(receipts, case, purpose, run):
+    """Store column names once per table when repeated keys would exceed intake."""
+    data = dict(
+        version="aggregate-review-v1",
+        case=case,
+        purpose=purpose,
+        run=run,
+        receipts=receipts,
+    )
+
+    def dump():
+        return json.dumps(data, separators=(",", ":"))
+
+    raw = dump()
+    if len(raw) <= 128 * 1024:
+        return raw
+    packed = []
+    for receipt in receipts:
+        rows = receipt["rows"]
+        columns = sorted(rows[0]) if rows else []
+        if any(sorted(row) != columns for row in rows):
+            raise ValueError("Inconsistent table columns")
+        packed.append(
             dict(
-                version="aggregate-review-v1",
-                case=case,
-                purpose=purpose,
-                run=self.case,
-                receipts=report["receipts"],
-            ),
-            separators=(",", ":"),
+                receipt,
+                columns=columns,
+                rows=[[row[k] for k in columns] for row in rows],
+            )
         )
+    data.update(version="aggregate-review-v2", receipts=packed)
+    raw = dump()
+    if len(raw) > 128 * 1024:
+        raise ValueError(
+            "Review exceeds case evidence limit. Keep the full encrypted archive."
+        )
+    return raw

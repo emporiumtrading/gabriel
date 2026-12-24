@@ -27,6 +27,25 @@ def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def expand(item):
+    q = dict(item)
+    columns = q.pop("columns")
+    rows = q["rows"]
+    if (
+        type(item) != dict
+        or type(columns) != list
+        or len(columns) > 24
+        or type(rows) != list
+        or len(rows) > 50
+        or bool(columns) != bool(rows)
+        or any(type(k) != str or not re.fullmatch("[a-z_]{1,32}", k) for k in columns)
+        or columns != sorted(set(columns))
+        or any(type(row) != list or len(row) != len(columns) for row in rows)
+    ):
+        raise ValueError("Invalid aggregate table")
+    return dict(q, rows=[dict(zip(columns, row)) for row in rows])
+
+
 def validate(raw, case):
     try:
         if not 0 < len(raw.encode()) <= MAX_BYTES:
@@ -34,7 +53,7 @@ def validate(raw, case):
         data = json.loads(raw, object_pairs_hook=unique)
         if (
             set(data) != {"version", "case", "purpose", "run", "receipts"}
-            or data["version"] != "aggregate-review-v1"
+            or data["version"] not in {"aggregate-review-v1", "aggregate-review-v2"}
             or data["case"] != str(case["id"])
             or data["purpose"] != case["purpose"]
             or not re.fullmatch("[a-f0-9]{32}", data["run"])
@@ -43,6 +62,8 @@ def validate(raw, case):
         receipts = data["receipts"]
         if type(receipts) != list or not receipts:
             raise ValueError
+        if data["version"] == "aggregate-review-v2":
+            receipts = [expand(q) for q in receipts]
         previous = None
         for q in receipts:
             if (
