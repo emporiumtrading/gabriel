@@ -98,6 +98,12 @@ def summarize(groups):
                 r,
                 f"{r['actor']} · {r['access']} · source {r['sourcehost']} · target {r['destination']} ({r['count']})",
             )
+    for r in groups.get("window", {}).get("rows", []):
+        note(
+            "window",
+            r,
+            f"{r['eventclass']} · {r['actor']} · {r['program']} ({r['count']})",
+        )
     facts.sort(key=lambda f: f["time"])
     return facts
 
@@ -165,6 +171,23 @@ def role_review(groups, review):
             + ", ".join(sorted({r["access"] for r in auth}))
             + ".",
             "Explicit credentials, failed logons and share checks must be separated from successful sessions.",
+        )
+    window = get("window")
+    if window:
+        networks = [r for r in window if r["eventclass"] == "network"]
+        labels = sum(
+            r["actor"].strip().lower()
+            not in {"unknown", "redacted", "null", "none", "-", ""}
+            for r in networks
+        )
+        signins = sum(r["eventclass"] == "authentication" for r in window)
+        prior = checks.get("identity_access", {}).get("finding", "")
+        say(
+            "identity_access",
+            ["access", "window"],
+            (prior + " " if prior else "")
+            + f"In the follow-up window, {labels} of {len(networks)} network groups contain account labels, alongside {signins} authentication groups.",
+            "The window has no shared session identifier. Nearby account labels cannot establish who initiated a connection.",
         )
     lineage = get("lineage")
     if lineage:

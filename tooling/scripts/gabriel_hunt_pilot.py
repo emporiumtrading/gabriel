@@ -253,6 +253,27 @@ def show(panel, report):
                 + "</p></details>"
             )
         out.append("</details>")
+    if report.get("correlation"):
+        c = report["correlation"]
+        out.append(
+            "<h2>Incident scoping · correlate system events</h2><p>"
+            + e(
+                f"{c['pairs']} pairs of groups on the same device within five minutes across {', '.join(c['evidence'])}. Groups can overlap or describe the same event."
+            )
+            + "</p>"
+        )
+    for request in report.get("requests", []):
+        out.append(
+            "<h2>Threat hunting → incident scoping</h2><p>"
+            + e(
+                ", ".join(request["evidence"])
+                + " · "
+                + request["question"]
+                + " · "
+                + (request["answer"] or "Unanswered")
+            )
+            + "</p>"
+        )
     if report.get("chronology"):
         out.append("<h2>First observations · UTC</h2>")
         for item in report["chronology"]:
@@ -486,6 +507,14 @@ def run(
                     raise Halt("Source changed or search limit reached")
                 jobs += 1
                 status = "Q" + str(jobs) + " · " + plan["stage"]
+                if plan.get("request"):
+                    req = plan["request"]
+                    status += (
+                        " · Threat hunting → Incident scoping · "
+                        + ", ".join(req["evidence"])
+                        + " · "
+                        + req["question"]
+                    )
                 panel.evaluate(
                     """([s,h])=>{document.querySelector('#status').innerText=s;let n=document.createElement('li');n.textContent=s+(h?' · '+h:'');document.querySelector('#log').append(n)}""",
                     [

@@ -210,3 +210,72 @@ def test_group_matching_requires_same_endpoint_and_interval(monkeypatch):
     assert "threat_hunting" not in run()
     edge.update(port="80", starttime=130, endtime=140)
     assert "threat_hunting" not in run()
+
+
+@pytest.mark.parametrize(
+    "mode", ["match", "different", "denied", "stop", "stale", "known"]
+)
+def test_specialist_feedback_window(monkeypatch, mode):
+    from gabriel.identity import hunt_pivots
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    monkeypatch.setattr(hunt_pivots, "external", lambda p: p == "fixture.invalid")
+    h = Hunt(["lineage"] + (["window"] if mode == "denied" else []))
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(
+        fixture(p, signal="process_review") + [fixture(p, device="other-device")[1]]
+    )
+    while p := h.plan():
+        assert approved_url(FIXTURE, p["spl"])
+        values = dict(
+            device="unit-01",
+            actor="operator" if mode == "known" else "unknown",
+            program="viewer",
+            peer="fixture.invalid",
+            direction="true",
+            port="443",
+            sourcehost="unit-02",
+            pid="hash",
+            category="user_file",
+            object="file",
+            access="local",
+            destination="test",
+            count="2",
+            starttime="1760000000",
+            endtime="1760000100",
+            minute=str(1760000000 // 60),
+            eventclass="network",
+        )
+        if p["stage"] == "edges" and mode == "different":
+            values["port"] = "444"
+        if p["stage"] == "window":
+            assert mode in {"match", "stop", "stale"}
+            assert p["request"]["evidence"] == ["Q3", "Q6"]
+            assert "earliest=1759999100 latest=1760000901" in p["spl"]
+            if mode == "stop":
+                break
+            if mode == "stale":
+                values["device"] = "other-device"
+        table = [
+            p["columns"],
+            [values["count" if k == p["marker"] else k] for k in p["columns"]],
+        ]
+        if p["stage"] == "window" and mode == "stale":
+            with pytest.raises(ValueError, match="window mismatch"):
+                h.accept(table)
+            break
+        h.accept(table)
+    report = h.report()
+    assert report["status"] == "incomplete"
+    assert len(report["receipts"]) == (7 if mode == "match" else 6)
+    if mode in {"different", "known"}:
+        assert not report["requests"]
+    else:
+        assert report["requests"][0]["answer"] == ("Q7" if mode == "match" else None)
+        assert report["correlation"]["pairs"] > 0
+    if mode == "match":
+        reply = report["exchanges"][-1]
+        assert reply["recipient"] == "identity_access" and "Q7" in reply["evidence"]
+        assert "0 of 1 network groups" in reply["reply"]
+        assert replay(report["receipts"], ["lineage"])["requests"] == report["requests"]

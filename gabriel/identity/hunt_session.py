@@ -1,7 +1,8 @@
 """Bounded, provider-free investigation of aggregate Splunk Search results."""
 from datetime import datetime, timezone
 from hashlib import sha256
-from uuid import uuid4
+from uuid import UUID, uuid4, uuid5
+from gabriel.identity import grounded_skills
 import json
 import re
 import sys
@@ -90,7 +91,25 @@ def facet(stage, marker, pivot):
     fields = ' | eval device=coalesce(Computer,ComputerName,host,"unknown"), actor=coalesce(User,TargetUserName,SubjectUserName,Account_Name,user,"unknown"), kind=coalesce(EventCode,EventID,"unknown")'
     # Keep account labels inside the approved case, never in a URL pivot.
     fields += r' | eval actor=if(match(actor,"^[a-zA-Z0-9_.@\\\\$-]{1,64}$"),actor,"redacted")'
-    if stage == "lineage":
+    if stage == "window":
+        # Context only: no process ancestry, commands, raw events or free-text pivots.
+        body = (
+            fields
+            + ' | where device="'
+            + host
+            + '"'
+            + PROGRAM
+            + (
+                ' | eval eventclass=case(isnotnull(DestinationIp),"network",isnotnull(QueryName),"dns",'
+                'isnotnull(TargetFilename),"file",isnotnull(ShareName) OR isnotnull(Share_Name),"share",'
+                'isnotnull(LogonType) OR isnotnull(Logon_Type),"authentication",'
+                'isnotnull(TaskName) OR isnotnull(Task_Name),"task",true(),"other")'
+                ' | where eventclass!="other" | eval minute=floor(_time/60)'
+            )
+        )
+        names = "device actor program eventclass minute"
+        rank = 'if(actor="unknown" OR actor="redacted",0,1)'
+    elif stage == "lineage":
         body = (
             fields
             + ' | where device="'
@@ -150,7 +169,11 @@ def facet(stage, marker, pivot):
         raise ValueError("unknown facet")
     keys = names.split() + ["count", "starttime", "endtime"]
     spl = (
-        BASE
+        (
+            f"index=* earliest={max(0,when-900)} latest={when+901}"
+            if stage == "window"
+            else BASE
+        )
         + " | head 50000"
         + body
         + " | stats "
@@ -179,7 +202,7 @@ def facet(stage, marker, pivot):
 def query(stage, marker, pivot=None):
     if not re.fullmatch("g[a-f0-9]{10}", marker):
         raise ValueError("invalid result marker")
-    if stage in {"access", "edges", "resources", "lineage"}:
+    if stage in {"access", "edges", "resources", "lineage", "window"}:
         return facet(stage, marker, pivot)
     base = BASE
     if stage == "inventory":
@@ -341,6 +364,7 @@ class Hunt:
         self.pivot = None
         self.queue = ["inventory"]
         self.samples = []
+        self.requests = []
         self.gaps = []
         self.closed = False
         self.interrupted = False
@@ -356,6 +380,8 @@ class Hunt:
         if not self.queue or len(self.receipts) >= 7:
             return None
         self.pending = query(self.queue.pop(0), "g" + uuid4().hex[:10], self.pivot)
+        if self.pending["stage"] == "window":
+            self.pending["request"] = self.requests[-1]
         return self.pending
 
     def accept(self, table):
@@ -363,8 +389,22 @@ class Hunt:
             raise ValueError("no outstanding query")
         plan = self.pending
         rows = parse(plan, table)
-        self.pending = None
         stage = plan["stage"]
+        if stage == "window":
+            host, when, _ = self.pivot
+            if any(
+                r["device"] != host
+                or not max(0, when - 900)
+                <= r["starttime"]
+                <= r["endtime"]
+                <= when + 901
+                or r["eventclass"]
+                not in {"network", "dns", "file", "authentication", "share", "task"}
+                or str(r["starttime"] // 60) != r["minute"]
+                for r in rows
+            ):
+                raise ValueError("window mismatch")
+        self.pending = None
         now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         ref = "Q" + str(len(self.receipts) + 1)
         raw = json.dumps([plan["spl"], table], ensure_ascii=True, separators=(",", ":"))
@@ -440,7 +480,7 @@ class Hunt:
                 self.queue = ["connections", "lineage", "resources", "access", "edges"]
         if stage == "connections" and self.hypothesis and "lineage" in self.queue:
             anchor = pivots.choose_anchor(rows, self.hypothesis)
-            if anchor:
+            if anchor and token(anchor["device"]):
                 self.pivot = (anchor["device"], anchor["starttime"], "")
                 self.hypothesis["follow_up"] = (
                     "Public peer in "
@@ -550,7 +590,152 @@ class Hunt:
                         ),
                     )
                 )
+        if stage == "window":
+            self.requests[-1].update(answer=ref, groups=len(rows))
+            for r in rows[:12]:
+                kind = {
+                    "network": "network",
+                    "dns": "network",
+                    "file": "file",
+                    "authentication": "authentication",
+                }.get(r["eventclass"])
+                if kind:
+                    sample["facts"].append(
+                        dict(
+                            type="activity",
+                            id=str(uuid4()),
+                            entity_id=None,
+                            evidence_id=sample["evidence"],
+                            evidence_digest=digest,
+                            event_time=now,
+                            data=dict(
+                                category=kind, count=r["count"], outcome="observed"
+                            ),
+                        )
+                    )
         self.samples.append(sample)
+        if (
+            stage == "edges"
+            and len(self.receipts) < 7
+            and self.hypothesis
+            and self.hypothesis.get("follow_up")
+        ):
+            self.request_context()
+
+    def correlate(self):
+        # Use source times only. Never correlate receipt ingestion timestamps.
+        facts = []
+        refs = []
+        for sample, q in zip(self.samples, self.receipts):
+            if q["stage"] not in {
+                "connections",
+                "resources",
+                "edges",
+                "window",
+                "access",
+            }:
+                continue
+            for r in q["rows"][:12]:
+                if not token(r["device"]):
+                    continue
+                source_time = datetime.fromtimestamp(r["starttime"], timezone.utc)
+                if source_time > datetime.fromisoformat(
+                    sample["when"].replace("Z", "+00:00")
+                ):
+                    continue
+                category = {"connections": "network", "edges": "network"}.get(
+                    q["stage"]
+                )
+                if q["stage"] == "resources" and r["category"] in {
+                    "archive",
+                    "executable_or_script",
+                    "download_path",
+                    "user_file",
+                }:
+                    category = "file"
+                if q["stage"] == "access" and r["access"] in {
+                    "remote_login",
+                    "explicit_credentials",
+                    "failure",
+                }:
+                    category = "authentication"
+                if q["stage"] == "window":
+                    category = {
+                        "network": "network",
+                        "file": "file",
+                        "authentication": "authentication",
+                        "dns": "network",
+                    }.get(r["eventclass"])
+                if not category:
+                    continue
+                facts.append(
+                    dict(
+                        type="activity",
+                        id=str(uuid4()),
+                        entity_id=str(uuid5(UUID(self.case), r["device"].lower())),
+                        evidence_id=sample["evidence"],
+                        evidence_digest=q["digest"],
+                        event_time=source_time.isoformat().replace("+00:00", "Z"),
+                        data=dict(
+                            category=category, count=r["count"], outcome="observed"
+                        ),
+                    )
+                )
+                refs.append(q["ref"])
+        if not facts:
+            return None
+        doc = dict(
+            version="specialist-facts-v1",
+            case_id=self.case,
+            as_of=self.samples[-1]["when"],
+            facts=facts,
+        )
+        result = grounded_skills.evaluate("correlate_system_events", doc)
+        return dict(
+            name=result["skill"],
+            evidence=list(dict.fromkeys(refs)),
+            pairs=result["reported_cross_source_five_minute_pair_count"],
+            aliases=result["distinct_entity_alias_count"],
+            sampled_groups=len(facts),
+        )
+
+    def request_context(self):
+        groups = {q["stage"]: q for q in self.receipts}
+        review = coordinate(self.case, self.samples)
+        checks = pivots.role_review(groups, review)
+        hunter = checks.get("threat_hunting")
+        if not hunter or not hunter["skill"]["executed"] or "edges" not in groups:
+            return
+        if groups["edges"]["ref"] not in hunter["evidence"]:
+            return
+        scoped = self.correlate()
+        if not scoped or not scoped["pairs"]:
+            return
+        host, when, _ = self.pivot
+        # The request must refer to the same anchored device and network tuple.
+        if not any(
+            c["device"] == host
+            and c["starttime"] == when
+            and pivots.external(c["peer"])
+            and all(c[k] == e[k] for k in ("device", "program", "peer", "port"))
+            and when <= e["starttime"] <= min(when + 300, c["endtime"])
+            and e["actor"].lower() in {"unknown", "redacted", "-", ""}
+            for c in groups["connections"]["rows"][:12]
+            for e in groups["edges"]["rows"][:12]
+        ):
+            return
+        self.requests.append(
+            dict(
+                sender="threat_hunting",
+                recipient="incident_scoping",
+                evidence=hunter["evidence"],
+                skill=scoped["name"],
+                stage="window",
+                question="Account unresolved. Check nearby activity on the same device within 15 minutes of the first connection.",
+                answer=None,
+            )
+        )
+        self.queue.append("window")
 
     def report(self):
         self.closed = True
@@ -587,13 +772,7 @@ class Hunt:
         observations = []
         if self.hypothesis:
             h = self.hypothesis
-            observations.append(
-                "Q2 selected "
-                + h["device"]
-                + " for "
-                + h["signal"]
-                + " review. This is a lead, not a verdict."
-            )
+            observations.append(h["ref"] + " · " + h["device"] + " · " + h["text"])
             if timeline:
                 concurrent = sorted({r["signal"] for r in timeline})
                 observations.append(
@@ -609,6 +788,29 @@ class Hunt:
                     + str(len(devices))
                     + " device(s). Shared services can also explain this."
                 )
+        for request in self.requests:
+            if request["answer"]:
+                groups_seen = groups["window"]["rows"]
+                categories = sorted({r["eventclass"] for r in groups_seen})
+                observations.append(
+                    request["answer"]
+                    + " · Nearby activity: "
+                    + (", ".join(categories) or "no returned groups")
+                    + ". Shared timing alone cannot identify the connection owner."
+                )
+                if groups_seen and "identity_access" in checks:
+                    reply = checks["identity_access"]
+                    review["exchanges"].append(
+                        dict(
+                            sender="incident_scoping",
+                            recipient="identity_access",
+                            finding=request["question"],
+                            reply=reply["finding"] + " " + reply["challenge"],
+                            evidence=list(
+                                dict.fromkeys(request["evidence"] + reply["evidence"])
+                            ),
+                        )
+                    )
         chronology = []
         for name in ("processes", "connections"):
             for row in groups.get(name, {}).get("rows", []):
@@ -657,6 +859,8 @@ class Hunt:
                         + " within ten minutes. Same name alone does not prove process identity or transfer."
                     )
         return dict(
+            requests=self.requests,
+            correlation=self.correlate(),
             chronology=chronology,
             status="incomplete"
             if self.interrupted or self.pending or self.queue

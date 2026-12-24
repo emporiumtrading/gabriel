@@ -47,3 +47,11 @@ The case room and companion distinguish a role's local rule review from its name
 The companion projects up to 12 groups per detailed search into activity facts. The receipt retains the original group intervals. Fact counts describe supplied groups, which may overlap. The search planner uses bounded templates. Roles do not independently control the browser or choose from the entire catalog. No model or remote skill service is invoked.
 
 For offline review, `hunt_session.replay(receipts, blocked)` reconstructs the same planned queries and verifies returned table digests before returning a new report. Use the same planner version and denial list. Preserve the original report separately. Replay is a review of saved observations and cannot add missing telemetry.
+
+### Specialist follow-up decisions
+
+During the detailed review, the incident scoping specialist can run `correlate_system_events` on up to twelve eligible candidate groups per search. It compares the original first-observed timestamps under case-specific device aliases. Multiple projections of one event can match. Counts describe group pairs and do not represent distinct events or independent sources.
+
+If the threat hunter identifies matching network observations with unresolved ownership, and scoping finds nearby activity, the planner can use a remaining search slot for a time-window request. Both groups must match on the selected device, program, peer and port, and their start times must be within five minutes. The follow-up covers fifteen minutes on each side of the selected connection. It groups visible activity by minute and class. It does not retrieve parent processes or command lines. The report preserves the requesting roles, source receipts and answer, including an unanswered request if the session ends early. A nearby account does not establish which account initiated a connection.
+
+The seven-search budget and denial list apply to all requests. An earlier denial remains a coverage gap even when the time-window check succeeds. Stop prevents further dispatch. The companion cannot cancel a job already submitted to a console.
