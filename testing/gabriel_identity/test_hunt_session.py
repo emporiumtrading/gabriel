@@ -38,7 +38,12 @@ def test_blind_feedback():
     while plan := h.plan():
         assert (
             "head 50000" in plan["spl"]
-            and ("sort 50" if plan["stage"] == "inventory" else "sort 8") in plan["spl"]
+            and (
+                "sort 50"
+                if plan["stage"] in {"inventory", "signals", "connections"}
+                else "sort 8"
+            )
+            in plan["spl"]
         )
         if plan["stage"] == "timeline":
             assert "unit-01" in plan["spl"] and "1759998200" in plan["spl"]
@@ -1350,3 +1355,52 @@ def test_distinguish_destination_activity_from_account_attribution():
     assert review["links"] == [["Q4 row 2", f"Q5 row {i}"] for i in (1, 2, 3)]
     first["endtime"] = 15
     assert arrival_resources(groups) is None
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_sample_diversity_bounds_and_replay(legacy):
+    from gabriel.identity.hunt_session import resource_key
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    for stage in ("signals", "connections"):
+        p = h.plan()
+        assert p["stage"] == stage
+        if legacy:
+            p = h.pending = query(stage, p["marker"], h.pivot, legacy_sample=True)
+        limit = 8 if legacy else 50
+        assert p["max_rows"] == limit
+        assert approved_url(FIXTURE, p["spl"])
+        rows = [p["columns"]]
+        for i in range(limit):
+            device = "unit-02" if i == limit - 1 else "unit-01"
+            row = fixture(p, device, "file" if i == limit - 1 else "process_review")[1]
+            row[p["columns"].index("program")] = f"app-{i}.exe"
+            if stage == "connections":
+                row[p["columns"].index("direction")] = "true"
+                row[p["columns"].index("peer")] = "8.8.8.8"
+            rows.append(row)
+        with pytest.raises(ValueError):
+            parse(p, rows + [rows[1]])
+        if not legacy:
+            with pytest.raises(ValueError, match="invalid sample groups"):
+                parse(p, rows[:-1] + [rows[1]])
+            too_many = rows[-1].copy()
+            too_many[p["columns"].index(p["marker"])] = "50000"
+            with pytest.raises(ValueError, match="invalid sample groups"):
+                parse(p, rows[:-1] + [too_many])
+        h.accept(rows)
+    p = h.plan()
+    assert len(p["reviewed"]) == 8
+    if not legacy:
+        assert (
+            resource_key(dict(device="unit-02", program="app-49.exe")) in p["reviewed"]
+        )
+    assert approved_url(FIXTURE, p["spl"])
+    h.accept(
+        [p["columns"], ["0" if field == p["marker"] else "" for field in p["columns"]]]
+    )
+    report = h.report()
+    assert len(report["roles"]) == 13
+    assert replay(report["receipts"], ["lineage"])["challenges"] == report["challenges"]

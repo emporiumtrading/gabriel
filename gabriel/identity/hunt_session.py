@@ -257,7 +257,7 @@ COVERAGE_FIELDS = {
 }
 
 
-def query(stage, marker, pivot=None, *, legacy_inventory=False):
+def query(stage, marker, pivot=None, *, legacy_inventory=False, legacy_sample=False):
     if not re.fullmatch("g[a-f0-9]{10}", marker):
         raise ValueError("invalid result marker")
     if stage in {"access", "edges", "resources", "lineage", "window"}:
@@ -379,6 +379,22 @@ def query(stage, marker, pivot=None, *, legacy_inventory=False):
         sort = ' | eval priority=if(cidrmatch("10.0.0.0/8",peer) OR cidrmatch("192.168.0.0/16",peer) OR cidrmatch("172.16.0.0/12",peer) OR cidrmatch("127.0.0.0/8",peer),0,1) | sort 8 -priority +count +starttime'
     else:
         sort = " | sort 8 -count"
+    expanded = stage in {"signals", "connections"} and not legacy_sample
+    if expanded:
+        # Represent different classes and programs before repeated groups.
+        # All priorities remain internal to the search and out of projected rows.
+        if stage == "signals":
+            sort = sort.split(" | sort 8")[0] + (
+                " | sort 50000 +count +starttime +device +program +kind +stream"
+                " | streamstats count as slot by device signal"
+                " | sort 50 +slot -priority +count +starttime +device +program +kind +stream"
+            )
+        else:
+            sort = sort.split(" | sort 8")[0] + (
+                " | sort 50000 -priority +count +starttime +device +program +peer +port +direction"
+                " | streamstats count as slot by device program"
+                " | sort 50 -priority +slot +count +starttime +device +program +peer +port +direction"
+            )
     names = columns.split()
     # Bind the displayed table to this dispatch, including zero-result searches.
     spl = (
@@ -396,7 +412,9 @@ def query(stage, marker, pivot=None, *, legacy_inventory=False):
         marker=marker,
         spl=spl,
         columns=[marker if k == "count" else k for k in names],
-        max_rows=50 if stage == "inventory" and not legacy_inventory else LIMIT,
+        max_rows=50
+        if expanded or (stage == "inventory" and not legacy_inventory)
+        else LIMIT,
     )
 
 
@@ -443,6 +461,16 @@ def parse(plan, table):
         if "signal" in row and row["signal"] not in RANK:
             raise ValueError("invalid category")
         rows.append(row)
+    if plan["stage"] in {"signals", "connections"} and plan.get("max_rows") == 50:
+        dimensions = [
+            field
+            for field in plan["columns"]
+            if field not in {plan["marker"], "starttime", "endtime"}
+        ]
+        if sum(r["count"] for r in rows) > 50000 or len(
+            {tuple(r[field] for field in dimensions) for r in rows}
+        ) != len(rows):
+            raise ValueError("invalid sample groups")
     if plan["stage"] == "inventory" and "outrows" in plan["columns"]:
         if (
             len({(r["stream"], r["device"]) for r in rows}) != len(rows)
@@ -489,6 +517,53 @@ class Hunt:
                 return (device, at)
         return None
 
+    def resource_priorities(self):
+        # Work only from the two independent projections. Prefer exact program
+        # pairs with both file and network activity, then cover other devices.
+        signals = {}
+        public = set()
+        for receipt in self.receipts:
+            if receipt["stage"] not in {"signals", "connections"}:
+                continue
+            for row in receipt["rows"]:
+                key = resource_key(row)
+                if not key:
+                    continue
+                if receipt["stage"] == "connections":
+                    if row["direction"].lower() in {
+                        "true",
+                        "1",
+                        "yes",
+                    } and pivots.external(row["peer"]):
+                        public.add(key)
+                    continue
+                if row["signal"] not in {"file", "process_review"}:
+                    continue
+                entry = signals.setdefault(
+                    key,
+                    dict(device=row["device"].lower(), kinds=set(), count=row["count"]),
+                )
+                entry["kinds"].add(row["signal"])
+                entry["count"] = min(entry["count"], row["count"])
+
+        def priority(k):
+            kinds = signals[k]["kinds"]
+            return (
+                not ("file" in kinds and k in public),
+                "process_review" not in kinds,
+                k not in public,
+                signals[k]["count"],
+                k,
+            )
+
+        candidates = sorted(signals, key=priority)
+        devices = {}
+        for key in candidates:
+            devices.setdefault(signals[key]["device"], key)
+        return list(dict.fromkeys([*devices.values(), *candidates, *sorted(public)]))[
+            :LIMIT
+        ]
+
     def template(self, stage, marker, *, include_network=True, include_arrival=True):
         if stage == "resources":
             pairs = sorted(
@@ -516,6 +591,12 @@ class Hunt:
                             and key not in pairs
                         ):
                             pairs.append(key)
+            if include_network and any(
+                q["stage"] == "signals" and "streamstats count as slot" in q["query"]
+                for q in self.receipts
+            ):
+                pairs = self.resource_priorities()
+            pairs = pairs[:LIMIT]
             arrival = self.destination_window() if include_arrival else None
             plan = dict(
                 facet(stage, marker, self.pivot, reviewed=pairs, arrival=arrival),
@@ -668,6 +749,10 @@ class Hunt:
                     else ""
                 )
             )
+        if stage in {"signals", "connections"} and len(rows) == plan["max_rows"]:
+            self.gaps.append(
+                f"{ref} · {stage} reached its {len(rows)}-group limit. Other groups may be absent from this sample."
+            )
         if stage == "inventory" and rows:
             self.queue.append("signals")
         if stage == "signals":
@@ -806,7 +891,16 @@ class Hunt:
                     )
                 )
         if stage == "signals":
-            for row in rows:
+            # Collapse counts by typed class for the 128-fact specialist budget.
+            # Keep the full rows for device, time and label comparisons.
+            typed = rows
+            if len(rows) > LIMIT:
+                totals = {}
+                for item in rows:
+                    key = item["signal"]
+                    totals[key] = totals.get(key, 0) + item["count"]
+                typed = [dict(signal=k, count=v) for k, v in totals.items()]
+            for row in typed:
                 category = {
                     "failed_login": "authentication",
                     "login": "authentication",
@@ -1343,7 +1437,7 @@ class Hunt:
             assessment=hunt_challenges.assessment(challenges, self.requests),
             gaps=self.gaps
             + [
-                "Up to 50,000 recent records per search and eight result rows (up to 50 visible groups for detailed checks). Counts overlap across searches.",
+                "Each search samples up to 50,000 records and returns up to 50 groups. Counts overlap across searches. Specialist timeline facts use the first eight signal and connection groups.",
                 "Labels and timestamps are source assertions. Group intervals do not establish a session or an attack chain.",
                 "No independent indicator feed or complete baseline. Missing results cannot establish safety.",
             ],
@@ -1385,6 +1479,11 @@ def replay(receipts, blocked=()):
                 raise ValueError("query mismatch")
             h.queue.pop()
         plan = h.template(plan["stage"], marker)
+        if (
+            plan["stage"] in {"signals", "connections"}
+            and plan["spl"] != receipt["query"]
+        ):
+            plan = query(plan["stage"], marker, h.pivot, legacy_sample=True)
         if plan["stage"] == "inventory" and plan["spl"] != receipt["query"]:
             plan = query("inventory", marker, legacy_inventory=True)
         if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
