@@ -517,11 +517,23 @@ class Hunt:
                         ):
                             pairs.append(key)
             arrival = self.destination_window() if include_arrival else None
-            return dict(
+            plan = dict(
                 facet(stage, marker, self.pivot, reviewed=pairs, arrival=arrival),
                 reviewed=pairs,
                 arrival=arrival,
             )
+            if arrival:
+                access = next(r for r in self.receipts if r["stage"] == "access")
+                plan["request"] = dict(
+                    sender="identity_access",
+                    recipient="incident_scoping",
+                    stage="resources",
+                    skill="compare_access_sequences",
+                    evidence=[access["ref"]],
+                    question="Check for resource groups on the named destination in the 15 minutes after the remote login group. Multiple logins may share a timestamp.",
+                    answer=None,
+                )
+            return plan
         return query(stage, marker, self.pivot)
 
     def choices(self):
@@ -629,16 +641,8 @@ class Hunt:
                     if r["device"].lower() == device.lower()
                     and at < r["starttime"] <= r["endtime"] <= at + 900
                 ]
-                access = next(r for r in self.receipts if r["stage"] == "access")
                 self.resource_request = dict(
-                    sender="identity_access",
-                    recipient="incident_scoping",
-                    stage="resources",
-                    skill="compare_access_sequences",
-                    evidence=[access["ref"]],
-                    question="Check for resource groups on the named destination in the 15 minutes after the remote login group. Multiple logins may share a timestamp.",
-                    answer=ref,
-                    groups=len(hits),
+                    plan["request"], answer=ref, groups=len(hits)
                 )
                 self.gaps.append(
                     f"{ref} · {len(hits)} strictly later resource groups on the login destination. "

@@ -1278,6 +1278,9 @@ def test_login_replans_resource_scope(mode):
     assert target not in p["spl"] and "fixture-user" not in p["spl"]
     if mode in {"valid", "multiple"}:
         assert p["arrival"] == (target, when)
+        assert p["request"]["evidence"] == ["Q4"]
+        assert p["request"]["answer"] is None
+        assert p["request"]["sender"] == "identity_access"
         assert approved_url(
             FIXTURE,
             facet(
@@ -1297,6 +1300,8 @@ def test_login_replans_resource_scope(mode):
                 h.accept([p["columns"], row(device, at)])
         h.accept([p["columns"], row(target, when), row(target, when + 12)])
         assert h.resource_request["groups"] == 1
+        assert h.resource_request["answer"] == "Q5"
+        assert p["request"]["answer"] is None
     else:
         assert not p.get("arrival")
         with pytest.raises(ValueError, match="scope mismatch"):
