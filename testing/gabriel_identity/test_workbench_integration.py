@@ -2952,8 +2952,36 @@ def test_parallel_discovery_and_group_stop(case,server,context,payload):
         assert extension_call(server,'observe',dict(payload,context=tab,request_id=str(uuid4()),sequence=2),token)[0]==403
 
 
+@pytest.fixture(params=[False,True],ids=['rules','local-supervisor'])
+def generated_supervisor(tmp_path,monkeypatch,request):
+    if not request.param:
+        monkeypatch.delenv('GABRIEL_HERMES_QUEUE',raising=False)
+        yield False
+        return
+    # The HTTPS Workbench runs in a separate process. Exercise its actual
+    # private queue with generated choices, without starting a model.
+    from threading import Thread,Event
+    from gabriel.identity import hermes_dispatch
+    queue=tmp_path/"priorities"
+    queue.mkdir(mode=0o700)
+    monkeypatch.setenv('GABRIEL_HERMES_QUEUE',str(queue))
+    stop=Event()
+    class Generated:
+        def choose(self,options,summary,check):
+            check()
+            return 0
+    worker=Thread(target=hermes_dispatch.serve,args=(queue,Generated(),stop))
+    worker.start()
+    try:
+        yield True
+    finally:
+        stop.set()
+        worker.join(3)
+        assert not worker.is_alive()
+
+
 @pytest.mark.parametrize("purpose",["investigation","performance_test"])
-def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
+def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose):
     case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
@@ -3027,7 +3055,9 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     assert report['roles']['identity_access']['priority']=='urgent_review'
     assert report['correlations'][0]['distinct_sites']==2
     assert 'resolved' in report['correlations'][0]['challenge']
-    assert report['exchanges'] and not report['model_used']
+    assert report['exchanges'] and report['model_used'] is generated_supervisor
+    if generated_supervisor:
+        assert all(not s['routing']['supervision']['prior'] for s in report['sources'])
     assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
     assert call(server,path+'/feed',cookie=cookie)[0]==403
     for tab,token in peers:
@@ -3050,6 +3080,39 @@ def test_scoped_local_case_room(cases,tenant,server,context,payload,purpose):
     # Matching a label is insufficient without the gateway's audit binding.
     cases.acquire(tenant.token,case['id'],uuid4(),'{}','Local browser review / '+link.rsplit('/',1)[1],approved=True)
     assert '2 views selected' in call(server,link,cookie=cookie)[1]
+    # A fresh approval can use verified prior gaps for prioritization only.
+    # No previous lease, source, or finding can become current evidence.
+    code,html,_=call(server,path+'/start',dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)
+    assert code==200
+    ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+    tab=dict(context,extension_version='0.4.1',tab_id=15,document_id=str(uuid4()),
+             page_url='https://generated-next.invalid/security')
+    claim=dict(ticket=ticket,context=tab)
+    assert extension_call(server,'workbench-offer',claim)[0]==200
+    assert call(server,path+'/investigate',dict(csrf,autonomous='yes',picker_ticket=ticket),cookie=cookie)[0]==303
+    code,response,_=extension_call(server,'claim',claim)
+    assert code==200
+    peers[:]=[(tab,response['result']['token'])]
+    capture(0)
+    missing={role for role,item in report['roles'].items() if not item['skill']['executed']}
+    assert missing
+    code,data,_=call(server,path+'/feed',cookie=cookie)
+    assert code==200
+    fresh=json.loads(data)['report']
+    decision=fresh['sources'][0]['routing'].get('supervision')
+    if generated_supervisor:
+        assert set(decision['prior'])==(missing if purpose=='investigation' else set())
+    else:
+        assert decision is None
+    assert fresh['model_used'] is generated_supervisor and fresh['revision']==1 and not fresh['alert_conflicts']
+    assert not fresh['roles']['recovery_learning']['skill']['executed']
+    assert all(s['evidence'] not in data for s in report['sources'])
+    assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    index=call(server,history,cookie=cookie)[1]
+    recent=next(href for href in re.findall(history+r'/[a-f0-9-]{36}',index) if href!=link)
+    saved=call(server,recent,cookie=cookie)[1]
+    assert ('Gabriel · Alert Triage' in saved) is generated_supervisor and 'Hermes' not in saved
     from testing.gabriel_identity.test_cases_integration import row_and_file
     _,artifact=row_and_file(tenant,cases,dict(id=report['sources'][0]['evidence']))
     artifact.chmod(0o600)
