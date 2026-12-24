@@ -39,7 +39,7 @@ jobs:
                   for key in ('X-Gabriel-Test-Error','X-Gabriel-Test-Location','X-Diagnostic-Frames','X-Diagnostic-Resource'):
                       value=h.get(key,'missing')
                       if re.fullmatch(r'[A-Za-z0-9_.:,/-]{1,400}',value):
-                          print(f'\\nACTIVITY {key} {value}',flush=True)
+                          print(f'ACTIVITY {key} {value}',flush=True)
               return pairs
           http.client.HTTPResponse.getheaders = checked_headers
           sys.exit(pytest.main(['-qs', '--tb=no', 'testing/gabriel_identity/test_workbench_integration.py', '-k',
@@ -51,12 +51,13 @@ jobs:
           p=Path("gabriel/identity/workbench.py")
           s=p.read_text()
           mark="frame=traceback.extract_tb(exc.__traceback__)[-1]"
-          assert s.count(mark)==1
+          assert s.count(mark)==2
           suffix="; headers.append(('X-Diagnostic-Frames',','.join(f.filename.rsplit('/',1)[-1]+':'+str(f.lineno) for f in traceback.extract_tb(exc.__traceback__))))"
           suffix+="; headers.append(('X-Diagnostic-Resource',next((p for p in ('captions.json','supervisor.mp3','room.js','portraits.svg','workbench.css','filter.js') if str(getattr(exc,'filename','')).endswith('/'+p)),'other')))"
           (Path(os.environ['RUNNER_TEMP'])/'workbench.py').write_text(s.replace(mark,mark+suffix))
           PY
           status=0
           "${compose[@]}" --profile test run --rm --no-deps -T -v "$RUNNER_TEMP/activity.py:/tmp/activity.py:ro" -v "$RUNNER_TEMP/workbench.py:/app/gabriel/identity/workbench.py:ro" --entrypoint python identity-tests /tmp/activity.py > "$RUNNER_TEMP/tests.log" 2>&1 || status=$?
-          grep -E '^(ACTIVITY X-[A-Za-z-]+ [A-Za-z0-9_.:,/-]+|[0-9]+ (failed|passed), [0-9]+ deselected in [0-9.]+s)$' "$RUNNER_TEMP/tests.log" | sort -u || true
+          grep -oE 'ACTIVITY X-[A-Za-z-]+ [A-Za-z0-9_.:,/-]+' "$RUNNER_TEMP/tests.log" | sort -u || true
+          grep -oE '[0-9]+ (failed|passed), [0-9]+ deselected in [0-9.]+s' "$RUNNER_TEMP/tests.log" | tail -1 || true
           exit "$status"
