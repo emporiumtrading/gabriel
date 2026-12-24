@@ -98,6 +98,7 @@ class BrowserGateway:
             raise ValueError('invalid_ticket_digest')
         self._started=time.monotonic()
         self._claimed=False
+        self.local_room=None
         self._lock=Lock()
         self._window=time.monotonic()
         self._calls=0
@@ -166,7 +167,7 @@ class BrowserGateway:
                     if not isinstance(self.service,BrowserNavigationService): raise AccessDenied('navigation_service_required')
                     self.service.grant_navigation(self._human,self._peer,uuid5(lease['id'],DISCOVERED_PAGES),DISCOVERED_PAGES,[self.context['page_url']],max_moves=1000)
                 self._claimed=True
-                return dict(paired,token=self._peer,context=self.context,organization_id=str(lease['organization_id']),
+                return dict(paired,**({"local_investigation":True} if self.local_room else {}),token=self._peer,context=self.context,organization_id=str(lease['organization_id']),
                     case_id=str(lease['case_id']),task_id=str(lease['task_id']),ai_review_enabled=self.ai_model is not None)
             self._peer_authorized(authorization)
             self._bound(sync_context=operation!='disconnect')
@@ -184,6 +185,8 @@ class BrowserGateway:
                 if operation=='navigation-prepare':
                     if set(body)!={'context','request_id','destination_url'} or approved_context(body['context'])!=self.context:
                         raise AccessDenied('gateway_scope_changed')
+                    if self.local_room:
+                        self.local_room.authorize(self.lease_id,body['destination_url'])
                     return self.service.prepare_navigation(self._human,self._peer,body['request_id'],body['destination_url'])
                 if set(body)!={'intent_id','context'}: raise ValueError('invalid_navigation_completion')
                 result=self.service.complete_navigation(self._human,self._peer,body['intent_id'],body['context'])
@@ -200,7 +203,11 @@ class BrowserGateway:
             if operation=='orientation-review':
                 if (not isinstance(self.service,BrowserNavigationService) or set(body)!={'context','observation_id','snapshot'}
                         or approved_context(body['context'])!=self.context): raise AccessDenied('gateway_scope_changed')
-                return self.service.review_console_orientation(self._human,self._peer,body['context'],body['observation_id'],body['snapshot'])
+                args=(self._human,self._peer,body['context'],body['observation_id'],body['snapshot'])
+                if self.local_room:
+                    from gabriel.identity.console_orientation import process
+                    return process(self.service,*args,room=self.local_room)
+                return self.service.review_console_orientation(*args)
             if set(body)!={'context'} or approved_context(body['context'])!=self.context:
                 raise AccessDenied('gateway_scope_changed')
             if operation=='heartbeat': return self.service.heartbeat_browser(self._peer,self.context)

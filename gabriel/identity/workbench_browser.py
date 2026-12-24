@@ -41,6 +41,7 @@ class WorkbenchBrowser:
         self.case_id = self.origin = self.context = self.gateway = self._digest = None
         self._deadline = 0
         self.previous = []
+        self.room = None
         self.discovery = False
         self._offer_attempts = 0
 
@@ -87,15 +88,20 @@ class WorkbenchBrowser:
         other = WorkbenchBrowser(self.service,self._token,self.target)
         ticket = other.start(case_id,self.origin)
         other.previous = [*self.previous,self]
+        other.room = self.room
         self.previous = []
         return other,ticket
 
-    def confirm(self, case_id, *, discovery=False):
+    def confirm(self, case_id, *, discovery=False, autonomous=False):
         if self.case_id != case_id or not self.pending() or self.context is None or self.gateway:
             raise AccessDenied('fresh_browser_offer_required')
         # These are ordinary auditable browser-task and case-bound lease operations.
         if self.previous and not discovery:
             raise AccessDenied('discovery_confirmation_required')
+        if autonomous and (not discovery or self.previous and not self.room):
+            raise AccessDenied('fresh_investigation_required')
+        if self.room and not autonomous:
+            raise AccessDenied('investigation_scope_changed')
         ttl = 900 if discovery else 300
         task = self.service.create_browser_task(self._token, 'Workbench browser capture', ttl_seconds=ttl, max_steps=32 if discovery else 8)
         lease = self.service.issue_browser_lease(self._token, task['id'], case_id, self.context, share_observations=True,
@@ -107,7 +113,13 @@ class WorkbenchBrowser:
         })
         self._digest = None
 
+        if autonomous:
+            from gabriel.identity.local_investigation import LocalRoom
+            if not self.room:self.room=LocalRoom(case_id)
+            self.gateway.local_room=self.room
+
     def stop(self):
+        if self.room:self.room.close()
         failed = []
         for pairing in self.previous:
             try:
@@ -124,6 +136,7 @@ class WorkbenchBrowser:
         self.clear()
 
     def clear(self):
+        self.room=None
         self.case_id = self.origin = self.context = self.gateway = self._digest = None
         self._deadline = 0
 
@@ -150,6 +163,8 @@ class WorkbenchBrowser:
                 raise AccessDenied('workbench_browser_boundary_denied')
             if path != OFFER:
                 op = path.removeprefix('/v1/browser/')
+                if self.room and self.room.closed and op!='disconnect':
+                    raise AccessDenied('investigation_stopped')
                 if not gateway or (op not in LOCAL_OPERATIONS and not (self.discovery and op in {
                         'navigation-plan','navigation-prepare','navigation-complete','events-review',
                         'specialists-review','text-review','orientation-review'})):

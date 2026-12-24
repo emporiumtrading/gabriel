@@ -196,7 +196,7 @@ async function handle(message) {
       await persist({session: {endpoint: target, token: result.token, context: selected, marker, expires_at: result.expires_at,
         lease_id: result.lease_id, organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id,
         sharing_approved: result.sharing_approved, scheduled_review_enabled: result.scheduled_review_enabled, discovery_enabled: result.discovery_enabled,
-        ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
+        local_investigation:result.local_investigation===true, ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
       return {message: "Paired. Sharing requires preview and explicit approval.", expires_at: result.expires_at,
         organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id};
     }
@@ -252,6 +252,7 @@ async function handle(message) {
       const layouts={...schedule?.layouts};
       if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url]);
       const queue=discovery ? [...schedule.queue] : plan.destinations;
+      if (session.local_investigation && !discovery) throw new Error("Automatic scope changed.");
       const start=discovery ? schedule.cursor % queue.length : 0;
       let processed=0;
       for (let index=start;index<queue.length;index++) {
@@ -304,7 +305,10 @@ async function handle(message) {
             tour.sections.at(-1).orientation=orientation;
             await persist({tour},revision);
           }
-          for (const link of survey.links) {
+          // Unreviewed links and arbitrary queries cannot expand the approved route set.
+          const views=session.local_investigation ? (receipt ? tour.sections.at(-1).orientation.investigation_views : []) : survey.links;
+          for (const link of views) {
+            if (session.local_investigation && !survey.links.includes(link)) continue;
             try {
               readOnlyURL(link);
               if (new URL(link).origin===new URL(selected.page_url).origin && !queue.includes(link) && queue.length<20) queue.push(link);
@@ -312,7 +316,9 @@ async function handle(message) {
           }
           processed++;
           const {monitoring: latest}=await storage.get("monitoring");
-          await persist({monitoring:{...latest,queue,layouts,cursor:(index+1)%queue.length,interface_title:survey.title,
+          await persist({monitoring:{...latest,queue,layouts,revisitStart:latest.revisitStart ?? views.includes(queue[0]),
+            cursor:session.local_investigation && !(latest.revisitStart ?? views.includes(queue[0])) && queue.length>1 && index+1===queue.length ? 1 : (index+1)%queue.length,
+            interface_title:survey.title,
             discovery_coverage:survey.coverage,identified_by:survey.identification,
             page_hints:receipt ? tour.sections.at(-1).orientation.reported_page_candidates : latest.page_hints,
             orientation_candidate_count:receipt ? tour.sections.at(-1).orientation.read_only_candidate_count : latest.orientation_candidate_count,

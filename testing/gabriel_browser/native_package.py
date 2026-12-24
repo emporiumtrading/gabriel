@@ -39,6 +39,7 @@ def run():
                     raise RuntimeError('unexpected consent or pairing')
                 expect(page.locator('#approved')).not_to_be_checked()
                 expect(page.locator('#preview-text')).to_have_value('')
+                page.locator('summary').click()
                 page.locator('#share').click()
                 expect(page.locator('#message')).to_have_text('Select a page first.')
                 if not attempt:

@@ -832,7 +832,8 @@ def test_analyst_has_personal_key_screen_and_agent_status_but_no_organization_ke
     assert call(server,'/personal-providers/revoke',dict(csrf=token),cookie=cookie)[0]==303
 
 
-def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case,server,context,payload):
+@pytest.mark.parametrize("picker",[False,True])
+def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case,server,context,payload,picker):
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     from testing.gabriel_identity.test_browser_observations_integration import CONTENT as OBSERVATION_TEXT
 
@@ -877,7 +878,11 @@ def test_workbench_pairs_selected_tab_over_tls_and_proves_stop(tenant,cases,case
     assert 'Budget period' in html and 'Capture consent is not yet granted' in html
     assert 'Separate AI-sharing consent is not granted' in html and 'No model call or external action' in html
     assert OBSERVATION_TEXT not in html
-    code,_,headers=call(server,path+'/approve',{'csrf':csrf_token,'observe':'yes'},cookie=cookie)
+    approval={'csrf':csrf_token,'observe':'yes'}
+    if picker:
+        assert call(server,path+'/approve',dict(approval,picker_ticket='bad'),cookie=cookie)[0]==403
+        approval['picker_ticket']=ticket
+    code,_,headers=call(server,path+'/approve',approval,cookie=cookie)
     assert code==303 and headers['Location']==path
     assert extension_call(server,'claim',dict(claim,context=dict(context,document_id=str(uuid4()))))[0]==403
     code,response,headers=extension_call(server,'claim',claim)
@@ -2945,3 +2950,68 @@ def test_parallel_discovery_and_group_stop(case,server,context,payload):
     assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
     for tab,token in moved:
         assert extension_call(server,'observe',dict(payload,context=tab,request_id=str(uuid4()),sequence=2),token)[0]==403
+
+
+def test_scoped_local_case_room(case,server,context,payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
+    cookie,csrf_token,_=connect(server)
+    path='/cases/'+str(case['id'])+'/connect-tab'
+    csrf={'csrf':csrf_token}
+    peers=[]
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    status,html,_=call(server,path,cookie=cookie)
+    assert status==200 and 'id="auto-start" disabled' in html and 'id="auto-tabs"' in html
+    for i in range(2):
+        route='/additional' if i else '/start'
+        fields=csrf if i else dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1])
+        code,html,_=call(server,path+route,fields,cookie=cookie)
+        assert code==200
+        ticket=re.search(r'<code>(gbc1_[A-Za-z0-9_-]{43})</code>',html)[1]
+        tab=dict(context,extension_version='0.4.1',tab_id=7+i,document_id=str(uuid4()),
+                 page_url=f'https://console-{i}.invalid/security')
+        claim=dict(ticket=ticket,context=tab)
+        assert extension_call(server,'workbench-offer',claim)[0]==200
+        approval=dict(csrf,autonomous='yes',picker_ticket=ticket)
+        assert call(server,path+'/investigate',dict(approval,picker_ticket='bad'),cookie=cookie)[0]==403
+        assert call(server,path+'/investigate',approval,cookie=cookie)[0]==303
+        code,response,_=extension_call(server,'claim',claim)
+        assert code==200
+        info=response['result']
+        assert info['local_investigation'] and info['discovery_enabled'] and not info['ai_review_enabled']
+        peers.append((tab,info['token']))
+    def capture(index):
+        tab,token=peers[index]
+        text='Host: fixture-01\n'+('Critical alert open\nFailed login: 7' if not index else 'High alert resolved\nMFA disabled')
+        code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
+        assert code==200
+        dest=tab['page_url'].replace('/security','/alerts')
+        def prepare(url):
+            return extension_call(server,'navigation-prepare',dict(context=tab,request_id=str(uuid4()),destination_url=url),token)
+        assert prepare(dest)[0]==403
+        snapshot=dict(title='Generated alerts',headings=['Events'],links=[dest,dest+'?filter=all'],identification='page-reported, unverified',
+            coverage='partial; visible top-frame links only')
+        body=dict(context=tab,observation_id=response['result']['observation_id'],snapshot=snapshot)
+        code,review,_=extension_call(server,'orientation-review',body,token)
+        assert code==200 and review['result']['investigation_views']==[tab['page_url'],dest]
+        assert prepare(dest+'?filter=all')[0]==403
+        assert prepare(dest.replace('alerts','traffic'))[0]==403
+        code,intent,_=prepare(dest)
+        assert code==200
+        updated=dict(tab,page_url=dest,document_id=str(uuid4()))
+        assert extension_call(server,'navigation-complete',dict(context=updated,intent_id=intent['result']['id']),token)[0]==200
+        assert extension_call(server,'ai-review',{},token)[0]==403
+    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(capture,range(2)))
+    code,data,headers=call(server,path+'/feed',cookie=cookie)
+    assert code==200 and 'fixture-01' not in data, headers.get('X-Gabriel-Test-Location')
+    report=json.loads(data)['report']
+    status,html,_=call(server,path,cookie=cookie)
+    assert status==200 and 'id="local-room"' in html and 'Stop all case connections' in html
+    assert report['revision']==2 and len(report['roles'])==13
+    assert report['roles']['identity_access']['priority']=='urgent_review'
+    assert report['correlations'][0]['distinct_sites']==2
+    assert 'resolved' in report['correlations'][0]['challenge']
+    assert report['exchanges'] and not report['model_used']
+    assert call(server,path+'/stop',csrf,cookie=cookie)[0]==303
+    assert call(server,path+'/feed',cookie=cookie)[0]==403
+    for tab,token in peers:
+        assert extension_call(server,'heartbeat',dict(context=tab),token)[0]==403

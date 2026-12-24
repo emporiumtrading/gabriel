@@ -137,7 +137,7 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
     )
 
 
-def process(service,human,peer,context,observation_id,snapshot):
+def process(service,human,peer,context,observation_id,snapshot,*,room=None):
     """Bind a visible-structure review to accessible, verified browser evidence."""
     observation_id=identifier(observation_id)
     with connection(service._dsn) as conn:
@@ -154,7 +154,7 @@ def process(service,human,peer,context,observation_id,snapshot):
                 (p.organization_id,lease['id'],observation['created_at'])).fetchone():
             raise AccessDenied('console_orientation_page_binding_changed')
         artifact=service._captured_artifact(conn,p,observation,lease)
-        service._verify(conn,artifact)
+        verified=service._verify(conn,artifact)
         service._custody(conn,p,artifact,'accessed')
         value=orient(snapshot,case_id=str(lease['case_id']),evidence_id=str(artifact['id']),
             evidence_digest=artifact['digest'],source_url=context['page_url'])
@@ -164,5 +164,13 @@ def process(service,human,peer,context,observation_id,snapshot):
         redaction_state='user_declared_redacted')
     with connection(service._dsn) as conn:
         p,_,_=service._observer(conn,human,peer,context)
+        if room is not None:
+            from gabriel.identity.cases import iso
+            room.record(case_id,lease=str(lease['id']),evidence=str(parent_id),digest=artifact['digest'],
+                when=iso(observation['observed_at']).replace('+00:00','Z'),content=verified.decode('utf-8'),
+                orientation=value,survey=snapshot)
         _audit(conn,'browser.console_orientation_reviewed',p,observation_id)
+    if room is not None:
+        from gabriel.identity.local_investigation import allowed_links
+        value=dict(value,investigation_views=list(allowed_links(value)))
     return dict(value,orientation_evidence_id=str(holder['id']))
