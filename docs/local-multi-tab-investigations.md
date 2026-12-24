@@ -126,3 +126,9 @@ The pilot companion uses [Playwright for Python](https://github.com/microsoft/pl
 Open **Review past browser investigations** in the case or **Browser investigation history** on the connection page. The latest twelve automatic runs with a recorded run ID appear separately. The server uses the case's existing orientation evidence and audit events to group captures. It rechecks the receipt, source binding, integrity, access and retention status before running current local rules. A missing or unverifiable required source prevents a partial result being presented as a successful rebuild. The review accepts at most 256 recorded captures and selects up to 24 views. Specialist checks show evidence links or missing inputs. No browser session is restored.
 
 This is a reconstruction, not an exact transcript. Live headings and navigation choices are not replayed. Older captures without run IDs and manual captures remain separate case evidence. Clearing the extension's optional navigation history does not delete case evidence. Neither browser history nor prior case reviews are inputs to the blind search pilot.
+
+### Checking a sequence across three receipts
+
+The incident scoping role checks whether a reviewed device and program label also occurs in resource activity and a subsequent initiated connection. The three groups must have strictly separated reported intervals within ten minutes in total. Two pairwise matches involving different middle rows cannot satisfy this check. The report cites up to five examples by receipt and row in time order. For unmatched pairs it lists missing resource or connection groups, incompatible timing or unverified initiation. Missing categories may overlap and apply only to the returned sample.
+
+The comparison uses grouped labels. It cannot establish a shared process instance, resource contents, bytes transferred or malicious intent. It makes no additional browser requests.

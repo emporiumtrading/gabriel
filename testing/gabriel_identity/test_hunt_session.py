@@ -576,3 +576,59 @@ def test_scope_retains_row_bound_labels_without_inferring_impact():
         labels={"demo": ["Q3 row 2"]},
         observations={"remote_login": ["Q3 row 2"]},
     )
+
+
+def test_three_stage_review_requires_one_ordered_row_path():
+    from gabriel.identity.hunt_challenges import sequence_review
+
+    def item(t, **more):
+        return dict(starttime=t, endtime=t, device="fixture", program="unit", **more)
+
+    first = item(100, signal="process_review")
+    middle = item(120, category="user_file")
+    last = item(700, direction="yes", peer="peer.invalid")
+    groups = dict(
+        signals=dict(ref="Q2", rows=[first]),
+        resources=dict(ref="Q4", rows=[item(110, category="routine"), middle]),
+        connections=dict(ref="Q3", rows=[last]),
+    )
+
+    def review():
+        return sequence_review(groups, lambda _: False)
+
+    assert review()["examples"] == [["Q2 row 1", "Q4 row 2", "Q3 row 1"]]
+    assert "unverified scope" in review()["finding"]
+    for row, field, value in [
+        (first, "endtime", 120),
+        (middle, "endtime", 701),
+        (last, "endtime", 701),
+        (last, "direction", "unknown"),
+        (last, "direction", "false"),
+        (middle, "program", "different"),
+        (middle, "device", "other"),
+        (last, "peer", "unknown"),
+        (middle, "category", "dns"),
+    ]:
+        original = row[field]
+        row[field] = value
+        assert not review()["examples"]
+        row[field] = original
+    groups["resources"]["rows"] = []
+    groups["connections"]["rows"] = []
+    gap = review()
+    assert (
+        gap["metrics"]["missing_resource"] == gap["metrics"]["missing_connection"] == 1
+    )
+    assert (
+        "Q2 row 1" in gap["finding"] and "no matching resource group" in gap["finding"]
+    )
+    groups["connections"]["rows"] = [last]
+    # Neither group can bridge the first and last observations on its own.
+    groups["resources"]["rows"] = [
+        item(80, category="archive"),
+        item(710, category="archive"),
+    ]
+    assert review()["metrics"]["timing_unresolved"] == 1
+    assert not review()["examples"]
+    del groups["connections"]
+    assert review() is None

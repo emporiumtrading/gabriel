@@ -140,7 +140,7 @@ def analyze(groups, external):
             "malware_memory_exploit",
             "compare_file_and_network_program_names",
             ["resources", "connections"],
-            "Does an reported executable or script name recur in subsequent network activity?",
+            "Does a reported executable or script name recur in subsequent network activity?",
             f"{len(candidates)} distinct device and file names matched initiated public connections within ten minutes across {len(files)} resource groups."
             + (
                 " Matches include "
@@ -153,6 +153,10 @@ def analyze(groups, external):
             file_groups=len(files),
             candidate_matches=len(candidates),
         )
+
+    sequence = sequence_review(groups, external)
+    if sequence:
+        yield sequence
 
 
 def scope(groups, external):
@@ -203,4 +207,101 @@ def scope(groups, external):
     return sorted(
         devices.values(),
         key=lambda entry: (-len(entry["observations"]), entry["device"]),
+    )
+
+
+def sequence_review(groups, external):
+    """Test one three-stage hypothesis using the same middle row throughout."""
+    stages = ("signals", "resources", "connections")
+    if not all(stage in groups for stage in stages):
+        return None
+
+    def rows(stage):
+        for index, row in enumerate(groups[stage]["rows"], 1):
+            key = program_key(row)
+            if key and all(
+                known(part.strip()) and part == part.strip() for part in key
+            ):
+                yield key, row, f"{groups[stage]['ref']} row {index}"
+
+    leads = defaultdict(list)
+    peers = defaultdict(list)
+    for key, row, ref in rows("signals"):
+        if row["signal"] == "process_review":
+            leads[key].append((row, ref))
+    if not leads:
+        return None
+    for key, row, ref in rows("connections"):
+        if known(row["peer"]):
+            peers[key].append((row, ref))
+
+    ordered, resources, other = {}, set(), set()
+    for key, middle, resource_ref in rows("resources"):
+        if middle["category"] not in {
+            "archive",
+            "user_file",
+            "download_path",
+            "executable_or_script",
+        }:
+            continue
+        resources.add(key)
+        for first, signal_ref in leads.get(key, []):
+            for last, network_ref in peers.get(key, []):
+                refs = (signal_ref, resource_ref, network_ref)
+                # The source rounds starts down and ends up. Do not infer order
+                # inside an interval or combine two different resource groups.
+                if not (
+                    first["endtime"] < middle["starttime"]
+                    and middle["endtime"] < last["starttime"]
+                    and last["endtime"] - first["starttime"] <= 600
+                ):
+                    continue
+                elif last["direction"].lower() not in {"true", "1", "yes"}:
+                    other.add(key)
+                else:
+                    ordered.setdefault(
+                        key, (refs, middle["category"], external(last["peer"]))
+                    )
+
+    examples = []
+    for (device, program), (refs, category, public) in sorted(ordered.items())[:5]:
+        peer = "public peer" if public else "peer of unverified scope"
+        examples.append(
+            f"{device} / {program} · review flag → {category.replace('_', ' ')} → initiated connection to {peer} ({' → '.join(refs)})."
+        )
+    direction = other - ordered.keys()
+    gaps = []
+    for key in sorted(leads.keys() - ordered.keys()):
+        reasons = []
+        if key not in resources:
+            reasons.append("no matching resource group")
+        if key not in peers:
+            reasons.append("no matching connection with a peer")
+        if not reasons:
+            reasons.append(
+                "initiation unverified"
+                if key in direction
+                else "timing incompatible or uncertain"
+            )
+        gaps.append(f"{key[0]} / {key[1]} ({leads[key][0][1]}) · {', '.join(reasons)}.")
+    uncertain = (leads.keys() & resources & peers.keys()) - direction - ordered.keys()
+    return dict(
+        role="incident_scoping",
+        name="test_ordered_resource_and_network_groups",
+        evidence=[groups[stage]["ref"] for stage in stages],
+        question="Does a reviewed program appear in resource activity and then an initiated connection?",
+        finding=(
+            f"{len(ordered)} of {len(leads)} reviewed device and program pairs have three strictly ordered groups within ten minutes. "
+            + " ".join(examples + gaps)
+        ).strip(),
+        challenge="Installers and synchronization tools can produce the same pattern. Labels do not identify a process instance. Verify clock alignment, process identity and byte or content evidence before inferring transfer.",
+        metrics=dict(
+            reviewed_pairs=len(leads),
+            ordered_pairs=len(ordered),
+            missing_resource=len(leads.keys() - resources),
+            missing_connection=len(leads.keys() - peers.keys()),
+            timing_unresolved=len(uncertain),
+            initiation_unverified=len(direction),
+        ),
+        examples=[list(entry[0]) for _, entry in sorted(ordered.items())[:5]],
     )

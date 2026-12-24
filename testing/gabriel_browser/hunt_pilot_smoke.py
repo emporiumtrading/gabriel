@@ -69,6 +69,17 @@ def exercise(browser, image, stop=False, transfer=False):
             if "signal" in columns:
                 values["signal"] = "process_review"
                 rows.append(dict(values, device="test-82", signal="process"))
+            if "category" in columns:
+                values.update(
+                    category="user_file",
+                    object="sample.txt",
+                    starttime="1760000100",
+                    endtime="1760000101",
+                )
+            if "direction" in columns:
+                values.update(
+                    direction="true", starttime="1760000130", endtime="1760000131"
+                )
             if "access" in columns:
                 values.update(access="explicit_credentials", destination="test-82")
                 rows.append(
@@ -142,6 +153,15 @@ def exercise(browser, image, stop=False, transfer=False):
         )
         (req,) = r["requests"]
         assert req["verification"]["later_classes"] == ["task"]
+        check = next(
+            c
+            for c in r["challenges"]
+            if c["name"] == "test_ordered_resource_and_network_groups"
+        )
+        assert check["examples"] == [["Q2 row 1", "Q4 row 1", "Q3 row 1"]]
+        assert (
+            "Q2 row 1 → Q4 row 1 → Q3 row 1" in panel.locator("#findings").inner_text()
+        )
         assert "Competing explanations" in panel.locator("#findings").inner_text()
         assert "Devices and account labels" in panel.locator("#findings").inner_text()
         assert "Q5 row 2" in panel.locator("#findings").text_content()
