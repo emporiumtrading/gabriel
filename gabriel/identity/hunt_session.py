@@ -91,7 +91,16 @@ def resource_key(row):
     return sha256((device.lower() + "~" + program.lower()).encode()).hexdigest()
 
 
-def facet(stage, marker, pivot, *, reviewed=()):
+def facet(stage, marker, pivot, *, reviewed=(), arrival=None):
+    if arrival is not None:
+        device, at = arrival
+        if (
+            stage != "resources"
+            or not token(device)
+            or type(at) is not int
+            or not 0 < at < 4102443900
+        ):
+            raise ValueError("invalid destination window")
     if reviewed and (
         stage != "resources"
         or len(reviewed) > LIMIT
@@ -142,6 +151,9 @@ def facet(stage, marker, pivot, *, reviewed=()):
         rank = 'if(hint="ordinary",0,1)'
     elif stage == "resources":
         predicate = 'device="' + host + '"'
+        if arrival:
+            digest = sha256(device.lower().encode()).hexdigest()
+            predicate = f'({predicate} OR (sha256(lower(device))="{digest}" AND _time>{at} AND _time<={at+900}))'
         if reviewed:
             keys = ",".join('"' + digest + '"' for digest in reviewed)
             body = (
@@ -172,6 +184,10 @@ def facet(stage, marker, pivot, *, reviewed=()):
             # repeated objects. Keep the anchor as a source of other leads.
             diversity = " | streamstats count as slot by device program category"
             rank = "if(reviewpair=1,if(slot=1,20,10),0)+" + rank
+        if arrival:
+            # Keep one group per device and category ahead of repeated objects.
+            diversity += " | streamstats count as firstcategory by device category"
+            rank = "if(firstcategory=1,30,0)+" + rank
     elif stage == "access":
         body = fields + (
             " | eval LogonType=coalesce(LogonType,Logon_Type), ShareName=coalesce(ShareName,Share_Name), TargetServerName=coalesce(TargetServerName,Target_Server_Name), TaskName=coalesce(TaskName,Task_Name)"
@@ -447,6 +463,7 @@ class Hunt:
         self.queue = ["inventory"]
         self.samples = []
         self.requests = []
+        self.resource_request = None
         self.arrival = None
         self.share_option = None
         self.network_pivot = None
@@ -454,7 +471,25 @@ class Hunt:
         self.closed = False
         self.interrupted = False
 
-    def template(self, stage, marker, *, include_network=True):
+    def destination_window(self):
+        access = next((r for r in self.receipts if r["stage"] == "access"), None)
+        if not access:
+            return None
+        cutoff = datetime.fromisoformat(access["at"].replace("Z", "+00:00")).timestamp()
+        for origin, login in pivots.named_destinations(access["rows"]):
+            device, at = login["device"], login["endtime"]
+            if (
+                token(origin["device"])
+                and token(device)
+                and device.lower() != self.pivot[0].lower()
+                and login["starttime"] == at
+                and at <= cutoff
+                and at < 4102443900
+            ):
+                return (device, at)
+        return None
+
+    def template(self, stage, marker, *, include_network=True, include_arrival=True):
         if stage == "resources":
             pairs = sorted(
                 {
@@ -481,8 +516,11 @@ class Hunt:
                             and key not in pairs
                         ):
                             pairs.append(key)
+            arrival = self.destination_window() if include_arrival else None
             return dict(
-                facet(stage, marker, self.pivot, reviewed=pairs), reviewed=pairs
+                facet(stage, marker, self.pivot, reviewed=pairs, arrival=arrival),
+                reviewed=pairs,
+                arrival=arrival,
             )
         return query(stage, marker, self.pivot)
 
@@ -540,6 +578,14 @@ class Hunt:
             if any(
                 r["device"] != self.pivot[0]
                 and resource_key(r) not in plan.get("reviewed", [])
+                and not (
+                    plan.get("arrival")
+                    and r["device"].lower() == plan["arrival"][0].lower()
+                    and plan["arrival"][1]
+                    <= r["starttime"]
+                    <= r["endtime"]
+                    <= plan["arrival"][1] + 900
+                )
                 for r in rows
             ):
                 raise ValueError("resource scope mismatch")
@@ -575,12 +621,40 @@ class Hunt:
         if not rows:
             self.gaps.append(ref + " returned no matching groups.")
         if stage == "resources":
+            if plan.get("arrival"):
+                device, at = plan["arrival"]
+                hits = [
+                    i
+                    for i, r in enumerate(rows, 1)
+                    if r["device"].lower() == device.lower()
+                    and at < r["starttime"] <= r["endtime"] <= at + 900
+                ]
+                access = next(r for r in self.receipts if r["stage"] == "access")
+                self.resource_request = dict(
+                    sender="identity_access",
+                    recipient="incident_scoping",
+                    stage="resources",
+                    skill="compare_access_sequences",
+                    evidence=[access["ref"]],
+                    question="Check for resource groups on the named destination in the 15 minutes after the remote login group. Multiple logins may share a timestamp.",
+                    answer=ref,
+                    groups=len(hits),
+                )
+                self.gaps.append(
+                    f"{ref} · {len(hits)} strictly later resource groups on the login destination. "
+                    + (
+                        ", ".join(f"{ref} row {i}" for i in hits[:5]) + ". "
+                        if hits
+                        else ""
+                    )
+                    + "Time and device alone do not establish the session or file access."
+                )
             requested = set(plan.get("reviewed", []))
             observed = {resource_key(row) for row in rows}
             scope = (
                 f"{len(requested & observed)} of {len(requested)} prioritized device and program pairs returned resource groups."
                 if requested
-                else "Resource search limited to the anchor device."
+                else "Resource search included the anchor device."
             )
             self.gaps.append(
                 f"{ref} · {scope}"
@@ -1244,7 +1318,8 @@ class Hunt:
                         + " within ten minutes. Same name alone does not prove process identity or transfer."
                     )
         return dict(
-            requests=self.requests,
+            requests=([self.resource_request] if self.resource_request else [])
+            + self.requests,
             correlation=self.correlate(),
             chronology=chronology,
             challenges=challenges,
@@ -1307,8 +1382,12 @@ def replay(receipts, blocked=()):
         if plan["stage"] == "inventory" and plan["spl"] != receipt["query"]:
             plan = query("inventory", marker, legacy_inventory=True)
         if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
+            plan = h.template("resources", marker, include_arrival=False)
+        if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
             # Preserve the exact prior signal-only template, including its scope.
-            plan = h.template("resources", marker, include_network=False)
+            plan = h.template(
+                "resources", marker, include_network=False, include_arrival=False
+            )
         if plan["stage"] == "resources" and plan["spl"] != receipt["query"]:
             # Prior receipts used only the selected device. Rebuild that exact
             # template and retain its original scope during offline verification.

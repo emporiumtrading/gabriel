@@ -230,6 +230,7 @@ class Supervisor:
             + str(packet["signal"])
             + ". Roles missing evidence: "
             + ", ".join(missing)
+            + ". Both checks are available. Access first can guide the resource check to a named login destination."
         )
         if not re.fullmatch("[a-zA-Z0-9_ :,.-]+", summary):
             raise ValueError("untrusted summary")

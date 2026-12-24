@@ -1219,3 +1219,88 @@ def test_archive_retains_exact_local_verifier(monkeypatch):
     ]
     with pytest.raises(pilot.Halt):
         pilot.retain_verifier("sha256:" + "d" * 64)
+
+
+@pytest.mark.parametrize(
+    "mode", ["valid", "legacy", "tie", "multiple", "span", "future", "bad_host"]
+)
+def test_login_replans_resource_scope(mode):
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+    from gabriel.identity.hunt_session import facet
+
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    p = h.plan()
+    h.accept(fixture(p, signal="process_review") + [fixture(p, "other-device")[1]])
+    h.accept(fixture(h.plan()))
+    p = h.plan("access")
+    target = "unit-04" if mode != "bad_host" else "x|bad"
+    when = 1760000100 if mode != "future" else 4000000000
+
+    def row(device, at, **fields):
+        values = dict(
+            device=device,
+            actor="fixture-user",
+            sourcehost="unknown",
+            destination=target,
+            starttime=str(at),
+            endtime=str(at),
+            program="worker",
+            category="archive",
+            object="item.zip",
+        )
+        values[p["marker"]] = "1"
+        values.update(fields)
+        return [values[k] for k in p["columns"]]
+
+    h.accept(
+        [
+            p["columns"],
+            row(
+                "unit-01",
+                when if mode == "tie" else when - 2,
+                access="explicit_credentials",
+            ),
+            row(
+                target,
+                when,
+                access="remote_login",
+                endtime=str(when + 10 if mode == "span" else when),
+                **{p["marker"]: "2" if mode in {"multiple", "span"} else "1"},
+            ),
+        ]
+    )
+    p = h.plan()
+    assert p["stage"] == "resources"
+    if mode == "legacy":
+        p = h.pending = h.template("resources", p["marker"], include_arrival=False)
+    assert approved_url(FIXTURE, p["spl"])
+    assert target not in p["spl"] and "fixture-user" not in p["spl"]
+    if mode in {"valid", "multiple"}:
+        assert p["arrival"] == (target, when)
+        assert approved_url(
+            FIXTURE,
+            facet(
+                "resources",
+                p["marker"],
+                h.pivot,
+                reviewed=[str(i) * 64 for i in range(8)],
+                arrival=p["arrival"],
+            )["spl"],
+        )
+        for device, at in [
+            (target, when - 1),
+            (target, when + 901),
+            ("different", when + 5),
+        ]:
+            with pytest.raises(ValueError, match="scope mismatch"):
+                h.accept([p["columns"], row(device, at)])
+        h.accept([p["columns"], row(target, when), row(target, when + 12)])
+        assert h.resource_request["groups"] == 1
+    else:
+        assert not p.get("arrival")
+        with pytest.raises(ValueError, match="scope mismatch"):
+            h.accept([p["columns"], row(target, when + 5)])
+        h.accept([p["columns"], row(h.pivot[0], when + 5)])
+    report = h.report()
+    assert replay(report["receipts"], ["lineage"])["requests"] == report["requests"]
