@@ -41,7 +41,7 @@ def validate(raw, case):
         ):
             raise ValueError
         receipts = data["receipts"]
-        if type(receipts) != list or not 1 <= len(receipts) <= 12:
+        if type(receipts) != list or not receipts:
             raise ValueError
         previous = None
         for q in receipts:

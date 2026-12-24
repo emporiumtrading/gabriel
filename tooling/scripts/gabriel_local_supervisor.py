@@ -118,7 +118,14 @@ class Supervisor:
 
     def choose(self, options, summary, check):
         check()
-        if not self.worker or len(self.log) >= 60 or not 1 <= len(options) <= 20:
+        if (
+            not self.worker
+            or (
+                len(self.log) >= 60
+                and not all(x.startswith("delegate ") for x in options)
+            )
+            or not 1 <= len(options) <= 20
+        ):
             raise RuntimeError("Supervisor unavailable or budget reached")
         if not all(x in ALLOWED for x in options):
             raise ValueError("Invalid choice")
@@ -214,12 +221,44 @@ class Supervisor:
         choices = packet["supervision"]
         if len(choices) == 1:
             return choices[0]
-        if choices and all(c.startswith("follow_") and c[7:] in ROLES for c in choices):
-            options = ["delegate " + c[7:] for c in choices]
+        prefix = (
+            "follow_open_"
+            if choices and choices[0].startswith("follow_open_")
+            else "follow_"
+        )
+        if choices and all(
+            c.startswith(prefix) and c[len(prefix) :] in ROLES for c in choices
+        ):
+            options = ["delegate " + c[len(prefix) :] for c in choices]
+            summary = ""
+            if prefix == "follow_open_":
+                counts = packet.get("comparisons")
+                if type(counts) != dict or set(counts) != set(choices):
+                    raise ValueError("Missing comparison counts")
+                lines = []
+                for stage in choices:
+                    values = counts[stage]
+                    if (
+                        type(values) != list
+                        or len(values) != 4
+                        or any(type(x) != int or not 0 <= x <= 50000 for x in values)
+                    ):
+                        raise ValueError("Invalid comparison counts")
+                    lines.append(
+                        stage[len(prefix) :].replace("_", " ")
+                        + ": "
+                        + ", ".join(map(str, values))
+                    )
+                summary = (
+                    " Nearby tables with the same label on the device, prior windows on that device, previous checks by this role, new matches from those checks respectively. "
+                    + "; ".join(lines)
+                    + ". Nearby tables can overlap. Prefer corroboration and new coverage."
+                )
             return choices[
                 self.choose(
                     options,
-                    "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, and triage follows flagged programs.",
+                    "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, and triage follows flagged programs."
+                    + summary,
                     check,
                 )
             ]

@@ -203,7 +203,8 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             extra_tabs=extra,
             archive=archive,
             adaptive=transfer,
-            approved_search_limit=12 if transfer else 7,
+            approved_search_limit=None if transfer else 7,
+            open_review=transfer,
             case=case,
         )
         reopened = HuntArchive(folder, case, FIXTURE, key, create=False)
@@ -228,7 +229,8 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
     if stop:
         assert len(calls) == 1 and not r["receipts"], (len(calls), r["status"])
     elif transfer:
-        assert 7 < len(calls) == len(r["receipts"]) <= 12, panel.locator(
+        assert "read-only searches until leads are exhausted or you stop" in panel.locator("header + p.quiet").inner_text()
+        assert 7 < len(calls) == len(r["receipts"]), panel.locator(
             "#status"
         ).inner_text()
         expected = "test-82"

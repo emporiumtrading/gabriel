@@ -1406,12 +1406,12 @@ def test_sample_diversity_bounds_and_replay(legacy):
     assert replay(report["receipts"], ["lineage"])["challenges"] == report["challenges"]
 
 
-@pytest.mark.parametrize("mode", ["progress", "stalled", "denied"])
+@pytest.mark.parametrize("mode", ["progress", "stalled", "denied", "open"])
 def test_adaptive_context_replans_and_replays(mode):
     from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
 
     blocked = ["lineage"] + (["window"] if mode == "denied" else [])
-    h = Hunt(blocked, adaptive=True)
+    h = Hunt(blocked, adaptive=True, open_review=mode == "open")
     h.accept(fixture(h.plan()))
     p = h.plan()
     h.accept(
@@ -1431,10 +1431,10 @@ def test_adaptive_context_replans_and_replays(mode):
         if not chosen.startswith("follow_") or mode == "stalled":
             h.accept(empty)
             continue
-        assert mode == "progress" and "CommandLine" not in p["spl"]
+        assert mode in {"progress", "open"} and "CommandLine" not in p["spl"]
         target = p["target"]
         assert p["request"]["evidence"]
-        at = target["at"] + (110 if chosen == "follow_alert_triage" else -5)
+        at = target["at"] + (110 if chosen.endswith("alert_triage") else -5)
         row = dict(
             device=target["device"],
             actor="fixture",
@@ -1454,10 +1454,12 @@ def test_adaptive_context_replans_and_replays(mode):
             h.accept(table_for("different"))
         h.accept(table_for(target["device"]))
     report = h.report()
-    assert len(report["receipts"]) == dict(progress=12, stalled=8, denied=6)[mode]
+    assert (
+        len(report["receipts"]) == dict(progress=12, stalled=8, denied=6, open=14)[mode]
+    )
     assert len(h.windows) == len(set(h.windows))
     assert all(
-        check["metrics"]["new_matches"] == (mode == "progress")
+        check["metrics"]["new_matches"] == (mode in {"progress", "open"})
         for check in h.follow_checks
     )
     rebuilt = replay(report["receipts"], blocked)
@@ -1480,6 +1482,9 @@ def test_adaptive_context_replans_and_replays(mode):
         dict(adaptive=True),
         dict(adaptive=True, approved_search_limit=True),
         dict(adaptive=True, approved_search_limit=13),
+        dict(adaptive=True, approved_search_limit=None),
+        dict(adaptive=True, open_review=True),
+        dict(open_review=True, approved_search_limit=None),
         dict(approved_search_limit=12),
     ],
 )
@@ -1499,3 +1504,41 @@ def test_adaptive_requires_distinct_approval_before_browser_access(kwargs):
             search_approved=True,
             **kwargs,
         )
+
+
+def test_private_delegate_counts_and_durable_open_archive(tmp_path):
+    import os
+    from tooling.scripts.gabriel_hunt_archive import HuntArchive
+    from tooling.scripts.gabriel_local_supervisor import Supervisor, ROLES
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    prompts = []
+    worker = SimpleNamespace(
+        choose=lambda options, summary, check: prompts.append(summary) or 0
+    )
+    choices = ["follow_open_identity_access", "follow_open_alert_triage"]
+    packet = dict(
+        skills={k: 0 for k in ROLES},
+        signal="process",
+        supervision=choices,
+        comparisons={k: [1, 2, 3, 4] for k in choices},
+    )
+    assert Supervisor.stage(worker, packet, lambda: None) == choices[0]
+    assert "1, 2, 3, 4" in prompts[0]
+    for bad in ("account-name", True, -1, 50001):
+        packet["comparisons"][choices[0]][0] = bad
+        with pytest.raises(ValueError):
+            Supervisor.stage(worker, packet, lambda: None)
+    assert len(prompts) == 1
+    tmp_path.chmod(0o700)
+    args = (tmp_path, uuid4().hex, "https://generated.invalid", os.urandom(32))
+    archive = HuntArchive(*args, create=True)
+    archive.begin(args[2], "sha256:" + "c" * 64, ["lineage"])
+    for i in range(1, 20):
+        archive.append({"ref": "Q" + str(i)})
+    reopened = HuntArchive(*args, create=False)
+    assert len(reopened.recover()["receipts"]) == 19
+    (archive.path / "13").rename(archive.path / "missing")
+    with pytest.raises(ValueError, match="Missing"):
+        reopened.recover()

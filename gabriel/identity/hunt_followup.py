@@ -11,12 +11,17 @@ def options(hunt, token):
     if "window" in hunt.blocked or not hunt.adaptive or not hunt.hypothesis:
         return {}
     groups = {q["stage"]: q for q in hunt.receipts}
-    if "edges" not in groups or len(hunt.receipts) >= MAX_SEARCHES:
-        return {}
-    if len(hunt.follow_checks) >= 2 and not any(
-        r["metrics"]["new_matches"] for r in hunt.follow_checks[-2:]
+    if "edges" not in groups or (
+        not hunt.open_review and len(hunt.receipts) >= MAX_SEARCHES
     ):
         return {}
+    if (
+        not hunt.open_review
+        and len(hunt.follow_checks) >= 2
+        and not any(r["metrics"]["new_matches"] for r in hunt.follow_checks[-2:])
+    ):
+        return {}
+    prefix = "follow_open_" if hunt.open_review else PREFIX
     used = list(hunt.windows)
     proposals = []
 
@@ -51,7 +56,7 @@ def options(hunt, token):
                     request=dict(
                         sender=sender,
                         recipient=role,
-                        stage=PREFIX + role,
+                        stage=prefix + role,
                         skill="compare_context_labels",
                         evidence=[receipt["ref"]],
                         question=f"{receipt['ref']} row {index+1} · " + question,
@@ -125,8 +130,8 @@ def options(hunt, token):
             )
     result = {}
     for _, role, proposal in sorted(proposals, key=lambda x: x[0]):
-        stage = PREFIX + role
-        if stage not in hunt.blocked:
+        stage = prefix + role
+        if stage not in hunt.blocked and PREFIX + role not in hunt.blocked:
             result.setdefault(stage, proposal)
     return result
 
@@ -191,3 +196,31 @@ def compare(proposal, rows, ref, seen):
         + examples,
         challenge="Recurring names can describe separate sessions or processes. Background activity and clock differences remain plausible. A missing match in a capped window cannot exclude activity.",
     )
+
+
+def decision_counts(hunt, token):
+    """Only numerical summaries of offered alternatives leave the planner."""
+    result = {}
+    for stage, option in options(hunt, token).items():
+        key = option["field"]
+        anchor = option["anchor"]
+        neighbors = 0
+        for receipt in hunt.receipts:
+            if receipt["ref"] in option["request"]["evidence"]:
+                continue
+            if any(
+                r.get("device", "").lower() == option["device"].lower()
+                and r.get(key, "").lower() == anchor[key].lower()
+                and min(abs(r[k] - option["at"]) for k in ("starttime", "endtime"))
+                <= 900
+                for r in receipt["rows"]
+            ):
+                neighbors += 1
+        previous = [c for c in hunt.follow_checks if c["role"] == option["role"]]
+        result[stage] = [
+            neighbors,
+            sum(d.lower() == option["device"].lower() for d, t in hunt.windows),
+            len(previous),
+            sum(c["metrics"]["new_matches"] for c in previous),
+        ]
+    return result

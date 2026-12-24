@@ -481,7 +481,8 @@ def parse(plan, table):
 
 
 class Hunt:
-    def __init__(self, blocked=(), *, adaptive=False):
+    def __init__(self, blocked=(), *, adaptive=False, open_review=False):
+        self.open_review = open_review
         self.adaptive = adaptive
         self.windows = []
         self.follow_checks = []
@@ -964,12 +965,16 @@ class Hunt:
             )
             if len(rows) == 50:
                 self.gaps.append(f"{ref} · The follow-up reached the 50-group limit.")
-            if len(self.receipts) >= follow.MAX_SEARCHES:
+            if not self.open_review and len(self.receipts) >= follow.MAX_SEARCHES:
                 self.gaps.append(
                     "Follow-up search budget reached. Further questions may remain."
                 )
-            elif len(self.follow_checks) >= 2 and not any(
-                c["metrics"]["new_matches"] for c in self.follow_checks[-2:]
+            elif (
+                not self.open_review
+                and len(self.follow_checks) >= 2
+                and not any(
+                    c["metrics"]["new_matches"] for c in self.follow_checks[-2:]
+                )
             ):
                 self.gaps.append(
                     "Stopped after two consecutive follow-ups without a new label match."
@@ -1499,7 +1504,9 @@ class Hunt:
 def replay(receipts, blocked=()):
     """Reconstruct a local review only if templates and every table digest still match."""
     h = Hunt(
-        blocked, adaptive=any(q["stage"].startswith(follow.PREFIX) for q in receipts)
+        blocked,
+        adaptive=any(q["stage"].startswith(follow.PREFIX) for q in receipts),
+        open_review=any(q["stage"].startswith("follow_open_") for q in receipts),
     )
     for receipt in receipts:
         choices = h.choices()
@@ -1585,9 +1592,11 @@ def serve():
         [
             arg
             for arg in sys.argv[1:]
-            if arg not in {"--supervised", "--checkpoint", "--adaptive"}
+            if arg
+            not in {"--supervised", "--checkpoint", "--adaptive", "--open-review"}
         ],
         adaptive="--adaptive" in sys.argv[1:],
+        open_review="--open-review" in sys.argv[1:],
     )
     while True:
         preferred = None
@@ -1607,6 +1616,9 @@ def serve():
                 json.dumps(
                     dict(
                         supervision=h.choices(),
+                        comparisons=follow.decision_counts(h, token)
+                        if h.open_review
+                        else {},
                         skills=status,
                         signal=(h.hypothesis or {}).get("signal"),
                         receipts=len(h.receipts),

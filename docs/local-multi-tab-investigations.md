@@ -221,3 +221,11 @@ Only after explicit approval for up to twelve searches in this run, pass `adapti
 The local supervisor selects among eligible roles. It sees approved role labels and fixed explanations of the comparisons. It cannot submit arbitrary queries or choose new devices. Local code binds the role to an evidence row and checks the time direction, account or program label and activity class against the returned table. Reports retain row references and distinguish missing labels, different labels and new matches. These comparisons can overlap and do not establish an attack chain.
 
 The pilot stops when no eligible comparison remains, after two consecutive checks without new matches, at twelve searches, on Stop or at the existing time limit. A stopped search may finish on the server. Archive replay reconstructs the allowed comparison and query before accepting each additional table. The Workbench evidence size limit still applies to imports.
+
+### Open-ended review
+
+For an explicitly authorized open-ended search session, pass `adaptive=True, open_review=True, approved_search_limit=None`. This removes the total search count and elapsed-time limits for this run. Existing seven-search and twelve-search modes retain their limits. There is no automatic extension of a browser lease or sign-in.
+
+The open-ended planner considers remaining distinct evidence windows even after two unproductive comparisons. It ends when no eligible lead remains, the analyst presses Stop, a required table cannot be verified, the session changes, or a browser operation fails. Individual search and model timeouts remain in effect. Each search can create a job and search history on the approved console. The operator should keep the Stop control accessible.
+
+For multiple eligible follow-ups, the on-device supervisor receives role names and four numerical summaries per option. These count nearby tables with the same label and device, earlier windows on that device, earlier checks by the role and newly matched groups. No source strings, account names or raw logs enter this comparison prompt. The planner verifies each selected option against its own evidence. A single eligible choice proceeds without a model decision. The archive checks contiguous numbered records and authenticated contents even beyond twelve receipts.

@@ -311,6 +311,7 @@ def run(
     archive=None,
     adaptive=False,
     approved_search_limit=MAX_JOBS,
+    open_review=False,
 ):
     if (
         approved is not True
@@ -321,8 +322,15 @@ def run(
         raise Halt("A separate blank panel and explicit lab approval are required")
     if (
         type(adaptive) is not bool
-        or type(approved_search_limit) is not int
-        or approved_search_limit != (ADAPTIVE_JOBS if adaptive else MAX_JOBS)
+        or type(open_review) is not bool
+        or (open_review and (not adaptive or approved_search_limit is not None))
+        or (
+            not open_review
+            and (
+                type(approved_search_limit) is not int
+                or approved_search_limit != (ADAPTIVE_JOBS if adaptive else MAX_JOBS)
+            )
+        )
         or (adaptive and search_approved is not True)
     ):
         raise Halt("Separate approval for the selected search limit is required")
@@ -340,7 +348,12 @@ def run(
     ):
         raise Halt("Invalid supervisor scope")
     if archive is not None:
-        if adaptive and getattr(archive, "max_receipts", 0) < ADAPTIVE_JOBS:
+        capacity = getattr(archive, "max_receipts", 0)
+        if (
+            adaptive
+            and capacity is not None
+            and (open_review or capacity < ADAPTIVE_JOBS)
+        ):
             raise Halt("Update the local archive writer before adaptive review")
         if (
             search_approved is not True
@@ -348,7 +361,7 @@ def run(
             or archive.origin != origin
         ):
             raise Halt("Separate matching case archive required")
-    deadline = monotonic() + 600
+    deadline = float("inf") if open_review else monotonic() + 600
     if not same_site(origin, source.url):
         raise Halt("Choose a plain HTTPS page on the approved site")
     if search_approved is True:
@@ -367,7 +380,12 @@ def run(
             "Only visible links are considered. Page labels are unverified.",
         )
     )
-    if adaptive and search_approved:
+    if open_review:
+        display = display.replace(
+            "up to seven read-only searches · ten minutes",
+            "read-only searches until leads are exhausted or you stop",
+        )
+    elif adaptive and search_approved:
         display = display.replace(
             "up to seven read-only searches", "up to twelve read-only searches"
         )
@@ -465,6 +483,8 @@ def run(
     flags = list(blocked)
     if adaptive:
         flags.append("--adaptive")
+    if open_review:
+        flags.append("--open-review")
     if supervisor:
         flags.append("--supervised")
     if archive is not None:
@@ -474,7 +494,7 @@ def run(
     failure = None
     try:
         while True:
-            line = engine.stdout.readline(850000)
+            line = engine.stdout.readline(8500000)
             if not line:
                 raise Halt("Planner ended without a verified report")
             msg = json.loads(line)
@@ -507,7 +527,12 @@ def run(
                         label += " · Gabriel prioritized " + {
                             "share_window": "login with share activity",
                             "window": "ordered login",
-                        }.get(stage, stage.replace("follow_", "").replace("_", " "))
+                        }.get(
+                            stage,
+                            stage.replace("follow_open_", "")
+                            .replace("follow_", "")
+                            .replace("_", " "),
+                        )
                     panel.evaluate(
                         """text=>{const li=document.createElement("li");li.textContent=text;document.querySelector("#log").append(li);document.querySelector("#status").textContent=text}""",
                         label,
@@ -552,7 +577,14 @@ def run(
             try:
                 guard(panel, source, deadline)
                 verify_tabs(source)
-                if failure or source.url != current or jobs >= approved_search_limit:
+                if (
+                    failure
+                    or source.url != current
+                    or (
+                        approved_search_limit is not None
+                        and jobs >= approved_search_limit
+                    )
+                ):
                     raise Halt("Source changed or search limit reached")
                 jobs += 1
                 status = (
@@ -560,6 +592,7 @@ def run(
                     + str(jobs)
                     + " · "
                     + plan["stage"]
+                    .replace("follow_open_", "follow up with ")
                     .replace("follow_", "follow up with ")
                     .replace("_", " ")
                 )

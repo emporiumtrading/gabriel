@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 class HuntArchive:
     """Append encrypted records. The caller manages a separate local key."""
 
-    max_receipts = 12
+    max_receipts = None
 
     def __init__(self, root, case, origin, key, *, create):
         if not re.fullmatch("[a-f0-9]{32}", case) or len(key) != 32:
@@ -94,7 +94,9 @@ class HuntArchive:
 
     def append(self, receipt):
         index = self.position + 1
-        if index > self.max_receipts or receipt["ref"] != "Q" + str(index):
+        if (self.max_receipts is not None and index > self.max_receipts) or receipt[
+            "ref"
+        ] != "Q" + str(index):
             raise ValueError("Out of order receipt")
         self._save(index, receipt)
         self.position = index
@@ -108,11 +110,11 @@ class HuntArchive:
     def recover(self):
         scope = self._read("scope")
         receipts = []
-        for index in range(1, self.max_receipts + 1):
-            try:
-                item = self._read(index)
-            except FileNotFoundError:
-                continue
+        indices = sorted(
+            int(name) for name in os.listdir(self.path) if re.fullmatch("[0-9]+", name)
+        )
+        for index in indices:
+            item = self._read(index)
             if index != len(receipts) + 1 or item["ref"] != "Q" + str(index):
                 raise ValueError("Missing or reordered receipt")
             receipts.append(item)
