@@ -21,7 +21,7 @@ def session(token):
 
 
 def summary(folder,provider):
-    history=[]
+    history=f.case_usage(folder)
     counts={}
     now=time.time()
     for role in f.ROLES:

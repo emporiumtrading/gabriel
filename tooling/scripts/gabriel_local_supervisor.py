@@ -258,7 +258,7 @@ class Supervisor:
             return choices[
                 self.choose(
                     options,
-                    "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, and triage follows flagged programs."
+                    "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, triage follows flagged programs, and DFIR compares available outbound counters with public connections."
                     + summary,
                     check,
                 )

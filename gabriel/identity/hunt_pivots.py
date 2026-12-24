@@ -107,6 +107,13 @@ def summarize(groups):
     for stage, receipt in groups.items():
         if stage.startswith("follow_"):
             for index, r in enumerate(receipt["rows"], 1):
+                if "pairkey" in r:
+                    note(
+                        stage,
+                        r,
+                        f"Row {index} · {r['counter']} · {r['count']} positive counters, peak band {r['band']}.",
+                    )
+                    continue
                 if "matched" in r:
                     note(
                         stage,

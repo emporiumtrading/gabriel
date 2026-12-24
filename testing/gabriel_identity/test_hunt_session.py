@@ -2014,3 +2014,170 @@ def test_continuation_export_keeps_its_own_repeatable_run_id(tmp_path, monkeypat
     assert data["version"] == "aggregate-review-v3"
     assert report["receipts"] == h.receipts
     assert report["inherited"] == 1
+
+
+@pytest.mark.parametrize(
+    "mode",
+    ["hit", "empty", "no_coverage", "denied", "different", "private", "wrong_time"],
+)
+def test_outbound_counter_comparison_requires_independent_scope(mode):
+    from gabriel.identity.hunt_followup import FLOW_STAGE
+    from tooling.scripts.gabriel_hunt_pilot import approved_url, FIXTURE
+
+    blocked = ["lineage"] + ([FLOW_STAGE] if mode == "denied" else [])
+    h = Hunt(blocked, adaptive=True, open_review=True)
+    p = h.plan()
+    table = fixture(p, "unit-02" if mode == "different" else "unit-01")
+    if mode != "no_coverage":
+        table[1][p["columns"].index("outrows")] = "1"
+    h.accept(table)
+    p = h.plan()
+    h.accept(fixture(p, signal="process_review") + [fixture(p, "unit-02")[1]])
+    p = h.plan()
+    table = fixture(p)
+    table[1][p["columns"].index("peer")] = (
+        "10.0.0.1" if mode == "private" else "8.8.8.8"
+    )
+    table[1][p["columns"].index("direction")] = "true"
+    if mode == "wrong_time":
+        for col in ("starttime", "endtime"):
+            table[1][p["columns"].index(col)] = "1760000400"
+    second = table[1].copy()
+    second[p["columns"].index("program")] = "alternate"
+    h.accept(table + [second])
+    sent = 0
+    while h.choices():
+        stage = h.choices()[0]
+        p = h.plan(stage)
+        empty = [p["columns"], ["0" if k == p["marker"] else "" for k in p["columns"]]]
+        if stage != FLOW_STAGE:
+            h.accept(empty)
+            continue
+        sent += 1
+        assert approved_url(FIXTURE, p["spl"])
+        assert all(
+            x not in p["spl"] for x in ["unit-01", "8.8.8.8", "viewer", "CommandLine"]
+        )
+        assert p["request"]["evidence"] == ["Q1", "Q3"]
+        row = [
+            "unit-01",
+            p["pairkey"],
+            "bytes_out",
+            "MiB+",
+            "1760000001",
+            "1760000002",
+            "1",
+        ]
+        for i, v in [
+            (0, "unit-02"),
+            (1, "a" * 64),
+            (2, "secret"),
+            (3, "free text"),
+            (4, "1759999999"),
+            (5, "1760000101"),
+        ]:
+            bad = row.copy()
+            bad[i] = v
+            with pytest.raises(ValueError, match="unbound counter"):
+                h.accept([p["columns"], bad])
+        with pytest.raises(ValueError, match="unbound counter"):
+            h.accept([p["columns"], row, row])
+        h.accept([p["columns"], row] if mode == "hit" else empty)
+    assert sent == int(mode in {"hit", "empty"})
+    report = h.report()
+    assert replay(report["receipts"], blocked)["challenges"] == report["challenges"]
+    assert ("positive outbound counters" in report["assessment"]) == (mode == "hit")
+    if sent:
+        result = next(
+            c for c in report["challenges"] if c["name"] == "compare_outbound_counters"
+        )
+        assert bool(result["links"]) == (mode == "hit")
+        assert "theft" in result["challenge"]
+        assert (
+            "Compromise unconfirmed" in report["assessment"]
+            or report["assessment"] == "Unconfirmed"
+        )
+
+
+def test_provider_opinions_exclude_identifiers_and_untrusted_handoffs():
+    import json
+    from gabriel.identity.hunt_reasoning import (
+        FOCUS,
+        observations,
+        messages,
+        opinion,
+        render_opinions,
+    )
+    from gabriel.identity.specialist_contracts import ROLES
+
+    assert set(FOCUS) == set(ROLES)
+    report = dict(
+        receipts=[
+            dict(
+                stage="access",
+                ref="Q78",
+                rows=[
+                    dict(
+                        access="remote_login",
+                        device="private-host",
+                        actor="secret-user",
+                        starttime=1760000000,
+                    )
+                ],
+            )
+        ],
+        challenges=[
+            dict(
+                name="check_interleaved_resources",
+                links=[["Q17 row 1"]],
+                evidence=["Q17"],
+                finding="private details",
+            )
+        ],
+    )
+    facts = observations(report)
+    for role in FOCUS:
+        packet = json.dumps(messages(role, list(facts)))
+        assert all(
+            x not in packet
+            for x in (
+                "private-host",
+                "secret-user",
+                "Q78",
+                "Q17",
+                "1760000000",
+                "private details",
+            )
+        )
+    handoff = messages("incident_scoping", list(facts), ("alert_triage", "E2"))
+    assert json.loads(handoff[1]["content"])["observations"] == {"E2": list(facts)[1]}
+    for key in ("unknown", "Q78", "https://example.invalid"):
+        with pytest.raises(ValueError):
+            messages("incident_scoping", [key])
+        with pytest.raises(ValueError):
+            messages("incident_scoping", list(facts), ("alert_triage", key))
+    data = dict(
+        reference="E1",
+        hypothesis="May be an automated task",
+        alternative="Could be scheduled maintenance",
+        question="Is there a matching ticket?",
+    )
+
+    def completion(value):
+        return dict(finish_reason="stop", message=dict(content=json.dumps(value)))
+
+    assert opinion(completion(data), list(facts)) == data
+    for bad in [
+        dict(data, reference="E3"),
+        dict(data, hypothesis="Shared authentication tokens observed"),
+        dict(data, question="<script>bad()</script>"),
+        dict(data, command="run"),
+    ]:
+        with pytest.raises(ValueError):
+            opinion(completion(bad), list(facts))
+    with pytest.raises(ValueError):
+        opinion(dict(completion(data), finish_reason="length"), list(facts))
+    html = render_opinions(
+        facts, [dict(provider="groq", model="test", role="alert_triage", opinion=data)]
+    )
+    assert "Q78 row 1" in html and "Hypothesis" in html and "secret-user" not in html

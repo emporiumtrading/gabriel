@@ -487,6 +487,7 @@ class Hunt:
         self.windows = []
         self.follow_checks = []
         self.checked_edges = set()
+        self.checked_flows = set()
         self.follow_requests = []
         self.matched_context = set()
         self.blocked = frozenset(blocked)
@@ -578,6 +579,8 @@ class Hunt:
                 raise ValueError("unavailable context")
             if stage == follow.PEER_STAGE:
                 return follow.peer_plan(target, marker, PROGRAM)
+            if stage == follow.FLOW_STAGE:
+                return follow.flow_plan(target, marker)
             pivot = (target["device"], target["at"], "")
             plan = query("window", marker, pivot)
             plan.update(stage=stage, target=target, request=target["request"])
@@ -707,6 +710,8 @@ class Hunt:
                 raise ValueError("resource scope mismatch")
         if stage == follow.PEER_STAGE:
             follow.check_peer_rows(plan["target"], rows)
+        elif stage == follow.FLOW_STAGE:
+            follow.check_flow_rows(plan, rows)
         elif stage == "window" or stage.startswith(follow.PREFIX):
             host, when = (
                 self.pivot[:2]
@@ -962,13 +967,15 @@ class Hunt:
                     )
                 )
         if stage.startswith(follow.PREFIX):
-            check = (
-                follow.peer_result(plan["target"], rows, ref)
-                if stage == follow.PEER_STAGE
-                else follow.compare(plan["target"], rows, ref, self.matched_context)
-            )
+            target = plan["target"]
             if stage == follow.PEER_STAGE:
-                self.checked_edges.add(plan["target"]["path"][-2])
+                check = follow.peer_result(target, rows, ref)
+                self.checked_edges.add(target["path"][-2])
+            elif stage == follow.FLOW_STAGE:
+                check = follow.flow_result(target, rows, ref)
+                self.checked_flows.add(target["key"])
+            else:
+                check = follow.compare(target, rows, ref, self.matched_context)
             self.follow_checks.append(check)
             self.follow_requests.append(
                 dict(plan["request"], answer=ref, groups=len(rows))
@@ -1487,12 +1494,14 @@ class Hunt:
         proposed = []
         if self.open_review and not self.pending and not self.queue:
             options = follow.options(self, token)
-            pending = (
-                follow.peer_questions(self, token)
-                if follow.PEER_STAGE in options
-                else options.values()
-            )
-            proposed = [target["request"] for target in pending]
+            for stage, target in options.items():
+                if stage == follow.PEER_STAGE:
+                    pending = follow.peer_questions(self, token)
+                elif stage == follow.FLOW_STAGE:
+                    pending = follow.flow_questions(self, token)
+                else:
+                    pending = [target]
+                proposed.extend(t["request"] for t in pending)
         return dict(
             proposed=proposed,
             requests=([self.resource_request] if self.resource_request else [])

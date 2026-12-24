@@ -251,3 +251,17 @@ A new open-ended companion run can pass a read-only, finalized `HuntArchive` as 
 The local planner verifies the authenticated receipt chain against the current query templates before proposing any search. It can resume an earlier limited review. It keeps the original query order, timestamps and receipts, and continues numbering from the next question. The output archive contains the inherited prefix and the new receipts. The panel and offline archive review distinguish inherited and new tables. The original archive stays unchanged. No browser permission, provider access or previous search authorization carries over. A partial archive without a final record remains available for offline recovery only.
 
 Continuation exports use the compact `aggregate-review-v3` format and a stable run identifier separate from the earlier review. Reimporting the same export resolves to the same Workbench evidence record. The inherited count is declared by the export. Workbench verifies all table digests and templates, but cannot authenticate the source environment or its continuity from uploaded JSON.
+
+### Optional provider review of a saved hunt
+
+The local planner and the specialist rules continue to work offline. The separate operator helper in `testing/gabriel_specialist_ai/hunt_provider.py` supports an explicitly approved case review using the free-only provider transports and an authenticated owner vault. It is independent of evaluation collection. The helper requires the installed saved-provider adapter. The browser companion does not start cloud inference by itself.
+
+The operator supplies an ordered mapping from specialist role to provider, an active-session cancellation check and a private result writer. The helper replays the saved tables with lineage excluded, derives a list of approved observation descriptions and calls the assigned providers. Plan Groq calls at least 61 seconds apart. Provider reservations are recorded in `.case-usage` and count against the local rolling budget. A capacity failure stops dispatch. Do not automatically repeat a request with an unknown outcome.
+
+The provider sees a role, a fixed question and generic observations identified by temporary numbers. A challenge can include the sending role and one selected observation. The helper excludes raw events, URLs, source labels, case IDs, exact times, local row citations and other models’ prose. The categories still disclose that a behavior may be present. Use only when the analyst has approved disclosure for that case.
+
+Model hypotheses and questions remain separate from the evidence record. The reference check only establishes that the cited observation was offered. It cannot verify the model’s interpretation. No model text becomes a search, browser instruction or incident disposition.
+
+### Outbound counters
+
+In an authorized open-ended review, DFIR can compare a public connection with positive outbound counters when inventory shows overlapping coverage on the same device. The comparison covers the device, destination and source interval. It groups results by counter field and returns counts and coarse peak bands. It does not sum cumulative counters or infer a payload, process, account or theft. A missing counter leaves transfer unresolved.

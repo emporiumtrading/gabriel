@@ -265,6 +265,11 @@ def assessment(challenges, requests):
             continue
         if check["name"] == "test_ordered_resource_and_network_groups":
             leads.append("flagged program, resource and network sequence")
+        if (
+            check["name"] == "compare_outbound_counters"
+            and "positive outbound counters for an observed destination" not in leads
+        ):
+            leads.append("positive outbound counters for an observed destination")
         if check["name"] == "verify_recurring_destination":
             leads.append("matching destination counts at five recurring times")
         if check["name"] == "check_repeated_network_intervals":

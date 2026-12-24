@@ -38,6 +38,8 @@ def options(hunt, token):
         target = next(peer_questions(hunt, token), None)
         if target:
             result[PEER_STAGE] = target
+    if target := next(flow_questions(hunt, token), None):
+        result[FLOW_STAGE] = target
     return result
 
 
@@ -227,7 +229,9 @@ def reuse_context(hunt, token):
         q
         for q in hunt.receipts
         if q["stage"] == "window"
-        or (q["stage"].startswith(PREFIX) and q["stage"] != PEER_STAGE)
+        or (
+            q["stage"].startswith(PREFIX) and q["stage"] not in {PEER_STAGE, FLOW_STAGE}
+        )
     ]
     by_role = {}
     asked = {r["question"] for r in hunt.follow_requests}
@@ -470,4 +474,155 @@ def peer_result(target, rows, ref):
             else "The repeated destination remains unresolved."
         ),
         challenge="Compare expected schedules and destination ownership. Repeated connections alone cannot identify a controller, a transfer or a process instance.",
+    )
+
+
+FLOW_STAGE = "follow_open_dfir_evidence"
+
+
+def flow_questions(hunt, token):
+    """Only pivot when both counter coverage and initiated public traffic exist."""
+    if not hunt.open_review or hunt.blocked.intersection(
+        {"window", "connections", "inventory", FLOW_STAGE, "follow_dfir_evidence"}
+    ):
+        return
+    groups = {r["stage"]: r for r in hunt.receipts}
+    inventory, connections = groups.get("inventory"), groups.get("connections")
+    if not inventory or not connections:
+        return
+    from ipaddress import ip_address
+
+    seen = set(hunt.checked_flows)
+    for i, row in enumerate(connections["rows"], 1):
+        device = row["device"]
+        start, end = row["starttime"], row["endtime"]
+        peer = row["peer"]
+        if (
+            not token(device)
+            or not pivots.external(peer)
+            or ip_address(peer).is_multicast
+            or row["direction"].lower() not in {"true", "yes", "1"}
+            or end
+            > datetime.fromisoformat(
+                connections["at"].replace("Z", "+00:00")
+            ).timestamp()
+        ):
+            continue
+        coverage = [
+            f"{inventory['ref']} row {j}"
+            for j, item in enumerate(inventory["rows"], 1)
+            if item.get("outrows", 0) > 0
+            and item["device"].lower() == device.lower()
+            and item["starttime"] <= end
+            and item["endtime"] >= start
+        ]
+        # The comparison is device and destination scoped. Different programs
+        # and ports for the same interval must not trigger duplicate jobs.
+        key = (device.lower(), peer.lower(), start, end)
+        if not coverage or key in seen:
+            continue
+        seen.add(key)
+        source = f"{connections['ref']} row {i}"
+        yield dict(
+            anchor=row,
+            device=device,
+            at=start,
+            field="peer",
+            role="dfir_evidence",
+            source=source,
+            coverage=coverage,
+            key=key,
+            request=dict(
+                sender="telemetry_health",
+                recipient="dfir_evidence",
+                stage=FLOW_STAGE,
+                skill="compare_outbound_counters",
+                evidence=[inventory["ref"], connections["ref"]],
+                question=f"{source} · Do positive outbound counters appear for this device and public destination during the connection interval?",
+                answer=None,
+            ),
+        )
+
+
+def flow_plan(target, marker):
+    from hashlib import sha256
+    import re
+
+    if not re.fullmatch("g[a-f0-9]{10}", marker):
+        raise ValueError("invalid marker")
+    device, peer, start, end = target["key"]
+    digest = sha256((device + "~" + peer).encode()).hexdigest()
+    # No raw host or address in SPL, and no URLs, payloads or exact volumes returned.
+    spl = (
+        f"index=* earliest={start} latest={end+1} | head 50000"
+        ' | eval device=lower(coalesce(Computer,ComputerName,host,"unknown")), remote=coalesce(DestinationIp,dest_ip,dest)'
+        ' | eval pairkey=sha256(lower(device)."~".lower(remote))'
+        f' | where pairkey="{digest}"'
+        ' | eval counter=case(isnotnull(bytes_out),"bytes_out",isnotnull(BytesSent),"BytesSent",isnotnull(sent_bytes),"sent_bytes"), amount=tonumber(coalesce(bytes_out,BytesSent,sent_bytes))'
+        " | where amount>0"
+        " | stats count max(amount) as peak min(_time) as starttime max(_time) as endtime by device pairkey counter"
+        ' | eval starttime=floor(starttime), endtime=floor(endtime), band=case(peak>=1073741824,"GiB+",peak>=1048576,"MiB+",peak>=1024,"KiB+",true(),"<1KiB")'
+        " | sort 3 +counter | table device pairkey counter band starttime endtime count"
+        " | appendpipe [ stats count as records | where records=0 | eval count=0 ] | rename count as "
+        + marker
+    )
+    return dict(
+        stage=FLOW_STAGE,
+        marker=marker,
+        spl=spl,
+        target=target,
+        request=target["request"],
+        columns=[
+            "device",
+            "pairkey",
+            "counter",
+            "band",
+            "starttime",
+            "endtime",
+            marker,
+        ],
+        pairkey=digest,
+        max_rows=3,
+    )
+
+
+def check_flow_rows(plan, rows):
+    device, _, start, end = plan["target"]["key"]
+    seen = set()
+    for row in rows:
+        if (
+            row["device"].lower() != device
+            or row["pairkey"] != plan["pairkey"]
+            or not start <= row["starttime"] <= row["endtime"] <= end
+            or row["counter"] not in {"bytes_out", "BytesSent", "sent_bytes"}
+            or row["counter"] in seen
+            or row["band"] not in {"<1KiB", "KiB+", "MiB+", "GiB+"}
+        ):
+            raise ValueError("unbound counter result")
+        seen.add(row["counter"])
+    if sum(r["count"] for r in rows) > 50000:
+        raise ValueError("invalid counter total")
+
+
+def flow_result(target, rows, ref):
+    links = [[target["source"], f"{ref} row {i}"] for i in range(1, len(rows) + 1)]
+    details = " ".join(
+        f"{ref} row {i} · {r['counter']} · {r['count']} positive records, highest counter band {r['band']}."
+        for i, r in enumerate(rows, 1)
+    )
+    return dict(
+        name="compare_outbound_counters",
+        role="dfir_evidence",
+        evidence=target["request"]["evidence"] + [ref],
+        question=target["request"]["question"],
+        links=links,
+        metrics=dict(
+            new_matches=len(rows), positive_records=sum(r["count"] for r in rows)
+        ),
+        finding=f"{target['source']} · "
+        + (
+            details
+            or "No matching positive counter in this sample. Transfer remains unresolved."
+        ),
+        challenge="Counters may be cumulative, duplicated, or routine traffic. Device, destination and time alone cannot identify the program, account, file contents or theft. Missing fields or sample limits can hide activity.",
     )
