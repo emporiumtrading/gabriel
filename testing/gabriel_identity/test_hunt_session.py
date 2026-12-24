@@ -1046,7 +1046,17 @@ def test_private_partial_recovery_and_wrong_scope(tmp_path):
         HuntArchive(tmp_path, case, origin, os.urandom(32), create=False).recover()
     with pytest.raises(ValueError):
         partial.replay("sha256:" + "b" * 64)
+    with pytest.raises(ValueError):
+        partial.continuation(case, origin, ["lineage"])
     archive.finish(h.report())
+    for args in [
+        (case, origin, []),
+        ("e" * 32, origin, ["lineage"]),
+        (case, "https://other.invalid", ["lineage"]),
+    ]:
+        with pytest.raises(ValueError):
+            partial.continuation(*args)
+    assert partial.continuation(case, origin, ["lineage"]) == h.receipts
     data = record.read_bytes()
     record.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     with pytest.raises(InvalidTag):
@@ -1467,6 +1477,24 @@ def test_adaptive_context_replans_and_replays(mode):
     rebuilt = replay(report["receipts"], blocked)
     for key in ("requests", "roles", "challenges", "exchanges"):
         assert rebuilt[key] == report[key]
+    if mode in {"progress", "stalled"}:
+        from gabriel.identity.hunt_session import resume_review
+
+        resumed = resume_review(report["receipts"], blocked)
+        assert resumed.choices()
+        while resumed.choices():
+            p = resumed.plan()
+            assert p["stage"].startswith("follow_open_")
+            resumed.accept(
+                [p["columns"], ["0" if k == p["marker"] else "" for k in p["columns"]]]
+            )
+        assert len(resumed.receipts) == 14
+        assert (
+            replay(resumed.receipts, blocked)["requests"]
+            == resumed.report()["requests"]
+        )
+        with pytest.raises(ValueError):
+            resume_review([dict(report["receipts"][0], digest="0" * 64)], blocked)
     if mode == "progress":
         assert {"Q8", "Q9", "Q10", "Q11", "Q12"} <= {
             entry["ref"] for entry in report["chronology"]
@@ -1763,7 +1791,8 @@ def test_evidence_driven_destination_check():
     assert not h.choices()
 
 
-def test_replayed_context_dispatches_only_the_outstanding_check():
+@pytest.mark.parametrize("multiple", [False, True])
+def test_replayed_context_dispatches_only_the_outstanding_check(multiple):
     from gabriel.identity.hunt_session import _restore
     from gabriel.identity.hunt_followup import PEER_STAGE
     from gabriel.identity.hunt_render import render_findings
@@ -1780,12 +1809,12 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
         assert p
         table = [p["columns"]]
 
-        def add(t, count, end=None):
+        def add(t, count, end=None, peer="8.8.8.8"):
             values = dict(
                 device="unit-01",
                 program="viewer",
                 direction="true",
-                peer="8.8.8.8",
+                peer=peer,
                 port="443",
                 actor="tester",
                 pid="group",
@@ -1800,9 +1829,13 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
 
         if p["stage"] in {"edges", "connections"}:
             add(start, 5, start + 400)
+            if multiple:
+                add(start + 480, 5, start + 880, peer="1.1.1.1")
         elif p["stage"].startswith("follow_"):
             for i in range(5):
                 add(start + i * 100, 1)
+                if multiple:
+                    add(start + 480 + i * 100, 1)
         else:
             table.append(["0" if c == p["marker"] else "" for c in p["columns"]])
         h.accept(table)
@@ -1812,7 +1845,9 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
     missing, pending = review_priorities(report)
     assert pending == ["threat_intelligence"]
     assert "threat_intelligence" not in missing
-    assert [q["stage"] for q in report["proposed"]] == [PEER_STAGE]
+    assert [q["stage"] for q in report["proposed"]] == [PEER_STAGE] * (
+        2 if multiple else 1
+    )
     assert "Unresolved questions" in render_findings(report)
     resumed = _restore(h.receipts, ["lineage"])
     plan = resumed.plan(PEER_STAGE)
@@ -1823,6 +1858,27 @@ def test_replayed_context_dispatches_only_the_outstanding_check():
             for t in range(start, start + 401, 100)
         ]
     )
+    if multiple:
+        interim = replay(resumed.receipts, ["lineage"])
+        assert interim["proposed"] == report["proposed"][1:]
+        assert interim["proposed"][0]["question"] != report["proposed"][0]["question"]
+        resumed = _restore(resumed.receipts, ["lineage"])
+        assert resumed.choices() == [PEER_STAGE]
+        second = resumed.plan()
+        assert second["target"]["anchor"]["peer"] == "1.1.1.1"
+        assert "1.1.1.1" not in second["spl"]
+        with pytest.raises(ValueError, match="unbound recurrence"):
+            resumed.accept(
+                [
+                    second["columns"],
+                    ["unit-01", "viewer", str(start), str(start), "1", "1"],
+                ]
+            )
+        assert len(resumed.checked_edges) == 1
+        resumed.accept([second["columns"], ["", "", "", "", "", "0"]])
+        assert len(resumed.checked_edges) == 2
+        assert not resumed.follow_checks[-1]["links"]
+        assert "unresolved" in resumed.follow_checks[-1]["finding"]
     assert not resumed.choices()
     saved = replay(resumed.receipts, ["lineage"])
     assert not saved["proposed"]
@@ -1926,3 +1982,35 @@ def test_recurring_groups_require_strictly_intervening_resource_evidence():
     assert exchange["recipient"] == "malware_memory_exploit"
     assert exchange["links"] == result["links"]
     assert "Compromise unconfirmed" in checks.assessment([timing, result], [])
+
+
+def test_continuation_export_keeps_its_own_repeatable_run_id(tmp_path, monkeypatch):
+    import json
+    import os
+    from uuid import uuid4
+    from tooling.scripts.gabriel_hunt_archive import HuntArchive
+    from gabriel.identity.hunt_review import validate
+
+    tmp_path.chmod(0o700)
+    origin = "https://generated.invalid"
+    case = uuid4().hex
+    target = dict(id=uuid4(), purpose="investigation")
+    image = "sha256:" + "a" * 64
+    key = os.urandom(32)
+    out = HuntArchive(tmp_path, case, origin, key, create=True)
+    h = Hunt(["lineage"])
+    h.accept(fixture(h.plan()))
+    h.accept(fixture(h.plan()))
+    out.begin(origin, image, ["lineage"], inherited=1)
+    for q in h.receipts:
+        out.append(q)
+    out.finish(h.report())
+    archived = HuntArchive(tmp_path, case, origin, key, create=False)
+    monkeypatch.setattr(HuntArchive, "replay", lambda self, image: self.recover())
+    first = out.workbench_bundle(image, target["id"], target["purpose"])
+    assert first == archived.workbench_bundle(image, target["id"], target["purpose"])
+    assert json.loads(first)["run"] != case
+    data, _, report = validate(first, target)
+    assert data["version"] == "aggregate-review-v3"
+    assert report["receipts"] == h.receipts
+    assert report["inherited"] == 1

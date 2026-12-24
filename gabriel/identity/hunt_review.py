@@ -7,7 +7,7 @@ from uuid import uuid5
 from gabriel.identity.cases import iso
 from gabriel.identity.evidence_store import MAX_BYTES
 from gabriel.identity.hunt_render import render_findings
-from gabriel.identity.hunt_session import replay
+from gabriel.identity.hunt_session import replay, resume_review
 from gabriel.identity.service import AccessDenied, _audit, connection, identifier
 
 BOUND = """ FROM gabriel_identity.evidence_objects e
@@ -51,9 +51,14 @@ def validate(raw, case):
         if not 0 < len(raw.encode()) <= MAX_BYTES:
             raise ValueError
         data = json.loads(raw, object_pairs_hook=unique)
+        fields = {"version", "case", "purpose", "run", "receipts"}
+        continued = data["version"] == "aggregate-review-v3"
+        if continued:
+            fields.add("inherited")
         if (
-            set(data) != {"version", "case", "purpose", "run", "receipts"}
-            or data["version"] not in {"aggregate-review-v1", "aggregate-review-v2"}
+            set(data) != fields
+            or data["version"]
+            not in {"aggregate-review-v1", "aggregate-review-v2", "aggregate-review-v3"}
             or data["case"] != str(case["id"])
             or data["purpose"] != case["purpose"]
             or not re.fullmatch("[a-f0-9]{32}", data["run"])
@@ -62,7 +67,7 @@ def validate(raw, case):
         receipts = data["receipts"]
         if type(receipts) != list or not receipts:
             raise ValueError
-        if data["version"] == "aggregate-review-v2":
+        if continued or data["version"] == "aggregate-review-v2":
             receipts = [expand(q) for q in receipts]
         previous = None
         for q in receipts:
@@ -86,7 +91,14 @@ def validate(raw, case):
                     type(value) not in (str, int) for value in row.values()
                 ):
                     raise ValueError
-        report = replay(receipts, ("lineage",))
+        if continued:
+            inherited = data["inherited"]
+            if type(inherited) is not int or not 1 <= inherited <= len(receipts):
+                raise ValueError
+            report = resume_review(receipts, ("lineage",)).report()
+            report.update(replayed=True, inherited=inherited)
+        else:
+            report = replay(receipts, ("lineage",))
         if encode(receipts) != encode(report["receipts"]):
             raise ValueError
         body = render_findings(report)

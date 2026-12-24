@@ -615,6 +615,7 @@ def network_rhythm(groups):
     eligible = set()
     evidence = []
     examples = {}
+    sequences = {}
     for stage, receipt in groups.items():
         if stage != "window" and not stage.startswith("follow_"):
             continue
@@ -649,6 +650,7 @@ def network_rhythm(groups):
                     continue
                 refs = [points[t] for t in times]
                 examples.setdefault(key, (refs, interval))
+                sequences.setdefault((key, tuple(times)), refs)
     if not tested:
         return None
     lines = []
@@ -660,10 +662,19 @@ def network_rhythm(groups):
         role="detection_engineering",
         name="check_repeated_network_intervals",
         evidence=evidence,
-        links=[refs for refs, _ in examples.values()],
+        # Preserve the order of the original first-per-pair decisions for replay.
+        links=list(
+            {
+                tuple(refs): refs
+                for refs in (
+                    [r for r, _ in examples.values()] + list(sequences.values())
+                )
+            }.values()
+        ),
         metrics=dict(
             tested_pairs=len(tested),
             regular_pairs=len(examples),
+            distinct_sequences=len(sequences),
             excluded_pairs=len(eligible - tested),
         ),
         question="Do five consecutive network groups for the same device and program recur at regular intervals?",
@@ -779,6 +790,7 @@ def interleaved_resources(groups, timing):
     windows = {q["ref"]: q["rows"] for q in groups.values()}
     links, details = [], []
     evidence = [resources["ref"]]
+    seen = set()
     for path in timing["links"]:
         ref = path[0].split()[0]
         sequence = [windows[ref][int(label.split()[-1]) - 1] for label in path]
@@ -797,6 +809,9 @@ def interleaved_resources(groups, timing):
                 ):
                     continue
                 label = f"{resources['ref']} row {i}"
+                if label in seen:
+                    continue
+                seen.add(label)
                 links.append([path[j], label, path[j + 1]])
                 kind = (
                     "path containing /run/"

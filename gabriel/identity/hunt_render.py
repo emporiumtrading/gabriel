@@ -73,6 +73,12 @@ def render_findings(report):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    if report.get("inherited"):
+        out.append(
+            f"<p>Continued review · {int(report['inherited'])} previously verified tables · "
+            f"{len(report['receipts'])-int(report['inherited'])} new tables. "
+            "Earlier observations may predate the current session.</p>"
+        )
     for item in report.get("exchanges", []):
         if item.get("recipient_skills") == [
             "compare_recurring_peer_groups"

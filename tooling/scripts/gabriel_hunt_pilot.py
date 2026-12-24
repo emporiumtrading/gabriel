@@ -312,6 +312,7 @@ def run(
     adaptive=False,
     approved_search_limit=MAX_JOBS,
     open_review=False,
+    resume_from=None,
 ):
     if (
         approved is not True
@@ -334,6 +335,21 @@ def run(
         or (adaptive and search_approved is not True)
     ):
         raise Halt("Separate approval for the selected search limit is required")
+    blocked = tuple(blocked)
+    if any(not isinstance(name, str) or name.startswith("-") for name in blocked):
+        raise Halt("Invalid stage exclusion")
+    prior = []
+    if resume_from is not None:
+        if (
+            not open_review
+            or archive is None
+            or archive is resume_from
+            or not archive.writable
+        ):
+            raise Halt(
+                "Continuation needs separate approval and a fresh output archive"
+            )
+        prior = resume_from.continuation(case, origin, blocked)
     if extra_tabs and not supervisor:
         raise Halt("Supervisor required for additional tabs")
     participants = [(source, origin), *extra_tabs]
@@ -368,7 +384,10 @@ def run(
         identify_search(source, origin)
     if archive is not None:
         retain_verifier(image)
-        archive.begin(origin, image, blocked)
+        if prior:
+            archive.begin(origin, image, blocked, inherited=len(prior))
+        else:
+            archive.begin(origin, image, blocked)
     display = (
         PANEL
         if search_approved is True
@@ -489,10 +508,32 @@ def run(
         flags.append("--supervised")
     if archive is not None:
         flags.append("--checkpoint")
+    if prior:
+        flags.append("--resume")
     engine = start_engine(image, flags)
     jobs = 0
     failure = None
     try:
+        if prior:
+            if engine.stdout.readline(128).strip() != '{"restore": true}':
+                raise Halt("Planner does not support continuation")
+            for receipt in prior:
+                guard(panel, source, deadline)
+                engine.stdin.write(json.dumps(receipt, separators=(",", ":")) + "\n")
+            engine.stdin.write(json.dumps({"restore_count": len(prior)}) + "\n")
+            engine.stdin.flush()
+            if engine.stdout.readline(128).strip() != json.dumps(
+                {"restored": len(prior)}
+            ):
+                raise Halt("Prior review verification failed")
+            for receipt in prior:
+                archive.append(receipt)
+            panel.evaluate(
+                """n=>{const li=document.createElement("li");
+                li.textContent="Verified "+n+" saved tables. Continuing from Q"+(n+1)+".";
+                document.querySelector("#log").append(li)}""",
+                len(prior),
+            )
         while True:
             line = engine.stdout.readline(8500000)
             if not line:
@@ -503,7 +544,11 @@ def run(
                 engine.stdin.write(json.dumps({"saved": msg["accepted"]["ref"]}) + "\n")
                 engine.stdin.flush()
                 continue
-            if archive is not None and archive.position != jobs and "report" not in msg:
+            if (
+                archive is not None
+                and archive.position != len(prior) + jobs
+                and "report" not in msg
+            ):
                 raise Halt("Missing checkpoint. No further searches allowed.")
             if "supervision" in msg and supervisor:
                 try:
@@ -550,6 +595,8 @@ def run(
                 continue
             if "report" in msg:
                 report = msg["report"]
+                if prior:
+                    report["inherited"] = len(prior)
                 report["surface"] = surface
                 report["other_views"] = other_views
                 if supervisor:
@@ -589,7 +636,7 @@ def run(
                 jobs += 1
                 status = (
                     "Q"
-                    + str(jobs)
+                    + str(len(prior) + jobs)
                     + " · "
                     + plan["stage"]
                     .replace("follow_open_", "follow up with ")
@@ -610,7 +657,9 @@ def run(
                     """([s,h])=>{document.querySelector('#status').innerText=s;let n=document.createElement('li');n.textContent=s+(h?' · '+h:'');document.querySelector('#log').append(n)}""",
                     [
                         status,
-                        (msg["hypothesis"] or {}).get("text", "") if jobs == 3 else "",
+                        (msg["hypothesis"] or {}).get("text", "")
+                        if len(prior) + jobs == 3
+                        else "",
                     ],
                 )
                 table = search(source, panel, origin, plan, deadline)

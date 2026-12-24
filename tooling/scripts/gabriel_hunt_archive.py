@@ -87,10 +87,27 @@ class HuntArchive:
             self.cipher.decrypt(data[:12], data[12:], self.context(index))
         )
 
-    def begin(self, origin, image, blocked):
+    def continuation(self, case, origin, blocked):
+        """A new archive can inherit only a finalized chain in this exact scope."""
+        if self.writable or case != self.case or origin != self.origin:
+            raise ValueError("Prior archive scope mismatch")
+        data = self.recover()
+        if (
+            not data["terminal"]
+            or not data["receipts"]
+            or data["blocked"] != sorted(blocked)
+        ):
+            raise ValueError("Missing final record or changed exclusions")
+        return data["receipts"]
+
+    def begin(self, origin, image, blocked, *, inherited=0):
         if self.origin != origin or not re.fullmatch("sha256:[a-f0-9]{64}", image):
             raise ValueError("Archive scope mismatch")
-        self._save("scope", dict(image=image, blocked=sorted(blocked)))
+        scope = dict(image=image, blocked=sorted(blocked))
+        if inherited:
+            scope["inherited"] = inherited
+            scope["run"] = uuid4().hex
+        self._save("scope", scope)
 
     def append(self, receipt):
         index = self.position + 1
@@ -122,6 +139,8 @@ class HuntArchive:
             end = self._read("end")
         except FileNotFoundError:
             end = None
+        if scope.get("inherited", 0) > len(receipts):
+            raise ValueError("Incomplete inherited chain")
         if end and end["count"] != len(receipts):
             raise ValueError("Incomplete finalized archive")
         return dict(**scope, receipts=receipts, terminal=end)
@@ -141,6 +160,13 @@ class HuntArchive:
             "import json,sys;from gabriel.identity.hunt_session import replay;"
             "data=json.load(sys.stdin);print(json.dumps(replay(data['receipts'],data['blocked'])))"
         )
+        if data.get("inherited"):
+            script = (
+                "import json,sys;from gabriel.identity.hunt_session import resume_review;"
+                "data=json.load(sys.stdin);"
+                "report=resume_review(data['receipts'],data['blocked']).report();"
+                "print(json.dumps(dict(report,replayed=True)))"
+            )
         run = subprocess.run(
             [
                 "docker",
@@ -173,6 +199,8 @@ class HuntArchive:
         report = json.loads(run.stdout)
         if report["receipts"] != data["receipts"]:
             raise ValueError("Replay mismatch")
+        if data.get("inherited"):
+            report["inherited"] = data["inherited"]
         if data["terminal"] is None or data["terminal"]["status"] == "incomplete":
             report["status"] = "incomplete"
             report["gaps"].append(
@@ -184,16 +212,23 @@ class HuntArchive:
         """Return sensitive JSON only for explicit import to one Workbench case."""
         from uuid import UUID
 
-        if purpose not in {"investigation", "performance_test"} or self.recover()[
-            "blocked"
-        ] != ["lineage"]:
+        scope = self.recover()
+        if purpose not in {"investigation", "performance_test"} or scope["blocked"] != [
+            "lineage"
+        ]:
             raise ValueError("Unsupported review scope")
         case = str(UUID(str(case_id)))
         report = self.replay(image)
-        return encode_bundle(report["receipts"], case, purpose, self.case)
+        return encode_bundle(
+            report["receipts"],
+            case,
+            purpose,
+            scope.get("run", self.case),
+            inherited=scope.get("inherited", 0),
+        )
 
 
-def encode_bundle(receipts, case, purpose, run):
+def encode_bundle(receipts, case, purpose, run, *, inherited=0):
     """Store column names once per table when repeated keys would exceed intake."""
     data = dict(
         version="aggregate-review-v1",
@@ -207,7 +242,7 @@ def encode_bundle(receipts, case, purpose, run):
         return json.dumps(data, separators=(",", ":"))
 
     raw = dump()
-    if len(raw) <= 128 * 1024:
+    if not inherited and len(raw) <= 128 * 1024:
         return raw
     packed = []
     for receipt in receipts:
@@ -223,6 +258,8 @@ def encode_bundle(receipts, case, purpose, run):
             )
         )
     data.update(version="aggregate-review-v2", receipts=packed)
+    if inherited:
+        data.update(version="aggregate-review-v3", inherited=inherited)
     raw = dump()
     if len(raw) > 128 * 1024:
         raise ValueError(

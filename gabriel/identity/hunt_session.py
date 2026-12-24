@@ -486,6 +486,7 @@ class Hunt:
         self.adaptive = adaptive
         self.windows = []
         self.follow_checks = []
+        self.checked_edges = set()
         self.follow_requests = []
         self.matched_context = set()
         self.blocked = frozenset(blocked)
@@ -966,6 +967,8 @@ class Hunt:
                 if stage == follow.PEER_STAGE
                 else follow.compare(plan["target"], rows, ref, self.matched_context)
             )
+            if stage == follow.PEER_STAGE:
+                self.checked_edges.add(plan["target"]["path"][-2])
             self.follow_checks.append(check)
             self.follow_requests.append(
                 dict(plan["request"], answer=ref, groups=len(rows))
@@ -1483,8 +1486,13 @@ class Hunt:
                     )
         proposed = []
         if self.open_review and not self.pending and not self.queue:
-            for target in follow.options(self, token).values():
-                proposed.append(target["request"])
+            options = follow.options(self, token)
+            pending = (
+                follow.peer_questions(self, token)
+                if follow.PEER_STAGE in options
+                else options.values()
+            )
+            proposed = [target["request"] for target in pending]
         return dict(
             proposed=proposed,
             requests=([self.resource_request] if self.resource_request else [])
@@ -1519,9 +1527,12 @@ def _restore(receipts, blocked=()):
     h = Hunt(
         blocked,
         adaptive=any(q["stage"].startswith(follow.PREFIX) for q in receipts),
-        open_review=any(q["stage"].startswith("follow_open_") for q in receipts),
     )
     for receipt in receipts:
+        # A separately approved continuation can upgrade a limited review.
+        # Keep earlier templates in their original mode and never downgrade.
+        if receipt["stage"].startswith("follow_open_"):
+            h.open_review = True
         choices = h.choices()
         preferred = receipt["stage"] if receipt["stage"] in choices else None
         if preferred == "window" and "share_window" in choices:
@@ -1602,6 +1613,17 @@ def replay(receipts, blocked=()):
     return report
 
 
+def resume_review(receipts, blocked):
+    """Validate the entire original chain before enabling new follow-ups."""
+    if not receipts:
+        raise ValueError("Missing prior review")
+    h = _restore(receipts, blocked)
+    if h.receipts != receipts:
+        raise ValueError("Prior review mismatch")
+    h.adaptive = h.open_review = True
+    return h
+
+
 def serve():
     supervised = "--supervised" in sys.argv[1:]
     checkpoint = "--checkpoint" in sys.argv[1:]
@@ -1610,11 +1632,31 @@ def serve():
             arg
             for arg in sys.argv[1:]
             if arg
-            not in {"--supervised", "--checkpoint", "--adaptive", "--open-review"}
+            not in {
+                "--supervised",
+                "--checkpoint",
+                "--adaptive",
+                "--open-review",
+                "--resume",
+            }
         ],
         adaptive="--adaptive" in sys.argv[1:],
         open_review="--open-review" in sys.argv[1:],
     )
+    if "--resume" in sys.argv[1:]:
+        if not (h.open_review and h.adaptive and checkpoint):
+            return
+        print(json.dumps({"restore": True}), flush=True)
+        receipts = []
+        while True:
+            item = json.loads(sys.stdin.readline(850002))
+            if item == {"restore_count": len(receipts)}:
+                break
+            if item.get("ref") != f"Q{len(receipts) + 1}":
+                return
+            receipts.append(item)
+        h = resume_review(receipts, h.blocked)
+        print(json.dumps({"restored": len(receipts)}), flush=True)
     while True:
         preferred = None
         if supervised and h.samples and h.choices():

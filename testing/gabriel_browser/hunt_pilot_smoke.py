@@ -320,6 +320,38 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         len(r["roles"]),
         flush=True,
     )
+    if transfer:
+        # Seal a seven-table prefix and continue in a new, isolated archive.
+        with TemporaryDirectory() as before, TemporaryDirectory() as after, TemporaryDirectory() as final:
+            prefix = HuntArchive(before, case, FIXTURE, key, create=True)
+            prefix.begin(FIXTURE, image, ("lineage",))
+            saved = r["receipts"][:7]
+            for receipt in saved:
+                prefix.append(receipt)
+            prefix.finish(dict(receipts=saved, status="incomplete"))
+            for directory in (after, final):
+                initial = len(calls)
+                inherited = prefix.recover()["receipts"]
+                source.goto(FIXTURE + PATH)
+                resumed_panel = ctx.new_page()
+                output = HuntArchive(directory, case, FIXTURE, token_bytes(32), create=True)
+                continued = run(
+                    source, resumed_panel, FIXTURE, image, approved=True,
+                    search_approved=True, blocked=("lineage",), archive=output,
+                    adaptive=True, approved_search_limit=None, open_review=True,
+                    case=case, resume_from=prefix,
+                )
+                assert continued["inherited"] == len(inherited)
+                assert continued["receipts"][:len(inherited)] == inherited
+                assert prefix.recover()["receipts"] == inherited
+                assert output.replay(image)["inherited"] == len(inherited)
+                assert "previously verified tables" in resumed_panel.locator("#findings").inner_text()
+                sent = calls[initial:]
+                assert len(sent) == len(continued["receipts"]) - len(inherited)
+                assert all("eventclass" in spl for spl in sent)
+                assert bool(sent) == (directory == after)
+                print("Continuation", len(inherited), "saved,", len(sent), "new searches", flush=True)
+                prefix = output
     ctx.close()
 
 

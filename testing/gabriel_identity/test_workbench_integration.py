@@ -3163,6 +3163,16 @@ def test_imported_hunt_review(cases,tenant,server):
             p=cases._human(conn,tenant.token,content=True)
             return previous_gaps(cases,conn,p,target['id'],str(uuid4()))
     assert not prior(case) and not prior(other)
+    from tooling.scripts.gabriel_hunt_archive import encode_bundle
+    continuation = encode_bundle(h.receipts, data["case"], data["purpose"], uuid4().hex, inherited=2)
+    for bad_count in (0, True, len(h.receipts)+1):
+        bad = dict(json.loads(continuation), inherited=bad_count)
+        assert call(server,path,dict(fields,content=json.dumps(bad)),cookie=cookie)[0]==403
+    status,_,headers=call(server,path,dict(fields,content=continuation),cookie=cookie)
+    assert status==303 and headers["Location"]!=link
+    assert "2 previously verified tables" in call(server,headers["Location"],cookie=cookie)[1]
+    assert "2 previously verified tables" not in call(server,link,cookie=cookie)[1]
+    assert call(server,path,dict(fields,content=continuation),cookie=cookie)[2]["Location"]==headers["Location"]
     packed=[]
     for q in data['receipts']:
         keys=sorted(q['rows'][0]) if q['rows'] else []

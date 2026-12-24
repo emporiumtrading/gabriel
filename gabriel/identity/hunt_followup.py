@@ -35,7 +35,7 @@ def options(hunt, token):
         and "follow_threat_intelligence" not in hunt.blocked
         and "connections" not in hunt.blocked
     ):
-        target = peer_question(hunt.receipts, token)
+        target = next(peer_questions(hunt, token), None)
         if target:
             result[PEER_STAGE] = target
     return result
@@ -314,12 +314,12 @@ def decision_counts(hunt, token):
 PEER_STAGE = "follow_open_threat_intelligence"
 
 
-def peer_question(receipts, token):
+def peer_questions(hunt, token):
     """Use a cross-checked recurrence lead, without external indicators."""
     from gabriel.identity import hunt_challenges as checks
 
-    if any(q["stage"] == PEER_STAGE for q in receipts):
-        return None
+    receipts = hunt.receipts
+    offered = set(hunt.checked_edges)
     grouped = {
         q["stage"] if not q["stage"].startswith(PREFIX) else PREFIX + q["ref"]: q
         for q in receipts
@@ -337,6 +337,10 @@ def peer_question(receipts, token):
         return by_ref[ref]["rows"][int(index) - 1]
 
     for path in candidate["links"]:
+        # An exact edge row binds one endpoint and one measured interval.
+        # Multiple windows can refer to that same underlying observation.
+        if path[-2] in offered:
+            continue
         sequence = [at(name) for name in path[:-2]]
         edge = at(path[-2])
         if not token(edge["device"]) or not token(edge["program"]):
@@ -349,7 +353,8 @@ def peer_question(receipts, token):
             for label in path
         ):
             continue
-        return dict(
+        offered.add(path[-2])
+        yield dict(
             anchor=edge,
             device=edge["device"],
             field="program",
@@ -363,7 +368,7 @@ def peer_question(receipts, token):
                 recipient="threat_intelligence",
                 skill="verify_recurring_destination",
                 evidence=list(dict.fromkeys(name.split()[0] for name in path)),
-                question="Do the initiated destination counts agree at each of the five recurring seconds?",
+                question=f"{path[-2]} · Do the initiated destination counts agree at each of the five recurring seconds?",
                 answer=None,
             ),
         )
