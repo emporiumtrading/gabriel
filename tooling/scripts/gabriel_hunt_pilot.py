@@ -542,6 +542,28 @@ def render_findings(report):
     return "".join(out)
 
 
+def retain_verifier(image):
+    """Keep archived planner IDs reachable across local rebuilds. No case data."""
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
+        raise Halt("A pinned local verifier is required")
+    tag = "gabriel-hunt-verifier:" + image[7:]
+    subprocess.run(
+        ["docker", "image", "tag", image, tag],
+        check=True,
+        capture_output=True,
+        timeout=30,
+    )
+    retained = subprocess.run(
+        ["docker", "image", "inspect", "--format", "{{.Id}}", tag],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if retained.stdout.strip() != image:
+        raise Halt("Local verifier identity changed")
+
+
 def offline_report(report):
     if not report.get("replayed") or not report.get("receipts"):
         raise ValueError("Offline replay required")
@@ -632,12 +654,14 @@ def run(
             or archive.origin != origin
         ):
             raise Halt("Separate matching case archive required")
-        archive.begin(origin, image, blocked)
     deadline = monotonic() + 600
     if not same_site(origin, source.url):
         raise Halt("Choose a plain HTTPS page on the approved site")
     if search_approved is True:
         identify_search(source, origin)
+    if archive is not None:
+        retain_verifier(image)
+        archive.begin(origin, image, blocked)
     display = (
         PANEL
         if search_approved is True

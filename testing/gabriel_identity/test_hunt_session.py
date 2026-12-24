@@ -1194,3 +1194,28 @@ def test_login_observers_require_same_tuple_time_and_distinct_observers(
     assert not pivots.login_observers(groups)["links"]
     login.update(sourcehost="unknown")
     assert not pivots.login_observers(groups)["metrics"]["comparable_logins"]
+
+
+def test_archive_retains_exact_local_verifier(monkeypatch):
+    import subprocess
+    from tooling.scripts import gabriel_hunt_pilot as pilot
+
+    calls = []
+    image = "sha256:" + "c" * 64
+
+    def docker(args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, stdout=image + "\n")
+
+    monkeypatch.setattr(subprocess, "run", docker)
+    with pytest.raises(pilot.Halt):
+        pilot.retain_verifier("local:latest")
+    assert not calls
+    pilot.retain_verifier(image)
+    tag = "gabriel-hunt-verifier:" + "c" * 64
+    assert calls == [
+        ["docker", "image", "tag", image, tag],
+        ["docker", "image", "inspect", "--format", "{{.Id}}", tag],
+    ]
+    with pytest.raises(pilot.Halt):
+        pilot.retain_verifier("sha256:" + "d" * 64)

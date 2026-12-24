@@ -255,7 +255,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             assert "Gabriel · review" in panel.locator("#log").inner_text()
             assert "13 specialists ran skills" in panel.locator("#log").inner_text()
             print(
-                "Native Hermes decisions",
+                "Gabriel local decisions",
                 [d["selected"] for d in r["supervision"]],
                 flush=True,
             )
