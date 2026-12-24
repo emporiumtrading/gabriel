@@ -213,6 +213,37 @@ def general(browser):
     ctx.close()
 
 
+def unavailable(browser):
+    ctx = browser.new_context(service_workers="block")
+    origin = "https://portal.invalid"
+    seen = []
+
+    def serve(route):
+        seen.append(route.request.url)
+        if len(seen) == 1:
+            return route.fulfill(
+                content_type="text/html", body='<a href="/alerts">Alerts</a>'
+            )
+        route.fulfill(status=502, body="DO-NOT-RENDER")
+
+    ctx.route("**/*", serve)
+    source, panel = ctx.new_page(), ctx.new_page()
+    source.goto(origin + "/")
+    try:
+        run(source, panel, origin, approved=True)
+    except RuntimeError as exc:
+        assert str(exc) == "View 2 unavailable (HTTP 502)"
+    else:
+        raise AssertionError("navigation should stop")
+    assert seen == [origin + "/", origin + "/alerts"]
+    assert (
+        "HTTP 502) · stopped before any search" in panel.locator("#status").inner_text()
+    )
+    assert "DO-NOT-RENDER" not in panel.locator("body").inner_text()
+    ctx.close()
+    print("Unavailable section stopped before any search", flush=True)
+
+
 def menus(browser):
     from tempfile import TemporaryDirectory
     from gabriel.identity.surface_memory import SurfaceMemory
@@ -311,6 +342,7 @@ if __name__ == "__main__":
         b = pw.chromium.launch(
             chromium_sandbox=True, args=["--disable-background-networking"]
         )
+        unavailable(b)
         menus(b)
         general(b)
         exercise(b, sys.argv[1], transfer=True)

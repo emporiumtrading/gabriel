@@ -545,9 +545,12 @@ def run(
         if not panel.is_closed():
             panel.locator("#status").evaluate(
                 "(n,t)=>n.textContent=t",
-                str(exc)[:110]
-                if isinstance(exc, (Halt, RuntimeError))
-                else "Interface changed or unavailable",
+                (
+                    str(exc)[:110]
+                    if isinstance(exc, (Halt, RuntimeError))
+                    else "Interface changed or unavailable"
+                )
+                + " · stopped before any search",
             )
         raise
     if search_approved is not True:

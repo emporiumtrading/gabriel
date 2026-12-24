@@ -132,6 +132,22 @@ def discover(
         ):
             raise RuntimeError("Surface scope changed")
 
+    def open_view(destination, step):
+        from playwright.sync_api import Error, TimeoutError as NavigationTimeout
+
+        check()
+        try:
+            response = source.goto(
+                destination, wait_until="domcontentloaded", timeout=15000
+            )
+        except NavigationTimeout:
+            raise RuntimeError(f"{step} timed out after 15 seconds") from None
+        except Error:
+            raise RuntimeError(f"{step} failed during navigation") from None
+        if not response or not response.ok:
+            reason = f"HTTP {response.status}" if response else "no response"
+            raise RuntimeError(f"{step} unavailable ({reason})")
+
     def scan():
         validate()
         rows = snapshot(source, origin)
@@ -296,19 +312,13 @@ def discover(
         destination = queue.pop(0)
         if not section(origin, destination):
             raise RuntimeError("Route changed")
-        response = source.goto(
-            destination, wait_until="domcontentloaded", timeout=15000
-        )
-        if not response or not response.ok:
-            raise RuntimeError("Section unavailable")
+        open_view(destination, f"View {len(visited)+1}")
         current = destination
         source.wait_for_timeout(850)
     validate()
     if current != start and blind:
-        response = source.goto(start, wait_until="domcontentloaded", timeout=15000)
+        open_view(start, "Return to start")
         current = start
-        if not response or not response.ok:
-            raise RuntimeError("Source unavailable")
         source.wait_for_timeout(1000)
         validate()
     for r in seen.values():
