@@ -246,6 +246,10 @@ def analyze(groups, external):
             ordered_pairs=len(pairs),
         )
 
+    if timing := network_rhythm(groups):
+        yield timing
+        if peer_check := compare_rhythm_peers(groups, timing, external):
+            yield peer_check
     sequence = sequence_review(groups, external)
     if sequence:
         yield sequence
@@ -259,6 +263,8 @@ def assessment(challenges, requests):
             continue
         if check["name"] == "test_ordered_resource_and_network_groups":
             leads.append("flagged program, resource and network sequence")
+        if check["name"] == "check_repeated_network_intervals":
+            leads.append("regular timing in sampled network activity")
         if check["name"] == "compare_resource_and_public_connection":
             leads.append("resource activity before a public connection")
     if any(
@@ -468,6 +474,34 @@ LINK_RULES = {
 def handoffs(roles, transfers, challenges):
     """Keep skill evidence, receipt overlap and exact comparisons distinct."""
     checks = {(check["role"], check["name"]): check for check in challenges}
+    resources = checks.get(("threat_hunting", "compare_resource_and_public_connection"))
+    peers = checks.get(("threat_intelligence", "compare_recurring_peer_groups"))
+    if resources and peers and resources["links"] and peers["links"]:
+        matches = []
+        keys = set()
+        for path in peers["links"]:
+            edge, connection = path[-2:]
+            preceding = [
+                r for r, c, e in resources["links"] if (c, e) == (connection, edge)
+            ]
+            if preceding:
+                keys.add((connection, edge))
+                matches.append([*preceding, *path])
+        yield dict(
+            sender="threat_hunting",
+            recipient="threat_intelligence",
+            status="matching rows" if matches else "no matching rows",
+            question="Do resource activity and recurring traffic share both network rows?",
+            finding=resources["finding"],
+            sender_evidence=resources["evidence"],
+            recipient_evidence=peers["evidence"],
+            recipient_skills=[peers["name"]],
+            evidence=list(dict.fromkeys(resources["evidence"] + peers["evidence"])),
+            reply=f"{len(keys)} shared connection and endpoint pairs. "
+            + peers["challenge"],
+            matched_keys=len(keys),
+            links=matches[:5],
+        )
     for sender, recipient in transfers.items():
         a, b = roles[sender], roles[recipient]
         if not a["evidence"]:
@@ -551,3 +585,167 @@ def handoffs(roles, transfers, challenges):
                 reply="No direct evidence link was established. " + b["challenge"],
             )
         yield item
+
+
+def network_rhythm(groups):
+    """Compare consecutive observed seconds within one device, label and table."""
+    from statistics import median
+
+    tested = set()
+    eligible = set()
+    evidence = []
+    examples = {}
+    for stage, receipt in groups.items():
+        if stage != "window" and not stage.startswith("follow_"):
+            continue
+        series = defaultdict(dict)
+        for i, row in enumerate(receipt["rows"], 1):
+            if row["eventclass"] != "network" or not (key := program_key(row)):
+                continue
+            # Keep non-point rows as breaks. Do not synthesize events inside
+            # grouped intervals or combine observations from different windows.
+            when = row["starttime"]
+            if row["endtime"] != when:
+                series[key][when] = None
+            else:
+                series[key].setdefault(when, f"{receipt['ref']} row {i}")
+        for key, points in series.items():
+            if len(points) < 5:
+                continue
+            eligible.add(key)
+            ordered = sorted(points)
+            for start in range(len(ordered) - 4):
+                times = ordered[start : start + 5]
+                if any(points[t] is None for t in times):
+                    continue
+                tested.add(key)
+                if receipt["ref"] not in evidence:
+                    evidence.append(receipt["ref"])
+                gaps = [b - a for a, b in zip(times, times[1:])]
+                interval = median(gaps)
+                if interval < 10 or max(abs(g - interval) for g in gaps) > min(
+                    2, interval * 0.05
+                ):
+                    continue
+                refs = [points[t] for t in times]
+                examples.setdefault(key, (refs, interval))
+    if not tested:
+        return None
+    lines = []
+    for (device, program), (refs, seconds) in list(examples.items())[:5]:
+        lines.append(
+            f"{device} / {program} · four intervals near {seconds:g}s ({', '.join(refs)})."
+        )
+    return dict(
+        role="detection_engineering",
+        name="check_repeated_network_intervals",
+        evidence=evidence,
+        links=[refs for refs, _ in examples.values()],
+        metrics=dict(
+            tested_pairs=len(tested),
+            regular_pairs=len(examples),
+            excluded_pairs=len(eligible - tested),
+        ),
+        question="Do five consecutive network groups for the same device and program recur at regular intervals?",
+        finding=f"{len(examples)} of {len(tested)} tested device and program pairs show regular timing. "
+        + " ".join(lines),
+        challenge="Scheduled jobs, monitoring and automatic updates can recur regularly. The time windows omit remote addresses and process identifiers. Verify those bindings and a normal baseline before attributing the pattern. Sample limits may hide intervening events.",
+    )
+
+
+def compare_rhythm_peers(groups, timing, external):
+    """Test consistency of three projections. Never count them as independent."""
+    if not timing["links"] or not all(
+        groups.get(k, {}).get("rows") for k in ("edges", "connections")
+    ):
+        return None
+    receipts = {q["ref"]: q for q in groups.values()}
+    edges = groups["edges"]
+    connections = groups["connections"]
+    examples = []
+    links = []
+    ambiguous = 0
+    for path in timing["links"]:
+        ref = path[0].split()[0]
+        rows = receipts[ref]["rows"]
+        sequence = [rows[int(item.split()[-1]) - 1] for item in path]
+        key = program_key(sequence[0])
+        start = sequence[0]["starttime"]
+        end = sequence[-1]["endtime"]
+        count = sum(row["count"] for row in sequence)
+        contenders = [
+            (i, row)
+            for i, row in enumerate(edges["rows"], 1)
+            if program_key(row) == key
+            and row["starttime"] <= end
+            and row["endtime"] >= start
+        ]
+        # An enclosing aggregate or a second contender can obscure origin.
+        if len(contenders) > 1:
+            ambiguous += 1
+            continue
+        if not contenders:
+            continue
+        i, edge = contenders[0]
+        if (edge["starttime"], edge["endtime"], edge["count"]) != (start, end, count):
+            continue
+        if (
+            not external(edge["peer"])
+            or not re.fullmatch("[1-9][0-9]{0,4}", edge["port"])
+            or int(edge["port"]) > 65535
+        ):
+            continue
+        related = [
+            (j, row)
+            for j, row in enumerate(connections["rows"], 1)
+            if program_key(row) == key
+            and row["starttime"] <= end
+            and row["endtime"] >= start
+        ]
+        if len(related) > 1:
+            ambiguous += 1
+            continue
+        if not related:
+            continue
+        j, connection = related[0]
+        if (
+            connection["peer"] != edge["peer"]
+            or connection["port"] != edge["port"]
+            or connection["direction"].lower() not in {"true", "yes", "1"}
+            or connection["starttime"] != start
+            or connection["endtime"] < end
+            or connection["count"] < count
+        ):
+            continue
+        # Reject duplicate or unaccounted groups in the comparison interval.
+        if (
+            sum(
+                r["count"]
+                for r in rows
+                if r["eventclass"] == "network"
+                and program_key(r) == key
+                and r["starttime"] <= end
+                and r["endtime"] >= start
+            )
+            != count
+        ):
+            ambiguous += 1
+            continue
+        refs = [*path, f"{edges['ref']} row {i}", f"{connections['ref']} row {j}"]
+        links.append(refs)
+        examples.append(
+            f"{key[0]} / {key[1]} · {count} events over {end-start}s match the grouped interval and count for {edge['peer']}:{edge['port']}. The initiated connection group starts at the same second ({', '.join(refs)})."
+        )
+    return dict(
+        role="threat_intelligence",
+        name="compare_recurring_peer_groups",
+        evidence=list(
+            dict.fromkeys([*timing["evidence"], edges["ref"], connections["ref"]])
+        ),
+        question="Does the recurring activity agree with one sampled public destination?",
+        finding=f"{len(links)} of {len(timing['links'])} recurring sequences have a consistent public peer candidate. {ambiguous} have overlapping alternatives. "
+        + " ".join(examples[:5]),
+        challenge="The same events can populate all three tables. Counts and endpoints cannot assign every event to a peer. Confirm event-level destination, process identity, ownership and expected service schedules before classifying traffic.",
+        links=links,
+        metrics=dict(consistent_peer_candidates=len(links), ambiguous=ambiguous),
+    )

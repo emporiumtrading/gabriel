@@ -1579,3 +1579,124 @@ def test_large_workbench_bundle_roundtrip():
             expand(dict(first, columns=columns))
     with pytest.raises(ValueError):
         encode_bundle(receipts * 4, "case", "performance_test", "run")
+
+
+def test_network_rhythm_is_scoped_and_does_not_fill_missing_events():
+    from gabriel.identity.hunt_challenges import network_rhythm, assessment
+
+    def item(t):
+        return dict(
+            eventclass="network",
+            device="alpha",
+            program="sample",
+            starttime=t,
+            endtime=t,
+            count=9,
+        )
+
+    rows = [item(t) for t in [318, 100, 427, 208, 534]]
+    group = dict(ref="Q10", rows=rows)
+    result = network_rhythm(dict(follow_open_test=group))
+    assert result["metrics"]["regular_pairs"] == 1
+    assert result["links"] == [[f"Q10 row {i}" for i in [2, 4, 1, 3, 5]]]
+    assert "Compromise unconfirmed" in assessment([result], [])
+    for change in [
+        dict(device="other"),
+        dict(program="unknown"),
+        dict(eventclass="dns"),
+        dict(endtime=350),
+        dict(starttime=100, endtime=100),
+    ]:
+        assert (
+            network_rhythm(
+                dict(window=dict(group, rows=[dict(rows[0], **change), *rows[1:]]))
+            )
+            is None
+        )
+    assert (
+        network_rhythm(
+            dict(
+                window=dict(group, rows=rows[:3]),
+                follow_other=dict(ref="Q11", rows=rows[3:]),
+            )
+        )
+        is None
+    )
+    irregular = network_rhythm(dict(window=dict(group, rows=[item(287), *rows[1:]])))
+    assert irregular["metrics"]["regular_pairs"] == 0
+    assert assessment([irregular], []) == "Unconfirmed"
+
+
+def test_rhythm_peer_consistency_requires_unique_counts_and_endpoints():
+    from gabriel.identity.hunt_challenges import network_rhythm, compare_rhythm_peers
+    from gabriel.identity.hunt_pivots import external
+
+    base = dict(device="generated", program="demo")
+    seq = [
+        dict(base, starttime=i, endtime=i, eventclass="network", count=2)
+        for i in range(100, 501, 100)
+    ]
+    edge = dict(base, peer="8.8.8.8", port="443", starttime=100, endtime=500, count=10)
+    conn = dict(edge, direction="true", endtime=700, count=14)
+    groups = dict(
+        window=dict(ref="Q7", rows=seq),
+        edges=dict(ref="Q6", rows=[edge]),
+        connections=dict(ref="Q3", rows=[conn]),
+    )
+    timing = network_rhythm(groups)
+
+    def compare():
+        return compare_rhythm_peers(groups, timing, external)
+
+    assert compare()["links"][0][-2:] == ["Q6 row 1", "Q3 row 1"]
+    for change in [
+        dict(count=11),
+        dict(starttime=99),
+        dict(device="wrong"),
+        dict(port="0"),
+        dict(peer="127.0.0.1"),
+    ]:
+        groups["edges"]["rows"] = [dict(edge, **change)]
+        assert not compare()["links"]
+    groups["edges"]["rows"] = [edge, dict(edge, peer="8.8.4.4")]
+    assert compare()["metrics"]["ambiguous"] == 1
+    groups["edges"]["rows"] = [edge]
+    for change in [
+        dict(count=9),
+        dict(direction="unknown"),
+        dict(endtime=499),
+        dict(port="80"),
+    ]:
+        groups["connections"]["rows"] = [dict(conn, **change)]
+        assert not compare()["links"]
+    groups["connections"]["rows"] = [conn]
+    seq.append(seq[0])
+    assert not compare()["links"]
+
+
+def test_recurring_traffic_handoff_requires_both_network_rows():
+    from gabriel.identity.hunt_challenges import handoffs
+
+    resources = dict(
+        role="threat_hunting",
+        name="compare_resource_and_public_connection",
+        links=[["file1", "conn", "edge"], ["file2", "conn", "edge"]],
+        finding="review",
+        evidence=["Q1"],
+    )
+    peer = dict(
+        role="threat_intelligence",
+        name="compare_recurring_peer_groups",
+        links=[["time", "edge", "conn"]],
+        challenge="unverified",
+        evidence=["Q2"],
+    )
+
+    def match():
+        return next(handoffs({}, {}, [resources, peer]))
+
+    assert match()["links"] == [["file1", "file2", "time", "edge", "conn"]]
+    assert match()["matched_keys"] == 1
+    for edge, conn in [("other", "conn"), ("edge", "other")]:
+        peer["links"] = [["time", edge, conn]]
+        assert not match()["links"]

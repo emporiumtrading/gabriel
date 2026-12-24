@@ -73,6 +73,18 @@ def render_findings(report):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    for item in report.get("exchanges", []):
+        if item.get("recipient_skills") == [
+            "compare_recurring_peer_groups"
+        ] and item.get("links"):
+            out.append(
+                "<h2>Resource activity before recurring traffic</h2><p>"
+                + e(item["finding"])
+                + "</p>"
+            )
+            for link in item["links"]:
+                out.append("<p>" + e(" · ".join(link)) + "</p>")
+            out.append("<p>" + e(item["reply"]) + "</p>")
     out.append(coverage_summary(report))
     if report.get("supervision"):
         out.append(
