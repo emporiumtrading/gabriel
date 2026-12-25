@@ -319,8 +319,8 @@ def render_findings(report):
             + e(json.dumps(q["rows"], indent=2))
             + "</pre><p>"
             + e(q["query"])
-            + "</p><small>"
+            + "</p><small><code>"
             + e(q["digest"])
-            + "</small></details>"
+            + "</code></small></details>"
         )
     return "".join(out)
