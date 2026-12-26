@@ -1,13 +1,21 @@
 name: Gabriel Hermes image security
 on:
   pull_request:
-    paths: ['gabriel/hermes/**', 'gabriel/security/**', 'tooling/scripts/gabriel_image_scan.sh', '.github/workflows/gabriel-hermes-security.yml']
+    paths: ['gabriel/hermes/**', 'gabriel/security/**', 'testing/gabriel_hermes/**', 'tooling/scripts/gabriel_image_scan.sh', '.github/workflows/gabriel-hermes-security.yml']
 permissions:
   contents: read
 jobs:
   image:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            artifact: gabriel-hermes-image-security
+          - runner: ubuntu-24.04-arm
+            artifact: gabriel-hermes-image-security-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -20,6 +28,13 @@ jobs:
         run: docker buildx imagetools inspect python:3.13.18-alpine3.24 --format '{{.Manifest.Digest}}'
       - name: Build pinned required supervisor image
         run: docker build -f gabriel/hermes/Dockerfile -t gabriel-hermes-security .
+      - name: Verify native nonroot SQLite provenance, FTS5 and transactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint /opt/hermes/.venv/bin/python gabriel-hermes-security - \
+            < testing/gabriel_hermes/sqlite_probe.py | tee "$RUNNER_TEMP/hermes-profile/sqlite-runtime.json"
       - name: Retain the exact source profile and dependency lock
         run: |
           mkdir -p "$RUNNER_TEMP/hermes-profile"
@@ -32,10 +47,18 @@ jobs:
         run: |
           image_id="$(docker image inspect gabriel-hermes-security --format '{{.Id}}')"
           bash tooling/scripts/gabriel_image_scan.sh "$image_id" "$RUNNER_TEMP/hermes-security" gabriel/security/hermes-runtime.openvex.json
+      - name: Verify exact scanned SBOM owns the loaded SQLite library
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib=$(jq -r '.library' "$RUNNER_TEMP/hermes-profile/sqlite-runtime.json")
+          jq -e --arg lib "${lib#/}" '[.artifacts[] | select(.type=="apk" and .name=="sqlite-libs")] as $p | ($p|length)==1 and $p[0].version=="3.56.0_pre20261216-r0" and any($p[0].metadata.files[]?; ((.path|ltrimstr("/"))==$lib))' "$RUNNER_TEMP/hermes-security/sbom.json"
+      - name: Exercise the local Hermes supervisor with generated stdio (no inference)
+        run: python3 testing/gabriel_hermes/local_stdio_probe.py gabriel-hermes-security
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: gabriel-hermes-image-security
+          name: ${{ matrix.artifact }}
           path: |
             ${{ runner.temp }}/hermes-profile
             ${{ runner.temp }}/hermes-security/source-sha.txt
