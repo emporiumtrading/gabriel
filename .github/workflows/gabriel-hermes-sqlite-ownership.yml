@@ -1,0 +1,149 @@
+name: Verify Hermes SQLite package ownership
+'on':
+  pull_request:
+    paths:
+    - .github/workflows/gabriel-hermes-sqlite-ownership.yml
+permissions:
+  contents: read
+jobs:
+  hermes:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Verify base and generate a pinned SQLite amalgamation
+      shell: bash
+      run: |-
+        set -euo pipefail
+        git diff --exit-code c856351b094647e4354742ed1acdce53005dc8a8 HEAD -- gabriel tooling/scripts/gabriel_image_scan.sh
+        root=$PWD
+        cd "$RUNNER_TEMP"
+        git init -q sqlite
+        cd sqlite
+        git remote add origin https://github.com/sqlite/sqlite.git
+        base=57520227c95396ce39ba6ecaac8d475b78dd3964
+        prefix=2e21a28e8d6f579abceae3e995797a866e83356e
+        near=2f98790dd224128726c92a5771334d50fbab5f3a
+        git -c gc.auto=0 fetch -q --no-auto-maintenance --depth=2 origin "$base" "$prefix" "$near"
+        git checkout -q --detach "$base"
+        paths=(ext/fts5/fts5Int.h ext/fts5/fts5_buffer.c ext/fts5/fts5_config.c ext/fts5/fts5_expr.c ext/fts5/fts5_index.c)
+        git diff "$prefix^" "$prefix" -- "${paths[@]}" > ../prefix.patch
+        git diff "$near^" "$near" -- "${paths[@]}" > ../near.patch
+        git apply ../prefix.patch
+        test "$(grep -c '^       bBadkey = 1;' ../near.patch)" = 1
+        sed -i 's/^       bBadkey = 1;/       *pbBadkey = 1;/' ../near.patch
+        git apply ../near.patch
+        expected=(7a259e570d93d8af9d088914143d688f9933177a 1fd3fad8a60ad1d526bec41c6ff1e8834ed00d9a 34ed6be07f5664058d3f08a79074f58b16289946 13cd3c59573d49e494a5306c6bc66eec8b750561 e0ec7c690390f2095d332ae5ce97404ac7b70f1d)
+        for i in "${!paths[@]}"; do test "$(git hash-object "${paths[i]}")" = "${expected[i]}"; done
+        ./configure --enable-fts5 > ../configure.log
+        make -j2 sqlite3.c > ../make.log
+        cp sqlite3.c "$root/qa-sqlite3.c"
+        sha256sum sqlite3.c
+        echo "0a7438ce89c32fed4e9c67808f867a26ba98521fca6931058a6ff3623b2c2b96  sqlite3.c" | sha256sum -c -
+    - name: Build Hermes with the patched library in the original build stage
+      run: |-
+        set -eu
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path('gabriel/hermes/Dockerfile')
+        text=p.read_text()
+        a='RUN apk add --no-cache'
+        b="    && CFLAGS="
+        assert text.count(a)==1 and text.count(b)==1
+        text=text.replace(a,"COPY qa-sqlite3.c /tmp/qa-sqlite3.c\n"+a)
+        Path('qa-hermes.Dockerfile').write_text(text.replace(b,"    && cp /tmp/qa-sqlite3.c sqlite3.c "+chr(92)+"\n"+b))
+        PY
+        git diff --exit-code -- gabriel
+        test -z "$(git ls-files --others --exclude-standard -- gabriel)"
+        docker build -q -f qa-hermes.Dockerfile -t gabriel-hermes-qa .
+    - name: Replace the stale APK record with a signed package of the same runtime bytes
+      run: |-
+        set -eu
+        lib=$(docker run --rm --network none --entrypoint readlink gabriel-hermes-qa -f /usr/lib/libsqlite3.so.0)
+        if docker run --rm --network none --entrypoint apk gabriel-hermes-qa info --who-owns "$lib"; then echo 'Expected the unpackaged baseline to lack file ownership'; exit 1; fi
+        umask 077
+        key="$RUNNER_TEMP/sqlite-qa.rsa"
+        openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$key" 2>/dev/null
+        trap 'rm -f "$key" "$key.pub"' EXIT
+        openssl pkey -in "$key" -pubout -out "$key.pub"
+        cat > qa-package.Dockerfile <<'DOCKERFILE'
+        FROM gabriel-hermes-qa AS package
+        USER 0:0
+        RUN --network=none --mount=type=secret,id=signkey,required=true set -eu; \
+            root=/tmp/payload; mkdir -p "$root/usr/lib" "$root/usr/share/gabriel-sqlite"; \
+            cp -a /usr/lib/libsqlite3.so* "$root/usr/lib/"; \
+            cd "$root"; lib=$(readlink -f usr/lib/libsqlite3.so.0); \
+            sha256sum "${lib#"$root"/}" > usr/share/gabriel-sqlite/library.sha256; \
+            echo '0a7438ce89c32fed4e9c67808f867a26ba98521fca6931058a6ff3623b2c2b96' > usr/share/gabriel-sqlite/amalgamation.sha256; \
+            apk mkpkg --sign-key /run/secrets/signkey --files "$root" --output /sqlite-libs.apk \
+                --info name:sqlite-libs --info version:3.54.1_p2-r0 --info origin:sqlite \
+                --info "arch:$(apk --print-arch)" --info license:blessing --info url:https://sqlite.org/ \
+                --info 'description:SQLite shared library with two Gabriel QA backports' \
+                --info 'maintainer:Gabriel isolated QA build' --info depends:musl --info provides:so:libsqlite3.so.0=0
+
+        FROM gabriel-hermes-qa
+        USER 0:0
+        RUN --network=none --mount=from=package,source=/sqlite-libs.apk,target=/tmp/sqlite-libs.apk,ro --mount=type=secret,id=pubkey,target=/tmp/qa-keys/build.pub,required=true set -eu; \
+            mkdir /tmp/no-keys; \
+            if apk --keys-dir /tmp/no-keys verify /tmp/sqlite-libs.apk; then exit 1; fi; \
+            apk --keys-dir /tmp/qa-keys verify /tmp/sqlite-libs.apk; \
+            rm -f /usr/lib/libsqlite3.so*; \
+            apk --no-network --keys-dir /tmp/qa-keys add /tmp/sqlite-libs.apk; \
+            cd /; sha256sum -c /usr/share/gabriel-sqlite/library.sha256
+        USER 10001:10001
+        DOCKERFILE
+        docker build --secret id=signkey,src="$key" --secret id=pubkey,src="$key.pub" -q -f qa-package.Dockerfile -t gabriel-hermes-owned .
+        before=$(docker run --rm --network none --entrypoint sha256sum gabriel-hermes-qa "$lib")
+        after=$(docker run --rm --network none --entrypoint sha256sum gabriel-hermes-owned "$lib")
+        test "$before" = "$after"
+        echo "$after"
+        docker run --rm --network none --entrypoint apk gabriel-hermes-owned info --who-owns "$lib" | grep -F 'sqlite-libs-3.54.1_p2-r0'
+        docker run --rm --network none --entrypoint /opt/hermes/.venv/bin/python gabriel-hermes-owned -c 'import pathlib, sqlite3; p=pathlib.Path("/usr/lib/libsqlite3.so.0").resolve(); assert {line.split()[-1] for line in open("/proc/self/maps") if "libsqlite3.so" in line}=={str(p)}; print("Verified runtime mapping",p)'
+    - name: Run native nonroot SQLite feature and transaction regression
+      run: |-
+        set -eu
+        docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint /opt/hermes/.venv/bin/python gabriel-hermes-owned - <<'PY'
+        import os,sqlite3
+        assert os.getuid()==10001 and sqlite3.sqlite_version=='3.54.1'
+        db=sqlite3.connect(':memory:')
+        options={r[0] for r in db.execute('pragma compile_options')}
+        assert {'ENABLE_FTS5','ENABLE_SESSION','ENABLE_PREUPDATE_HOOK','SECURE_DELETE'} <= options
+        db.execute("create virtual table notes using fts5(body,prefix='2 3')")
+        db.executemany("insert into notes(body) values(?)",[('blue iris',),('blue sky',),('iris garden',)])
+        db.commit()
+        assert db.execute("select count(*) from notes where notes match 'blu*'").fetchone()==(2,)
+        assert db.execute("select rowid from notes where notes match 'NEAR(blue iris)'").fetchall()==[(1,)]
+        db.execute("delete from notes where rowid=1")
+        db.rollback()
+        assert db.execute('select count(*) from notes').fetchone()==(3,)
+        assert db.execute('pragma integrity_check').fetchone()==('ok',)
+        print('Generated SQLite feature, search and rollback checks passed')
+        PY
+    - name: Apply existing Hermes scan threshold to the exact built image
+      env:
+        GABRIEL_SCAN_DISK_CACHE: '1'
+      run: |-
+        set -eu
+        status=0
+        bash tooling/scripts/gabriel_image_scan.sh "$(docker image inspect -f '{{.Id}}' gabriel-hermes-owned)" "$RUNNER_TEMP/report" gabriel/security/hermes-runtime.openvex.json > "$RUNNER_TEMP/scan.log" 2>&1 || status=$?
+        if test -s "$RUNNER_TEMP/report/summary.json"; then jq -c '{scan_exit,secret_exit,severity_counts,source_secret_matches}' "$RUNNER_TEMP/report/summary.json"; fi
+        if test -s "$RUNNER_TEMP/report/vulnerabilities.json"; then jq -r '.matches[] | select(.vulnerability.severity=="High" or .vulnerability.severity=="Critical") | select(.artifact.name=="sqlite-libs") | .vulnerability.id | select(test("^CVE-[0-9]{4}-[0-9]+$"))' "$RUNNER_TEMP/report/vulnerabilities.json"; fi
+        exit "$status"
+      id: scan
+    - name: Verify the scanned SBOM identifies the installed SQLite package and library
+      if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+      run: |-
+        set -eu
+        lib=$(docker run --rm --network none --entrypoint readlink gabriel-hermes-owned -f /usr/lib/libsqlite3.so.0)
+        jq -e --arg lib "${lib#/}" '[.artifacts[] | select(.type=="apk" and .name=="sqlite-libs")] as $p | ($p|length)==1 and $p[0].version=="3.54.1_p2-r0" and any($p[0].metadata.files[]?; ((.path|ltrimstr("/"))==$lib))' "$RUNNER_TEMP/report/sbom.json" >/dev/null
+        echo 'Verified SBOM package identity and shared-library path'
