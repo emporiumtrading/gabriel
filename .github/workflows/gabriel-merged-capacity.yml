@@ -1,0 +1,304 @@
+name: Generated multi-organization capacity probe on exact merged R1 core
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-merged-capacity.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: c856351b094647e4354742ed1acdce53005dc8a8
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    outputs:
+      pin: ${{ steps.inventory.outputs.pin }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c856351b094647e4354742ed1acdce53005dc8a8
+          persist-credentials: false
+      - name: Compute merged source inventory in a separate checkout
+        id: inventory
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$RUNNER_TEMP/inventory.json"
+          pin="$(sha256sum "$RUNNER_TEMP/inventory.json" | cut -d' ' -f1)"
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+          printf 'Verified source inventory SHA-256 %s\n' "$pin"
+  capacity:
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            host: ubuntu-24.04
+            candidate: 17696680441
+            checksum: 7f4d9e93d7701b33790e3aa34ed8ba2ffe9080e9fbe2c90d38e89d3aacdff9df
+          - arch: arm64
+            host: ubuntu-24.04-arm
+            candidate: 17694769190
+            checksum: 41d6e64a93024a4c2b31ad62c42cdf138ffd11810e7342cef6f436defca02867
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 50
+    env:
+      REVIEW_PIN: ${{ needs.inventory.outputs.pin }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Reproduce source inventory and verify native merged export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
+          root="$RUNNER_TEMP/packet"
+          mkdir -p "$root/evidence"
+          python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$root/implementation-review.json"
+          echo "$REVIEW_PIN  $root/implementation-review.json" | sha256sum --check --status
+          load_export() {
+            local id="$1" checksum="$2" dir="$3" ref="$4" binding="$5" image
+            gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dir/export.zip"
+            (cd "$dir" && echo "$checksum  export.zip" | sha256sum --check --status && unzip -q export.zip && rm export.zip)
+            jq -e --arg src "$ref" --arg a "$ARCH" '.source_sha==$src and .architecture==$a and (.images|length)==3 and .production_admitted==false and .external_actions_enabled==false and .model_routes_admitted==false' "$dir/manifest.json" >/dev/null
+            (cd "$dir" && jq -r '.archive.sha256+"  images.tar.gz"' manifest.json | sha256sum --check --status)
+            docker image load --input "$dir/images.tar.gz" >/dev/null
+            for image in $(jq -r '.images[].image_id' "$dir/manifest.json"); do
+              test "$(docker image inspect "$image" --format '{{.Id}} {{.Os}} {{.Architecture}} {{.Config.User}}')" = "$image linux $ARCH 10001:10001"
+            done
+            image=$(jq -er '.images[]|select(.role=="core")|.image_id' "$dir/manifest.json")
+            echo "$binding=$image" >> "$GITHUB_ENV"
+          }
+          load_export '${{ matrix.candidate }}' '${{ matrix.checksum }}' "$root/evidence" "$SOURCE" IMAGE
+      - name: Run generated multi-organization load and database restart using exact core image
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/capacity.XXXXXX")"
+          export GABRIEL_IDENTITY_SECRET_DIR="$work/db"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          project="gabriel-capacity-$GITHUB_RUN_ID-$ARCH"
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$project")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$project")"
+          compose=(docker compose --project-name "$project" --file compose.gabriel-identity.yml)
+          trap '"${compose[@]}" --profile operator down --volumes --remove-orphans >/dev/null 2>&1 || true' EXIT
+          mkdir -m 700 "$work/state"
+          sudo chown 10001:10001 "$work/state"
+          docker image tag "$IMAGE" gabriel-identity:dev
+          "${compose[@]}" --profile operator config --format json > "$work/compose.json"
+          jq -e 'all(.services[]; ((.ports // [])|length)==0) and all(.networks[]; .internal==true) and .services.identity.read_only and .services.identity.user=="10001:10001" and ([.services.identity.secrets[].source]==["app_dsn"]) and ([.services["identity-admin"].secrets[].source]==["owner_dsn"])' "$work/compose.json" >/dev/null
+          cat > "$work/probe.py" <<'PYCODE'
+          """Generated-data capacity probe, four tenants, two workers each, no provider calls."""
+          import concurrent.futures as cf
+          import json
+          import os
+          from pathlib import Path
+          import secrets
+          import sys
+          import threading
+          import time
+          from uuid import uuid4
+
+          from gabriel.identity.cases import CaseService
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import EvidenceKeys, LocalEvidenceStore
+          from gabriel.identity.service import AccessDenied, migrate, provision_organization
+
+          ORGS = 4
+          WORKERS = 8
+          PER_WORKER = 64
+          ROOT = Path('/state')
+          STATE = ROOT/'bootstrap.json'
+          RECEIPT = ROOT/'receipt.json'
+          LABEL = 'Generated capacity probe'
+          os.umask(0o077)
+
+
+          def write(path, obj):
+              with path.open('x') as fp:
+                  json.dump(obj, fp)
+
+
+          def load(path):
+              return json.loads(path.read_text())
+
+
+          def content(org, worker, index):
+              prefix = f'Generated organization {org}, worker {worker}, sample {index} '
+              return prefix + 'X'*(8192-len(prefix))
+
+
+          def create():
+              assert os.geteuid() == 10001
+              assert not Path('/run/secrets/app_dsn').exists()
+              owner = read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+              migrate(owner)
+              tenants = []
+              for i in range(ORGS):
+                  password = secrets.token_urlsafe(32)
+                  org, _ = provision_organization(owner, f'Generated capacity tenant {i}', 'owner', password)
+                  tenants.append({'org': str(org), 'password': password})
+              write(STATE, {'tenants': tenants, 'key_id': 'k_'+uuid4().hex,
+                            'key': secrets.token_hex(32)})
+              (ROOT/'objects').mkdir(mode=0o700)
+              print(json.dumps({'provisioned_generated_organizations': ORGS}))
+
+
+          def connection(state):
+              assert os.geteuid() == 10001
+              assert not Path('/run/secrets/owner_dsn').exists()
+              app = read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+              return CaseService(app, LocalEvidenceStore(ROOT/'objects', EvidenceKeys(
+                  state['key_id'], {state['key_id']: bytes.fromhex(state['key'])}, 1)))
+
+
+          def denied(call):
+              try:
+                  call()
+              except AccessDenied:
+                  return
+              raise AssertionError('cross-organization access was admitted')
+
+
+          def summary(values):
+              values = sorted(values)
+              return {'p50_ms': round(values[(len(values)-1)//2]*1000, 3),
+                      'p95_ms': round(values[(95*len(values)+99)//100-1]*1000, 3),
+                      'max_ms': round(values[-1]*1000, 3)}
+
+
+          def run():
+              state = load(STATE)
+              c = connection(state)
+              # Fresh local owner sessions; one admitted case per organization.
+              rows = []
+              from uuid import UUID
+              for i, t in enumerate(state['tenants']):
+                  token = c.login(UUID(t['org']), 'owner', t['password']).token
+                  case = c.create_case(token, f'Generated capacity case {i}')
+                  rows.append({'token': token, 'case': str(case['id']), 'duplicate': str(uuid4())})
+              barrier = threading.Barrier(WORKERS)
+
+              def worker(w):
+                  org = w//2
+                  local = connection(state)
+                  own, foreign = rows[org], rows[(org+1)%ORGS]
+                  cid = UUID(own['case'])
+                  records, times = [], []
+                  cross = 0
+                  barrier.wait(timeout=60)
+                  duplicate = local.acquire(own['token'], cid, UUID(own['duplicate']),
+                                            content(org, -1, 0), LABEL, approved=True)
+                  for j in range(PER_WORKER):
+                      expected = content(org, w, j)
+                      start = time.monotonic()
+                      item = local.acquire(own['token'], cid, uuid4(), expected, LABEL, approved=True)
+                      assert local.read_evidence(own['token'], item['id']).reveal() == expected.encode()
+                      times.append(time.monotonic()-start)
+                      records.append({'org': org, 'worker': w, 'index': j, 'evidence': str(item['id'])})
+                      if j%8 == 0:
+                          denied(lambda: local.get_case(own['token'], UUID(foreign['case'])))
+                          cross += 1
+                  return {'org': org, 'duplicate': str(duplicate['id']), 'records': records,
+                          'times': times, 'denials': cross}
+
+              start = time.monotonic()
+              with cf.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+                  results = list(pool.map(worker, range(WORKERS)))
+              elapsed = time.monotonic()-start
+              receipts = [r for result in results for r in result['records']]
+              for org in range(ORGS):
+                  dup = {r['duplicate'] for r in results if r['org']==org}
+                  assert len(dup)==1
+                  receipts.append({'org': org, 'worker': -1, 'index': 0, 'evidence': dup.pop()})
+              assert len({r['evidence'] for r in receipts}) == WORKERS*PER_WORKER+ORGS
+              assert len(list((ROOT/'objects').glob('*.gbe'))) == len(receipts)
+              assert sum(r['denials'] for r in results) == WORKERS*(PER_WORKER//8)
+              write(RECEIPT, {'tenants': rows, 'receipts': receipts})
+              times = [t for result in results for t in result['times']]
+              print(json.dumps({'stage':'generated_concurrent_load','organizations':ORGS,
+                                'workers':WORKERS,'unique_writes':WORKERS*PER_WORKER,
+                                'deduplicated_writes':ORGS,'verified_reads':len(times),
+                                'cross_org_denials_under_load':sum(r['denials'] for r in results),
+                                'payload_bytes':8192,'elapsed_seconds':round(elapsed,3),
+                                'write_read_pairs_per_second':round(len(times)/elapsed,3),
+                                'write_read_pair_latency':summary(times),
+                                'persistent_objects':len(receipts)}))
+
+
+          def verify():
+              from uuid import UUID
+              state, result = load(STATE), load(RECEIPT)
+              c = connection(state)
+              rows, receipts = result['tenants'], result['receipts']
+              assert len(receipts)==WORKERS*PER_WORKER+ORGS
+              assert len(list((ROOT/'objects').glob('*.gbe')))==len(receipts)
+              for r in receipts:
+                  token = rows[r['org']]['token']
+                  assert c.read_evidence(token, UUID(r['evidence'])).reveal() == content(
+                      r['org'],r['worker'],r['index']).encode()
+              denials = 0
+              for i, row in enumerate(rows):
+                  token = row['token']
+                  assert {str(r['id']) for r in c.list_cases(token)} == {row['case']}
+                  assert c.verify_case(token, UUID(row['case']))['complete']
+                  duplicate = next(r for r in receipts if r['org']==i and r['worker']==-1)
+                  custody = c.custody(token, UUID(duplicate['evidence']))
+                  assert [r['event'] for r in custody].count('acquired')==1
+                  for j, other in enumerate(rows):
+                      if j==i:
+                          continue
+                      eid = UUID(next(r['evidence'] for r in receipts if r['org']==j))
+                      denied(lambda: c.get_case(token, UUID(other['case'])))
+                      denied(lambda: c.read_evidence(token, eid))
+                      denied(lambda: c.custody(token, eid))
+                      denials += 3
+              assert denials==ORGS*(ORGS-1)*3
+              print(json.dumps({'stage':'fresh_runtime_after_database_restart','verified_objects':len(receipts),
+                                'verified_case_chains':ORGS,'duplicate_acquisitions':0,
+                                'cross_org_denials':denials}))
+
+
+          if __name__=='__main__':
+              try:
+                  {'bootstrap':create,'load':run,'readback':verify}[sys.argv[1]]()
+              except Exception as exc:
+                  # Do not print tokens, credentials, trace locals or generated fixture IDs.
+                  import traceback
+                  print('FAIL:', type(exc).__name__, [(Path(f.filename).name,f.lineno,f.name)
+                                                      for f in traceback.extract_tb(exc.__traceback__)], file=sys.stderr)
+                  raise SystemExit(1) from None
+          PYCODE
+          chmod 444 "$work/probe.py"
+          "${compose[@]}" up -d --wait --no-build identity-db
+          db="$("${compose[@]}" ps -q identity-db)"
+          printf "PostgreSQL image ID: "; docker inspect "$db" --format '{{.Image}}'
+          "${compose[@]}" exec -T identity-db postgres --version
+          printf "Pre-load free KiB: "; df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}'
+          execute() {
+            local role="$1" phase="$2" name="$project-$2" status=0
+            "${compose[@]}" --profile operator run --no-deps --pull never -T --name "$name" \
+              -v "$work/state:/state" -v "$work/probe.py:/probe.py:ro" \
+              --entrypoint python "$role" -c 'exec(compile(open("/probe.py").read(),"/probe.py","exec"))' "$phase" > "$work/$phase.log" 2>&1 || status=$?
+            if test "$status" -ne 0; then
+              printf "Generated %s failed (status %s)\n" "$phase" "$status"
+              grep '^FAIL:' "$work/$phase.log" || true
+              exit "$status"
+            fi
+            test "$(docker inspect "$name" --format '{{.Image}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}}')" = "$IMAGE 10001:10001 true"
+            grep -E '^\{"(provisioned_generated_organizations|stage)"' "$work/$phase.log"
+          }
+          execute identity-admin bootstrap
+          execute identity load
+          "${compose[@]}" restart identity-db
+          "${compose[@]}" up -d --wait --no-build identity-db
+          execute identity readback
+          printf "Post-load free KiB: "; df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}'
