@@ -1,0 +1,54 @@
+name: R1 exact integrated candidate AMD64 minimal-base timeout follow-up
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: ['.github/workflows/gabriel-215-amd64-base-timebudget.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    # Prior AMD64 job spent 50m46s on passing component/recovery tests, then exhausted the 60-minute job budget during HTTPS restore.
+    # This isolated follow-up preserves all checks and their internal limits; only the runner budget is extended.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 5f623613f59648ad10580c6d506d3506b1989595
+      - name: Verify exact integration preview and tree
+        run: |
+          test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+          test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+      - name: Pull the explicitly selected multi-architecture minimal base
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/gabriel-base"
+          # Alpine 3.24.4 candidate used by both architectures on PR #165.
+          # An upstream tag change cannot silently change this acceptance input.
+          base=python@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+          docker pull "$base"
+          printf '%s\n' "$base" > "$RUNNER_TEMP/gabriel-base/base-image.txt"
+          printf 'GABRIEL_IDENTITY_BASE=%s\n' "$base" >> "$GITHUB_ENV"
+      - name: Build the exact non-root candidate image
+        id: build
+        run: |
+          docker build --build-arg "IDENTITY_BASE=$GABRIEL_IDENTITY_BASE" --target production -f gabriel/identity/Dockerfile -t gabriel-minimal-base .
+          docker image inspect gabriel-minimal-base --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-base/image-id.txt"
+      - name: Scan the actual candidate with the unchanged high-severity threshold
+        if: steps.build.outcome == 'success'
+        run: bash tooling/scripts/gabriel_image_scan.sh "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")" "$RUNNER_TEMP/gabriel-base/security" gabriel/security/identity-runtime.openvex.json
+      - name: Full isolated component suite and actual PostgreSQL recovery on this base
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: bash tooling/scripts/gabriel_identity_check.sh "$RUNNER_TEMP/gabriel-base/identity"
+      - name: Exact candidate installation, HTTPS and fresh-project restore
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: |
+          python3 testing/gabriel_identity/installation_journey.py "$RUNNER_TEMP/gabriel-base-installation" "$(cat "$RUNNER_TEMP/gabriel-base/image-id.txt")"
+          cp "$RUNNER_TEMP/gabriel-base-installation/restore-verification.json" "$RUNNER_TEMP/gabriel-base/restore-verification.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gabriel-minimal-base-amd64-timebudget
+          path: ${{ runner.temp }}/gabriel-base
+          if-no-files-found: error
+          retention-days: 14

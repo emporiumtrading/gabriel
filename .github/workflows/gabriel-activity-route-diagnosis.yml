@@ -1,0 +1,41 @@
+name: Diagnose generated workbench activity route
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-activity-route-diagnosis.yml]
+permissions:
+  contents: read
+jobs:
+  activity:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: parent, source: '6c5ccef3c23b7780e48c22b850594df1d3a2c563'}
+          - {label: repair, source: '77256cac1199d1c35b69210179ecb336a5d33d83'}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.source }}
+          persist-credentials: false
+      - name: Identify source locations for two generated activity journeys
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ${{ matrix.source }}
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/activity-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/activity-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/activity-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR" > "$RUNNER_TEMP/db.log" 2>&1
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR" > "$RUNNER_TEMP/provider.log" 2>&1
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR" > "$RUNNER_TEMP/evidence.log" 2>&1
+          compose=(docker compose -p "activity-$GITHUB_RUN_ID" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests > "$RUNNER_TEMP/build.log" 2>&1
+          "${compose[@]}" up -d --wait identity-db > "$RUNNER_TEMP/start.log" 2>&1
+          status=0
+          "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --tb=no testing/gabriel_identity/test_workbench_integration.py -k 'activity_refresh_is_opt_in_and_status_stays_case_scoped or live_activity_history_search_and_cursor_navigation' > "$RUNNER_TEMP/tests.log" 2>&1 || status=$?
+          grep -oE '[0-9]+ (failed|passed), [0-9]+ deselected in [0-9.]+s' "$RUNNER_TEMP/tests.log" | tail -1 || true
+          if test "$status" -eq 0; then grep -qE '2 passed, [0-9]+ deselected' "$RUNNER_TEMP/tests.log"; fi
+          exit "$status"

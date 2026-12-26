@@ -1,0 +1,281 @@
+name: R1 combined SQLite and UI omitted offline coverage
+'on':
+  push:
+    branches:
+    - qa/frozen-upgrade-fa74281
+    paths:
+    - .github/workflows/gabriel-215-offline.yml
+permissions:
+  contents: read
+jobs:
+  action-gallery-gallery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - name: Render actual generated-data screens and labeled design previews
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/gallery-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/gallery-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/gallery-evidence"
+        export GABRIEL_TOOLBUS_TLS_DIR="$RUNNER_TEMP/gallery-toolbus"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        python3 tooling/scripts/gabriel_toolbus_prepare.py "$GABRIEL_TOOLBUS_TLS_DIR"
+        compose=(docker compose -p gabriel-gallery -f compose.gabriel-identity.yml -f compose.gabriel-tool-tests.yml)
+        trap 'docker rm -f gallery-capture >/dev/null 2>&1 || true; "${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        docker build --target runtime -f gabriel/identity/Dockerfile -t gabriel-gallery-core .
+        "${compose[@]}" --profile test build investigation-tools
+        "${compose[@]}" up -d --wait identity-db investigation-tools
+        docker build --build-arg "LAB_UID=$(id -u)" -f testing/gabriel_gallery/Dockerfile -t gabriel-gallery-browser .
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-action-gallery"
+        docker create --name gallery-capture --network gabriel-gallery_identity --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,nodev,size=512m \
+          -e GABRIEL_IDENTITY_DSN_FILE=/run/secrets/app_dsn -e GABRIEL_MIGRATION_DSN_FILE=/run/secrets/owner_dsn \
+          -e GABRIEL_TOOLBUS_CA_FILE=/run/secrets/toolbus_ca -e GABRIEL_TOOLBUS_TOOLS_TOKEN_FILE=/run/secrets/toolbus_tools_token \
+          -e GABRIEL_GALLERY_SOURCE="$(git rev-parse HEAD)" \
+          --mount "type=bind,src=$GABRIEL_IDENTITY_SECRET_DIR/app_dsn,dst=/run/secrets/app_dsn,readonly" \
+          --mount "type=bind,src=$GABRIEL_IDENTITY_SECRET_DIR/owner_dsn,dst=/run/secrets/owner_dsn,readonly" \
+          --mount "type=bind,src=$GABRIEL_TOOLBUS_TLS_DIR/ca.pem,dst=/run/secrets/toolbus_ca,readonly" \
+          --mount "type=bind,src=$GABRIEL_TOOLBUS_TLS_DIR/tools.token,dst=/run/secrets/toolbus_tools_token,readonly" \
+          --mount "type=bind,src=$RUNNER_TEMP/gabriel-action-gallery,dst=/output" gabriel-gallery-browser
+        docker network connect gabriel-gallery_toolbus gallery-capture
+        docker start -a gallery-capture
+        test "$(docker inspect gallery-capture --format '{{.State.ExitCode}}')" = 0
+        docker image inspect gabriel-gallery-core --format '{{.Id}}' > "$RUNNER_TEMP/gabriel-action-gallery/image-id.txt"
+    - name: Verify generated report files on the isolated runner
+      env:
+        EXPECTED: ${{ runner.temp }}/gabriel-action-gallery
+      run: |-
+        while IFS= read -r item; do
+          if test -d "$item"; then test -n "$(find "$item" -type f -size +0c -print -quit)"; else test -s "$item"; fi
+        done <<< "$EXPECTED"
+      if: always()
+  browser-ai-approved-software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        docker build --target production -f gabriel/identity/Dockerfile -t gabriel-approved-browser-ai .
+    - name: Check out the exact synthetic example generator
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: 6d597f45e89b46f79c90b25d4abaab2563c73030
+        path: history
+        persist-credentials: false
+        sparse-checkout: |
+          gabriel/identity
+          testing/gabriel_browser_ai
+    - name: Replay historical examples and verify new inputs are denied offline
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/isolated-step-3.log" 2>&1
+        set -euo pipefail
+        test "$(git -C history rev-parse HEAD)" = 6d597f45e89b46f79c90b25d4abaab2563c73030
+        run=(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges
+          --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --pids-limit 64 --memory 512m
+          -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python)
+        "${run[@]}" -w /history -e PYTHONPATH=/history -v "$GITHUB_WORKSPACE/history:/history:ro" \
+          gabriel-approved-browser-ai /history/testing/gabriel_browser_ai/trial.py > "$RUNNER_TEMP/packet.json"
+        "${run[@]}" -w /suite -e PYTHONPATH=/suite:/app -v "$GITHUB_WORKSPACE/testing/gabriel_browser_ai:/suite:ro" \
+          -v "$RUNNER_TEMP/packet.json:/packet.json:ro" \
+          -v "$GITHUB_WORKSPACE/testing/gabriel_archive/replay.py:/replay.py:ro" \
+          gabriel-approved-browser-ai /replay.py
+  browser-ai-trial-export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - name: Rebuild the same production source without credentials
+      run: |-
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        docker build --target production -f gabriel/identity/Dockerfile -t gabriel-browser-ai-trial-source .
+    - name: Export and check synthetic request bodies without a network or provider key
+      run: |
+        exec > "$RUNNER_TEMP/isolated-step-2.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/browser-ai-trial"
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 256m --cpus 1 -e PYTHONPATH=/app --entrypoint python -v "$GITHUB_WORKSPACE/testing/gabriel_browser_ai/trial.py:/trial.py:ro" gabriel-browser-ai-trial-source /trial.py > "$RUNNER_TEMP/browser-ai-trial/request-packet.json"
+        git rev-parse HEAD > "$RUNNER_TEMP/browser-ai-trial/source-sha.txt"
+        docker image inspect gabriel-browser-ai-trial-source --format '{{.Id}}' > "$RUNNER_TEMP/browser-ai-trial/image-id.txt"
+        sha256sum "$RUNNER_TEMP/browser-ai-trial/request-packet.json" > "$RUNNER_TEMP/browser-ai-trial/request-packet.sha256"
+    - name: Verify generated report files on the isolated runner
+      env:
+        EXPECTED: ${{ runner.temp }}/browser-ai-trial
+      run: |-
+        while IFS= read -r item; do
+          if test -d "$item"; then test -n "$(find "$item" -type f -size +0c -print -quit)"; else test -s "$item"; fi
+        done <<< "$EXPECTED"
+  foundation-foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - name: Shell syntax and gate contracts
+      run: |
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        bash -n redamon.sh tooling/scripts/gabriel_foundation_check.sh tests/gabriel_strict_gate_test.sh
+        bash tests/gabriel_strict_gate_test.sh
+        bash tests/redamon_gate_unskippable_test.sh
+    - name: Real isolated-runner regressions inside the foundation image
+      run: |-
+        exec > "$RUNNER_TEMP/isolated-step-2.log" 2>&1
+        bash tooling/scripts/gabriel_foundation_check.sh "$RUNNER_TEMP/gabriel-evidence"
+    - name: Verify generated report files on the isolated runner
+      env:
+        EXPECTED: ${{ runner.temp }}/gabriel-evidence
+      run: |-
+        while IFS= read -r item; do
+          if test -d "$item"; then test -n "$(find "$item" -type f -size +0c -print -quit)"; else test -s "$item"; fi
+        done <<< "$EXPECTED"
+      if: always()
+  model-comparison-software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        docker build -f gabriel/model_lab/Dockerfile --target test -t gabriel-model-lab-tests .
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-2.log" 2>&1
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m gabriel-model-lab-tests
+  model-review-worksheet:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: development
+          packet: testing/gabriel_model_lab/review_packets/protocol-v2-development-pending.json
+        - name: validation
+          packet: docs/evidence/gabriel-model-validation-20261025-pending.json
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        docker build --build-arg "LAB_UID=$(id -u)" -f testing/gabriel_console/Dockerfile -t gabriel-review-browser .
+    - name: Verify worksheet integrity and incomplete review behavior in an isolated browser
+      run: |
+        exec > "$RUNNER_TEMP/isolated-step-2.log" 2>&1
+        mkdir -m 700 "$RUNNER_TEMP/gabriel-model-review"
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+          --pids-limit 256 --memory 2g --cpus 2 --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 \
+          --tmpfs "/home/browserlab:rw,nosuid,nodev,size=32m,uid=$(id -u),gid=$(id -g),mode=700" --entrypoint python \
+          -v "$GITHUB_WORKSPACE/tooling/scripts/gabriel_model_review_page.py:/lab/review_generator.py:ro" \
+          -v "$GITHUB_WORKSPACE/testing/gabriel_review/worksheet_check.py:/lab/review_check.py:ro" \
+          -v "$GITHUB_WORKSPACE/${{ matrix.packet }}:/packet.json:ro" \
+          -v "$RUNNER_TEMP/gabriel-model-review:/output" gabriel-review-browser /lab/review_check.py
+        git rev-parse HEAD > "$RUNNER_TEMP/gabriel-model-review/source-sha.txt"
+    - name: Verify generated report files on the isolated runner
+      env:
+        EXPECTED: ${{ runner.temp }}/gabriel-model-review
+      run: |-
+        while IFS= read -r item; do
+          if test -d "$item"; then test -n "$(find "$item" -type f -size +0c -print -quit)"; else test -s "$item"; fi
+        done <<< "$EXPECTED"
+      if: always()
+  model-validation-software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        docker build --target test -f gabriel/model_validation/Dockerfile -t gabriel-validation-tests .
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-2.log" 2>&1
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,size=64m,mode=1777 gabriel-validation-tests
+  specialist-ai-approved-software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
+    - name: Verify exact integration preview and tree
+      run: |
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
+    - run: |-
+        exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+        docker build --target production -f gabriel/identity/Dockerfile -t gabriel-approved-agent-ai .
+    - name: Check out the exact synthetic example generator
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: 472d1fd05ea15777b0105374e4e60ae2b30c1719
+        path: history
+        persist-credentials: false
+        sparse-checkout: |
+          gabriel/identity
+          testing/gabriel_specialist_ai
+    - name: Replay historical examples and verify new inputs are denied offline
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/isolated-step-3.log" 2>&1
+        set -euo pipefail
+        test "$(git -C history rev-parse HEAD)" = 472d1fd05ea15777b0105374e4e60ae2b30c1719
+        run=(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges
+          --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --pids-limit 64 --memory 512m
+          -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python)
+        "${run[@]}" -w /history -e PYTHONPATH=/history -v "$GITHUB_WORKSPACE/history:/history:ro" \
+          gabriel-approved-agent-ai /history/testing/gabriel_specialist_ai/trial.py > "$RUNNER_TEMP/packet.json"
+        "${run[@]}" -w /suite -e PYTHONPATH=/suite:/app -v "$GITHUB_WORKSPACE/testing/gabriel_specialist_ai:/suite:ro" \
+          -v "$RUNNER_TEMP/packet.json:/packet.json:ro" \
+          -v "$GITHUB_WORKSPACE/testing/gabriel_archive/replay.py:/replay.py:ro" \
+          gabriel-approved-agent-ai /replay.py

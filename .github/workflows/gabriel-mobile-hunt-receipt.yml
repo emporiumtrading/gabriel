@@ -1,0 +1,73 @@
+name: Generated mobile hunt receipt comparison
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-mobile-hunt-receipt.yml]
+permissions:
+  contents: read
+jobs:
+  layout:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: current-parent, source: 'aa1543362b49737193d23f08e991aff91630e44f', expect: overflows}
+          - {label: fixture-parent, source: 'ced793d6ea5e7a18f7742bac72ab628318cb8a30', expect: overflows}
+          - {label: repair, source: '93ce78252a46a85ac205f68cb4029a363679e74d', expect: fits}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.source }}
+          persist-credentials: false
+      - name: Open and close the generated receipt in Chrome
+        env:
+          EXPECT: ${{ matrix.expect }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "${{ matrix.source }}"
+          python3 -m venv "$RUNNER_TEMP/viewport"
+          "$RUNNER_TEMP/viewport/bin/python" -m pip install playwright==1.62.0
+          "$RUNNER_TEMP/viewport/bin/python" - <<'PY'
+          import ast
+          import hashlib
+          import json
+          import shutil
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          from gabriel.identity.hunt_render import render_findings
+          
+          root = Path("gabriel/identity")
+          tree = ast.parse((root / "workbench.py").read_text())
+          css = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == "STYLE" for t in n.targets))
+          css += (root / "guardian_ui/workbench.css").read_text()
+          digest = hashlib.sha256(b"generated receipt regression").hexdigest()
+          report = {"gaps": [], "roles": {}, "receipts": [{"stage":"generated", "rows":[],
+                    "ref":"R1", "at":"2026-01-01", "query":"Generated query", "digest":digest}]}
+          body = render_findings(report)
+          html = '<!doctype html><meta name="viewport" content="width=device-width"><style>'+css+'</style><div class="shell"><aside class="sidebar"></aside><div class="workspace"><main class="content">'+body+'</main></div></div>'
+          with sync_playwright() as driver:
+              browser = driver.chromium.launch(executable_path=shutil.which("google-chrome"), chromium_sandbox=True)
+              for motion in ("reduce","no-preference"):
+                  page = browser.new_page(viewport={"width":390,"height":900},reduced_motion=motion,offline=True)
+                  page.set_content(html)
+                  receipt = page.locator("details").last
+                  measure = lambda: page.evaluate("document.documentElement.scrollWidth")
+                  closed = measure()
+                  receipt.locator("summary").click()
+                  assert receipt.evaluate("d => d.open") and receipt.locator("small").inner_text() == digest
+                  opened = measure()
+                  right = receipt.locator("small").evaluate("s => Math.max(...[...s.getClientRects()].map(r=>r.right))")
+                  receipt.locator("summary").click()
+                  assert closed == 390 and measure() == closed
+                  print(json.dumps(dict(motion=motion, closed=closed, expanded=opened, digest_right=right, intact=True)),flush=True)
+                  import os
+                  if os.environ["EXPECT"] == "fits":
+                      assert opened == closed and right <= closed
+                  else:
+                      assert opened > closed and right > closed
+                  page.close()
+              browser.close()
+          PY
