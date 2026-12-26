@@ -38,4 +38,8 @@ YML
     -v "$work_dir/pages:/generated-pages" --entrypoint python identity-tests \
     tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_workbench_integration.py \
     --strict --parallel 1 --report /generated-pages/integration.json >&2
-"$python_bin" testing/gabriel_acceptance/audit_workbench.py "$work_dir/pages" "$browser"
+baseline=()
+if [[ -n "${GABRIEL_VISUAL_BASELINE_CSS:-}" ]]; then
+    baseline=(--baseline-css "$GABRIEL_VISUAL_BASELINE_CSS" --baseline-revision "${GABRIEL_VISUAL_BASELINE_REVISION:?missing exact baseline revision}")
+fi
+"$python_bin" testing/gabriel_acceptance/audit_workbench.py "$work_dir/pages" "$browser" "${baseline[@]}"
