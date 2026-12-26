@@ -1,0 +1,60 @@
+{
+  "name": "Verify pinned SQLite backport in isolated Hermes builds",
+  "on": {
+    "push": {
+      "branches": [
+        "qa/frozen-upgrade-fa74281"
+      ],
+      "paths": [
+        ".github/workflows/gabriel-sqlite-backport-preflight.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "hermes": {
+      "runs-on": "${{ matrix.runner }}",
+      "timeout-minutes": 30,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "runner": [
+            "ubuntu-24.04",
+            "ubuntu-24.04-arm"
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "with": {
+            "ref": "c856351b094647e4354742ed1acdce53005dc8a8",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Verify base and generate a pinned SQLite amalgamation",
+          "shell": "bash",
+          "run": "set -euo pipefail\ntest \"$(git rev-parse HEAD)\" = c856351b094647e4354742ed1acdce53005dc8a8\nroot=$PWD\ncd \"$RUNNER_TEMP\"\ngit init -q sqlite\ncd sqlite\ngit remote add origin https://github.com/sqlite/sqlite.git\nbase=57520227c95396ce39ba6ecaac8d475b78dd3964\nprefix=2e21a28e8d6f579abceae3e995797a866e83356e\nnear=2f98790dd224128726c92a5771334d50fbab5f3a\nfor rev in \"$base\" \"$prefix\" \"$near\"; do git fetch -q --depth=2 origin \"$rev\"; done\ngit checkout -q --detach \"$base\"\npaths=(ext/fts5/fts5Int.h ext/fts5/fts5_buffer.c ext/fts5/fts5_config.c ext/fts5/fts5_expr.c ext/fts5/fts5_index.c)\ngit diff \"$prefix^\" \"$prefix\" -- \"${paths[@]}\" > ../prefix.patch\ngit diff \"$near^\" \"$near\" -- \"${paths[@]}\" > ../near.patch\ngit apply ../prefix.patch\ntest \"$(grep -c '^       bBadkey = 1;' ../near.patch)\" = 1\nsed -i 's/^       bBadkey = 1;/       *pbBadkey = 1;/' ../near.patch\ngit apply ../near.patch\nexpected=(7a259e570d93d8af9d088914143d688f9933177a 1fd3fad8a60ad1d526bec41c6ff1e8834ed00d9a 34ed6be07f5664058d3f08a79074f58b16289946 13cd3c59573d49e494a5306c6bc66eec8b750561 e0ec7c690390f2095d332ae5ce97404ac7b70f1d)\nfor i in \"${!paths[@]}\"; do test \"$(git hash-object \"${paths[i]}\")\" = \"${expected[i]}\"; done\n./configure --enable-fts5 > ../configure.log\nmake -j2 sqlite3.c > ../make.log\ncp sqlite3.c \"$root/gabriel/hermes/qa-sqlite3.c\"\nsha256sum sqlite3.c"
+        },
+        {
+          "name": "Build Hermes with the patched library in the original build stage",
+          "run": "set -eu\npython3 - <<'PY'\nfrom pathlib import Path\np=Path('gabriel/hermes/Dockerfile')\ntext=p.read_text()\na='RUN apk add --no-cache'\nb=\"    && CFLAGS=\"\nassert text.count(a)==1 and text.count(b)==1\ntext=text.replace(a,\"COPY gabriel/hermes/qa-sqlite3.c /tmp/qa-sqlite3.c\\n\"+a)\np.write_text(text.replace(b,\"    && cp /tmp/qa-sqlite3.c sqlite3.c \"+chr(92)+\"\\n\"+b))\nPY\ndocker build -q -f gabriel/hermes/Dockerfile -t gabriel-hermes-qa ."
+        },
+        {
+          "name": "Run native nonroot SQLite feature and transaction regression",
+          "run": "set -eu\ndocker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint /opt/hermes/.venv/bin/python gabriel-hermes-qa - <<'PY'\nimport os,sqlite3\nassert os.getuid()==10001 and sqlite3.sqlite_version=='3.54.1'\ndb=sqlite3.connect(':memory:')\noptions={r[0] for r in db.execute('pragma compile_options')}\nassert {'ENABLE_FTS5','ENABLE_SESSION','ENABLE_PREUPDATE_HOOK','SECURE_DELETE'} <= options\ndb.execute(\"create virtual table notes using fts5(body,prefix='2 3')\")\ndb.executemany(\"insert into notes(body) values(?)\",[('blue iris',),('blue sky',),('iris garden',)])\ndb.commit()\nassert db.execute(\"select count(*) from notes where notes match 'blu*'\").fetchone()==(2,)\nassert db.execute(\"select rowid from notes where notes match 'NEAR(blue iris)'\").fetchall()==[(1,)]\ndb.execute(\"delete from notes where rowid=1\")\ndb.rollback()\nassert db.execute('select count(*) from notes').fetchone()==(3,)\nassert db.execute('pragma integrity_check').fetchone()==('ok',)\nprint('Generated SQLite feature, search and rollback checks passed')\nPY"
+        },
+        {
+          "name": "Apply existing Hermes scan threshold to the exact built image",
+          "env": {
+            "GABRIEL_SCAN_DISK_CACHE": "1"
+          },
+          "run": "set -eu\nstatus=0\nbash tooling/scripts/gabriel_image_scan.sh \"$(docker image inspect -f '{{.Id}}' gabriel-hermes-qa)\" \"$RUNNER_TEMP/report\" gabriel/security/hermes-runtime.openvex.json > \"$RUNNER_TEMP/scan.log\" 2>&1 || status=$?\nif test -s \"$RUNNER_TEMP/report/summary.json\"; then jq -c '{scan_exit,secret_exit,severity_counts,source_secret_matches}' \"$RUNNER_TEMP/report/summary.json\"; fi\nexit \"$status\""
+        }
+      ]
+    }
+  }
+}
