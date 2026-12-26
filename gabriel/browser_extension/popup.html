@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Gabriel — The Defender</title><link rel="stylesheet" href="popup.css"></head>
-<body><main><header><h1><span class="eyebrow">◇ Gabriel</span>The Defender</h1><button id="stop" class="stop">Stop all tabs</button></header>
+<body><main><header><img src="icon48.png" width="46" height="46" alt=""><h1>Gabriel<span class="eyebrow">The Defender</span></h1><button id="stop" class="stop">Stop all tabs</button></header>
 <p id="message" role="status" aria-live="polite">Disconnected. Nothing is shared.</p>
 <p id="recovery" role="alert" hidden></p>
+<button id="enable-case" hidden>Enable case connections</button>
+<p id="quick-info" hidden></p>
 <section aria-labelledby="tabs-heading"><h2 id="tabs-heading">Approved tabs</h2><label>Selected source<select id="channels"><option value="">No selected tabs</option></select></label><button id="refresh-tabs">Refresh tab status</button><button id="stop-tab">Stop this tab</button><p id="monitor-state" role="status" aria-live="polite"></p></section><p id="scope">No paired organization, case or task.</p>
+<details><summary>Advanced controls and manual pairing</summary>
 <section aria-labelledby="source-heading"><h2 id="source-heading">01 / Select your source</h2><p>Selected-page sharing. Sign in to external systems yourself. Page content is untrusted evidence.</p>
 <label>Browser <select id="browser"><option value="chrome">Chrome</option><option value="brave">Brave</option></select></label>
 <label>Account label (no secrets)<input id="account" maxlength="64" autocomplete="off"></label>
@@ -32,4 +35,4 @@
 <label><input id="group-consent" type="checkbox">I approve read-only discovery on each checked site, sharing minimized visible text with this case until expiry, up to 20 pages and 32 changed captures per tab.</label>
 <label><input id="group-ai" type="checkbox">For checked AI-enabled tabs, send candidate categories, counts and collection time to the approved model.</label>
 <button id="group-start">Start selected tabs together</button>
-</section></main><script type="module" src="popup.js"></script></body></html>
+</section></details></main><script type="module" src="popup.js"></script></body></html>

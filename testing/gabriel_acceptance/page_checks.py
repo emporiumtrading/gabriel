@@ -39,7 +39,40 @@ def inspect_pages(browser, pages, *, motions=('reduce',)):
                             const ids = all('[id]').map(el=>el.id);
                             const controls = all('button, input:not([type=hidden]), textarea, select, a[href]')
                                 .filter(el=>el.getClientRects().length);
+                            // Measure actual computed non-text input boundary and safety action
+                            // contrast, not just design token declarations.
+                            const luminance = color => {
+                                const parts = color.match(/[0-9.]+/g).map(Number);
+                                if (parts.length<3 || (parts.length===4 && parts[3]!==1)) return NaN;
+                                const rgb = parts.slice(0,3).map(v=>v/255)
+                                    .map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+                                return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+                            };
+                            const ratio = (a,b) => {
+                                const x=luminance(a), y=luminance(b);
+                                return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);
+                            };
+                            const fields = all('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]),main select,main textarea')
+                                .filter(el=>!el.disabled && el.getClientRects().length);
+                            const stops = all('form[action$="/connect-tab/stop"] button')
+                                .filter(el=>!el.disabled && el.getClientRects().length);
+                            const caseTabs = all('nav[aria-label="Gabriel case tabs"] a')
+                                .filter(el=>el.getClientRects().length);
                             return {
+                                editable_field_boundary: fields.every(el=>{
+                                    const cs=getComputedStyle(el);
+                                    return parseFloat(cs.borderTopWidth)>0 &&
+                                        ratio(cs.borderTopColor,cs.backgroundColor)>=3;
+                                }),
+                                connection_stop_accessible: stops.every(el=>{
+                                    const cs=getComputedStyle(el);
+                                    return ratio(cs.color,cs.backgroundColor)>=4.5 &&
+                                        el.getBoundingClientRect().height>=44;
+                                }),
+                                case_tabs_contained: caseTabs.every(el=>{
+                                    const r=el.getBoundingClientRect();
+                                    return r.left>=-1 && r.right<=innerWidth+1;
+                                }),
                                 landmarks: !!document.documentElement.lang && !!document.title &&
                                     all('main#main').length===1 && all('main h1').length===1,
                                 unique_ids: new Set(ids).size === ids.length,

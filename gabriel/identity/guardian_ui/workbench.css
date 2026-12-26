@@ -195,3 +195,52 @@ summary{cursor:pointer;color:var(--blue)}
 .member-list details[open]{flex:1 0 100%;min-width:0;max-width:100%}
 .member-list button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @container(max-width:645px){.member-list li{display:block}.member-list summary,.member-list a{display:block;padding-block:12px}.member-list summary{display:list-item}}
+
+/* Case-scoped local review */
+#auto-tabs > div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.5rem;align-items:center;padding:.7rem 0;border-top:1px solid #34495e}
+#auto-tabs label{display:flex;align-items:center;gap:.6rem;margin:0;overflow-wrap:anywhere}
+#auto-tabs input[type=checkbox]{width:1.1rem;height:1.1rem;flex:none;margin:0}
+#auto-tabs input:not([type]){min-width:0;width:100%}
+#auto-section button{margin:.65rem .6rem .4rem 0}
+#room-results h3{border-top:1px solid #34495e;padding-top:.9rem;margin-top:1.15rem}
+#room-results strong,#room-results summary{text-transform:capitalize}
+#room-results p{margin:.35rem 0 .8rem;max-width:86ch;overflow-wrap:anywhere}
+#room-results a{display:inline-block;font-variant-numeric:tabular-nums;margin-right:.5em}
+#room-status{color:var(--accent);font-weight:600}
+
+
+/* Quiet, evidence-first workbench hierarchy. The navy/gold/mint identity,
+   specialist portraits, control labels and all approval boundaries remain. */
+:root{--field-border:#74879b;--danger-surface:#382026;--danger-text:#ffc2bf}
+@media screen{
+  body{background:var(--bg)}
+  .sidebar{background:#0d1a28}
+  .topbar{background:var(--bg)}
+  .page-heading{padding-bottom:14px}
+  main .page-heading p{line-height:1.7}
+  .content>section,form,.start-here,.empty-state{background:var(--surface);box-shadow:none}
+  .case-links a:not([aria-current]){background:var(--surface)}
+  .case-links a:not([aria-current]):hover{background:var(--raised)}
+  .content .case-links[aria-label="Case workspace"] a:not([aria-current]){background:#112338}
+  .content .case-links[aria-label="Case workspace"] a:hover{background:var(--raised)}
+  .case-links[aria-label="Gabriel case tabs"]{flex-wrap:wrap;gap:0 clamp(12px,2vw,22px)}
+  .case-links[aria-label="Gabriel case tabs"] a:not([aria-current]){background:transparent}
+  .case-links[aria-label="Gabriel case tabs"] a{max-width:100%;min-width:0;overflow-wrap:anywhere}
+  .content :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea),
+  .auth-shell :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea){
+    border-color:var(--field-border)
+  }
+  label{color:#c2d0df}
+  input::placeholder,textarea::placeholder{color:#aabdd1;opacity:1}
+  button{background:var(--accent);box-shadow:none}
+  button:hover{background:#ffe2a8;box-shadow:none}
+  form[action$="/connect-tab/stop"] button{
+    background:var(--danger-surface);color:var(--danger-text);border:1px solid #d9908c;
+    min-height:44px;font-weight:700
+  }
+  form[action$="/connect-tab/stop"] button:hover{background:#502b32;color:#ffe3df}
+  @media(forced-colors:active){
+    form[action$="/connect-tab/stop"] button{color:ButtonText;border:2px solid ButtonText;background:ButtonFace}
+    .content :is(input:not([type=hidden]),select,textarea){border-color:ButtonText}
+  }
+}

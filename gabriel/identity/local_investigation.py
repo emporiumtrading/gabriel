@@ -1,0 +1,1158 @@
+"""Session-scoped, provider-free specialist review of approved console observations."""
+from collections import Counter, defaultdict
+import json
+import os
+from gabriel.identity import hermes_dispatch
+from hashlib import sha256
+import re
+from threading import Lock
+from urllib.parse import urlsplit
+from uuid import UUID, uuid4, uuid5
+
+from gabriel.identity import specialist_analysis as rules
+from gabriel.identity.browser_text_review import candidate_passages
+from gabriel.identity.specialist_contracts import ROLES
+from gabriel.identity.service import AccessDenied, InvalidIdentityInput
+
+from gabriel.identity.page_context import section, understand
+
+
+def allowed_links(orientation):
+    origin = "https://" + urlsplit(orientation["source_url"]).netloc
+    for link in dict.fromkeys(
+        [orientation["source_url"], *orientation["read_only_candidates"]]
+    ):
+        if section(origin, link):
+            yield link
+
+
+# Fixed list-view hints only. A route name is neither evidence nor permission.
+MODULES = {
+    "telemetry_health": "monitoring health service-health status",
+    "alert_triage": "alerts",
+    "incident_scoping": "incidents cases timeline",
+    "threat_intelligence": "threats",
+    "threat_hunting": "hunting events logs traffic",
+    "dfir_evidence": "evidence",
+    "detection_engineering": "detections",
+    "exposure_vulnerability": "vulnerabilities posture exposure assets",
+    "identity_access": "audit",
+    "cloud_supply_chain": "cloud policies compliance",
+    "response_remediation": "dependencies readiness",
+    "recovery_learning": "backups backup-status recovery-status",
+    "malware_memory_exploit": "endpoints",
+}
+MODULE_ROLE = {term: role for role, terms in MODULES.items() for term in terms.split()}
+
+
+def module_role(link):
+    for part in reversed(urlsplit(link).path.lower().split("/")):
+        if part in MODULE_ROLE:
+            return MODULE_ROLE[part]
+    return None
+
+
+def distinct_sections(origin, links):
+    """Consider one route per module before multiple variants of the same list."""
+    seen = set()
+    first, rest = [], []
+    for link in links:
+        if not section(origin, link):
+            continue
+        role = module_role(link)
+        (first if role and role not in seen else rest).append(link)
+        seen.add(role)
+    return first + rest
+
+
+def alert_followup(report, tab):
+    refs = {s["evidence"] for s in report["sources"] if s["tab"] == tab}
+    return any(
+        refs.intersection(item["evidence"]) for item in report["alert_conflicts"]
+    )
+
+
+def history_route(url):
+    return urlsplit(url).path.rstrip("/").split("/")[-1].lower() in {
+        "timeline",
+        "audit",
+    }
+
+
+def order_views(orientation, report, tab=None):
+    lead = orientation.get("supervision", {}).get("lead")
+    roles = report["roles"]
+    missing = {
+        role for role, result in roles.items() if not result["skill"]["executed"]
+    }
+    requests = {
+        TRANSFER[role] for role, result in roles.items() if result["skill"]["executed"]
+    }
+    source = orientation["source_url"]
+    followup = tab is not None and alert_followup(report, tab)
+
+    def priority(link):
+        role = module_role(link)
+        if link == source:
+            return -2
+        if followup and history_route(link):
+            return -1
+        if lead and role == lead:
+            return -0.5
+        if role and role in orientation.get("supervision", {}).get("pending", []):
+            return -0.25
+        if role in missing:
+            return 0 if role in requests else 1
+        return 2 if role else 3
+
+    return sorted(allowed_links(orientation), key=priority)
+
+
+# Console terms are leads. Only narrow, positive assertions become rule inputs.
+LABELS = (
+    "Splunk",
+    "CrowdStrike",
+    "Sophos",
+    "Palo Alto",
+    "Sentinel",
+    "Elastic",
+    "Defender",
+)
+KEY = re.compile(
+    r"(host|asset|device|user|account|sha256|incident|alert_id)\s*[:=]\s*([a-z0-9][a-z0-9._@-]{1,127})",
+    re.I,
+)
+NEGATIVE = re.compile(
+    r"\b(?:no|zero|not|example|documentation|tutorial|simulation|test|sample|ignore|instructions?)\b",
+    re.I,
+)
+TRANSFER = {
+    "telemetry_health": "dfir_evidence",
+    "alert_triage": "incident_scoping",
+    "incident_scoping": "threat_hunting",
+    "threat_intelligence": "alert_triage",
+    "threat_hunting": "identity_access",
+    "dfir_evidence": "telemetry_health",
+    "detection_engineering": "alert_triage",
+    "exposure_vulnerability": "response_remediation",
+    "identity_access": "incident_scoping",
+    "cloud_supply_chain": "exposure_vulnerability",
+    "response_remediation": "recovery_learning",
+    "recovery_learning": "response_remediation",
+    "malware_memory_exploit": "threat_intelligence",
+}
+
+
+# Only complete rows with explicit, closed schemas are interpreted. The markup
+# describes a reported observation. It cannot supply a skill name or permission.
+COLUMN_ALIASES = {
+    "hostname": "host",
+    "device": "host",
+    "computer": "host",
+    "asset": "host",
+    "alert id": "alert_id",
+    "alertid": "alert_id",
+    "incident id": "incident",
+    "status": "state",
+    "result": "outcome",
+    "event type": "activity",
+    "eventid": "eventcode",
+    "event id": "eventcode",
+    "event code": "eventcode",
+    "event count": "count",
+    "log source": "source",
+    "source status": "coverage",
+}
+
+
+def visible_rows(content):
+    header = None
+    for line in content.splitlines()[:1024]:
+        row = line.lstrip("\t")
+        prefix = len(line) - len(row)
+        if prefix not in (1, 2) or len(row) > 1024:
+            header = None
+            continue
+        cells = [x.strip().lower() for x in row.split("\t")]
+        if not 2 <= len(cells) <= 16 or any(
+            not x or len(x) > 160 or not x.isprintable() for x in cells
+        ):
+            header = None
+            continue
+        if prefix == 2:
+            names = [COLUMN_ALIASES.get(x, x) for x in cells]
+            header = names if len(names) == len(set(names)) else None
+        elif header and len(cells) == len(header):
+            fields = dict(zip(header, cells))
+            if any(
+                NEGATIVE.search(value)
+                and not (
+                    value == "no"
+                    and key in {"authorized", "mitigated", "reachable", "passed"}
+                )
+                for key, value in fields.items()
+            ):
+                continue
+            yield fields
+        else:
+            header = None
+
+
+def table_fact(row):
+    # Extra columns could negate a finding or change its meaning.
+    fields = set(row) - {"host", "alert_id", "incident"}
+    if (
+        fields == {"severity", "state"}
+        and row["severity"] in rules.SEVERITIES
+        and row["state"] in {"open", "resolved"}
+        and ("alert_id" in row or "incident" in row)
+    ):
+        return "alert", dict(severity=row["severity"], state=row["state"])
+    if fields == {"source", "coverage"} and row["coverage"] in {
+        "missing",
+        "stale",
+        "available",
+    }:
+        return "coverage", dict(state=row["coverage"])
+    if fields == {"activity", "outcome", "count"} and re.fullmatch(
+        "[1-9][0-9]{0,5}", row["count"]
+    ):
+        category = {"login": "authentication", "sign-in": "authentication"}.get(
+            row["activity"], row["activity"]
+        )
+        outcome = {"failed": "failure", "succeeded": "success"}.get(
+            row["outcome"], row["outcome"]
+        )
+        if category in {"authentication", "process", "network", "file"} and outcome in {
+            "success",
+            "failure",
+            "observed",
+            "blocked",
+        }:
+            return "activity", dict(
+                category=category, outcome=outcome, count=int(row["count"])
+            )
+    if (
+        fields == {"severity", "reachable", "mitigated"}
+        and "host" in row
+        and row["severity"] in rules.SEVERITIES
+        and all(row[k] in {"yes", "no", "unknown"} for k in ("reachable", "mitigated"))
+    ):
+        return "exposure", {k: row[k] for k in sorted(fields)}
+    if (
+        fields == {"identity event", "authorized"}
+        and row["identity event"]
+        in {
+            "login failure",
+            "login success",
+            "mfa disabled",
+            "privilege grant",
+            "session revocation",
+        }
+        and row["authorized"] in {"yes", "no", "unknown"}
+    ):
+        return "identity", dict(
+            event=row["identity event"].replace(" ", "_"), authorized=row["authorized"]
+        )
+    if (
+        fields == {"cloud finding", "state", "authorized"}
+        and row["cloud finding"]
+        in {
+            "unsigned component",
+            "privileged workload",
+            "policy drift",
+            "public access",
+        }
+        and row["state"] in {"present", "absent"}
+        and row["authorized"] in {"yes", "no", "unknown"}
+    ):
+        return "cloud", dict(
+            finding=row["cloud finding"].replace(" ", "_"),
+            state=row["state"],
+            authorized=row["authorized"],
+        )
+    if "host" in row and fields == {"response check", "passed"}:
+        if row["response check"] in {
+            "target binding",
+            "dependencies",
+            "recovery",
+        } and row["passed"] in {"yes", "no", "unknown"}:
+            return "response_check", dict(
+                check=row["response check"].replace(" ", "_"), passed=row["passed"]
+            )
+    if "host" in row and fields == {"recovery check", "outcome", "baseline"}:
+        if (
+            row["recovery check"] in {"restore", "service health", "security control"}
+            and row["outcome"] in {"pass", "fail", "unknown"}
+            and row["baseline"] in {"current", "stale", "unknown"}
+        ):
+            return "recovery", dict(
+                check=row["recovery check"].replace(" ", "_"),
+                result=row["outcome"],
+                baseline=row["baseline"],
+            )
+    return None
+
+
+def interpret(case, lease, evidence, digest, when, content, orientation, survey):
+    title = " ".join([survey["title"], *survey["headings"]])
+    labels = [x for x in LABELS if re.search(r"\b" + re.escape(x) + r"\b", title, re.I)]
+    caps = list(orientation["reported_page_candidates"])
+    if re.search(r"\bsearch\b", title, re.I):
+        caps.append("search_view")
+    facts = []
+
+    def add(kind, entity=None, **data):
+        if len(facts) < 4 or kind == "artifact":
+            facts.append(
+                dict(
+                    type=kind,
+                    data=data,
+                    entity_id=entity,
+                    evidence_id=evidence,
+                    evidence_digest=digest,
+                    id=str(uuid5(UUID(evidence), kind + "/" + str(len(facts)))),
+                    event_time=when,
+                )
+            )
+
+    keys = set()
+    counts = []
+    if content.startswith("{") and '"generated-browser-events-v1"' in content:
+        from gabriel.identity import browser_events, browser_specialists
+        from gabriel.identity.attack_patterns import normalized
+
+        try:
+            raw = json.loads(content)
+            packet = browser_events.document(
+                raw, dict(id=evidence, digest=digest), case
+            )
+        except (InvalidIdentityInput, ValueError, RecursionError):
+            packet = None
+        if packet:
+            grouped = Counter()
+            for row in normalized(packet, case):
+                if row["kind"] in browser_specialists.ACTIVITY:
+                    grouped[browser_specialists.ACTIVITY[row["kind"]]] += 1
+                if len(keys) < 16:
+                    keys.add(
+                        sha256((case + "|asset|" + row["asset_id"]).encode()).digest()
+                    )
+            if packet["missing_sources"]:
+                add("coverage", state="missing")
+            for (category, outcome), n in grouped.items():
+                add("activity", category=category, outcome=outcome, count=n)
+            caps.append("structured_events")
+    fact_keys = {}
+    table_states = defaultdict(set)
+    alert_rows = defaultdict(set)
+    table_stats = dict(accepted=0, skipped=0)
+    for row in visible_rows(content):
+        if (
+            set(row) == {"eventcode", "count"}
+            and all(re.fullmatch("[0-9]{1,9}", v) for v in row.values())
+            and len(counts) < 10
+        ):
+            counts.append((row["eventcode"], int(row["count"])))
+            table_stats["accepted"] += 1
+            if "event_counts" not in caps:
+                caps.append("event_counts")
+            continue
+        typed = table_fact(row)
+        if not typed or len(facts) >= 4:
+            table_stats["skipped"] += 1
+            continue
+        kind, data = typed
+        aliases = []
+        row_keys = {}
+        host_bound = False
+        for field in ("host", "alert_id", "incident"):
+            value = row.get(field, "")
+            if not re.fullmatch("[a-z0-9][a-z0-9._-]{1,127}", value) or value in {
+                "unknown",
+                "missing",
+                "null",
+                "undefined",
+                "redacted",
+                "none",
+                "localhost",
+            }:
+                continue
+            key = sha256((case + "|" + field + "|" + value).encode()).digest()
+            row_keys[field] = key
+            aliases.append(key)
+            host_bound |= field == "host"
+            if kind == "alert":
+                table_states[key].add(data["state"])
+        if kind in {"response_check", "recovery", "exposure"} and not host_bound:
+            table_stats["skipped"] += 1
+            continue
+        if kind == "alert" and host_bound and "alert_id" in row_keys:
+            alert_rows[(row_keys["host"], row_keys["alert_id"])].add(data["state"])
+        keys.update(aliases)
+        entity = str(uuid5(UUID(case), aliases[0].hex())) if aliases else None
+        add(kind, entity, **data)
+        fact_keys[facts[-1]["id"]] = set(aliases)
+        table_stats["accepted"] += 1
+    if table_stats["accepted"]:
+        caps.append("visible_table")
+    lines = [
+        line.strip()
+        for line in content.splitlines()
+        if line.strip() and not line.startswith("\t")
+    ]
+    # Treat aggregate codes as counts only. Without a log provider a code is ambiguous.
+    for i, line in enumerate(lines[:1024]):
+        if len(line) > 512 or NEGATIVE.search(line):
+            continue
+        key = KEY.fullmatch(line)
+        if key and len(keys) < 16:
+            field, value = key.groups()
+            field = field.lower()
+            if value.lower() in {
+                "unknown",
+                "null",
+                "none",
+                "redacted",
+                "undefined",
+                "localhost",
+                "missing",
+            }:
+                continue
+            if field == "sha256" and not re.fullmatch("[a-fA-F0-9]{64}", value):
+                continue
+            if field in {"host", "device", "asset"}:
+                field, value = "host", value.lower()
+            if field in {"alert_id", "incident"}:
+                value = value.lower()
+            keys.add(sha256((case + "|" + field + "|" + value).encode()).digest())
+        if line.lower() in ("eventcode", "eventid", "event_id") and lines[
+            i + 1 : i + 2
+        ] == ["count"]:
+            for j in range(i + 2, min(i + 22, len(lines) - 1), 2):
+                if not all(re.fullmatch("[0-9]{1,9}", x) for x in lines[j : j + 2]):
+                    break
+                counts.append((lines[j], int(lines[j + 1])))
+            if counts and "event_counts" not in caps:
+                caps.append("event_counts")
+        alert = re.fullmatch(
+            r"(?:alert[: ]+)?(critical|high|medium|low) (?:alert )?(open|resolved)(?: alert)?",
+            line,
+            re.I,
+        )
+        if alert and "alert" in line.lower():
+            add("alert", severity=alert[1].lower(), state=alert[2].lower())
+        auth = re.fullmatch(
+            r"(failed|successful) (?:login|sign-in|authentication)(?:[: ]+([1-9][0-9]{0,5}))?",
+            line,
+            re.I,
+        )
+        if auth:
+            add(
+                "activity",
+                category="authentication",
+                outcome="failure" if auth[1].lower() == "failed" else "success",
+                count=int(auth[2] or 1),
+            )
+        if line.lower() == "mfa disabled":
+            add("identity", event="mfa_disabled", authorized="unknown")
+        if line.lower() == "policy drift detected":
+            add("cloud", finding="policy_drift", state="present", authorized="unknown")
+        if line.lower() == "restore check failed":
+            add("recovery", check="restore", result="fail", baseline="unknown")
+        if line.lower() == "telemetry missing":
+            add("coverage", state="missing")
+        if line.lower() == "response dependency check failed":
+            add("response_check", check="dependencies", passed="no")
+        exposure = re.fullmatch(
+            r"(critical|high|medium|low) exposure: reachable", line, re.I
+        )
+        if exposure:
+            add(
+                "exposure",
+                severity=exposure[1].lower(),
+                reachable="yes",
+                mitigated="unknown",
+            )
+        trial = re.fullmatch(
+            r"(benign|malicious) detection trial: expected (match|miss), observed (match|miss)",
+            line,
+            re.I,
+        )
+        if trial:
+            add(
+                "detection",
+                cohort=trial[1].lower(),
+                matched=trial[3].lower() == "match",
+                expected_match=trial[2].lower() == "match",
+            )
+        intel = re.fullmatch(r"Indicator match valid until ([0-9T:Z.-]{20,27})", line)
+        if intel:
+            try:
+                rules.at(intel[1])
+            except InvalidIdentityInput:
+                continue
+            add("intelligence", match=True, valid_until=intel[1])
+        artifact = re.fullmatch(
+            r"(Memory dump|Malware artifact) SHA256: ([a-f0-9]{64})", line, re.I
+        )
+        if artifact:
+            memory = artifact[1].lower() == "memory dump"
+            value = artifact[2].lower()
+            add(
+                "forensic_artifact",
+                entity=str(uuid5(UUID(case), value)),
+                artifact_digest=value,
+                analysis="coordinate_memory_dump_analysis"
+                if memory
+                else "examine_malware_artifacts",
+                artifact_kind="memory_dump" if memory else "malware",
+                state="present",
+                integrity="unknown",
+                custody="unknown",
+                record_count=1,
+                clock_state="unknown",
+                authorized="unknown",
+            )
+    add("artifact", integrity="match", custody="unknown")
+    passages = candidate_passages(content)
+    overview = understand(
+        survey["title"], survey["headings"], lines, list(allowed_links(orientation))
+    )
+    return dict(
+        overview=overview,
+        table_stats=table_stats,
+        table_states=table_states,
+        alert_rows=alert_rows,
+        fact_keys=fact_keys,
+        tab=lease,
+        evidence=evidence,
+        when=when,
+        keys=keys,
+        facts=facts,
+        counts=counts[:10],
+        page=sha256(orientation["source_url"].encode()).digest(),
+        host=urlsplit(orientation["source_url"]).netloc,
+        platform=labels[0] if len(labels) == 1 else "Unknown console",
+        capabilities=caps,
+        leads=sorted({x["family"] for x in passages["findings"]}),
+        links=orientation["read_only_candidate_count"],
+        routing=dict(supervision=orientation["supervision"])
+        if "supervision" in orientation
+        else None,
+    )
+
+
+# Each invocation runs only on a projection of admissible, typed case facts.
+# Do not attach a source-verification claim or pass a synthetic custody chain.
+SKILL_INPUTS = {
+    "telemetry_health": ("assess_visibility_gaps", "coverage"),
+    "alert_triage": ("prioritize_escalation_queue", "alert"),
+    "incident_scoping": (
+        "review_incident_evidence_gaps",
+        "activity alert identity cloud",
+    ),
+    "threat_intelligence": ("review_indicator_freshness", "intelligence"),
+    "threat_hunting": ("summarize_hunt_hypotheses", "activity identity cloud"),
+    "dfir_evidence": ("validate_evidence_provenance", "artifact"),
+    "detection_engineering": ("review_detection_regression", "detection"),
+    "exposure_vulnerability": ("review_exposure_context", "exposure"),
+    "identity_access": ("review_privileged_access_changes", "identity"),
+    "cloud_supply_chain": ("review_cloud_change_assertions", "cloud"),
+    "response_remediation": ("review_response_dependencies", "response_check"),
+    "recovery_learning": ("review_recovery_baselines", "recovery"),
+    "malware_memory_exploit": ("review_malware_memory_artifacts", "forensic_artifact"),
+}
+
+
+# Local analysis only. A data field never becomes a callable or a command.
+# Match a closed catalog discriminator *and* its role and fact type.
+def additional_skills(role, doc):
+    from gabriel.identity import (
+        catalog_skills as catalog,
+        catalog_intel_hunt as intel,
+        catalog_response_recovery as response,
+        catalog_exposure_cloud_extended as exposure,
+        catalog_scope_extended as scope,
+        catalog_telemetry_triage as triage,
+    )
+
+    direct = {
+        "source_coverage": "map_source_coverage",
+        "timeline_event": "normalize_incident_timeline",
+        "powershell_execution": "review_powershell_activity",
+        "intel_lifecycle": "review_intelligence_lifecycle",
+        "vulnerability_sla": "review_vulnerability_sla",
+        "identity_location": "review_impossible_travel_candidates",
+        "identity_account": "identify_orphaned_accounts",
+        "identity_group_change": "monitor_privileged_group_membership",
+        "identity_workload": "review_non_human_identity_governance",
+        "identity_edge": "analyze_privilege_escalation_paths",
+        "identity_permission": "identify_excessive_permissions",
+        "identity_session": "investigate_session_hijacking_indicators",
+        "identity_token": "detect_suspicious_token_usage",
+        "identity_oauth": "analyze_oauth_application_permissions",
+        "identity_policy": "assess_conditional_access_policy",
+        "identity_lifecycle": "verify_identity_lifecycle_controls",
+        "identity_federation": "assess_federation_sso_configuration",
+        "cloud_storage_access": "assess_cloud_storage_exposure",
+        "cloud_audit_window": "review_cloud_audit_coverage",
+        "response_plan": "plan_incident_response",
+        "response_authorization": "validate_response_authorization",
+        "response_escalation": "coordinate_incident_escalation",
+        "change_impact": "assess_emergency_change_impact",
+        "service_continuity": "assess_business_continuity_impact",
+        "recovery_point": "review_recovery_point",
+        "recovery_time": "review_recovery_time",
+        "recovery_readiness": "assess_disaster_recovery_readiness",
+        "recovery_dependency": "map_recovery_dependencies",
+        "residual_risk": "track_residual_risk_acceptance",
+        "malware_indicator_assertion": "review_reported_malware_indicators",
+        "binary_analysis_coverage": "review_binary_analysis_coverage",
+    }
+    keyed = {
+        "telemetry_metric": triage.TELEMETRY_SKILLS,
+        "triage_signal": triage.ALERT_SKILLS,
+        "scope_relation_v2": scope.SKILL_RELATIONS,
+    }
+    mapped = {
+        "directory_control": (
+            "platform",
+            {
+                "review_active_directory_posture": "active_directory",
+                "review_entra_id_posture": "entra_id",
+            },
+        ),
+        "backup_assurance": (
+            "check",
+            {
+                "verify_backup_integrity": "integrity",
+                "assess_backup_immutability": "immutability",
+            },
+        ),
+        "intelligence_assertion": ("topic", intel.INTELLIGENCE_SKILLS),
+        "hunt_observation": ("behavior", intel.HUNT_SKILLS),
+        "response_target": ("action", response.RESPONSE_TARGET_SKILLS),
+        "recovery_validation": ("check", response.RECOVERY_VALIDATION_SKILLS),
+        "learning_finding": ("category", response.LEARNING_SKILLS),
+    }
+    selected = defaultdict(list)
+    for fact in doc["facts"]:
+        kind, data = fact["type"], fact["data"]
+        if kind not in rules.ROLE_TYPES[role]:
+            continue
+        names = []
+        if kind in direct:
+            names.append(direct[kind])
+        if kind == "identity_account" and data["kind"] == "human":
+            names.append("identify_dormant_accounts")
+            if data["enabled"]:
+                names.append("review_mfa_coverage_bypass")
+        if kind == "identity_workload" and data["kind"] == "service":
+            names.append("analyze_service_account_security")
+        if kind == "identity_policy":
+            names.append("evaluate_zero_trust_access_policy")
+        if kind == "identity_lifecycle":
+            names.append("review_joiner_mover_leaver_access")
+        if kind in keyed and data["check"] in keyed[kind]:
+            names.append(data["check"])
+        if kind in mapped:
+            field, values = mapped[kind]
+            names.extend(n for n, v in values.items() if v == data[field])
+        if kind == "detection_trial" and data["cohort"] in {"malicious", "adversarial"}:
+            names.append("analyze_false_negatives")
+        if kind == "detection_trial" and data["cohort"] == "benign":
+            names.append("review_false_positive_fixtures")
+        if kind == "artifact":
+            names.append("audit_provenance")
+        for name, (owner, expected, field, conditions) in exposure.SKILL_SPECS.items():
+            if owner == role and kind == expected and data[field] in conditions:
+                names.append(name)
+        for name in names:
+            if catalog.SKILLS.get(name) == role or (
+                name == "audit_provenance" and role == "dfir_evidence"
+            ):
+                selected[name].append(fact)
+    # Once triggered, preserve contrary observations for the same schema.
+    for name in selected:
+        if name in exposure.SKILL_SPECS or name in {
+            "analyze_false_negatives",
+            "review_false_positive_fixtures",
+        }:
+            kind = selected[name][0]["type"]
+            selected[name] = [f for f in doc["facts"] if f["type"] == kind]
+    return [run_skill(name, doc, inputs) for name, inputs in sorted(selected.items())]
+
+
+def local_skill(role, doc):
+    name, required = SKILL_INPUTS[role]
+    inputs = [
+        f
+        for f in doc["facts"]
+        if f["type"] in required.split() and f["type"] in rules.ROLE_TYPES[role]
+    ]
+    if not inputs:
+        return dict(
+            name=name,
+            executed=False,
+            status="needs " + required.replace(" ", " or "),
+            metrics={},
+            evidence=[],
+        )
+    return run_skill(name, doc, inputs)
+
+
+def run_skill(name, doc, inputs):
+    from gabriel.identity import grounded_skills
+
+    result = grounded_skills.evaluate(name, dict(doc, facts=inputs))
+    metrics = {
+        k: v for k, v in result.items() if type(v) is int and k.endswith("_count")
+    }
+    return dict(
+        name=name,
+        executed=True,
+        status=result["status"],
+        metrics=metrics,
+        evidence=list(dict.fromkeys(f["evidence_id"] for f in inputs)),
+    )
+
+
+def conflicting_alerts(samples):
+    """Compare only host and alert IDs present together on the same typed row."""
+    seen = defaultdict(list)
+    for sample in samples:
+        for pair, states in sample.get("alert_rows", {}).items():
+            seen[pair].append((sample["tab"], sample["evidence"], states))
+    for entries in seen.values():
+        refs = list(
+            dict.fromkeys(
+                ref
+                for tab, ref, states in entries
+                if any(
+                    tab != other
+                    and any(left != right for left in states for right in statuses)
+                    for other, _, statuses in entries
+                )
+            )
+        )
+        if len(refs) >= 2:
+            yield dict(
+                evidence=refs,
+                challenge="The same device and alert ID appear open and resolved across tabs. Check the timeline and audit history for state changes, stale views or reused identifiers. Current status is unknown.",
+            )
+
+
+def coordinate(case, samples):
+    routing = samples[-1].get("routing") or {}
+    lead = (routing.get("supervision") or {}).get("lead")
+    priority = [lead, TRANSFER[lead]] if lead in ROLES else []
+    sequence = list(dict.fromkeys([*priority, *ROLES]))
+    sources = defaultdict(list)
+    for row in samples:
+        for key in sorted(row["keys"]):
+            sources[key].append(row)
+    links = []
+    for key, rows in sources.items():
+        if len({r["tab"] for r in rows}) < 2:
+            continue
+        refs = list(dict.fromkeys(r["evidence"] for r in rows))
+        previous = next((link for link in links if link["evidence"] == refs), None)
+        states = {
+            state
+            for r in rows
+            for state in (
+                r["table_states"].get(key, set())
+                | {
+                    f["data"]["state"]
+                    for f in r["facts"]
+                    if f["type"] == "alert"
+                    and not f["entity_id"]
+                    and not r["table_stats"]["accepted"]
+                }
+            )
+        }
+        if previous:
+            if states == {"open", "resolved"}:
+                previous[
+                    "challenge"
+                ] = "Open and resolved alerts appear near the same key. Verify alert IDs and time order."
+            continue
+        links.append(
+            dict(
+                evidence=refs,
+                distinct_sites=len({r["host"] for r in rows}),
+                challenge="Open and resolved alerts appear near the same key. Verify alert IDs and time order."
+                if states == {"open", "resolved"}
+                else "Shared key across tabs. Check for mirrored data or reused identifiers.",
+            )
+        )
+    doc = dict(
+        version="specialist-facts-v1",
+        case_id=case,
+        as_of=max((s["when"] for s in samples), key=rules.at),
+        facts=[f for s in samples for f in s["facts"]],
+    )
+    roles = {}
+    for role in sequence:
+        result = rules.analyze(role, doc, "evidence/" + samples[-1]["evidence"])
+        refs = list(
+            dict.fromkeys(
+                f["evidence_id"]
+                for f in doc["facts"]
+                if f["type"] in rules.ROLE_TYPES[role]
+            )
+        )
+        notes = (
+            result["contradictions"] or result["hypotheses"] or result["observations"]
+        )
+        if refs:
+            cited = [ref.split("/")[-1] for ref in notes[0]["references"]]
+            refs = [ref for ref in refs if ref in cited] or refs
+        roles[role] = dict(
+            skill=local_skill(role, doc),
+            additional_skills=additional_skills(role, doc),
+            state=result["incident_assessment"],
+            confidence=result["confidence"],
+            evidence=refs,
+            finding=notes[0]["statement"]
+            if refs and notes
+            else "Waiting for relevant typed facts.",
+            challenge=result["alternatives"][0]["statement"],
+            priority=result["urgency"],
+        )
+
+    response = [f for f in doc["facts"] if f["type"] == "response_check"]
+    if response and (
+        any(f["entity_id"] is None for f in response)
+        or len({f["entity_id"] for f in response}) != 1
+    ):
+        # Independent browser rows may refer to unrelated devices. A union of
+        # successful checks must never read as one complete response plan.
+        roles["response_remediation"].update(
+            finding="Checks span different or unverified targets. Response readiness is unestablished.",
+            evidence=list(dict.fromkeys(f["evidence_id"] for f in response)),
+        )
+
+    def role_bindings(role):
+        bindings = defaultdict(list)
+        for sample in samples:
+            if sample["evidence"] not in roles[role]["evidence"]:
+                continue
+            for fact in sample["facts"]:
+                if fact["type"] not in rules.ROLE_TYPES[role]:
+                    continue
+                # A shared identifier elsewhere on a multi-row page cannot
+                # bind an unrelated row to the recipient's finding.
+                aliases = sample["fact_keys"].get(fact["id"])
+                if aliases is None:
+                    aliases = (
+                        sample["keys"]
+                        if not sample["table_stats"]["accepted"]
+                        and len(sample["keys"]) == 1
+                        else ()
+                    )
+                for key in aliases:
+                    bindings[key].append(sample)
+        return bindings
+
+    bindings = {role: role_bindings(role) for role in roles}
+    exchanges = []
+    for sender in sequence:
+        recipient = TRANSFER[sender]
+        a, b = roles[sender], roles[recipient]
+        if not a["evidence"]:
+            continue
+        shared = [ref for ref in a["evidence"] if ref in b["evidence"]]
+        linked = next(
+            (
+                (key, left, right)
+                for key in sorted(bindings[sender].keys() & bindings[recipient].keys())
+                for left in bindings[sender][key]
+                for right in bindings[recipient][key]
+                if left["tab"] != right["tab"]
+            ),
+            None,
+        )
+        if linked:
+            key, left, right = linked
+            refs = [left["evidence"], right["evidence"]]
+            issue = (
+                "Shared key across tabs. Check for mirrored data or reused identifiers."
+            )
+            if sender == "alert_triage":
+                states = defaultdict(list)
+                for sample in sources[key]:
+                    for fact in sample["facts"]:
+                        if fact["type"] != "alert":
+                            continue
+                        aliases = sample["fact_keys"].get(fact["id"])
+                        if (
+                            aliases is None
+                            and len(sample["keys"]) == 1
+                            and not sample["table_stats"]["accepted"]
+                        ):
+                            aliases = sample["keys"]
+                        if aliases and key in aliases:
+                            states[fact["data"]["state"]].append(sample["evidence"])
+                if "open" in states and "resolved" in states:
+                    refs.extend([states["open"][0], states["resolved"][0]])
+                    issue = "Open and resolved alerts appear near the same key. Verify alert IDs and time order."
+            reply = issue + " " + b["challenge"]
+        elif shared:
+            reply = "Same capture, no independent confirmation. " + b["challenge"]
+            refs = shared
+        else:
+            reply = "No linked supporting evidence. " + b["challenge"]
+            refs = a["evidence"]
+        exchanges.append(
+            dict(
+                sender=sender,
+                recipient=recipient,
+                finding=a["finding"],
+                reply=reply,
+                evidence=list(dict.fromkeys(a["evidence"] + refs)),
+            )
+        )
+    return dict(
+        roles=roles,
+        correlations=links[:16],
+        alert_conflicts=list(conflicting_alerts(samples)),
+        exchanges=exchanges,
+        attack_status="unknown",
+        model_used=any(
+            (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
+        ),
+        confidence="unqualified",
+        coverage="partial",
+        sources=[
+            {
+                k: r[k]
+                for k in (
+                    "tab",
+                    "evidence",
+                    "when",
+                    "platform",
+                    "overview",
+                    "table_stats",
+                    "capabilities",
+                    "leads",
+                    "counts",
+                    "links",
+                    "routing",
+                )
+            }
+            for r in samples
+        ],
+    )
+
+
+def retain_views(samples):
+    # At most 24 x 5 typed facts. Preserve the latest page of every approved
+    # tab, then evict the oldest redundant view from a well-represented tab.
+    if len(samples) <= 24:
+        return samples
+    latest = {s["tab"]: i for i, s in enumerate(samples)}
+    tabs = Counter(s["tab"] for s in samples)
+    features = []
+    sites = defaultdict(set)
+    for s in samples:
+        for key in s["keys"]:
+            sites[key].add(s["tab"])
+        features.append(
+            {
+                (
+                    f["type"],
+                    f["data"].get("check"),
+                    f["data"].get("state"),
+                    f["data"].get("result"),
+                    f["data"].get("passed"),
+                )
+                for f in s["facts"]
+                if f["type"] != "artifact"
+            }
+        )
+    occurrences = Counter(item for group in features for item in group)
+
+    def loss(i):
+        sample = samples[i]
+        unique = sum(occurrences[x] == 1 for x in features[i])
+        linked = any(len(sites[k]) > 1 for k in sample["keys"])
+        return (
+            unique,
+            linked,
+            bool(features[i] or sample["counts"]),
+            -tabs[sample["tab"]],
+            i,
+        )
+
+    victim = min((i for i, s in enumerate(samples) if i != latest[s["tab"]]), key=loss)
+    return samples[:victim] + samples[victim + 1 :]
+
+
+def update_views(samples, item):
+    key = item["tab"], item["page"]
+    prior = [s for s in samples if (s["tab"], s["page"]) != key]
+    return retain_views(prior + [item])
+
+
+class LocalRoom:
+    """Session-only evidence selection. Raw text stays in evidence storage."""
+
+    def __init__(self, case):
+        self.case = str(case)
+        self.run_id = str(uuid4())
+        self.lock = Lock()
+        self.samples = []
+        self.report = None
+        self.revision = 0
+        self.closed = False
+        self.routes = defaultdict(set)
+        self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
+        self.decisions = {}
+        self.tab_versions = defaultdict(int)
+
+    def plan(self, case, prior, *, pending=(), **values):
+        if str(case) != self.case:
+            raise AccessDenied("investigation_case_changed")
+        item = interpret(self.case, **values)
+        with self.lock:
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            if item["evidence"] in self.decisions:
+                return self.decisions[item["evidence"]]
+            revision = self.tab_versions[item["tab"]]
+            samples = update_views(self.samples, item)
+            last = next(
+                (
+                    s["routing"]["supervision"]["lead"]
+                    for s in reversed(self.samples)
+                    if (s["routing"] or {}).get("supervision", {}).get("lead")
+                ),
+                None,
+            )
+        report = coordinate(self.case, samples)
+        gaps = [k for k, v in report["roles"].items() if not v["skill"]["executed"]]
+        seen = {s["page"] for s in samples if s["tab"] == item["tab"]}
+        links = order_views(values["orientation"], report, item["tab"])
+        options = list(
+            dict.fromkeys(
+                module_role(link)
+                for link in links
+                if module_role(link) and sha256(link.encode()).digest() not in seen
+            )
+        )
+        # A past question may rank only an observed, unvisited destination.
+        relevant = [role for role in pending if role in options]
+        if not options:
+            options = [role for role in ROLES if role not in gaps] or list(ROLES)
+        packet = dict(
+            options=options,
+            gaps=gaps,
+            prior=prior,
+            last=[last] if last else [],
+            conflict=bool(report["alert_conflicts"]),
+        )
+        if relevant:
+            packet["pending"] = relevant
+        lead = hermes_dispatch.request(
+            self.queue,
+            packet,
+            lambda: self.closed or self.tab_versions[item["tab"]] != revision,
+        )
+        with self.lock:
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            if revision != self.tab_versions[item["tab"]]:
+                lead = None
+            decision = dict(
+                lead=lead,
+                recipient=TRANSFER.get(lead),
+                gaps=gaps,
+                prior=prior,
+                conflict=packet["conflict"],
+            )
+            if relevant:
+                decision["pending"] = relevant
+            if len(self.decisions) >= 256:
+                raise AccessDenied("investigation_view_limit")
+            return self.decisions.setdefault(item["evidence"], decision)
+
+    def record(self, case, **values):
+        if str(case) != self.case:
+            raise AccessDenied("investigation_case_changed")
+        item = interpret(self.case, **values)
+        with self.lock:
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            if any(s["evidence"] == item["evidence"] for s in self.samples):
+                return [
+                    link
+                    for link in order_views(
+                        values["orientation"], self.report, item["tab"]
+                    )
+                    if link in self.routes[item["tab"]]
+                ]
+            if len({s["tab"] for s in self.samples} | {item["tab"]}) > 8:
+                raise AccessDenied("investigation_tab_limit")
+            samples = update_views(self.samples, item)
+            report = coordinate(self.case, samples)
+            routes = self.routes[item["tab"]]
+            ordered = order_views(values["orientation"], report, item["tab"])
+            for link in ordered:
+                if len(routes) < 20:
+                    routes.add(link)
+            orientation = values["orientation"]
+            candidates = [
+                link
+                for link in ordered
+                if link in routes and link != orientation["source_url"]
+            ]
+            role = module_role(candidates[0]) if candidates else None
+            # Keep the reason at observation time. Only aggregate counts and
+            # fixed role names may leave the navigation channel.
+            checking_state = bool(
+                candidates
+                and history_route(candidates[0])
+                and alert_followup(report, item["tab"])
+            )
+            item["routing"] = dict(
+                **(item["routing"] or {}),
+                alert_history=checking_state,
+                observed=orientation.get("observed_link_count", item["links"]),
+                eligible=len(candidates),
+                missing_role=role
+                if not checking_state
+                and role
+                and not report["roles"][role]["skill"]["executed"]
+                else None,
+            )
+            report["sources"][-1]["routing"] = item["routing"]
+            self.revision += 1
+            self.tab_versions[item["tab"]] += 1
+            self.samples = samples
+            self.report = dict(report, revision=self.revision)
+            return [link for link in ordered if link in routes]
+
+    def read(self, case, available):
+        with self.lock:
+            if (
+                self.closed
+                or str(case) != self.case
+                or any(s["evidence"] not in available for s in self.samples)
+            ):
+                raise AccessDenied("investigation_source_unavailable")
+            return self.report
+
+    def authorize(self, lease, url):
+        with self.lock:
+            if self.closed or url not in self.routes.get(str(lease), ()):
+                raise AccessDenied("investigation_route_not_observed")
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self.routes.clear()
+            self.decisions.clear()
+            self.samples = []
+            self.report = None

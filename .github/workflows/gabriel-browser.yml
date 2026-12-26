@@ -54,6 +54,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Build generated workbench lab
         run: |
           python3 -m venv "$RUNNER_TEMP/browser-venv"
@@ -68,9 +69,18 @@ jobs:
         run: |
           image="$(docker image inspect gabriel-browser-workbench --format '{{.Id}}')"
           "$RUNNER_TEMP/browser-venv/bin/python" testing/gabriel_browser/console_layouts.py "$(command -v google-chrome)" "$image"
-      - name: Audit generated workbench screens and recovery states
+      - name: Audit generated workbench screens, recovery states and CSS-only visual deltas
         shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          set -euo pipefail
+          if [[ -n "$PR_BASE_SHA" ]]; then
+            test "$(git rev-parse HEAD^1)" = "$PR_BASE_SHA"
+            export GABRIEL_VISUAL_BASELINE_REVISION="$PR_BASE_SHA"
+            export GABRIEL_VISUAL_BASELINE_CSS="$RUNNER_TEMP/visual-baseline.css"
+            git show "$PR_BASE_SHA:gabriel/identity/guardian_ui/workbench.css" > "$GABRIEL_VISUAL_BASELINE_CSS"
+          fi
           bash testing/gabriel_acceptance/audit_generated.sh "$RUNNER_TEMP/browser-venv/bin/python" "$(command -v google-chrome)" | tee "$RUNNER_TEMP/generated-workbench/screens.json"
       - name: Retain generated measurements only
         if: always()

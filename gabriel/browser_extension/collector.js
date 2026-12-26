@@ -1,4 +1,4 @@
-export function inspectPage(collect = false) {
+export function inspectPage(collect = false, tables = false) {
   function visibleControl(node) {
     for (let parent = node; parent; parent = parent.parentElement) {
       const style = getComputedStyle(parent);
@@ -28,6 +28,7 @@ export function inspectPage(collect = false) {
   if (!collect) return result;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const lines = [];
+  const positions = new Map();
   let visits = 0, bytes = 0, node;
   while ((node = walker.nextNode())) {
     if (++visits > 10000) throw new Error("Page is too complex. Narrow the selected view.");
@@ -63,9 +64,58 @@ export function inspectPage(collect = false) {
     if (!visible) continue;
     bytes += new TextEncoder().encode(text + "\n").length;
     if (bytes > 65536) throw new Error("Text exceeds the sharing limit. Narrow the page; nothing was shared.");
-    lines.push(text);
+    if (tables) positions.set(node,lines.length);
+    lines.push(tables ? text.replaceAll("\t"," ") : text);
   }
-  result.content = lines.join("\n");
+  if (tables) {
+    // Only group already accepted text nodes. No second read of cell content.
+    // One tab marks a row, two a header and three an unbound fragment.
+    const groups=new Map();
+    for (const [text,index] of positions) {
+      const cell=text.parentElement.closest('td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]');
+      if (!cell) continue;
+      const row=cell.closest('tr,[role=row]');
+      const grid=row?.closest('table,[role=table],[role=grid]');
+      const value=lines[index];
+      lines[index]="\t\t\t"+value.replace(/[\r\n\u0085\u2028\u2029]/g," ");
+      if (!grid || !row || grid.closest("form,[contenteditable]")) continue;
+      if (!groups.has(row)) groups.set(row,[]);
+      groups.get(row).push({cell,grid,index,value,text});
+    }
+    function singleLabel(cell,text) {
+      // Permit display wrappers only when they lead to exactly one accepted node.
+      for (let n=cell,depth=0;depth<6;depth++) {
+        if (n.childNodes.length!==1) return false;
+        n=n.firstChild;
+        if (n===text) return true;
+        if (!n.matches?.("span,strong,b,em,div,a,bdi,time")) return false;
+      }
+      return false;
+    }
+    let active=null,width=0,last=-1;
+    for (const [row,items] of groups) {
+      const first=items[0], cells=[...row.children];
+      const header=cells.every(n=>n.matches('th:not([scope=row]),[role=columnheader]'));
+      const data=cells.every(n=>n.matches('td,[role=cell],[role=gridcell],[role=rowheader],th[scope=row]'));
+      if (cells.length<2 || cells.length>16 || items.length!==cells.length ||
+          !items.every(({cell,index,value,text},i)=>cell===cells[i] && index===first.index+i &&
+            !cell.matches('[rowspan],[colspan],[aria-rowspan],[aria-colspan]') &&
+            !cell.querySelector('button,form,input,textarea,select,[contenteditable],table,[role=grid]') &&
+            singleLabel(cell,text) && value.length<=160 &&
+            !/[\x00-\x1f\u0085\u2028\u2029]/.test(value))) {
+        active=null; continue;
+      }
+      if (header) {active=first.grid;width=cells.length;}
+      else if (!data || first.grid!==active || first.index!==last+1 || cells.length!==width) {
+        active=null;continue;
+      }
+      lines[first.index]=(header?"\t\t":"\t")+items.map(v=>v.value).join("\t");
+      for (const other of items.slice(1)) lines[other.index]=null;
+      last=items.at(-1).index;
+    }
+  }
+  result.content = lines.filter(line=>line!==null).join("\n");
+  if (new TextEncoder().encode(result.content).length>65536) throw new Error("Text exceeds the sharing limit. Narrow the page; nothing was shared.");
   if (!result.content) throw new Error("No supported visible text. Select another approved view.");
   return result;
 }
