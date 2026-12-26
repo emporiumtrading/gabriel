@@ -1,4 +1,4 @@
-name: R1 corrected integrated draft omitted offline coverage
+name: R1 combined SQLite and UI omitted offline coverage
 'on':
   push:
     branches:
@@ -15,11 +15,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - name: Render actual generated-data screens and labeled design previews
       shell: bash
       run: |
@@ -68,11 +68,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - run: |-
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
         docker build --target production -f gabriel/identity/Dockerfile -t gabriel-approved-browser-ai .
@@ -107,11 +107,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - name: Rebuild the same production source without credentials
       run: |-
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
@@ -138,11 +138,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - name: Shell syntax and gate contracts
       run: |
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
@@ -168,11 +168,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - run: |-
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
         docker build -f gabriel/model_lab/Dockerfile --target test -t gabriel-model-lab-tests .
@@ -194,11 +194,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - run: |-
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
         docker build --build-arg "LAB_UID=$(id -u)" -f testing/gabriel_console/Dockerfile -t gabriel-review-browser .
@@ -229,11 +229,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - run: |-
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
         docker build --target test -f gabriel/model_validation/Dockerfile -t gabriel-validation-tests .
@@ -247,11 +247,11 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-        ref: 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
+        ref: 5f623613f59648ad10580c6d506d3506b1989595
     - name: Verify exact integration preview and tree
       run: |
-        test "$(git rev-parse HEAD)" = 0d301fcc57a7230a3acd6f60bf83f0ee3edd5b21
-        test "$(git rev-parse HEAD^{tree})" = fcc4149b7505038fe1d16e4e96ed2dde501448c4
+        test "$(git rev-parse HEAD)" = 5f623613f59648ad10580c6d506d3506b1989595
+        test "$(git rev-parse HEAD^{tree})" = 9e7f691b4008dc73973b17491aff80a562a2b6b7
     - run: |-
         exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
         docker build --target production -f gabriel/identity/Dockerfile -t gabriel-approved-agent-ai .
