@@ -70,7 +70,7 @@ jobs:
       run: |-
         set -eu
         lib=$(docker run --rm --network none --entrypoint readlink gabriel-hermes-qa -f /usr/lib/libsqlite3.so.0)
-        if docker run --rm --network none --entrypoint apk gabriel-hermes-qa info --who-owns "$lib"; then echo 'Expected the unpackaged baseline to lack file ownership'; exit 1; fi
+        docker run --rm --network none --entrypoint apk gabriel-hermes-qa info --who-owns "$lib" | grep -F 'sqlite-libs-3.53.4-r0'
         umask 077
         key="$RUNNER_TEMP/sqlite-qa.rsa"
         openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$key" 2>/dev/null
