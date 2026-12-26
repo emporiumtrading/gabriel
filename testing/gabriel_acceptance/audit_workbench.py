@@ -70,6 +70,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('browser', type=Path)
+    parser.add_argument('--baseline-css', type=Path)
+    parser.add_argument('--baseline-revision')
     args = parser.parse_args()
     pages, counts, missing = collect(args.directory)
     checks = inspect_pages(args.browser, pages, motions=MOTIONS)
@@ -78,7 +80,13 @@ if __name__ == '__main__':
     if observed != expected:
         raise ValueError('missing or duplicate viewport and motion checks')
     failures = [row for row in checks if row['failed']]
+    visual = {"status": "not requested"}
+    if args.baseline_css:
+        from compare_visual_styles import compare_styles
+        source = ROOT / 'gabriel/identity/guardian_ui/workbench.css'
+        visual = compare_styles(args.browser, pages, args.baseline_css.read_text(), source.read_text())
+        visual['baseline_revision'] = args.baseline_revision
     print(json.dumps(dict(screens=counts, responses=sum(counts.values()), states=len(pages), checks=len(checks),
-                          widths=WIDTHS, motions=MOTIONS, failures=failures, missing=missing), indent=2))
+                          widths=WIDTHS, motions=MOTIONS, failures=failures, missing=missing, visual_comparison=visual), indent=2))
     if failures or missing:
         raise SystemExit(1)
