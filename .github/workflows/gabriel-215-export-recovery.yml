@@ -101,7 +101,8 @@ jobs:
           test "$BEFORE" != "$IMAGE"
           out="$RUNNER_TEMP/packet/evidence/rollback.json"
           python3 testing/gabriel_identity/release_recovery.py "$BEFORE" "$IMAGE" --objects 256 --port 18581 --max-recovery-seconds 420 --max-rpo-seconds 420 --max-snapshot-age-seconds 420 > "$out" 2> "$RUNNER_TEMP/recovery.log"
-          jq '{objects,elapsed_seconds,recovery_seconds,rto_seconds,rpo_seconds,lost_writes,missed_count:(.missed|length)}' "$out" | tr -d '\n'\n          echo\n          jq -e --arg src "$IMAGE" --arg prev "$BEFORE" '.candidate==$src and .previous==$prev and .objects==256 and .missed==[] and .lost_writes==1 and .evidence_verified and .recovered_marker_verified and .prior_cookie_denied and .subsequent_backup_verified' "$out" >/dev/null
+          jq -e --arg src "$IMAGE" --arg prev "$BEFORE" '.candidate==$src and .previous==$prev and .objects==256 and .missed==[] and .lost_writes==1 and .evidence_verified and .recovered_marker_verified and .prior_cookie_denied and .subsequent_backup_verified' "$out" >/dev/null
+          jq -c '{objects,recovery_seconds,rpo_seconds,snapshot_age_seconds,lost_writes,missed_count:(.missed|length)}' "$out"
       - name: Check unsigned dashboard and reject stale or mismatched evidence
         run: |
           set -euo pipefail
