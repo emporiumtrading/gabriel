@@ -87,14 +87,18 @@ RUN set -eu; \
         busybox="$busybox_pin" busybox-binsh="$busybox_pin" ssl_client="$busybox_pin" \
         libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
         xz-libs=5.8.5-r0 zlib=1.4-r0
-RUN --network=none --mount=from=sqlite-build,source=/sqlite-package,target=/tmp/sqlite-package,ro set -eu; \
+# The release inventory permits literal, reviewed inter-stage COPY inputs.
+# Only the signed public-source APK and its public verification key cross the
+# stage boundary; the temporary private signing key was deleted in sqlite-build.
+COPY --from=sqlite-build /sqlite-package/ /tmp/sqlite-package/
+RUN --network=none set -eu; \
     mkdir /tmp/sqlite-no-keys /tmp/sqlite-keys; \
     if apk --keys-dir /tmp/sqlite-no-keys verify /tmp/sqlite-package/sqlite-libs.apk; then exit 1; fi; \
     cp /tmp/sqlite-package/build.pub /tmp/sqlite-keys/; \
     apk --keys-dir /tmp/sqlite-keys verify /tmp/sqlite-package/sqlite-libs.apk; \
     rm -f /usr/lib/libsqlite3.so*; \
     apk --no-network --keys-dir /tmp/sqlite-keys add /tmp/sqlite-package/sqlite-libs.apk; \
-    rm -rf /tmp/sqlite-no-keys /tmp/sqlite-keys; \
+    rm -rf /tmp/sqlite-no-keys /tmp/sqlite-keys /tmp/sqlite-package; \
     cd /; sha256sum -c /usr/share/gabriel-sqlite/library.sha256; \
     lib=$(readlink -f /usr/lib/libsqlite3.so.0); \
     apk info --who-owns "$lib" | grep -F 'sqlite-libs-3.56.0_pre20261216-r0'
