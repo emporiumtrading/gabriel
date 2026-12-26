@@ -1,0 +1,94 @@
+name: Diagnose R1 supervisor image scan
+'on':
+  push:
+    branches:
+    - qa/frozen-upgrade-fa74281
+    paths:
+    - .github/workflows/gabriel-215-hermes-scan.yml
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        ref: 5d2530670f8c67d5904e1a6d2499249c84013231
+    - name: Verify exact integration preview
+      run: test "$(git rev-parse HEAD)" = 5d2530670f8c67d5904e1a6d2499249c84013231
+    - name: Prepare retained evidence directories
+      run: 'exec > "$RUNNER_TEMP/isolated-step-1.log" 2>&1
+
+        mkdir -p "$RUNNER_TEMP/hermes-profile"
+
+        git rev-parse HEAD > "$RUNNER_TEMP/hermes-profile/source-sha.txt"
+
+        '
+    - name: Record minimal Python base identity
+      run: 'exec > "$RUNNER_TEMP/isolated-step-2.log" 2>&1
+
+        docker buildx imagetools inspect python:3.13.18-alpine3.24 --format ''{{.Manifest.Digest}}'''
+    - name: Build pinned required supervisor image
+      run: 'exec > "$RUNNER_TEMP/isolated-step-3.log" 2>&1
+
+        docker build -f gabriel/hermes/Dockerfile -t gabriel-hermes-security .'
+    - name: Retain the exact source profile and dependency lock
+      run: 'exec > "$RUNNER_TEMP/isolated-step-4.log" 2>&1
+
+        mkdir -p "$RUNNER_TEMP/hermes-profile"
+
+        docker buildx imagetools inspect python:3.13.18-alpine3.24 --format ''{{.Manifest.Digest}}''
+        > "$RUNNER_TEMP/hermes-profile/base-digest.txt"
+
+        docker run --rm --network none --read-only --entrypoint cat gabriel-hermes-security
+        /opt/gabriel-hermes/requirements.lock > "$RUNNER_TEMP/hermes-profile/requirements.lock"
+
+        docker run --rm --network none --read-only --entrypoint cat gabriel-hermes-security
+        /etc/hermes/image-provenance.json > "$RUNNER_TEMP/hermes-profile/provenance.json"
+
+        '
+    - name: Scan actual supervisor with unchanged high-severity threshold
+      env:
+        GABRIEL_SCAN_DISK_CACHE: '1'
+      run: 'exec > "$RUNNER_TEMP/isolated-step-5.log" 2>&1
+
+        image_id="$(docker image inspect gabriel-hermes-security --format ''{{.Id}}'')"
+
+        bash tooling/scripts/gabriel_image_scan.sh "$image_id" "$RUNNER_TEMP/hermes-security"
+        gabriel/security/hermes-runtime.openvex.json
+
+        '
+    - name: Verify generated report files on the isolated runner
+      env:
+        EXPECTED: '${{ runner.temp }}/hermes-profile
+
+          ${{ runner.temp }}/hermes-security/source-sha.txt
+
+          ${{ runner.temp }}/hermes-security/image-id.txt
+
+          ${{ runner.temp }}/hermes-security/scanners.txt
+
+          ${{ runner.temp }}/hermes-security/summary.json
+
+          ${{ runner.temp }}/hermes-security/sbom.json
+
+          ${{ runner.temp }}/hermes-security/vulnerabilities.json
+
+          ${{ runner.temp }}/hermes-security/secrets.json'
+      run: "while IFS= read -r item; do\n  if test -d \"$item\"; then test -n \"$(find\
+        \ \"$item\" -type f -size +0c -print -quit)\"; else test -s \"$item\"; fi\n\
+        done <<< \"$EXPECTED\""
+      if: always()
+    - if: always()
+      name: Print aggregate gate results and public package advisories
+      run: "python3 - <<'PYCODE'\nimport json, os, re\nfrom pathlib import Path\n\
+        root = Path(os.environ['RUNNER_TEMP']) / 'hermes-security'\nsummary = json.loads((root\
+        \ / 'summary.json').read_text())\nprint('SCAN_GATE', *(int(summary[k]) for\
+        \ k in ('scan_exit','secret_exit','source_secret_matches')))\nrows = json.loads((root\
+        \ / 'vulnerabilities.json').read_text())['matches']\nfor row in rows:\n  \
+        \  advisory = row['vulnerability']\n    pkg = row['artifact']\n    if advisory['severity']\
+        \ in ('High','Critical'):\n        fields = [advisory['id'], pkg['name'],\
+        \ pkg['version'], *advisory['fix']['versions']]\n        if all(re.fullmatch(r'[A-Za-z0-9_@.+:~-]{1,100}',\
+        \ s) for s in fields):\n            print('PACKAGE_ADVISORY', *fields)\nPYCODE"
