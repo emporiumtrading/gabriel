@@ -1,4 +1,4 @@
-name: Verify R1 integration export recovery
+name: Verify exact combined R1 1024-object rollback and unsigned dashboard
 on:
   push:
     branches: [qa/frozen-upgrade-fa74281]
@@ -7,7 +7,8 @@ permissions:
   contents: read
   actions: read
 env:
-  SOURCE: 5d2530670f8c67d5904e1a6d2499249c84013231
+  SOURCE: 5f623613f59648ad10580c6d506d3506b1989595
+  SOURCE_TREE: 9e7f691b4008dc73973b17491aff80a562a2b6b7
   PRIOR: c856351b094647e4354742ed1acdce53005dc8a8
 jobs:
   inventory:
@@ -17,13 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 5d2530670f8c67d5904e1a6d2499249c84013231
+          ref: 5f623613f59648ad10580c6d506d3506b1989595
           persist-credentials: false
       - name: Compute integration source inventory in a separate checkout
         id: inventory
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
           python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$RUNNER_TEMP/inventory.json"
           pin="$(sha256sum "$RUNNER_TEMP/inventory.json" | cut -d' ' -f1)"
           echo "pin=$pin" >> "$GITHUB_OUTPUT"
@@ -36,18 +38,18 @@ jobs:
         include:
           - arch: amd64
             host: ubuntu-24.04
-            candidate: 17886957571
-            checksum: 1846984cc13c9a5fa914ff83e942662360cc841ee9d508e51de6504470e488d3
+            candidate: 17921534938
+            checksum: 648eab8d8f858abb5456af67adb42cce03cd0ee53a52d66bfe6958e8ce709245
             prior: 17696680441
             prior_sum: 7f4d9e93d7701b33790e3aa34ed8ba2ffe9080e9fbe2c90d38e89d3aacdff9df
           - arch: arm64
             host: ubuntu-24.04-arm
-            candidate: 17886069027
-            checksum: 081030accabd738a66325dff16dfd0a4c1a66fc28b10394b17656a2a7f7577c8
+            candidate: 17921274785
+            checksum: 4489499ec51691390d99e53c6ee169e797b3bb5d86120e960e1dd149ab768712
             prior: 17694769190
             prior_sum: 41d6e64a93024a4c2b31ad62c42cdf138ffd11810e7342cef6f436defca02867
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 35
+    timeout-minutes: 50
     env:
       REVIEW_PIN: ${{ needs.inventory.outputs.pin }}
       ARCH: ${{ matrix.arch }}
@@ -64,6 +66,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
           test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
           root="$RUNNER_TEMP/packet"
           mkdir -p "$root/evidence" "$RUNNER_TEMP/prior"
@@ -94,15 +97,15 @@ jobs:
           python3 gabriel/identity/dependency_review.py "$scan" > "$scan/dependencies.json"
           test "$(cat "$scan/image-id.txt")" = "$IMAGE"
           cp "$scan"/{image-id.txt,source-sha.txt,summary.json,sbom.json} "$RUNNER_TEMP/packet/evidence/"
-      - name: Verify forced rollback with 256 generated objects
+      - name: Verify forced rollback with 1024 generated objects
         run: |
           set -eu
           umask 077
           test "$BEFORE" != "$IMAGE"
           out="$RUNNER_TEMP/packet/evidence/rollback.json"
-          python3 testing/gabriel_identity/release_recovery.py "$BEFORE" "$IMAGE" --objects 256 --port 18581 --max-recovery-seconds 420 --max-rpo-seconds 420 --max-snapshot-age-seconds 420 > "$out" 2> "$RUNNER_TEMP/recovery.log"
-          jq -e --arg src "$IMAGE" --arg prev "$BEFORE" '.candidate==$src and .previous==$prev and .objects==256 and .missed==[] and .lost_writes==1 and .evidence_verified and .recovered_marker_verified and .prior_cookie_denied and .subsequent_backup_verified' "$out" >/dev/null
-          jq -c '{objects,recovery_seconds,rpo_seconds,snapshot_age_seconds,lost_writes,missed_count:(.missed|length)}' "$out"
+          python3 testing/gabriel_identity/release_recovery.py "$BEFORE" "$IMAGE" --objects 1024 --port 18581 --max-recovery-seconds 420 --max-rpo-seconds 420 --max-snapshot-age-seconds 420 > "$out" 2> "$RUNNER_TEMP/recovery.log"
+          jq -e --arg src "$IMAGE" --arg prev "$BEFORE" '.candidate==$src and .previous==$prev and .objects==1024 and .missed==[] and .lost_writes==1 and .evidence_verified and .upgraded_evidence_verified and .recovered_marker_verified and .prior_cookie_denied and .subsequent_backup_verified' "$out" >/dev/null
+          jq -c '{previous,candidate,objects,recovery_seconds,restore_seconds,rpo_seconds,snapshot_age_seconds,lost_writes,thresholds,missed_count:(.missed|length)}' "$out"
       - name: Check unsigned dashboard and reject stale or mismatched evidence
         run: |
           set -euo pipefail
@@ -113,6 +116,7 @@ jobs:
             test "$status" -eq 2
             grep -Fq "$count of 7 checks passed" "$RUNNER_TEMP/dashboard.html"
             grep -Fq "$row</th><td class=\"$state\">" "$RUNNER_TEMP/dashboard.html"
+            printf 'Dashboard revision=%s expected=%s/7 row=%s state=%s exit=%s\n' "$revision" "$count" "$row" "$state" "$status"
           }
           check "$SOURCE" "$REVIEW_PIN" 6 'Independent signatures' missing
           check "$PRIOR" "$REVIEW_PIN" 4 'Source inventory' stale
