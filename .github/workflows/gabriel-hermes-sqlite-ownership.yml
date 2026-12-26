@@ -1,0 +1,199 @@
+name: Qualify upstream SQLite development snapshot in Hermes
+'on':
+  pull_request:
+    paths:
+    - .github/workflows/gabriel-hermes-sqlite-ownership.yml
+permissions:
+  contents: read
+jobs:
+  hermes:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Verify upstream source and both security fixes
+      shell: bash
+      run: |
+        set -euo pipefail
+        git diff --exit-code c856351b094647e4354742ed1acdce53005dc8a8 HEAD -- gabriel tooling/scripts/gabriel_image_scan.sh
+        root=$PWD
+        cd "$RUNNER_TEMP"
+        git init -q sqlite
+        cd sqlite
+        git remote add origin https://github.com/sqlite/sqlite.git
+        snapshot=2f98790dd224128726c92a5771334d50fbab5f3a
+        prefix=2e21a28e8d6f579abceae3e995797a866e83356e
+        git -c gc.auto=0 fetch -q --no-auto-maintenance --depth=2 origin "$snapshot"
+        git checkout -q --detach "$snapshot"
+        test "$(git rev-parse HEAD)" = "$snapshot"
+        test "$(git rev-parse HEAD^)" = "$prefix"
+        test "$(cat VERSION)" = 3.56.0
+        test "$(cat manifest.uuid)" = bbbd431a20ffcc90d52cffd1e35eff7eeaef507b686aba88b1374b610bfd6377
+        ./configure --enable-fts5 > ../configure.log
+        make -j2 sqlite3.c sqlite3.h > ../make.log
+        sha256sum sqlite3.c sqlite3.h
+        cp sqlite3.c "$root/qa-sqlite3.c"
+        cp sqlite3.h "$root/qa-sqlite3.h"
+        cd "$root"
+        sha256sum qa-sqlite3.c qa-sqlite3.h > qa-sqlite.sha256
+    - name: Build Hermes with the patched library in the original build stage
+      run: |-
+        set -eu
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path('gabriel/hermes/Dockerfile')
+        text=p.read_text()
+        a='RUN apk add --no-cache'
+        b="    && CFLAGS="
+        assert text.count(a)==1 and text.count(b)==1
+        text=text.replace(a,"COPY qa-sqlite3.c qa-sqlite3.h qa-sqlite.sha256 /tmp/\n"+a)
+        text=text.replace('    && make install','    && cmp sqlite3.c /tmp/qa-sqlite3.c && cmp sqlite3.h /tmp/qa-sqlite3.h ' + chr(92) + "\n    && make install")
+        text=text.replace("sqlite3.sqlite_version == '3.54.1'", "sqlite3.sqlite_version == '3.56.0'")
+        Path('qa-hermes.Dockerfile').write_text(text.replace(b,"    && cp /tmp/qa-sqlite3.c sqlite3.c && cp /tmp/qa-sqlite3.h sqlite3.h "+chr(92)+"\n"+b))
+        PY
+        git diff --exit-code -- gabriel
+        test -z "$(git ls-files --others --exclude-standard -- gabriel)"
+        docker build -q -f qa-hermes.Dockerfile -t gabriel-hermes-qa .
+    - name: Replace the stale APK record with a signed package of the same runtime bytes
+      run: |-
+        set -eu
+        lib=$(docker run --rm --network none --entrypoint readlink gabriel-hermes-qa -f /usr/lib/libsqlite3.so.0)
+        docker run --rm --network none --entrypoint apk gabriel-hermes-qa info --who-owns "$lib" | grep -F 'sqlite-libs-3.53.4-r0'
+        umask 077
+        key="$RUNNER_TEMP/sqlite-qa.rsa"
+        openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$key" 2>/dev/null
+        trap 'rm -f "$key" "$key.pub"' EXIT
+        openssl pkey -in "$key" -pubout -out "$key.pub"
+        cat > qa-package.Dockerfile <<'DOCKERFILE'
+        FROM gabriel-hermes-qa AS package
+        COPY qa-sqlite.sha256 /tmp/qa-sqlite.sha256
+        USER 0:0
+        RUN --network=none --mount=type=secret,id=signkey,required=true set -eu; \
+            root=/tmp/payload; mkdir -p "$root/usr/lib" "$root/usr/share/gabriel-sqlite"; \
+            cp -a /usr/lib/libsqlite3.so* "$root/usr/lib/"; \
+            cd "$root"; lib=$(readlink -f usr/lib/libsqlite3.so.0); \
+            sha256sum "${lib#"$root"/}" > usr/share/gabriel-sqlite/library.sha256; \
+            cp /tmp/qa-sqlite.sha256 usr/share/gabriel-sqlite/amalgamation.sha256; \
+            echo '2f98790dd224128726c92a5771334d50fbab5f3a' > usr/share/gabriel-sqlite/source-commit.txt; \
+            /opt/hermes/.venv/bin/python -c 'import sqlite3; print(sqlite3.connect(":memory:").execute("select sqlite_source_id()").fetchone()[0])' > usr/share/gabriel-sqlite/source-id.txt; \
+            apk mkpkg --sign-key /run/secrets/signkey --files "$root" --output /sqlite-libs.apk \
+                --info name:sqlite-libs --info version:3.56.0_pre20261216-r0 --info origin:sqlite \
+                --info "arch:$(apk --print-arch)" --info license:blessing --info url:https://sqlite.org/ \
+                --info 'description:SQLite upstream development snapshot 2f98790 for isolated qualification' \
+                --info 'maintainer:Gabriel isolated QA build' --info depends:musl --info provides:so:libsqlite3.so.0=0
+
+        FROM gabriel-hermes-qa
+        USER 0:0
+        RUN --network=none --mount=from=package,source=/sqlite-libs.apk,target=/tmp/sqlite-libs.apk,ro --mount=type=secret,id=pubkey,target=/tmp/qa-keys/build.pub,required=true set -eu; \
+            mkdir /tmp/no-keys; \
+            if apk --keys-dir /tmp/no-keys verify /tmp/sqlite-libs.apk; then exit 1; fi; \
+            apk --keys-dir /tmp/qa-keys verify /tmp/sqlite-libs.apk; \
+            rm -f /usr/lib/libsqlite3.so*; \
+            apk --no-network --keys-dir /tmp/qa-keys add /tmp/sqlite-libs.apk; \
+            cd /; sha256sum -c /usr/share/gabriel-sqlite/library.sha256
+        USER 10001:10001
+        DOCKERFILE
+        docker build --secret id=signkey,src="$key" --secret id=pubkey,src="$key.pub" -q -f qa-package.Dockerfile -t gabriel-hermes-owned .
+        before=$(docker run --rm --network none --entrypoint sha256sum gabriel-hermes-qa "$lib")
+        after=$(docker run --rm --network none --entrypoint sha256sum gabriel-hermes-owned "$lib")
+        test "$before" = "$after"
+        echo "$after"
+        docker run --rm --network none --entrypoint apk gabriel-hermes-owned info --who-owns "$lib" | grep -F 'sqlite-libs-3.56.0_pre20261216-r0'
+        docker run --rm --network none --entrypoint /opt/hermes/.venv/bin/python gabriel-hermes-owned -c 'import pathlib, sqlite3; p=pathlib.Path("/usr/lib/libsqlite3.so.0").resolve(); assert {line.split()[-1] for line in open("/proc/self/maps") if "libsqlite3.so" in line}=={str(p)}; print("Verified runtime mapping",p)'
+    - name: Run native nonroot SQLite feature and transaction regression
+      run: |-
+        set -eu
+        docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint /opt/hermes/.venv/bin/python gabriel-hermes-owned - <<'PY'
+        import os,sqlite3
+        assert os.getuid()==10001 and sqlite3.sqlite_version=='3.56.0'
+        db=sqlite3.connect(':memory:')
+        source_id=db.execute('select sqlite_source_id()').fetchone()[0]
+        assert 'bbbd431a20ffcc90d52cffd1e35eff7eeaef507b686aba88b1374b610bfd6377' in source_id, source_id
+        print('SQLite source ID',source_id)
+        options={r[0] for r in db.execute('pragma compile_options')}
+        assert {'ENABLE_FTS5','ENABLE_SESSION','ENABLE_PREUPDATE_HOOK','SECURE_DELETE'} <= options
+        db.execute("create virtual table notes using fts5(body,prefix='2 3')")
+        db.executemany("insert into notes(body) values(?)",[('blue iris',),('blue sky',),('iris garden',)])
+        db.commit()
+        assert db.execute("select count(*) from notes where notes match 'blu*'").fetchone()==(2,)
+        assert db.execute("select rowid from notes where notes match 'NEAR(blue iris)'").fetchall()==[(1,)]
+        db.execute("delete from notes where rowid=1")
+        db.rollback()
+        assert db.execute('select count(*) from notes').fetchone()==(3,)
+        assert db.execute('pragma integrity_check').fetchone()==('ok',)
+        print('Generated SQLite feature, search and rollback checks passed')
+        PY
+    - name: Apply existing Hermes scan threshold to the exact built image
+      env:
+        GABRIEL_SCAN_DISK_CACHE: '1'
+      run: |-
+        set -eu
+        status=0
+        bash tooling/scripts/gabriel_image_scan.sh "$(docker image inspect -f '{{.Id}}' gabriel-hermes-owned)" "$RUNNER_TEMP/report" gabriel/security/hermes-runtime.openvex.json > "$RUNNER_TEMP/scan.log" 2>&1 || status=$?
+        if test -s "$RUNNER_TEMP/report/summary.json"; then jq -c '{scan_exit,secret_exit,severity_counts,source_secret_matches}' "$RUNNER_TEMP/report/summary.json"; fi
+        if test -s "$RUNNER_TEMP/report/vulnerabilities.json"; then jq -r '.matches[] | select(.vulnerability.severity=="High" or .vulnerability.severity=="Critical") | select(.artifact.name=="sqlite-libs") | .vulnerability.id | select(test("^CVE-[0-9]{4}-[0-9]+$"))' "$RUNNER_TEMP/report/vulnerabilities.json"; fi
+        exit "$status"
+      id: scan
+    - name: Verify the scanned SBOM identifies the installed SQLite package and library
+      if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+      run: |-
+        set -eu
+        lib=$(docker run --rm --network none --entrypoint readlink gabriel-hermes-owned -f /usr/lib/libsqlite3.so.0)
+        jq -e --arg lib "${lib#/}" '[.artifacts[] | select(.type=="apk" and .name=="sqlite-libs")] as $p | ($p|length)==1 and $p[0].version=="3.56.0_pre20261216-r0" and any($p[0].metadata.files[]?; ((.path|ltrimstr("/"))==$lib))' "$RUNNER_TEMP/report/sbom.json" >/dev/null
+        echo 'Verified SBOM package identity and shared-library path'
+    - name: Run the unchanged native supervisor scenario suite on the scanned image
+      if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+      env:
+        REDAMON_TEST_FILE_TIMEOUT: '900'
+      shell: bash
+      run: |
+        set -euo pipefail
+        exec > "$RUNNER_TEMP/supervision.log" 2>&1
+        set -euo pipefail
+        export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/hermes-db"
+        export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/hermes-provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/hermes-evidence"
+        export GABRIEL_TOOLBUS_TLS_DIR="$RUNNER_TEMP/hermes-toolbus"
+        mkdir -p "$RUNNER_TEMP/hermes-qualification"
+        git rev-parse HEAD > "$RUNNER_TEMP/hermes-qualification/source-sha.txt"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        python3 tooling/scripts/gabriel_toolbus_prepare.py "$GABRIEL_TOOLBUS_TLS_DIR"
+        cat > qa-supervisor-override.yml <<'OVERRIDE'
+        services:
+          hermes:
+            image: gabriel-hermes-owned
+            pull_policy: never
+        OVERRIDE
+        compose=(docker compose -p gabriel-hermes-check -f compose.gabriel-identity.yml -f compose.gabriel-tool-tests.yml -f compose.gabriel-hermes-tests.yml -f qa-supervisor-override.yml)
+        trap '"${compose[@]}" --profile test down --volumes --remove-orphans' EXIT
+        "${compose[@]}" --profile test build identity-tests investigation-tools
+        if ! "${compose[@]}" up -d --no-build --wait identity-db investigation-tools hermes; then
+          "${compose[@]}" ps >&2 || true
+          docker inspect gabriel-hermes-check-hermes-1 --format '{{json .State.Health}}' >&2 || true
+          "${compose[@]}" logs --no-color --tail 200 hermes investigation-tools >&2 || true
+          exit 1
+        fi
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m gabriel.identity.hermes_qualification --configurations > "$RUNNER_TEMP/hermes-qualification/configurations.json"
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --assert=plain --tb=short testing/gabriel_identity/test_hermes_supervisor_integration.py::test_hermes_plans_delegates_two_independent_agents_reports_and_replays
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py --strict --parallel 1
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_toolbus_transport_integration.py --strict --parallel 1
+        if ! "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_model_evaluation.py testing/gabriel_identity/test_hermes_qualification.py testing/gabriel_identity/test_hermes_supervisor.py testing/gabriel_identity/test_hermes_supervisor_integration.py testing/gabriel_identity/test_specialist_agents.py testing/gabriel_identity/test_specialist_agents_integration.py testing/gabriel_identity/test_workbench_integration.py --strict --parallel 1; then
+          "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests -m pytest -q --assert=plain --tb=line testing/gabriel_identity/test_hermes_supervisor_integration.py::test_actual_https_supervisor_page_and_preflight_require_csrf_and_expose_blockers || true
+          exit 1
+        fi
+        "${compose[@]}" --profile test run --rm --no-deps -T --entrypoint python identity-tests tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_machine_integration.py --strict --parallel 1
+        test "$(docker inspect gabriel-hermes-check-hermes-1 --format '{{.Image}}')" = "$(docker image inspect gabriel-hermes-owned --format '{{.Id}}')"
+        docker inspect gabriel-hermes-check-hermes-1 > "$RUNNER_TEMP/hermes-inspect.json"
+        python3 testing/gabriel_hermes/assert_isolation.py "$RUNNER_TEMP/hermes-inspect.json"
