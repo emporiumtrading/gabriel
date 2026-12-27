@@ -136,7 +136,7 @@ Required R1 screens: sign-in/team scope; operations overview and coverage gaps; 
 
 | ID | Required behavior | Release / owner | Acceptance references |
 | --- | --- | --- | --- |
-| GAB-027 | Implement twelve specialist contracts progressively; R1 includes health, triage, scoping, intelligence and proactive hunting; each enabled role needs real tools and evaluation evidence | R1/R2 / AI lead | T22, L-T01, L-T02 |
+| GAB-027 | Implement and verify all thirteen specialist contracts and 260 cataloged skills in R1; each enabled role needs real tools and evaluation evidence | R1/R2 / AI lead | T22, L-T01, L-T02 |
 | GAB-028 | Coordinate specialists through bounded tasks with cost/time/step limits, cancellation, duplicate suppression, explicit disagreement and a shared policy-controlled browser gateway | R1 / AI + backend | T20–T22, T29, B-T08, B-T26 |
 | GAB-029 | Support configurable approved model routing, including an NVIDIA-backed option alongside OpenRouter where validated; fallback must preserve residency, privacy, capability, budgets and evidence quality | R1 for enabled routes / AI + security | T05, T21, T22, B-T20, P-T02 |
 | GAB-030 | Start with versioned analyst-reviewed defensive playbooks covering the named hunt domains, evidence criteria, benign alternatives, permissions, escalation and review dates | R1 / detection + analyst | L-T01, L-T02, D-T03 |
@@ -156,11 +156,11 @@ Required R1 screens: sign-in/team scope; operations overview and coverage gaps; 
 | GAB-039 | Operate within declared capacity, cost and recovery limits; distinguish optional connector continuity from browser-session visibility | R1/R4 / platform lead | T15, T29, T30, D-T04, L-T08 |
 | GAB-040 | Apply SSDLC, requirement traceability, bounded repair loops and G0–G5 release gates; pre/post-release UAT and regression are mandatory | All releases / engineering + release | T31, T32, T34, P-T05, P-T06 |
 
-## 6. Twelve-specialist operating model
+## 6. Thirteen-specialist operating model
 
-Twelve roles are not twelve required simultaneous models or a verified count of RedAmon providers. Enable a role only when its input contracts, permissions, tools and quality tests exist.
+Thirteen roles are not thirteen required simultaneous models or a verified count of RedAmon providers. R1 requires verification of all thirteen local specialist contracts and 260 cataloged skills (20 per role). The historical release allocations below describe the original functional roadmap, not exclusions from R1 local verification. Catalog membership does not establish live-model, tool or production qualification. Enable a role only when its input contracts, permissions, tools and quality tests exist.
 
-| Role | Responsibility | First release |
+| Role | Responsibility | Original release allocation |
 | --- | --- | --- |
 | 1. Telemetry health | Detect stale sources, missing coverage and collection gaps | R1 |
 | 2. Alert triage | Prioritize supported observations and explain uncertainty | R1 |
@@ -174,6 +174,7 @@ Twelve roles are not twelve required simultaneous models or a verified count of 
 | 10. Cloud/container/supply chain | Correlate configuration and component risk to deployments | R2 |
 | 11. Response/remediation | Prepare impact-aware response plans; execute only through R3 gates | R2 proposals; R3 execution |
 | 12. Recovery/learning | Verify recovery and propose validated lessons | R2 specialist; foundational memory in R1 |
+| 13. Malware/memory/exploit | Analyze authorized evidence of malware, memory artifacts and possible exploitation; preserve uncertainty and propose read-only next steps | R1 local contract; quality and live tool/model qualification remain gated |
 
 The shared output contract includes observations, evidence IDs, source times, hypotheses, alternatives, contradictions, uncertainty, proposed next step, model/prompt/tool versions and cost. Store concise decision/evidence records rather than private chain-of-thought. Multiple agents repeating the same inference are not independent evidence. A coordinator may request more evidence or escalate disagreement; majority voting cannot authorize an action.
 

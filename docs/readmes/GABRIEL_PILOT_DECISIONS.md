@@ -38,7 +38,7 @@ Initial evaluation candidates:
 - OpenRouter `google/gemini-2.5-flash`: bounded escalation for difficult correlations and review.
 - NVIDIA `nvidia/nemotron-3-super-120b-a12b`: text-reasoning fallback after endpoint capability, account terms, privacy and cost admission. Do not assume a hosted prototype endpoint has production terms or unlimited free capacity.
 
-These are a small shared pool for twelve specialist roles. Deterministic local processing runs first; invoke relevant roles selectively. Model roles and model vendors are independent; repeated votes are not independent evidence. Evaluate available candidates against the lab corpus before enabling actual defensive conclusions.
+These are a small shared pool for thirteen specialist roles; the R1 catalog tracks 260 skills (20 per role). Catalog membership does not confer model, tool or production qualification. Deterministic local processing runs first; invoke relevant roles selectively. Model roles and model vendors are independent; repeated votes are not independent evidence. Evaluate available candidates against the lab corpus before enabling actual defensive conclusions.
 
 At research time OpenRouter listed Flash Lite at $0.10/M input and $0.40/M output, and Flash at $0.30/M input and $2.50/M output. These are reference prices, not permanent quotes or a spending guarantee. Pin the actual provider/endpoint, permitted model ID/version, price limits and review date at admission. Revalidate prices/capabilities before dispatch.
 
