@@ -112,26 +112,39 @@ jobs:
               subprocess.run(['xdotool','windowactivate','--sync',window],check=True,timeout=5)
               def key(combo):
                   subprocess.run(['xdotool','key','--clearmodifiers',combo],check=True,timeout=5)
+              def physical_window():
+                  result=subprocess.check_output(['xdotool','getwindowgeometry','--shell',window],text=True,timeout=5)
+                  pairs=dict(line.split('=',1) for line in result.splitlines() if '=' in line)
+                  return {'width':int(pairs['WIDTH']),'height':int(pairs['HEIGHT'])}
               baseline=None
+              physical=None
               success=False
               try:
                   key('ctrl+0')
                   baseline=wait_for(lambda: (m if abs((m:=qa_metrics(cdp,session))['dpr']-1)<0.01 else None),5)
                   receipt.data['normal']=baseline
+                  physical=physical_window()
+                  receipt.data['normal_physical_window']=physical
                   receipt.check('native_baseline',baseline['width']>900 and abs(baseline['visualScale']-1)<0.01)
                   current=baseline
-                  for _ in range(5):
+                  # Real Brave/Chrome native zoom ladders differ. Measure each actual step
+                  # instead of assuming five shortcuts; require the same exact 200% target.
+                  receipt.data['zoom_steps']=[]
+                  for _ in range(12):
                       prior=current['dpr']
                       key('ctrl+equal')
                       current=wait_for(lambda: (m if (m:=qa_metrics(cdp,session))['dpr']>prior+0.01 else None),5)
+                      receipt.data['zoom_steps'].append(current['dpr'])
+                      receipt.save()
                       if current['dpr']>=1.99:
                           break
                   key('Escape')
                   current=qa_metrics(cdp,session)
                   receipt.data['zoomed']=current
+                  receipt.data['zoomed_physical_window']=physical_window()
                   receipt.check('actual_200_percent',abs(current['dpr']/baseline['dpr']-2)<0.02)
                   receipt.check('not_pinch_or_device_emulation',abs(current['visualScale']-1)<0.01 and
-                      abs(current['outerWidth']-baseline['outerWidth'])<=2 and
+                      receipt.data['zoomed_physical_window']==physical and
                       abs(2*current['width']-baseline['width'])<=12)
                   receipt.check('no_page_horizontal_overflow',current['documentWidth']<=current['width']+1)
                   yield receipt
@@ -141,7 +154,7 @@ jobs:
                       key('ctrl+0')
                       restored=wait_for(lambda: (m if abs((m:=qa_metrics(cdp,session))['dpr']-baseline['dpr'])<0.01 else None),5)
                       receipt.data['restored']=restored
-                      receipt.check('zoom_reset',abs(restored['width']-baseline['width'])<=12)
+                      receipt.check('zoom_reset',abs(restored['width']-baseline['width'])<=12 and physical is not None and physical_window()==physical)
                   receipt.data['status']='PASS' if success else 'FAIL'
                   receipt.save()
 
