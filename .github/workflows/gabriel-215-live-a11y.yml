@@ -45,6 +45,78 @@ jobs:
               return alpha===0?[0,0,0,0]:[0,1,2].map(i=>(a[i]*a[3]+b[i]*b[3]*(1-a[3]))/alpha).concat(alpha);
             };
             const lum=c=>[0,1,2].map(i=>c[i]/255).map(x=>x<=0.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+            // Bound legacy sRGB linear/radial gradient colors over their ancestor backgrounds.
+            // These are conservative computed-style intervals, not pixel/paint or WCAG certification.
+            // Keep the original diagnostic's omissions and counts separate.
+            const gradient={target:0,proved:0,below:0,inconclusive:0,unsupported:0,records:[]};
+            const validColor=c=>c&&c.every(Number.isFinite)&&c.slice(0,3).every(x=>x>=0&&x<=255)&&c[3]>=0&&c[3]<=1;
+            const clip=(x)=>Math.max(0,Math.min(255,x));
+            const splitTop=s=>{
+              const parts=[];let depth=0,start=0;
+              for(let i=0;i<s.length;i++){
+                if(s[i]==='(')depth++;
+                if(s[i]===')')depth--;
+                if(depth<0)return null;
+                if(s[i]===','&&depth===0){parts.push(s.slice(start,i).trim());start=i+1;}
+              }
+              if(depth!==0)return null;
+              return parts.concat(s.slice(start).trim());
+            };
+            const gradientStops=s=>{
+              const match=s.match(/^(linear|radial)-gradient\((.*)\)$/);
+              if(!match)return null;
+              const parts=splitTop(match[2]);
+              if(!parts)return null;
+              // Reject non-legacy interpolation, multiple layers, and unsupported stop syntax.
+              if(match[1]==='linear'&&/^(?:-?[\d.]+(?:deg|rad|turn|grad)|to (?:left|right|top|bottom)(?: (?:left|right|top|bottom))?)$/.test(parts[0]))parts.shift();
+              if(match[1]==='radial'&&/^(?:(?:ellipse|circle)(?: (?:closest-side|closest-corner|farthest-side|farthest-corner))? )?at (?:center|left|right|top|bottom|-?[\d.]+(?:%|px))(?: (?:center|left|right|top|bottom|-?[\d.]+(?:%|px)))?$/.test(parts[0]))parts.shift();
+              const stops=parts.map(p=>{
+                const m=p.match(/^(rgba?\([^()]+\))(?:\s+-?[\d.]+(?:%|px))?(?:\s+-?[\d.]+(?:%|px))?$/);
+                return m?rgb(m[1]):null;
+              });
+              return stops.length>=2&&stops.every(validColor)?stops:null;
+            };
+            const compositeBounds=(bounds,colors)=>{
+              const amin=Math.min(...colors.map(c=>c[3])),amax=Math.max(...colors.map(c=>c[3]));
+              return [0,1,2].map(i=>{
+                const p=colors.map(c=>c[i]*c[3]);
+                return [clip(Math.min(...p)+(1-amax)*bounds[i][0]),clip(Math.max(...p)+(1-amin)*bounds[i][1])];
+              });
+            };
+            const qaGradient=(el,cs)=>{
+              const fail=reason=>({status:'unsupported',reason});
+              const fg=rgb(cs.color),size=parseFloat(cs.fontSize),weight=parseFloat(cs.fontWeight);
+              if(!validColor(fg)||fg[3]!==1||cs.textShadow!=='none'||(cs.webkitTextFillColor&&cs.webkitTextFillColor!==cs.color)||!Number.isFinite(size)||!Number.isFinite(weight))return fail('foreground');
+              const chain=[];for(let a=el;a;a=a.parentElement)chain.unshift(getComputedStyle(a));
+              let bounds=[[0,255],[0,255],[0,255]],layers=0;
+              for(const s of chain){
+                if(s.opacity!=='1'||s.filter!=='none'||s.mixBlendMode!=='normal'||s.backdropFilter!=='none'||!s.backgroundBlendMode.split(',').every(x=>x.trim()==='normal')||(s.maskImage&&s.maskImage!=='none'))return fail('compositing');
+                if(!s.backgroundClip.split(',').every(x=>['border-box','padding-box'].includes(x.trim())))return fail('clip');
+                const c=rgb(s.backgroundColor);
+                if(!validColor(c))return fail('background_color');
+                bounds=compositeBounds(bounds,[c]);
+                if(s.backgroundImage!=='none'){
+                  const images=splitTop(s.backgroundImage);
+                  if(!images)return fail('image_layers');
+                  for(const image of images.reverse()){
+                    const stops=gradientStops(image);
+                    if(!stops)return fail('nonlegacy_or_unsupported_image');
+                    const painted=compositeBounds(bounds,stops);
+                    // Include the base background as well (e.g. at an unpainted gradient edge).
+                    bounds=bounds.map((b,i)=>[Math.min(b[0],painted[i][0]),Math.max(b[1],painted[i][1])]);layers++;
+                  }
+                }
+              }
+              if(!layers)return fail('no_gradient');
+              const low=lum(bounds.map(b=>b[0])),high=lum(bounds.map(b=>b[1])),l=lum(fg);
+              const ratio=b=>(Math.max(l,b)+.05)/(Math.min(l,b)+.05);
+              const lower=l>=low&&l<=high?1:Math.min(ratio(low),ratio(high));
+              const upper=Math.max(ratio(low),ratio(high));
+              const threshold=size>=24||(size>=18.6666667&&weight>=700)?3:4.5;
+              // Retain unrounded ratios so rounded values cannot create a pass.
+              return {status:lower>=threshold?'proved':upper<threshold?'below':'inconclusive',
+                lower,upper,threshold,layers};
+            };
             const skip=why=>{counts.unsupported++;reasons[why]=(reasons[why]||0)+1};
             for(const root of roots) {
               const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -69,7 +141,13 @@ jobs:
                   if(s.backgroundClip!=='border-box'&&s.backgroundClip!=='padding-box'){unsupported='background_clip';break;}
                   background=over(background,c);
                 }
-                if(unsupported){skip(unsupported);continue;}
+                if(unsupported){
+                  skip(unsupported);
+                  if(unsupported==='image_or_gradient'){
+                    const result=qaGradient(el,cs);gradient.target++;gradient[result.status]++;gradient.records.push(result);
+                  }
+                  continue;
+                }
                 const foreground=rgb(cs.color);
                 if(!foreground||background[3]!==1||cs.textShadow!=='none'||(cs.webkitTextFillColor&&cs.webkitTextFillColor!==cs.color)){
                   skip('unresolved_text_or_background');continue;
@@ -89,7 +167,7 @@ jobs:
               }
             }
             const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
-            return {counts,unsupported_reasons:reasons,findings:[...findings.values()],viewport:innerWidth,
+            return {counts,gradient,unsupported_reasons:reasons,findings:[...findings.values()],viewport:innerWidth,
               document_width:document.documentElement.scrollWidth,unique_ids:ids.length===new Set(ids).size,
               landmarks:document.querySelectorAll('main#main').length===1&&document.querySelectorAll('main h1').length===1&&!!document.documentElement.lang,
               no_positive_tabindex:![...document.querySelectorAll('[tabindex]')].some(e=>e.tabIndex>0),
@@ -139,7 +217,19 @@ jobs:
                           "unnamed_control_found":ax["unnamed"].get("button")==1,
                           "named_control_present":ax["controls"].get("button",0)>=2,
                           "status_in_ax_tree":any(k.startswith("status:") for k in ax["live_roles"])}
-                  r=dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="fixture",checks=checks,style=data,ax=ax)
+                  # Exercise proof, inadequate contrast, uncertainty, and unsupported interpolation.
+                  # Mutations affect only the inert generated fixture, never the product.
+                  controls={"mixed_interval":data["gradient"]}
+                  for label,bg,color in (
+                      ("dark_pass","linear-gradient(90deg, rgb(0,0,0), rgb(20,20,20))","rgb(255,255,255)"),
+                      ("dark_fail","linear-gradient(90deg, rgb(0,0,0), rgb(20,20,20))","rgb(10,10,10)"),
+                      ("alpha_pass","linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.1))","rgb(255,255,255)"),
+                      ("radial_pass","radial-gradient(ellipse at 75% 0px, rgba(255,255,255,.03), rgba(255,255,255,.1) 720px)","rgb(255,255,255)"),
+                      ("multi_layer_pass","linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.1)), linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.1))","rgb(255,255,255)"),
+                      ("nonlegacy_rejected","linear-gradient(90deg in oklab, rgb(0,0,0), rgb(20,20,20))","rgb(255,255,255)")):
+                      cdp.evaluate(s,"(()=>{const e=document.querySelector('.gradient');e.style.background="+json.dumps(bg)+";e.style.color="+json.dumps(color)+";return true})()")
+                      controls[label]=cdp.evaluate(s,QA_JS)["gradient"]
+                  r=dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="fixture",checks=checks,style=data,ax=ax,gradient_controls=controls)
                   (output/(family+"-a11y-fixture.json")).write_text(json.dumps(r,indent=2)+"\n")
                   assert all(checks.values()),"a11y test method fixture failed"
               finally:
@@ -229,7 +319,7 @@ jobs:
           stages=("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence","reminders","activity-live","consent","stopped","session-expired")
           categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,"navigation_checks":18,"checks":25,"workbench_checks":42}
           dest.mkdir(parents=True,exist_ok=True)
-          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast diagnostic; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
+          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast diagnostic including legacy linear and radial gradient intervals; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
           def read_one(filename):
               paths=list(root.rglob(filename))
               return json.loads(paths[0].read_text()) if len(paths)==1 else None
@@ -240,10 +330,37 @@ jobs:
           fixture=read_one(family+"-a11y-fixture.json")
           report["fixture"]=fixture
           check("fixture",pinned(fixture,"fixture") and len(fixture["checks"])==6 and all(fixture["checks"].values()))
+          def valid_gradient(g, target, status=None):
+              if not g or type(target) is not int or target<0 or g.get("target")!=target:return False
+              names=("proved","below","inconclusive","unsupported")
+              if any(type(g.get(k)) is not int or g[k]<0 for k in names):return False
+              records=g.get("records",[])
+              if len(records)!=target or sum(g[k] for k in names)!=target:return False
+              if any(g[k]!=sum(x.get("status")==k for x in records) for k in names):return False
+              for x in records:
+                  if x["status"]=="unsupported":
+                      if not x.get("reason"):return False
+                  else:
+                      lo,hi,t=x["lower"],x["upper"],x["threshold"]
+                      if not 1<=lo<=hi<=21.000001 or t not in (3,4.5) or x["layers"]<1:return False
+                      if x["status"]!=("proved" if lo>=t else "below" if hi<t else "inconclusive"):return False
+              return status is None or g[status]==target
+          expected_controls={"mixed_interval":"inconclusive","dark_pass":"proved","dark_fail":"below","alpha_pass":"proved","radial_pass":"proved","multi_layer_pass":"proved","nonlegacy_rejected":"unsupported"}
+          controls=fixture.get("gradient_controls",{}) if fixture else {}
+          check("gradient_fixture_controls",set(controls)==set(expected_controls) and all(valid_gradient(controls[k],1,v) for k,v in expected_controls.items()))
+          gradient_totals={k:0 for k in ("target","proved","below","inconclusive","unsupported")}
+          gradient_rows_ok=True
           for stage in stages:
               r=read_one(family+"-a11y-"+stage+".json")
               report["stages"][stage]=r
               check(stage,pinned(r,stage) and [x["width"] for x in r.get("rows",[])]==[390,768,1280] and all(len(x["checks"])==(11 if stage in ("reminders","activity-live") else 10) and all(type(v) is bool and v for v in x["checks"].values()) for x in r["rows"]))
+              for row in r.get("rows",[]) if r else []:
+                  style=row["style"];g=style.get("gradient",{})
+                  expected_count=style["unsupported_reasons"].get("image_or_gradient",0)
+                  gradient_rows_ok=valid_gradient(g,expected_count,"proved") and gradient_rows_ok
+                  for k in gradient_totals:gradient_totals[k]+=g.get(k,0)
+          report["gradient_totals"]=gradient_totals
+          check("gradient_all_original_omissions_proved",gradient_rows_ok and gradient_totals["target"]==33 and gradient_totals["proved"]==33)
           original=read_one(family+".json")
           check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
           if original:
