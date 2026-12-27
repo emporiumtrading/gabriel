@@ -1,0 +1,347 @@
+name: Exact R1 candidate native browser zoom and keyboard regression
+on:
+  push:
+    branches: ['qa/frozen-upgrade-fa74281']
+    paths: ['.github/workflows/gabriel-215-browser-zoom.yml']
+permissions:
+  contents: read
+jobs:
+  native-zoom:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, brave]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact combined candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: '5f623613f59648ad10580c6d506d3506b1989595'
+          persist-credentials: false
+      - name: Verify source and prepare test-only browser harness overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '5f623613f59648ad10580c6d506d3506b1989595'
+          test "$(git rev-parse HEAD^{tree})" = '9e7f691b4008dc73973b17491aff80a562a2b6b7'
+          test -z "$(git status --porcelain)"
+          df -h "$RUNNER_TEMP"
+          python3 - "$GITHUB_WORKSPACE" "$RUNNER_TEMP/zoom-overlay" <<'PY_OVERLAY'
+          """Prepare a test-only overlay of the pinned browser harness, never product bytes."""
+          import ast
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          source=Path(sys.argv[1])
+          destination=Path(sys.argv[2])
+          candidate="5f623613f59648ad10580c6d506d3506b1989595"
+          tree="9e7f691b4008dc73973b17491aff80a562a2b6b7"
+          lab_sha="1d8eebc79863c3870129b6024aa0e370e619cc9b"
+          wrapper_sha="05a391ae057a156343ad284e3599e1a8816d3013"
+          def git_hash(path):
+              return subprocess.check_output(["git","hash-object",str(path)],text=True).strip()
+          lab=source/"testing/gabriel_browser/lab.py"
+          wrapper=source/"tooling/scripts/gabriel_browser_check.sh"
+          if (git_hash(lab),git_hash(wrapper))!=(lab_sha,wrapper_sha):
+              raise SystemExit("exact harness inputs differ")
+          destination.mkdir(mode=0o700,parents=True,exist_ok=False)
+          text=lab.read_text()
+          original=text
+
+          def once(s,old,new):
+              if s.count(old)!=1:
+                  raise SystemExit("unexpected overlay anchor count")
+              return s.replace(old,new,1)
+
+          helper=r'''
+          # QA-only regression hook; no application or extension code is changed.
+          from contextlib import contextmanager
+          QA_SOURCE="5f623613f59648ad10580c6d506d3506b1989595"
+          QA_TREE="9e7f691b4008dc73973b17491aff80a562a2b6b7"
+
+          def qa_metrics(cdp,session):
+              return cdp.evaluate(session, """({width:innerWidth, height:innerHeight,
+                  outerWidth:outerWidth, dpr:devicePixelRatio, visualScale:visualViewport.scale,
+                  documentWidth:document.documentElement.scrollWidth})""")
+
+          class QAReceipt:
+              def __init__(self, family, stage_name, output, method):
+                  self.path=output/(family+'-zoom-'+stage_name+'.json')
+                  self.data=dict(source_sha=QA_SOURCE, source_tree=QA_TREE, browser=family,
+                                 stage=stage_name, method=method, status='FAIL', checks={})
+                  self.save()
+
+              def save(self):
+                  self.path.write_text(json.dumps(self.data,indent=2)+'\n')
+
+              def check(self, name, condition):
+                  self.data['checks'][name]=bool(condition)
+                  self.save()
+                  if not condition:
+                      raise AssertionError('generated zoom check failed: '+name)
+
+          def qa_focus(cdp,session,receipt,selector,check_name):
+              # Tab traversal uses the original CDP keyboard helper, never DOM focus().
+              tab_to(cdp,session,selector)
+              result=cdp.evaluate(session, """(() => {
+                 const e=document.activeElement, r=e.getBoundingClientRect(), cs=getComputedStyle(e);
+                 const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                 return {visible:r.width>0&&r.height>0&&r.left>=-1&&r.right<=innerWidth+1&&
+                     r.top>=-1&&r.bottom<=innerHeight+1&&!!hit&&e.contains(hit),
+                     focusVisible:e.matches(':focus-visible') && cs.outlineStyle!=='none' &&
+                         parseFloat(cs.outlineWidth)>0};
+              })()""")
+              receipt.data[check_name+'_geometry']=result
+              receipt.check(check_name+'_visible',result['visible'])
+              receipt.check(check_name+'_focus_visible',result['focusVisible'])
+
+          @contextmanager
+          def qa_native_zoom(cdp,family,tab,session,output,stage_name):
+              mark(family+':native-zoom-'+stage_name)
+              receipt=QAReceipt(family,stage_name,output,'native browser keyboard zoom Ctrl+=, Ctrl+0')
+              cdp.send('Target.activateTarget',{'targetId':tab})
+              title=cdp.evaluate(session,'document.title')
+              def visible_window():
+                  found=subprocess.run(['xdotool','search','--onlyvisible','--name',re.escape(title)],
+                      capture_output=True,text=True,timeout=5)
+                  return found.stdout.splitlines()[0] if found.stdout.strip() else None
+              window=wait_for(visible_window,10)
+              subprocess.run(['xdotool','windowactivate','--sync',window],check=True,timeout=5)
+              def key(combo):
+                  subprocess.run(['xdotool','key','--clearmodifiers',combo],check=True,timeout=5)
+              baseline=None
+              success=False
+              try:
+                  key('ctrl+0')
+                  baseline=wait_for(lambda: (m if abs((m:=qa_metrics(cdp,session))['dpr']-1)<0.01 else None),5)
+                  receipt.data['normal']=baseline
+                  receipt.check('native_baseline',baseline['width']>900 and abs(baseline['visualScale']-1)<0.01)
+                  current=baseline
+                  for _ in range(5):
+                      prior=current['dpr']
+                      key('ctrl+equal')
+                      current=wait_for(lambda: (m if (m:=qa_metrics(cdp,session))['dpr']>prior+0.01 else None),5)
+                      if current['dpr']>=1.99:
+                          break
+                  key('Escape')
+                  current=qa_metrics(cdp,session)
+                  receipt.data['zoomed']=current
+                  receipt.check('actual_200_percent',abs(current['dpr']/baseline['dpr']-2)<0.02)
+                  receipt.check('not_pinch_or_device_emulation',abs(current['visualScale']-1)<0.01 and
+                      abs(current['outerWidth']-baseline['outerWidth'])<=2 and
+                      abs(2*current['width']-baseline['width'])<=12)
+                  receipt.check('no_page_horizontal_overflow',current['documentWidth']<=current['width']+1)
+                  yield receipt
+                  success=True
+              finally:
+                  if baseline is not None:
+                      key('ctrl+0')
+                      restored=wait_for(lambda: (m if abs((m:=qa_metrics(cdp,session))['dpr']-baseline['dpr'])<0.01 else None),5)
+                      receipt.data['restored']=restored
+                      receipt.check('zoom_reset',abs(restored['width']-baseline['width'])<=12)
+                  receipt.data['status']='PASS' if success else 'FAIL'
+                  receipt.save()
+
+          def qa_sidebar(cdp,session,receipt):
+              selector='nav[aria-label="Main navigation"] a[href="/audit"]'
+              # Reset scroll position only, never keyboard focus. Audit is at the far end.
+              metrics=cdp.evaluate(session, """(() => {
+                 const nav=document.querySelector('nav[aria-label="Main navigation"]');
+                 if(!nav) return null;
+                 nav.scrollLeft=0;
+                 return {width:nav.clientWidth, contentWidth:nav.scrollWidth};
+              })()""")
+              receipt.data['navigation']=metrics
+              receipt.check('horizontal_navigation_present',bool(metrics) and metrics['contentWidth']>metrics['width'])
+              qa_focus(cdp,session,receipt,selector,'audit_link')
+              result=cdp.evaluate(session, """(() => {
+                 const nav=document.activeElement.closest('nav'), r=document.activeElement.getBoundingClientRect(),
+                     n=nav.getBoundingClientRect();
+                 return {scrollLeft:nav.scrollLeft, contained:r.left>=n.left-1&&r.right<=n.right+1};
+              })()""")
+              receipt.data['navigation_after_tab']=result
+              receipt.check('keyboard_reveals_offscreen_navigation',result['scrollLeft']>0 and result['contained'])
+
+          def qa_table(cdp,session,receipt,*,require_overflow=False):
+              selector='main .table-scroll[role="region"][tabindex="0"]'
+              # A table may already fit at 200%; separately require actual overflow at 390px.
+              before=cdp.evaluate(session, """(() => {
+                 const t=document.querySelector(%s);
+                 if(!t) return null;
+                 t.scrollLeft=0;
+                 return {width:t.clientWidth, contentWidth:t.scrollWidth,
+                   named:!!t.getAttribute('aria-label')?.trim(),
+                   columns:t.querySelectorAll('th[scope=col]').length};
+              })()""" % json.dumps(selector))
+              receipt.data['table']=before
+              receipt.check('named_semantic_table_region',bool(before) and before['named'] and before['columns']>=3)
+              if require_overflow:
+                  receipt.check('narrow_table_really_overflows',before['contentWidth']>before['width'])
+              # The region may be taller than the viewport. Verify visible focus and horizontal bounds
+              # rather than requiring the entire table rectangle to fit vertically.
+              tab_to(cdp,session,selector)
+              receipt.check('keyboard_focus_table_region',cdp.evaluate(session, """(() => {
+                  const e=document.activeElement,r=e.getBoundingClientRect(),s=getComputedStyle(e);
+                  return e.matches(':focus-visible') && s.outlineStyle!=='none' &&
+                       r.left>=-1 && r.right<=innerWidth+1 && r.bottom>0 && r.top<innerHeight;
+              })()"""))
+              if before['contentWidth']>before['width']:
+                  keyboard_press(cdp,session,'ArrowRight','ArrowRight',39)
+                  after=wait_for(lambda: cdp.evaluate(session,'document.activeElement.scrollLeft') or None,3)
+                  receipt.data['table_after_arrow']=after
+                  receipt.check('keyboard_scrolls_table',after>0)
+              else:
+                  receipt.check('all_columns_fit',before['contentWidth']<=before['width'])
+
+          def qa_narrow_table(cdp,family,session,output):
+              mark(family+':keyboard-table-at-390')
+              r=QAReceipt(family,'provenance-390',output,'390px CDP viewport only; not native browser zoom')
+              try:
+                  cdp.send('Emulation.setDeviceMetricsOverride',
+                           {'width':390,'height':900,'deviceScaleFactor':1,'mobile':False},session)
+                  metrics=qa_metrics(cdp,session)
+                  r.data['viewport']=metrics
+                  r.check('exact_390_css_px',metrics['width']==390)
+                  r.check('no_page_horizontal_overflow',metrics['documentWidth']<=metrics['width']+1)
+                  # Reset focus to document before traversal; never directly focus the table.
+                  cdp.evaluate(session,'document.activeElement.blur();true')
+                  qa_table(cdp,session,r,require_overflow=True)
+                  r.data['status']='PASS'
+              finally:
+                  cdp.send('Emulation.clearDeviceMetricsOverride',session=session)
+                  r.save()
+
+          '''
+          text=once(text,"def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):",helper+"\ndef workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):")
+          text=once(text,"            visual_check('case-detail')\n","""            visual_check('case-detail')
+                      with qa_native_zoom(cdp,family,tab,session,output,'case-detail') as qa:
+                          qa_sidebar(cdp,session,qa)
+          """)
+          text=once(text,"            visual_check('provenance')\n","""            visual_check('provenance')
+                      with qa_native_zoom(cdp,family,tab,session,output,'provenance-200') as qa:
+                          qa_table(cdp,session,qa)
+                      qa_narrow_table(cdp,family,session,output)
+          """)
+          old='''            mark(family+':workbench-keyboard-consent')
+                      assert any('I approve this selected tab for read-only capture' in name for name in accessible_names(cdp,session,'checkbox'))
+                      assert 'Approve read-only preview and sharing' in accessible_names(cdp,session,'button')
+                      tab_to(cdp,session,'input[name=observe]')
+                      assert not cdp.evaluate(session,'document.activeElement.checked')
+                      keyboard_press(cdp,session,' ','Space',32)
+                      assert cdp.evaluate(session,'document.activeElement.checked')
+                      keyboard_press(cdp,session,'Tab','Tab',9)
+                      assert cdp.evaluate(session,'document.activeElement.matches("form[action$=approve] button")')
+                      # Space uses the button’s native activation, as it did for the checkbox.
+                      keyboard_press(cdp,session,' ','Space',32)
+                      loaded('document.body.innerText.includes("Waiting for extension")')
+          '''
+          new="            with qa_native_zoom(cdp,family,tab,session,output,'consent') as qa:\n"+''.join('    '+line+'\n' for line in old.splitlines())
+          new=new.replace("                tab_to(cdp,session,'input[name=observe]')","                qa_focus(cdp,session,qa,'input[name=observe]','consent_checkbox')")
+          new=new.replace("                # Space uses the button’s native activation", "                qa_focus(cdp,session,qa,'form[action$=approve] button','approval_button')\n                # Space uses the button’s native activation")
+          new=new.replace("                loaded('document.body.innerText.includes(\"Waiting for extension\")')","                loaded('document.body.innerText.includes(\"Waiting for extension\")')\n                qa.check('approved_by_keyboard_at_200',True)")
+          text=once(text,old,new)
+          old='''            cdp.evaluate(session,'document.querySelector("form[action$=stop]").requestSubmit();true')
+                      loaded('Boolean(document.querySelector("input[name=extension_id]"))')
+                      receipt_path='/cases/'+case_id+'/evidence/'+str(captured[0]['evidence_id'])
+          '''
+          new='''            with qa_native_zoom(cdp,family,tab,session,output,'stop') as qa:
+                          qa_focus(cdp,session,qa,'form[action$=stop] button','stop_button')
+                          keyboard_press(cdp,session,' ','Space',32)
+                          loaded('Boolean(document.querySelector("input[name=extension_id]"))')
+                          qa.check('stopped_by_keyboard_at_200',True)
+                      receipt_path='/cases/'+case_id+'/evidence/'+str(captured[0]['evidence_id'])
+          '''
+          text=once(text,old,new)
+          ast.parse(text)
+          (destination/"lab.py").write_text(text)
+          script=wrapper.read_text()
+          script=once(script,'for family in chrome brave; do','for family in "${QA_BROWSER_FAMILY:?missing browser family}"; do')
+          script=once(script,'        -v "$client_dir:/evidence" browser-lab /evidence --browser "$family"',
+             '        -v "$client_dir:/evidence" -v "${QA_ZOOM_HARNESS:?missing overlay}:/repo/testing/gabriel_browser/lab.py:ro" browser-lab /evidence --browser "$family"')
+          (destination/"run.sh").write_text(script)
+          subprocess.run(["bash","-n",str(destination/"run.sh")],check=True)
+          print("Pinned original harness verified, test-only overlay compiled and shell validated")
+          PY_OVERLAY
+          test -z "$(git status --porcelain)"
+      - name: Exercise original browser lab plus native zoom and keyboard
+        shell: bash
+        env:
+          QA_BROWSER_FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          export QA_ZOOM_HARNESS="$RUNNER_TEMP/zoom-overlay/lab.py"
+          bash "$RUNNER_TEMP/zoom-overlay/run.sh" "$RUNNER_TEMP/zoom-original"
+          test -z "$(git status --porcelain)"
+      - name: Verify and retain only generated numeric and boolean receipts
+        if: always()
+        shell: bash
+        env:
+          QA_BROWSER_FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/zoom-original" "$RUNNER_TEMP/zoom-receipt" "$QA_BROWSER_FAMILY" <<'PY_RECEIPT'
+          """Retain only bounded generated measurements; never browser screenshots or raw page content."""
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          dest=Path(sys.argv[2])
+          family=sys.argv[3]
+          source="5f623613f59648ad10580c6d506d3506b1989595"
+          tree="9e7f691b4008dc73973b17491aff80a562a2b6b7"
+          expected={
+              "chrome":"b866a2964538c825538c454de4867973b926650da57ec12dc3328807d768247b",
+              "brave":"590858ed93ab04ac6038db1903e3cece6a557deda5bb25b0e73e9be18306692d",
+          }
+          stages=("case-detail","provenance-200","provenance-390","consent","stop")
+          categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,
+                      "navigation_checks":18,"checks":25,"workbench_checks":42}
+          dest.mkdir(parents=True,exist_ok=True)
+          report=dict(source_sha=source,source_tree=tree,browser=family,scope="generated loopback, no live inference or native operator/UAT",
+                      production_admitted=False,independent_review=False,checks={},stages={})
+          def read_one(filename):
+              paths=list(root.rglob(filename))
+              if len(paths)!=1:
+                  return None
+              return json.loads(paths[0].read_text())
+          def check(key,result):
+              report["checks"][key]=bool(result)
+          marker=root/"source-sha.txt"
+          check("original_source_marker",marker.is_file() and marker.read_text().strip()==source)
+          for stage in stages:
+              data=read_one(family+"-zoom-"+stage+".json")
+              report["stages"][stage]=data
+              check(stage, bool(data) and data["source_sha"]==source and data["source_tree"]==tree and
+                    data["browser"]==family and data["stage"]==stage and data["status"]=="PASS" and
+                    bool(data["checks"]) and all(type(v) is bool and v for v in data["checks"].values()))
+          original=read_one(family+".json")
+          check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and
+                original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
+          if original:
+              report["browser_binary_sha256"]=original["binary_sha256"]
+              report["browser_version"]=original["executable_version"]
+              report["original_check_counts"]={k:len(original.get(k,[])) for k in categories}
+              check("original_118_named_checks",report["original_check_counts"]==categories)
+          else:
+              check("original_118_named_checks",False)
+          packages=list(root.rglob("gabriel-browser-0.4.1.zip"))
+          check("exact_extension_bytes",len(packages)==1 and hashlib.sha256(packages[0].read_bytes()).hexdigest()==
+                "f6a9107765bf110bc6d83e8025dd7ca5bebb3f7aa0a2393981321259e650fced")
+          failure=read_one("failure.json")
+          if failure:
+              report["failure"]={k:failure.get(k) for k in ("status","stage","error_type","frames")}
+          report["status"]="PASS" if all(report["checks"].values()) else "FAIL"
+          (dest/(family+"-zoom-summary.json")).write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({"browser":family,"status":report["status"],"checks":report["checks"]}))
+          sys.exit(0 if report["status"]=="PASS" else 1)
+          PY_RECEIPT
+      - name: Retain bounded generated regression receipts (no raw screenshots or logs)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-r1-zoom-${{ matrix.browser }}
+          path: ${{ runner.temp }}/zoom-receipt/*-zoom-summary.json
+          if-no-files-found: error
+          retention-days: 14
