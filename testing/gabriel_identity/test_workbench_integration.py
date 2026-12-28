@@ -3082,6 +3082,15 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert 'fixture-01' not in review and 'case-91' not in review
     assert 'same device and alert ID' in review
     assert 'Investigation summary' in review and 'Prompt review' in review
+    assert link+'/report' in review
+    code,download,headers=call(server,link+'/report',cookie=cookie)
+    assert code==200 and 'attachment' in headers['Content-Disposition']
+    assert 'Prompt review' in download and 'Specialist coverage' in download
+    assert all(source['evidence'] in download for source in report['sources'])
+    assert not any(secret in download for secret in ('fixture-01','case-91','ba'*16))
+    if include_trace:
+        assert 'Host 1' in download and 'trace identifier' in download
+    assert call(server,link+'/report',csrf,cookie=cookie)[0]==403
     if include_trace:
         assert "ba"*16 not in review and 'Same host and trace identifier' in review
         for step in sequence["steps"]:
@@ -3093,6 +3102,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert call(server,path+'/feed',cookie=cookie)[0]==403
     other=cases.create_case(tenant.token,'Unrelated generated case')
     assert call(server,link.replace(str(case['id']),str(other['id'])),cookie=cookie)[0]==403
+    assert call(server,link.replace(str(case['id']),str(other['id']))+'/report',cookie=cookie)[0]==403
     # Matching a label is insufficient without the gateway's audit binding.
     cases.acquire(tenant.token,case['id'],uuid4(),'{}','Local browser review / '+link.rsplit('/',1)[1],approved=True)
     assert '2 views selected' in call(server,link,cookie=cookie)[1]
@@ -3136,6 +3146,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     artifact.write_bytes(b'generated damaged record')
     code,blocked,_=call(server,link,cookie=cookie)
     assert code==200 and 'Review unavailable' in blocked and 'primary skills ran' not in blocked
+    assert call(server,link+'/report',cookie=cookie)[0]==403
 
 
 def test_imported_hunt_review(cases,tenant,server):

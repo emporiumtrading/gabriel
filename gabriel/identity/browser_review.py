@@ -80,7 +80,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None):
     return [role for role,v in report["roles"].items() if not has_review(v)]
 
 
-def history(service, token, case_id, run_id):
+def history(service, token, case_id, run_id, *, download=False):
     with connection(service._dsn) as conn:
         p = service._human(conn, token, content=True)
         case = service._case(conn, p, case_id)
@@ -88,6 +88,8 @@ def history(service, token, case_id, run_id):
         base = "/cases/" + str(case["id"])
         path = base + "/browser-reviews"
         body = f'<p><a href="{base}">Return to case</a></p>'
+        if download and not run_id:
+            raise AccessDenied("browser_review_not_accessible")
         if not run_id:
             rows = conn.execute(
                 "SELECT e.source_label,max(e.observed_at) AS latest,count(*) AS total" + BOUND
@@ -112,14 +114,25 @@ def history(service, token, case_id, run_id):
             raise AccessDenied("browser_review_not_accessible")
         body += f'<p><a href="{path}">All browser investigations</a></p>'
         if len(rows) > 256:
+            if download:
+                raise AccessDenied("browser_report_limit")
             return body + "<p>Review exceeds the 256 capture limit.</p>"
         samples = []
         try:
             for row in rows:
                 samples = update_views(samples, read_view(service, conn, p, row))
         except EvidenceError:
+            if download:
+                raise AccessDenied("browser_report_unavailable") from None
             return body + "<p>Review unavailable. A required record could not be verified.</p>"
         report = coordinate(str(case["id"]), samples)
+        if download:
+            from gabriel.identity.investigation_report import build
+
+            text = build(run_id, samples, report, len(rows))
+            _audit(conn, "browser.investigation_report_generated", p, case["id"])
+            return text
+        body += f'<p><a href="{path}/{identifier(run_id)}/report">Download investigation report (.txt)</a></p>'
         _audit(conn, "browser.local_review_rebuilt", p, case["id"])
         return body + render(base, report, len(rows))
 

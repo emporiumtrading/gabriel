@@ -1,0 +1,145 @@
+"""Reproducible run-level text report from verified case views only."""
+from collections import defaultdict
+from uuid import UUID
+
+from gabriel.identity import browser_sequences
+
+
+def build(run_id, samples, report, recorded):
+    refs = {s["evidence"]: i for i, s in enumerate(samples, 1)}
+
+    def cite(ids):
+        # Missing citations invalidate the report instead of weakening a claim.
+        numbers = sorted({refs[ref] for ref in ids})
+        if not numbers:
+            raise ValueError("missing_investigation_evidence")
+        return "[" + ", ".join(map(str, numbers)) + "]"
+
+    lines = [
+        "Gabriel | Browser investigation report",
+        f"Run {UUID(str(run_id))}",
+        f"Partial coverage · {len(samples)} selected views from {recorded} recorded captures.",
+        "Rebuilt with current local rules. This snapshot may cover a run still in progress.",
+        "Capture integrity was checked. Source accuracy and compromise remain unverified.",
+        "",
+        "Assessment and escalation",
+    ]
+    concerns = defaultdict(set)
+    for name, role in report["roles"].items():
+        for concern in role.get("concerns", ()):
+            concerns[name, concern["statement"]].update(concern["evidence"])
+    brief = report["incident_brief"]
+    if concerns and (not brief or brief["action"] != "Prompt review"):
+        lines.append("Prompt review · Verify the specialist concerns below.")
+    if brief:
+        lines.append(f'{brief["action"]} · {brief["detail"]} {cite(brief["evidence"])}')
+    elif not concerns and report["priorities"]:
+        lines.append(
+            "Verify scope · Check the source records before deciding whether to escalate."
+        )
+    elif not concerns:
+        lines.append(
+            "Undetermined · The selected records do not justify closing the investigation."
+        )
+    for (name, statement), ids in concerns.items():
+        lines.append(f'{name.replace("_", " ").title()} · {statement} {cite(ids)}')
+        lines.append("  Alternative to check · " + report["roles"][name]["challenge"])
+    lines.append("No containment or external notification is performed by this report.")
+
+    lines.extend(["", "Reported observations and open questions"])
+    for item in report["priorities"]:
+        owner = item["owner"].replace("_", " ").title()
+        lines.append(f'{owner} · {item["summary"]} {cite(item["evidence"])}')
+    for conflict in report["alert_conflicts"]:
+        lines.append(f'{conflict["challenge"]} {cite(conflict["evidence"])}')
+    if not concerns and not report["priorities"] and not report["alert_conflicts"]:
+        lines.append(
+            "No specific review priority was derived. Check coverage and source scope."
+        )
+
+    lines.extend(
+        [
+            "",
+            "Observed scope",
+            "Labels are local to this report. They identify observations, not confirmed victims.",
+        ]
+    )
+    labels = defaultdict(dict)
+    holdings = defaultdict(set)
+    for sample in samples:
+        for event in sample["reported_events"]:
+            for field, value in (("host", event["entity"]), *event["subjects"].items()):
+                if field not in {"host", "account", "program"}:
+                    continue
+                label = labels[field].setdefault(
+                    value, f"{field.title()} {len(labels[field])+1}"
+                )
+                holdings[label].add(sample["evidence"])
+    if not holdings:
+        lines.append("No supported event rows identify the scope.")
+    for label, ids in holdings.items():
+        lines.append(f"{label} {cite(ids)}")
+
+    lines.extend(["", "Event reconstruction and competing explanations"])
+    sequences = browser_sequences.reconstruct(samples, include_scope=True)
+    if not sequences:
+        lines.append(
+            "No supported cross-tab sequence. Obtain independent timestamps and identifiers."
+        )
+    for i, group in enumerate(sequences, 1):
+        scope = ", ".join(labels[k][v] for k, v in group["scope"])
+        lines.append(
+            f'{i}. {scope} · {group["binding"]} · {group["state"].replace("_", " ")} {cite(group["evidence"])}'
+        )
+        lines.append(group["detail"])
+        if group["state"] == "disputed":
+            lines.append(
+                "Ordering withheld. Reconcile source records before treating these events as related."
+            )
+            continue
+        for step in group["steps"]:
+            lines.append(
+                f'  {step["time"]} · {step["category"]} ({step["outcome"]}) {cite(step["evidence"])}'
+            )
+        if group["omitted"]:
+            lines.append(
+                f'{group["omitted"]} further event times omitted. Inspect the cited views.'
+            )
+        lines.append(
+            "Test related activity against routine work or identifier reuse. Compare the original session and change records."
+        )
+        if any(s["category"] == "network" for s in group["steps"]):
+            lines.append(
+                "Network activity alone cannot establish a transfer. Check independent destination and delivery records."
+            )
+    lines.extend(["", "Specialist coverage"])
+    for name, role in report["roles"].items():
+        checks = [
+            r
+            for r in [role["skill"], *role["additional_skills"]]
+            if r["executed"] and r["evidence"]
+        ]
+        lines.append(name.replace("_", " ").title())
+        if role.get("unavailable_batches"):
+            lines.append(f'  Unavailable batches · {role["unavailable_batches"]}')
+        if role["evidence"] and report["packet_count"] == 1:
+            lines.append(f'  {role["finding"]} {cite(role["evidence"])}')
+        if not checks:
+            lines.append("  No evidence-backed check. Additional inputs needed.")
+        for run in checks:
+            lines.append(
+                f'  {run["name"].replace("_", " ")} · {run["status"]} {cite(run["evidence"])}'
+            )
+    lines.extend(
+        [
+            "",
+            "Evidence index",
+            "Numbers refer to retained case evidence. Capture times can differ from event times.",
+        ]
+    )
+    for s in samples:
+        ref = s["evidence"]
+        lines.append(
+            f'[{refs[ref]}] {UUID(ref)} · captured {s["when"]} · {s["table_stats"]["skipped"]} table rows skipped'
+        )
+    return "\n".join(lines) + "\n"

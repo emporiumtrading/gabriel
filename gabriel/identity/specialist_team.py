@@ -185,6 +185,14 @@ class Specialist:
             else "Waiting for relevant typed facts.",
             challenge=result["alternatives"][0]["statement"],
             priority=result["urgency"],
+            concerns=[
+                dict(
+                    statement=note["statement"],
+                    evidence=[ref.split("/")[-1] for ref in note["references"]],
+                )
+                for note in result["hypotheses"]
+                if result["urgency"] == "urgent_review"
+            ],
         )
 
     def abstain(self, doc, reason):

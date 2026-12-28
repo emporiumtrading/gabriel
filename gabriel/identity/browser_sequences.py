@@ -13,7 +13,7 @@ BINDINGS = {
 }
 
 
-def reconstruct(samples):
+def reconstruct(samples, *, include_scope=False):
     streams = defaultdict(list)
     for sample in samples:
         for event in sample.get("reported_events", ()):
@@ -27,7 +27,7 @@ def reconstruct(samples):
                     )
                     break
     findings = []
-    for (_, field, _), rows in streams.items():
+    for (host, field, _), rows in streams.items():
         if len({tab for _, tab, _, _ in rows}) < 2:
             continue
         ordered = sorted(rows, key=lambda row: row[0])
@@ -57,10 +57,28 @@ def reconstruct(samples):
         if not explicit and len(kinds) < 3:
             continue
         refs = list(dict.fromkeys(row[2] for row in ordered))
+        extra = {}
+        if include_scope:
+            # Only the report renderer can see the join keys. Never publish
+            # these identifiers in the API or the exported report.
+            scope = [("host", host)]
+            for key in ("account", "program"):
+                scope.extend(
+                    (key, v)
+                    for v in sorted(
+                        {
+                            ev["subjects"][key]
+                            for _, _, _, ev in ordered
+                            if key in ev["subjects"]
+                        }
+                    )
+                )
+            extra["scope"] = scope
         if reason:
             findings.append(
                 dict(
                     binding=BINDINGS[field],
+                    **extra,
                     state="disputed",
                     detail=reason,
                     steps=[],
@@ -89,6 +107,7 @@ def reconstruct(samples):
         findings.append(
             dict(
                 binding=BINDINGS[field],
+                **extra,
                 state="ordered" if explicit else "label_only",
                 steps=steps[:12],
                 omitted=max(0, len(steps) - 12),

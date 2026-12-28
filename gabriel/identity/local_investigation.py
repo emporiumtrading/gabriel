@@ -1035,6 +1035,7 @@ def review_packets(sequence, document, samples):
             elif current["skill"]["executed"]:
                 earlier["additional_skills"].append(current["skill"])
             earlier["additional_skills"].extend(current["additional_skills"])
+            earlier.setdefault("concerns", []).extend(current.get("concerns", []))
             earlier["evidence"] = list(
                 dict.fromkeys(earlier["evidence"] + current["evidence"])
             )

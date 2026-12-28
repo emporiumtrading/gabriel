@@ -1287,12 +1287,18 @@ class Workbench:
             if method!='GET':raise AccessDenied('explicit_evidence_acquisition_required')
             body=hunt_review.history(self.service,self._token,*hunt.groups(),self._form)
             return '200 OK',self._page('Saved hunt reviews',body,principal),[]
-        review=re.fullmatch('/cases/('+ID+')/browser-reviews(?:/('+ID+'))?',path)
+        review=re.fullmatch('/cases/('+ID+')/browser-reviews(?:/('+ID+')(?:/(report))?)?',path)
         if review:
             if method!='GET' or principal.role not in {'owner','admin','analyst'} or not self._browser_pairing.enabled:
                 raise AccessDenied('workbench_browser_pairing_unavailable')
             from gabriel.identity.browser_review import history
-            body=history(self._browser_pairing.service,self._token,*review.groups())
+            case_id, run_id, download = review.groups()
+            body = history(self._browser_pairing.service, self._token, case_id, run_id, download=bool(download))
+            if download:
+                return '200 OK', body.encode(), [
+                    ('Content-Type', 'text/plain; charset=utf-8'),
+                    ('Content-Disposition', f'attachment; filename="gabriel-investigation-{run_id}.txt"'),
+                ]
             return '200 OK',self._page('Browser investigation history',body,principal),[]
         tab_connection=re.fullmatch('/cases/('+ID+')/connect-tab(?:/(extension|start|route-check|approve|discover|investigate|feed|additional|stop))?',path)
         if tab_connection:

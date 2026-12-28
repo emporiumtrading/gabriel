@@ -398,3 +398,11 @@ If a second opinion cites a new observation, **Delegation after review** shows t
 A subsequent return can continue the same process when a check cites a previously unseen category or value in its thread. Repeated signals, unsupported returns and lost citations cannot extend the thread. This also means separate events with the same categorical description can go unexamined. The reviewer receives fixed categories. It cannot inspect raw records or decide whether an incident occurred.
 
 Within the 24-view selection, active second opinions keep their supporting records ahead of redundant views with equal unique evidence value. A replacement still supersedes the old page. Losing a required citation withdraws dependent work. Historical review recomputes local rules without session-only reviewer decisions, so its selection can differ. Stop clears the pending questions and local model queue for the room.
+
+### Downloading a browser investigation report
+
+In a case, open **Review past browser investigations**, select the run and choose **Download investigation report (.txt)**. The download uses the same case permissions, audit bindings and evidence integrity checks as the history page. Unverifiable captures prevent the download. Generating a report records an audit event. It does not contact a model, open a tab, close the case or authorize a response.
+
+The report separates specialist concerns and alternative explanations from the observed event order. Its numbered citations resolve to case evidence IDs and capture times in the final section. Host, account and program numbers are local to this snapshot. They cover supported event rows only. A reported association does not establish that an asset was affected. Treat the file as case material because it contains times, activity and evidence identifiers.
+
+The report is regenerated from the current selection of retained views. It can change when new captures arrive or local rules change. It cannot recover live-only model deliberations or independently establish compromise. Source limits, disputed sequences, skipped rows and unavailable checks are flagged where known.
