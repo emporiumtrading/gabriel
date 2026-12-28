@@ -50,6 +50,13 @@ def build(run_id, samples, report, recorded):
     for item in report["priorities"]:
         owner = item["owner"].replace("_", " ").title()
         lines.append(f'{owner} · {item["summary"]} {cite(item["evidence"])}')
+    for item in report["comparisons"]:
+        if item["owner"] != "incident_scoping" and item["summary"] not in {
+            p["summary"] for p in report["priorities"]
+        }:
+            lines.append(f'{item["summary"]} {cite(item["evidence"])}')
+    if report["comparisons_omitted"]:
+        lines.append(f'{report["comparisons_omitted"]} additional comparisons omitted.')
     for conflict in report["alert_conflicts"]:
         lines.append(f'{conflict["challenge"]} {cite(conflict["evidence"])}')
     if not concerns and not report["priorities"] and not report["alert_conflicts"]:

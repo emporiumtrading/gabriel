@@ -1,0 +1,202 @@
+"""Compare typed claims in retained views without granting new browser access."""
+from collections import defaultdict
+from hashlib import sha256
+import re
+
+
+def table_claim(case, kind, data, row, keys):
+    """Use identifiers from one row only. A shared host alone is insufficient."""
+    if "host" not in keys:
+        return None
+    if kind == "coverage":
+        source = row["source"]
+        if source in {
+            "null",
+            "unknown",
+            "missing",
+            "redacted",
+            "none",
+            "default",
+            "undefined",
+        }:
+            return None
+        if not re.fullmatch(r"[a-z0-9][a-z0-9 ._-]{1,95}", source):
+            return None
+        channel = sha256((case + "|source|" + source).encode()).digest()
+        return "telemetry_health", (keys["host"], channel), data["state"]
+    if kind == "identity" and data["event"] in {"privilege_grant", "mfa_disabled"}:
+        ids = [name for name in ("incident", "alert_id") if name in row]
+        if ids and all(name in keys for name in ids):
+            return (
+                "identity_access",
+                (keys["host"], data["event"], *(keys[name] for name in ids)),
+                data["authorized"],
+            )
+    return None
+
+
+def _claims(sample):
+    yield from sample.get("comparison_claims", ())
+    for fact in sample["facts"]:
+        # Never treat the local capture receipt as proof of source custody.
+        if fact["type"] == "forensic_artifact" and fact["data"]["state"] == "present":
+            data = fact["data"]
+            digest = data["artifact_digest"]
+            if re.fullmatch("[a-f0-9]{64}", digest) and len(set(digest)) > 1:
+                yield "dfir_evidence", (data["artifact_kind"], digest), (
+                    data["integrity"],
+                    data["custody"],
+                )
+
+
+def _interpret(role, values):
+    if role == "identity_access":
+        if {"yes", "no"} <= values:
+            return (
+                "disputed",
+                "Approval reports disagree for the same host, reference and change type. Verify the exact change and approver.",
+            )
+        if "no" in values:
+            return (
+                "concern",
+                "One record reports denial while another lacks approval information. Verify the change record promptly.",
+            )
+        return (
+            "lead",
+            "One record reports approval while another lacks confirmation. Compare the actor, time and scope before relying on approval.",
+        )
+    if role == "telemetry_health":
+        if "available" in values:
+            return (
+                "disputed",
+                "The same host and log source have different availability reports. Compare the collection windows before relying on either.",
+            )
+        return (
+            "concern",
+            "Missing and stale reports concern the same host and log source. Verify sensor delivery and the affected interval.",
+        )
+    integrity, custody = map(set, zip(*values))
+    if {"match", "mismatch"} <= integrity or {"complete", "gap"} <= custody:
+        return (
+            "disputed",
+            "Custody or integrity reports disagree for the same artifact digest. Check the original acquisition records.",
+        )
+    if "mismatch" in integrity or "gap" in custody:
+        return (
+            "concern",
+            "A record reports a custody gap or integrity mismatch for the same artifact digest. Preserve both records for review.",
+        )
+    return (
+        "lead",
+        "Records for the same artifact digest differ in completeness. Verify provenance before relying on the copy.",
+    )
+
+
+def _witnesses(variants):
+    # Group mirrored reports. A copy of something already cited is not
+    # additional evidence, even if it appears on another tab.
+    return sorted(sorted(group) for group in {frozenset(v) for v in variants})
+
+
+def compare(samples, sequences):
+    groups = defaultdict(dict)
+    for sample in samples:
+        for role, key, value in _claims(sample):
+            groups[role, key].setdefault(sample["evidence"], (sample["tab"], set()))[
+                1
+            ].add(value)
+    comparisons = []
+    for (role, _), records in groups.items():
+        if len({tab for tab, _ in records.values()}) < 2:
+            continue
+        values = set().union(*(v for _, v in records.values()))
+        if len(values) < 2:
+            continue
+        state, summary = _interpret(role, values)
+        comparisons.append(
+            dict(
+                owner=role,
+                state=state,
+                summary=summary,
+                evidence=list(records),
+                variants=_witnesses(
+                    [
+                        {ref for ref, (_, states) in records.items() if v in states}
+                        for v in values
+                    ]
+                ),
+            )
+        )
+    for group in sequences:
+        if group["binding"] in {"trace identifier", "logon identifier"}:
+            state = "disputed" if group["state"] == "disputed" else "lead"
+            comparisons.append(
+                dict(
+                    owner="incident_scoping",
+                    state=state,
+                    summary="Shared " + group["binding"] + ". " + group["detail"],
+                    evidence=group["evidence"],
+                    variants=_witnesses(group.pop("witnesses")),
+                )
+            )
+    return sorted(
+        comparisons,
+        key=lambda item: ("disputed", "concern", "lead").index(item["state"]),
+    )
+
+
+MISSING = {
+    "identity_access": "Find another approval record for the same host, change type and incident or alert ID.",
+    "telemetry_health": "Compare another collection record for the same host and named log source.",
+    "incident_scoping": "Find a timestamped event for the same host and trace or logon identifier.",
+    "dfir_evidence": "Compare custody and integrity records for the same artifact type and digest.",
+}
+
+
+def assess(questions, comparisons, samples, omitted=0):
+    """Keep previously collected context separate from later navigation receipts."""
+    tabs = {s["evidence"]: s["tab"] for s in samples}
+    results = []
+    for question in questions:
+        refs = question["evidence"]
+        related = [
+            item
+            for item in comparisons
+            if item["owner"] == question["recipient"] and refs[-1] in item["evidence"]
+        ]
+        matches = [
+            item
+            for item in related
+            if any(
+                set(group).isdisjoint(refs)
+                and any(tabs[ref] != tabs[refs[-1]] for ref in group)
+                for group in item["variants"]
+            )
+        ]
+        # A page can contain several subjects. Never pick one conveniently.
+        if omitted:
+            results.append(
+                dict(
+                    state="unresolved",
+                    evidence=[],
+                    summary="Some comparisons were omitted. Check the source records.",
+                )
+            )
+        elif len(related) == 1 and len(matches) == 1:
+            item = matches[0]
+            results.append(
+                dict(
+                    state=item["state"],
+                    summary=item["summary"],
+                    evidence=item["evidence"],
+                )
+            )
+        else:
+            if len(related) > 1:
+                reason = "Multiple comparisons fit this view. Verify the subject."
+            elif related:
+                reason = "Only previously cited or same-tab observations match. Seek a distinct record."
+            else:
+                reason = MISSING[question["recipient"]]
+            results.append(dict(state="unresolved", evidence=[], summary=reason))
+    return results

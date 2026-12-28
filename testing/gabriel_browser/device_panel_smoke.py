@@ -109,6 +109,21 @@ def run():
             for ref in (REF, REF, REF, target, REF, target)
         ]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        feed["comparisons"] = [
+            dict(
+                state="disputed",
+                summary="Approval reports disagree.",
+                evidence=[REF, target],
+            )
+        ]
+        comparison = page.get_by_text("Approval reports disagree.", exact=False)
+        comparison.wait_for(timeout=8000)
+        assert comparison.locator("a").count() == 2
+        feed["comparisons"] = [
+            dict(state="unresolved", summary="Check the subject.", evidence=[])
+        ]
+        page.get_by_text("Check the subject.", exact=False).wait_for(timeout=8000)
+        assert not comparison.count()
         summary.update(
             action="Investigate sequence",
             detail="Verify the clocks.",

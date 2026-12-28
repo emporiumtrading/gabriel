@@ -2,7 +2,12 @@
 from collections import Counter, defaultdict
 import json
 import os
-from gabriel.identity import hermes_dispatch, browser_table_facts, browser_sequences
+from gabriel.identity import (
+    hermes_dispatch,
+    browser_table_facts,
+    browser_sequences,
+    browser_comparisons,
+)
 from gabriel.identity.role_lessons import SKILL_INPUTS
 from hashlib import sha256
 import re
@@ -403,6 +408,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     alert_rows = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
     reported_events = []
+    comparison_claims = []
     for reported_kind, row in visible_rows(content):
         if reported_kind == "console_activity":
             try:
@@ -500,6 +506,9 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 table_states[key].add(data["state"])
         if kind == "alert" and host_bound and "alert_id" in row_keys:
             alert_rows[(row_keys["host"], row_keys["alert_id"])].add(data["state"])
+        claim = browser_comparisons.table_claim(case, kind, data, row, row_keys)
+        if claim:
+            comparison_claims.append(claim)
         keys.update(aliases)
         fact_keys[facts[-1]["id"]] = set(aliases)
         table_stats["accepted"] += 1
@@ -632,6 +641,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         overview=overview,
         table_stats=table_stats,
         reported_events=reported_events,
+        comparison_claims=comparison_claims,
         table_states=table_states,
         alert_rows=alert_rows,
         fact_keys=fact_keys,
@@ -1199,15 +1209,37 @@ def coordinate(case, samples):
                 evidence=list(dict.fromkeys(a["evidence"] + refs)),
             )
         )
-    findings = browser_sequences.reconstruct(samples)
+    findings = browser_sequences.reconstruct(samples, include_witnesses=True)
+    comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
     event_questions = (
-        list(browser_sequences.questions(findings))
+        [
+            dict(
+                owner=c["owner"],
+                state="check_scope",
+                summary=c["summary"],
+                evidence=c["evidence"],
+            )
+            for c in comparisons
+            if c["owner"] != "incident_scoping"
+        ]
+        + list(browser_sequences.questions(findings))
         + browser_table_facts.event_questions(samples)
     )[:16]
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
-        incident_brief=browser_sequences.brief(findings, priorities, conflicts),
+        comparisons=comparisons[:32],
+        comparisons_omitted=max(0, len(comparisons) - 32),
+        incident_brief=browser_sequences.brief(
+            findings,
+            priorities,
+            conflicts
+            + [
+                c
+                for c in comparisons
+                if c["state"] == "disputed" and c["owner"] != "incident_scoping"
+            ],
+        ),
         priorities=priorities,
         roles=roles,
         catalog=adaptive_skills.coverage(roles),
@@ -1357,6 +1389,14 @@ class LocalRoom:
                 ]
             followups[key] = question
         challenges = self.challenges.snapshot(followups.values())
+        assessments = browser_comparisons.assess(
+            challenges, report["comparisons"], samples, report["comparisons_omitted"]
+        )
+        unresolved = [
+            q
+            for q, result in zip(challenges, assessments)
+            if result["state"] == "unresolved"
+        ]
         challenges.extend(self.handoffs.snapshot(followups.values(), challenges))
         ready.extend(challenges)
         for key, record in list(followups.items()):
@@ -1364,11 +1404,13 @@ class LocalRoom:
                 all(record[k] == v for k, v in q.items()) for q in challenges
             ):
                 del followups[key]
-        # A page with no cited check still needs an alternative source.
+        # A cited page may still lack a comparable record. Let another
+        # eligible destination compete without revisiting the first page.
         outstanding = [
             q
             for q in ready
-            if not any(
+            if q in unresolved
+            or not any(
                 record.get("checks") and all(record[k] == v for k, v in q.items())
                 for record in followups.values()
             )
@@ -1611,6 +1653,12 @@ class LocalRoom:
             if self.report and self.reviews:
                 advice = self.reviews.snapshot()
                 advice["challenges"] = self.challenges.snapshot(self.followups.values())
+                advice["comparisons"] = browser_comparisons.assess(
+                    advice["challenges"],
+                    self.report["comparisons"],
+                    self.samples,
+                    self.report["comparisons_omitted"],
+                )
                 advice["handoffs"] = self.handoffs.snapshot(
                     self.followups.values(), advice["challenges"]
                 )

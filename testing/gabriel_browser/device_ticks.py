@@ -1,5 +1,6 @@
 """Synthetic scheduler exercise. Never wait on model state to advance the case."""
 import json
+import sys
 from random import SystemRandom
 from time import monotonic, sleep
 from uuid import uuid4
@@ -8,7 +9,7 @@ from gabriel.identity.local_investigation import LocalRoom
 from test_device_review import navigation
 
 
-def run(room):
+def run(room, *, linked=False):
     random = SystemRandom()
     host = "unit-" + uuid4().hex[:8]
     views = {
@@ -32,6 +33,32 @@ def run(room):
         "health": "Telemetry missing",
         "logs": "Failed login: 2",
     }
+    if linked:
+        # Assign paired records before shuffling. Each pair may land on the
+        # same tab. The room never sees the expected owners or outcomes.
+        incident = "chg-" + uuid4().hex[:9]
+        trace = uuid4().hex
+        digest = uuid4().hex + uuid4().hex
+        for page, approval in (("audit", "Unknown"), ("cloud", "No")):
+            views[
+                page
+            ] += f"\n\t\tHost\tIncident ID\tIdentity event\tAuthorized\n\t{host}\t{incident}\tPrivilege grant\t{approval}"
+        for page, state in (("monitoring", "Missing"), ("health", "Available")):
+            views[
+                page
+            ] = f"\t\tHost\tLog source\tCoverage\n\t{host}\tSource-44\t{state}"
+        for page, minute, category in (
+            ("events", 2, "Process"),
+            ("timeline", 7, "File"),
+        ):
+            views[
+                page
+            ] += f"\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome\n\t{host}\t{trace}\t2026-01-01T04:0{minute}:00Z\t{category}\tObserved"
+        for page, state in (("endpoints", "Complete"), ("evidence", "Gap")):
+            views[page] = (
+                "\t\tEvent time\tEntity ID\tArtifact kind\tArtifact digest\tState\tIntegrity\tCustody\tRecord count\tClock state\tAuthorized\n"
+                f"\t2026-01-01T01:00:00Z\tunit-61\tMemory dump\t{digest}\tPresent\tMatch\t{state}\t2\tVerified\tYes"
+            )
     names = list(views)
     random.shuffle(names)
     refs, queues, ticks = [], {}, []
@@ -74,11 +101,18 @@ def run(room):
         ticks.append(
             dict(
                 tick=tick,
+                linked=linked,
+                comparisons_by_role=[
+                    (c["owner"], c["state"]) for c in report["comparisons"]
+                ],
                 visits=visits,
                 ready=sum(r["state"] == "ready" for r in advice["results"].values()),
                 pending=advice["pending"],
                 cited=sum(bool(q.get("checks")) for q in advice["followups"]),
                 challenges=len(advice["challenges"]),
+                comparison_states=[c["state"] for c in advice["comparisons"]],
+                comparison_details=[c["summary"] for c in advice["comparisons"]],
+                challenge_roles=[q["recipient"] for q in advice["challenges"]],
                 cited_challenges=sum(
                     bool(q.get("checks")) and q.get("challenge", False)
                     for q in advice["followups"]
@@ -92,6 +126,6 @@ def run(room):
 if __name__ == "__main__":
     room = LocalRoom(uuid4())
     try:
-        run(room)
+        run(room, linked="--linked" in sys.argv)
     finally:
         room.close()

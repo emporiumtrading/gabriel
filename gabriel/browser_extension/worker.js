@@ -426,7 +426,8 @@ async function casePicker(expected,selectedId) {
         }
         node(panel,"h3","Across tabs");
         for (const c of r.alert_conflicts||[]) cite(node(panel,"p",c.challenge),c.evidence);
-        if (!r.correlations.length) node(panel,"p","No shared identifiers observed yet.");
+        if (r.comparisons_omitted) node(panel,"p",r.comparisons_omitted+" additional comparisons omitted.");
+        if (!r.correlations.length && !r.comparisons?.length) node(panel,"p","No shared identifiers observed yet.");
         for (const c of r.correlations) cite(node(panel,"p",c.distinct_sites+" sites · "+c.challenge),c.evidence);
         if (r.device_reviews) {
           const {pending,results}=r.device_reviews;
@@ -440,9 +441,14 @@ async function casePicker(expected,selectedId) {
           if (challenges.length || challenge_pending || challenge_unavailable) {
             node(panel,"h3","Alternative explanations");
             node(panel,"p",challenge_pending+" pending · "+challenge_unavailable+" unavailable · Questions for review");
-            for (const q of challenges) {
+            for (const [index,q] of challenges.entries()) {
               node(panel,"strong",name(q.sender)+" → "+name(q.recipient));
               cite(node(panel,"p",q.step),q.evidence);
+              const comparison=r.device_reviews.comparisons?.[index];
+              if (comparison) {
+                const line=node(panel,"p","Retained evidence · "+name(comparison.state)+" · "+comparison.summary);
+                if (comparison.evidence.length) cite(line,comparison.evidence);
+              }
             }
           }
           const {handoffs=[],handoff_pending=0,handoff_unavailable=0}=r.device_reviews;

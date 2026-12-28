@@ -63,14 +63,21 @@ class Handoffs(Challenges):
             self.results.pop(key, None)
             del self.support[key]
             del self.eligible_roles[key]
-        for key, q in eligible.items():
-            if key in self.support:
-                continue
+        # Several visited tabs can answer one question. Prefer an existing
+        # supported answer and suppress its mirrored signals on sibling pages.
+        siblings = {}
+        for key in sorted(eligible, key=lambda k: k not in self.support):
+            q = eligible[key]
             role = q["recipient"]
             current = signals(views[q["returned"]], role)
+            prior = siblings.setdefault(key[:-1], set())
+            additional = set(current) - prior
+            prior.update(current)
+            if key in self.support:
+                continue
             # Check all earlier evidence, including non-adjacent repeats.
             known = {s for ref in q["evidence"] for s in signals(views[ref], role)}
-            novel = sorted(set(current) - known)
+            novel = sorted(additional - known)
             packet = dict(
                 reviewer=role,
                 previous=signals(

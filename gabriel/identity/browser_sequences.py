@@ -13,7 +13,7 @@ BINDINGS = {
 }
 
 
-def reconstruct(samples, *, include_scope=False):
+def reconstruct(samples, *, include_scope=False, include_witnesses=False):
     streams = defaultdict(list)
     for sample in samples:
         for event in sample.get("reported_events", ()):
@@ -58,6 +58,17 @@ def reconstruct(samples, *, include_scope=False):
             continue
         refs = list(dict.fromkeys(row[2] for row in ordered))
         extra = {}
+        if include_witnesses and explicit:
+            by_observation = defaultdict(set)
+            for moment, _, ref, event in ordered:
+                signature = (
+                    moment,
+                    event["category"],
+                    event["outcome"],
+                    event["subjects"].get("account"),
+                )
+                by_observation[signature].add(ref)
+            extra["witnesses"] = list(by_observation.values())
         if include_scope:
             # Only the report renderer can see the join keys. Never publish
             # these identifiers in the API or the exported report.
