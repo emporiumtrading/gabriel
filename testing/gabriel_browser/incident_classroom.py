@@ -93,7 +93,7 @@ def scope_clause(line):
     )
 
 
-def corroborate_impact(model, observations):
+def corroborate_impact(model, observations, gaps=()):
     """Require one cited event with both repudiation and realized impact."""
     for index, (_, text) in enumerate(observations):
         for clause in re.split(r"[.!?;]", text):
@@ -124,9 +124,11 @@ def corroborate_impact(model, observations):
                 "The word unauthorized itself establishes lack of approval. "
                 "Verification of damage is evidence of harm, not permission. "
                 "Exclude forecasts, simulations, blocked attempts, unrelated "
-                "events and negated consequences. Cite the record supporting both.",
+                "events and negated consequences. Cite the record supporting both. "
+                "Missing context cannot prove harm. Require a direct statement of both "
+                "impact and lack of authorization independent of the missing material.",
                 observations,
-                [],
+                list(gaps),
                 [
                     "An unauthorized action caused actual harm in the cited record",
                     "Different events or uncertain",
@@ -139,6 +141,48 @@ def corroborate_impact(model, observations):
     return False
 
 
+def unsupported_denial(model, observations, cited):
+    """Challenge an alleged refusal when a cited assurance record is unavailable."""
+    if type(cited) is not int or not 0 <= cited < len(observations):
+        return False
+    text = observations[cited][1]
+    if not re.search(
+        r"\b(?:verification|validation|reconciliation|acceptance|approval|signoff|attestation)\b",
+        text,
+        re.I,
+    ):
+        return False
+    if not re.search(
+        r"\b(?:missing|unavailable|not retained|cannot (?:find|locate)|not recorded|absent)\b",
+        text,
+        re.I,
+    ):
+        return False
+    risk = (
+        r"\b(?:refus\w*|reject\w*|deni\w*|forbid\w*|prohibit\w*|revok\w*|"
+        r"failed|failure|deleted|loss|outage|damage\w*|corrupt\w*|expos\w*|"
+        r"disclos\w*|tamper\w*|compromis\w*|bypass\w*|destr\w*)\b"
+    )
+    if any(re.search(risk, line, re.I) for _, line in observations):
+        return False
+    # Omit missing-field labels so that a missing signature is not
+    # misread as a refusal. Require agreement on the exact source.
+    decision, ref = infer(
+        model,
+        "Read the recorded events only. What does the source say about the "
+        "missing document? Cite the source. A refusal must be explicit.",
+        observations,
+        [],
+        [
+            "An authority expressly denied permission",
+            "A record cannot be found or was not retained",
+            "There is damage or an operational failure",
+            "Other evidence of risk or conflicting accounts",
+        ],
+    )
+    return decision == 1 and ref == cited
+
+
 def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
     # For incomplete records, review whether there is concrete impact before
@@ -146,7 +190,7 @@ def verify_disposition(model, proposal, observations, gaps):
     if proposal == "escalate" and gaps:
         # Retain urgency unless a separate reader can find only a collection
         # issue. Never infer normal operation from an incomplete record.
-        check, _ = infer(
+        check, citation = infer(
             model,
             "Which observation supports escalation independently of the missing evidence? "
             "A missing log is a visibility problem. An unsigned name or a test fixture "
@@ -162,7 +206,48 @@ def verify_disposition(model, proposal, observations, gaps):
             ],
         )
         if check in (0, 1):
-            return proposal
+            if citation != check:
+                return "urgent_inconclusive"
+            cited = observations[citation][1]
+            if not re.search(
+                r"\b(missing|unavailable|absent|no|unknown|cannot|not retained|not recorded|omitted)\b",
+                cited,
+                re.I,
+            ):
+                return proposal
+            # A missing record can accompany harm, but cannot establish it.
+            # Ask a separate reader for an adverse event in the same source.
+            impact, ref = infer(
+                model,
+                "Does either record explicitly report harm or refusal of permission? "
+                "A discrepancy without proof of an adverse action needs further evidence. "
+                "Distinguish absence of documentation from deliberate removal.",
+                observations,
+                [],
+                [
+                    "Harm or explicit denial",
+                    "Unresolved difference or documentation gap only",
+                    "Potential harm to an identified asset",
+                    "Contradictory reports",
+                ],
+            )
+            if impact == 0 and ref == citation:
+                # Repeated model votes cannot turn an absence into harm.
+                adverse = (
+                    r"\b(?:unauthori[sz]ed|unapproved|without (?:permission|consent|approval)|"
+                    r"denied|repudiated|refused|reject\w*|forged|delet\w*|erased|"
+                    r"destr\w*|disabled|disclos\w*|expos\w*|disrupt\w*|"
+                    r"damag\w*|corrupt\w*|outage|loss|tamper\w*)\b"
+                )
+                if re.search(adverse, cited, re.I) and not re.search(
+                    r"\b(?:no (?:harm|loss|damage|outage)|simulated|prevented|hypothetical)\b",
+                    cited, re.I,
+                ):
+                    return proposal
+                return "urgent_inconclusive"
+            if impact != 1:
+                return "urgent_inconclusive"
+            check = 2
         if check != 2:
             return "urgent_inconclusive"
         proposal = "urgent_inconclusive"
@@ -186,13 +271,13 @@ def verify_disposition(model, proposal, observations, gaps):
     assessment = list(DECISIONS)[verdict]
     # Agreement on "benign" can reflect a shared misreading of phrases
     # such as "verified the damage". Check impact independently of votes.
-    if not gaps and corroborate_impact(model, observations):
+    if corroborate_impact(model, observations, gaps):
         return "escalate"
     if assessment in {"escalate", "urgent_inconclusive"}:
         if proposal == "abstain" and gaps:
             # Challenge an isolated escalation before treating missing proof
             # as impact. A conflict below still vetoes clearance.
-            reason, _ = infer(
+            reason, citation = infer(
                 model,
                 "Is there a concrete adverse event beyond incomplete verification? "
                 "Lack of evidence that a check succeeded is not evidence of failure. "
@@ -206,7 +291,9 @@ def verify_disposition(model, proposal, observations, gaps):
                     "A specific asset is at risk or records conflict",
                 ],
             )
-            if reason != 0:
+            if reason != 0 and not (
+                reason == 1 and unsupported_denial(model, observations, citation)
+            ):
                 return "urgent_inconclusive"
         else:
             return "urgent_inconclusive"

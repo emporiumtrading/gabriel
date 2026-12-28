@@ -53,6 +53,9 @@ def validate(raw, case):
         data = json.loads(raw, object_pairs_hook=unique)
         fields = {"version", "case", "purpose", "run", "receipts"}
         continued = data["version"] == "aggregate-review-v3"
+        focused = data["version"] == "aggregate-review-v4"
+        if focused:
+            fields.add("priorities")
         if continued:
             fields.add("inherited")
             if "priorities" in data:
@@ -60,7 +63,12 @@ def validate(raw, case):
         if (
             set(data) != fields
             or data["version"]
-            not in {"aggregate-review-v1", "aggregate-review-v2", "aggregate-review-v3"}
+            not in {
+                "aggregate-review-v1",
+                "aggregate-review-v2",
+                "aggregate-review-v3",
+                "aggregate-review-v4",
+            }
             or data["case"] != str(case["id"])
             or data["purpose"] != case["purpose"]
             or not re.fullmatch("[a-f0-9]{32}", data["run"])
@@ -69,7 +77,7 @@ def validate(raw, case):
         receipts = data["receipts"]
         if type(receipts) != list or not receipts:
             raise ValueError
-        if continued or data["version"] == "aggregate-review-v2":
+        if continued or focused or data["version"] == "aggregate-review-v2":
             receipts = [expand(q) for q in receipts]
         previous = None
         for q in receipts:
@@ -102,9 +110,17 @@ def validate(raw, case):
 
                 check_priorities(data["priorities"], inherited)
             report = resume_review(
-                receipts, ("lineage",), priorities=data.get("priorities"), inherited=inherited
+                receipts,
+                ("lineage",),
+                priorities=data.get("priorities"),
+                inherited=inherited,
             ).report()
             report.update(replayed=True, inherited=inherited)
+        elif focused:
+            from gabriel.identity.hunt_reasoning import check_priorities
+
+            check_priorities(data["priorities"], len(receipts))
+            report = replay(receipts, ("lineage",), priorities=data["priorities"])
         else:
             report = replay(receipts, ("lineage",))
         if encode(receipts) != encode(report["receipts"]):

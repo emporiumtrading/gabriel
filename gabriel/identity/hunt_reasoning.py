@@ -163,13 +163,15 @@ def opinion(choice, facts):
     return data
 
 
-def render_opinions(evidence, results):
+def render_opinions(evidence, results, *, heading=True):
     """Local view. AI suggestions cannot be replayed as evidence or browser actions."""
     from html import escape
 
     out = [
         "<h2>Specialist hypotheses</h2><p>AI suggestions for review. Citations point to the observation only. No proposed action has been executed.</p>"
     ]
+    if not heading:
+        out = []
     for role in FOCUS:
         rows = [r for r in results if r["role"] == role]
         if not rows:

@@ -265,3 +265,33 @@ Model hypotheses and questions remain separate from the evidence record. The ref
 ### Outbound counters
 
 In an authorized open-ended review, DFIR can compare a public connection with positive outbound counters when inventory shows overlapping coverage on the same device. The comparison covers the device, destination and source interval. It groups results by counter field and returns counts and coarse peak bands. It does not sum cumulative counters or infer a payload, process, account or theft. A missing counter leaves transfer unresolved.
+
+### First-run device review in the isolated browser pilot
+
+The pilot's optional `specialist_model` argument now also works with a fresh
+supervised, archived, open review. The operator must enable the existing
+read-only search scope. The pilot waits for a verified observation and a
+pending set of specialist comparisons before requesting the first 13 opinions.
+It does not wait for a particular search number. A case without an eligible
+comparison may complete without that model round.
+
+Before another search, the planner reconstructs the evidence cited by the
+specialists and authenticates the selection against the exact receipt prefix.
+The local archive records the selection separately. A fresh review exports
+as `aggregate-review-v4` with packed tables and priorities, without an
+inherited count. Import verifies the binding again. The format records the
+evidence relationship only. It cannot prove who authored a selection.
+
+At the end of a successful review each referring specialist can reassess
+the results of comparisons linked to its own citations. Each model receives
+fixed comparison categories and whether a new match was found. References
+and the original observations stay local to the report renderer. A negative
+comparison does not exclude activity. New suggestions have no authority to
+run searches, grant access, or change the disposition. The encrypted evidence
+archive keeps the cited comparisons and excludes generated prose.
+
+Use `GABRIEL_TEST_FRESH_TEAM=1` with the three-argument
+`testing/gabriel_browser/hunt_pilot_smoke.py` test for this path. Use
+`GABRIEL_TEST_DEVICE_TEAM=1` for the separate continuation exercise.
+Both flags are for the synthetic fixture. Neither enables a running
+Workbench installation.

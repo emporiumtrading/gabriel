@@ -114,6 +114,15 @@ class HuntArchive:
             scope["priorities"] = priorities
         self._save("scope", scope)
 
+    def save_focus(self, packet):
+        """Write only verified selections, before the first guided search."""
+        from gabriel.identity.hunt_reasoning import check_priorities
+
+        check_priorities(packet, self.position)
+        if packet["size"] != self.position or self._read("scope").get("inherited"):
+            raise ValueError("Review must match the current fresh checkpoint")
+        self._save("focus", packet)
+
     def append(self, receipt):
         index = self.position + 1
         if (self.max_receipts is not None and index > self.max_receipts) or receipt[
@@ -126,7 +135,10 @@ class HuntArchive:
     def finish(self, report):
         if self.recover()["receipts"] != report["receipts"]:
             raise ValueError("Final receipt mismatch")
-        self._save("end", dict(count=self.position, status=report["status"]))
+        terminal = dict(count=self.position, status=report["status"])
+        if (self.path / "focus").exists():
+            terminal["focused"] = True
+        self._save("end", terminal)
         self.writable = False
 
     def recover(self):
@@ -144,6 +156,19 @@ class HuntArchive:
             end = self._read("end")
         except FileNotFoundError:
             end = None
+        if (self.path / "focus").exists():
+            from gabriel.identity.hunt_reasoning import check_priorities
+
+            if (
+                "inherited" in scope
+                or "priorities" in scope
+                or (end and not end.get("focused"))
+            ):
+                raise ValueError("Unexpected specialist checkpoint")
+            scope["priorities"] = self._read("focus")
+            check_priorities(scope["priorities"], len(receipts))
+        elif end and end.get("focused"):
+            raise ValueError("Missing specialist checkpoint")
         if scope.get("inherited", 0) > len(receipts):
             raise ValueError("Incomplete inherited chain")
         if end and end["count"] != len(receipts):
@@ -165,6 +190,11 @@ class HuntArchive:
             "import json,sys;from gabriel.identity.hunt_session import replay;"
             "data=json.load(sys.stdin);result=replay(data['receipts'],data['blocked'])"
         )
+        if "priorities" in data and not data.get("inherited"):
+            script = (
+                "import json,sys;from gabriel.identity.hunt_session import replay;"
+                "data=json.load(sys.stdin);result=replay(data['receipts'],data['blocked'],priorities=data['priorities'])"
+            )
         if data.get("inherited"):
             args = ",priorities=data['priorities']" if "priorities" in data else ""
             script = (
@@ -260,8 +290,8 @@ def encode_bundle(receipts, case, purpose, run, *, inherited=0, priorities=None)
     if priorities is not None:
         from gabriel.identity.hunt_reasoning import check_priorities
 
-        check_priorities(priorities, inherited)
-    if not inherited and len(raw) <= 128 * 1024:
+        check_priorities(priorities, inherited or len(receipts))
+    if priorities is None and not inherited and len(raw) <= 128 * 1024:
         return raw
     packed = []
     for receipt in receipts:
@@ -281,6 +311,8 @@ def encode_bundle(receipts, case, purpose, run, *, inherited=0, priorities=None)
         data.update(version="aggregate-review-v3", inherited=inherited)
         if priorities is not None:
             data["priorities"] = priorities
+    elif priorities is not None:
+        data.update(version="aggregate-review-v4", priorities=priorities)
     raw = dump()
     if len(raw) > 128 * 1024:
         raise ValueError(

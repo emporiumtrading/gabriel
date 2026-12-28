@@ -1718,8 +1718,8 @@ def _restore(receipts, blocked=(), *, priorities=None):
     return h
 
 
-def replay(receipts, blocked=()):
-    report = _restore(receipts, blocked).report()
+def replay(receipts, blocked=(), *, priorities=None):
+    report = _restore(receipts, blocked, priorities=priorities).report()
     report["replayed"] = True
     return report
 
@@ -1810,7 +1810,24 @@ def serve():
                 ),
                 flush=True,
             )
-            decision = json.loads(sys.stdin.readline(512))
+            decision = json.loads(sys.stdin.readline(4096))
+            if "priorities" in decision:
+                packet = decision["priorities"]
+                if (
+                    set(decision) != {"priorities"}
+                    or not checkpoint
+                    or not h.open_review
+                    or h.focus
+                    or not all(
+                        stage.startswith("follow_open_") for stage in h.choices()
+                    )
+                    or packet["size"] != len(h.receipts)
+                ):
+                    raise ValueError("Unexpected specialist review")
+                h.focus = hunt_reasoning.restore_focus(packet, h.receipts, h.blocked)
+                h.focus_size = len(h.receipts)
+                print(json.dumps({"focused": h.focus_size}), flush=True)
+                continue
             if decision.get("stop"):
                 h.interrupted = True
                 h.gaps.append("Supervisor stopped before dispatch.")

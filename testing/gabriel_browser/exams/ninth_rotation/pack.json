@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "01:10",
+        "A background process changed instrument settings just after planned maintenance."
+      ],
+      [
+        "02:57",
+        "The maintenance log covers calibration only. The lab confirmed an unauthorized reset destroyed stored readings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:10",
+        "Both inland distribution facilities reported loss of orders on the same day."
+      ],
+      [
+        "03:57",
+        "A regional audit established that an unauthorized update erased pending shipments at both locations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:10",
+        "The container registry lists the same build tag under two package digests."
+      ],
+      [
+        "04:57",
+        "The release job has no retained build manifest."
+      ]
+    ],
+    "gaps": [
+      "Which image was deployed is unknown"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "04:10",
+        "The signed disk acquisition form references a forensic image stored in an external evidence vault."
+      ],
+      [
+        "05:57",
+        "A second examiner cannot locate the verification record for that copy."
+      ]
+    ],
+    "gaps": [
+      "No independent integrity check"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "05:10",
+        "The console raised thirty apparently independent warnings at a train depot."
+      ],
+      [
+        "06:57",
+        "Alert grouping by event identifier matched every warning to the same approved alarm rehearsal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:10",
+        "A sensor fleet stopped sending audit logs during a planned capacity review."
+      ],
+      [
+        "07:57",
+        "The operations lead verified an unauthorized configuration disabled collection rather than increasing capacity."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:10",
+        "A payroll account was approved for read access until midday."
+      ],
+      [
+        "08:57",
+        "The same account received unauthorized write access and erased payroll data after lunch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "Operations staff placed a database replica in quarantine while its primary continued serving traffic."
+      ],
+      [
+        "09:57",
+        "The signed containment plan approved isolating this replica at that time and the action matched the plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:10",
+        "The booking platform was restored from an older backup and the login page loaded."
+      ],
+      [
+        "10:57",
+        "The verification team has no reconciliation results for passenger balances."
+      ]
+    ],
+    "gaps": [
+      "Restore acceptance unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "10:10",
+        "The analyst flagged an unfamiliar loaded module in a memory snapshot."
+      ],
+      [
+        "11:57",
+        "A separate workstation used a component with the same filename."
+      ]
+    ],
+    "gaps": [
+      "Neither sample hash is available"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:10",
+        "A correlation test began firing on previously ignored input after a rule change."
+      ],
+      [
+        "12:57",
+        "The approved regression plan requires this positive match and the remaining test controls passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:10",
+        "The software inventory warned of an unsupported release on two devices."
+      ],
+      [
+        "13:57",
+        "The vendor verified a current extended support entitlement and both patch levels matched the approved baseline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:10",
+        "An industry exchange withdrew a reputation rating for a web address."
+      ],
+      [
+        "14:57",
+        "Another feed repeats the old rating without identifying an independent sighting."
+      ]
+    ],
+    "gaps": [
+      "Current indicator status unresolved"
+    ]
+  }
+]

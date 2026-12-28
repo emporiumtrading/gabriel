@@ -392,9 +392,14 @@ def run(
         raise Halt("Choose a plain HTTPS page on the approved site")
     if search_approved is True:
         identify_search(source, origin)
-    if specialist_model and (not prior or priorities is not None):
+    if specialist_model and (
+        priorities is not None
+        or not open_review
+        or archive is None
+        or (not prior and not supervisor)
+    ):
         raise Halt(
-            "Device review requires a verified continuation without existing priorities"
+            "Device review requires an archived open review with supervision or a verified continuation"
         )
     display = (
         PANEL
@@ -442,18 +447,19 @@ def run(
                 + (" · reviewed" if ok else " · unavailable"),
             )
 
-        check()
-        snapshot = resume_from.replay(image, include_pending=True)
-        if snapshot["receipts"] != prior:
-            raise Halt("Continuation changed during review")
-        priorities, reviews = specialist_round(
-            specialist_model,
-            snapshot,
-            check,
-            progress,
-            pending=snapshot["pending_refs"],
-        )
-        check()
+        if prior:
+            check()
+            snapshot = resume_from.replay(image, include_pending=True)
+            if snapshot["receipts"] != prior:
+                raise Halt("Continuation changed during review")
+            priorities, reviews = specialist_round(
+                specialist_model,
+                snapshot,
+                check,
+                progress,
+                pending=snapshot["pending_refs"],
+            )
+            check()
     if archive is not None:
         retain_verifier(image)
         if prior:
@@ -598,6 +604,11 @@ def run(
                 and "report" not in msg
             ):
                 raise Halt("Missing checkpoint. No further searches allowed.")
+            if "focused" in msg:
+                if not reviews or prior or msg != {"focused": archive.position}:
+                    raise Halt("Invalid specialist checkpoint")
+                archive.save_focus(priorities)
+                continue
             if "supervision" in msg and supervisor:
                 try:
 
@@ -607,6 +618,32 @@ def run(
                             raise Halt("Approved tab changed")
 
                     check()
+                    if (
+                        specialist_model
+                        and not prior
+                        and not reviews
+                        and msg.get("observations")
+                        and msg["supervision"]
+                        and all(
+                            s.startswith("follow_open_") for s in msg["supervision"]
+                        )
+                    ):
+                        snapshot = archive.replay(image, include_pending=True)
+                        if len(snapshot["receipts"]) != msg["receipts"]:
+                            raise Halt("Specialist checkpoint changed")
+                        priorities, reviews = specialist_round(
+                            specialist_model,
+                            snapshot,
+                            check,
+                            progress,
+                            pending=snapshot["pending_refs"],
+                        )
+                        check()
+                        engine.stdin.write(
+                            json.dumps({"priorities": priorities}) + "\n"
+                        )
+                        engine.stdin.flush()
+                        continue
                     stage = supervisor.stage(msg, check)
                     check()
                     active = [
@@ -664,6 +701,27 @@ def run(
                 report["interruption"] = failure
                 if archive is not None:
                     archive.finish(report)
+                if reviews and not failure and report.get("focus_history"):
+                    from tooling.scripts.gabriel_local_supervisor import review_returns
+
+                    def guard_return():
+                        verify_tabs(source)
+                        if source.url != current:
+                            raise Halt("Approved tab changed")
+
+                    def returning(role, _):
+                        panel.locator("#status").evaluate(
+                            "(n,t)=>n.textContent=t",
+                            role.replace("_", " ").title()
+                            + " · reviewing follow-up results",
+                        )
+
+                    try:
+                        report["returned_reviews"] = review_returns(
+                            specialist_model, report, guard_return, returning
+                        )
+                    except Halt as exc:
+                        failure = report["interruption"] = str(exc)
                 if not panel.is_closed():
                     show(panel, report)
                     panel.locator("#status").evaluate(

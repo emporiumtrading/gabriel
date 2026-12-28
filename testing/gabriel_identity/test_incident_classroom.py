@@ -184,8 +184,8 @@ def test_visibility_is_not_impact(monkeypatch):
 @pytest.mark.parametrize(
     "choice,expected",
     [
-        (0, "escalate"),
-        (1, "escalate"),
+        (0, "urgent_inconclusive"),  # no harmful action in the cited record
+        (1, "urgent_inconclusive"),  # choice contradicts the citation
         (2, "abstain"),
         (3, "urgent_inconclusive"),
         (None, "urgent_inconclusive"),
@@ -368,3 +368,93 @@ def test_challenge_missing_assurance(monkeypatch, reason, expected):
     monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
     rows = [("01", "Verification pending."), ("02", "Records missing.")]
     assert lab.verify_disposition("local", "abstain", rows, ["outcome"]) == expected
+
+
+@pytest.mark.parametrize(
+    "choice,citation,expected",
+    [
+        (1, 1, "abstain"),
+        (1, 0, "urgent_inconclusive"),
+        (0, 1, "urgent_inconclusive"),
+        (None, None, "urgent_inconclusive"),
+    ],
+)
+def test_missing_document_is_not_a_rejection(monkeypatch, choice, citation, expected):
+    rows = [
+        ("01", "A service returned."),
+        ("02", "Validation results are unavailable."),
+    ]
+    votes = iter([(0, 0), (1, 1), (choice, citation)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    assert lab.verify_disposition("local", "abstain", rows, ["signoff"]) == expected
+
+
+@pytest.mark.parametrize(
+    "initial",
+    [
+        "A restore failed.",
+        "The owner rejected the change.",
+        "The change was unauthorized.",
+        "The operation corrupted the volume.",
+    ],
+)
+def test_missing_document_does_not_erase_harm(monkeypatch, initial):
+    rows = [("01", initial), ("02", "Validation results are unavailable.")]
+    votes = iter([(0, 0), (1, 1), (1, 1)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    assert (
+        lab.verify_disposition("local", "abstain", rows, ["signoff"])
+        == "urgent_inconclusive"
+    )
+
+
+def test_forensic_handoff_beats_storage_keywords():
+    rows = [
+        ("01", "Forensic image signed by courier at storage intake."),
+        ("02", "Manifest for the image lacks a digest."),
+    ]
+    assert lab.select_team(rows, "cloud_supply_chain")[0] == "dfir_evidence"
+
+
+def test_secondary_gap_does_not_cancel_corroborated_damage(monkeypatch):
+    gaps = ["Missing service ticket"]
+    rows = [
+        ("01", "Network change."),
+        ("02", "An unauthorized change caused an outage."),
+    ]
+
+    def vote(model, question, events, missing, options):
+        assert missing == gaps
+        return (0, 1) if "direct evidence" in question else (3, 1)
+
+    monkeypatch.setattr(lab, "infer", vote)
+    assert lab.verify_disposition("local", "abstain", rows, gaps) == "escalate"
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        "Damage affected several remote distribution sites",
+        "Three overseas branches reported loss of records",
+        "Both rural facilities reported disruption",
+    ],
+)
+def test_scope_counts_qualified_locations(event):
+    assert lab.select_team([("01", event)], "threat_hunting")[0] == "incident_scoping"
+
+
+def test_missing_record_needs_independent_support(monkeypatch):
+    rows = [("01", "Two counts differ."), ("02", "No receipt was retained.")]
+    votes = iter([(1, 1), (1, 1), (2, 0)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    assert lab.verify_disposition("local", "escalate", rows, ["receipt"]) == "abstain"
+
+
+def test_adverse_event_can_coexist_with_missing_record(monkeypatch):
+    rows = [
+        ("01", "Report received."),
+        ("02", "Data was deleted without consent and no log was retained."),
+    ]
+    votes = iter([(1, 1), (0, 1)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    assert lab.verify_disposition("local", "escalate", rows, ["receipt"]) == "escalate"

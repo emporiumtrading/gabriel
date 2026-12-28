@@ -13,6 +13,9 @@ from tooling.scripts.gabriel_hunt_pilot import FIXTURE, PATH, Halt, run, approve
 
 
 def exercise(browser, image, stop=False, transfer=False, supervisor=None):
+    fresh = bool(
+        transfer and supervisor and os.environ.get("GABRIEL_TEST_FRESH_TEAM") == "1"
+    )
     ctx = browser.new_context(service_workers="block")
     source = ctx.new_page()
     panel = ctx.new_page()
@@ -201,6 +204,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             search_approved=True,
             blocked=("lineage",) if transfer else (),
             supervisor=supervisor,
+            specialist_model=supervisor.model if fresh else None,
             extra_tabs=extra,
             archive=archive,
             adaptive=transfer,
@@ -214,11 +218,51 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             from tooling.scripts.gabriel_hunt_pilot import offline_report
 
             import json
+
             target = str(uuid4())
-            bundle = json.loads(reopened.workbench_bundle(image, target, "performance_test"))
-            assert bundle == dict(version="aggregate-review-v1", case=target,
-                                  purpose="performance_test", run=case, receipts=r["receipts"])
+            bundle = json.loads(
+                reopened.workbench_bundle(image, target, "performance_test")
+            )
+            if fresh:
+                packet = reopened.recover()["priorities"]
+                assert bundle["version"] == "aggregate-review-v4"
+                assert bundle["priorities"] == packet
+                assert "inherited" not in bundle
+                assert len(packet["selected"]) == len(r["specialist_opinions"]) == 13
+                assert r["focus_history"]
+                assert all(
+                    int(e["ref"][1:]) > packet["size"] for e in r["focus_history"]
+                )
+                returned = r["returned_reviews"]
+                expected_reviewers = {
+                    role for e in r["focus_history"] for role in e["reviewers"]
+                }
+                assert {
+                    item["review"]["role"]
+                    for item in returned
+                    if item["review"]["opinion"]
+                } == expected_reviewers
+                assert (
+                    "Specialist reassessments"
+                    in panel.locator("#findings").inner_text()
+                )
+                print("On-device reassessments", len(returned), flush=True)
+                print(
+                    "Fresh device review",
+                    packet["size"],
+                    r["focus_history"],
+                    flush=True,
+                )
+            else:
+                assert bundle == dict(
+                    version="aggregate-review-v1",
+                    case=target,
+                    purpose="performance_test",
+                    run=case,
+                    receipts=r["receipts"],
+                )
             rebuilt = reopened.replay(image)
+            assert rebuilt["focus_history"] == r["focus_history"]
             snapshot = offline_report(rebuilt)
             assert "Offline replay" in snapshot and "<button" not in snapshot
             assert "Gabriel" in snapshot and "Hermes" not in snapshot
@@ -273,7 +317,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         refs = {q["stage"]: q["ref"] for q in r["receipts"]}
         if supervisor:
             assert r["other_views"][0]["views"] == 3
-            assert r["model_used"] and not r["specialist_model_used"]
+            assert r["model_used"] and r["specialist_model_used"] == fresh
             assert any(d["selected"].startswith("inspect ") for d in r["supervision"])
             assert any(d["selected"].startswith("review ") for d in r["supervision"])
             assert "Hermes" not in panel.locator("body").text_content()

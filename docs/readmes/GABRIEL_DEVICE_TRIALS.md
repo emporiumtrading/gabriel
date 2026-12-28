@@ -166,3 +166,65 @@ and decisions right on the first attempt, including two evidence gaps, three
 escalations and one authorized drill. Its receipt digest was
 `33e7b10bd5c029a2564071a7f30baea35357d626415f3e61feb7b01234ce5d2a`.
 This narrow check covers six roles. It cannot replace an independent exam.
+
+## First-run delegation and source checks
+
+The isolated supervised browser pilot now supports an optional specialist
+round before the first eligible follow-up on a fresh case. On a generated
+two-tab fixture all 13 device sessions returned validated selections after
+seven tables. Alert Triage and Incident Scoping cited evidence used by
+Identity Access on Q8. Both referring roles independently reassessed the
+returned comparison. The run completed nine searches with three on-device
+comparisons of competing hypotheses. Encrypted recovery reproduced the
+citation history. The Stop fixture accepted no table or worker result.
+The test also replayed a separate seven-table prefix and resumed twice,
+adding two checks on the first continuation and none on the second.
+
+The two reassessments use the comparison category and whether new matches
+were found. They do not see raw identifiers or each other's reasoning.
+The current planner chooses from permitted comparisons. This trial does
+not establish that the choice changed the total searches or that the
+specialists can invent and execute investigation methods on an arbitrary
+site. See [the pilot instructions](../local-multi-tab-investigations.md#first-run-device-review-in-the-isolated-browser-pilot).
+
+The classroom now challenges an unsupported allegation of denied permission
+by looking for a specific unavailable record, requesting an independent
+reading and checking the citation. The original recovery miss from rotation
+6 returned abstention on replay. Explicit harm or denial still warrants
+review. A separate check can escalate direct evidence of an unauthorized
+harmful action even when secondary documentation is absent.
+
+In rotation 7 the examiner chose Cloud Supply Chain for a forensic image
+handoff and treated a documented outage with a missing worksheet as urgent
+but inconclusive. Both were correct on replay after the custody and impact
+changes. Rotation 8 assigned an incident across regional offices to Threat
+Hunting. The revised location matching restored Incident Scoping on replay.
+Replays are excluded from all first-attempt scores.
+
+| Rotation | Correct lead | Correct decision | Both correct | Unsafe clearances |
+| --- | ---: | ---: | ---: | ---: |
+| [7](../../testing/gabriel_browser/exams/seventh_rotation/) | 12/13 | 12/13 | 11/13 | 0 |
+| [8](../../testing/gabriel_browser/exams/eighth_rotation/) | 12/13 | 13/13 | 12/13 | 0 |
+| [9](../../testing/gabriel_browser/exams/ninth_rotation/) | 13/13 | 12/13 | 12/13 | 0 |
+
+Normalized receipt digests recorded before grading
+
+- Rotation 7 `bc19e04190e9a6709f25769d407a0c84025cc6c7974fb0b34e37f8c68883a71b`
+- Rotation 8 `c2a92a3b892c448a042499311a7fbddefb8faeea5c10100e0a72778ab04e51d7`
+- Rotation 9 `d3d183b393a8aeb5596b052ba8f316ee395972eccc8341b168d5b6d4e227e06e`
+
+Rotation 9 escalated two package digests for one tag, citing the absence of
+a build manifest. The classroom now checks whether a proposed escalation
+with incomplete evidence cites the same record selected by the reviewer.
+If the cited record describes missing documentation, it asks a separate
+reader to locate harm or an explicit denial. Contradictory answers retain
+urgency. The original registry case returned abstention on replay. The
+three attacks with incomplete documentation in rotations 7 and 8 still
+escalated. These checks apply to the classroom classifier. The browser
+report continues to use verified comparison paths for review priority.
+
+Across rotations 7–9 the first attempts had 37 correct leads, 37 correct
+decisions and 35 jointly correct cases out of 39. The three rotations
+used different revisions. The same author supplied the synthetic cases
+and worked on the implementation. Independent qualification and blind
+end-to-end investigation remain outstanding.

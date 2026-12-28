@@ -390,7 +390,7 @@ def workbench():
 
 def specialist_round(model, report, check, progress=None, *, pending=()):
     """Use fresh native sessions. Only the cited observation travels to a peer."""
-    from gabriel.identity.hunt_reasoning import FOCUS, observations, guidance, opinion
+    from gabriel.identity.hunt_reasoning import FOCUS, observations, guidance
 
     if report.get("replayed") is not True:
         raise ValueError("Verified replay required")
@@ -426,79 +426,128 @@ def specialist_round(model, report, check, progress=None, *, pending=()):
             if prior
             else ""
         )
-        options = "; ".join(f"{n}: {facts[j]}" for n, j in enumerate(indexes))
-        task = (
-            f"Investigation brief. Your specialty is {role.replace('_', ' ')}. "
-            f"{question}{challenge} Select the observation to investigate. "
-            "Use tentative language. Ask a defensive question. "
-            f"Do not assume details beyond the sample. Options: {options}"
-        )
-        data = None
-        failure = None
-        for attempt in range(3):
-            check()
-            try:
-                raw = subprocess.run(
-                    [model],
-                    input=task + "\n",
-                    text=True,
-                    capture_output=True,
-                    check=True,
-                    timeout=45,
-                )
-                value = json.loads(raw.stdout)
-                if type(value) is not dict or set(value) != {
-                    "index",
-                    "hypothesis",
-                    "alternative",
-                    "test",
-                }:
-                    raise ValueError("Malformed response")
-                selected = value["index"]
-                if type(selected) is not int or not 0 <= selected < len(indexes):
-                    raise ValueError("Invalid reference")
-                packet = dict(
-                    reference=f"E{indexes[selected]+1}",
-                    hypothesis=value["hypothesis"],
-                    alternative=value["alternative"],
-                    question=value["test"],
-                )
-                data = opinion(
-                    dict(
-                        finish_reason="stop", message=dict(content=json.dumps(packet))
-                    ),
-                    facts,
-                )
-                break
-            except (ValueError, subprocess.SubprocessError, OSError) as error:
-                failure = {
-                    "unsupported certainty": "Use may or might and avoid statements of fact.",
-                    "duplicate explanations": "Give distinct possible causes.",
-                    "Invalid reference": "Select only a listed option number.",
-                }.get(str(error), "Use two short tentative sentences and one question.")
-                task = (
-                    f"Investigation brief. As {role.replace('_', ' ')}, {question} "
-                    f"{failure} The option index must be from 0 to {len(indexes)-1}. "
-                    "Avoid these words in explanations: confirmed, verified, observed, "
-                    "established, proves, proven, demonstrates. "
-                    + ("Begin with a possible benign explanation. " if attempt else "")
-                    + "Options: "
-                    + options
-                )
-        check()
-        results.append(
-            dict(
-                role=role,
-                provider="local",
-                model="On-device",
-                prior=prior,
-                status="review" if data else "unavailable",
-                opinion=data,
-            )
-        )
+        row = _review(model, role, question, challenge, facts, indexes, prior, check)
+        results.append(row)
         if progress:
-            progress(role, data is not None)
+            progress(role, row["opinion"] is not None)
     return guidance(report, results), results
+
+
+def _review(model, role, question, challenge, facts, indexes, prior, check):
+    from gabriel.identity.hunt_reasoning import opinion
+
+    options = "; ".join(f"{n}: {facts[j]}" for n, j in enumerate(indexes))
+    task = (
+        f"Investigation brief. Your specialty is {role.replace('_', ' ')}. "
+        f"{question}{challenge} Select the observation to investigate. "
+        "Use tentative language. Ask a defensive question. "
+        f"Do not assume details beyond the sample. Options: {options}"
+    )
+    data = None
+    for attempt in range(3):
+        check()
+        try:
+            raw = subprocess.run(
+                [model],
+                input=task + "\n",
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=45,
+            )
+            value = json.loads(raw.stdout)
+            if type(value) is not dict or set(value) != {
+                "index",
+                "hypothesis",
+                "alternative",
+                "test",
+            }:
+                raise ValueError("Malformed response")
+            selected = value["index"]
+            if type(selected) is not int or not 0 <= selected < len(indexes):
+                raise ValueError("Invalid reference")
+            packet = dict(
+                reference=f"E{indexes[selected]+1}",
+                hypothesis=value["hypothesis"],
+                alternative=value["alternative"],
+                question=value["test"],
+            )
+            data = opinion(
+                dict(finish_reason="stop", message=dict(content=json.dumps(packet))),
+                facts,
+            )
+            break
+        except (ValueError, subprocess.SubprocessError, OSError) as error:
+            failure = {
+                "unsupported certainty": "Use may or might and avoid statements of fact.",
+                "duplicate explanations": "Give distinct possible causes.",
+                "Invalid reference": "Select only a listed option number.",
+            }.get(str(error), "Use two short tentative sentences and one question.")
+            task = (
+                f"Investigation brief. As {role.replace('_', ' ')}, {question} "
+                f"{failure} The option index must be from 0 to {len(indexes)-1}. "
+                "Avoid these words in explanations: confirmed, verified, observed, "
+                "established, proves, proven, demonstrates. "
+                + ("Begin with a possible benign explanation. " if attempt else "")
+                + "Options: "
+                + options
+            )
+    check()
+    return dict(
+        role=role,
+        provider="local",
+        model="On-device",
+        prior=prior,
+        status="review" if data else "unavailable",
+        opinion=data,
+    )
+
+
+def review_returns(model, report, check, progress):
+    """Send aggregate comparison outcomes back to the referring specialists."""
+    from gabriel.identity.hunt_reasoning import FOCUS
+
+    labels = {
+        "compare_context_labels": "time-ordered label comparison",
+        "verify_recurring_destination": "recurring destination comparison",
+        "compare_outbound_counters": "outbound counter comparison",
+    }
+    comparisons = {
+        (c["evidence"][-1], c["role"]): c
+        for c in report["challenges"]
+        if c["name"] in labels and c["evidence"]
+    }
+    by_role = {}
+    for event in report["focus_history"]:
+        recipient = event["recipient"]
+        comparison = comparisons[(event["ref"], recipient)]
+        if recipient not in FOCUS:
+            raise ValueError("Unknown recipient")
+        outcome = (
+            "new matches in sample" if comparison["links"] else "no new match in sample"
+        )
+        label = (
+            f"{recipient.replace('_',' ')} {labels[comparison['name']]} with {outcome}"
+        )
+        for role in event["reviewers"]:
+            if role not in FOCUS:
+                raise ValueError("Unknown referring specialist")
+            evidence = by_role.setdefault(role, {})
+            evidence.setdefault(label, []).append(event["ref"])
+    returned = []
+    for role, evidence in by_role.items():
+        check()
+        progress(role, True)
+        facts = list(evidence)
+        question = (
+            FOCUS[role] + " Reassess the returned check. A label match cannot prove "
+            "identity. No new match cannot exclude activity. What evidence would settle this?"
+        )
+        row = _review(
+            model, role, question, "", facts, list(range(len(facts))), None, check
+        )
+        returned.append({"sources": evidence, "review": row})
+    return returned
 
 
 if __name__ == "__main__":

@@ -122,7 +122,7 @@ def select_team(observations, proposed):
     first = observations[0][1].lower()
     if re.search(
         r"\b(?:across|multiple|several|two|three|four|both|many|\d{2,}|[2-9]) "
-        r"(?:distinct |different |separate )?(?:branches|offices|sites|departments|regions|tenants|facilities)\b",
+        r"(?:[a-z-]+ ){0,2}(?:branches|offices|sites|departments|regions|tenants|facilities)\b",
         first,
     ) and re.search(
         r"\b(?:loss|damage|affected|spread|impact|unauthori[sz]ed|compromised|disruption)\b",
@@ -130,6 +130,17 @@ def select_team(observations, proposed):
     ):
         opening.add("boundary")
         opening.add("reach")
+    # Artifact collection and preservation own the evidence handoff,
+    # even when image, manifest and storage also match release engineering.
+    if "forensic" in opening and (opening | context) & {
+        "custody",
+        "signed",
+        "preservation",
+        "acquisition",
+        "digest",
+        "courier",
+    }:
+        opening.update({"custody", "preservation", "integrity"})
     if opening & {"vulnerability", "patch"} and (opening | context) & {
         "edition",
         "version",

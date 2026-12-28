@@ -138,6 +138,17 @@ def render_findings(report):
                 )
                 + "</p>"
             )
+    if report.get("returned_reviews"):
+        from .hunt_reasoning import render_opinions
+
+        out.append(
+            "<h2>Specialist reassessments</h2><p>On-device suggestions after follow-up. "
+            "The references identify comparisons, not verified conclusions.</p>"
+        )
+        for item in report["returned_reviews"]:
+            out.append(
+                render_opinions(item["sources"], [item["review"]], heading=False)
+            )
     if report.get("proposed"):
         out.append(
             "<h2>Unresolved questions</h2><p>Derived from the saved tables. No new search has been made for these questions.</p>"

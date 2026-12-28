@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "02:19",
+        "A hydroelectric station reported delayed telemetry and a burst of historical readings."
+      ],
+      [
+        "03:03",
+        "The collector clock adjustment matched an approved work order and sequence numbers verified full delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:19",
+        "Remote isolation of a postal sorting line took effect during daytime processing."
+      ],
+      [
+        "04:03",
+        "Supervisors confirmed that unauthorized isolation caused a four hour outage."
+      ]
+    ],
+    "gaps": [
+      "Incident ticket is unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "04:19",
+        "A package publisher withdrew a build dependency after comparison against its signed release."
+      ],
+      [
+        "05:03",
+        "The publisher confirmed an unauthorized replacement corrupted customer installations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:19",
+        "A volatile memory artifact was classified as a possible packed binary by a preview scanner."
+      ],
+      [
+        "06:03",
+        "The examiner received only a thumbnail of the finding."
+      ]
+    ],
+    "gaps": [
+      "Binary and digest not collected"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "06:19",
+        "A rarely seen process tree launched a burst of file conversions on an engineering workstation."
+      ],
+      [
+        "07:03",
+        "The activity matched an authorized migration in the work log including the tool signature and device."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:19",
+        "Forensic staff moved a disk image from a mobile collection kit into cloud storage."
+      ],
+      [
+        "08:03",
+        "The acquisition and intake hashes matched and the signed custody register verified an authorized transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:19",
+        "Several regional offices reported damage to archived claim histories."
+      ],
+      [
+        "09:03",
+        "Investigators confirmed one unauthorized import erased records across the affected sites."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:19",
+        "Two clusters of alerts were merged when a dashboard was refreshed."
+      ],
+      [
+        "10:03",
+        "The system omitted every source reference from the merged view."
+      ]
+    ],
+    "gaps": [
+      "Original alert grouping unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "10:19",
+        "A component support bulletin identifies a vulnerability in a cloud image library."
+      ],
+      [
+        "11:03",
+        "The local record includes the vendor name but omits the version and edition."
+      ]
+    ],
+    "gaps": [
+      "No installed package inventory"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:19",
+        "Two regression fixtures for a correlation rule have contradictory expected outcomes."
+      ],
+      [
+        "12:03",
+        "The archived rule specification contains neither fixture."
+      ]
+    ],
+    "gaps": [
+      "No approved test oracle"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "12:19",
+        "A seasonal employee received permissions on a legal records portal."
+      ],
+      [
+        "13:03",
+        "The owner confirmed the unauthorized grant exposed restricted case material."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:19",
+        "A backup was restored into the service recovery environment."
+      ],
+      [
+        "14:03",
+        "The recovery team cannot locate the validation checklist for the restored service."
+      ]
+    ],
+    "gaps": [
+      "Acceptance evidence missing"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "14:19",
+        "A newly registered network range appeared on a partner reputation list."
+      ],
+      [
+        "15:03",
+        "The partner verified that the listing matched an authorized simulation and withdrew the indicator."
+      ]
+    ],
+    "gaps": []
+  }
+]

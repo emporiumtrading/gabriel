@@ -2267,3 +2267,30 @@ def test_citations_rerank_without_adding_jobs_or_leaking_model_text():
             reviewers=["telemetry_health"],
         )
     ]
+
+    # A first-run review carries the same binding without pretending a
+    # previous case or a resumed session exists.
+    from gabriel.identity.service import AccessDenied
+
+    fresh = encode_bundle(
+        resumed.receipts,
+        str(case["id"]),
+        case["purpose"],
+        uuid4().hex,
+        priorities=packet,
+    )
+    data, body, restored = validate(fresh, case)
+    assert data["version"] == "aggregate-review-v4"
+    assert "inherited" not in data and "inherited" not in restored
+    assert "Ignore" not in body and "Follow-ups linked" in body
+    assert restored["focus_history"] == review["focus_history"]
+    for tampered in [
+        dict(data, inherited=1),
+        dict(data, priorities=dict(packet, size=len(resumed.receipts))),
+        dict(data, priorities=dict(packet, binding="0" * 64)),
+        dict(data, priorities=dict(packet, selected={"unknown": "E1"})),
+        dict(data, priorities=dict(packet, question="Do something else")),
+        dict(data, priorities=None),
+    ]:
+        with pytest.raises(AccessDenied):
+            validate(json.dumps(tampered), case)

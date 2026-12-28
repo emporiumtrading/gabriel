@@ -275,3 +275,88 @@ def test_device_reviews_are_isolated_and_citations_survive(monkeypatch):
     )
     with pytest.raises(ValueError, match="no usable"):
         local.specialist_round("device", snapshot, lambda: None)
+
+
+def test_first_review_requires_durable_exact_checkpoint(tmp_path):
+    from uuid import uuid4
+    from tooling.scripts.gabriel_hunt_archive import HuntArchive
+
+    tmp_path.chmod(0o700)
+    origin = "https://training.invalid"
+    archive = HuntArchive(tmp_path, uuid4().hex, origin, bytes(32), create=True)
+    archive.begin(origin, "sha256:" + "0" * 64, ["lineage"])
+    packet = dict(size=1, binding="a" * 64, selected={"telemetry_health": "E1"})
+    with pytest.raises(ValueError):
+        archive.save_focus(packet)
+    receipts = [{"ref": "Q1"}]
+    archive.append(receipts[0])
+    archive.save_focus(packet)
+    with pytest.raises(FileExistsError):
+        archive.save_focus(packet)
+    receipts.append({"ref": "Q2"})
+    archive.append(receipts[-1])
+    with pytest.raises(ValueError):
+        archive.save_focus(packet)
+    archive.finish(dict(receipts=receipts, status="incomplete"))
+    assert archive.recover()["priorities"] == packet
+    (archive.path / "focus").rename(archive.path / "missing")
+    with pytest.raises(ValueError, match="Missing specialist checkpoint"):
+        archive.recover()
+
+
+def test_referring_roles_receive_only_their_aggregate_result(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from tooling.scripts import gabriel_local_supervisor as local
+    from gabriel.identity.hunt_reasoning import render_opinions
+
+    report = dict(
+        challenges=[
+            dict(
+                name="compare_context_labels",
+                role="identity_access",
+                evidence=["Q2", "Q8"],
+                links=[],
+                finding="private case content",
+            ),
+            dict(
+                name="compare_outbound_counters",
+                role="dfir_evidence",
+                evidence=["Q3", "Q9"],
+                links=[["Q3 row 2", "Q9 row 1"]],
+            ),
+        ],
+        focus_history=[
+            dict(ref="Q8", recipient="identity_access", reviewers=["incident_scoping"]),
+            dict(ref="Q9", recipient="dfir_evidence", reviewers=["telemetry_health"]),
+        ],
+    )
+    prompts = []
+
+    def answer(argv, **kwargs):
+        prompts.append(kwargs["input"])
+        return SimpleNamespace(
+            stdout=json.dumps(
+                dict(
+                    index=0,
+                    hypothesis="Possible collection issue",
+                    alternative="May be a scheduled task",
+                    test="Which clocks agree?",
+                )
+            )
+        )
+
+    monkeypatch.setattr(local.subprocess, "run", answer)
+    results = local.review_returns("device", report, lambda: None, lambda *args: None)
+    assert len(results) == len(prompts) == 2
+    assert "no new match" in prompts[0] and "counter" not in prompts[0]
+    assert "new matches" in prompts[1] and "identity access" not in prompts[1]
+    assert all(
+        "private case" not in p and "Q8" not in p and "Q9" not in p for p in prompts
+    )
+    html = render_opinions(results[0]["sources"], [results[0]["review"]], heading=False)
+    assert "Q8" in html and "Q9" not in html and "Which clocks agree?" in html
+    report["focus_history"][0]["reviewers"] = ["private case content"]
+    with pytest.raises(ValueError):
+        local.review_returns("device", report, lambda: None, lambda *args: None)
+    assert len(prompts) == 2
