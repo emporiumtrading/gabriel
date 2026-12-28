@@ -113,6 +113,10 @@ def build(run_id, samples, report, recorded):
                 lines.append(f'  {step["time"]} · {step["description"]} {cite(step["evidence"])}')
         if report["token_reviews_omitted"]:
             lines.append(f'{report["token_reviews_omitted"]} additional token checks omitted.')
+    for view in report["sources"]:
+        plan = (view.get("routing") or {}).get("supervision", {})
+        if plan.get("resume_question"):
+            lines.append(f'Prior case question · {plan["resume_question"]} {cite([view["evidence"]])}')
     lines.extend(["", "Reported observations and open questions"])
     for item in report["priorities"]:
         if item in report.get("timing_checks", ()):

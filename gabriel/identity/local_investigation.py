@@ -117,7 +117,10 @@ def has_review(result):
 
 
 def order_views(orientation, report, tab=None, *, questions=()):
-    lead = orientation.get("supervision", {}).get("lead")
+    plan = orientation.get("supervision", {})
+    lead = plan.get("lead")
+    resumed = token_review.RESUME_CHECKS.get(plan.get("resume_check"))
+    fallback = resumed[0] if resumed and resumed[0] in plan.get("pending", ()) else None
     roles = report["roles"]
     missing = {
         role for role, result in roles.items() if not has_review(result)
@@ -153,6 +156,8 @@ def order_views(orientation, report, tab=None, *, questions=()):
             return -0.5
         if role in delegated:
             return -0.375
+        if not lead and role and role == fallback and not requested:
+            return -0.3125
         if role and (
             role in requested
             or role in orientation.get("supervision", {}).get("pending", [])
@@ -2036,7 +2041,11 @@ class LocalRoom:
             if timing_test and not stale():
                 decision["timing_test"] = timing_test
             if "resume_check" in packet and not stale() and relevant:
-                decision["resume_check"] = packet["resume_check"]
+                code = packet["resume_check"]
+                decision["resume_check"] = code
+                if code in token_review.RESUME_CHECKS:
+                    _, source, field = token_review.RESUME_CHECKS[code]
+                    decision["resume_question"] = f"Check {field} against fresh evidence from the {source}."
             if "token_review" in packet and not stale() and lead in packet["options"]:
                 decision["token_review"] = packet["token_review"]
             if "mapping" in packet and not stale() and lead in packet["options"]:

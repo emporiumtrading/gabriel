@@ -266,6 +266,7 @@ def test_retry_review_reopens_only_contributing_routes_and_rechecks_evidence(mon
                     if "later_attempt" in t)
 
     assert result()["state"] == "open"
+    assert browser_review.pending_checks(room.report) == ["laterAttempts"]
     assert room.pending_routes("issuer") == [traffic]
     assert room.pending_routes("other") == []
 
@@ -278,6 +279,7 @@ def test_retry_review_reopens_only_contributing_routes_and_rechecks_evidence(mon
     assert result()["state"] == "open"
     late = observe(4, entry(key, 9, outcome="success"))
     assert result()["evidence"] == [late]
+    assert not browser_review.pending_checks(room.report)
     assert room.pending_routes("issuer") == []
     observe(5, entry(key, 4, outcome="denied"))
     first = observe(6, entry(key, 6, outcome="success"))
@@ -288,6 +290,7 @@ def test_retry_review_reopens_only_contributing_routes_and_rechecks_evidence(mon
     assert result()["evidence"] == [late]
     observe(8, entry(key, 9, outcome="denied"))
     assert result()["state"] == "conflict"
+    assert browser_review.pending_checks(room.report) == ["laterAttempts"]
     assert room.pending_routes("issuer") == [traffic]
     assert coordinate(room.case, room.samples)["token_reviews"] == room.report["token_reviews"]
     observe(9, entry(key, 3, outcome="success"))

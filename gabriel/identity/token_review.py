@@ -200,6 +200,29 @@ FOLLOWUPS = {
 }
 
 
+# Only a question category survives into a new run. It authorizes no destination.
+RESUME_CODES = {
+    "effective policy": ("issuerPolicy", "issuer audit", "effective policy"),
+    "resource scope": ("resourceScope", "resource record", "authorized scope"),
+    "source clocks": ("sourceClocks", "original records", "clock precision"),
+    "later attempts": ("laterAttempts", "activity log", "later access outcomes"),
+}
+RESUME_CHECKS = {
+    code: (FOLLOWUPS[question][0], source, field)
+    for question, (code, source, field) in RESUME_CODES.items()
+}
+
+
+def open_checks(report):
+    for item in report.get("token_reviews", ()):
+        code = item.get("followup_check")
+        if code not in RESUME_CHECKS or item.get("followup_owner") != RESUME_CHECKS[code][0]:
+            continue
+        if item.get("later_attempt", {}).get("state") == "success":
+            continue
+        yield code, item["followup_owner"]
+
+
 def validate(values):
     if (
         type(values) is not dict
@@ -366,6 +389,7 @@ def replay(samples, deliveries=(), traces=()):
                 agreement=expected == decision,
                 recommendation=decision,
                 followup_owner=owner,
+                followup_check=RESUME_CODES[reply["question"]][0],
                 model_review="On-device recommendation · "
                 + ACTIONS[decision]
                 + ". "

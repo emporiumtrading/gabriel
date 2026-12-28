@@ -161,6 +161,10 @@ def test_resume_across_unrelated_runs_requires_new_routes_and_current_evidence(m
 
 
 @pytest.mark.parametrize("code,owner,page", [
+    ("issuerPolicy", "identity_access", "audit"),
+    ("resourceScope", "incident_scoping", "timeline"),
+    ("sourceClocks", "dfir_evidence", "evidence"),
+    ("laterAttempts", "threat_hunting", "logs"),
     ("activityRecord", "dfir_evidence", "evidence"),
     ("activitySchema", "telemetry_health", "monitoring"),
     ("activityLog", "threat_hunting", "logs"),
@@ -220,3 +224,48 @@ def test_expanded_view_budget_is_per_lease_and_cannot_be_added_after_capture():
     room.close()
     with pytest.raises(AccessDenied):
         room.authorize(2, extra)
+
+
+@pytest.mark.parametrize("question,code,owner,route", [
+    ("effective policy", "issuerPolicy", "identity_access", "audit"),
+    ("resource scope", "resourceScope", "incident_scoping", "timeline"),
+    ("source clocks", "sourceClocks", "dfir_evidence", "evidence"),
+    ("later attempts", "laterAttempts", "threat_hunting", "logs"),
+])
+def test_reopen_identity_question_without_old_facts(monkeypatch, question, code, owner, route):
+    from test_token_review import entry
+
+    case = uuid4()
+    room = LocalRoom(case)
+    room.queue = "isolated"
+    secret = uuid4().hex
+
+    def reviewer(root, packet, cancelled):
+        if "identity_observation" in packet:
+            return dict(packet["identity_observation"], recommendation="retry", question=question)
+        return None
+
+    monkeypatch.setattr(hermes_dispatch, "request", reviewer)
+    old = navigation(1, "audit", entry(secret, 3, "active", "denied"))
+    old["orientation"]["supervision"] = room.plan(case, [], **old)
+    room.record(case, **old)
+    checks = browser_review.pending_checks(room.report)
+    assert checks == [code]
+    assert browser_review.pending_checks(room.report, {owner}) == []
+    pending = browser_review.pending_roles(room.report)
+    assert owner in pending
+    room.close()
+
+    fresh = LocalRoom(case)
+    args = navigation(2, "overview", links=["backups", route])
+    pending.insert(0, "recovery_learning")
+    plan = fresh.plan(case, [], pending=pending, comparisons=checks, **args)
+    assert plan["resume_check"] == code and plan["lead"] is None
+    args["orientation"]["supervision"] = plan
+    assert fresh.record(case, **args)[1].endswith("/" + route)
+    assert not fresh.report["token_reviews"] and fresh.report["incident_brief"] is None
+    for text in (browser_review.render("/case", fresh.report, 1),
+                 build(fresh.run_id, fresh.samples, fresh.report, 1)):
+        assert plan["resume_question"] in text
+        assert secret not in text and old["evidence"] not in text
+    fresh.close()

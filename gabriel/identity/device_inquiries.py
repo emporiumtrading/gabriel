@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from gabriel.identity.device_review import discard
 from gabriel.identity.field_review import RESUME_FIELDS
+from gabriel.identity import token_review
 from gabriel.identity.hermes_dispatch import ROLES, publish, read
 
 PATH_MATCH = "Network step and sender share a trace, host, account and time"
@@ -31,7 +32,7 @@ PATH_FIELDS = {
     ),
 }
 
-RESUME_CHECKS = {**PATH_FIELDS, **RESUME_FIELDS}
+RESUME_CHECKS = {**PATH_FIELDS, **RESUME_FIELDS, **token_review.RESUME_CHECKS}
 
 
 def path_answer(observations, decision):

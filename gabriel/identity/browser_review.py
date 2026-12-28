@@ -4,6 +4,7 @@ import json
 from uuid import uuid5
 
 from gabriel.identity.cases import iso
+from gabriel.identity import token_review
 from gabriel.identity.field_review import MAPPING_GUIDANCE, open_fields
 from gabriel.identity.console_orientation import RUN_PREFIX, VERSION
 from gabriel.identity.evidence_store import EvidenceError
@@ -55,6 +56,7 @@ def pending_roles(report):
         q["owner"] for q in report["priorities"]
         if q["state"] in {"check_scope", "gap", "prompt_review"}
     ]
+    roles.extend(owner for _, owner in token_review.open_checks(report))
     for delivery in report["deliveries"]:
         if question := delivery.get("open_comparison"):
             roles.append(question["owner"])
@@ -77,6 +79,7 @@ def pending_checks(report, addressed=()):
         code for code, (owner, _, _) in open_fields(report).items()
         if owner not in addressed
     )
+    checks.extend(code for code, owner in token_review.open_checks(report) if owner not in addressed)
     return list(dict.fromkeys(checks))
 
 
@@ -304,6 +307,8 @@ def render(base, report, count):
         if plan:
             if plan.get("mapping") in MAPPING_GUIDANCE:
                 body += f'<p>Field verification at capture · {MAPPING_GUIDANCE[plan["mapping"]]} {cites([view["evidence"]])}</p>'
+            if plan.get("resume_question"):
+                body += f'<p>Prior case question · {escape(plan["resume_question"])} {cites([view["evidence"]])}</p>'
             if plan.get("reviewed_preference"):
                 body += "<p>Reviewed routing preference considered · " + escape(plan["reviewed_preference"].replace("_"," ")) + "</p>"
             label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]

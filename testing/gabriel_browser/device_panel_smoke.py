@@ -236,7 +236,7 @@ def run():
             tab="test", evidence=REF, capabilities=[], leads=[], counts=[], when="12:00",
             routing=dict(observed=4, eligible=2, supervision=dict(
                 lead="threat_hunting", recipient="dfir_evidence", prior=[], gaps=[],
-                mapping="partial",
+                mapping="partial", resume_question="Verify clock precision.",
             )),
         ))
         tokens.append(dict(
@@ -256,6 +256,8 @@ def run():
         assert not rows.count()
         decision = page.get_by_text("Field verification at capture", exact=False)
         assert "threat hunting" in decision.inner_text()
+        resumed = page.get_by_text("Prior case question · Verify clock precision.", exact=False)
+        assert resumed.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF
         assert decision.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF
         for text, ref in [("Status revoked",target), ("Use succeeded",REF),("Later success reported.",REF)]:
             link = page.get_by_text(text, exact=False).locator("a")
@@ -273,7 +275,7 @@ def run():
         )
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
-        assert not disagreement.count()
+        assert not disagreement.count() and not resumed.count()
         assert not page.get_by_text("Later success reported.",exact=False).count()
         assert not page.get_by_text("Token history", exact=True).count()
         assert not blocked.count() and not rows.count() and not candidate.count()

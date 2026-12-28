@@ -3473,6 +3473,8 @@ def identity_queue(tmp_path, monkeypatch, request):
 
         def choose(self, options, summary, check):
             check()
+            if "Check clock precision against timestamped original records" in summary:
+                raise RuntimeError("Generated reviewer unavailable on resume")
             return 0
 
     def review(model, values, check):
@@ -3634,6 +3636,41 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     if provisional:
         assert {"dfir_evidence", "telemetry_health", "threat_hunting"} <= set(pending)
         assert set(comparisons) == {"activitySchema", "activityRecord", "activityLog"}
+    elif identity_queue:
+        assert comparisons == ["sourceClocks"] and "dfir_evidence" in pending
+        # A fresh permission and tab must independently rediscover a suitable route.
+        code, html, _ = call(server, path + "/start",
+            dict(csrf=csrf, extension_id=ORIGIN.rsplit("/", 1)[1]), cookie=cookie)
+        assert code == 200
+        ticket = re.search(r"<code>(gbc1_[A-Za-z0-9_-]{43})</code>", html)[1]
+        root = "https://second.invalid/"
+        tab = dict(context, extension_version="0.4.1", document_id=str(uuid4()),
+                   tab_id=88, page_url=root + "overview")
+        claim = dict(ticket=ticket, context=tab)
+        assert extension_call(server, "workbench-offer", claim)[0] == 200
+        approval = dict(csrf=csrf, autonomous="yes", picker_ticket=ticket)
+        assert call(server, path + "/investigate", approval, cookie=cookie)[0] == 303
+        code, info, _ = extension_call(server, "claim", claim)
+        assert code == 200 and info["result"]["view_memory_allowed"]
+        token = info["result"]["token"]
+        fresh = request("observe", **dict(payload, sequence=1, context=tab,
+                        request_id=str(uuid4()), content="Overview"))
+        snapshot = dict(title="Records", headings=[], links=[root + "logs", root + "evidence"],
+                        identification="page-reported, unverified",
+                        coverage="partial; visible top-frame links only")
+        result = request("orientation-review", context=tab, snapshot=snapshot,
+                         observation_id=fresh["observation_id"])
+        assert result.get("supervision", {}).get("resume_check") == "sourceClocks", result.get("supervision")
+        assert result["investigation_views"] == [root + "overview", root + "evidence", root + "logs"], result["supervision"]
+        code, data, _ = call(server, path + "/feed", cookie=cookie)
+        assert code == 200 and trace not in data
+        resumed = json.loads(data)["report"]
+        plan = resumed["sources"][0]["routing"]["supervision"]
+        assert plan["lead"] is None and not resumed["model_used"]
+        assert plan["resume_check"] == "sourceClocks"
+        assert "clock precision" in plan["resume_question"]
+        assert not resumed["token_reviews"] and not resumed["incident_brief"]
+        assert call(server, path + "/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
     else:
         assert not comparisons
 

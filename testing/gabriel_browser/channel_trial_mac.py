@@ -58,6 +58,8 @@ def main():
             "audit-control",
             "resume-routes",
             "resume-checks",
+            "resume-identity",
+            "resume-team",
             "audit-approved",
             "audit-denied",
             "audit-unrelated",
@@ -139,8 +141,12 @@ def main():
         )
         try:
             thread.start()
-            if args.variant in {"resume-routes", "resume-checks"}:
-                modes = ["--checks"] if args.variant == "resume-checks" else args.role_order
+            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team"}:
+                modes = {
+                    "resume-checks": ["--checks"],
+                    "resume-identity": ["--identity"],
+                    "resume-team": ["--team"],
+                }.get(args.variant, args.role_order)
                 subprocess.run([
                     "docker", "run", "--rm", "--pull=never", "--network=none",
                     "--read-only", "--cap-drop=ALL", "--user", f"{os.getuid()}:{os.getgid()}",

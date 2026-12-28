@@ -1,0 +1,1469 @@
+{
+  "scope": "Offline on-device assignments. The same four question types recur with varied option order and synthetic destinations. Expected owner is recorded as pending. Offered_pending includes all candidates.",
+  "runs": [
+    {
+      "version": "short labels",
+      "correct": 8,
+      "rows": [
+        {
+          "options": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "dfir_evidence",
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "identity_access",
+            "incident_scoping",
+            "dfir_evidence",
+            "threat_hunting"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        }
+      ]
+    },
+    {
+      "version": "revised duties",
+      "correct": 11,
+      "rows": [
+        {
+          "options": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "identity_access",
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "threat_hunting",
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "identity_access",
+            "threat_hunting"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        }
+      ]
+    },
+    {
+      "version": "complete questions",
+      "correct": 16,
+      "rows": [
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "incident_scoping",
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "threat_hunting",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "threat_hunting"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        }
+      ]
+    },
+    {
+      "version": "complete questions, full team",
+      "correct": 16,
+      "rows": [
+        {
+          "options": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "telemetry_health",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "detection_engineering"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "detection_engineering",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping",
+            "recovery_learning",
+            "alert_triage",
+            "threat_hunting",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "options": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "cloud_supply_chain",
+            "incident_scoping",
+            "detection_engineering",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "recovery_learning",
+            "response_remediation",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "dfir_evidence",
+            "alert_triage",
+            "identity_access"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "pending": "threat_hunting",
+          "comparison": "laterAttempts",
+          "offered_pending": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "options": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "pending": "identity_access",
+          "comparison": "issuerPolicy",
+          "offered_pending": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "options": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "pending": "dfir_evidence",
+          "comparison": "sourceClocks",
+          "offered_pending": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "options": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "pending": "incident_scoping",
+          "comparison": "resourceScope",
+          "offered_pending": [
+            "alert_triage",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "telemetry_health",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation"
+          ],
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        }
+      ]
+    }
+  ]
+}

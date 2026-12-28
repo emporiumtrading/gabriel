@@ -196,6 +196,8 @@ def read(path):
 
 
 def request(root, packet, cancelled, timeout=25):
+    if not root:
+        return None
     nonce = uuid4().hex
     query = Path(root) / (nonce + ".request")
     reply = query.with_suffix(".reply")
@@ -350,10 +352,25 @@ def serve(root, supervisor, stop):
                 from gabriel.identity.device_inquiries import RESUME_CHECKS
 
                 owner, source, field = RESUME_CHECKS[packet["resume_check"]]
-                summary += (
-                    f" Prior review left a specific {field} comparison open on the {source}."
-                    f" Prioritize {owner.replace('_', ' ')} to collect fresh evidence."
-                )
+                if packet["resume_check"] in token_review.RESUME_CHECKS:
+                    task = {
+                        "laterAttempts": "Search activity logs to find repeated attempts and determine whether any later attempt succeeded.",
+                        "issuerPolicy": "Check when the issuer enforced the identity policy.",
+                        "sourceClocks": "Check clock precision against timestamped original records.",
+                        "resourceScope": "Determine the affected resource boundaries and authorized scope.",
+                    }[packet["resume_check"]]
+                    # Describe each specialty equally. The model must choose the owner.
+                    summary += (
+                        " Assign the work by the investigation objective, regardless of recent leads."
+                        " Specialist duties: identity access checks issuer policy enforcement."
+                        " DFIR evidence checks source clock precision and record integrity."
+                        " Threat hunting searches activity logs for later attempts and outcomes."
+                        " Incident scoping verifies resource boundaries and authorized scope."
+                        f" Current task: {task} Which specialist performs this work?"
+                    )
+                else:
+                    summary += f" Prior review left a specific {field} comparison open on the {source}."
+                    summary += f" Prioritize {owner.replace('_', ' ')} to collect fresh evidence."
             index = supervisor.choose(
                 ["delegate " + role for role in options], summary, check
             )

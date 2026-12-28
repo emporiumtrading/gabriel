@@ -187,7 +187,8 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
         pending=[]
         unvisited = []
         comparisons = []
-        if room is not None and room.queue and remember:
+        prior_permissions = False
+        if room is not None and remember:
             prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
             from gabriel.identity.browser_review import previous_gaps
             prior = previous_gaps(
@@ -203,10 +204,10 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
             pending.extend(role for role in unvisited if role not in pending)
         else:
             prior=[]
-    if room is not None and room.queue:
+    if room is not None and (room.queue or comparisons):
         from gabriel.identity.cases import iso
         lessons=[]
-        if remember and prior_permissions:
+        if room.queue and remember and prior_permissions:
             from gabriel.identity.route_learning import examples
             lessons=examples(service.retrieve_memory(human,case_id),case_id)
         value["supervision"]=room.plan(case_id,prior,pending=pending,comparisons=comparisons,lessons=lessons,lease=str(lease["id"]),evidence=str(parent_id),
