@@ -2,7 +2,6 @@
 
 from collections import defaultdict
 
-from gabriel.identity.specialist_analysis import at
 from gabriel.identity.role_lessons import OUTCOME_CHECKS
 
 
@@ -186,6 +185,8 @@ def collect_paths(paths, moments, reviews):
 
 
 def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False, operation_states=None, operation_paths=None):
+    from gabriel.identity.specialist_analysis import at
+
     streams = defaultdict(list)
     records = references(samples)
     reviews = operation_index(samples)
@@ -482,6 +483,11 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
             for check in trace["checks"]
             if check["owner"] == "incident_scoping"
         ]
+    elif any(t["state"] == "extended" for t in traces):
+        action = "Verify trace continuity"
+        text = ("Compare source clocks and job history before relying on the reported parent references. "
+                "Duration alone cannot establish a conflict or continuous activity.")
+        basis = [t for t in traces if t["state"] == "extended"]
     elif any(t["steps"] for t in traces):
         action = "Review cross-system trace"
         text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."

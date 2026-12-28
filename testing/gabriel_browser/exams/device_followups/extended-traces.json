@@ -1,0 +1,269 @@
+{
+  "scope": "Synthetic typed records. Native on-device routing sees only a fixed question derived from trace state and the available specialties. No raw case or live tab.",
+  "baseline": [
+    {
+      "rounds": 32,
+      "generated_trees": 160,
+      "late_conflicts": 64
+    },
+    {
+      "state": "extended",
+      "expected": "telemetry_health",
+      "lead": "detection_engineering"
+    },
+    {
+      "state": "extended",
+      "expected": "telemetry_health",
+      "lead": "detection_engineering"
+    },
+    {
+      "state": "disputed",
+      "expected": "dfir_evidence",
+      "lead": "dfir_evidence"
+    },
+    {
+      "state": "linked",
+      "expected": "incident_scoping",
+      "lead": "dfir_evidence"
+    }
+  ],
+  "ordered": [
+    {
+      "rounds": 32,
+      "generated_trees": 160,
+      "late_conflicts": 64
+    },
+    {
+      "state": "extended",
+      "expected": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "state": "extended",
+      "expected": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "state": "disputed",
+      "expected": "dfir_evidence",
+      "lead": "dfir_evidence"
+    },
+    {
+      "state": "linked",
+      "expected": "incident_scoping",
+      "lead": "incident_scoping"
+    },
+    {
+      "state": "local",
+      "expected": "incident_scoping",
+      "lead": "incident_scoping"
+    },
+    {
+      "state": "incomplete",
+      "expected": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "state": "identity_change",
+      "expected": "identity_access",
+      "lead": "identity_access"
+    },
+    {
+      "state": "interrupted",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting"
+    },
+    {
+      "state": "mixed_outcomes",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting"
+    }
+  ],
+  "randomized": [
+    {
+      "rounds": 32,
+      "generated_trees": 160,
+      "late_conflicts": 64
+    },
+    {
+      "state": "extended",
+      "expected": "telemetry_health",
+      "lead": "telemetry_health",
+      "options": [
+        "dfir_evidence",
+        "identity_access",
+        "cloud_supply_chain",
+        "telemetry_health",
+        "incident_scoping",
+        "alert_triage",
+        "threat_hunting",
+        "recovery_learning",
+        "threat_intelligence",
+        "malware_memory_exploit",
+        "detection_engineering",
+        "exposure_vulnerability",
+        "response_remediation"
+      ]
+    },
+    {
+      "state": "extended",
+      "expected": "telemetry_health",
+      "lead": "telemetry_health",
+      "options": [
+        "exposure_vulnerability",
+        "malware_memory_exploit",
+        "alert_triage",
+        "threat_hunting",
+        "telemetry_health",
+        "recovery_learning",
+        "detection_engineering",
+        "cloud_supply_chain",
+        "threat_intelligence",
+        "dfir_evidence",
+        "identity_access",
+        "response_remediation",
+        "incident_scoping"
+      ]
+    },
+    {
+      "state": "disputed",
+      "expected": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "options": [
+        "identity_access",
+        "telemetry_health",
+        "malware_memory_exploit",
+        "threat_intelligence",
+        "dfir_evidence",
+        "cloud_supply_chain",
+        "threat_hunting",
+        "incident_scoping",
+        "recovery_learning",
+        "response_remediation",
+        "alert_triage",
+        "exposure_vulnerability",
+        "detection_engineering"
+      ]
+    },
+    {
+      "state": "linked",
+      "expected": "incident_scoping",
+      "lead": "incident_scoping",
+      "options": [
+        "incident_scoping",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "telemetry_health",
+        "response_remediation",
+        "alert_triage",
+        "cloud_supply_chain",
+        "identity_access",
+        "threat_hunting",
+        "threat_intelligence",
+        "detection_engineering"
+      ]
+    },
+    {
+      "state": "local",
+      "expected": "incident_scoping",
+      "lead": "incident_scoping",
+      "options": [
+        "telemetry_health",
+        "alert_triage",
+        "cloud_supply_chain",
+        "exposure_vulnerability",
+        "threat_intelligence",
+        "identity_access",
+        "response_remediation",
+        "malware_memory_exploit",
+        "incident_scoping",
+        "recovery_learning",
+        "detection_engineering",
+        "dfir_evidence",
+        "threat_hunting"
+      ]
+    },
+    {
+      "state": "incomplete",
+      "expected": "telemetry_health",
+      "lead": "telemetry_health",
+      "options": [
+        "incident_scoping",
+        "alert_triage",
+        "threat_hunting",
+        "detection_engineering",
+        "exposure_vulnerability",
+        "dfir_evidence",
+        "identity_access",
+        "telemetry_health",
+        "cloud_supply_chain",
+        "malware_memory_exploit",
+        "threat_intelligence",
+        "response_remediation",
+        "recovery_learning"
+      ]
+    },
+    {
+      "state": "identity_change",
+      "expected": "identity_access",
+      "lead": "identity_access",
+      "options": [
+        "alert_triage",
+        "response_remediation",
+        "threat_intelligence",
+        "detection_engineering",
+        "cloud_supply_chain",
+        "threat_hunting",
+        "telemetry_health",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "exposure_vulnerability",
+        "recovery_learning",
+        "identity_access",
+        "dfir_evidence"
+      ]
+    },
+    {
+      "state": "interrupted",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "options": [
+        "telemetry_health",
+        "threat_intelligence",
+        "threat_hunting",
+        "malware_memory_exploit",
+        "alert_triage",
+        "dfir_evidence",
+        "incident_scoping",
+        "identity_access",
+        "exposure_vulnerability",
+        "detection_engineering",
+        "recovery_learning",
+        "response_remediation",
+        "cloud_supply_chain"
+      ]
+    },
+    {
+      "state": "mixed_outcomes",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "options": [
+        "threat_intelligence",
+        "exposure_vulnerability",
+        "telemetry_health",
+        "identity_access",
+        "incident_scoping",
+        "dfir_evidence",
+        "recovery_learning",
+        "alert_triage",
+        "malware_memory_exploit",
+        "response_remediation",
+        "detection_engineering",
+        "cloud_supply_chain",
+        "threat_hunting"
+      ]
+    }
+  ]
+}

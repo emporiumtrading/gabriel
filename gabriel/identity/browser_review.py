@@ -315,7 +315,7 @@ def render(base, report, count):
         body += "<h3>Reported system traces</h3><p>Verify service dependencies and clocks before inferring movement.</p>"
         for i, trace in enumerate(report["traces"], 1):
             body += f'<p>Trace {i} · {escape(trace["summary"])} {cites(trace["evidence"])}</p>'
-            for step in trace["steps"]:
+            for step in trace.get("observations", trace["steps"]):
                 body += (
                     f'<p>{escape(step["description"])} {cites(step["evidence"])}</p>'
                 )

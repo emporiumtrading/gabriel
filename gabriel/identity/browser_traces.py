@@ -12,6 +12,11 @@ GUIDANCE = {
         "telemetry_health",
         "Trace evidence is incomplete. Retrieve missing spans or review collection coverage.",
     ),
+    "extended": (
+        "telemetry_health",
+        "Reported spans extend beyond 15 minutes. Check collection continuity, clocks and trace ID reuse. "
+        "The parent references below are provisional.",
+    ),
     "mixed_outcomes": (
         "threat_hunting",
         "Related branches report both failure and success. Compare operation identifiers and targets to distinguish a retry from separate work. Verify the successful branch independently.",
@@ -32,6 +37,18 @@ GUIDANCE = {
         "incident_scoping",
         "Only one system is represented. Look for explicitly linked downstream records.",
     ),
+}
+
+
+REVIEW_TASKS = {
+    "extended": "Check sensor intervals, feed interruptions and missing logs over a long-running job",
+    "incomplete": "Check collector health and event delivery for missing spans",
+    "disputed": "Resolve conflicting records by checking original acquisition integrity and provenance",
+    "linked": "Determine incident boundaries and the order of events on impacted systems",
+    "local": "Establish incident boundaries and identify any other impacted systems",
+    "identity_change": "Verify delegation grants and authorization records for the new principal",
+    "interrupted": "Hunt for recurrence after a failed attempt using independent behavioral observations",
+    "mixed_outcomes": "Compare the observed behavior with a normal baseline and hunt for recurrence across independent sources",
 }
 
 
@@ -167,11 +184,13 @@ def reconstruct(rows, labels, gaps, network=None):
             prior = previous["subjects"].get("account")
             if actor and prior and actor != prior:
                 changes.append((parent, key))
-    if roots > 1 or (max(times.values()) - min(times.values())).total_seconds() > 900:
+    if roots > 1:
         return finding("disputed", refs)
     if missing or not roots or len(nodes) > 64:
         return finding("incomplete", refs)
-    if len({e["entity"] for e in nodes.values()}) < 2:
+    extended = (max(times.values()) - min(times.values())).total_seconds() > 900
+    local = len({e["entity"] for e in nodes.values()}) < 2
+    if local and len(nodes) == 1:
         return finding("local", refs)
     order = sorted(nodes, key=lambda key: (times[key], key))
     index = {key: i for i, key in enumerate(order, 1)}
@@ -194,7 +213,7 @@ def reconstruct(rows, labels, gaps, network=None):
                 evidence=list(dict.fromkeys(witnesses[key])),
             )
         )
-        if network is not None and event["category"] == "network":
+        if not (extended or local) and network is not None and event["category"] == "network":
             binding = subjects["trace_id"], event["entity"], event["time"]
             network[binding].append((subjects.get("account"), steps[-1]))
     for step in steps:
@@ -238,7 +257,29 @@ def reconstruct(rows, labels, gaps, network=None):
         else "linked"
     )
     result = finding(state, refs, steps)
-    if changes and state in {"interrupted", "mixed_outcomes"}:
+    if extended or local:
+        # Keep provisional and single-system observations out of cross-system
+        # delivery, token and escalation joins, even if the network step succeeded.
+        result = finding("extended" if extended else "local", refs)
+        result["observations"] = steps
+        if extended:
+            intervals = [(index[parent], index[key])
+                         for key in order
+                         if (parent := nodes[key]["subjects"].get("parent_span_id"))
+                         and (times[key] - times[parent]).total_seconds() > 900]
+            if not intervals:
+                # Several short edges can span a long-running job.
+                intervals = [(1, len(steps))]
+            for start, end in intervals:
+                checks.append(check(
+                    "telemetry_health",
+                    f"Verify coverage between steps {start} and {end}. Compare independent "
+                    "timestamps and job history for a scheduled delay or missing records.",
+                    [start, end],
+                ))
+        if state in {"interrupted", "mixed_outcomes"}:
+            result["summary"] += " " + GUIDANCE[state][1]
+    if changes and (extended or local or state in {"interrupted", "mixed_outcomes"}):
         result["summary"] += " " + GUIDANCE["identity_change"][1]
         for parent, child in sorted(changes, key=lambda pair: index[pair[1]]):
             checks.append(
@@ -275,6 +316,8 @@ def questions(groups):
                 else (
                     "Verify authorization for each reported account change."
                     if owner == "identity_access"
+                    else "Verify collection coverage across the reported intervals."
+                    if owner == "telemetry_health"
                     else "Check the scope and authorization of each successful sibling operation."
                 ),
                 evidence=list(

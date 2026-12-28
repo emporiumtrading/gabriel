@@ -71,7 +71,7 @@ def test_forked_trace_recovered_after_missing_parent_and_withdrawn_on_conflict()
         (1, 1, "job-42", "Success", "disputed"),
         (1, 2, "job-42", "Observed", "disputed"),
         (2, 3, "job-42", "Observed", "disputed"),
-        (1, 20, "job-42", "Observed", "disputed"),
+        (1, 20, "job-42", "Observed", "extended"),
     ],
 )
 def test_edge_semantics(parent, minute, actor, outcome, expected):
@@ -245,3 +245,29 @@ def test_specialist_review_binds_to_branch_and_withdraws_on_late_conflict():
         assert role not in current or not Reviews.supported(
             original[role], current[role]
         )
+
+
+def test_extended_trace_continuity_and_late_counterevidence():
+    from gabriel.identity import browser_review, device_review
+    from testing.gabriel_browser.extended_trace_probe import controls
+
+    controls(2)
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    last = record(room, 1, span(trace, 3, 2, 50, "Network", "Success", "job-88"))
+    root = record(room, 2, span(trace, 1, 0, 1))
+    middle = record(room, 3, span(trace, 2, 1, 24))
+    group, = room.report["traces"]
+    assert group["state"] == "extended" and not group["steps"]
+    assert [s["evidence"] for s in group["observations"]] == [[root], [middle], [last]]
+    assert room.report["incident_brief"]["action"] == "Verify trace continuity"
+    for text in (render(room), browser_review.render("/case", room.report, 3)):
+        assert "Verify coverage between steps 2 and 3" in text
+        assert "job-88" not in text and trace not in text
+    packet, _, _ = dict(device_review.Reviews.inputs(room.report))["telemetry_health"]
+    assert device_review.valid(packet) and device_review.CONTINUITY_CHECK in packet["checks"]
+    record(room, 4, span(trace, 2, 1, 24, outcome="Blocked"))
+    assert room.report["traces"][0]["state"] == "disputed"
+    assert "Verify coverage between steps" not in render(room)
+    assert not device_review.branch_support(room.report, "telemetry_health")
+    room.close()

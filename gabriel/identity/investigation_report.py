@@ -214,7 +214,7 @@ def build(run_id, samples, report, recorded):
         )
         for i, trace in enumerate(report["traces"], 1):
             lines.append(f'Trace {i} · {trace["summary"]} {cite(trace["evidence"])}')
-            for step in trace["steps"]:
+            for step in trace.get("observations", trace["steps"]):
                 lines.append(f'  {step["description"]} {cite(step["evidence"])}')
             for check in trace.get("checks", ()):
                 lines.append(f'  {check["summary"]} {cite(check["evidence"])}')

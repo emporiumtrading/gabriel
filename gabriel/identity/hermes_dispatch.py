@@ -581,7 +581,13 @@ def serve(root, supervisor, stop):
             if packet.get("timing"):
                 summary += ". " + browser_timing.GUIDANCE[packet["timing"]]
             if packet.get("trace_state"):
-                summary += ". " + browser_traces.GUIDANCE[packet["trace_state"]][1]
+                state = packet["trace_state"]
+                summary += ". " + browser_traces.GUIDANCE[state][1]
+                if (set(packet) <= {"trace_state", "options", "gaps", "prior", "last", "conflict"}
+                        and (not packet["conflict"] or state == "disputed")):
+                    from gabriel.identity.role_lessons import referral_prompt
+
+                    summary = referral_prompt(options, browser_traces.REVIEW_TASKS[state])
             if packet.get("transfer"):
                 summary += ". " + TRANSFER_GUIDANCE[packet["transfer"]]
             if packet.get("evidence_only"):

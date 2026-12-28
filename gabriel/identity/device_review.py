@@ -239,6 +239,8 @@ def options(role):
 
 TRACE_DELIVERY = "matched_trace_and_delivery"
 
+CONTINUITY_CHECK = "verify_extended_trace_collection_continuity"
+
 BRANCH_CHECKS = {
     "threat_hunting": "shared_parent_with_failed_and_successful_operations",
     "incident_scoping": "successful_sibling_requires_independent_scope_review",
@@ -247,7 +249,8 @@ BRANCH_CHECKS = {
 
 
 def branch_support(report, role):
-    if role not in BRANCH_CHECKS:
+    name = CONTINUITY_CHECK if role == "telemetry_health" else BRANCH_CHECKS.get(role)
+    if not name:
         return {}
     owner = "incident_scoping" if role == "threat_hunting" else role
     refs = {}
@@ -257,14 +260,15 @@ def branch_support(report, role):
             if check["owner"] != owner:
                 continue
             refs.update(dict.fromkeys(check["evidence"]))
-            steps = (trace["steps"][n - 1] for n in check["steps"])
+            rows = trace.get("observations", trace["steps"])
+            steps = (rows[n - 1] for n in check["steps"])
             support.add(tuple(
                 (step["category"], step["outcome"], step["time"], tuple(step["evidence"]))
                 for step in steps
             ))
     if not support:
         return {}
-    return {BRANCH_CHECKS[role]: dict(evidence=list(refs), support=frozenset(support))}
+    return {name: dict(evidence=list(refs), support=frozenset(support))}
 
 
 # The room measures this check directly by comparing sender, recipient and
@@ -302,6 +306,7 @@ def valid(packet):
                 c in CHECKS
                 or c == SKILL_INPUTS[role][0]
                 or c == BRANCH_CHECKS.get(role)
+                or (role == "telemetry_health" and c == CONTINUITY_CHECK)
                 or (role == "dfir_evidence" and c == TRACE_DELIVERY)
                 or (role == "identity_access" and c in DELIVERY_CHECKS.values())
             )
