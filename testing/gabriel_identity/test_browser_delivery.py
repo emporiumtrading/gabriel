@@ -778,3 +778,90 @@ def test_competing_sender_suppresses_association_even_without_second_receipt():
     record(room, 6, other + "\t" + trace)
     assert len(room.report["deliveries"]) == 2
     assert all("trace_lead" not in d for d in room.report["deliveries"])
+
+
+def test_transfer_context_preserves_conflicts_without_disclosing_rows():
+    from gabriel.identity.hermes_dispatch import transfer_context, validated
+    groups = [
+        dict(evidence=["here"], state="reported_delivery", authority=value)
+        for value in ("approved", "unknown", "approved")
+    ] + [
+        dict(evidence=["other"], state="reported_delivery", authority="denied"),
+        dict(evidence=["here"], state="disputed", authority="denied"),
+    ]
+    expected = ["approved", "disputed", "unknown"]
+    assert transfer_context(groups, "here") == transfer_context(reversed(groups), "here") == expected
+    packet = dict(options=["identity_access"], gaps=[], prior=[], last=[], conflict=True)
+    assert validated(dict(packet, transfer_context=expected))["transfer_context"] == expected
+    for bad in ([], "denied", ["approved", "approved"], ["unknown", "denied"], ["node-04"], [{}]):
+        with pytest.raises(ValueError):
+            validated(dict(packet, transfer_context=bad))
+    for extra in (dict(conflict=False), dict(transfer="reported_delivery")):
+        with pytest.raises(ValueError):
+            validated(dict(packet, transfer_context=expected) | extra)
+
+
+def test_transfer_context_drives_the_next_visit_in_both_orders(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from testing.gabriel_browser.transfer_routing import trial
+
+    keys = [uuid4().hex for _ in range(3)]
+    states = dict(zip(keys, ("approved", "denied", None)))
+    urls = {"https://room-3.invalid/docs/view-" + uuid4().hex[:9]: role
+            for role in sorted(hermes_dispatch.ROLES)}
+    packets = []
+
+    def request(root, packet, cancelled):
+        if "options" not in packet:
+            return None
+        packets.append(hermes_dispatch.validated(packet))
+        return "alert_triage"
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+    for order in (keys, keys[::-1]):
+        result = trial(order, states, urls)
+        assert result["lead"] == result["first"] == "alert_triage"
+        assert packets[-1]["transfer_context"] == ["approved", "denied", "unknown"]
+        assert not any(key in str(packets) for key in keys)
+
+
+def test_new_audit_on_another_tab_invalidates_pending_transfer_delegation(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from test_browser_timing import capture
+
+    room = LocalRoom(uuid4())
+    record(room, 1, row("sender", "sent"))
+    current = capture(room, "unused", 4, "Observed")
+    current.update(lease="2", content=row("receiver", "received", 5))
+    origin = current["orientation"]["source_url"].rsplit("/", 1)[0]
+    current["orientation"].update(read_only_candidates=[origin + "/audit"], read_only_candidate_count=1)
+    seen = []
+
+    def request(root, packet, cancelled):
+        if "options" in packet:
+            seen.append(packet["transfer_context"])
+            record(room, 3, row("approval", "denied", 1, "0"))
+            return "identity_access"
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+    decision = room.plan(room.case, [], **current)
+    assert seen == [["unknown"]]
+    assert decision["lead"] is None and "pending" not in decision
+    current["orientation"]["supervision"] = decision
+    room.record(room.case, **current)
+    assert room.report["incident_brief"]["action"] == "Prompt review"
+
+
+def test_transfer_prompt_covers_every_category_and_does_not_invent_a_denial():
+    from gabriel.identity.hermes_dispatch import ROLES, TRANSFER_OBSERVATIONS, transfer_prompt
+
+    options = sorted(ROLES)
+    categories = list(TRANSFER_OBSERVATIONS)
+    prompt = transfer_prompt(options, categories)
+    assert prompt == transfer_prompt(options, categories[::-1])
+    for description in TRANSFER_OBSERVATIONS.values():
+        assert description.rstrip(".") in prompt
+    for role in options:
+        assert role.replace("_", " ") + " handles " in prompt
+    routine = transfer_prompt(options, ["unknown", "approved"])
+    assert TRANSFER_OBSERVATIONS["denied"] not in routine

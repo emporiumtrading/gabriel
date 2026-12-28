@@ -2079,11 +2079,10 @@ class LocalRoom:
                 packet["trace_state"] = group["state"]
                 packet["conflict"] |= group["state"] == "disputed"
                 break
-        for group in report.get("deliveries", ()):
-            if item["evidence"] in group["evidence"]:
-                packet["transfer"] = group["state"]
-                packet["conflict"] |= group["state"] == "disputed"
-                break
+        transfers = hermes_dispatch.transfer_context(report["deliveries"], item["evidence"])
+        if transfers:
+            packet["transfer_context"] = transfers
+            packet["conflict"] |= "disputed" in transfers
         for delivery in report["deliveries"]:
             link = delivery.get("identity_link")
             if link and item["evidence"] in link["evidence"]:
@@ -2131,7 +2130,7 @@ class LocalRoom:
                 break
         if relevant:
             packet["pending"] = relevant
-        if comparisons and "token_review" not in packet and "mapping" not in packet and focus == "route" and not packet["conflict"] and not offered:
+        if comparisons and not transfers and "token_review" not in packet and "mapping" not in packet and focus == "route" and not packet["conflict"] and not offered:
             from gabriel.identity.device_inquiries import RESUME_CHECKS
 
             for code in comparisons:
@@ -2209,7 +2208,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (referral or outcomes or timing_test or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
+                (transfers or referral or outcomes or timing_test or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
                 and review_revision != self.revision
             ):
                 lead = None

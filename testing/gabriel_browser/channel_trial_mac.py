@@ -66,7 +66,7 @@ def main():
             "live-questions",
             "scoped-followup",
             "chained-followup",
-            "restart-followup", "timeline-followup", "operation-restart", "operation-chain",
+            "restart-followup", "timeline-followup", "operation-restart", "operation-chain", "transfer-routing",
             "remaining-questions",
             "new-assignments",
             "transfer-assignments",
@@ -154,7 +154,7 @@ def main():
         )
         try:
             thread.start()
-            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team", "live-questions", "remaining-questions", "scoped-followup", "chained-followup", "restart-followup", "timeline-followup", "operation-restart", "operation-chain"}:
+            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team", "live-questions", "remaining-questions", "scoped-followup", "chained-followup", "restart-followup", "timeline-followup", "operation-restart", "operation-chain", "transfer-routing"}:
                 modes = {
                     "chained-followup": ["--chain"],
                     "restart-followup": ["--restart"],
@@ -173,6 +173,7 @@ def main():
                       if args.variant in {"scoped-followup", "chained-followup", "restart-followup"} else []),
                     "-v", str(Path.cwd()) + ":/src:ro", "-w", "/src", "-e", "PYTHONPATH=/src",
                     "--entrypoint", "python", "gabriel-identity-tests:dev", "-B",
+                    "testing/gabriel_browser/transfer_routing.py" if args.variant == "transfer-routing" else
                     "testing/gabriel_browser/operation_chain.py" if args.variant == "operation-chain"
                     else "testing/gabriel_browser/timeline_followup.py" if args.variant in {"timeline-followup", "operation-restart"}
                     else "testing/gabriel_browser/scoped_followup.py" if args.variant in {"scoped-followup", "chained-followup", "restart-followup"}

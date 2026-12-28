@@ -50,6 +50,38 @@ TRANSFER_GUIDANCE = {
 }
 
 
+# Sorted categories avoid leaking row counts, identifiers or source order.
+TRANSFER_OBSERVATIONS = {
+    **{k: v for k, v in TRANSFER_GUIDANCE.items() if k != "reported_delivery"},
+    "approved": "Sender and recipient agree. Permission reported. Establish incident boundaries by comparing affected systems, recipients and transfer times against the approved scope.",
+    "denied": "Sender and recipient report delivery despite an explicit denial. Assess alert urgency, actionability and immediate escalation for this unauthorized activity before routine checks.",
+    "unknown": "Sender and recipient agree. The matching permission record is missing. Check grants and authorization records.",
+}
+
+
+def transfer_context(deliveries, evidence):
+    return sorted({
+        group["authority"] if group["state"] == "reported_delivery" else group["state"]
+        for group in deliveries if evidence in group["evidence"]
+    })
+
+
+def transfer_prompt(options, observations):
+    from gabriel.identity.role_lessons import referral_prompt
+    # Present routine questions before urgent ones, independent of table order.
+    order = ("approved", "unknown", "unconfirmed", "interrupted", "incomplete", "disputed", "denied")
+    facts = " ".join(TRANSFER_OBSERVATIONS[key] for key in order if key in observations)
+    if len(observations) > 1 and "denied" in observations:
+        facts += (" Decisions concern separate transfers. A missing or approved permission elsewhere"
+                  " cannot cancel an explicit denial. If delivery despite denial is reported,"
+                  " assess the alert urgency and escalation first.")
+    return referral_prompt(options, (
+        "Different transfers may have different outcomes. Prioritize escalation of a denied delivery, "
+        "then reconcile conflicting records, then check missing authorization before routine scope review. "
+        "Choose the most urgent outstanding check from these observations: " + facts.rstrip(".")
+    ))
+
+
 def validated(packet):
     if type(packet) is dict and set(packet) == {"operation_observation"}:
         code = packet["operation_observation"]
@@ -98,6 +130,7 @@ def validated(packet):
         "linked_use",
         "returns",
         "transfer",
+        "transfer_context",
         "trace_state",
         "timing",
         "evidence_only",
@@ -186,6 +219,14 @@ def validated(packet):
         or packet["transfer"] not in TRANSFER_GUIDANCE
     ):
         raise ValueError("Invalid transfer state")
+    if "transfer_context" in packet:
+        items = packet["transfer_context"]
+        if (type(items) is not list or not 1 <= len(items) <= len(TRANSFER_OBSERVATIONS)
+                or any(type(v) is not str or v not in TRANSFER_OBSERVATIONS for v in items)
+                or items != sorted(set(items))
+                or ("disputed" in items and not packet["conflict"])
+                or {"transfer", "resume_check", "question", "outcome_change"}.intersection(packet)):
+            raise ValueError("Invalid transfer context")
     statuses = packet.get("returns", [])
     if (
         type(statuses) is not list
@@ -332,7 +373,7 @@ def serve(root, supervisor, stop):
                 continue
             options = packet["options"]
             # The order of links on a console is not evidence of ownership.
-            if "question" in packet or "outcome_change" in packet:
+            if "question" in packet or "outcome_change" in packet or "transfer_context" in packet:
                 options = sorted(options)
 
             def labels(key):
@@ -383,6 +424,13 @@ def serve(root, supervisor, stop):
                     "An open question is a routing priority only and requires fresh evidence. "
                     "Question owners among the available specialists: " + labels("pending") + "."
                 )
+            if "transfer_context" in packet:
+                observations = packet["transfer_context"]
+                if (not packet.keys() & {"returns", "linked_use", "mapping", "token_review", "timing", "trace_state", "evidence_only"}
+                        and (not packet["conflict"] or "disputed" in observations)):
+                    summary = transfer_prompt(options, observations)
+                else:
+                    summary += ". " + " ".join(TRANSFER_OBSERVATIONS[x] for x in observations)
             if "outcome_change" in packet:
                 from gabriel.identity.role_lessons import OUTCOME_CHECKS, referral_prompt
                 category = packet["outcome_change"]
