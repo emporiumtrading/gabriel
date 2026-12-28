@@ -17,14 +17,14 @@ jobs:
       - name: Checkout exact combined candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: '5f623613f59648ad10580c6d506d3506b1989595'
+          ref: 'd94c21f7df8fbd68d841a24ee519d59dc1b5a91f'
           persist-credentials: false
       - name: Verify source and construct read-only test overlay
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '5f623613f59648ad10580c6d506d3506b1989595'
-          test "$(git rev-parse HEAD^{tree})" = '9e7f691b4008dc73973b17491aff80a562a2b6b7'
+          test "$(git rev-parse HEAD)" = 'd94c21f7df8fbd68d841a24ee519d59dc1b5a91f'
+          test "$(git rev-parse HEAD^{tree})" = '2a960f4f551c3f46ad8428b5b0e9b36550227d5c'
           test -z "$(git status --porcelain)"
           umask 077
           mkdir -p "$RUNNER_TEMP/a11y-input"
@@ -224,8 +224,8 @@ jobs:
           QA_JS_EOF
           cat > "$RUNNER_TEMP/a11y-input/helper.py" <<'QA_HELPER_EOF'
           # Test-only overlay; authentic product sources remain unmodified.
-          QA_SOURCE="5f623613f59648ad10580c6d506d3506b1989595"
-          QA_TREE="9e7f691b4008dc73973b17491aff80a562a2b6b7"
+          QA_SOURCE="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f"
+          QA_TREE="2a960f4f551c3f46ad8428b5b0e9b36550227d5c"
           QA_JS=__AUDIT_JS__
           QA_ROLES={"button","link","textbox","combobox","checkbox","radio","spinbutton","DisclosureTriangle","searchbox","menuitem","menuitemcheckbox","menuitemradio","tab","slider","switch","listbox"}
           
@@ -342,7 +342,7 @@ jobs:
           def blob(d):
               b=d.read_bytes();return hashlib.sha1(f"blob {len(b)}\0".encode()+b).hexdigest()
           lab=src/"testing/gabriel_browser/lab.py";wrapper=src/"tooling/scripts/gabriel_browser_check.sh"
-          assert (blob(lab),blob(wrapper))==("1d8eebc79863c3870129b6024aa0e370e619cc9b","05a391ae057a156343ad284e3599e1a8816d3013")
+          assert (blob(lab),blob(wrapper))==("247190c442b2d6d0db766b505bed18302a548da6","05a391ae057a156343ad284e3599e1a8816d3013")
           t=lab.read_text()
           anchor="def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):"
           t=once(t,anchor,helper+"\n"+anchor)
@@ -377,7 +377,7 @@ jobs:
           import hashlib,json,sys
           from pathlib import Path
           root=Path(sys.argv[1]);dest=Path(sys.argv[2]);family=sys.argv[3]
-          source="5f623613f59648ad10580c6d506d3506b1989595";tree="9e7f691b4008dc73973b17491aff80a562a2b6b7"
+          source="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f";tree="2a960f4f551c3f46ad8428b5b0e9b36550227d5c"
           expected={"chrome":"b866a2964538c825538c454de4867973b926650da57ec12dc3328807d768247b","brave":"590858ed93ab04ac6038db1903e3cece6a557deda5bb25b0e73e9be18306692d"}
           stages=("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence","reminders","activity-live","consent","stopped","session-expired")
           categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,"navigation_checks":18,"checks":25,"workbench_checks":42}
@@ -476,6 +476,7 @@ jobs:
               report["original_check_counts"]={k:len(original.get(k,[])) for k in categories}
               check("original_118_named_checks",report["original_check_counts"]==categories)
           else:check("original_118_named_checks",False)
+          check("state_transition_checks",bool(original) and original.get("state_contrast_transition_checks")==["live_activity_on","live_activity_off"])
           packages=list(root.rglob("gabriel-browser-0.4.1.zip"))
           check("exact_extension_bytes",len(packages)==1 and hashlib.sha256(packages[0].read_bytes()).hexdigest()=="f6a9107765bf110bc6d83e8025dd7ca5bebb3f7aa0a2393981321259e650fced")
           failure=read_one("failure.json")
