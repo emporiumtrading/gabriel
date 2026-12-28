@@ -844,3 +844,22 @@ The [identity trial results](../../testing/gabriel_browser/exams/device_followup
 The local model selected Identity Access on the first view in each exercise. Its suspicious token usage skill cited the overview and audit records. In token-restored Gabriel next selected Digital Forensics. The third view showed active status after revocation and before the success. The result stayed open for verification. Active status alone cannot establish valid approval. All 13 roles returned reviews in each model trial, with 21 views captured. The three separate rules-only exercises reached the same final dispositions. In the restored case the evidence page was reached at view 12 in that run. The randomized layouts differ, so this is not a controlled speed comparison.
 
 The model selects a specialist from observed routes. Local checks decide the review priority and recompute it from retained evidence. The trials use simulated navigation and explicit normalized fields. They do not establish issuer authenticity, unrestricted incident understanding or model qualification. A separate HTTPS test placed the use on view 2 and the revocation on view 20, then verified the saved chronology and source references after Stop. No bearer credentials or live lab records were used.
+
+### On-device token recommendations and disagreement
+
+The supervisor now requests a separate identity assessment before assigning a follow-up. Local code orders records for one reported entity and token and projects the latest reported status at use, the observed outcome and the audience category. The reviewer receives these three values without the rule decision, raw account or token identifiers, timestamps, URLs or case narrative. The instructions teach a review policy. The model chooses a recommendation and a follow-up from a restricted vocabulary. A retry means looking for subsequent attempts in the evidence. Gabriel never retries an authentication.
+
+Every accepted response must reproduce the three observations exactly. A mismatch or unavailable reviewer leaves the local assessment in place. Decisions are bound to the case-specific identifiers, projected observations and cited chronology. New evidence can invalidate a recommendation. An unsupported recommendation cannot lower a prompt review. A disagreement goes to the analyst and remains visible in the live panel, history and exported report. Follow-up choices can prioritize specialists with eligible links. They grant no navigation or response permissions.
+
+The first chronological prompts confused changes in status with competing use outcomes. Separating the fields and checking their exact reproduction improved reliability. In development the broader conflict set first passed 13/15. An attempted fix reached 15/15 but reduced the ordinary set to 10/18. The final instructions distinguish single observations from records with contradictory fields and passed 15/15 conflict checks and 18/18 ordinary checks. These sets informed prompt revisions and are regression tests. The score checks the disposition and exact observations. It does not measure whether every next question was optimal.
+
+To repeat the model checks on a supported Mac with its local model available, compile the supervisor as described above, then run both commands from the repository root.
+
+```sh
+python3 -B -m testing.gabriel_browser.token_exam "$work/supervisor"
+python3 -B -m testing.gabriel_browser.token_exam "$work/supervisor" --conflicts
+```
+
+The database trial uses a generated recommendation that deliberately contradicts the urgent evidence. The original priority and both views of that disagreement survive Stop. The panel test verifies both citations and subsequent removal. Model participation is tested separately in the simulated browser exercises. These tests do not train model weights or establish independent incident qualification.
+
+The [saved assessment runs](../../testing/gabriel_browser/exams/device_followups/identity-assessments.json) distinguish development runs from the final mixed case. A fresh mixed exercise put four token histories for one subject on the same console. The final reviewer independently recommended prompt review, verification, reconciliation and checking for later attempts on the appropriate histories. All 13 roles returned across 21 views. The generated case combines known patterns in a new arrangement. The original blind incident remained withheld.

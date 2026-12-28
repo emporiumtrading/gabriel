@@ -1221,6 +1221,7 @@ def review_packets(sequence, document, samples):
 def public_routing(routing):
     if not routing or not {
         "timing_test",
+        "identity_assessments",
         "transfer_review",
         "transfer_inquiry",
         "path_choices",
@@ -1231,7 +1232,7 @@ def public_routing(routing):
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "transfer_review", "transfer_inquiry", "path_choices"}
+            if k not in {"timing_test", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices"}
         },
     )
 
@@ -1412,7 +1413,7 @@ def coordinate(case, samples):
         + list(browser_sequences.questions(findings))
         + browser_table_facts.event_questions(samples)
     )[:16]
-    tokens = token_review.assess(samples)
+    tokens = token_review.replay(samples)
     token_questions = list(token_review.questions(tokens[:16]))
     event_questions = token_questions + event_questions
     priorities = review_priorities(samples, event_questions=event_questions)
@@ -1458,7 +1459,7 @@ def coordinate(case, samples):
         event_questions=event_questions,
         exchanges=exchanges,
         attack_status="unknown",
-        model_used=bool(timing_checks)
+        model_used=bool(timing_checks) or any(t.get("recommendation") for t in tokens)
         or any("recommendation" in d for d in deliveries)
         or any(
             (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
@@ -1808,8 +1809,20 @@ class LocalRoom:
                 self.reviews.root, packet, cancelled
             )) if self.reviews else None,
         )
-        if timing_test:
-            item["routing"] = dict(supervision=dict(timing_test=timing_test))
+        identity_assessments = None
+        if self.queue and any(f["type"] == "identity_token" for f in item["facts"]):
+            identity_assessments = token_review.decide(
+                samples,
+                lambda packet, cancelled: hermes_dispatch.request(self.queue, packet, cancelled),
+                stale,
+            )
+        if timing_test or identity_assessments:
+            planned = {}
+            if timing_test:
+                planned["timing_test"] = timing_test
+            if identity_assessments:
+                planned["identity_assessments"] = identity_assessments
+            item["routing"] = dict(supervision=planned)
             samples[-1] = dict(samples[-1], routing=item["routing"])
         report = coordinate(self.case, samples)
         transfer_review = browser_delivery.decide(
@@ -1926,6 +1939,9 @@ class LocalRoom:
                     packet["token_review"] = token["code"]
                     packet["options"] = candidates
                     relevant = [role for role in relevant if role in candidates]
+                    followup = token.get("followup_owner")
+                    if followup in candidates and followup not in relevant:
+                        relevant.append(followup)
                 break
         if relevant:
             packet["pending"] = relevant
@@ -2001,6 +2017,8 @@ class LocalRoom:
                     decision["path_choices"] = choices
             if transfer_review and not stale():
                 decision["transfer_review"] = transfer_review
+            if identity_assessments and not stale():
+                decision["identity_assessments"] = identity_assessments
             if timing_test and not stale():
                 decision["timing_test"] = timing_test
             if "resume_check" in packet and not stale() and relevant:

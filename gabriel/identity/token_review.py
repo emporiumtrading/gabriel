@@ -1,6 +1,9 @@
 """Correlate normalized identity telemetry locally. Never handle bearer values."""
 from collections import defaultdict
 from datetime import datetime
+from hashlib import sha256
+import json
+import subprocess
 
 # Fixed context is the only part shared with the device supervisor.
 GUIDANCE = {
@@ -26,7 +29,7 @@ OWNERS = {
 ROUTES = frozenset(OWNERS.values())
 
 
-def assess(samples):
+def assess(samples, *, private=False):
     groups = defaultdict(lambda: defaultdict(list))
     for sample in samples:
         for f in sample["facts"]:
@@ -36,7 +39,7 @@ def assess(samples):
                     datetime.fromisoformat(f["event_time"].replace("Z", "+00:00"))
                 ].append(f)
     findings = []
-    for moments in groups.values():
+    for key, moments in groups.items():
         ordered = sorted(moments)
         revocations = [
             t
@@ -90,6 +93,9 @@ def assess(samples):
                 code = "unknown"
             else:
                 continue
+            latest = max((v for v in [active, revoked] if v is not None), default=None)
+            if latest is not None:
+                times.add(latest)
             timeline = []
             for at in sorted(times):
                 observations = defaultdict(list)
@@ -121,9 +127,195 @@ def assess(samples):
                     timeline=timeline,
                 )
             )
+            if private and outcomes:
+                # Project the last reported state at or before use. Later changes
+                # are retained in the cited history but cannot change that state.
+                status = "unknown"
+                if latest is not None:
+                    status = "active" if latest == active else "revoked"
+                    if active == revoked or (
+                        t == revoked
+                        and "success" in outcomes
+                        and not any(
+                            f["data"]["state"] == "revoked"
+                            and f["data"]["outcome"] == "success"
+                            for f in rows
+                        )
+                    ):
+                        status = "conflicting"
+                targets = {
+                    f["data"]["audience"]
+                    for f in rows
+                    if f["data"]["outcome"] != "unknown"
+                } - {"unknown"}
+                values = dict(
+                    status=status,
+                    outcome=next(iter(outcomes))
+                    if len(outcomes) == 1
+                    else "conflicting",
+                    audience="conflicting"
+                    if len(targets) > 1
+                    else next(iter(targets), "unknown"),
+                )
+                binding = sha256(
+                    json.dumps([key, timeline, values], sort_keys=True).encode()
+                ).hexdigest()
+                findings[-1].update(_input=values, _binding=binding)
     return sorted(findings, key=lambda x: list(GUIDANCE).index(x["code"]))
 
 
 def questions(findings):
     for item in findings:
         yield {k: item[k] for k in ("owner", "state", "summary", "evidence")}
+
+
+FIELDS = {
+    "outcome": {"success", "denied", "conflicting"},
+    "status": {"revoked", "active", "unknown", "conflicting"},
+    "audience": {"expected", "unexpected", "unknown", "conflicting"},
+}
+ACTIONS = {
+    "escalate": "Prompt review",
+    "verify": "Verify context",
+    "retry": "Check for other attempts",
+    "reconcile": "Reconcile records",
+}
+FOLLOWUPS = {
+    "effective policy": (
+        "identity_access",
+        "Check when the issuer applied the effective policy.",
+    ),
+    "resource scope": (
+        "incident_scoping",
+        "Verify the intended resource and approved scope.",
+    ),
+    "source clocks": (
+        "dfir_evidence",
+        "Compare timestamps against the original records.",
+    ),
+    "later attempts": (
+        "threat_hunting",
+        "Look for separate later attempts and their outcomes.",
+    ),
+}
+
+
+def validate(values):
+    if (
+        type(values) is not dict
+        or values.keys() != FIELDS.keys()
+        or any(
+            type(values[k]) is not str or values[k] not in domain
+            for k, domain in FIELDS.items()
+        )
+    ):
+        raise ValueError("Invalid use evidence")
+    return values
+
+
+def accepted(values, reply):
+    validate(values)
+    if (
+        type(reply) is not dict
+        or reply.keys() != set(FIELDS) | {"recommendation", "question"}
+        or any(reply[k] != v for k, v in values.items())
+        or type(reply["recommendation"]) is not str
+        or reply["recommendation"] not in ACTIONS
+        or type(reply["question"]) is not str
+        or reply["question"] not in FOLLOWUPS
+    ):
+        return None
+    return reply
+
+
+def propose(model, values, check):
+    validate(values)
+    prompt = "Identity evidence review. Use outcome: {outcome}. Audience: {audience}. Status at use: {status}.".format(
+        **values
+    )
+    check()
+    raw = subprocess.run(
+        [model],
+        input=prompt + "\n",
+        capture_output=True,
+        text=True,
+        timeout=12,
+        check=True,
+    ).stdout
+    check()
+    return accepted(values, json.loads(raw)) if len(raw) <= 512 else None
+
+
+def decide(samples, ask, cancelled):
+    decisions = []
+    cache = {}
+    for finding in assess(samples, private=True)[:16]:
+        values = finding.get("_input")
+        if not values or samples[-1]["evidence"] not in finding["evidence"]:
+            continue
+        if cancelled():
+            return None
+        key = tuple(sorted(values.items()))
+        if key not in cache:
+            cache[key] = accepted(
+                values, ask({"identity_observation": values}, cancelled)
+            )
+        if cancelled():
+            return None
+        decisions.append(dict(binding=finding["_binding"], answer=cache[key]))
+    return decisions or None
+
+
+def replay(samples):
+    findings = assess(samples, private=True)
+    for item in findings:
+        values = item.pop("_input", None)
+        binding = item.pop("_binding", None)
+        if not values:
+            continue
+        for sample in reversed(samples):
+            if sample["evidence"] not in item["evidence"]:
+                continue
+            routing = (sample.get("routing") or {}).get("supervision", {})
+            records = routing.get("identity_assessments", [])
+            if type(records) is not list or len(records) > 16:
+                continue
+            matches = [
+                r for r in records if type(r) is dict and r.get("binding") == binding
+            ]
+            if not matches:
+                continue
+            reply = (
+                accepted(values, matches[0].get("answer"))
+                if len(matches) == 1
+                else None
+            )
+            if not reply:
+                item[
+                    "model_review"
+                ] = "No validated on-device recommendation. Review the source records."
+                break
+            expected = {
+                "after": "escalate",
+                "revoked_success": "escalate",
+                "unexpected": "escalate",
+                "denied": "retry",
+                "conflict": "reconcile",
+            }.get(item["code"], "verify")
+            decision = reply["recommendation"]
+            owner, followup = FOLLOWUPS[reply["question"]]
+            item.update(
+                agreement=expected == decision,
+                recommendation=decision,
+                followup_owner=owner,
+                model_review="On-device recommendation · "
+                + ACTIONS[decision]
+                + ". "
+                + followup,
+            )
+            if not item["agreement"]:
+                item[
+                    "model_review"
+                ] += " The model and evidence checks disagree. Request analyst review."
+            break
+    return findings

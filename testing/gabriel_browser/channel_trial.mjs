@@ -14,7 +14,9 @@ const pivot=dispute||variant==="field-pivot";
 const anonymous=pivot||challengeFields||variant==="field-discovery";
 const changedGrant=variant==="grant-change";
 const restored=variant==="token-restored";
-const tokenTrial=restored||["token-after","token-before"].includes(variant);
+const mixedTokens=variant==="token-mixed";
+const simultaneous=mixedTokens||variant==="token-parallel";
+const tokenTrial=simultaneous||restored||["token-after","token-before"].includes(variant);
 const solo=tokenTrial||changedGrant||anonymous||variant==="ledger-solo";
 const oneTable=solo||["ledger","ledger-conflict"].includes(variant);
 const timing=oneTable||["sync","retry","shuffled","reordered"].includes(variant);
@@ -176,7 +178,25 @@ if(solo){
       line("other-"+randomUUID().slice(0,6),trace,1,"revoked","unknown"),
       line(host,randomUUID().replaceAll("-",""),1,"revoked","unknown")
     ];
-    const index=randomInt(3);
+    if(simultaneous){
+      const second=randomUUID().replaceAll("-","");
+      const extra=line(host,second,8,"unknown","success");
+      all.overview+="\n\t"+extra;
+      if(randomInt(2))all.overview=all.overview.replace(line(host,trace,8,"unknown","success")+"\n\t"+extra,extra+"\n\t"+line(host,trace,8,"unknown","success"));
+      records.push(line(host,second,randomInt(2,8),"revoked","unknown"));
+    }
+    if(mixedTokens){
+      const contested=randomUUID().replaceAll("-","");
+      const denied=randomUUID().replaceAll("-","");
+      records.push(line(host,contested,6,"active","denied"),
+                   line(host,contested,6,"revoked","denied"),
+                   line(host,denied,9,"active","denied"));
+      for(let i=records.length-1;i>0;i--){
+        const j=randomInt(i+1);
+        [records[i],records[j]]=[records[j],records[i]];
+      }
+    }
+    const index=randomInt(records.length);
     [records[index],records[0]]=[records[0],records[index]];
     all.audit=header+records.join("\n\t");
     all.reference="Service reference";
@@ -463,8 +483,27 @@ trial: try {
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
   if(tokenTrial){
     const audit=visits.findIndex(([,page])=>page==="audit")+1;
-    const after=variant==="token-after";
-    if(restored){
+    const after=simultaneous||variant==="token-after";
+    if(mixedTokens){
+      const scores={after:"escalate",before:"verify",conflict:"reconcile",denied:"retry"};
+      assert.deepEqual(output.token_reviews.map(x=>x.code).sort(),Object.keys(scores).sort());
+      for(const [i,review] of output.token_reviews.entries()){
+        const citations=review.code==="after"?[audit,1]:review.code==="before"?[1,audit]:[audit];
+        assert.deepEqual(review.cited,citations);
+        if(queue){
+          const result=output.identity_assessments[i];
+          assert.equal(result.choice,scores[review.code]);
+          assert.equal(result.agreement,true);
+          assert.deepEqual(result.cited,citations);
+        }
+      }
+    }else if(simultaneous){
+      assert.deepEqual(output.token_reviews,[{code:"after",cited:[audit,1]},{code:"before",cited:[1,audit]}]);
+      if(queue){
+        assert.deepEqual(output.identity_assessments.map(x=>[x.choice,x.agreement,x.cited]),
+          [["escalate",true,[audit,1]],["verify",true,[1,audit]]]);
+      }
+    }else if(restored){
       const evidence=visits.findIndex(([,page])=>page==="evidence")+1;
       assert.deepEqual(output.token_reviews,[{code:"reactivated",cited:[audit,evidence,1]}]);
       assert(report.includes("authorized reinstatement"));
@@ -480,6 +519,9 @@ trial: try {
     assert.equal(report.includes("Token misuse is unconfirmed"),after);
     if(queue){
       assert.equal(output.ready,13);
+      assert.equal(output.identity_assessments[0].choice,after?"escalate":"verify");
+      assert.equal(output.identity_assessments[0].agreement,true);
+      assert(report.includes("On-device recommendation"));
       const [view,state,lead]=output.token_routes[0];
       assert.equal(view,1);
       assert.equal(state,"unknown");

@@ -118,3 +118,120 @@ def test_denials_cannot_hide_a_late_escalation():
     assert room.report["incident_brief"]["evidence"] == [ref]
     assert room.report["token_reviews_omitted"] == 6
     room.close()
+
+
+@pytest.mark.parametrize(
+    "revocation,choice,action,agreement",
+    [
+        (2, "escalate", "Prompt review", True),
+        (2, "verify", "Prompt review", False),
+        (12, "escalate", "Review model disagreement", False),
+        (12, "verify", "Verify token history", True),
+    ],
+)
+def test_independent_review_and_replay(
+    monkeypatch, revocation, choice, action, agreement
+):
+    from gabriel.identity import browser_review
+
+    room = LocalRoom(uuid4())
+    room.queue = "isolated"
+    key = uuid4().hex
+    record(room, 1, entry(key, revocation, "revoked"))
+    args = capture(room, key, 8, "Observed")
+    args["content"] = entry(key, 8, outcome="success")
+    calls = []
+
+    def choose(root, packet, cancelled):
+        hermes_dispatch.validated(packet)
+        if "identity_observation" in packet:
+            calls.append(packet)
+            assert packet == dict(
+                identity_observation=dict(
+                    outcome="success",
+                    audience="expected",
+                    status="revoked" if revocation < 8 else "unknown",
+                )
+            )
+            return dict(
+                packet["identity_observation"],
+                question="source clocks",
+                recommendation=choice,
+            )
+        assert "dfir_evidence" in packet["pending"]
+        return "dfir_evidence"
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    decision = room.plan(room.case, [], **args)
+    args["orientation"]["supervision"] = decision
+    room.record(room.case, **args)
+    assert len(calls) == 1
+    report = room.report
+    (group,) = report["token_reviews"]
+    assert group["agreement"] is agreement
+    assert group["followup_owner"] == "dfir_evidence"
+    assert report["incident_brief"]["action"] == action
+    assert coordinate(room.case, room.samples)["token_reviews"] == [group]
+    for text in (render(room), browser_review.render("/case", report, 1)):
+        assert "On-device recommendation" in text and key not in text
+        assert ("model and evidence checks disagree" in text) != agreement
+    assert "identity_assessments" not in str(report["sources"])
+    decision["identity_assessments"][0]["binding"] = "0" * 64
+    assert (
+        "recommendation" not in coordinate(room.case, room.samples)["token_reviews"][0]
+    )
+    record(room, 1, entry(key, 10, "revoked"))
+    assert "recommendation" not in room.report["token_reviews"][0]
+    room.close()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(status="unknown"),
+        dict(outcome="denied"),
+        dict(audience="unexpected"),
+        dict(question="https://site.invalid"),
+        dict(recommendation="clear"),
+        dict(recommendation=[]),
+        dict(extra="untrusted"),
+    ],
+)
+def test_misread_decision_is_never_accepted(bad):
+    from gabriel.identity import token_review
+
+    values = dict(status="revoked", outcome="success", audience="expected")
+    answer = dict(values, question="source clocks", recommendation="escalate")
+    assert token_review.accepted(values, dict(answer, **bad)) is None
+    with pytest.raises(ValueError):
+        hermes_dispatch.validated(
+            dict(identity_observation=dict(values, raw="private"))
+        )
+
+
+def test_cancel_review_and_deduplicate_identical_observations():
+    from gabriel.identity import token_review
+
+    room = LocalRoom(uuid4())
+    a, b = uuid4().hex, uuid4().hex
+    record(
+        room,
+        1,
+        entry(a, 3, "revoked", "success")
+        + "\n"
+        + entry(b, 3, "revoked", "success").splitlines()[1],
+    )
+    calls = []
+
+    def ask(packet, cancelled):
+        calls.append(packet)
+        return dict(
+            packet["identity_observation"],
+            question="source clocks",
+            recommendation="escalate",
+        )
+
+    saved = token_review.decide(room.samples, ask, lambda: False)
+    assert len(calls) == 1 and len({s["binding"] for s in saved}) == 2
+    assert token_review.decide(room.samples, ask, lambda: len(calls) > 1) is None
+    room.close()

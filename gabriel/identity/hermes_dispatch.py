@@ -54,6 +54,9 @@ TRANSFER_GUIDANCE = {
 
 
 def validated(packet):
+    if type(packet) is dict and set(packet) == {"identity_observation"}:
+        token_review.validate(packet["identity_observation"])
+        return packet
     if type(packet) is dict and set(packet) == {"disposition"}:
         browser_delivery.validate_observations(packet["disposition"])
         return packet
@@ -196,6 +199,8 @@ def request(root, packet, cancelled, timeout=25):
         while not cancelled() and time.monotonic() < deadline:
             if reply.exists():
                 role = read(reply)
+                if "identity_observation" in packet:
+                    return None if cancelled() else token_review.accepted(packet["identity_observation"], role)
                 if "disposition" in packet:
                     return (
                         role
@@ -260,10 +265,12 @@ def serve(root, supervisor, stop):
 
         try:
             packet = validated(read(query))
-            if "design" in packet or "revise" in packet or "disposition" in packet:
+            if {"design", "revise", "disposition", "identity_observation"}.intersection(packet):
                 model = getattr(supervisor, "model", None)
                 proposal = None
-                if model and "disposition" in packet:
+                if model and "identity_observation" in packet:
+                    proposal = token_review.propose(model,packet["identity_observation"],check)
+                elif model and "disposition" in packet:
                     proposal = browser_delivery.propose(
                         model, packet["disposition"], check
                     )

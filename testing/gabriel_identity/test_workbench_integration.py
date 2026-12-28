@@ -3458,9 +3458,48 @@ def test_imported_hunt_review(cases,tenant,server):
     assert not prior(case)
 
 
-@pytest.mark.parametrize("provisional,token_case", [(False, False), (True, False), (False, True)])
+@pytest.fixture
+def identity_queue(tmp_path, monkeypatch, request):
+    """A generated disagreement must survive a database replay after Stop."""
+    from threading import Event, Thread
+    from gabriel.identity import hermes_dispatch
+    if not request.param:
+        monkeypatch.delenv("GABRIEL_HERMES_QUEUE", raising=False)
+        yield False
+        return
+
+    class Reviewer:
+        model = "fixture"
+
+        def choose(self, options, summary, check):
+            check()
+            return 0
+
+    def review(model, values, check):
+        check()
+        return dict(values, recommendation="verify", question="source clocks")
+
+    queue=tmp_path/"token-review"
+    queue.mkdir(mode=0o700)
+    monkeypatch.setenv("GABRIEL_HERMES_QUEUE",str(queue))
+    monkeypatch.setattr(hermes_dispatch.token_review,"propose",review)
+    monkeypatch.setattr(hermes_dispatch.browser_timing,"propose",lambda *args: None)
+    stop=Event()
+    thread=Thread(target=hermes_dispatch.serve,args=(queue,Reviewer(),stop))
+    thread.start()
+    try:
+        yield True
+    finally:
+        stop.set()
+        thread.join(5)
+        assert not thread.is_alive()
+
+
+@pytest.mark.parametrize("provisional,token_case,identity_queue", [
+    (False,False,False),(True,False,False),(False,True,False),(False,True,True)
+], indirect=["identity_queue"])
 def test_extended_room_reaches_twenty_first_view_and_replays_table(
-    cases, tenant, server, context, payload, provisional, token_case
+    cases, tenant, identity_queue, server, context, payload, provisional, token_case
 ):
     """Walk one approved link at a time via the actual HTTPS gateway."""
     from testing.gabriel_identity.test_browser_gateway_integration import (
@@ -3551,6 +3590,9 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     if token_case:
         assert report["incident_brief"]["action"] == "Prompt review"
         assert report["token_reviews"][0]["code"] == "after"
+        assert "identity_assessments" not in data
+        if identity_queue:
+            assert report["token_reviews"][0]["agreement"] is False
     (group,) = report["incident_brief"]["sequences"]
     assert bool(group.get("inferred")) == provisional
     assert group["single_tab"] and [s["category"] for s in group["steps"]] == [
@@ -3574,6 +3616,9 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
         assert "Status unknown · outcome success · audience expected [2]" in text
         review = call(server, link, cookie=cookie)[1]
         assert "Token history" in review and trace not in review
+        for surface in (review,text):
+            assert ("model and evidence checks disagree" in surface) is identity_queue
+            assert "Prompt review" in surface
     assert trace not in text and "staff-35" not in text
 
     from gabriel.identity.browser_review import previous_gaps

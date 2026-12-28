@@ -100,6 +100,8 @@ def build(run_id, samples, report, recorded):
         lines.extend(["", "Token history", "Each group uses the same reported entity and token identifier. Verify issuer, clocks and effective policy."])
         for n, item in enumerate(report["token_reviews"],1):
             lines.append(f'{n}. {item["summary"]} {cite(item["evidence"])}')
+            if item.get("model_review"):
+                lines.append(f'  {item["model_review"]} {cite(item["evidence"])}')
             for step in item["timeline"]:
                 lines.append(f'  {step["time"]} · {step["description"]} {cite(step["evidence"])}')
         if report["token_reviews_omitted"]:

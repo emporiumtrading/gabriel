@@ -234,6 +234,7 @@ def run():
         ))
         tokens.append(dict(
             summary="Verify the reported revocation.", evidence=[target, REF],
+            model_review="The model and evidence checks disagree.",
             timeline=[
                 dict(time="12:01", description="Status revoked", evidence=[target]),
                 dict(time="12:02", description="Use succeeded", evidence=[REF]),
@@ -251,6 +252,8 @@ def run():
         for text, ref in [("Status revoked",target), ("Use succeeded",REF)]:
             link = page.get_by_text(text, exact=False).locator("a")
             assert link.get_attribute("href") == "/cases/synthetic/evidence/" + ref
+        disagreement=page.get_by_text("model and evidence checks disagree",exact=False)
+        assert disagreement.locator("a").count()==2
         tokens.clear()
         tabs.clear()
         sources.clear()
@@ -262,6 +265,7 @@ def run():
         )
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
+        assert not disagreement.count()
         assert not page.get_by_text("Token history", exact=True).count()
         assert not blocked.count() and not rows.count() and not candidate.count()
         feed.update(

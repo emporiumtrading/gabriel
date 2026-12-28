@@ -130,6 +130,11 @@ def serve(room):
                 ),
                 decisions=leads,
                 token_history=token_history,
+                identity_assessments=[
+                    dict(choice=t.get("recommendation"), agreement=t.get("agreement"),
+                         followup=t.get("followup_owner"),cited=[refs.index(r)+1 for r in t["evidence"]])
+                    for t in report["token_reviews"]
+                ],
                 token_reviews=[
                     dict(code=t["code"], cited=[refs.index(r)+1 for r in t["evidence"]])
                     for t in report["token_reviews"]

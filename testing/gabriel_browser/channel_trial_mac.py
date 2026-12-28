@@ -45,6 +45,8 @@ def main():
             "field-discovery",
             "field-challenge",
             "token-after",
+            "token-parallel",
+            "token-mixed",
             "token-before",
             "token-restored",
             "field-pivot",

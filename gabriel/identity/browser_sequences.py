@@ -276,6 +276,10 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         action = "Reconcile sources"
         text = "Resolve competing records before extending the timeline."
         basis = blocked + conflicts + [t for t in tokens if t["code"] == "conflict"]
+    elif any(t.get("agreement") is False for t in tokens):
+        action = "Review model disagreement"
+        text = "Compare the reported token status and use against issuer records before disposition."
+        basis = [t for t in tokens if t.get("agreement") is False]
     elif any(d.get("agreement") is False for d in deliveries):
         action = "Review model disagreement"
         text = "Check the cited transfer records with an analyst before acting on the recommendation."

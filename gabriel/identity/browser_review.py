@@ -245,6 +245,8 @@ def render(base, report, count):
         body += "<h3>Token history</h3>"
         for item in report["token_reviews"]:
             body += f'<p>{escape(item["summary"])} {cites(item["evidence"])}</p><ol>'
+            if item.get("model_review"):
+                body += f'<li>{escape(item["model_review"])} {cites(item["evidence"])}</li>'
             for step in item["timeline"]:
                 body += f'<li>{escape(step["time"])} · {escape(step["description"])} {cites(step["evidence"])}</li>'
             body += "</ol>"

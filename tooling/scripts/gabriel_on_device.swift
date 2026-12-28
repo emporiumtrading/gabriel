@@ -61,11 +61,55 @@ struct PermissionReview: Codable {
     var recommendation: String
 }
 
+@Generable
+struct TokenAssessment: Codable {
+    @Guide(description: "Copy the first value immediately after Use outcome, even if a different field conflicts.", .anyOf(["success", "denied", "conflicting", "unknown"]))
+    var outcome: String
+    @Guide(description: "Copy the status at use exactly", .anyOf(["active", "revoked", "unknown", "conflicting"]))
+    var status: String
+    @Guide(description: "Copy the audience exactly", .anyOf(["expected", "unexpected", "unknown", "conflicting"]))
+    var audience: String
+    @Guide(description: "Any conflicting field means reconcile. Otherwise denied means retry regardless of audience and status. For success with revoked status or unexpected audience choose escalate. For other success including missing information choose verify.", .anyOf(["escalate", "verify", "reconcile", "retry"]))
+    var recommendation: String
+    @Guide(description: "What could change this conclusion? Look for later attempts on denial, check source clocks on conflicts, resource scope on audience mismatch, or effective policy on uncertain status.", .anyOf(["effective policy", "resource scope", "source clocks", "later attempts"]))
+    var question: String
+}
+
 @main
 struct Supervisor {
     static func main() async {
         guard SystemLanguageModel.default.isAvailable, let line = readLine(),
               line.utf8.count <= 7000 else { exit(2) }
+        if line.hasPrefix("Identity evidence review.") {
+            let instructions = line.contains("conflicting") ? """
+            You are reviewing multiple observations for the same instant. Copy each field exactly.
+            When records disagree about status, audience or use outcome, reconcile the original
+            records first, including when a denial was recorded. Check source clocks.
+            Unknown fields cannot resolve contradictory observations. A denied use does not resolve
+            a conflict about status or audience. If one field conflicts and another is unknown, reconcile.
+            Preserve the reported outcome even when you recommend reconciliation.
+            """ : """
+            Review a single token use. Ignore status changes after the use.
+            Copy the recorded outcome exactly. Choose the first applicable recommendation.
+            1. Conflicting evidence: reconcile.
+            2. Denied use: retry (investigate later attempts).
+            3. Successful use with revoked status at use: escalate.
+            4. Successful use for unexpected audience: escalate.
+            5. All other observations: verify (check effective policy).
+            Unknown audience is missing information, never an unexpected audience.
+            Examples of independent judgments:
+            Denied use with a revoked credential and unexpected audience was blocked. Choose retry.
+            Success with unknown audience and no revocation requires verification. Choose verify.
+            Success with conflicting status still has outcome success. Choose reconcile.
+            Select a question to test a competing explanation.
+            """
+            let reviewer = LanguageModelSession(instructions: instructions)
+            guard let response = try? await reviewer.respond(to: line, generating: TokenAssessment.self,
+                options: GenerationOptions(sampling: .greedy)),
+                let data = try? JSONEncoder().encode(response.content) else { exit(3) }
+            print(String(decoding: data, as: UTF8.self))
+            return
+        }
         if line.hasPrefix("Receipt evidence review.") {
             let reviewer = LanguageModelSession(instructions:
                 "Evaluate the transfer evidence. If receiver rejected, choose retry regardless of size. If receiver received, require sent and same byte counts to proceed to permission. Otherwise reconcile.")
