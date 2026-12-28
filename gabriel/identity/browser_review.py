@@ -67,6 +67,8 @@ def pending_roles(report):
     if report["alert_conflicts"]:
         roles.append("alert_triage")
     roles.extend(owner for owner, _, _ in open_fields(report).values())
+    # Only the role can suggest a new visit. Prior findings never become live citations.
+    roles.extend(item["owner"] for item in report.get("specialist_followups", ()))
     return list(dict.fromkeys(roles))
 
 
@@ -329,6 +331,11 @@ def render(base, report, count):
             if entry in report.get("timing_checks", ()):
                 continue
             body += f'<p>{escape(entry["owner"].replace("_"," ").title())} · {escape(entry["summary"])} {cites(entry["evidence"])}</p>'
+    if report.get("specialist_followups"):
+        body += "<h3>Open specialist checks</h3>"
+        for entry in report["specialist_followups"]:
+            owner = entry["owner"].replace("_", " ").title()
+            body += f'<p>{escape(owner)} · {escape(entry["summary"])}. {escape(entry["question"])} {cites(entry["evidence"])}</p>'
     body += adaptive_skills.render(report)
     for view in report["sources"]:
         if "prior_case_navigation_hint" in view.get("capabilities", ()):

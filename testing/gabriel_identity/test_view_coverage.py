@@ -324,3 +324,51 @@ def test_ambiguous_or_unchecked_page_is_not_learned(text):
     room = LocalRoom(uuid4())
     room.record(room.case, **navigation(1, "docs/view-42", text))
     assert list(observed_pages(room.samples, room.report).values()) == [None]
+
+
+def test_followup_survives_unrelated_view_and_withdraws_on_replacement():
+    from test_browser_table_facts import HEADER, ROW
+    from gabriel.identity.local_investigation import coordinate
+    from gabriel.identity.specialist_followups import outstanding
+
+    room = LocalRoom(uuid4())
+    start = navigation(1, "overview", HEADER + ROW, links=["backups", "monitoring"])
+    start["orientation"]["supervision"] = room.plan(room.case, [], **start)
+    room.record(room.case, **start)
+    assert not room.report["model_used"]
+    assert "telemetry_health" in browser_review.pending_roles(room.report)
+    fresh = navigation(1, "details")
+    plan = room.plan(room.case, [], **fresh)
+    assert plan["continued_check"] and plan["lead"] == "telemetry_health"
+    fresh["orientation"]["supervision"] = plan
+    room.record(room.case, **fresh)
+    report = coordinate(room.case, room.samples)
+    assert report["specialist_followups"] == room.report["specialist_followups"]
+    assert not report["model_used"]
+    assert room.pending_routes("1")[0] == "https://desk.invalid/monitoring"
+    assert not outstanding(report, "2", ["telemetry_health"])
+    for check in report["specialist_followups"]:
+        assert check["evidence"] == [start["evidence"]]
+        for text in (build(room.run_id, room.samples, report, 2), browser_review.render("/case", report, 2)):
+            assert check["question"] in text and "Edge-51" not in text
+    room.record(room.case, **navigation(1, "overview", "Inventory"))
+    assert not room.report["specialist_followups"]
+    assert not room.pending_routes("1")
+    room.close()
+    assert not room.check_bindings
+
+
+def test_stale_continuation_is_discarded_before_record():
+    from test_browser_table_facts import HEADER, ROW
+
+    room = LocalRoom(uuid4())
+    room.record(room.case, **navigation(1, "overview", HEADER + ROW, links=["monitoring"]))
+    later = navigation(1, "details")
+    plan = room.plan(room.case, [], **later)
+    assert plan["continued_check"]
+    later["orientation"]["supervision"] = plan
+    room.record(room.case, **navigation(1, "overview", "Inventory"))
+    room.record(room.case, **later)
+    assert not room.samples[-1]["routing"]
+    assert not room.pending_routes("1")
+    room.close()

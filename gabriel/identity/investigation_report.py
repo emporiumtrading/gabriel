@@ -127,6 +127,11 @@ def build(run_id, samples, report, recorded):
             lines.append(f'{assignment_text(plan)} {cite([view["evidence"]])}')
         if plan.get("resume_question"):
             lines.append(f'Prior case question · {plan["resume_question"]} {cite([view["evidence"]])}')
+    if report.get("specialist_followups"):
+        lines.extend(["", "Open specialist checks"])
+        for entry in report["specialist_followups"]:
+            owner = entry["owner"].replace("_", " ").title()
+            lines.append(f'{owner} · {entry["summary"]}. {entry["question"]} {cite(entry["evidence"])}')
     lines.extend(["", "Reported observations and open questions"])
     for item in report["priorities"]:
         if item in report.get("timing_checks", ()):

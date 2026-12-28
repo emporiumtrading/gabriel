@@ -4,6 +4,7 @@ import json
 import os
 from gabriel.identity import (
     hermes_dispatch,
+    specialist_followups,
     browser_table_facts,
     browser_delivery,
     browser_timing,
@@ -143,6 +144,7 @@ def order_views(orientation, report, tab=None, *, questions=()):
         item["owner"] for item in report.get("event_questions", ())
         if item.get("outcome_change")
     }
+    requested.update(specialist_followups.outstanding(report, tab, roles))
     requested.update(q["recipient"] for q in questions)
     delegated = {
         q["recipient"] for q in questions if q.get("handoff") or q.get("inquiry")
@@ -1558,6 +1560,7 @@ def coordinate(case, samples, *, operation_states=None):
             tokens=tokens,
         ),
         priorities=priorities,
+        specialist_followups=specialist_followups.open_checks(samples, roles),
         roles=roles,
         catalog=adaptive_skills.coverage(roles),
         packet_count=packet_count,
@@ -1569,9 +1572,7 @@ def coordinate(case, samples, *, operation_states=None):
         attack_status="unknown",
         model_used=any("model_action" in q for q in changes) or bool(timing_checks) or any(t.get("recommendation") for t in tokens)
         or any("recommendation" in d for d in deliveries)
-        or any(
-            (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
-        ),
+        or any(specialist_followups.used_model(s) for s in samples),
         confidence="unqualified",
         coverage="partial",
         sources=[
@@ -1751,6 +1752,7 @@ class LocalRoom:
         self.extended_leases = set()
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
+        self.check_bindings = {}
         self.mapping_bindings = {}
         self.token_bindings = {}
         self.link_bindings = {}
@@ -2158,9 +2160,10 @@ class LocalRoom:
             referral = next_question(offered, report)
             if referral:
                 packet["question"] = referral["step"]
-        if (focus == "route" and not packet["conflict"] and not questions
-                and not packet.keys() - {"options", "prior", "gaps", "last", "conflict"}
-                and item["table_kinds"] and not item["table_stats"].get("skipped")
+        general_route = (focus == "route" and not packet["conflict"] and not questions
+                         and not packet.keys() - {"options", "prior", "gaps", "last", "conflict"})
+        continuing = general_route and specialist_followups.resume(packet, report, item["tab"], item["evidence"])
+        if (general_route and not continuing and item["table_kinds"] and not item["table_stats"].get("skipped")
                 and not item["table_stats"].get("provisional")):
             catalog = hermes_dispatch.catalog_checks()
             checks = [name for name in hermes_dispatch.cited_checks(report, item["evidence"])
@@ -2266,6 +2269,8 @@ class LocalRoom:
             if routed and lead in packet["options"] and not stale():
                 decision["check_routing"] = check_basis
                 decision["check_owners"] = packet["options"]
+                if continuing:
+                    decision["continued_check"] = True
             if preferred and not routed:
                 decision["reviewed_preference"] = preferred
             if relevant:
@@ -2277,6 +2282,9 @@ class LocalRoom:
                 self.link_bindings[item["evidence"]] = link
             if "token_review" in decision and item["evidence"] not in self.decisions:
                 self.token_bindings[item["evidence"]] = token
+            if decision.get("continued_check") and item["evidence"] not in self.decisions:
+                self.check_bindings[item["evidence"]] = specialist_followups.basis(
+                    report, item["tab"], decision["check_owners"])
             if "mapping" in decision and item["evidence"] not in self.decisions:
                 self.mapping_bindings[item["evidence"]] = mapping
             if "specialist_question" in decision and item["evidence"] not in self.decisions:
@@ -2317,11 +2325,14 @@ class LocalRoom:
             questions, followups = self._questions(report, samples)
             orientation = values["orientation"]
             offered = self.planned_questions.pop(item["evidence"], ())
+            plan = orientation.get("supervision", {})
+            changed = plan.get("continued_check") and self.check_bindings.get(item["evidence"]) != (
+                specialist_followups.basis(report, item["tab"], plan["check_owners"]))
             binding = self.mapping_bindings.get(item["evidence"])
             token = self.token_bindings.get(item["evidence"])
             link = self.link_bindings.get(item["evidence"])
             if (
-                (binding and binding != browser_sequences.mapping_request(report, item["tab"]))
+                changed or (binding and binding != browser_sequences.mapping_request(report, item["tab"]))
                 or (token and token not in report["token_reviews"])
                 or (link and not any(d.get("identity_link")==link for d in report["deliveries"]))
                 or not all(q in questions for q in offered)
@@ -2469,6 +2480,10 @@ class LocalRoom:
                 for url in available:
                     if roles[url] == q["recipient"]:
                         offered.setdefault(url, []).append(q)
+            outstanding = specialist_followups.outstanding(self.report, tab, set(roles.values()))
+            for url in available:
+                if roles[url] in outstanding:
+                    offered.setdefault(url, [])
             latest = next((s for s in reversed(self.samples) if s["tab"] == tab), None)
             if latest:
                 decision = (latest.get("routing") or {}).get("supervision", {})
@@ -2485,7 +2500,12 @@ class LocalRoom:
                         and self.mapping_bindings.get(latest["evidence"])
                         == browser_sequences.mapping_request(self.report, tab)
                     )
-                    if decision.get("specialist_question"):
+                    if decision.get("continued_check"):
+                        current = lead in outstanding and self.check_bindings.get(latest["evidence"]) == (
+                            specialist_followups.basis(self.report, tab, decision["check_owners"]))
+                        if not current:
+                            lead = None
+                    elif decision.get("specialist_question"):
                         current = bool(requested and lead)
                         if not current:
                             lead = None
@@ -2570,6 +2590,7 @@ class LocalRoom:
             self.extended_leases.clear()
             self.coverage = ViewCoverage()
             self.decisions.clear()
+            self.check_bindings.clear()
             self.mapping_bindings.clear()
             self.token_bindings.clear()
             self.link_bindings.clear()
