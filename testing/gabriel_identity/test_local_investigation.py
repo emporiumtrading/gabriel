@@ -190,13 +190,14 @@ def test_keyed_rows_respect_count_and_fact_limits():
         "\t\tEvent ID\tCount\n\t1234\t7\n\t\tEvent type\tOutcome\tCount\n\tLogin\tFailed\t7\n\t\tLog source\tCoverage\n\tOffice\tStale\n\t\tIdentity event\tAuthorized\n\tMFA disabled\tNo\n\t\tHost\tSeverity\tReachable\tMitigated\n\tunit-01\tCritical\tYes\tNo\n\t\tCloud finding\tState\tAuthorized\n\tPolicy drift\tPresent\tNo",
     )
     sample = room.samples[0]
-    assert sample["table_stats"] == dict(accepted=5, skipped=1)
+    assert sample["table_stats"] == dict(accepted=6, skipped=0)
     assert sample["counts"] == [("1234", 7)]
     assert [f["type"] for f in sample["facts"]] == [
         "activity",
         "coverage",
         "identity",
         "exposure",
+        "cloud",
         "artifact",
     ]
 

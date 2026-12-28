@@ -360,3 +360,36 @@ def test_referring_roles_receive_only_their_aggregate_result(monkeypatch):
     with pytest.raises(ValueError):
         local.review_returns("device", report, lambda: None, lambda *args: None)
     assert len(prompts) == 2
+
+
+def test_priority_path_does_not_hide_independent_candidates():
+    from gabriel.identity.hunt_challenges import disposition
+    from gabriel.identity.hunt_render import render_paths
+
+    checks = [
+        dict(
+            name="test_ordered_resource_and_network_groups",
+            links=[[f"flag{i}", "resource", "connection"] for i in range(8)]
+            + [["unpaired", "resource", "elsewhere"]],
+        ),
+        dict(
+            name="compare_outbound_counters",
+            links=[["connection", "counter"], ["other", "extra"]],
+        ),
+        dict(
+            name="check_account_activity_sequence",
+            links=[["<auth>", "task", "network"]],
+        ),
+    ]
+    result = disposition(checks, incomplete=False)
+    assert result["priority"] == "prompt_review" and result["path_count"] == 11
+    assert len(result["paths"]) == 5
+    assert set(result["path_kinds"]) == set(result["path_counts"])
+    html = render_paths(result)
+    assert "&lt;auth&gt;" in html and "<auth>" not in html
+    assert "Authentication may have failed" in html
+    assert "Supporting outbound counter · counter" in html
+    assert "elsewhere" in html and "extra" in html
+    assert (
+        render_paths({"paths": [["<old>"]]}) == "<p>Linked evidence · &lt;old&gt;</p>"
+    )

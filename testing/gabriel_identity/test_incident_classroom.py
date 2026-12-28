@@ -458,3 +458,88 @@ def test_adverse_event_can_coexist_with_missing_record(monkeypatch):
     votes = iter([(1, 1), (0, 1)])
     monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
     assert lab.verify_disposition("local", "escalate", rows, ["receipt"]) == "escalate"
+
+
+@pytest.mark.parametrize("citation,decision", [(0, "escalate"), (1, "abstain")])
+def test_stale_report_needs_cited_limitation(monkeypatch, citation, decision):
+    rows = [
+        ("01", "A reputation feed lists a relay."),
+        ("02", "The original bulletin is expired."),
+    ]
+    monkeypatch.setattr(lab, "infer", lambda *args: (0, citation))
+    assert lab.verify_disposition("local", "escalate", rows, []) == decision
+    rows[0] = ("01", "A local device disclosed private records without approval.")
+    assert lab.verify_disposition("local", "escalate", rows, []) == "escalate"
+
+
+@pytest.mark.parametrize("citation,decision", [(0, "abstain"), (1, "benign")])
+def test_recheck_benign_requires_correct_scope_citation(
+    monkeypatch, citation, decision
+):
+    rows = [
+        ("01", "An endpoint went silent."),
+        ("02", "A signed replacement order covers this device. Replay finished."),
+    ]
+    votes = iter([(1, 0), (0, citation)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    assert lab.verify_disposition("local", "benign", rows, []) == decision
+
+
+def test_recovered_volatile_program_is_not_restoration():
+    rows = [
+        ("01", "Recovered a driver from a volatile memory image."),
+        ("02", "The binary is unidentified."),
+    ]
+    assert lab.select_team(rows, "recovery_learning")[0] == "malware_memory_exploit"
+
+
+def test_disclosure_can_override_votes_but_must_be_cited(monkeypatch):
+    rows = [
+        ("01", "Policy changed."),
+        ("02", "Independent records confirm unauthorized disclosure of secrets."),
+    ]
+    for ref, expected in [(1, "escalate"), (0, "urgent_inconclusive")]:
+
+        def vote(model, question, *args):
+            return (0, ref) if "direct evidence" in question else (1, 1)
+
+        monkeypatch.setattr(lab, "infer", vote)
+        assert lab.verify_disposition("local", "benign", rows, []) == expected
+
+
+def test_external_reader_challenges_conflict(monkeypatch):
+    rows = [
+        ("01", "Reports conflict over the same address."),
+        ("02", "Both cite one stale advisory."),
+    ]
+    votes = iter([(3, 1), (1, 1)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    assert lab.verify_disposition("local", "escalate", rows, []) == "abstain"
+
+
+@pytest.mark.parametrize(
+    "opening,owner",
+    [
+        ("A chain of processes started at midnight.", "threat_hunting"),
+        ("The regional archive collector stopped delivery.", "telemetry_health"),
+    ],
+)
+def test_phase_ownership(opening, owner):
+    rows = [("01", opening), ("02", "The service owner requests review.")]
+    assert lab.select_team(rows, "incident_scoping")[0] == owner
+
+
+def test_missing_expectations_travel_with_review(monkeypatch):
+    seen = []
+    rows = [("01", "A detection trial ran."), ("02", "Expected results are missing.")]
+
+    def infer(model, task, observations, gaps, options):
+        seen.append(gaps)
+        return (6 if len(options) == 13 else 2), 1
+
+    monkeypatch.setattr(lab, "infer", infer)
+    original = []
+    assert lab.investigate("local", rows, original)[2] == "abstain"
+    assert not original and all(
+        g == ["Record 1: reference outcomes unavailable"] for g in seen
+    )

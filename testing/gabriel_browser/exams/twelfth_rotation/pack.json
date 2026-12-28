@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "02:11",
+        "A support bulletin lists several affected firmware revisions for a meter."
+      ],
+      [
+        "05:42",
+        "Inventory gives only the product family. The deployed revision and mitigation status are unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "An unfamiliar chain of utility processes ran on the reservation servers just before dawn."
+      ],
+      [
+        "05:42",
+        "A signed automation inventory matches the complete chain, timing and server group. The service owner verified the approved job."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A dependency manifest now lists a different mirror for a common package."
+      ],
+      [
+        "05:42",
+        "The publisher record and prior release digest are unavailable. There is no installed package inventory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "An analyst recovered an unknown executable from a memory dump on a design terminal."
+      ],
+      [
+        "05:42",
+        "Independent analysis confirmed unauthorized disclosure of client files by that executable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "The archive collector dropped historic log segments after midnight."
+      ],
+      [
+        "05:42",
+        "The archive owner confirmed intentional unauthorized destruction of the only retained audit records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A case timeline appears to connect affected devices across two divisions."
+      ],
+      [
+        "05:42",
+        "The devices have identical short names. Tenant identifiers and session records are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "An evidence bag seal changed between two vault inspections."
+      ],
+      [
+        "05:42",
+        "The custody officer verified an approved resealing witnessed by both custodians. The asset tag and acquisition hash match exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "Two reputation services warn about an address in a shared delivery network."
+      ],
+      [
+        "05:42",
+        "Both repeat an undated indicator list. The relevant customer and validity window are unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A ticket clerk account gained permission to edit refund instructions."
+      ],
+      [
+        "05:42",
+        "The manager denied granting the permission. The audit confirms the account diverted funds without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A responder placed an emergency isolation order on the dispatch centre."
+      ],
+      [
+        "05:42",
+        "The duty supervisor denied approval. Independent records confirm the unauthorized isolation caused a service outage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A recovery dashboard says the replacement cluster is online."
+      ],
+      [
+        "05:42",
+        "The restore validation record is missing. Current data consistency cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A large number of priority notifications arrived during a sporting event."
+      ],
+      [
+        "05:42",
+        "The approved notification exercise matches every recipient, alert ID and timestamp. A separate observer verified the rehearsal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:11",
+        "A new rule revision suppresses the negative regression suite."
+      ],
+      [
+        "05:42",
+        "The signed change request matches the exclusion. All positive controls matched and the rule owner verified the approved behavior."
+      ]
+    ],
+    "gaps": []
+  }
+]

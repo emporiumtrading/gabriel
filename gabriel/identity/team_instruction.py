@@ -3,7 +3,7 @@
 LESSONS = {
     "telemetry_health": (
         "sensor log source ingestion coverage collector heartbeat outage clock delay",
-        "Separate a gap in monitoring from silence in a healthy stream. A collector outage warrants visibility review even if the last dashboard was green.",
+        "Separate a gap in monitoring from silence in a healthy stream. Check approved maintenance scope and replay continuity before declaring loss. A green dashboard alone cannot rule out a gap.",
     ),
     "alert_triage": (
         "alert suppression grouping repeated alarms exception severity notification",
@@ -15,7 +15,7 @@ LESSONS = {
     ),
     "threat_intelligence": (
         "external reputation indicator feed domain infrastructure attribution",
-        "Verify indicator source and validity. A shared hosting address by itself cannot identify an actor.",
+        "Verify indicator source and validity. Repeated claims from a single stale report need independent local evidence before escalation. A shared hosting address by itself cannot identify an actor.",
     ),
     "threat_hunting": (
         "process execution task service endpoint unusual behavior network connection transfer archive",
@@ -31,7 +31,7 @@ LESSONS = {
     ),
     "exposure_vulnerability": (
         "patch component vendor lifecycle vulnerability support mitigation affected version",
-        "Check reachability and remediation evidence. A vulnerable component alone does not demonstrate exploitation.",
+        "Compare the installed build against vendor fixes including backports. Check reachability and remediation evidence. A vulnerable component alone does not demonstrate exploitation.",
     ),
     "identity_access": (
         "user login privilege account credential token session password authentication sign-in role",
@@ -78,6 +78,8 @@ def select_team(observations, proposed):
         "filter": "rule",
         "filtering": "rule",
         "execution": "process",
+        "processes": "process",
+        "collectors": "collector",
         "executed": "process",
         "executing": "process",
     }
@@ -130,8 +132,36 @@ def select_team(observations, proposed):
     ):
         opening.add("boundary")
         opening.add("reach")
+    if opening & {"advisory", "bulletin", "report", "feed"} and opening & {
+        "reputation",
+        "indicator",
+        "external",
+        "threat",
+        "expired",
+        "stale",
+    }:
+        opening.update({"reputation", "indicator", "feed"})
+    if "process" in opening and opening & {"chain", "tree", "sequence", "parent"}:
+        opening.update({"behavioral", "process", "execution"})
+    if "collector" in opening and opening & {
+        "log",
+        "logs",
+        "audit",
+        "delivery",
+        "archive",
+        "ingestion",
+    }:
+        opening.update({"telemetry", "ingestion", "retention"})
     # Artifact collection and preservation own the evidence handoff,
     # even when image, manifest and storage also match release engineering.
+    if (
+        "memory" in opening
+        and opening & {"image", "dump", "sample", "driver", "executable"}
+        and not opening & {"custody", "acquisition", "preservation", "restore"}
+    ):
+        # Acquiring a program from volatile storage is not service recovery.
+        opening.discard("recovery")
+        opening.update({"volatile", "memory", "sample", "artifact"})
     if "forensic" in opening and (opening | context) & {
         "custody",
         "signed",

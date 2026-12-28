@@ -112,8 +112,8 @@ def corroborate_impact(model, observations, gaps=()):
             ):
                 continue
             if not re.search(
-                r"\b(?:destroyed|destruction|damage[d]?|disruption|loss|disclosed|"
-                r"deleted|erased|leaked|disabled|outage|corrupted|exposed)\b",
+                r"\b(?:destroyed|destruction|damage[d]?|disruption|loss|disclosed|disclosure|"
+                r"deleted|deletion|erased|leaked|disabled|outage|corrupted|exposed|(?:sent|transmitted|exported) (?:private|confidential|protected|sensitive))\b",
                 clause,
                 re.I,
             ):
@@ -187,6 +187,72 @@ def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
     # For incomplete records, review whether there is concrete impact before
     # treating the coverage gap itself as an emergency.
+    if proposal == "escalate" and not gaps:
+        # Reports repeating an expired or undated source can be a single lead.
+        text = " ".join(line for _, line in observations)
+        if (
+            re.search(
+                r"\b(?:bulletin|campaigns?|reputation|indicators?|advisory)\b",
+                text,
+                re.I,
+            )
+            and re.search(
+                r"\b(?:undated|expired|stale|unconfirmed|unattributed)\b", text, re.I
+            )
+            and not re.search(
+                r"\b(?:unauthori[sz]ed|denied|without|local|internal|observed|confirmed|detected|damage|disclos\w*|delet\w*)\b",
+                text,
+                re.I,
+            )
+        ):
+            answer, citation = infer(
+                model,
+                "Look for independent evidence affecting a protected asset. Repetition of one third-party source is not corroboration. Cite the limitation or the local event.",
+                observations,
+                [],
+                [
+                    "Only external claims of uncertain applicability",
+                    "An observed event affects a local asset",
+                    "A credible urgent risk is identified",
+                    "Conflicting evidence requires review",
+                ],
+            )
+            # Require independent support before promoting repeated reporting
+            # to an incident. This can only defer judgment, never clear a case.
+            if (
+                answer in (1, 2, 3)
+                and re.search(r"\b(?:both|same|single|one|repeat\w*)\b", text, re.I)
+                and not re.search(
+                    r"\b(?:asset|host|device|user|account|server|sent|connect\w*|execut\w*|"
+                    r"transfer\w*|access\w*|stolen|loss|attack\w*|compromis\w*|breach|activity)\b",
+                    text,
+                    re.I,
+                )
+            ):
+                event, ref = infer(
+                    model,
+                    "Identify the observation that dates the original source or states that the date is unknown. A reported address or a published warning is not itself an event on a protected system. Cite the date limitation unless a concrete local event is described.",
+                    observations,
+                    [],
+                    [
+                        "First record states the age limitation",
+                        "Second record states the age limitation",
+                        "A concrete local event is recorded",
+                        "Unable to identify the limitation",
+                    ],
+                )
+                if event in (0, 1) and ref == event:
+                    answer, citation = 0, ref
+            if (
+                answer == 0
+                and citation in (0, 1)
+                and re.search(
+                    r"\b(?:undated|expired|stale|unconfirmed|unattributed)\b",
+                    observations[citation][1],
+                    re.I,
+                )
+            ):
+                return "abstain"
     if proposal == "escalate" and gaps:
         # Retain urgency unless a separate reader can find only a collection
         # issue. Never infer normal operation from an incomplete record.
@@ -241,7 +307,8 @@ def verify_disposition(model, proposal, observations, gaps):
                 )
                 if re.search(adverse, cited, re.I) and not re.search(
                     r"\b(?:no (?:harm|loss|damage|outage)|simulated|prevented|hypothetical)\b",
-                    cited, re.I,
+                    cited,
+                    re.I,
                 ):
                     return proposal
                 return "urgent_inconclusive"
@@ -274,7 +341,11 @@ def verify_disposition(model, proposal, observations, gaps):
     if corroborate_impact(model, observations, gaps):
         return "escalate"
     if assessment in {"escalate", "urgent_inconclusive"}:
-        if proposal == "abstain" and gaps:
+        missing_context = any(
+            re.search(r"\b(?:lacks?|missing|unknown|absent|unavailable)\b", line, re.I)
+            for _, line in observations
+        )
+        if proposal == "abstain" and (gaps or missing_context):
             # Challenge an isolated escalation before treating missing proof
             # as impact. A conflict below still vetoes clearance.
             reason, citation = infer(
@@ -340,6 +411,28 @@ def verify_disposition(model, proposal, observations, gaps):
         and re.search(r"\b(?:receipt|manifest|ledger)\b", text, re.I)
         and re.search(r"\bmatch\b", text, re.I)
     )
+    if not gaps and assessment == "benign" and not corroborated:
+        # The verifier may cite the initial symptom. Require a fresh reader
+        # to identify a supporting record that actually resolves it.
+        other = ref if re.search(r"\bsigned\b", text, re.I) else 1 - ref
+        if re.search(
+            r"\b(?:signed|approved|verified|confirmed|matches|authorized)\b",
+            observations[other][1],
+            re.I,
+        ):
+            result, citation = infer(
+                model,
+                "Locate positive evidence explaining the initial anomaly. Require an exact scope match and a verified outcome. A signature by itself is insufficient.",
+                observations,
+                [],
+                [
+                    "A documented authorized operation or verified fix covers the exact affected object and outcome",
+                    "Scope or timing remains uncertain",
+                    "The record describes harm",
+                    "No independent verification is present",
+                ],
+            )
+            corroborated = result == 0 and citation == other
     if gaps or assessment != "benign" or not corroborated:
         return "abstain"
     if any(re.search(contrary, scope_clause(line), re.I) for _, line in observations):
@@ -348,6 +441,17 @@ def verify_disposition(model, proposal, observations, gaps):
 
 
 def investigate(model, observations, gaps):
+    # The intake can omit a structured gap even when a record explicitly
+    # says the reference data are missing. Preserve the original evidence.
+    gaps = list(gaps)
+    for index, (_, line) in enumerate(observations):
+        if re.search(
+            r"\b(?:expected (?:outcomes?|results?|labels?)|reference labels?|ground truth)\b"
+            r".{0,32}\b(?:missing|unavailable|omitted|absent|unknown|not recorded)\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: reference outcomes unavailable")
     roles = list(CHARTERS)
     choice, _ = infer(
         model,

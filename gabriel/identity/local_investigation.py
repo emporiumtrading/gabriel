@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import json
 import os
-from gabriel.identity import hermes_dispatch
+from gabriel.identity import hermes_dispatch, browser_table_facts
 from gabriel.identity.role_lessons import SKILL_INPUTS
 from hashlib import sha256
 import re
@@ -186,10 +186,22 @@ def visible_rows(content):
             header = None
             continue
         if prefix == 2:
+            extended = browser_table_facts.header(cells)
+            if extended:
+                kind, header = extended
+                continue
+            kind = None
             names = [COLUMN_ALIASES.get(x, x) for x in cells]
             header = names if len(names) == len(set(names)) else None
         elif header and len(cells) == len(header):
             fields = dict(zip(header, cells))
+            if kind:
+                # Opaque identifiers may be case sensitive, unlike enum values.
+                for field, cell in zip(header, row.split("\t")):
+                    if field.endswith("_id") or field == "target_entity":
+                        fields[field] = cell.strip()
+                yield kind, fields
+                continue
             if any(
                 NEGATIVE.search(value)
                 and not (
@@ -199,7 +211,7 @@ def visible_rows(content):
                 for key, value in fields.items()
             ):
                 continue
-            yield fields
+            yield None, fields
         else:
             header = None
 
@@ -308,19 +320,31 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         caps.append("search_view")
     facts = []
 
+    used_bytes = 0
+
     def add(kind, entity=None, **data):
-        if len(facts) < 4 or kind == "artifact":
-            facts.append(
-                dict(
-                    type=kind,
-                    data=data,
-                    entity_id=entity,
-                    evidence_id=evidence,
-                    evidence_digest=digest,
-                    id=str(uuid5(UUID(evidence), kind + "/" + str(len(facts)))),
-                    event_time=when,
-                )
-            )
+        fact = dict(
+            type=kind,
+            data=data,
+            entity_id=entity,
+            evidence_id=evidence,
+            evidence_digest=digest,
+            id=str(uuid5(UUID(evidence), kind + "/" + str(len(facts)))),
+            event_time=when,
+        )
+        return append(fact)
+
+    def append(fact):
+        nonlocal used_bytes
+        weight = len(rules.canonical(fact)) + 1
+        # Leave room for the capture-integrity fact and packet envelope.
+        if fact["type"] != "artifact" and (
+            len(facts) >= 127 or used_bytes + weight > 64000
+        ):
+            return False
+        facts.append(fact)
+        used_bytes += weight
+        return True
 
     keys = set()
     counts = []
@@ -353,7 +377,22 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     table_states = defaultdict(set)
     alert_rows = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
-    for row in visible_rows(content):
+    for reported_kind, row in visible_rows(content):
+        if reported_kind:
+            fact = browser_table_facts.parse(
+                reported_kind, row, case, evidence, digest, when, len(facts)
+            )
+            if not fact or not append(fact):
+                table_stats["skipped"] += 1
+                continue
+            if fact["entity_id"]:
+                key = sha256(fact["entity_id"].encode()).digest()
+                fact_keys[fact["id"]] = {key}
+                keys.add(key)
+            else:
+                fact_keys[fact["id"]] = set()
+            table_stats["accepted"] += 1
+            continue
         if (
             set(row) == {"eventcode", "count"}
             and all(re.fullmatch("[0-9]{1,9}", v) for v in row.values())
@@ -365,7 +404,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 caps.append("event_counts")
             continue
         typed = table_fact(row)
-        if not typed or len(facts) >= 4:
+        if not typed:
             table_stats["skipped"] += 1
             continue
         kind, data = typed
@@ -388,16 +427,19 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             row_keys[field] = key
             aliases.append(key)
             host_bound |= field == "host"
-            if kind == "alert":
-                table_states[key].add(data["state"])
         if kind in {"response_check", "recovery", "exposure"} and not host_bound:
             table_stats["skipped"] += 1
             continue
+        entity = str(uuid5(UUID(case), aliases[0].hex())) if aliases else None
+        if not add(kind, entity, **data):
+            table_stats["skipped"] += 1
+            continue
+        if kind == "alert":
+            for key in aliases:
+                table_states[key].add(data["state"])
         if kind == "alert" and host_bound and "alert_id" in row_keys:
             alert_rows[(row_keys["host"], row_keys["alert_id"])].add(data["state"])
         keys.update(aliases)
-        entity = str(uuid5(UUID(case), aliases[0].hex())) if aliases else None
-        add(kind, entity, **data)
         fact_keys[facts[-1]["id"]] = set(aliases)
         table_stats["accepted"] += 1
     if table_stats["accepted"]:
@@ -807,6 +849,16 @@ def run_skill(name, doc, inputs):
     metrics = {
         k: v for k, v in result.items() if type(v) is int and k.endswith("_count")
     }
+    unavailable = sum(
+        result.get(field, {}).get(reason, 0)
+        for field in ("status_counts", "path_status_counts")
+        for reason in ("source_integrity_unverified", "source_verification_unavailable")
+    )
+    if unavailable or result["status"] in {
+        "case_verification_unavailable",
+        "incomplete_local_verification",
+    }:
+        metrics["verification_incomplete"] = 1
     return dict(
         name=name,
         executed=True,
@@ -871,8 +923,65 @@ def review_priorities(samples):
     ]
 
 
+def review_packets(sequence, document, samples):
+    """Keep each approved view intact and preserve citations across packets."""
+    from gabriel.identity.specialist_team import coordinate_team
+
+    packets = []
+    facts = []
+    size = 0
+    for sample in samples:
+        group = sample["facts"]
+        weight = len(rules.canonical(group))
+        if facts and (len(facts) + len(group) > 128 or size + weight > 65000):
+            packets.append(facts)
+            facts, size = [], 0
+        facts.extend(group)
+        size += weight
+    packets.append(facts)
+    merged = {}
+    failures = defaultdict(int)
+    for batch in packets:
+        results = coordinate_team(
+            sequence,
+            dict(document, facts=batch),
+            "evidence/"
+            + (batch[-1]["evidence_id"] if batch else samples[-1]["evidence"]),
+        )
+        for role, current in results.items():
+            if current["skill"]["status"] == "worker_unavailable":
+                failures[role] += 1
+            earlier = merged.get(role)
+            if not earlier:
+                merged[role] = current
+                continue
+            if earlier["state"] == "abstained" and current["state"] != "abstained":
+                earlier, current = current, earlier
+                merged[role] = earlier
+            # Preserve each execution separately. Summing overlapping views
+            # could count the same incident twice.
+            if current["skill"]["executed"] and not earlier["skill"]["executed"]:
+                earlier["skill"] = current["skill"]
+            elif current["skill"]["executed"]:
+                earlier["additional_skills"].append(current["skill"])
+            earlier["additional_skills"].extend(current["additional_skills"])
+            earlier["evidence"] = list(
+                dict.fromkeys(earlier["evidence"] + current["evidence"])
+            )
+            if current["priority"] == "urgent_review":
+                earlier["priority"] = current["priority"]
+                earlier["finding"] = current["finding"]
+                earlier["challenge"] = current["challenge"]
+            if current.get("peer_review") and "peer_review" not in earlier:
+                earlier["peer_review"] = current["peer_review"]
+    for role, count in failures.items():
+        merged[role]["unavailable_batches"] = count
+    return merged, len(packets)
+
+
 def coordinate(case, samples):
     from gabriel.identity import adaptive_skills
+
     routing = samples[-1].get("routing") or {}
     lead = (routing.get("supervision") or {}).get("lead")
     priority = [lead, TRANSFER[lead]] if lead in ROLES else []
@@ -922,11 +1031,10 @@ def coordinate(case, samples):
         as_of=max((s["when"] for s in samples), key=rules.at),
         facts=[f for s in samples for f in s["facts"]],
     )
-    from gabriel.identity.specialist_team import coordinate_team
     from gabriel.identity import evidence_ranking
     ranked = evidence_ranking.rank("roles", doc["facts"], sequence)
     sequence = list(dict.fromkeys([*priority, *ranked]))
-    roles = coordinate_team(sequence, doc, "evidence/" + samples[-1]["evidence"])
+    roles, packet_count = review_packets(sequence, doc, samples)
 
     response = [f for f in doc["facts"] if f["type"] == "response_check"]
     if response and (
@@ -1023,6 +1131,7 @@ def coordinate(case, samples):
     return dict(
         roles=roles,
         catalog=adaptive_skills.coverage(roles),
+        packet_count=packet_count,
         adaptive_skills=adaptive_skills.browser_rules(samples),
         correlations=links[:16],
         alert_conflicts=list(conflicting_alerts(samples)),
@@ -1056,7 +1165,7 @@ def coordinate(case, samples):
 
 
 def retain_views(samples):
-    # At most 24 x 5 typed facts. Preserve the latest page of every approved
+    # Preserve the latest page of every approved
     # tab, then evict the oldest redundant view from a well-represented tab.
     if len(samples) <= 24:
         return samples

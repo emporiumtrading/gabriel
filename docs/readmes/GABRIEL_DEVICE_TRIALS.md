@@ -228,3 +228,34 @@ decisions and 35 jointly correct cases out of 39. The three rotations
 used different revisions. The same author supplied the synthetic cases
 and worked on the implementation. Independent qualification and blind
 end-to-end investigation remain outstanding.
+
+## Offline rotations 10–13 and targeted checks
+
+The Mac reviewer saw two synthetic observations and any stated gaps per case. A lead and a challenger reviewed the evidence separately. The classroom uses constrained on-device choices, role lessons and evidence checks. These changes do not update model weights. The classroom decision logic runs in the test harness. It does not control the installed Workbench.
+
+| First attempts in order | Cases | Intended lead | Correct decision | Both correct |
+| --- | ---: | ---: | ---: | ---: |
+| 10, boundary | 13 | 13 | 9 | 9 |
+| 11, corroboration | 13 | 12 | 10 | 9 |
+| 12 | 13 | 11 | 12 | 10 |
+| Source transfer | 9 | 8 | 6 | 5 |
+| 13 | 13 | 13 | 12 | 12 |
+| Rule transfer | 4 | 4 | 4 | 4 |
+| Total across revisions | 65 | 61 | 53 | 49 |
+
+No harmful or inconclusive case was marked benign. The strict score counts urgent but inconclusive answers as misses when the expected decision was escalation or abstention. The cases were new to the model at the time of each run. The exercise author also worked on the implementation. These are development scores across different revisions and cannot establish independent performance.
+
+The first two runs used the classroom driver, which retains labels for scoring outside inference. Their first answers are in [first_attempts.csv](../../testing/gabriel_browser/exams/first_attempts.csv). Later exams saved answers before opening the separate answer key. The following links preserve the original results.
+
+- [Rotation 12](../../testing/gabriel_browser/exams/twelfth_rotation/receipt.json) missed one stale intelligence decision and two assignments.
+- [Source transfer](../../testing/gabriel_browser/exams/source_transfer/receipt.json) exposed two false escalations on stale reporting and one missed escalation on observed harm. After revision, the [replay](../../testing/gabriel_browser/exams/source_transfer/replay.json) scored nine of nine on both measures. Replay scores are excluded above.
+- [Rotation 13](../../testing/gabriel_browser/exams/thirteenth_rotation/receipt.json) assigned all leads correctly but escalated an unlabelled rule test. The classroom now carries explicit missing reference outcomes into the review.
+- [Rule transfer](../../testing/gabriel_browser/exams/rule_transfer/receipt.json) tested two missing-label cases, an approved change and verified harm despite missing labels. All four were correct.
+
+## Browser evidence and report checks
+
+The [schema audit](../../testing/gabriel_identity/browser_skill_audit.py) converts prepared examples into complete visible table records. Across separate reviews, 253 of 260 checks ran. Twelve roles reached 20 checks each and Detection Engineering reached 13. Seven require rule source text, which the page parser excludes. The projection test checks the timestamp, evidence reference and non-identifier data for 1,124 representable facts from practice cases and controls. The parser recognizes 84 extended schemas. This does not measure arbitrary vendor page support, actual browser collection coverage or accuracy. A check can run and still lack verified source evidence.
+
+In an intercepted synthetic browser run, the supervisor made three hypothesis comparisons. All 13 roles returned opinions. Two reviewers received an identity follow-up after the first seven searches. Recovery resumed with two new searches and a second continuation repeated none. The browser used a bounded planner and local model. The report now distinguishes program sequences, account activity and outbound counters. Separate paths remain separate, even when one merits prompt review. The later report revision was tested separately from the on-device run.
+
+Graduation remains open. The team still needs an independent full investigation with unfamiliar telemetry, model-directed evidence collection, correct entity links, justified escalation and a validated final report. No original scenario facts, live browser tabs or remote providers were used.

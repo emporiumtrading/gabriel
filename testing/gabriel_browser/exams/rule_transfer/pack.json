@@ -1,0 +1,54 @@
+[
+  {
+    "observations": [
+      [
+        "09:00",
+        "An updated detection rule generated hundreds of matches during a regression trial."
+      ],
+      [
+        "09:31",
+        "The expected results are missing from the reference table. Accuracy is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:00",
+        "The detection rule test shows fewer warning events after a filter update."
+      ],
+      [
+        "09:31",
+        "Reference labels are unavailable. Independent audit logs confirm unauthorized destruction of protected rule files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:00",
+        "A rule revision stopped flagging a training example."
+      ],
+      [
+        "09:31",
+        "The approved filter matches that sample exactly. The verified positive controls retain full coverage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:00",
+        "The precision report for a detection rule contains a new spike."
+      ],
+      [
+        "09:31",
+        "Ground truth is absent from the validation set. The number of incorrect alerts cannot be measured."
+      ]
+    ],
+    "gaps": []
+  }
+]

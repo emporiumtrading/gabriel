@@ -340,6 +340,38 @@ def render(report):
         f'<h3>Gabriel · Blue team lead</h3><p>{int(counts["executed"])} of {int(counts["registered"])} registered checks ran. '
         f"{len(runs)} additional local checks passed automatic review and found possible links.</p>"
     ]
+    packets = int(report.get("packet_count", 1))
+    if packets > 1:
+        body.append(
+            f"<p>Checks ran on {packets} separate batches. A check may miss links "
+            "between batches. Counts can overlap.</p>"
+        )
+    omitted = sum(
+        int(source.get("table_stats", {}).get("skipped", 0))
+        for source in report.get("sources", [])
+        if isinstance(source, dict)
+    )
+    if omitted:
+        body.append(f"<p>Table rows skipped during interpretation: {omitted}.</p>")
+    incomplete = sorted(
+        {
+            check["name"].replace("_", " ")
+            for role in report.get("roles", {}).values()
+            for check in [role.get("skill", {}), *role.get("additional_skills", [])]
+            if check.get("metrics", {}).get("verification_incomplete")
+        }
+    )
+    if incomplete:
+        body.append(
+            "<details open><summary>Source verification incomplete for "
+            f"{len(incomplete)} checks</summary><p>{escape(', '.join(incomplete))}</p>"
+            "<p>Review the linked evidence before relying on these results.</p></details>"
+        )
+    for role, row in report.get("roles", {}).items():
+        if row.get("unavailable_batches"):
+            body.append(
+                f"<p>{escape(role.replace('_',' '))} could not review {int(row['unavailable_batches'])} batches.</p>"
+            )
     if counts.get("by_role"):
         body.append(
             "<details><summary>Specialist coverage and missing inputs</summary><ul>"

@@ -952,30 +952,42 @@ def disposition(checks, *, incomplete):
 
     # Receipt overlap is insufficient. The exact connection row must also
     # have passed the outbound counter comparison's endpoint and time checks.
-    joined = [
-        list(path) + [counters[path[-1]][0]]
-        for path in sequences
-        if path[-1] in counters
+    # Keep distinct hypotheses visible even if one path takes priority.
+    # A counter corroborates the connection. It is not a later event.
+    joined, unpaired = [], []
+    paired = set()
+    for path in sequences:
+        connection = path[-1]
+        if connection in counters:
+            paired.add(connection)
+            joined.append([*path, counters[connection][0]])
+        else:
+            unpaired.append(path)
+    groups = [
+        ("program_with_counter", joined),
+        ("account_activity", context),
+        ("program_activity", unpaired),
+        (
+            "connection_counter",
+            [[key, values[0]] for key, values in counters.items() if key not in paired],
+        ),
     ]
+    # Reserve one example per family before showing more of the same kind.
+    examples = [(name, rows[0]) for name, rows in groups if rows]
+    for name, rows in groups:
+        examples.extend((name, row) for row in rows[1 : 1 + (5 - len(examples))])
     if joined:
         level = "prompt_review"
         basis = "A flagged program, resource activity and an initiated connection are ordered. The same connection row also has positive outbound counter evidence."
         alternative = "Scheduled synchronization or a managed update may account for this sequence. Counters can include unrelated traffic."
         action = "Verify the change record, destination owner, file access audit and transferred object identity before judging impact."
-        paths = joined
     elif sequences or context or counters:
         level = "investigate"
-        paths = (
-            list(sequences)
-            + list(context)
-            + [[key, values[0]] for key, values in counters.items()]
-        )
         basis = "The cited groups support follow-up. Separate paths may involve unrelated activity."
         alternative = "Shared account and program labels, approved tasks and routine service traffic can overlap."
         action = "Check session identifiers, source clocks, program identity and change approvals for each path separately."
     else:
         level = "insufficient_evidence"
-        paths = []
         basis = "No qualifying ordered path or positive outbound comparison in the available sample."
         alternative = "The activity may be absent or the necessary sources and fields may be missing."
         action = (
@@ -987,7 +999,9 @@ def disposition(checks, *, incomplete):
         alternative=alternative,
         next_step=action,
         incomplete=incomplete,
-        paths=paths[:5],
-        path_count=len(paths),
+        paths=[row for _, row in examples],
+        path_kinds=[name for name, _ in examples],
+        path_count=sum(len(rows) for _, rows in groups),
+        path_counts={name: len(rows) for name, rows in groups},
         impact="Unconfirmed. These observations do not establish compromise or identify transferred content.",
     )

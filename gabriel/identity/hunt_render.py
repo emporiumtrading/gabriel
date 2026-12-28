@@ -68,6 +68,53 @@ def coverage_summary(report):
     return "".join(out)
 
 
+def render_paths(decision):
+    """Explain each candidate separately. Support older stored reports."""
+    labels = {
+        "program_activity": (
+            "Program flag",
+            "Resource activity",
+            "Initiated connection",
+        ),
+        "program_with_counter": (
+            "Program flag",
+            "Resource activity",
+            "Initiated connection",
+        ),
+        "account_activity": (
+            "Authentication event",
+            "Resource or task activity",
+            "Network activity",
+        ),
+        "connection_counter": ("Connection",),
+    }
+    kinds = decision.get("path_kinds", [])
+    parts = []
+    for i, path in enumerate(decision["paths"]):
+        kind = kinds[i] if i < len(kinds) else None
+        stages = labels.get(kind, ())
+        counter = kind in ("program_with_counter", "connection_counter")
+        refs = [html.escape(str(ref)) for ref in path]
+        if not stages or len(refs) != len(stages) + int(counter):
+            parts.append("<p>Linked evidence · " + " · ".join(refs) + "</p>")
+            continue
+        steps = [f"{stage} ({ref})" for stage, ref in zip(stages, refs)]
+        parts.append("<p>" + " → ".join(steps) + "</p>")
+        if counter:
+            parts.append(
+                f"<p>Supporting outbound counter · {refs[-1]}. Content and recipient ownership remain unverified.</p>"
+            )
+        if kind == "account_activity":
+            parts.append(
+                "<p>Authentication may have failed. Verify the session before linking these events to a person.</p>"
+            )
+    if kinds:
+        parts.append(
+            "<p>Each candidate stands separately. Shared labels and timing alone cannot prove causation.</p>"
+        )
+    return "".join(parts)
+
+
 def render_findings(report):
     from gabriel.identity import adaptive_skills
     def e(x):
@@ -85,8 +132,7 @@ def render_findings(report):
                 "<p>Investigation incomplete. Unanswered questions may change this assessment.</p>"
             )
         out.append("<p>" + e(decision["basis"]) + "</p>")
-        for path in decision["paths"]:
-            out.append("<p>Linked evidence · " + e(" · ".join(path)) + "</p>")
+        out.append(render_paths(decision))
         if decision["path_count"] > len(decision["paths"]):
             out.append(
                 "<p>Showing five of "
