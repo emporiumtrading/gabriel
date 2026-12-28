@@ -1,4 +1,4 @@
-name: Exact R1 live accessibility semantics, contrast and keyboard focus diagnostic
+name: Exact R1 live accessibility semantics, contrast and complete keyboard focus diagnostic
 on:
   push:
     branches: ['qa/frozen-upgrade-fa74281']
@@ -301,28 +301,43 @@ jobs:
           
           import json
           FOCUS_INIT="""(() => {
-            const inventory=[...document.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')]
+            // Inventory snapshot precedes test-only mutation. Body is merely a navigation
+            // starting point; no product target is programmatically counted as visited.
+            const snapshot=()=>[...document.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')]
               .filter(e=>e.tabIndex>=0&&!e.matches(':disabled')&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true})&&[...e.getClientRects()].some(r=>r.width>0&&r.height>0));
+            const inventory=snapshot();
             const scrolls=[...document.querySelectorAll('*')].filter(e=>e.scrollTop||e.scrollLeft).map(e=>[e,e.scrollLeft,e.scrollTop]);
-            window.__gabrielFocusProbe={active:document.activeElement,scrolls,x:scrollX,y:scrollY,inventory,seen:[]};
-            document.activeElement?.blur();
-            // Start with the document, not a particular product control. No activation.
-            return inventory.length;
+            const active=document.activeElement;
+            const bodyTabindex=document.body.getAttribute('tabindex');
+            window.__gabrielFocusProbe={active,scrolls,x:scrollX,y:scrollY,inventory,seen:[],snapshot,bodyTabindex};
+            // blur() leaves Chromium's sequential starting point at the old control.
+            // Anchor it on the document itself so the first real Tab starts at the top.
+            document.body.setAttribute('tabindex','-1');
+            document.body.focus({preventScroll:true});
+            return {inventory:inventory.length,initial_index:inventory.indexOf(active),anchored:document.activeElement===document.body};
+          })()"""
+          FOCUS_RESULT="""(() => {
+            const q=window.__gabrielFocusProbe;if(!q)return null;
+            const now=q.snapshot();
+            return {final_inventory:now.length,stable:now.length===q.inventory.length&&now.every((e,i)=>e===q.inventory[i])};
           })()"""
           FOCUS_RESET="""(() => {
             const q=window.__gabrielFocusProbe;if(!q)return false;
+            if(q.bodyTabindex===null)document.body.removeAttribute('tabindex');
+            else document.body.setAttribute('tabindex',q.bodyTabindex);
             if(q.active&&q.active!==document.body&&q.active.isConnected)q.active.focus({preventScroll:true});
             else document.activeElement?.blur();
-            // Clear scroll offsets introduced by tabbing, then restore the originals.
             for(const e of document.querySelectorAll('*'))if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}
             for(const [e,x,y] of q.scrolls)if(e.isConnected){e.scrollLeft=x;e.scrollTop=y}
             scrollTo(q.x,q.y);
+            const restored=document.body.getAttribute('tabindex')===q.bodyTabindex&&document.activeElement===q.active;
             delete window.__gabrielFocusProbe;
-            return true;
+            return restored;
           })()"""
-          QA_FOCUS="(() => {\n  // Diagnostics only: keyboard focus and sampled hit-test visibility.\n  // No DOM text, names, selectors, coordinates, screenshot pixels or input values returned.\n  const q = window.__gabrielFocusProbe;\n  const e = document.activeElement;\n  if (!e || e === document.body || e === document.documentElement)\n    return {end:true};\n  const cs = getComputedStyle(e);\n  const rects = [...e.getClientRects()].filter(r=>r.width>0&&r.height>0);\n  let points=0, hits=0;\n  for (const r of rects) {\n    const left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);\n    const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);\n    if(right<=left||bottom<=top)continue;\n    for (const fx of [.15,.5,.85]) for (const fy of [.15,.5,.85]) {\n      const h=document.elementFromPoint(left+(right-left)*fx,top+(bottom-top)*fy);\n      points++;if(h&&(h===e||e.contains(h)))hits++;\n    }\n  }\n  const seen=q.seen.includes(e);\n  if(!seen)q.seen.push(e);\n  const kind=e.matches('a')?'link':e.matches('button')?'button':e.matches('input,select,textarea')?'form':e.matches('summary')?'summary':'other';\n  const color=cs.outlineColor.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);\n  const width=parseFloat(cs.outlineWidth),offset=parseFloat(cs.outlineOffset);\n  // For explicitly solid opaque outside outlines only. A computed outline is neither\n  // evidence of pixel painting nor proof of WCAG focus appearance/contrast.\n  const explicit=cs.outlineStyle==='solid'&&width>0&&offset>=0&&!!color;\n  return {end:false,repeat:seen,kind,focus_visible:e.matches(':focus-visible'),points,hits,\n    outline:explicit?'solid_opaque_outside':cs.outlineStyle==='none'||width===0?'no_computed_outline':'other_outline',\n    shadow:cs.boxShadow!=='none',inventory_visited:q.inventory.includes(e),\n    outline_width:explicit?width:null,outline_offset:explicit?offset:null};\n})()\n"
+          QA_FOCUS="(() => {\n  // Diagnostics only: keyboard focus and sampled hit-test visibility.\n  // No DOM text, names, selectors, coordinates, screenshot pixels or input values returned.\n  const q = window.__gabrielFocusProbe;\n  const e = document.activeElement;\n  if (!e || e === document.body || e === document.documentElement)\n    return {end:true};\n  const cs = getComputedStyle(e);\n  const rects = [...e.getClientRects()].filter(r=>r.width>0&&r.height>0);\n  let points=0, hits=0;\n  for (const r of rects) {\n    const left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);\n    const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);\n    if(right<=left||bottom<=top)continue;\n    for (const fx of [.15,.5,.85]) for (const fy of [.15,.5,.85]) {\n      const h=document.elementFromPoint(left+(right-left)*fx,top+(bottom-top)*fy);\n      points++;if(h&&(h===e||e.contains(h)))hits++;\n    }\n  }\n  const seen=q.seen.includes(e);\n  if(!seen)q.seen.push(e);\n  const kind=e.matches('a')?'link':e.matches('button')?'button':e.matches('input,select,textarea')?'form':e.matches('summary')?'summary':'other';\n  const color=cs.outlineColor.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);\n  const width=parseFloat(cs.outlineWidth),offset=parseFloat(cs.outlineOffset);\n  // For explicitly solid opaque outside outlines only. A computed outline is neither\n  // evidence of pixel painting nor proof of WCAG focus appearance/contrast.\n  const explicit=cs.outlineStyle==='solid'&&width>0&&offset>=0&&!!color;\n  return {end:false,repeat:seen,kind,focus_visible:e.matches(':focus-visible'),points,hits,\n    outline:explicit?'solid_opaque_outside':cs.outlineStyle==='none'||width===0?'no_computed_outline':'other_outline',\n    shadow:cs.boxShadow!=='none',inventory_visited:q.inventory.includes(e),inventory_index:q.inventory.indexOf(e),\n    outline_width:explicit?width:null,outline_offset:explicit?offset:null};\n})()\n"
           def qa_keyboard_probe(cdp,session):
-              baseline=cdp.evaluate(session,FOCUS_INIT)
+              start=cdp.evaluate(session,FOCUS_INIT)
+              baseline=start["inventory"]
               rows=[];termination="bound"
               try:
                   for _ in range(min(120,max(12,baseline+8))):
@@ -334,9 +349,10 @@ jobs:
                       if z["repeat"]:
                           termination="repeat";break
                       rows.append(z)
+                  final=cdp.evaluate(session,FOCUS_RESULT)
               finally:
-                  assert cdp.evaluate(session,FOCUS_RESET)
-              return dict(inventory=baseline,termination=termination,records=rows)
+                  restored=cdp.evaluate(session,FOCUS_RESET)
+              return dict(inventory=baseline,termination=termination,records=rows,initial_index=start["initial_index"],anchored=start["anchored"],final_inventory=final["final_inventory"],stable=final["stable"],restored=restored)
 
           def qa_keyboard_fixture(cdp,family,tab,output):
               html="""<!doctype html><html lang=en><title>Generated focus method</title>
@@ -351,8 +367,12 @@ jobs:
                   s=cdp.attach(target)
                   cdp.send("Target.activateTarget",{"targetId":target})
                   wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
+                  # Seed focus on the last control, exactly the failure mode observed on
+                  # Live activity. Only the subsequent actual keyboard events count.
+                  assert cdp.evaluate(s,"(() => {window.__focusActivations=0;document.addEventListener('click',()=>window.__focusActivations++);document.querySelector('.frame button').focus();return document.activeElement===document.querySelector('.frame button')})()")
                   out=qa_keyboard_probe(cdp,s)
-                  (output/(family+"-focus-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="focus-fixture",probe=out),indent=2)+"\n")
+                  fixture_end=cdp.evaluate(s,"({seed_restored:document.activeElement===document.querySelector('.frame button'),no_activation:window.__focusActivations===0,no_body_tabindex:!document.body.hasAttribute('tabindex')})")
+                  (output/(family+"-focus-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="focus-fixture",probe=out,fixture_end=fixture_end),indent=2)+"\n")
               finally:
                   cdp.send("Target.closeTarget",{"targetId":target})
                   cdp.send("Target.activateTarget",{"targetId":tab})
@@ -507,14 +527,20 @@ jobs:
           form_rows_ok=True;form_totals=Counter();form_roles=Counter();form_kinds=Counter();form_below=[];form_unsupported=[]
           # Scope: sequential keyboard tab observations, not screen-reader/paint acceptance.
           def valid_focus_probe(p):
-              if not isinstance(p,dict) or set(p)!={"inventory","termination","records"}:return False
+              if not isinstance(p,dict) or set(p)!={"inventory","termination","records","initial_index","anchored","final_inventory","stable","restored"}:return False
               if type(p["inventory"]) is not int or p["inventory"]<0 or p["termination"] not in ("end","repeat","bound"):return False
+              if type(p["initial_index"]) is not int or not -1<=p["initial_index"]<p["inventory"]:return False
+              if type(p["final_inventory"]) is not int or p["final_inventory"]<0:return False
+              if any(type(p[k]) is not bool for k in ("anchored","stable","restored")):return False
+              if p["stable"] and p["inventory"]!=p["final_inventory"]:return False
               rr=p["records"]
               if not isinstance(rr,list) or len(rr)>min(120,max(12,p["inventory"]+8)):return False
               for x in rr:
-                  if set(x)!={"end","repeat","kind","focus_visible","points","hits","outline","shadow","inventory_visited","outline_width","outline_offset"}:return False
+                  if set(x)!={"end","repeat","kind","focus_visible","points","hits","outline","shadow","inventory_visited","inventory_index","outline_width","outline_offset"}:return False
                   if x["end"] is not False or x["repeat"] is not False:return False
                   if any(type(x[k]) is not bool for k in ("focus_visible","shadow","inventory_visited")):return False
+                  if type(x["inventory_index"]) is not int or not -1<=x["inventory_index"]<p["inventory"]:return False
+                  if x["inventory_visited"]!=(x["inventory_index"]>=0):return False
                   if x["kind"] not in ("link","button","form","summary","other"):return False
                   if type(x["hits"]) is not int or type(x["points"]) is not int or not 0<=x["hits"]<=x["points"]:return False
                   if x["outline"] not in ("solid_opaque_outside","no_computed_outline","other_outline"):return False
@@ -522,16 +548,22 @@ jobs:
                       if not all(type(x[k]) in (int,float) and math.isfinite(x[k]) for k in ("outline_width","outline_offset")):return False
                       if x["outline_width"]<=0 or x["outline_offset"]<0:return False
                   elif x["outline_width"] is not None or x["outline_offset"] is not None:return False
-              return True
+              indices=[x["inventory_index"] for x in rr if x["inventory_visited"]]
+              return len(indices)==len(set(indices))
+
+          def complete_focus_probe(p):
+              return (valid_focus_probe(p) and p["anchored"] and p["restored"] and p["stable"] and p["inventory"]>0
+                  and p["termination"] in ("end","repeat") and len(p["records"])==p["inventory"]
+                  and {x["inventory_index"] for x in p["records"]}==set(range(p["inventory"])))
 
           focus_fixture=read_one(family+"-focus-fixture.json")
           report["focus_fixture"]=focus_fixture
           fp=focus_fixture.get("probe") if focus_fixture else None
-          check("keyboard_focus_fixture",pinned(focus_fixture,"focus-fixture") and valid_focus_probe(fp) and fp["inventory"]==3 and fp["termination"] in ("end","repeat") and len(fp["records"])==3 and
+          check("keyboard_focus_fixture",pinned(focus_fixture,"focus-fixture") and complete_focus_probe(fp) and fp["inventory"]==3 and fp["initial_index"]==2 and [x["inventory_index"] for x in fp["records"]]==[0,1,2] and focus_fixture.get("fixture_end")=={"seed_restored":True,"no_activation":True,"no_body_tabindex":True} and fp["termination"] in ("end","repeat") and len(fp["records"])==3 and
               all(x["focus_visible"] for x in fp["records"]) and fp["records"][0]["hits"]>0 and fp["records"][0]["outline"]=="solid_opaque_outside" and
               fp["records"][1]["hits"]>0 and fp["records"][1]["outline"]=="no_computed_outline" and not fp["records"][1]["shadow"] and
               fp["records"][2]["points"]>0 and fp["records"][2]["hits"]==0)
-          focus_ok=True
+          focus_ok=True;focus_full=True
           focus_totals=Counter();focus_findings=[]
 
           for stage in stages:
@@ -541,9 +573,15 @@ jobs:
               for row in r.get("rows",[]) if r else []:
                   p=row.get("keyboard_focus")
                   focus_ok=valid_focus_probe(p) and focus_ok
+                  focus_full=complete_focus_probe(p) and focus_full
                   if valid_focus_probe(p):
                       rr=p["records"]
                       focus_totals["state_widths"]+=1
+                      focus_totals["complete_state_widths"]+=int(complete_focus_probe(p))
+                      focus_totals["initially_focused"]+=int(p["initial_index"]>=0)
+                      if not complete_focus_probe(p):
+                          missing=sorted(set(range(p["inventory"]))-{x["inventory_index"] for x in rr})
+                          focus_findings.append(dict(stage=stage,width=row["width"],reason="incomplete_inventory",missing=missing,anchored=p["anchored"],stable=p["stable"],restored=p["restored"],final_inventory=p["final_inventory"]))
                       focus_totals["inventory_occurrences"]+=p["inventory"]
                       focus_totals["visited"]+=len(rr)
                       focus_totals["inventory_visited"]+=sum(x["inventory_visited"] for x in rr)
@@ -582,6 +620,7 @@ jobs:
           check("native_form_supported_text_pass",not form_below and not form_unsupported and form_totals["proved"]>0)
           report["focus_totals"]=dict(focus_totals);report["focus_findings"]=focus_findings
           check("keyboard_focus_probe_accounting",focus_ok and focus_totals["state_widths"]==39 and focus_totals["visited"]>0 and focus_totals["inventory_visited"]<=focus_totals["inventory_occurrences"])
+          check("keyboard_focus_complete_inventory",focus_full and focus_totals["complete_state_widths"]==39 and focus_totals["inventory_visited"]==focus_totals["inventory_occurrences"])
           check("keyboard_focus_sampled_indicator_and_visibility",not focus_findings)
           original=read_one(family+".json")
           check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
