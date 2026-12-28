@@ -122,11 +122,50 @@ def _anchors(rows, tabs):
     return dict(pair=None, observations={})
 
 
+def path_result(q, report):
+    """Bind a specialist question to its current transfer, including shared pages."""
+    if "observation_evidence" not in q:
+        return None
+    from gabriel.identity.device_inquiries import (
+        PATH_MATCH,
+        PATH_PERMISSIONS,
+        path_answer,
+    )
+
+    matches = []
+    for group in report.get("deliveries", ()):
+        lead = group.get("trace_lead")
+        if not lead or group.get("positions", {}) != q["transfer_positions"]:
+            continue
+        if [lead["evidence"], group["evidence"]] != q["observation_evidence"]:
+            continue
+        pair = [PATH_MATCH, PATH_PERMISSIONS[group["authority"]]]
+        if pair != q["observations"]:
+            continue
+        for check in group.get("field_checks", ()):
+            answer = path_answer(
+                pair,
+                dict(permission=group["authority"], comparison=check["comparison"]),
+            )
+            if (
+                answer
+                and answer["question"] == q["step"]
+                and check["owner"] == q["recipient"]
+            ):
+                matches.append(check)
+    return matches[0] if len(matches) == 1 else None
+
+
 def review_return(q, report, samples):
     """Classify a cited view by the original scoped claim, never just its role."""
     if "observation_evidence" in q:
-        # A newly opened page is not proof of a relationship. A material
-        # change to either claim retires this inquiry in Inquiries.submit.
+        result = path_result(q, report)
+        if result and q["returned"] in result["returned"]:
+            return dict(
+                state=result["state"],
+                observation=result["summary"],
+                evidence=result["evidence"],
+            )
         return dict(state="repeated" if q["returned"] in q["evidence"] else "unlinked")
     matches = [
         item

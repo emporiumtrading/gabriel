@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 from gabriel.identity import device_inquiries as inquiries
-from gabriel.identity.local_investigation import LocalRoom
+from gabriel.identity.local_investigation import LocalRoom, order_views
 from test_browser_comparisons import coverage, approval, artifact
 from test_device_review import navigation
 
@@ -23,7 +23,7 @@ def start(tmp_path, monkeypatch):
             room.case,
             **navigation(
                 tab, "overview", coverage("Private", state), ["health", "delete"]
-            )
+            ),
         )
     (job,) = tmp_path.glob("*.inquiry")
     assert inquiries.read(job) == dict(
@@ -103,7 +103,7 @@ def test_two_scopes(tmp_path, monkeypatch):
             room.case,
             **navigation(
                 tab, "overview", approval(status) + "\n" + artifact(digest, custody)
-            )
+            ),
         )
     assert sorted(
         inquiries.read(p)["observations"] for p in tmp_path.glob("*.inquiry")
@@ -175,7 +175,7 @@ def test_session_return_bound_to_trace(tmp_path, monkeypatch, account, expected)
     for tab, category in enumerate(("Authentication", "File")):
         room.record(
             room.case,
-            **navigation(tab, "overview", row(category, 2 + tab * 5), ["timeline"])
+            **navigation(tab, "overview", row(category, 2 + tab * 5), ["timeline"]),
         )
     (job,) = tmp_path.glob("*.inquiry")
     inquiries.publish(
@@ -370,7 +370,7 @@ def test_path_question_drives_only_matching_approved_route(
     connected_trace(room, trace)
     room.record(
         room.case,
-        **navigation(8, "overview", links=["evidence", "timeline", "audit", "delete"])
+        **navigation(8, "overview", links=["evidence", "timeline", "audit", "delete"]),
     )
     (job,) = [
         p
@@ -383,6 +383,10 @@ def test_path_question_drives_only_matching_approved_route(
     )
     selected = "https://desk.invalid/" + destination
     assert room.pending_routes(8) == [selected]
+    extra = navigation(11, "overview", links=["alerts", destination])["orientation"]
+    extra["supervision"] = {"lead": "alert_triage"}
+    questions = room.inquiries.snapshot(room.report)
+    assert order_views(extra, room.report, "11", questions=questions)[1] == selected
     room.authorize(8, selected)
     unrelated = navigation(8, destination, "Unrelated report")
     room.record(room.case, **unrelated)
@@ -392,4 +396,142 @@ def test_path_question_drives_only_matching_approved_route(
     assert room.report["attack_status"] == "unknown"
     record(room, 7, span(trace, 4, 1, 3, "Network", "Success", "actor-19", "node-52"))
     assert not room.followups and not room.pending_routes(8)
+    room.close()
+
+
+def verification_row(
+    trace, source="receipt", field="Object ID", value="item-112", minute=4
+):
+    return (
+        f"\t\tVerification source\tOrigin host\tTransfer ID\tTraceId\tAccount\tTimestamp\t{field}"
+        f"\n\t{source}\tnode-52\tJob45\t{trace}\tactor-19\t2026-01-01T07:{minute:02d}:00Z\t{value}"
+    )
+
+
+@pytest.mark.parametrize(
+    "source,field,value,minute,comparison,route",
+    [
+        ("receipt", "Object ID", "item-112", 4, "receiptObject", "evidence"),
+        ("receipt", "Destination ID", "store-45", 4, "receiptDestination", "evidence"),
+        ("network", "Operation ID", "op-15", 3, "networkOperation", "timeline"),
+        ("network", "Destination ID", "store-45", 3, "networkDestination", "timeline"),
+        (
+            "authorization",
+            "Request ID",
+            "change-21",
+            1,
+            "authorizationRequest",
+            "audit",
+        ),
+        (
+            "authorization",
+            "Destination ID",
+            "store-45",
+            1,
+            "authorizationDestination",
+            "audit",
+        ),
+    ],
+)
+def test_actual_field_return_and_late_conflict(
+    tmp_path, monkeypatch, source, field, value, minute, comparison, route
+):
+    import json
+    from test_browser_delivery import connected_trace, row
+    from test_local_investigation import record
+    from test_investigation_report import render
+    from gabriel.identity.local_investigation import coordinate
+    from gabriel.identity.hermes_dispatch import feedback
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    connected_trace(room, trace)
+    sender = (
+        row("sender", "sent")
+        .replace("T09:", "T07:")
+        .replace("AccountName\n", "AccountName\tTraceId\tOperation ID\tRequest ID\n")
+    )
+    sent = record(room, 4, sender + "\t" + trace + "\top-15\tchange-21")
+    for tab in [8, 9]:
+        room.record(room.case, **navigation(tab, "overview", links=[route]))
+    (job,) = [
+        p
+        for p in tmp_path.glob("*.inquiry")
+        if inquiries.read(p)["observations"][0] == inquiries.PATH_MATCH
+    ]
+    inquiries.publish(
+        job.with_suffix(".advice"), dict(permission="unknown", comparison=comparison)
+    )
+    url = "https://desk.invalid/" + route
+    assert room.pending_routes(8) == [url]
+    room.authorize(8, url)
+    result = navigation(8, route, verification_row(trace, source, field, value, minute))
+    room.record(room.case, **result)
+    (followup,) = room.followups.values()
+    (check,) = room.report["deliveries"][0]["field_checks"]
+    assert check["comparison"] == comparison and check["state"] == "field_match"
+    assert followup["return_review"]["state"] == "field_match"
+    assert feedback([followup]) == [check["owner"] + " field_match"]
+    assert check["evidence"] == [sent, result["evidence"]]
+    assert not room.pending_routes(9)
+    assert "reported value matches" in render(room)
+    assert room.report["deliveries"][0]["authority"] == "unknown"
+    assert (
+        coordinate(room.case, room.samples)["deliveries"] == room.report["deliveries"]
+    )
+    for secret in [trace, value, "Job45", "actor-19", "node-52"]:
+        assert secret not in render(room) and secret not in json.dumps(room.report)
+    record(room, 10, verification_row(trace, source, field, "other-99", minute))
+    assert room.report["deliveries"][0]["field_checks"][0]["state"] == "conflict"
+    assert "reported value matches" not in render(room)
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+    assert room.pending_routes(9) == [url]
+    assert room.report["attack_status"] == "unknown"
+    room.close()
+
+
+@pytest.mark.parametrize(
+    "original,replacement",
+    [
+        ("Job45", "job45"),
+        ("actor-19", "actor-91"),
+        ("node-52", "node-42"),
+        ("07:04", "07:02"),
+        ("07:04", "07:31"),
+        ("Object ID", "Request ID"),
+        ("item-112", "unknown"),
+        ("receipt", "unverified"),
+    ],
+)
+def test_no_misbound_secondary_claim(original, replacement):
+    from test_browser_delivery import connected_trace
+    from test_local_investigation import record
+
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    connected_trace(room, trace)
+    record(room, 6, verification_row(trace).replace(original, replacement))
+    assert "field_checks" not in room.report["deliveries"][0]
+
+
+def test_malformed_return_withdraws_match_until_replaced():
+    from test_browser_delivery import connected_trace
+    from test_local_investigation import record
+
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    connected_trace(room, trace)
+    record(room, 6, verification_row(trace))
+
+    def check():
+        return room.report["deliveries"][0]["field_checks"][0]
+
+    assert check()["state"] == "field_match"
+    missing = record(room, 7, verification_row(trace) + "\n\treceipt\ttruncated")
+    assert check()["state"] == "ambiguous"
+    assert missing in check()["evidence"]
+    record(room, 7, verification_row(trace, value="different-77"))
+    assert check()["state"] == "conflict"
+    assert missing not in check()["evidence"]
     room.close()

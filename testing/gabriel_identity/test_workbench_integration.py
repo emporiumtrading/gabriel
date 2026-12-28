@@ -3044,7 +3044,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     csrf={'csrf':csrf_token}
     siblings = distributed == "siblings"
     follow_audit = include_delivery and generated_supervisor and purpose == "investigation"
-    count = 3 if follow_audit else 2
+    count = 3 if follow_audit or siblings else 2
     transfer_refs = {}
     span_refs = {}
     peers=[]
@@ -3159,8 +3159,17 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             transfer_refs["Approval"]=obs["result"]["evidence_id"]
             code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[],link_roles=[])),token)
             assert code==200 and "transfer_inquiry" not in str(answer)
+        if siblings and index == 0 and not delayed:
+            item = "object-61" if generated_supervisor else "object-72"
+            text = ("\t\tVerification source\tOrigin host\tTransfer ID\tTraceId\tAccount\tTimestamp\tObject ID"
+                    f'\n\treceipt\tserver-2\tmove-93\t{"cb"*16}\taccount-0\t2025-01-01T00:04:00Z\t{item}')
+            code,obs,_=extension_call(server,"observe",dict(payload,sequence=2,content=text,context=updated,request_id=str(uuid4())),token)
+            assert code==200
+            transfer_refs["comparison"]=obs["result"]["evidence_id"]
+            code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[])),token)
+            assert code==200
         assert extension_call(server,'ai-review',{},token)[0]==403
-    if follow_audit:
+    if follow_audit or siblings:
         capture(1)
         capture(0)
     else:
@@ -3238,12 +3247,18 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             lead = report["deliveries"][0].get("trace_lead")
             if purpose == "investigation":
                 assert lead["steps"] == [1,3] and set(lead["evidence"]) == set(span_refs.values())
+                check, = report["deliveries"][0]["field_checks"]
+                assert check["state"] == ("field_match" if generated_supervisor else "conflict")
+                assert check["evidence"] == [span_refs[0],transfer_refs["comparison"]]
             else:
                 assert lead is None
             for surface in (json.dumps(report, ensure_ascii=False),review,download):
                 assert "Successful steps 3" in surface and "account change from step 1 to step 2" in surface
                 assert "server-2" not in surface and "ef"*8 not in surface
                 assert "matching delivery (external scope)" in surface
+                detail = "reported value matches" if generated_supervisor else "reported value differs"
+                assert (detail in surface) is (purpose=="investigation")
+                assert "object-72" not in surface
                 assert ("Trace 1, path 1 → 3" in surface) is (purpose == "investigation")
                 assert not any(x in surface for x in ("move-93", "object-61", "store-04", "account-9"))
         for surface in (data,review,download):

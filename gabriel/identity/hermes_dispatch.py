@@ -23,6 +23,7 @@ OUTCOMES = frozenset(
     )
     for state in (
         "additional",
+        "field_match",
         "repeated",
         "unlinked",
         "uncited",
@@ -285,7 +286,7 @@ def serve(root, supervisor, stop):
                 summary += (
                     ". Specialist returns: "
                     + ", ".join(x.replace("_", " ") for x in packet["returns"])
-                    + ". Check conflicts first. Additional means new evidence only. Repeated or unlinked returns still need another source."
+                    + ". Check conflicts first. Field match means one reported value agrees, without proving independence. Additional means new evidence only. Repeated or unlinked returns still need another source."
                 )
             if packet.get("pending"):
                 summary += (

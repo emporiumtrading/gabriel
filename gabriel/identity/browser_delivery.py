@@ -24,8 +24,164 @@ def header(cells):
     if len(names) == len(set(names)) and REQUIRED <= set(names) <= REQUIRED | {
         "account",
         "trace_id",
+        "operation_id",
+        "request_id",
     }:
         return names
+
+
+VERIFY_FIELDS = {
+    "network": {
+        "operation_id": "networkOperation",
+        "destination_id": "networkDestination",
+    },
+    "receipt": {"object_id": "receiptObject", "destination_id": "receiptDestination"},
+    "authorization": {
+        "request_id": "authorizationRequest",
+        "destination_id": "authorizationDestination",
+    },
+}
+VERIFY_KEYS = {
+    "verification_source",
+    "transfer_id",
+    "trace_id",
+    "host",
+    "account",
+    "event_time",
+}
+
+
+def verification_header(cells):
+    from gabriel.identity.browser_table_facts import EVENT_COLUMNS
+
+    names = [x.replace(" ", "_") for x in cells]
+    names = [EVENT_COLUMNS.get(x, x) if x != "origin_host" else "host" for x in names]
+    if "verification_source" in names:
+        return names
+
+
+def verification(case, row, when):
+    from gabriel.identity import browser_table_facts as tables
+
+    source = row["verification_source"]
+    fields = set(row) - VERIFY_KEYS
+    if (
+        not VERIFY_KEYS <= set(row)
+        or not fields
+        or not fields <= VERIFY_FIELDS.get(source, {}).keys()
+    ):
+        raise ValueError("Unsupported verification fields")
+    utc, host, subjects, _ = tables.event_row(
+        case, dict(row, category="network", outcome="observed"), when
+    )
+    values = {}
+    for field in fields:
+        value = row[field]
+        if value.lower() in {
+            "masked",
+            "unavailable",
+            "anonymous",
+            "default",
+            "generic",
+            "system",
+            "na",
+        } or not value.strip("0-"):
+            raise ValueError("Missing field")
+        values[field] = tables.alias(case, field, value)
+    return dict(
+        key=transfer_key(case, row),
+        source=source,
+        time=utc,
+        host=tables.alias(case, "host", host),
+        subjects=subjects,
+        values=values,
+    )
+
+
+def verify_paths(groups, samples):
+    """Compare supplementary records without promoting them to delivery or authorization evidence."""
+    records = defaultdict(list)
+    gaps = []
+    for sample in samples:
+        if sample.get("verification_gap") or sample.get("verification_evicted"):
+            gaps.append(sample["evidence"])
+        for row in sample.get("verifications", ()):
+            records[row["key"]].append((sample["evidence"], row))
+    if not records:
+        return
+    from gabriel.identity.device_inquiries import PATH_FIELDS
+
+    for group in groups:
+        if not group.get("trace_lead"):
+            continue
+        senders = [r for r in records_for(group, samples) if r["role"] == "sender"]
+        if not senders:
+            continue
+        sender = senders[0]
+        claims = defaultdict(list)
+        for ref, row in records.get(sender["key"], ()):
+            if ref in group["trace_lead"]["evidence"] or ref in group["evidence"]:
+                continue
+            if (
+                row["host"] != sender["binding"][0]
+                or row["subjects"] != sender["subjects"]
+            ):
+                continue
+            delta = (
+                datetime.fromisoformat(row["time"])
+                - datetime.fromisoformat(sender["time"])
+            ).total_seconds()
+            source = row["source"]
+            if not {
+                "receipt": 0 <= delta <= 900,
+                "authorization": -900 <= delta <= 0,
+                "network": delta == 0,
+            }[source]:
+                continue
+            for field, value in row["values"].items():
+                expected = {s.get(field) for s in senders}
+                if field in {"object_id", "destination_id"}:
+                    expected = {sender["binding"][1 if field == "object_id" else 2]}
+                if len(expected) != 1 or None in expected:
+                    continue
+                claims[VERIFY_FIELDS[source][field]].append(
+                    (ref, value, value in expected)
+                )
+        for check, rows in sorted(claims.items()):
+            owner, source, field = PATH_FIELDS[check]
+            if gaps:
+                state, detail = (
+                    "ambiguous",
+                    "Comparison withheld because verification coverage is incomplete.",
+                )
+            elif len({value for _, value, _ in rows}) > 1:
+                state, detail = (
+                    "conflict",
+                    "Returned values disagree. Reconcile the original records.",
+                )
+            elif rows[0][2]:
+                state, detail = (
+                    "field_match",
+                    "The reported value matches the sender. Source independence remains unverified.",
+                )
+            else:
+                state, detail = (
+                    "conflict",
+                    "The reported value differs from the sender. Verify scope and record provenance.",
+                )
+            refs = list(dict.fromkeys(ref for ref, _, _ in rows))
+            group.setdefault("field_checks", []).append(
+                dict(
+                    comparison=check,
+                    owner=owner,
+                    state=state,
+                    returned=refs,
+                    summary=f"{source.removeprefix('independent ').capitalize()} {field}. {detail}",
+                    evidence=list(
+                        dict.fromkeys(group["sides"]["sender"] + refs + gaps)
+                    ),
+                )
+            )
 
 
 def transfer_key(case, row):
@@ -60,7 +216,9 @@ def parse(case, row, when):
     size = int(row["bytes"])
     if (role == "approval" and size) or (state in {"sent", "received"} and not size):
         raise ValueError("Inconsistent size")
-    for field in ("host", "object_id", "destination_id"):
+    for field in ("host", "object_id", "destination_id", "operation_id", "request_id"):
+        if field not in row:
+            continue
         if row[field].lower() in {
             "default",
             "system",
@@ -95,6 +253,9 @@ def parse(case, row, when):
         size=size,
         time=utc,
     )
+    for field in ("operation_id", "request_id"):
+        if field in row:
+            record[field] = tables.alias(case, field, row[field])
     return record, event
 
 
@@ -248,9 +409,21 @@ def questions(results):
             evidence=item["evidence"],
         )
 
+        for check in item.get("field_checks", ()):
+            if check["state"] != "field_match":
+                yield dict(
+                    owner=check["owner"],
+                    state="gap" if check["state"] == "ambiguous" else "check_scope",
+                    summary=check["summary"],
+                    evidence=check["evidence"],
+                )
         if lead := item.get("trace_lead"):
-            yield dict(owner="dfir_evidence", state="check_scope",
-                       summary=lead["summary"], evidence=lead["evidence"])
+            yield dict(
+                owner="dfir_evidence",
+                state="check_scope",
+                summary=lead["summary"],
+                evidence=lead["evidence"],
+            )
 
 
 # The model receives observations only. The policy check is recomputed on replay.

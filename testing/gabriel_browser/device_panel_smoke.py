@@ -140,6 +140,13 @@ def run():
             timeout=8000
         )
         assert not label.count()
+        question.update(return_review=dict(state="field_match",observation="Receipt object identifier agrees.",evidence=[REF,target]))
+        line = page.get_by_text("Reported fields agree", exact=False)
+        line.wait_for(timeout=8000)
+        assert line.locator("a").evaluate_all("nodes=>nodes.map(a=>a.getAttribute('href'))") == [
+            "/cases/synthetic/evidence/" + ref for ref in (REF,target)
+        ]
+        page.get_by_text("Field checked", exact=False).wait_for(timeout=8000)
         question.pop("inquiry")
         question.pop("return_review")
         feed.update(

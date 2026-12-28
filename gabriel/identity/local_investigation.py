@@ -137,12 +137,16 @@ def order_views(orientation, report, tab=None, *, questions=()):
         q["recipient"] for q in questions if q.get("handoff") or q.get("inquiry")
     }
 
+    inquiries = {q["recipient"] for q in questions if q.get("inquiry")}
+
     def priority(link):
         role = hinted_role(link, orientation.get("candidate_roles", {}))
         if link == source:
             return -2
         if followup and history_route(link):
             return -1
+        if role in inquiries:
+            return -0.875 if role == lead else -0.75
         if lead and role == lead:
             return -0.5
         if role in delegated:
@@ -229,6 +233,8 @@ def visible_rows(content):
                 and prefix == 1
             ):
                 yield "span_gap", {}
+            if header and kind == "verification" and prefix == 1:
+                yield "verification_gap", {}
             if header and kind == "transfer_record" and prefix == 1:
                 yield "transfer_gap", {}
             header = None
@@ -244,11 +250,20 @@ def visible_rows(content):
                 and prefix == 1
             ):
                 yield "span_gap", {}
+            if header and kind == "verification" and prefix == 1:
+                yield "verification_gap", {}
             if header and kind == "transfer_record" and prefix == 1:
                 yield "transfer_gap", {}
             header = None
             continue
         if prefix == 2:
+            header = browser_delivery.verification_header(cells)
+            if header:
+                kind = "verification"
+                if len(set(header)) != len(header):
+                    yield "verification_gap", {}
+                    header = None
+                continue
             header = browser_delivery.header(cells)
             if header:
                 kind = "transfer_record"
@@ -271,6 +286,8 @@ def visible_rows(content):
             and len(cells) != len(header)
         ):
             yield "span_gap", {}
+        elif header and kind == "verification" and len(cells) != len(header):
+            yield "verification_gap", {}
         elif header and kind == "transfer_record" and len(cells) != len(header):
             yield "transfer_gap", {}
         elif header and len(cells) == len(header):
@@ -282,7 +299,8 @@ def visible_rows(content):
                         field.endswith("_id")
                         or field == "target_entity"
                         or (
-                            kind in {"console_activity", "transfer_record"}
+                            kind
+                            in {"console_activity", "transfer_record", "verification"}
                             and field in {"account", "program"}
                         )
                     ):
@@ -467,6 +485,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     reported_events = []
     comparison_claims = []
     transfers = []
+    verifications = []
+    verification_gap = False
     transfer_gap = False
     incomplete_transfers = set()
 
@@ -489,6 +509,16 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 span_gap = True
 
     for reported_kind, row in visible_rows(content):
+        if reported_kind in {"verification", "verification_gap"}:
+            try:
+                if reported_kind == "verification_gap" or len(verifications) >= 64:
+                    raise ValueError("Verification coverage incomplete")
+                verifications.append(browser_delivery.verification(case, row, when))
+                table_stats["accepted"] += 1
+            except (ValueError, InvalidIdentityInput, OverflowError):
+                verification_gap = True
+                table_stats["skipped"] += 1
+            continue
         if reported_kind == "span_gap":
             span_gap = True
             table_stats["skipped"] += 1
@@ -746,6 +776,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         overview=overview,
         table_stats=table_stats,
         transfers=transfers,
+        verifications=verifications,
+        verification_gap=verification_gap,
         transfer_gap=transfer_gap,
         incomplete_transfers=sorted(incomplete_transfers),
         reported_events=reported_events,
@@ -1350,6 +1382,7 @@ def coordinate(case, samples):
     conflicts = list(conflicting_alerts(samples))
     deliveries = browser_delivery.assess(samples)
     traces = browser_traces.assess(samples, deliveries=deliveries)
+    browser_delivery.verify_paths(deliveries[:32], samples)
     browser_delivery.replay(deliveries, samples)
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
@@ -1385,6 +1418,12 @@ def coordinate(case, samples):
             priorities,
             conflicts
             + [d for d in deliveries if d["state"] == "disputed"]
+            + [
+                c
+                for d in deliveries
+                for c in d.get("field_checks", ())
+                if c["state"] == "conflict"
+            ]
             + [t for t in traces if t["state"] == "disputed"]
             + [
                 c
@@ -1476,6 +1515,8 @@ def retain_views(samples, *, supporting=()):
         return (
             bool(
                 sample.get("transfers")
+                or sample.get("verifications")
+                or sample.get("verification_gap")
                 or sample.get("incomplete_transfers")
                 or sample.get("transfer_gap")
                 or sample.get("has_spans")
@@ -1499,6 +1540,12 @@ def retain_views(samples, *, supporting=()):
     retained = samples[:victim] + samples[victim + 1 :]
     # A lost contradiction must never upgrade a delivery into a match.
     lost = samples[victim]
+    if (
+        lost.get("verifications")
+        or lost.get("verification_gap")
+        or lost.get("verification_evicted")
+    ):
+        retained[-1] = dict(retained[-1], verification_evicted=True)
     if lost.get("has_spans") or lost.get("span_gap") or lost.get("span_evicted"):
         retained[-1] = dict(retained[-1], span_evicted=True)
     if (
@@ -1514,6 +1561,8 @@ def retain_views(samples, *, supporting=()):
 def update_views(samples, item, *, supporting=()):
     key = item["tab"], item["page"]
     prior = [s for s in samples if (s["tab"], s["page"]) != key]
+    if any(s.get("verification_evicted") for s in samples):
+        item = dict(item, verification_evicted=True)
     if any(s.get("span_evicted") for s in samples):
         item = dict(item, span_evicted=True)
     if any(s.get("transfer_evicted") for s in samples):
@@ -1650,6 +1699,8 @@ class LocalRoom:
         outstanding = [
             q
             for q in ready
+            if (browser_comparisons.path_result(q, report) or {}).get("state")
+            != "field_match"
             # A check that cites a page does not settle a free-form question.
             # Keep seeking unvisited sources until the pair is withdrawn.
             if q.get("inquiry")
@@ -2084,7 +2135,10 @@ class LocalRoom:
                     offered = dict(
                         sorted(
                             offered.items(),
-                            key=lambda entry: roles[entry[0]] != lead,
+                            key=lambda entry: (
+                                not any(q.get("inquiry") for q in entry[1]),
+                                roles[entry[0]] != lead,
+                            ),
                         )
                     )
             if offered:

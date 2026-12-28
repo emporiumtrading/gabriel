@@ -75,6 +75,8 @@ def build(run_id, samples, report, recorded):
             lines.append(f'{i}. {entry["summary"]} {cite(entry["evidence"])}')
             if lead := entry.get("trace_lead"):
                 lines.append(f'  {lead["summary"]} {cite(lead["evidence"])}')
+            for check in entry.get("field_checks", ()):
+                lines.append(f'  {check["summary"]} {cite(check["evidence"])}')
             for ref,positions in entry.get("positions",{}).items():
                 lines.append(f'  Validated transfer records {", ".join(map(str,positions))} {cite([ref])}')
             for side, side_refs in entry["sides"].items():

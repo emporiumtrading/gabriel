@@ -78,6 +78,15 @@ def serve(room):
                     )
                 ),
                 decisions=leads,
+                path_returns=[
+                    dict(owner=q["recipient"],result=q["return_review"]["state"],
+                         returned=refs.index(q["returned"])+1)
+                    for q in advice.get("followups", ()) if "observation_evidence" in q and "return_review" in q
+                ],
+                fields=[
+                    dict(comparison=c["comparison"],state=c["state"],cited=[refs.index(r)+1 for r in c["evidence"]])
+                    for d in report.get("deliveries", ()) for c in d.get("field_checks",())
+                ],
                 path_inquiries=[
                     dict(owner=q["recipient"], routine=q["routine"], concern=q["concern"],
                          question=q["step"], citations=[[refs.index(ref)+1 for ref in group]

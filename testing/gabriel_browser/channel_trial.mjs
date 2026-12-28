@@ -17,7 +17,9 @@ const keys=[0,1,2];
 const receivers=[1,2,0];
 const permission=control?[0,1,2]:[0,1];
 const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
-const pathTrial=["path-delivered","parallel-delivered"].includes(variant);
+const decoys=variant==="verify-decoys";
+const verifying=decoys||["verify-same","verify-different"].includes(variant);
+const pathTrial=verifying||["path-delivered","parallel-delivered"].includes(variant);
 const separate=returning||pathTrial||variant.startsWith("decision-");
 const exercise=pathTrial?"delivered":separate?variant.slice(9):variant;
 const delivery=returning||["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
@@ -199,6 +201,21 @@ if(delivery){
     if(mixed) sources[0].audit=approval.split("\n")[0]+"\n"+permission.map(k=>audit("approval",control||k?"approved":"denied",7,0).replace(job,jobs[k]).split("\n")[1]).join("\n");
   }
 }
+if(verifying){
+  // The extra approved tab becomes available only after the first review.
+  for(const name of ["trends","details","reports"])delete sources[0][name];
+  delete sources[1].devices;
+  const stamp="2026-02-01T16:"+String(offset+12).padStart(2,"0")+":00Z";
+  const object=variant==="verify-same"?"bundle-"+offset:"other-"+randomUUID().slice(0,8);
+  const receipt="\t\tVerification source\tOrigin host\tTransfer ID\tTraceId\tAccount\tTimestamp\tObject ID\n\t"+
+    ["receipt",host,job,trace,"operator-81",stamp,object].join("\t");
+  const unrelated=[
+    ["receipt",host,job,trace,"operator-82",stamp,"bundle-"+offset],
+    ["receipt",host,job,randomUUID().replaceAll("-",""),"operator-81",stamp,object],
+  ].map(row=>row.join("\t"));
+  const records=decoys?[receipt.split("\n")[0],...unrelated].join("\n\t"):receipt;
+  sources.push({overview:"Additional records",timeline:"Read only",audit:"Decision inventory",evidence:records});
+}
 const labels={alerts:"Critical alerts",assets:"Patch findings",audit:"Entitlement decisions",history:"Incident timeline",
   reports:"Evidence integrity",traffic:"Network flows",trends:"Sensor coverage",cloud:"Build provenance",
   logs:"Activity records",events:"Security events",policies:"Cloud compliance",devices:"Asset inventory",
@@ -300,6 +317,15 @@ try {
   }
   for(let tick=0;tick<12;tick++){
     const pending=[...tabs.values()].filter(t=>t.data.monitoring.captures<Object.keys(sources[t.id]).length);
+    if(verifying){
+      const initial=pending.filter(t=>t.id!==3);
+      if(initial.length){
+        await Promise.all(initial.map(t=>t.api.tick()));
+        for(const t of initial)assert(t.data.monitoring.enabled,t.data.monitoring.error);
+        continue;
+      }
+      break;
+    }
     if(!pending.length)break;
     await Promise.all(pending.map(t=>t.api.tick()));
     for(const t of pending) assert(t.data.monitoring.enabled,t.data.monitoring.error);
@@ -311,6 +337,21 @@ try {
     if(!output.pending)break;
     await new Promise(resolve=>setTimeout(resolve,250));
   }while(Date.now()<limit);
+  if(verifying){
+    if(queue)assert.equal(output.path_inquiries[0]?.owner,"dfir_evidence");
+    assert.equal(output.fields.length,0);
+    const extra=tabs.get(3);
+    for(let i=0;i<Object.keys(sources[3]).length;i++){
+      await extra.api.tick();
+      assert(extra.data.monitoring.enabled,extra.data.monitoring.error);
+    }
+    const end=Date.now()+120000;
+    do{
+      output=await rpc(0,"report");
+      if(!output.pending)break;
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }while(Date.now()<end);
+  }
   const {report,captures,...evidence}=output;
   if(labeled){
     const roles=new Set(Object.values(surveys).flatMap(s=>s.link_roles||[]).filter(Boolean));
@@ -322,7 +363,7 @@ try {
   console.log(JSON.stringify({variant,visits,...evidence,...(timing?{minutes,blocked}:{})}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
-  assert.deepEqual(output.coverage,{candidates:delivery?22:(timing||distributed||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
+  assert.deepEqual(output.coverage,{candidates:verifying?21:delivery?22:(timing||distributed||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
   const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
@@ -471,8 +512,19 @@ try {
       assert.equal(output.action,expected[exercise]);
       const sender=visits.findIndex(([tab,page])=>tab===0&&page==="traffic")+1;
       if(pathTrial){
-        const unique=variant==="path-delivered";
+        const unique=verifying||variant==="path-delivered";
         const view=(tab,name)=>visits.findIndex(([t,p])=>t===tab&&p===name)+1;
+        if(verifying){
+          const result=decoys?"unlinked":variant==="verify-same"?"field_match":"conflict";
+          const returned=view(3,"evidence");
+          assert.deepEqual(output.fields,decoys?[]:[{comparison:"receiptObject",state:result,cited:[sender,returned]}]);
+          if(decoys)assert(!/reported value (matches|differs)/.test(report));
+          else assert(report.includes(result==="field_match"?"reported value matches":"reported value differs"));
+          if(queue){
+            assert.equal(returned,view(3,"overview")+1);
+            assert.deepEqual(output.path_returns,[{owner:"dfir_evidence",result,returned}]);
+          }
+        }
         assert.deepEqual(output.trace_leads,unique?[{trace:1,steps:[1,2,4],cited:[
           view(0,"history"),view(1,"events"),view(0,"reference"),sender,decisive
         ]}]:[]);

@@ -432,6 +432,8 @@ async function casePicker(expected,selectedId) {
           node(panel,"p","Separate tabs may mirror one source. Verify provenance before concluding data loss.");
           for (const item of r.deliveries) {
             cite(node(panel,"p",item.summary),item.evidence);
+            if (item.trace_lead) cite(node(panel,"p",item.trace_lead.summary),item.trace_lead.evidence);
+            for (const check of item.field_checks || []) cite(node(panel,"p",check.summary),check.evidence);
             for (const [ref, positions] of Object.entries(item.positions || {}))
               cite(node(panel,"p","Validated transfer records "+positions.join(", ")),[ref]);
           }
@@ -527,7 +529,7 @@ async function casePicker(expected,selectedId) {
           const followups=r.device_reviews.followups||[];
           if (followups.length) node(panel,"h3","Follow-up evidence");
           for (const q of followups) {
-            node(panel,"strong",q.inquiry ? name(q.recipient)+" · Open question" : name(q.sender)+" → "+name(q.recipient));
+            node(panel,"strong",q.inquiry ? name(q.recipient)+(q.return_review?.state==="field_match"?" · Field checked":" · Open question") : name(q.sender)+" → "+name(q.recipient));
             cite(node(panel,"p",q.step),q.evidence);
             if (q.return_review) {
               const review=q.return_review;
@@ -536,10 +538,11 @@ async function casePicker(expected,selectedId) {
                 unlinked:"No match to the original subject",
                 repeated:"Previously observed record",
                 uncited:"Same subject, no specialist citation",
-                conflict:"Conflicting timeline · verify continuity",
+                field_match:"Reported fields agree",
+                conflict:"Conflicting observations · verify original records",
                 additional:"New observation for this subject · explanation still open"
               }[review.state];
-              node(panel,"p",status+(review.observation ? " · "+review.observation : ""));
+              cite(node(panel,"p",status+(review.observation ? " · "+review.observation : "")),review.evidence || []);
             }
             if (!q.returned) node(panel,"p","View prioritized · awaiting evidence");
             else cite(node(panel,"p",q.checks.length

@@ -767,3 +767,19 @@ The first development attempt assigned receipt questions to Detection Engineerin
 In the unique case the reviewer selected Digital Forensics to compare object identifiers. The trace and sender observation cited captures 19, 14, 23, 13 and 22. The permission observation cited 4, 13 and 22. Gabriel left open whether mirrored logs could explain the match. The second case contained concurrent operations and produced no path question. The delivery decision remained separate in both cases.
 
 The extension displays these questions during an active review. Three isolated routing tests supplied reviewer choices and checked that each prioritized its corresponding permitted destination. An unrelated return left the question open. An ambiguous replacement withdrew the question. The offline Chromium panel test also verified multiple references per observation and shared-page record positions at 390 pixels. The trials did not supply an independent receipt or demonstrate automatic resolution of the question. These draft alternatives are session-only. Saved reports retain the underlying evidence-linked path.
+
+### Checking a specialist's answer against a fourth tab
+
+The [four-tab trial records](../../testing/gabriel_browser/exams/device_followups/verification.json) include two baseline runs and three runs after the routing change. Each run used 25 generated views. All 13 specialist reviews returned in each run. Browser permissions, transport and page contents were simulated. The local supervisor and reviewer ran on the Mac.
+
+After the first three tabs had been reviewed, a fourth supplied an overview with links to a timeline, an audit page and evidence. Digital Forensics had been asked to compare the receipt object with the sender's object. Initially Gabriel visited audit and timeline before evidence, reaching evidence at capture 25. Giving specific inquiries priority over a general routing recommendation moved evidence to capture 23, immediately after the new overview. Only already eligible routes participate.
+
+| Trial | Result on the fourth tab | Sender and return captures |
+| --- | --- | --- |
+| `verify-same` | Object identifiers agreed | 13 and 23 |
+| `verify-different` | Object identifiers differed and the question stayed open | 10 and 23 |
+| `verify-decoys` | One receipt had a different account and the other a different trace. Neither qualified for comparison. | Return 23 was unlinked |
+
+In each run the supervisor recommended escalation for a separately documented delivery against a denial. The decision check agreed. Incident status stayed unknown. Agreement on a single field cannot establish independent provenance, permission or data theft.
+
+The model selected the receipt comparison in all three trials. Tests with supplied choices exercised all six supported comparisons. Local code checks the retained structured records and recomputes matches when evidence changes. Incomplete coverage withholds a match, and conflicting values reopen the question. The Workbench, extension and report show evidence references. These are development trials within one incident family. They establish neither generalization to unfamiliar platforms nor completion of the blind incident exam. No model weights changed.

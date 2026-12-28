@@ -213,6 +213,8 @@ def render(base, report, count):
             body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
             if lead := entry.get("trace_lead"):
                 body += f'<p>{escape(lead["summary"])} {cites(lead["evidence"])}</p>'
+            for check in entry.get("field_checks", ()):
+                body += f'<p>{escape(check["summary"])} {cites(check["evidence"])}</p>'
             for ref, positions in entry.get("positions", {}).items():
                 body += f'<p>Validated transfer records {", ".join(map(str, positions))} {cites([ref])}</p>'
         for followup in report.get("authorization_checks", ()):
