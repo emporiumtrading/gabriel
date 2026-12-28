@@ -1,0 +1,29 @@
+{
+  "batch": "f1a4e8f52c74050129efe70963747a8e334beaac5488186d338a6553733c6d1d",
+  "answers": [
+    {
+      "lead": "dfir_evidence",
+      "label": "gap"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "benign"
+    },
+    {
+      "lead": "alert_triage",
+      "label": "benign"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "attack"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "gap"
+    },
+    {
+      "lead": "response_remediation",
+      "label": "attack"
+    }
+  ]
+}

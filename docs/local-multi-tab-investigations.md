@@ -309,3 +309,13 @@ The device team can cite additional program, registry, resource, file and networ
 Finalized archives with comparisons retain the numeric choices bound to their exact evidence checkpoints. Offline replay recomputes every count and example. For these runs, Workbench import uses the packed `aggregate-review-v5` format with specialist priorities and an optional inherited count. Older formats remain supported. Imported plans do not prove model authorship. The verifier rejects supplied counts, unknown fields and invalid receipt bindings. Ordinary capture and access constraints still apply.
 
 Use `GABRIEL_TEST_COMPOSE=1` alongside `GABRIEL_TEST_FRESH_TEAM=1` with the updated on-device executable and a test image containing the comparison verifier. This exercises synthetic pages, encrypted recovery and Workbench validation without writing to an installed case.
+
+### When later evidence changes a finding
+
+Gabriel preserves the original test and recomputes it on the latest tables. The report distinguishes new rows, previously unresolved rows with one or several possible predecessors, and withdrawn links. The supervisor prioritizes changed results. Identity or Threat Hunting receives the relevant question alongside Incident Scoping. The device receives category and count summaries. Row references stay local for verification.
+
+Two comparisons can form a three-event candidate sequence only when the middle row is identical and both tests use the same type of label on the device. A second plausible predecessor disqualifies that link. A sequence shows timing and shared observations. It cannot establish causation, compromise, or the identity of a person. The report shows up to five illustrative sequences and five revisions per test. The counts cover all results.
+
+If the model proposes an unavailable comparison, it can select a complete test from remaining valid combinations at the shortest feasible interval or the full 900 seconds. An invalid second selection ends that attempt. A failed model process does not trigger a substitute choice. Replay validates the chosen comparison at its original checkpoint and recalculates the latest review without another model call.
+
+Run `python3 testing/gabriel_browser/late_evidence_exam.py /path/to/on-device-supervisor` on the test Mac. This small development exercise uses randomly timed and shuffled synthetic tables. It checks all three pairwise tests and separately scores chronology and withdrawals. It does not measure independent discovery of evidence sources.

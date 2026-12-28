@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "13:14",
+        "The response team isolated a build host during a change freeze."
+      ],
+      [
+        "14:02",
+        "The incident commander authorized exactly this host and interval. A second operator verified the isolation and release against the approved procedure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "The memory sample contains pages marked writable and executable."
+      ],
+      [
+        "14:02",
+        "Acquisition failed halfway through. Contents and evidence of actual execution are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "Dozens of red notifications arrived with identical severity from the ticket queue."
+      ],
+      [
+        "14:02",
+        "Original alarm identifiers and grouping details are missing. It is unknown whether they describe one event or several."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A review of overnight activity found an unusual process sequence repeated every Thursday."
+      ],
+      [
+        "14:02",
+        "The operations owner denies scheduling the job. An independent audit verifies unauthorized deletion of customer orders by that job."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A scanner listed a possible vulnerability in a vendor appliance."
+      ],
+      [
+        "14:02",
+        "Only the product family is known. The running version and patch history cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "An audit forwarder stopped delivering records for eleven minutes."
+      ],
+      [
+        "14:02",
+        "Approved maintenance covered this collector and time. Replayed sequence numbers and source counts match exactly with no missing records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A software publisher reports that a distributed package does not match its approved release."
+      ],
+      [
+        "14:02",
+        "The publisher explicitly denies signing that version. Warehouse records independently verify delivery of the disowned version to production customers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A review of the incident boundary found two additional affected clinics beyond the original site."
+      ],
+      [
+        "14:02",
+        "Independent local records confirm unauthorized disclosure of patient data at both locations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A new service principal received permission to read a billing archive."
+      ],
+      [
+        "14:02",
+        "The signed grant matches the exact account and access window. Independent audit confirms only the approved read operations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A courier presented a disk copy for forensic preservation."
+      ],
+      [
+        "14:02",
+        "The acquisition checksum and custody receipt are missing. There is no second copy for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A detection rule stopped matching an old test fixture after a revision."
+      ],
+      [
+        "14:02",
+        "The approved specification intentionally excludes this fixture. Independent regression tests verified all expected outcomes including the exclusion."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A reputation feed associates a domain with a past campaign."
+      ],
+      [
+        "14:02",
+        "Both notices quote the same undated source. Local records are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:14",
+        "A recovery validation found that an entire backup generation was missing."
+      ],
+      [
+        "14:02",
+        "An independent investigation confirmed unauthorized destruction of the sole recoverable copy. The service remains unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

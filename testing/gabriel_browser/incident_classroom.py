@@ -101,6 +101,15 @@ def scope_clause(line):
         return line
     if not re.search(r"\bmatch(?:es|ed)?\b", line, re.I):
         return line
+    # Treat an explicit reconciliation of sequence/count totals as positive
+    # coverage only when the completeness claim ends the record.
+    line = re.sub(
+        r"(\b(?:counts|totals|sequence numbers) match(?:ed)? exactly)"
+        r" with no missing (?:records|events)\.?\s*$",
+        r"\1",
+        line,
+        flags=re.I,
+    )
     line = re.sub(
         r"\s+without (?:additional|extra) (?:events|duplicates)\.?\s*$",
         "",
@@ -492,6 +501,14 @@ def investigate(model, observations, gaps):
             re.I,
         ):
             gaps.append(f"Record {index}: artifact provenance unavailable")
+        if re.search(
+            r"\b(?:capture|collection|acquisition|dump)\b.{0,48}"
+            r"\b(?:incomplete|truncated|failed|ended before|interrupted)\b"
+            r"|\b(?:incomplete|truncated|partial) (?:memory )?(?:capture|dump|acquisition)\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: incomplete acquisition")
     roles = list(CHARTERS)
     choice, _ = infer(
         model,

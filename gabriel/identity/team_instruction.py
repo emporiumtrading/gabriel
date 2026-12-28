@@ -39,7 +39,7 @@ LESSONS = {
     ),
     "cloud_supply_chain": (
         "cloud workload service storage build pipeline library dependency image bucket deployment",
-        "Compare workload identity and artifact provenance with intended deployment. A matching signed release can explain a change.",
+        "Compare workload identity and artifact provenance with intended deployment. A matching signed release can explain a change. Distinguish missing provenance from a publisher disowning software already distributed to customers. Escalate confirmed distribution of a repudiated release.",
     ),
     "response_remediation": (
         "containment isolation authorization rollback response action dependencies",
@@ -51,7 +51,7 @@ LESSONS = {
     ),
     "malware_memory_exploit": (
         "memory malware binary unsigned executable suspicious sample artifact persistence",
-        "Preserve the sample digest and consider legitimate software. A filename alone cannot establish malicious behavior.",
+        "Preserve the sample digest and consider legitimate software. Permissions and names alone cannot establish malicious behavior. Incomplete acquisition without observed execution or impact calls for more evidence.",
     ),
 }
 
@@ -132,11 +132,59 @@ def select_team(observations, proposed):
     ):
         opening.add("boundary")
         opening.add("reach")
+    # Route by the control being examined even when its failure produces
+    # generic symptoms (lost data, transfers, or an unfamiliar application).
+    combined = opening | context
+    if opening & {"relay", "forwarder", "pipeline"} and re.search(
+        r"\b(?:logs?|events?|telemetry|audit|monitoring)\b", first
+    ):
+        opening.update({"collector", "telemetry", "ingestion"})
+    if opening & {"sensor", "collector", "forwarder"} and opening & {
+        "reporting",
+        "delivery",
+        "silence",
+        "heartbeat",
+        "offline",
+        "intake",
+    }:
+        opening.update({"telemetry", "ingestion", "heartbeat"})
+    if opening & {"isolation", "containment"} and combined & {
+        "endpoint",
+        "device",
+        "host",
+        "network",
+        "containment",
+    }:
+        opening.update({"containment", "response", "remediation", "rollback"})
+    if (
+        opening & {"image", "copy", "dump"}
+        and combined & {"checksum", "custody", "acquisition", "collection"}
+        and not combined & {"release", "deployment", "container", "memory"}
+    ):
+        opening.update({"forensic", "custody", "preservation", "collection"})
+    if opening & {"release", "distribution", "publisher"} and combined & {
+        "digest",
+        "signer",
+        "package",
+        "artifact",
+        "signature",
+    }:
+        opening.update({"deployment", "pipeline", "dependency", "build"})
+    if combined & {"backport", "backported", "patched"} and combined & {
+        "build",
+        "version",
+        "library",
+        "component",
+        "vendor",
+    }:
+        opening.update({"vulnerability", "patch", "mitigation", "lifecycle"})
     if opening & {"advisory", "bulletin", "report", "feed"} and opening & {
         "reputation",
         "indicator",
         "external",
         "threat",
+        "address",
+        "domain",
         "expired",
         "stale",
     }:

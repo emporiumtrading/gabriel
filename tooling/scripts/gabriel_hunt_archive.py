@@ -250,10 +250,13 @@ class HuntArchive:
         if report["receipts"] != data["receipts"]:
             raise ValueError("Replay mismatch")
         if data["terminal"] and "comparisons_v1" in data["terminal"]:
-            from gabriel.identity.hunt_comparison import rebuild
+            from gabriel.identity.hunt_comparison import rebuild, reassess
 
             report["local_comparisons"] = rebuild(
                 report["receipts"], data["terminal"]["comparisons_v1"]
+            )
+            report["comparison_review"] = reassess(
+                report["receipts"], report["local_comparisons"]
             )
         if data.get("inherited"):
             report["inherited"] = data["inherited"]

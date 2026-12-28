@@ -257,7 +257,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                             "import sys,json; from gabriel.identity.hunt_review import validate; "
                             "raw=sys.stdin.read(); case=dict(id=sys.argv[1],purpose='performance_test'); "
                             "_,body,report=validate(raw,case); assert 'Gabriel · on-device comparisons' in body; "
-                            "print(json.dumps(report['local_comparisons']))",
+                            "print(json.dumps([report['local_comparisons'],report['comparison_review']]))",
                             target,
                         ],
                         input=json.dumps(bundle),
@@ -266,7 +266,10 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                         capture_output=True,
                         timeout=90,
                     )
-                    assert json.loads(validation.stdout) == r["local_comparisons"]
+                    assert json.loads(validation.stdout) == [
+                        r["local_comparisons"],
+                        r["comparison_review"],
+                    ]
                 assert bundle["priorities"] == packet
                 assert "inherited" not in bundle
                 assert len(packet["selected"]) == len(r["specialist_opinions"]) == 13
@@ -275,7 +278,9 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     int(e["ref"][1:]) > packet["size"] for e in r["focus_history"]
                 )
                 returned = r["returned_reviews"]
-                expected_reviewers = {
+                from gabriel.identity.hunt_comparison import referrals
+
+                expected_reviewers = set(referrals(r.get("comparison_review", {}))) | {
                     role for e in r["focus_history"] for role in e["reviewers"]
                 }
                 assert {
@@ -315,7 +320,8 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 )
             rebuilt = reopened.replay(image)
             assert rebuilt["focus_history"] == r["focus_history"]
-            assert rebuilt.get("local_comparisons")==r.get("local_comparisons")
+            assert rebuilt.get("comparison_review") == r.get("comparison_review")
+            assert rebuilt.get("local_comparisons") == r.get("local_comparisons")
             snapshot = offline_report(rebuilt)
             assert "Offline replay" in snapshot and "<button" not in snapshot
             assert "Gabriel" in snapshot and "Hermes" not in snapshot

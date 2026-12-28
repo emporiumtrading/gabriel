@@ -207,3 +207,194 @@ def test_workbench_rebuilds_comparisons_and_rejects_forged_results():
         ):
             with pytest.raises(AccessDenied):
                 validate(json.dumps(dict(data, comparisons=[bad])), case)
+
+
+def _activity(kind, moment, actor="client-82", device="desk-477"):
+    return dict(
+        eventclass=kind,
+        starttime=moment,
+        endtime=moment,
+        device=device,
+        actor=actor,
+        program="viewer",
+    )
+
+
+def _table(n, *rows):
+    return dict(
+        ref=f"Q{n}",
+        stage="window",
+        digest=str(n) * 64,
+        at="2026-04-05T13:45:00Z",
+        rows=list(rows),
+    )
+
+
+def _history(receipts, bindings=(1, 1)):
+    groups = local.index_rows(receipts)
+    return [
+        dict(
+            local.compare(groups, dict(earlier=i, later=i + 1, binding=b, seconds=90)),
+            checkpoint=len(receipts),
+        )
+        for i, b in enumerate(bindings)
+    ]
+
+
+def test_late_conflict_retracts_sequence_and_rebinds_by_name():
+    from gabriel.identity.hunt_comparison import reassess, referrals
+
+    first = _table(
+        1,
+        _activity("authentication", 100),
+        _activity("share", 130),
+        _activity("task", 150),
+    )
+    original = _history([first])
+    frozen = freeze([first], original)
+    early = reassess([first], original)
+    assert early["chains"] == [
+        dict(
+            field="actor",
+            stages=["authentication", "share", "task"],
+            references=["Q1 row 1", "Q1 row 2", "Q1 row 3"],
+        )
+    ]
+    second = _table(
+        2, _activity("dns", 1), _activity("authentication", 10), _activity("share", 130)
+    )
+    receipts = [first, second]
+    review = reassess(receipts, rebuild(receipts, frozen))
+    assert review["chain_count"] == 0 and not review["chains"]
+    result = review["current"][0]
+    assert result["changes"]["withdrawn"] == 1
+    assert result["revisions"] == [
+        dict(
+            change="withdrawn",
+            ref="Q1 row 2",
+            before=["Q1 row 1"],
+            after=["Q2 row 2", "Q1 row 1"],
+        )
+    ]
+    assert not result["examples"] and original[0]["matched"] == 1
+    assert set(referrals(review)) == {"identity_access", "incident_scoping"}
+    assert "client-82" not in json.dumps(review)
+    assert "former matches now ambiguous" in local.summary(result)
+    with pytest.raises(ValueError):
+        reassess(receipts, [dict(original[0], matched=9)])
+
+
+def test_reassessment_counts_all_rows_and_distinguishes_new_from_changed():
+    from gabriel.identity.hunt_comparison import reassess
+
+    seed = _table(
+        1,
+        _activity("file", 101, "actor-a"),
+        *[_activity("network", 120, f"actor-{i}") for i in range(9)],
+    )
+    earlier = _history([seed], (1,))
+    later = _table(
+        2,
+        *[_activity("file", 108, f"actor-{i}") for i in range(9)],
+        _activity("file", 109, "actor-2"),
+        _activity("network", 124, "actor-b"),
+    )
+    result = reassess([seed, later], earlier)["current"][0]
+    assert result["changes"] == dict(added=1, resolved=8, contested=1, withdrawn=0)
+    assert len(result["examples"]) == len(result["revisions"]) == 5
+    assert (
+        result["matched"] == 8 and result["ambiguous"] == 1 and result["unmatched"] == 1
+    )
+
+
+def test_sequence_requires_exact_middle_and_matching_binding():
+    from gabriel.identity.hunt_comparison import reassess
+
+    rows = [
+        _table(
+            1, _activity("file", 100), _activity("task", 155), _activity("network", 201)
+        )
+    ]
+    assert not reassess(rows, _history(rows, (0, 1)))["chains"]
+    rows[0]["rows"].insert(2, _activity("task", 200))
+    assert not reassess(rows, _history(rows))["chains"]
+    rows[0]["rows"][2]["actor"] = "other"
+    rows[0]["rows"][3]["actor"] = "other"
+    assert not reassess(rows, _history(rows))["chains"]
+
+
+def test_reassessment_privacy_and_independent_role_review(monkeypatch):
+    from gabriel.identity.hunt_comparison import reassess
+    from tooling.scripts import gabriel_local_supervisor as supervisor
+
+    seed = _table(1, _activity("file", 110), _activity("network", 140))
+    after = _table(2, _activity("file", 105))
+    review = reassess([seed, after], _history([seed], (0,)))
+
+    def capture(model, role, question, challenge, facts, indexes, prior, check):
+        assert facts == [
+            "An earlier link now has competing predecessors. Recheck attribution."
+        ]
+        assert prior is None
+        return dict(role=role)
+
+    monkeypatch.setattr(supervisor, "_review", capture)
+    result = supervisor.review_returns(
+        "local",
+        dict(comparison_review=review, challenges=[], focus_history=[]),
+        lambda: None,
+        lambda *args: None,
+    )
+    assert {x["review"]["role"] for x in result} == {
+        "threat_hunting",
+        "incident_scoping",
+    }
+    assert "Q2 row 1" in json.dumps(result)
+
+
+@pytest.mark.parametrize("choice", [0, 1, -1, 4, True, {}, "1"])
+def test_select_complete_relationship_on_invalid_tuple(monkeypatch, choice):
+    receipts = tables()
+    receipts[0]["rows"] = receipts[0]["rows"][:2]
+    replies = iter([dict(PLAN, seconds=1), choice])
+
+    def respond(*args, **kwargs):
+        return SimpleNamespace(stdout=json.dumps(next(replies)))
+
+    monkeypatch.setattr(local.subprocess, "run", respond)
+    result = local.design("offline", receipts, lambda: None)
+    if type(choice) is int and choice in (0, 1):
+        assert result["seconds"] == (120, 900)[choice]
+        assert result["matched"] == 1
+    else:
+        assert result is None
+
+
+def test_model_failure_is_not_a_choice(monkeypatch):
+    calls = []
+
+    def refuse(*args, **kwargs):
+        calls.append(1)
+        raise local.subprocess.CalledProcessError(3, "offline")
+
+    monkeypatch.setattr(local.subprocess, "run", refuse)
+    assert local.design("offline", tables(), lambda: None) is None
+    assert calls == [1]
+
+
+def test_review_preserves_contradictions_after_many_resolutions():
+    from gabriel.identity.hunt_comparison import reassess
+
+    receipts = tables()
+    start, end = receipts[0]["rows"][:2]
+    subjects = [f"lab-{i}" for i in range(8)]
+    receipts[0]["rows"] = [start] + [dict(end, device=d) for d in subjects] + [end]
+    original = local.compare(local.index_rows(receipts), PLAN)
+    additions = [dict(start, device=d) for d in subjects]
+    additions.append(dict(start, starttime=101, endtime=101))
+    receipts.append(dict(receipts[0], ref="Q2", rows=additions))
+    row = reassess(receipts, [dict(original, checkpoint=1)])["current"][0]
+    assert row["changes"]["resolved"] == 8
+    assert row["changes"]["withdrawn"] == 1
+    assert len(row["revisions"]) == 5
+    assert row["revisions"][0]["change"] == "withdrawn"

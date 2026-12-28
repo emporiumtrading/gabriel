@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "03:22",
+        "An examiner received a forensic copy of a monitoring server disk."
+      ],
+      [
+        "04:10",
+        "The original acquisition receipt and custody log were lost. There is no independent digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:22",
+        "A monitoring relay suspended intake during an approved relocation."
+      ],
+      [
+        "04:10",
+        "The authorized move covered the correct relay and period. Independent source and destination totals matched exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:22",
+        "Alert suppression grouped several sensor alarms into a single notification."
+      ],
+      [
+        "04:10",
+        "Verified duplicate alarm identifiers matched the approved grouping exception exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:22",
+        "An offline sensor interrupted collection at a remote factory."
+      ],
+      [
+        "04:10",
+        "The factory owner confirms unauthorized deletion of the collected records. Independent storage logs verify the destruction."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:22",
+        "A sensor missed three heartbeat intervals overnight."
+      ],
+      [
+        "04:10",
+        "Receiver records are unavailable and the sender retained no delivery receipts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:22",
+        "An endpoint continued communicating after the response team ordered network isolation."
+      ],
+      [
+        "04:10",
+        "The containment attempt failed. An independent audit confirms unauthorized disclosure of private records from this endpoint."
+      ]
+    ],
+    "gaps": []
+  }
+]

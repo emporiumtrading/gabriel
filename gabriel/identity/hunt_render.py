@@ -225,10 +225,13 @@ def render_findings(report):
         out.append(
             "<h2>Gabriel · on-device comparisons</h2><p>Gabriel chose the event types, shared label and time window. Counts describe possible predecessors on the same device. Competing matches within 15 minutes count as ambiguous even for a narrower test. These labels cannot establish identity or causation.</p>"
         )
-        for result in report["local_comparisons"]:
+        review = report.get("comparison_review", {})
+        for result in review.get("current", report["local_comparisons"]):
             out.append(
-                "<p><strong>After Q"
+                "<p><strong>Test from Q"
                 + e(result["checkpoint"])
+                + " · evidence through Q"
+                + e(result.get("through", result["checkpoint"]))
                 + "</strong> · "
                 + e(result["earlier"])
                 + " → "
@@ -245,8 +248,55 @@ def render_findings(report):
                 + e(result["unmatched"])
                 + " unmatched.</p>"
             )
+            if any(result.get("changes", {}).values()):
+                changes = result["changes"]
+                out.append(
+                    "<p>Updated evidence · "
+                    + e(changes["withdrawn"])
+                    + " prior links withdrawn, "
+                    + e(changes["resolved"])
+                    + " gaps resolved to a single candidate, "
+                    + e(changes["contested"])
+                    + " gaps with competing candidates, "
+                    + e(changes["added"])
+                    + " additional rows.</p>"
+                )
+                for item in result["revisions"]:
+                    label = {
+                        "withdrawn": "Prior link withdrawn",
+                        "resolved": "New candidate",
+                        "contested": "Multiple candidates",
+                    }[item["change"]]
+                    out.append(
+                        "<p>"
+                        + label
+                        + " for "
+                        + e(item["ref"])
+                        + " · earlier candidates "
+                        + e(", ".join(item["before"]) or "none")
+                        + " · current examples "
+                        + e(", ".join(item["after"]))
+                        + "</p>"
+                    )
             for pair in result["examples"]:
                 out.append("<p>" + e(" → ".join(pair)) + "</p>")
+        if review.get("chain_count"):
+            out.append(
+                "<h3>Candidate sequences · "
+                + e(review["chain_count"])
+                + "</h3><p>Showing up to five. Both comparisons share the middle record and label type. Check session identity, clock alignment and authorized activity before drawing conclusions.</p>"
+            )
+            for chain in review["chains"]:
+                out.append(
+                    "<p>"
+                    + e(chain["field"])
+                    + " · "
+                    + " → ".join(
+                        e(kind) + " (" + e(ref) + ")"
+                        for kind, ref in zip(chain["stages"], chain["references"])
+                    )
+                    + "</p>"
+                )
     if report.get("supervision"):
         out.append(
             "<h2>Gabriel · investigation decisions</h2><p>Gabriel prioritizes approved views and checks. Specialists evaluate the evidence locally.</p>"

@@ -287,3 +287,21 @@ No case graded harmful or insufficiently supported was marked benign. Rotation 1
 The last six cases tested missing build provenance, conflicting reputation reports, authorized maintenance and actual harm. One confirmed disclosure remained urgent but inconclusive. The review logic has since been adjusted to distinguish independent verification from unrelated harm. All first attempts above retain their original scores. Independent investigation qualification remains open.
 
 The [source provenance replay](../../testing/gabriel_browser/exams/provenance_transfer/replay.json) returned six correct leads and six correct decisions. It is excluded from the first-attempt total.
+
+## Following changed evidence and assigning a lead
+
+The on-device test used new synthetic observations, with answers in separate files opened by the grader after recording the receipt digest. The exercise author also developed the rules. These are development results. Each specialist owns one question per full rotation. Only the selected lead and a peer review each two-record question, using separate sessions on the same local model. The teaching changes affect prompts, routing and evidence checks. They do not update model weights.
+
+| First attempt | Cases | Intended lead | Correct decision | Both correct | Incomplete |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Rotation 16](../../testing/gabriel_browser/exams/sixteenth_rotation/receipt.json) | 13 | 7 | 11 | 6 | 0 |
+| [Rotation 17](../../testing/gabriel_browser/exams/seventeenth_rotation/receipt.json) | 13 | 13 | 12 | 12 | 0 |
+| [Continuity](../../testing/gabriel_browser/exams/continuity_transfer/receipt.json) | 6 | 4 | 6 | 4 | 0 |
+| [Ownership](../../testing/gabriel_browser/exams/ownership_transfer/receipt.json) | 6 | 6 | 6 | 6 | 0 |
+| Total across revisions | 38 | 30 | 35 | 27 | 0 |
+
+No attack or gap was classified as benign. Rotation 16 missed a distributed release repudiated by the publisher and escalated a memory sample with insufficient evidence. Control ownership and those two lessons changed before Rotation 17. The latter flagged verified maintenance for urgent review. The classroom now distinguishes matching reconciled totals with no missing records from missing authorization. The next six cases had two routing errors on monitoring failures. The last six tested the revised ownership logic against competing work for four roles. Results across revisions cannot establish the performance of one frozen release.
+
+A separate generated temporal exercise initially passed three of six. The local model sometimes repeated an invalid field choice. A second selection from complete valid tuples allowed all three comparisons in every stream. One test then incorrectly penalized withdrawal of a direct link when a late interval overlapped the middle event. The corrected test requires withdrawal of that direct link and retention of the two-step sequence. Six freshly randomized streams passed. These reuse the development patterns.
+
+The isolated browser exercise reached nine searches and 13 roles, with four on-device reassessments, encrypted replay, Workbench import validation, continuation and Stop. The browser exercise used generated data and ran separately from the incident exams. There is no independent full-chain qualification from these tests.

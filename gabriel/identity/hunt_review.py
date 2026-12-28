@@ -132,12 +132,13 @@ def validate(raw, case):
         if encode(receipts) != encode(report["receipts"]):
             raise ValueError
         if compared:
-            from gabriel.identity.hunt_comparison import rebuild
+            from gabriel.identity.hunt_comparison import rebuild, reassess
 
             results = rebuild(report["receipts"], data["comparisons"])
             if not results or results[0]["checkpoint"] < data["priorities"]["size"]:
                 raise ValueError("Unbound comparison")
             report["local_comparisons"] = results
+            report["comparison_review"] = reassess(report["receipts"], results)
         body = render_findings(report)
         return data, body, report
     except (

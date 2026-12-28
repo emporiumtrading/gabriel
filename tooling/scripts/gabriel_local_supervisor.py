@@ -547,7 +547,9 @@ def review_returns(model, report, check, progress):
         for c in report["challenges"]
         if c["name"] in labels and c["evidence"]
     }
-    by_role = {}
+    from gabriel.identity.hunt_comparison import referrals
+
+    by_role = referrals(report.get("comparison_review", {}))
     for event in report["focus_history"]:
         recipient = event["recipient"]
         comparison = comparisons[(event["ref"], recipient)]

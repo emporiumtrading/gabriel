@@ -597,3 +597,54 @@ def test_separate_review_is_not_separate_harm(monkeypatch):
     assert lab.corroborate_impact("local", rows)
     rows[1] = ("02", "An unauthorized request coincided with a separate disclosure.")
     assert not lab.corroborate_impact("local", rows)
+
+
+@pytest.mark.parametrize(
+    "event,proposed,expected",
+    [
+        ("Audit relay interruption", "threat_hunting", "telemetry_health"),
+        ("Bulletin about a domain", "incident_scoping", "threat_intelligence"),
+        ("Disk image acquisition", "cloud_supply_chain", "dfir_evidence"),
+        ("Package release signature", "malware_memory_exploit", "cloud_supply_chain"),
+        ("Host quarantine", "threat_hunting", "response_remediation"),
+        (
+            "Vendor backported a library fix",
+            "cloud_supply_chain",
+            "exposure_vulnerability",
+        ),
+    ],
+)
+def test_control_ownership(event, proposed, expected):
+    assert lab.select_team([("01", event)], proposed) == (expected, proposed)
+
+
+def test_incomplete_acquisition_is_visible_to_both_workers(monkeypatch):
+    evidence = [("01", "Partial memory dump"), ("02", "Permission flag present")]
+    observed = []
+
+    def reviewer(model, role, observations, gaps, challenge):
+        observed.append((challenge, list(gaps)))
+        return "abstain", 0
+
+    monkeypatch.setattr(lab, "infer", lambda *args: (2, 0))
+    monkeypatch.setattr(lab, "review", reviewer)
+    lab.investigate("offline", evidence, [])
+    assert sorted(observed) == [
+        (flag, ["Record 0: incomplete acquisition"]) for flag in (False, True)
+    ]
+
+
+def test_reconciliation_requires_positive_match_and_preserves_exceptions():
+    prefix = "The approved replay counts matched exactly"
+    suffix = " with no missing events."
+    assert lab.scope_clause(prefix + suffix) == prefix
+    for line in [
+        "No approval. Counts matched exactly" + suffix,
+        "Approved checks match" + suffix,
+        prefix + suffix + " The second feed failed.",
+        prefix + " with no authorization.",
+    ]:
+        assert lab.scope_clause(line) == line
+    assert "Not approved" in lab.scope_clause(
+        "Not approved. Counts matched exactly" + suffix
+    )

@@ -15,6 +15,7 @@ from urllib.parse import urlencode, urlsplit, parse_qs
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tooling.scripts.gabriel_surface import discover
+from gabriel.identity.hunt_comparison import reassess, referrals
 from gabriel.identity.hunt_render import (
     handoff_label,
     coverage_summary,
@@ -432,6 +433,7 @@ def run(
     panel.bring_to_front()
     reviews = []
     comparisons = []
+    raised_changes = {}
     if prior:
         from gabriel.identity.hunt_comparison import rebuild
 
@@ -669,9 +671,33 @@ def run(
                             != snapshot["receipts"]
                         ):
                             raise Halt("Specialist checkpoint changed")
-                        comparison = design(specialist_model, saved, check, comparisons)
+                        refreshed = reassess(saved, comparisons)["current"]
+                        comparison = design(specialist_model, saved, check, refreshed)
                         if comparison:
                             comparisons.append(dict(comparison, checkpoint=len(saved)))
+                        # Prioritize challenges to earlier assumptions, even
+                        # when the model has exhausted new comparisons.
+                        changed = []
+                        for row in refreshed:
+                            key = row["earlier"], row["later"], row["field"]
+                            delta = row["changes"]
+                            if any(delta.values()) and raised_changes.get(key) != delta:
+                                changed.append(row)
+                        if changed:
+                            comparison = max(
+                                changed,
+                                key=lambda r: (
+                                    r["changes"]["withdrawn"],
+                                    r["changes"]["contested"],
+                                    r["checkpoint"],
+                                ),
+                            )
+                            key = (
+                                comparison["earlier"],
+                                comparison["later"],
+                                comparison["field"],
+                            )
+                            raised_changes[key] = comparison["changes"]
                     stage = (
                         supervisor.stage(msg, check, comparison=comparison)
                         if comparison
@@ -727,6 +753,9 @@ def run(
                     )
                 if comparisons:
                     report["local_comparisons"] = comparisons
+                    report["comparison_review"] = reassess(
+                        report["receipts"], comparisons
+                    )
                 if reviews:
                     report["specialist_opinions"] = reviews
                     report["specialist_sources"] = local_observations(snapshot)
@@ -735,7 +764,14 @@ def run(
                 report["interruption"] = failure
                 if archive is not None:
                     archive.finish(report)
-                if reviews and not failure and report.get("focus_history"):
+                if (
+                    reviews
+                    and not failure
+                    and (
+                        report.get("focus_history")
+                        or referrals(report.get("comparison_review", {}))
+                    )
+                ):
                     from tooling.scripts.gabriel_local_supervisor import review_returns
 
                     def guard_return():

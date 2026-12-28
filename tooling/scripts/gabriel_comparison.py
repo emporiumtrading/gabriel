@@ -22,7 +22,9 @@ def design(model, receipts, check, previous=()):
         for i, (label, fields) in enumerate(groups.items())
     )
     # Previous results are local, validated aggregates. No case text or model prose.
-    history = "; ".join(summary(result) for result in previous[-3:])
+    revised = [item for item in previous if any(item.get("changes", {}).values())]
+    ordered = [item for item in previous if item not in revised] + revised
+    history = "; ".join(summary(result) for result in ordered[-3:])
     prompt = (
         "Design local comparison. Choose two different categories, a shared label on the same device (0 program, 1 account), and a maximum gap of 1 to 900 seconds. "
         "Test a different relationship from prior checks. Prior results: "
@@ -34,7 +36,7 @@ def design(model, receipts, check, previous=()):
     )
     if len(prompt.encode()) > 6700:
         return None
-    for _ in range(2):
+    for attempt in range(2):
         check()
         try:
             raw = subprocess.run(
@@ -45,23 +47,39 @@ def design(model, receipts, check, previous=()):
                 check=True,
                 timeout=45,
             )
+        except (subprocess.SubprocessError, OSError):
+            break
+        check()
+        try:
             plan = json.loads(raw.stdout)
+            if attempt:
+                if type(plan) is not int or not 0 <= plan < len(choices):
+                    raise ValueError("invalid relationship choice")
+                plan = choices[plan]
             result = compare(groups, plan)
             key = plan["earlier"], plan["later"], plan["binding"]
             if possible.get(key, 901) > plan["seconds"]:
                 raise ValueError("unavailable temporal comparison")
-        except (ValueError, subprocess.SubprocessError, OSError):
-            # Retry from the available relationships themselves. Never echo
-            # untrusted model output or silently substitute an invalid plan.
-            choices = "; ".join(
-                f"earlier={a} later={b} binding={field} seconds={gap}..900"
+        except ValueError:
+            if attempt:
+                break
+            # Select an entire valid tuple instead of asking the model to copy
+            # four interdependent indexes again. Preserve narrow and broad tests.
+            choices = [
+                dict(earlier=a, later=b, binding=field, seconds=window)
                 for (a, b, field), gap in possible.items()
+                for window in dict.fromkeys((gap, 900))
+            ]
+            labels = list(groups)
+            menu = "; ".join(
+                f"{i}: {labels[item['earlier']]} before {labels[item['later']]} "
+                f"by {BINDINGS[item['binding']]} within {item['seconds']}s"
+                for i, item in enumerate(choices)
             )
             prompt = (
-                "Design local comparison. Previous choice unavailable. Choose one of these feasible relationships with seconds in its indicated range: "
-                + choices
-                + ". Categories: "
-                + options
+                "Choose a zero-based test index. Compare on the same device. "
+                "Prefer a narrow window for precision or a wider one for coverage. "
+                + menu
                 + ". Prior results: "
                 + history
             )
@@ -75,7 +93,16 @@ def design(model, receipts, check, previous=()):
 
 
 def summary(result):
+    changes = result.get("changes", {})
+    update = ""
+    if any(changes.values()):
+        update = (
+            f". Rechecked: {changes['withdrawn']} former matches now ambiguous, "
+            f"{changes['resolved']} new unique matches to older rows, "
+            f"{changes['contested']} newly ambiguous rows, {changes['added']} new rows"
+        )
     return (
         f"{result['earlier']} before {result['later']} within {result['seconds']} seconds on the same device and {result['field']} label: "
         f"{result['matched']} unique predecessors, {result['ambiguous']} ambiguous, {result['unmatched']} without a match"
+        + update
     )

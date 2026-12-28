@@ -65,7 +65,7 @@ def index_rows(receipts):
     return {name: groups[name] for name in sorted(groups, key=earliest)}
 
 
-def compare(groups, plan):
+def compare(groups, plan, *, outcomes=None):
     if (
         type(plan) is not dict
         or set(plan) != {"earlier", "later", "binding", "seconds"}
@@ -95,11 +95,20 @@ def compare(groups, plan):
         rows = by_subject.get(key, [])
         lo = bisect_left(rows, (start - plan["seconds"],))
         hi = bisect_left(rows, (start,))
+        start_of_review = bisect_left(rows, (start - 900,))
+        if outcomes is not None:
+            # Keep at most two witnesses per later row. A second witness
+            # invalidates uniqueness even outside the displayed examples.
+            outcomes[ref] = (
+                tuple(r for _, r in rows[max(start_of_review, hi - 2) : hi])
+                if hi > lo
+                else ()
+            )
         if hi == lo:
             unmatched += 1
         # A model-selected narrow window cannot make a competing predecessor
         # just outside that window disappear from the analyst's assessment.
-        elif hi - bisect_left(rows, (start - 900,)) > 1:
+        elif hi - start_of_review > 1:
             ambiguous += 1
         else:
             matched += 1
@@ -193,3 +202,135 @@ def freeze(receipts, results):
     if rebuild(receipts, saved) != results:
         raise ValueError("Comparison replay mismatch")
     return saved
+
+
+def _repeat(groups, original):
+    # New evidence can change category ordering. Never reuse old numeric
+    # category indexes on another checkpoint.
+    names = list(groups)
+    plan = dict(
+        earlier=names.index(original["earlier"]),
+        later=names.index(original["later"]),
+        binding=BINDINGS.index(original["field"]),
+        seconds=original["seconds"],
+    )
+    rows = {}
+    result = compare(groups, plan, outcomes=rows)
+    return result, rows
+
+
+def reassess(receipts, originals):
+    """Reconcile historical comparisons against all currently verified evidence."""
+    if not originals:
+        return dict(current=[], chains=[], chain_count=0)
+    groups = index_rows(receipts)
+    current = []
+    edges = defaultdict(list)
+    previous_size = None
+    for original in originals:
+        size = original["checkpoint"]
+        if type(size) is not int or not 1 <= size <= len(receipts):
+            raise ValueError("Invalid review checkpoint")
+        result, latest = _repeat(groups, original)
+        if size == len(receipts):
+            prior, old = result, latest
+        else:
+            if previous_size != size:
+                prefix = index_rows(receipts[:size])
+                previous_size = size
+            prior, old = _repeat(prefix, original)
+        if dict(prior, checkpoint=size) != original:
+            raise ValueError("Original comparison changed")
+        changes = dict(
+            withdrawn=0, resolved=0, contested=0, added=len(latest) - len(old)
+        )
+        samples = {name: [] for name in ("withdrawn", "contested", "resolved")}
+        for ref, was in old.items():
+            now = latest[ref]
+            if len(was) == len(now):
+                continue
+            if len(was) == 1:
+                change = "withdrawn"
+            elif len(now) == 1:
+                change = "resolved"
+            else:
+                change = "contested"
+            changes[change] += 1
+            if len(samples[change]) < 5:
+                samples[change].append(
+                    dict(ref=ref, change=change, before=list(was), after=list(now))
+                )
+        # A large batch of resolutions must not crowd out contrary evidence.
+        revisions = [
+            bucket[i]
+            for i in range(5)
+            for bucket in samples.values()
+            if i < len(bucket)
+        ][:5]
+        current.append(
+            dict(
+                result,
+                checkpoint=size,
+                through=len(receipts),
+                changes=changes,
+                revisions=revisions,
+            )
+        )
+        for ref, witnesses in latest.items():
+            if len(witnesses) == 1:
+                edges[result["field"], ref].append(
+                    (witnesses[0], result["earlier"], result["later"])
+                )
+    # Join exact row references only, with an unchanged binding across both
+    # comparisons. Account and program groupings can project different people.
+    chains = []
+    count = 0
+    for (field, end), paths in edges.items():
+        for middle, kind, last in paths:
+            for start, first, bridge in edges.get((field, middle), ()):
+                if bridge != kind:
+                    continue
+                count += 1
+                if len(chains) < 5:
+                    chains.append(
+                        dict(
+                            field=field,
+                            stages=[first, kind, last],
+                            references=[start, middle, end],
+                        )
+                    )
+    return dict(current=current, chains=chains, chain_count=count)
+
+
+def referrals(review):
+    """Only fixed categories enter prompts. References stay in the report."""
+    result = {}
+    labels = {
+        "withdrawn": "An earlier link now has competing predecessors. Recheck attribution.",
+        "resolved": "A previously unmatched group now has one possible predecessor.",
+        "contested": "A previously unmatched group now has several possible predecessors.",
+    }
+
+    def refer(field, label, refs):
+        owner = {"actor": "identity_access", "program": "threat_hunting"}[field]
+        for role in (owner, "incident_scoping"):
+            options = result.setdefault(role, {})
+            citations = options.setdefault(label, [])
+            for ref in refs:
+                if ref not in citations and len(citations) < 12:
+                    citations.append(ref)
+
+    for row in review.get("current", []):
+        for revision in row["revisions"]:
+            refer(
+                row["field"],
+                labels[revision["change"]],
+                [revision["ref"], *revision["before"], *revision["after"]],
+            )
+    for chain in review.get("chains", []):
+        refer(
+            chain["field"],
+            "Two time comparisons share an exact middle group. Test whether coincidence could explain the sequence.",
+            chain["references"],
+        )
+    return result
