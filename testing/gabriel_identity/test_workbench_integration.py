@@ -2990,6 +2990,13 @@ def generated_supervisor(tmp_path,monkeypatch,request):
             return "unresolved"
         return dict(earlier=0,later=3,binding=1,seconds=60)
 
+    def transfer_choice(model, observations, check):
+        check()
+        assert model == "fixture"
+        assert observations == dict(sender="sent", receiver="received", approval="unknown", bytes="same")
+        return "authority" if request.node.callspec.params["purpose"] == "investigation" else "scope"
+
+    monkeypatch.setattr(hermes_dispatch.browser_delivery, "propose", transfer_choice)
     monkeypatch.setattr(hermes_dispatch.browser_timing,"revise",revise)
 
     monkeypatch.setattr(hermes_dispatch.browser_timing, "propose", propose)
@@ -3187,6 +3194,9 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert report["deliveries"][0]["state"] == "reported_delivery"
         for surface in (data,review,download):
             assert "matching delivery (internal scope)" in surface
+            assert ("Local model recommendation" in surface) is generated_supervisor
+            assert ("Model disagreement" in surface) is (generated_supervisor and purpose == "performance_test")
+            assert "transfer_review" not in surface
             assert all(x not in surface for x in ("batch-77","package-96","depot-45"))
         for side, ref in transfer_refs.items():
             number = re.search(rf"  {side} \[(\d+)\]", download)[1]

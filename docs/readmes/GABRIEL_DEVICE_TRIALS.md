@@ -650,3 +650,29 @@ In [the recorded offline trials](../../testing/gabriel_browser/exams/device_foll
 These are synthetic tests of explicit relationships. They do not measure discovery of an intrusion from unstructured logs, independent model reasoning by every specialist or performance on the withheld incident. No weights were updated.
 
 Both generated seven-system trials matched all seven citations and parent relationships. The first ended with a block and went to threat hunting. The second ended with an account change and went to identity review. Across all five runs, each completed 23 captures with 13 ready reviews and zero pending. The local checks also covered 251 targeted tests, 20 temporary Workbench integration cases, mobile refresh, package verification, picker consent, view memory and parallel channels.
+
+### Local transfer escalation
+
+The [development results](../../testing/gabriel_browser/exams/device_followups/escalation.json) include the initial failures. A single numbered choice agreed with the transfer rubric on two of five exercises. The model recommended checking approved scope for both a denied delivery and an undocumented one. It recommended escalation for a blocked transfer. The required urgent review survived the incorrect model choice.
+
+The revised local reviewer first checks the receipt against the sender and the byte comparison. Only consistent delivery can proceed to a separate authorization review. Each stage must return the exact observations along with a recommendation. Invalid readings leave the rules in control. The case room checks recommendations against the current evidence, flags disagreements, and withdraws stale advice. A contributing tab can prioritize an already observed read-only view for the follow-up. No response action or notification runs automatically.
+
+| Exercise | Revised response | Cited capture positions |
+|---|---|---|
+| decision-delivered | Prompt review of denied delivery | 5, 13, 22 |
+| decision-refused | Check for retries | 8, 13, 22 |
+| decision-unverified | Verify authorization | 13, 22 |
+| decision-permitted | Verify approved scope | 5, 10, 22 |
+| decision-mismatch | Reconcile sources | 8, 13, 22 |
+
+Each revised run completed 25 simulated captures on three tabs with 13 ready specialist reviews. The exercises varied identifiers, volumes, clocks and navigation order within the same five development families. The sensor records referred to different systems. The five model recommendations agreed with the rubric, and the five rules-only runs reached the same case actions. These exercises measure agreement and citation accuracy. They cannot establish an advantage over rules, specialist independence or general incident detection. The separate 36-combination check covers the minimized receipt interface, including repeated prompts when authorization is irrelevant.
+
+Recompile the local supervisor and use the exercise names above with the Mac trial launcher. The matrix can also run directly on a Mac with the system model available.
+
+```sh
+work=$(mktemp -d)
+swiftc -parse-as-library tooling/scripts/gabriel_on_device.swift -o "$work/supervisor"
+python3 -B -m testing.gabriel_browser.transfer_matrix_mac --model "$work/supervisor"
+```
+
+The model considers at most one eligible group per new capture. Mixed-job pages, ambiguous outcomes and incomplete evidence can remain under rules-only review. Distinct tabs can mirror one source. Approval scope, independent provenance and actual data loss still require investigation.

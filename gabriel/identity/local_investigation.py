@@ -1143,12 +1143,16 @@ def review_packets(sequence, document, samples):
 
 
 def public_routing(routing):
-    if not routing or "timing_test" not in routing.get("supervision", {}):
+    if not routing or not {"timing_test", "transfer_review"}.intersection(
+        routing.get("supervision", {})
+    ):
         return routing
     return dict(
         routing,
         supervision={
-            k: v for k, v in routing["supervision"].items() if k != "timing_test"
+            k: v
+            for k, v in routing["supervision"].items()
+            if k not in {"timing_test", "transfer_review"}
         },
     )
 
@@ -1307,6 +1311,7 @@ def coordinate(case, samples):
     conflicts = list(conflicting_alerts(samples))
     traces = browser_traces.assess(samples)
     deliveries = browser_delivery.assess(samples)
+    browser_delivery.replay(deliveries, samples)
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))
@@ -1347,6 +1352,7 @@ def coordinate(case, samples):
                 if c["state"] == "disputed" and c["owner"] != "incident_scoping"
             ],
             traces=traces,
+            deliveries=deliveries,
         ),
         priorities=priorities,
         roles=roles,
@@ -1359,6 +1365,7 @@ def coordinate(case, samples):
         exchanges=exchanges,
         attack_status="unknown",
         model_used=bool(timing_checks)
+        or any("recommendation" in d for d in deliveries)
         or any(
             (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
         ),
@@ -1671,6 +1678,14 @@ class LocalRoom:
             item["routing"] = dict(supervision=dict(timing_test=timing_test))
             samples[-1] = dict(samples[-1], routing=item["routing"])
         report = coordinate(self.case, samples)
+        transfer_review = browser_delivery.decide(
+            report["deliveries"],
+            samples,
+            lambda query, cancelled: hermes_dispatch.request(
+                self.queue, query, cancelled
+            ),
+            stale,
+        )
         gaps = [k for k, v in report["roles"].items() if not has_review(v)]
         with self.lock:
             if self.closed:
@@ -1802,6 +1817,8 @@ class LocalRoom:
                 prior=prior,
                 conflict=packet["conflict"],
             )
+            if transfer_review and not stale():
+                decision["transfer_review"] = transfer_review
             if timing_test and not stale():
                 decision["timing_test"] = timing_test
             if preferred:
@@ -1955,6 +1972,15 @@ class LocalRoom:
                 if sha256(url.encode()).digest() not in seen
             ]
             offered = {}
+            # A receipt on another tab can reopen a question on the sender's
+            # tab. Derive the hint anew so a withdrawn review cannot persist.
+            here = {s["evidence"] for s in self.samples if s["tab"] == tab}
+            for group in self.report.get("deliveries", ()):
+                owner = group.get("followup_owner")
+                if owner and here.intersection(group["evidence"]):
+                    for url in available:
+                        if module_role(url) == owner:
+                            offered.setdefault(url, [])
             for q in sorted(
                 questions,
                 key=lambda q: (

@@ -32,6 +32,16 @@ def main():
             "mismatch",
             "refused",
             "permitted",
+            *(
+                "decision-" + case
+                for case in (
+                    "permitted",
+                    "delivered",
+                    "mismatch",
+                    "refused",
+                    "unverified",
+                )
+            ),
         ],
     )
     parser.add_argument("--image", required=True)

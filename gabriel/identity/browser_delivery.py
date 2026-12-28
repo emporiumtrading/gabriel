@@ -3,7 +3,6 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 import re
 
-from gabriel.identity import browser_table_facts as tables
 
 REQUIRED = set(
     "event_time host transfer_id object_id destination_id destination_scope record_type outcome bytes".split()
@@ -16,6 +15,8 @@ OUTCOMES = {
 
 
 def header(cells):
+    from gabriel.identity import browser_table_facts as tables
+
     names = [x.replace(" ", "_") for x in cells]
     names = [
         tables.EVENT_COLUMNS.get(x, x) if x != "origin_host" else "host" for x in names
@@ -28,6 +29,8 @@ def header(cells):
 
 
 def parse(case, row, when):
+    from gabriel.identity import browser_table_facts as tables
+
     role, state = row["record_type"], row["outcome"]
     if state not in OUTCOMES.get(role, ()) or row["destination_scope"] not in {
         "internal",
@@ -198,3 +201,206 @@ def questions(results):
             summary=item["summary"],
             evidence=item["evidence"],
         )
+
+
+# The model receives observations only. The policy check is recomputed on replay.
+ACTIONS = {
+    "escalate": "Prompt review of a delivery reported as denied",
+    "scope": "Verify that reported approval covers this delivery",
+    "authority": "Obtain the missing authorization decision",
+    "retry": "Check for retries after a blocked or rejected transfer",
+    "reconcile": "Reconcile conflicting transfer records",
+}
+FOLLOWUPS = {
+    "escalate": (
+        "response_remediation",
+        "Review response readiness and dependencies before proposing containment.",
+    ),
+    "scope": (
+        "incident_scoping",
+        "Compare approved scope with affected objects and recipients.",
+    ),
+    "authority": (
+        "identity_access",
+        "Check the authorization audit trail for the actor and destination.",
+    ),
+    "retry": (
+        "threat_hunting",
+        "Look for separate attempts following the interruption.",
+    ),
+    "reconcile": (
+        "dfir_evidence",
+        "Compare original records and verify the conflicting observations.",
+    ),
+}
+EXPECTED = {"denied": "escalate", "approved": "scope", "unknown": "authority"}
+
+
+def observations(group, samples):
+    if group["state"] not in {"reported_delivery", "interrupted", "disputed"}:
+        return
+    sides = group["sides"]
+    if not {"sender", "receiver"} <= sides.keys():
+        return
+    # Do not mix multiple jobs on a shared page. Only review a unique binding.
+    rows = [
+        row
+        for sample in samples
+        if sample["evidence"] in group["evidence"]
+        for row in sample.get("transfers", ())
+    ]
+    if len({row["key"] for row in rows}) != 1:
+        return
+    values = {}
+    for role in OUTCOMES:
+        claims = {row["state"] for row in rows if row["role"] == role}
+        if len(claims) > 1:
+            return
+        values[role] = next(iter(claims), "unknown")
+    if values["sender"] == "pending":
+        return
+    values["bytes"] = (
+        "same"
+        if len({r["size"] for r in rows if r["role"] != "approval"}) == 1
+        else "different"
+    )
+    # Only submit disagreements the model can inspect from the minimized inputs.
+    if group["state"] == "disputed" and not (
+        values["receiver"] == "received"
+        and (values["sender"] != "sent" or values["bytes"] == "different")
+    ):
+        return
+    return values
+
+
+def validate_observations(values):
+    domains = dict(OUTCOMES, bytes={"same", "different"})
+    if (
+        type(values) is not dict
+        or values.keys() != domains.keys()
+        or any(
+            type(values[k]) is not str or values[k] not in options
+            for k, options in domains.items()
+        )
+    ):
+        raise ValueError("Invalid transfer observations")
+    return values
+
+
+def propose(model, values, check):
+    import json
+    import subprocess
+
+    validate_observations(values)
+
+    def review(prompt, expected, options):
+        check()
+        reply = subprocess.run(
+            [model],
+            input=prompt + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        check()
+        if len(reply.stdout) > 512:
+            raise ValueError("Oversized recommendation")
+        result = json.loads(reply.stdout)
+        if type(result) is not dict:
+            raise ValueError("Missing review")
+        choice = result.pop("recommendation", None)
+        if (
+            type(choice) is not str
+            or choice not in options
+            or result.keys() != expected.keys()
+            or any(
+                type(result[k]) is not type(v) or result[k] != v
+                for k, v in expected.items()
+            )
+        ):
+            raise ValueError("Unverified transfer reading")
+        return choice
+
+    sent = values["sender"] == "sent"
+    equal = values["bytes"] == "same"
+    receipt = values["receiver"]
+    prompt = f"Receipt evidence review. Receiver: {receipt}. Sender reported sent: {str(sent).lower()}. Byte counts equal: {str(equal).lower()}."
+    if not sent and receipt == "received":
+        prompt += " No send was reported. A receipt without a send is contradictory."
+    choice = review(
+        prompt,
+        dict(receipt=receipt, sent=sent, equal=equal),
+        {"retry", "reconcile", "permission"},
+    )
+    if choice != "permission":
+        return choice
+    if not sent or not equal or receipt != "received":
+        raise ValueError("Receipt does not support permission review")
+    permission = values["approval"]
+    return review(
+        f"Permission evidence review. Authorization: {permission}.",
+        dict(permission=permission),
+        {"scope", "authority", "escalate"},
+    )
+
+
+def fingerprint(group, values):
+    from hashlib import sha256
+    import json
+
+    return sha256(
+        json.dumps([group["state"], group["sides"], values], sort_keys=True).encode()
+    ).hexdigest()
+
+
+def decide(groups, samples, ask, cancelled):
+    for group in groups:
+        if samples[-1]["evidence"] not in group["evidence"]:
+            continue
+        values = observations(group, samples)
+        if not values:
+            continue
+        choice = ask(dict(disposition=values), cancelled)
+        if type(choice) is str and choice in ACTIONS and not cancelled():
+            return dict(binding=fingerprint(group, values), choice=choice)
+        return
+
+
+def replay(groups, samples):
+    for group in groups:
+        values = observations(group, samples)
+        if not values:
+            continue
+        binding = fingerprint(group, values)
+        for sample in reversed(samples):
+            decision = (
+                (sample.get("routing") or {})
+                .get("supervision", {})
+                .get("transfer_review")
+            )
+            if (
+                not isinstance(decision, dict)
+                or decision.get("binding") != binding
+                or sample["evidence"] not in group["evidence"]
+            ):
+                continue
+            choice = decision.get("choice")
+            if type(choice) is not str or choice not in ACTIONS:
+                continue
+            expected = {"interrupted": "retry", "disputed": "reconcile"}.get(
+                group["state"], EXPECTED[group["authority"]]
+            )
+            group["recommendation"] = choice
+            group["agreement"] = choice == expected
+            owner, question = FOLLOWUPS[choice if choice == expected else "reconcile"]
+            group["followup_owner"] = owner
+            group["summary"] += " Local model recommendation · " + ACTIONS[choice] + "."
+            if choice != expected:
+                group["summary"] += (
+                    " Model disagreement. Analyst review required. Evidence check · "
+                    + ACTIONS[expected]
+                    + "."
+                )
+            group["summary"] += " " + question
+            break

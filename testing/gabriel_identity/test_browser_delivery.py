@@ -178,3 +178,212 @@ def test_shuffled_manifests(seed):
         ) == (approval == "denied" and outcome == "received")
         assert key not in render(room)
         room.close()
+
+
+@pytest.mark.parametrize(
+    "permission,choice,action,agreed",
+    [
+        ("approved", "scope", "Verify approved scope", True),
+        ("denied", "escalate", "Prompt review", True),
+        ("unknown", "authority", "Verify authorization", True),
+        ("denied", "scope", "Prompt review", False),
+        ("approved", "escalate", "Review model disagreement", False),
+        ("unknown", "invalid", "Verify authorization", None),
+    ],
+)
+def test_recommendation_is_cited_and_revocable(
+    monkeypatch, permission, choice, action, agreed
+):
+    from gabriel.identity import hermes_dispatch
+    from test_browser_timing import capture
+
+    room = LocalRoom(uuid4())
+    refs = [record(room, 1, row("sender", "sent"))]
+    if permission != "unknown":
+        refs.append(record(room, 2, row("approval", permission, 1, "0")))
+    values = capture(room, "unused", 4, "Observed")
+    values["content"] = row("receiver", "received", 5)
+    packets = []
+
+    def request(root, packet, cancelled):
+        hermes_dispatch.validated(packet)
+        if "disposition" in packet:
+            packets.append(packet)
+            return choice
+        return None
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+    plan = room.plan(room.case, [], **values)
+    assert packets == [
+        dict(
+            disposition=dict(
+                sender="sent", receiver="received", bytes="same", approval=permission
+            )
+        )
+    ]
+    values["orientation"]["supervision"] = plan
+    room.record(room.case, **values)
+    (group,) = room.report["deliveries"]
+    assert group.get("agreement") is agreed
+    assert group.get("followup_owner") == (
+        "dfir_evidence"
+        if agreed is False
+        else {
+            "escalate": "response_remediation",
+            "scope": "incident_scoping",
+            "authority": "identity_access",
+        }.get(choice)
+    )
+    assert "transfer_review" not in str(room.report)
+    assert room.report["incident_brief"]["action"] == action
+    assert set(room.report["incident_brief"]["evidence"]) == set(
+        refs + [values["evidence"]]
+    )
+    assert ("Model disagreement" in render(room)) == (agreed is False)
+    assert ("Local model recommendation" in render(room)) == (agreed is not None)
+    record(room, 4, row("receiver", "received", 5, "121"))
+    assert "Local model recommendation" not in render(room)
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+
+
+def test_disposition_rejects_free_text_and_extra_fields():
+    from gabriel.identity.hermes_dispatch import validated
+
+    packet = dict(sender="sent", receiver="received", approval="unknown", bytes="same")
+    for bad in [
+        None,
+        [],
+        {},
+        dict(packet, sender="actor-19"),
+        dict(packet, bytes=123),
+        dict(packet, host="example"),
+        dict(packet, approval=["approved"]),
+    ]:
+        with pytest.raises(ValueError):
+            validated(dict(disposition=bad))
+
+
+def test_cancellation_discards_advice():
+    from gabriel.identity import browser_delivery
+
+    room = LocalRoom(uuid4())
+    record(room, 1, row("sender", "sent"))
+    record(room, 2, row("receiver", "received", 5))
+    assert (
+        browser_delivery.decide(
+            room.report["deliveries"],
+            room.samples,
+            lambda *_: "authority",
+            lambda: True,
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "unbound",
+        "wrong_type",
+        "extra",
+        "invalid_action",
+        "invalid_permission",
+        "old_binary",
+        "oversize",
+        None,
+    ],
+)
+def test_native_receipt_must_match_before_permission_review(monkeypatch, error):
+    import json
+    import subprocess
+    from gabriel.identity import browser_delivery
+
+    calls = []
+
+    def reply(cmd, **kwargs):
+        calls.append(kwargs["input"])
+        if len(calls) == 1:
+            answer = dict(
+                receipt="received", sent=True, equal=True, recommendation="permission"
+            )
+            if error == "unbound":
+                answer["receipt"] = "rejected"
+            if error == "wrong_type":
+                answer["sent"] = 1
+            if error == "extra":
+                answer["extra"] = "raw"
+            if error == "invalid_action":
+                answer["recommendation"] = "scope"
+            if error == "old_binary":
+                answer = 0
+            if error == "oversize":
+                answer["extra"] = "x" * 600
+        else:
+            answer = dict(
+                permission="approved" if error == "invalid_permission" else "denied",
+                recommendation="escalate",
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(answer))
+
+    monkeypatch.setattr(subprocess, "run", reply)
+    values = dict(sender="sent", receiver="received", approval="denied", bytes="same")
+    if error:
+        with pytest.raises(ValueError):
+            browser_delivery.propose("model", values, lambda: None)
+    else:
+        assert browser_delivery.propose("model", values, lambda: None) == "escalate"
+    assert len(calls) == (2 if error in {None, "invalid_permission"} else 1)
+    assert "denied" not in calls[0]
+
+
+def test_native_closing_decision_cannot_bypass_receipt_conflict(monkeypatch):
+    import subprocess
+    from gabriel.identity import browser_delivery
+
+    calls = []
+
+    def propose(cmd, **kwargs):
+        calls.append(kwargs["input"])
+        return subprocess.CompletedProcess(
+            cmd,
+            0,
+            stdout='{"sent":true,"receipt":"received","equal":false,"recommendation":"permission"}',
+        )
+
+    monkeypatch.setattr(subprocess, "run", propose)
+    values = dict(
+        sender="sent", receiver="received", approval="approved", bytes="different"
+    )
+    with pytest.raises(ValueError):
+        browser_delivery.propose("model", values, lambda: None)
+    assert len(calls) == 1
+
+
+def test_new_receipt_redirects_only_contributing_tabs_until_withdrawal(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from test_browser_timing import capture
+
+    room = LocalRoom(uuid4())
+    for tab, content in [("one", row("sender", "sent")), ("other", "Overview")]:
+        values = capture(room, "unused", 4, "Observed")
+        values.update(lease=tab, content=content)
+        room.record(room.case, **values)
+    assert room.pending_routes("one") == []
+    values = capture(room, "unused", 4, "Observed")
+    values["content"] = row("receiver", "received", 5)
+    monkeypatch.setattr(
+        hermes_dispatch,
+        "request",
+        lambda root, packet, cancelled: "authority"
+        if "disposition" in packet
+        else None,
+    )
+    values["orientation"]["supervision"] = room.plan(room.case, [], **values)
+    room.record(room.case, **values)
+    audit = values["orientation"]["read_only_candidates"][0]
+    assert room.pending_routes("one") == [audit]
+    assert room.pending_routes("other") == []
+    assert room.report["deliveries"][0]["followup_owner"] == "identity_access"
+    record(room, 4, row("sender", "failed"))
+    assert room.pending_routes("one") == []
+    assert "followup_owner" not in room.report["deliveries"][0]

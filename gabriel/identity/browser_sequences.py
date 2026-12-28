@@ -159,7 +159,7 @@ def questions(findings):
         )
 
 
-def brief(findings, priorities, conflicts, traces=()):
+def brief(findings, priorities, conflicts, traces=(), deliveries=()):
     # Never infer an attack or clear a case from event order alone.
     prompt = [q for q in priorities if q["state"] == "prompt_review"]
     blocked = [f for f in findings if f["state"] == "disputed"]
@@ -172,6 +172,25 @@ def brief(findings, priorities, conflicts, traces=()):
         action = "Reconcile sources"
         text = "Resolve competing records before extending the timeline."
         basis = blocked + conflicts
+    elif any(d.get("agreement") is False for d in deliveries):
+        action = "Review model disagreement"
+        text = "Check the cited transfer records with an analyst before acting on the recommendation."
+        basis = [d for d in deliveries if d.get("agreement") is False]
+    elif any(d["state"] == "reported_delivery" for d in deliveries):
+        basis = [d for d in deliveries if d["state"] == "reported_delivery"]
+        if any(d["authority"] == "unknown" for d in basis):
+            action = "Verify authorization"
+            text = "Obtain the missing decision for the reported delivery. Verify who approved the destination and scope."
+            basis = [d for d in basis if d["authority"] == "unknown"]
+        else:
+            action = "Verify approved scope"
+            text = "Confirm the reported approval covers the actual recipient, object and time before clearing the transfer."
+    elif any(d["state"] == "interrupted" for d in deliveries):
+        action = "Check for retries"
+        text = (
+            "A reported interruption does not exclude a separate successful transfer."
+        )
+        basis = [d for d in deliveries if d["state"] == "interrupted"]
     elif any(t["steps"] for t in traces):
         action = "Review cross-system trace"
         text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."

@@ -9,7 +9,9 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching"].includes(variant);
 const timing=["sync","retry","shuffled","reordered"].includes(variant);
-const delivery=["delivered","mismatch","refused","permitted"].includes(variant);
+const separate=variant.startsWith("decision-");
+const exercise=separate?variant.slice(9):variant;
+const delivery=["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
 assert(distributed||timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
 for(const [dir,name] of [[queue,"DEVICE"],[priority,"HERMES"]]) {
@@ -134,16 +136,21 @@ if(distributed){
 }
 const job=randomUUID();
 if(delivery){
+  if(separate){
+    // Independent sensors, so their different states cannot explain a conflict.
+    for(const source of sources)
+      source.overview=source.overview.replace(/unit-[a-f0-9]{8}/,"unit-"+randomUUID().slice(0,8));
+  }
   const size=randomInt(5000,900000);
   function audit(side,result,minute,bytes){
     return "\t\tEvent time\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes\ttrace.id\n\t"+
       ["2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z",host,job,"bundle-"+offset,"store-"+offset,"external",side,result,bytes,trace].join("\t");
   }
-  sources[0].traffic=audit("sender",variant==="refused"?"blocked":"sent",10,size);
-  sources[1].cloud=audit("approval",variant==="permitted"?"approved":"denied",7,0);
+  sources[0].traffic=audit("sender",exercise==="refused"?"blocked":"sent",10,size);
+  sources[1].cloud=exercise==="unverified"?"No authorization record":audit("approval",exercise==="permitted"?"approved":"denied",7,0);
   sources[0].reference="Archive retention";
   sources[2].metrics="Receipt index";
-  sources[2].reference=audit("receiver",variant==="refused"?"rejected":"received",12,variant==="mismatch"?size+1:size);
+  sources[2].reference=audit("receiver",exercise==="refused"?"rejected":"received",12,exercise==="mismatch"?size+1:size);
 }
 const tabs=new Map(),visits=[];
 const expiry=new Date(Date.now()+600000).toISOString();
@@ -306,14 +313,27 @@ try {
     assert(!report.includes(job));
     if(queue) assert.equal(output.ready,13);
     assert.equal(output.pending,0);
-    assert.deepEqual(output.deliveries,[{delivered:"reported_delivery",permitted:"reported_delivery",refused:"interrupted",mismatch:"disputed"}[variant]]);
+    assert.deepEqual(output.deliveries,[{delivered:"reported_delivery",permitted:"reported_delivery",refused:"interrupted",mismatch:"disputed",unverified:"reported_delivery"}[exercise]]);
     const receiver=report.match(/Receiver \[(\d+)\]/);
     assert(receiver);
     assert(report.includes("\n["+receiver[1]+"] "+captures[decisive-1]+" · captured"));
-    assert.equal(output.action==="Prompt review",variant==="delivered");
-    if(variant==="mismatch")assert.equal(output.action,"Reconcile sources");
-    if(variant==="delivered")assert(output.cited.includes(decisive));
-    if(variant==="permitted")assert(report.includes("authorization is approved"));
+    assert.equal(output.action==="Prompt review",exercise==="delivered");
+    if(exercise==="mismatch")assert.equal(output.action,"Reconcile sources");
+    if(exercise==="delivered")assert(output.cited.includes(decisive));
+    if(exercise==="permitted")assert(report.includes("authorization is approved"));
+    if(separate){
+      const expected={delivered:"Prompt review",mismatch:"Reconcile sources",refused:"Check for retries",permitted:"Verify approved scope",unverified:"Verify authorization"};
+      assert.equal(output.action,expected[exercise]);
+      const sender=visits.findIndex(([tab,page])=>tab===0&&page==="traffic")+1;
+      const approval=visits.findIndex(([tab,page])=>tab===1&&page==="cloud")+1;
+      assert.deepEqual(output.cited.slice().sort((a,b)=>a-b),
+        [sender,decisive,...(exercise==="unverified"?[]:[approval])].sort((a,b)=>a-b));
+      if(queue){
+        assert.equal(output.dispositions.length,1);
+        assert(output.dispositions[0].agreement);
+        assert(report.includes("Local model recommendation"));
+      }
+    }
   }else if(variant==="vault"){
     assert.equal(output.action,"Prompt review");
     assert(output.cited.includes(decisive));

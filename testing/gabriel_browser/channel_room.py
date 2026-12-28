@@ -102,6 +102,11 @@ def serve(room):
                     for x in report["timing_checks"]
                 ],
                 coverage=report["view_coverage"],
+                dispositions=[
+                    dict(choice=d["recommendation"], agreement=d["agreement"])
+                    for d in report["deliveries"]
+                    if "recommendation" in d
+                ],
                 deliveries=[d["state"] for d in report["deliveries"]],
                 action=brief.get("action"),
                 status=report["attack_status"],

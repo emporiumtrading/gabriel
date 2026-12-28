@@ -6,7 +6,7 @@ import re
 import time
 import subprocess
 from uuid import uuid4
-from gabriel.identity import browser_timing, browser_traces
+from gabriel.identity import browser_timing, browser_traces, browser_delivery
 
 ROLES = frozenset(
     "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
@@ -53,6 +53,9 @@ TRANSFER_GUIDANCE = {
 
 
 def validated(packet):
+    if type(packet) is dict and set(packet) == {"disposition"}:
+        browser_delivery.validate_observations(packet["disposition"])
+        return packet
     if (
         type(packet) is dict
         and "trace_state" in packet
@@ -160,6 +163,14 @@ def request(root, packet, cancelled, timeout=25):
         while not cancelled() and time.monotonic() < deadline:
             if reply.exists():
                 role = read(reply)
+                if "disposition" in packet:
+                    return (
+                        role
+                        if type(role) is str
+                        and role in browser_delivery.ACTIONS
+                        and not cancelled()
+                        else None
+                    )
                 if "revise" in packet:
                     if role is None or cancelled():
                         return None
@@ -216,10 +227,14 @@ def serve(root, supervisor, stop):
 
         try:
             packet = validated(read(query))
-            if "design" in packet or "revise" in packet:
+            if "design" in packet or "revise" in packet or "disposition" in packet:
                 model = getattr(supervisor, "model", None)
                 proposal = None
-                if model and "revise" in packet:
+                if model and "disposition" in packet:
+                    proposal = browser_delivery.propose(
+                        model, packet["disposition"], check
+                    )
+                elif model and "revise" in packet:
                     proposal = browser_timing.revise(
                         model,
                         packet["revise"],

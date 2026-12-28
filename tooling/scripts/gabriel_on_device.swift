@@ -41,11 +41,49 @@ struct ClosingDecision {
     var index: Int
 }
 
+@Generable
+struct ReceiptReview: Codable {
+    @Guide(description: "Receiver outcome in the supplied record", .anyOf(["received", "rejected"]))
+    var receipt: String
+    @Guide(description: "Did the sender report sent?")
+    var sent: Bool
+    @Guide(description: "Are byte counts the same?")
+    var equal: Bool
+    @Guide(description: "Choose retry for rejection, reconcile for contradictory receipt, or permission for consistent delivery", .anyOf(["retry", "reconcile", "permission"]))
+    var recommendation: String
+}
+
+@Generable
+struct PermissionReview: Codable {
+    @Guide(description: "Recorded authorization", .anyOf(["approved", "denied", "unknown"]))
+    var permission: String
+    @Guide(description: "Review for this decision", .anyOf(["escalate", "scope", "authority"]))
+    var recommendation: String
+}
+
 @main
 struct Supervisor {
     static func main() async {
         guard SystemLanguageModel.default.isAvailable, let line = readLine(),
               line.utf8.count <= 7000 else { exit(2) }
+        if line.hasPrefix("Receipt evidence review.") {
+            let reviewer = LanguageModelSession(instructions:
+                "Evaluate the transfer evidence. If receiver rejected, choose retry regardless of size. If receiver received, require sent and same byte counts to proceed to permission. Otherwise reconcile.")
+            guard let response = try? await reviewer.respond(to: line, generating: ReceiptReview.self,
+                options: GenerationOptions(sampling: .greedy)),
+                let data = try? JSONEncoder().encode(response.content) else { exit(3) }
+            print(String(decoding: data, as: UTF8.self))
+            return
+        }
+        if line.hasPrefix("Permission evidence review.") {
+            let reviewer = LanguageModelSession(instructions:
+                "Decide how to review a matching delivery. Denied means escalate. Unknown means authority. Approved means scope. Never assume approval.")
+            guard let response = try? await reviewer.respond(to: line, generating: PermissionReview.self,
+                options: GenerationOptions(sampling: .greedy)),
+                let data = try? JSONEncoder().encode(response.content) else { exit(3) }
+            print(String(decoding: data, as: UTF8.self))
+            return
+        }
         if line.hasPrefix("Closing evidence review.") {
             let reviewer = LanguageModelSession(instructions:
                 "Act as the assigned defensive reviewer. Evaluate the existing evidence, without planning new collection. Read the measured intersection count before selecting an option. Zero means there is no corroborated path. A lead can be real even while attribution and impact remain unknown.")
