@@ -85,7 +85,7 @@ def pending_checks(report, addressed=()):
     return list(dict.fromkeys(checks))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None, pages=None):
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None, pages=None, case_questions=None):
     # Replay whole runs newest first. Keep the existing total read budget,
     # including one sentinel row to detect a partial oldest run.
     rows = conn.execute(
@@ -122,6 +122,8 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
             samples = update_views(samples, item)
         states = {} if operations is not None else None
         report = coordinate(str(case), samples, operation_states=states)
+        if case_questions is not None and pending is not None:
+            case_questions.remember(case, samples, report, coverage.visited)
         if pages is not None:
             from gabriel.identity.route_learning import observed_pages
             for digest, role in observed_pages(samples, report).items():
@@ -164,7 +166,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
         # A newer evidence-backed review supersedes older routing hints for
         # that specialty. It does not settle any individual incident.
         addressed.update(reviewed)
-        if operations is None and pages is None and addressed.issuperset(report["roles"]):
+        if operations is None and pages is None and case_questions is None and addressed.issuperset(report["roles"]):
             break
     return gaps or []
 

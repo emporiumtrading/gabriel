@@ -39,7 +39,7 @@ QUESTIONS = {
 }
 
 
-def _changes(samples, eligible):
+def _measurements(samples, eligible):
     """Only compare validated rows on the same tab with the same subject and measurement."""
     groups = defaultdict(list)
     for sample in samples:
@@ -69,7 +69,11 @@ def _changes(samples, eligible):
             instant = datetime.fromisoformat(fact["event_time"].replace("Z", "+00:00"))
             groups[key].append((instant, ref, issue, normal, seconds))
 
-    for (_, _, kind, name, _), rows in groups.items():
+    return groups
+
+
+def _changes(samples, eligible):
+    for (_, _, kind, name, _), rows in _measurements(samples, eligible).items():
         if len(rows) < 2:
             continue
         latest = max(row[0] for row in rows)
@@ -177,3 +181,101 @@ def resume(packet, report, tab, current):
     groups = outstanding(report, tab, packet["options"])
     packet.update(options=list(groups), role_signals=groups)
     return True
+
+
+
+class CaseQuestions:
+    """Transient index reconstructed newest-first from verified same-case runs."""
+
+    def __init__(self, case):
+        self.case = str(case)
+        self.pages = {}
+
+    @staticmethod
+    def readings(sample, report):
+        stats = sample.get("table_stats", {})
+        if not stats.get("accepted") or stats.get("skipped") or stats.get("provisional"):
+            return
+        ref = sample["evidence"]
+        owners = catalog_checks()
+        ran = {run["name"] for owner, result in report["roles"].items()
+               for run in result["additional_skills"]
+               if run["executed"] and owners.get(run["name"]) == owner and ref in run["evidence"]}
+        captured = datetime.fromisoformat(sample["when"].replace("Z", "+00:00"))
+        for (_, entity, kind, name, fields), rows in _measurements([sample], {ref}).items():
+            if name not in ran:
+                continue
+            at = max(row[0] for row in rows)
+            latest = [row for row in rows if row[0] == at]
+            if at > captured or len(latest) != 1:
+                continue
+            _, _, issue, normal, interval = latest[0]
+            yield (entity, kind, name, fields), (captured, at, issue, normal, interval)
+
+    def remember(self, case, samples, report, visited):
+        if str(case) != self.case:
+            raise ValueError("case_changed")
+        by_page = defaultdict(list)
+        for sample in samples:
+            by_page[sample["page"]].append(sample)
+        for page, views in by_page.items():
+            if page in self.pages:
+                continue
+            # Duplicate tabs may show different filters at the same URL.
+            self.pages[page] = {}
+            if len(views) == 1:
+                for key, (captured, at, issue, _, _) in self.readings(views[0], report):
+                    if issue:
+                        self.pages[page][key] = (captured, at)
+        for pages in visited.values():
+            for page in pages:
+                self.pages.setdefault(page, {})
+
+    def match(self, case, sample, report, options):
+        if str(case) != self.case or not (prior := self.pages.get(sample["page"])):
+            return {}
+        groups = {}
+        for key, (captured, at, _, normal, interval) in self.readings(sample, report):
+            owner = catalog_checks()[key[2]]
+            if not normal or key not in prior or owner not in options:
+                continue
+            old_capture, old_at = prior[key]
+            if captured <= old_capture or at <= old_at or (at-old_at).total_seconds() < interval:
+                continue
+            code = "check_backfill" if key[1] == "telemetry_metric" else "check_disposition"
+            groups[owner] = [code]
+        return groups
+
+
+def rank_checks(packet, case, sample, report, history=None):
+    """Current questions outrank historical navigation hints. Never reuse old citations."""
+    from gabriel.identity import hermes_dispatch as routing
+
+    if (packet["conflict"] or packet.keys() - {"options", "prior", "gaps", "pending", "last", "conflict"}
+            or any(q["owner"] in packet["options"] and
+                   (q.get("outcome_change") or sample["evidence"] in q["evidence"])
+                   for q in report.get("event_questions", ()))):
+        return packet, False, {}
+    fresh = {key: value for key, value in packet.items() if key != "pending"}
+    ref = sample["evidence"]
+    if resume(fresh, report, sample["tab"], ref):
+        return fresh, True, {}
+    stats = sample.get("table_stats", {})
+    if not sample.get("table_kinds") or stats.get("skipped") or stats.get("provisional"):
+        return packet, False, {}
+    checks = [name for name in routing.cited_checks(report, ref)
+              if catalog_checks()[name] in packet["options"]]
+    if checks:
+        routing.bind_checks(fresh, checks, report, ref)
+        if any(fresh.get("check_signals", fresh.get("role_signals", {})).values()):
+            return fresh, False, {}
+    if history and not any(q["state"] == "prompt_review" for q in report["priorities"]):
+        recalled = history.match(case, sample, report, packet["options"])
+        if recalled:
+            fresh.pop("cited_checks", None)
+            fresh.pop("check_signals", None)
+            fresh.update(options=sorted(recalled), role_signals=recalled)
+            return fresh, False, recalled
+    if checks and "pending" not in packet:
+        return fresh, False, {}
+    return packet, False, {}

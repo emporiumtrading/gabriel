@@ -190,10 +190,14 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
         referrals = []
         operations = set()
         pages = {}
+        case_questions = None
         prior_permissions = False
         if room is not None and remember:
             prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
             from gabriel.identity.browser_review import previous_gaps
+            if prior_permissions:
+                from gabriel.identity.specialist_followups import CaseQuestions
+                case_questions = CaseQuestions(case_id)
             prior = previous_gaps(
                 service,
                 conn,
@@ -205,6 +209,7 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
                 comparisons=comparisons if prior_permissions else None,
                 operations=operations if prior_permissions else None,
                 pages=pages if prior_permissions else None,
+                case_questions=case_questions,
                 referrals=referrals if prior_permissions and room.reviews else None,
             )
             if pages:
@@ -213,13 +218,13 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
             pending.extend(role for role in unvisited if role not in pending)
         else:
             prior=[]
-    if room is not None and (room.queue or comparisons or operations):
+    if room is not None and (room.queue or comparisons or operations or (case_questions and any(case_questions.pages.values()))):
         from gabriel.identity.cases import iso
         lessons=[]
         if room.queue and remember and prior_permissions:
             from gabriel.identity.route_learning import examples
             lessons=examples(service.retrieve_memory(human,case_id),case_id)
-        value["supervision"]=room.plan(case_id,prior,pending=pending,comparisons=comparisons,referrals=referrals,operations=operations,lessons=lessons,lease=str(lease["id"]),evidence=str(parent_id),
+        value["supervision"]=room.plan(case_id,prior,case_questions=case_questions,pending=pending,comparisons=comparisons,referrals=referrals,operations=operations,lessons=lessons,lease=str(lease["id"]),evidence=str(parent_id),
             digest=artifact["digest"],when=iso(observation["observed_at"]).replace("+00:00","Z"),
             content=verified.decode("utf-8"),orientation=value,survey=snapshot)
         with connection(service._dsn) as conn:

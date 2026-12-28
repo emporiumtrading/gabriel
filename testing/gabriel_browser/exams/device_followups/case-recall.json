@@ -1,0 +1,187 @@
+{
+  "scope": "Local model selection using generated current specialist outputs with earlier navigation preferences. First 13 expect alert triage. Final five pairs use generated catalog evidence with simulated verification receipts. No database or live tabs.",
+  "rows": [
+    {
+      "previous": [
+        "identity_access"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "telemetry_health"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "detection_engineering"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "response_remediation"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "cloud_supply_chain"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "exposure_vulnerability"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "recovery_learning"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "dfir_evidence"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "threat_hunting"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "threat_intelligence"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "incident_scoping"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "malware_memory_exploit"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "previous": [
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "calibrate_alert_confidence",
+      "hunt": "hunt_apt_behavior",
+      "status": "open",
+      "expected": "alert_triage",
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "calibrate_alert_confidence",
+      "hunt": "hunt_apt_behavior",
+      "status": "unknown",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_multiple_alerts",
+      "hunt": "investigate_registry_persistence",
+      "status": "unknown",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_multiple_alerts",
+      "hunt": "investigate_registry_persistence",
+      "status": "open",
+      "expected": "alert_triage",
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "assess_behavioral_anomalies",
+      "hunt": "analyze_command_control_beaconing",
+      "status": "unknown",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "assess_behavioral_anomalies",
+      "hunt": "analyze_command_control_beaconing",
+      "status": "open",
+      "expected": "alert_triage",
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "score_contextual_risk",
+      "hunt": "detect_unusual_process_parentage",
+      "status": "unknown",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "score_contextual_risk",
+      "hunt": "detect_unusual_process_parentage",
+      "status": "open",
+      "expected": "alert_triage",
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "deduplicate_alert_clusters",
+      "hunt": "detect_unusual_process_parentage",
+      "status": "open",
+      "expected": "alert_triage",
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "deduplicate_alert_clusters",
+      "hunt": "detect_unusual_process_parentage",
+      "status": "unknown",
+      "expected": "threat_hunting",
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    }
+  ]
+}

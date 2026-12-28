@@ -1927,7 +1927,7 @@ class LocalRoom:
                     supporting.update(chain)
         return update_views(self.samples, item, supporting=supporting)
 
-    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), operations=(), lessons=(), **values):
+    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), operations=(), lessons=(), case_questions=None, **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -2168,16 +2168,12 @@ class LocalRoom:
             referral = next_question(offered, report)
             if referral:
                 packet["question"] = referral["step"]
-        general_route = (focus == "route" and not packet["conflict"] and not questions
-                         and not packet.keys() - {"options", "prior", "gaps", "last", "conflict"})
-        continuing = general_route and specialist_followups.resume(packet, report, item["tab"], item["evidence"])
-        if (general_route and not continuing and item["table_kinds"] and not item["table_stats"].get("skipped")
-                and not item["table_stats"].get("provisional")):
-            catalog = hermes_dispatch.catalog_checks()
-            checks = [name for name in hermes_dispatch.cited_checks(report, item["evidence"])
-                      if catalog[name] in options]
-            if checks:
-                hermes_dispatch.bind_checks(packet, checks, report, item["evidence"])
+        continuing, recalled = False, {}
+        if focus == "route" and not questions and not offered:
+            packet, continuing, recalled = specialist_followups.rank_checks(
+                packet, self.case, item, report, case_questions)
+            if "pending" not in packet and ("role_signals" in packet or "cited_checks" in packet):
+                relevant = []
         routed = "cited_checks" in packet or "role_signals" in packet
         if routed:
             lead, check_basis = hermes_dispatch.review_decision(self.queue, packet, stale)
@@ -2279,6 +2275,8 @@ class LocalRoom:
                 decision["check_owners"] = packet["options"]
                 if continuing:
                     decision["continued_check"] = True
+                if lead in recalled:
+                    decision["resume_question"] = specialist_followups.QUESTIONS[recalled[lead][0]]
             if preferred and not routed:
                 decision["reviewed_preference"] = preferred
             if relevant:

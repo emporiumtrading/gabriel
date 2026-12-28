@@ -390,3 +390,44 @@ def test_recovery_question_requires_both_views():
             assert ("A missing finding does not establish resolution" in text) == (count == 3)
             assert "Edge-51" not in text
     room.close()
+
+
+def test_prior_measurement_rebinds_to_new_case_view_only(monkeypatch):
+    from gabriel.identity.specialist_followups import CaseQuestions
+    from test_browser_table_facts import HEADER, ROW
+
+    old = LocalRoom(uuid4())
+    old.record(old.case, **navigation(1, "overview", HEADER + ROW))
+    rows = [dict(s, source_label="prior") for s in old.samples]
+    conn = SimpleNamespace(execute=lambda *args: SimpleNamespace(fetchall=lambda: rows))
+    monkeypatch.setattr(browser_review, "read_view", lambda *args: args[-1])
+    questions = CaseQuestions(old.case)
+    pending = []
+    prior = browser_review.previous_gaps(
+        None, conn, SimpleNamespace(organization_id=uuid4()), old.case, "current",
+        pending=pending, case_questions=questions,
+    )
+    fresh = LocalRoom(old.case)
+    healthy = ROW.replace("01:00:00", "02:00:00").replace("degraded", "healthy").replace("\t900\t5", "\t30\t5")
+    item = navigation(2, "overview", HEADER + healthy, links=["backups", "monitoring"])
+    item["when"] = "2026-01-03T00:00:00Z"
+    decision = fresh.plan(fresh.case, prior, pending=pending, case_questions=questions, **item)
+    assert decision["lead"] == "telemetry_health"
+    assert "Were missing events backfilled?" in decision["resume_question"]
+    item["orientation"]["supervision"] = decision
+    ordered = fresh.record(fresh.case, **item)
+    assert ordered[1] == "https://desk.invalid/monitoring"
+    assert not fresh.report["specialist_followups"]
+    for text in (build(fresh.run_id, fresh.samples, fresh.report, 1),
+                 browser_review.render("/case", fresh.report, 1)):
+        assert "Prior case question" in text and decision["resume_question"] in text
+        assert rows[0]["evidence"] not in text and "Edge-51" not in text
+    fresh.close()
+    old.close()
+
+
+def test_recall_controls():
+    from testing.gabriel_browser.case_recall_probe import all_roles, controls
+
+    assert controls() == {"telemetry": 19, "alerts": 19}
+    assert all_roles() == 13
