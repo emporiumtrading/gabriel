@@ -8,7 +8,9 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching","siblings","separate-parents"].includes(variant);
-const timing=["sync","retry","shuffled","reordered"].includes(variant);
+const solo=variant==="ledger-solo";
+const oneTable=solo||["ledger","ledger-conflict"].includes(variant);
+const timing=oneTable||["sync","retry","shuffled","reordered"].includes(variant);
 const control=variant==="audit-control";
 const labeled=control||variant==="audit-labels";
 const mixed=labeled||variant==="audit-mixed";
@@ -90,7 +92,7 @@ if(variant==="reordered"){
   minutes.file=randomInt(7,11);
   if(randomInt(2))[minutes.file,minutes.network]=[minutes.network,minutes.file];
 }
-if(variant==="shuffled"){
+if(variant==="shuffled"||oneTable){
   // Draw a fresh chronology independently of the page discovery order.
   const clock=[1,2,randomInt(5,9),randomInt(13,17)];
   for(const key of Object.keys(minutes))minutes[key]=clock.splice(randomInt(clock.length),1)[0];
@@ -109,6 +111,22 @@ if(timing){
   sources[1].events="Application inventory";
   sources[0].traffic="Throughput review";
   sources[0].reference=observation("authentication");
+}
+if(oneTable){
+  // One late table with shuffled event times and a different session on the same host.
+  sources[0].overview=sources[0].overview.split(observation("network"))[0];
+  sources[1].overview=sources[1].overview.split(observation("file"))[0];
+  sources[2].overview=sources[2].overview.split(observation("process"))[0];
+  const rows=["process","authentication","network","file"].map(key=>observation(key).split("\n")[1]);
+  rows.splice(1,0,event("Network",3,"Success").split("\n")[1].replace(trace,randomUUID().replaceAll("-","")));
+  if(variant==="ledger-conflict")rows.push(event("Process",minutes.process,"Success").split("\n")[1]);
+  sources[0].reference=[observation("file").split("\n")[0],...rows].join("\n");
+}
+if(solo){
+  // The only approved console must expose the activity table through a second-level view.
+  const all=Object.assign({},...sources);
+  all.overview=sources.map(source=>source.overview).join("\n");
+  sources.splice(0,sources.length,all);
 }
 const challenge=[];
 const spans=Array.from({length:7},()=>randomUUID().replaceAll("-","").slice(0,16));
@@ -313,7 +331,10 @@ try {
       assert.equal(result.status,0,result.stderr);
       Object.assign(surveys,JSON.parse(result.stdout));
     }
-    await api.handle({operation:"monitor-start",mode:"discover",approved:true});
+    if(solo)await rpc(id,"extended");
+    await api.handle({operation:"monitor-start",mode:"discover",approved:true,
+      ...(solo?{approvedViews:32,expectedLease:data.session.lease_id}:{})});
+    assert.equal(data.monitoring.approvedViews,solo?32:20);
   }
   for(let tick=0;tick<12;tick++){
     const pending=[...tabs.values()].filter(t=>t.data.monitoring.captures<Object.keys(sources[t.id]).length);
@@ -364,6 +385,11 @@ try {
   console.log(JSON.stringify({variant,visits,...evidence,...(timing?{minutes,blocked}:{})}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
+  if(solo){
+    assert(visits.every(([id])=>id===0));
+    assert.equal(visits.length,21);
+    assert.equal(output.pending,0);
+  }
   assert.deepEqual(output.coverage,{candidates:verifying?21:delivery?22:(timing||distributed||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
   const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
@@ -419,7 +445,20 @@ try {
       assert(!report.includes("from step"));
       if(variant==="collision")assert(output.trace_history.some(([,states])=>states.includes("identity_change")));
     }
+  }else if(variant==="ledger-conflict"){
+    if(queue)assert.equal(output.ready,13);
+    assert.equal(output.tests.length,0);
+    assert.deepEqual(output.sequences,[{state:"disputed",events:[]}]);
+    assert.equal(output.action,"Reconcile sources");
+    assert(report.includes("Ordering withheld"));
   }else if(timing){
+    if(oneTable){
+      assert(report.includes("One tab only."));
+      assert(report.includes("Validated activity rows 5"));
+      assert(!report.includes("Validated activity rows 2 "));
+      const order=Object.keys(minutes).sort((a,b)=>minutes[a]-minutes[b]);
+      assert.deepEqual(output.sequences,[{state:"ordered",events:order.map(k=>[k,k===blocked?"blocked":k==="file"?"observed":"success"])}]);
+    }
     if(queue){
       assert.equal(output.ready,13);
       assert(output.tests.length>=1);
@@ -434,7 +473,7 @@ try {
         const [,a,b,seconds]=test.summary.match(/tested (\w+) before (\w+) within (\d+)/);
         const key=[a,b].sort().join("/");
         if(test.revision){
-          assert(previous && previous.key===key && previous.result==="unsupported" && !previous.revision);
+          assert(previous && previous.key===key && previous.result==="unsupported" && (!previous.revision || (test.reviewer==="dfir_evidence" && !previous.reviewer)));
           assert(previous.a!==a || Number(seconds)>previous.seconds);
           if(test.reviewer){
             assert.equal(test.reviewer,"dfir_evidence");
@@ -450,7 +489,8 @@ try {
         const delta=60*(minutes[b]-minutes[a]);
         if(test.revision)assert.equal(Number(seconds),[60,300,900].find(limit=>Math.abs(delta)<=limit));
         assert.equal(test.result,delta<=0||delta>Number(seconds)?"unsupported":[a,b].includes(blocked)?"interrupted":"observed");
-        assert.deepEqual(test.cited.sort((a,b)=>a-b),[a,b].map(x=>({network:1,file:2,process:3,authentication:decisive})[x]).sort((a,b)=>a-b));
+        if(oneTable)assert.deepEqual(test.cited,[decisive]);
+        else assert.deepEqual(test.cited.sort((a,b)=>a-b),[a,b].map(x=>({network:1,file:2,process:3,authentication:decisive})[x]).sort((a,b)=>a-b));
       }
     }
   }else if(mixed){

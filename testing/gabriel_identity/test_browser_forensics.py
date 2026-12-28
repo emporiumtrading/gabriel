@@ -181,3 +181,40 @@ def test_failed_model_does_not_fabricate_an_abstention():
         lambda *_: pytest.fail("no model decision"),
     )
     assert test["followup"] == "unavailable" and "peer" not in test
+
+
+@pytest.mark.parametrize(
+    "answer,expected",
+    [(0, "verified"), (1, "disagreed"), (3, "sources"), (None, "unavailable")],
+)
+def test_two_failed_guesses_receive_one_blind_review(answer, expected):
+    room, trace = room_with_records(9, "Blocked")
+    calls = []
+
+    def supervisor(packet, cancelled):
+        if "design" in packet:
+            return dict(earlier=0, later=1, binding=1, seconds=1)
+        return dict(earlier=1, later=0, binding=1, seconds=300)
+
+    def peer(packet, cancelled):
+        calls.append(packet)
+        return answer
+
+    test = timing.design(room.samples, supervisor, lambda: False, peer)
+    assert calls == [dict(events=["A", "B"], binding="account", band="60–300")]
+    room.samples[-1]["routing"] = dict(supervision=dict(timing_test=test))
+    room.report = coordinate(room.case, room.samples)
+    checks = room.report["timing_checks"]
+    assert [x["result"] for x in checks[:2]] == ["unsupported", "unsupported"]
+    assert checks[1]["peer"] == expected
+    assert timing.open_questions(checks) == [checks[-1]]
+    assert trace not in render(room)
+    if expected == "verified":
+        assert len(checks) == 3 and checks[-1]["reviewer"] == "dfir_evidence"
+        assert checks[-1]["result"] == "interrupted"
+        record(room, 3, row("Process", 3, trace))
+        assert all("reviewer" not in x for x in room.report["timing_checks"])
+    else:
+        assert len(checks) == 2
+    assert len(calls) == 1
+    room.close()

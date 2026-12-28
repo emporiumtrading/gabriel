@@ -86,7 +86,7 @@ async function startGroup(current,message,revision,minimum=2) {
   const results=await Promise.allSettled(rows.map(async row=>{
     const engine=channel(row.id);
     await engine.handle({operation:"monitor-start",mode:"discover",approved:true,
-      rememberViews:message.rememberViews===true,inspectMenus:message.inspectMenus===true,ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
+      approvedViews:message.approvedViews,rememberViews:message.rememberViews===true,inspectMenus:message.inspectMenus===true,ai_approved:message.ai_approved,expectedLease:row.session.lease_id});
     await engine.tick();
     const state=await engine.handle({operation:"state"});
     if (!state.monitoring?.enabled || state.paused) throw new Error("Interrupted");
@@ -275,7 +275,7 @@ async function caseAction(m,sender) {
       if (!row?.session?.local_investigation || row.session.case_id!==caseId || row.session.endpoint!==endpoint ||
           row.session.ai_review_enabled || (await chrome.tabs.get(Number(row.id))).windowId!==sender.tab.windowId) throw Error();
     }
-    return startGroup(rows,{approved:true,ai_approved:false,rememberViews:m.rememberViews===true,inspectMenus:m.inspectMenus===true,leases:leases.join(",")},epoch,1);
+    return startGroup(rows,{approved:true,ai_approved:false,approvedViews:m.approvedViews,rememberViews:m.rememberViews===true,inspectMenus:m.inspectMenus===true,leases:leases.join(",")},epoch,1);
   }
   if (m.action==="identify") {
     const tab=await chrome.tabs.get(m.id);
@@ -421,8 +421,11 @@ async function casePicker(expected,selectedId) {
           for (const [i,group] of brief.sequences.entries()) {
             node(panel,"strong","Group "+(i+1)+" · Same host and "+group.binding);
             cite(node(panel,"p",group.detail),group.evidence);
-            for (const step of group.steps)
+            for (const step of group.steps) {
               cite(node(panel,"p",step.time+" · "+step.category+" ("+step.outcome+")"),step.evidence);
+              for (const [ref,rows] of Object.entries(step.activity_rows || {}))
+                cite(node(panel,"p","Validated activity rows "+rows.join(", ")),[ref]);
+            }
             if (group.omitted) node(panel,"p",group.omitted+" additional event times omitted.");
           }
           if (brief.omitted) node(panel,"p",brief.omitted+" additional groups omitted.");
@@ -707,7 +710,7 @@ async function casePicker(expected,selectedId) {
     const rememberViews=remember;
     if (!selected.length || selected.length>8 || !confirm("Allow automatic read-only investigation?\n"+
         selected.map(t=>t.label+" · "+(t.account||"detect account")).join("\n")+
-        "\n\nEach tab may expand native navigation sections, load observed same-site list views and save visible content, URLs and account labels locally without preview for up to 15 minutes (20 views, 32 captures). Use read-only accounts. Opening sections or pages may have side effects. No external AI."+
+        "\n\nEach tab may expand native navigation sections, load observed same-site list views and save visible content, URLs and account labels locally without preview for up to 15 minutes (up to 32 views and 32 changed captures per tab). Use read-only accounts. Opening sections or pages may have side effects. No external AI."+
         (rememberViews?"\nUse local seven-day view history.":"\nView history is off."))) return;
     busy=true;
     auto.disabled=true;
@@ -741,13 +744,13 @@ async function casePicker(expected,selectedId) {
         if (!ticket || stopped) throw Error();
         await send("offer",{...t,browser,ticket});
         if (stopped) return;
-        await post("investigate",{autonomous:"yes",picker_ticket:ticket});
+        await post("investigate",{autonomous:"local-32",picker_ticket:ticket});
         if (stopped) return;
         leases.push(await send("claim",{id:t.id,url:t.url,ticket,automatic:true}));
       }
       if (stopped) return;
       say("Reading approved views in parallel…");
-      const result=await send("investigate",{leases,inspectMenus:true,rememberViews});
+      const result=await send("investigate",{leases,approvedViews:32,inspectMenus:true,rememberViews});
       if (result.failed) throw Error();
       if (!stopped) location.reload();
     } catch {

@@ -1626,6 +1626,7 @@ class LocalRoom:
         self.closed = False
         self.coverage = ViewCoverage()
         self.routes = defaultdict(set)
+        self.extended_leases = set()
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
         self.tab_versions = defaultdict(int)
@@ -1634,6 +1635,14 @@ class LocalRoom:
         self.tick_questions = {}
         self.audit_hints = {}
         self.audit_visits = {}
+
+    def approve_extended_lease(self, lease):
+        # Scope is fixed at pairing. A later view cannot expand an existing grant.
+        with self.lock:
+            key = str(lease)
+            if self.closed or key in self.routes or key in self.extended_leases:
+                raise AccessDenied("investigation_scope_changed")
+            self.extended_leases.add(key)
 
     def _questions(self, report, samples, *, arrival=True):
         # Project the return before ranking the next page. Planning may be
@@ -2000,8 +2009,9 @@ class LocalRoom:
                 samples[-1] = dict(samples[-1], routing=None)
                 report = coordinate(self.case, samples)
             ordered = order_views(orientation, report, item["tab"], questions=questions)
+            limit = 32 if item["tab"] in self.extended_leases else 20
             for link in ordered:
-                if len(routes) < 20:
+                if len(routes) < limit:
                     routes.add(link)
             candidates = [
                 link
@@ -2205,6 +2215,7 @@ class LocalRoom:
             self.audit_hints.clear()
             self.audit_visits.clear()
             self.routes.clear()
+            self.extended_leases.clear()
             self.coverage = ViewCoverage()
             self.decisions.clear()
             self.samples = []

@@ -1020,9 +1020,9 @@ class Workbench:
                 self._browser_pairings[self._session_key(self._token)]=pairing
                 body+='<h2>Next connection code</h2><p>Use this code twice on the next tab in the same extension. It expires in three minutes.</p><code>'+e(ticket)+'</code>'
             elif operation=='investigate' and set(fields)=={'csrf','picker_ticket','autonomous'}:
-                if fields['autonomous']!='yes' or not pairing.matches_offer(fields['picker_ticket'],pairing.origin):
+                if fields['autonomous'] not in {'yes','local-32'} or not pairing.matches_offer(fields['picker_ticket'],pairing.origin):
                     raise AccessDenied('fresh_browser_offer_required')
-                pairing.confirm(case_id,discovery=True,autonomous=True,view_memory=snapshot['case']['purpose']=='investigation')
+                pairing.confirm(case_id,discovery=True,autonomous=True,extended=fields['autonomous']=='local-32',view_memory=snapshot['case']['purpose']=='investigation')
                 return '303 See Other',b'',[('Location',path)]
             elif (operation=='discover' and set(fields)=={'csrf','discovery','offer_id'}
                   and fields['discovery']=='yes' and pairing.pending() and fields['offer_id']==pairing.offer_id):
@@ -1140,7 +1140,7 @@ class Workbench:
                 <button type="button" id="picker-connect" disabled>Connect</button></fieldset>
                 <p>Only tabs available to Gabriel in this profile appear. Manual Connect shares the selected URL with this local case for five minutes. No automated navigation, background collection or external AI.</p>
                 <details id="auto-section" data-view-memory="'''+('allowed' if snapshot['case']['purpose']=='investigation' else 'off')+'''"><summary>Investigate automatically · up to eight tabs</summary>
-                <p>Open Gabriel on each console in this window, then select the tabs here. Leave the non-secret account label blank to detect it, or enter the exact account name shown on the page. Each tab can visit up to 20 same-site views and save up to 32 changed visible observations locally in 15 minutes. No individual preview. Use authorized read-only accounts only. Page loads can have side effects.</p>
+                <p>Open Gabriel on each console in this window, then select the tabs here. Leave the non-secret account label blank to detect it, or enter the exact account name shown on the page. Each tab can visit up to 32 same-site views with the updated extension (20 with earlier versions) and save up to 32 changed visible observations locally in 15 minutes. No individual preview. Use authorized read-only accounts only. Page loads can have side effects.</p>
                 <div id="auto-tabs"></div><button type="button" id="auto-start" disabled>Start local investigation</button></details>
                 </section><details><summary>Manual pairing and installation</summary>'''
             body+='<details class="setup"><summary>First connection? Set up Chrome or Brave</summary>'

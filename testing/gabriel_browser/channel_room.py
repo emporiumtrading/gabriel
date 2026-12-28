@@ -19,7 +19,10 @@ def serve(room):
         req = json.loads(line)
         tab = req["tab"]
         op = req["op"]
-        if op == "review":
+        if op == "extended":
+            room.approve_extended_lease(tab)
+            result = True
+        elif op == "review":
             content = req["content"]
             digest = sha256(content.encode()).hexdigest()
             ref = str(uuid4())

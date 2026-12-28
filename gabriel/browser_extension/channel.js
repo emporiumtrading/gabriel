@@ -307,6 +307,9 @@ async function handle(message) {
         } else if (reviewed_plan!==signature) throw new Error("Review the current navigation plan before scheduling it.");
       }
       await persist({monitoring: {enabled: true, state: "scheduled", mode: message.mode,
+        // Only the new local Workbench confirmation covers the larger queue.
+        approvedViews:message.approvedViews===32 && session.local_investigation && !session.ai_review_enabled &&
+          message.expectedLease===session.lease_id && message.mode==="discover" ? 32 : 20,
         rememberViews:message.rememberViews===true && session.view_memory_allowed===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
         inspectMenus:message.inspectMenus===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
         ai_approved: session.ai_review_enabled && message.ai_approved === true,
@@ -338,6 +341,7 @@ async function handle(message) {
       if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
       const queue=discovery ? [...schedule.queue] : plan.destinations;
       if (session.local_investigation && !discovery) throw new Error("Automatic scope changed.");
+      const viewLimit=discovery && schedule.approvedViews===32 && session.local_investigation && !session.ai_review_enabled ? 32 : 20;
       const start=discovery ? schedule.cursor % queue.length : 0;
       if (discovery && session.local_investigation && !session.ai_review_enabled)
         applyReviewHints(queue,start,layouts,plan.pending_views);
@@ -426,7 +430,7 @@ async function handle(message) {
             if (session.local_investigation && !survey.links.includes(link)) continue;
             try {
               readOnlyURL(link);
-              if (new URL(link).origin===new URL(selected.page_url).origin && !queue.includes(link) && queue.length<20) queue.push(link);
+              if (new URL(link).origin===new URL(selected.page_url).origin && !queue.includes(link) && queue.length<viewLimit) queue.push(link);
             } catch { /* Unsupported links confer no navigation authority. */ }
           }
           if (receipt && session.local_investigation) orderPending(queue,index,layouts,ordered);

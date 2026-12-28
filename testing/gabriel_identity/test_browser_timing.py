@@ -334,3 +334,132 @@ def test_separation_is_bound_to_the_actual_label_on_a_distinct_tab(seconds, band
     check = browser_timing.measure(test, rows)
     assert check["result"] == "unsupported" and check["band"] == band
     assert "4" not in check["evidence"]
+
+
+def ledger(*entries):
+    header = entries[0].splitlines()[0]
+    return "\n".join([header, *(entry.splitlines()[1] for entry in entries)])
+
+
+@pytest.mark.parametrize(
+    "binding,value", [("TraceId", "a1" * 16), ("Logon ID", "0x81ab")]
+)
+def test_ledger_orders_only_the_matching_session_and_replays(
+    monkeypatch, binding, value
+):
+    from gabriel.identity import browser_review
+
+    def event(kind, minute, **kwargs):
+        return row(kind, minute, value, key=binding, **kwargs)
+
+    def propose(root, packet, cancelled):
+        hermes_dispatch.validated(packet)
+        if "design" in packet:
+            assert packet == dict(
+                design=[["file", [1]], ["process", [1]]], pairs=[[0, 1, 1]]
+            )
+            return dict(earlier=1, later=0, binding=1, seconds=300)
+        return packet["options"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", propose)
+    room = LocalRoom(uuid4())
+    args = capture(room, uuid4().hex, 0, "Observed")
+    args["content"] = ledger(
+        event("File", 8, outcome="Blocked"),
+        event("Network", 6, host="remote-71"),
+        event("Process", 4),
+        event("Process", 4),
+    )
+    plan = room.plan(room.case, [], **args)
+    assert plan["timing_test"]["single_tab"]
+    args["orientation"]["supervision"] = plan
+    room.record(room.case, **args)
+    ref = args["evidence"]
+    report = room.read(room.case, [ref])
+    (check,) = report["timing_checks"]
+    assert check["result"] == "interrupted" and check["evidence"] == [ref]
+    (group,) = report["incident_brief"]["sequences"]
+    assert group["single_tab"] and "witnesses" not in group
+    assert [step["activity_rows"] for step in group["steps"]] == [
+        {ref: [3, 4]},
+        {ref: [1]},
+    ]
+    assert report["attack_status"] == "unknown"
+    assert not report["comparisons"]
+    for output in (render(room), browser_review.render("/case", report, 1)):
+        assert "One tab only" in output and "Validated activity rows 3, 4" in output
+        assert "Validated activity rows 2" not in output
+        assert value not in output and "staff-08" not in output
+    assert coordinate(room.case, room.samples)["timing_checks"] == [check]
+
+    # A second tab changes the available comparison. Never promote an old
+    # one-source test to an independently verified prediction.
+    record(room, 7, event("Network", 11))
+    assert not room.report["timing_checks"]
+    assert "single_tab" not in room.report["incident_brief"]["sequences"][0]
+    room.close()
+
+
+@pytest.mark.parametrize("change", ["account", "time", "duration", "result"])
+def test_single_console_withholds_conflicting_order(change):
+    room = LocalRoom(uuid4())
+    end = row("Network", 8)
+    content = ledger(
+        row("Process", 3),
+        end,
+        {
+            "account": row("File", 6, account="other-32"),
+            "time": row("File", 3),
+            "duration": row("File", 37),
+            "result": row("Network", 8, outcome="Blocked"),
+        }[change],
+    )
+    record(room, 1, content)
+    assert not list(browser_timing.streams(room.samples))
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+    assert not room.report["incident_brief"]["sequences"][0]["steps"]
+    assert not room.report["comparisons"]
+    room.close()
+
+
+def test_one_console_needs_identity_and_session_not_just_similar_labels():
+    for content in [
+        ledger(row("Process", 1), row("File", 2))
+        .replace("\tAccountName", "")
+        .replace("\tstaff-08", ""),
+        ledger(
+            *[
+                row(k, i, "job.exe", key="ProcessName")
+                for i, k in enumerate(["Login", "Process", "File"])
+            ]
+        ),
+        ledger(row("Process", 1), row("File", 2, trace=uuid4().hex)),
+    ]:
+        room = LocalRoom(uuid4())
+        record(room, 1, content)
+        assert not room.report["incident_brief"]
+        assert not list(browser_timing.streams(room.samples))
+        room.close()
+
+
+def test_later_success_does_not_erase_an_interruption_in_the_same_window():
+    room = LocalRoom(uuid4())
+    record(
+        room,
+        1,
+        ledger(
+            row("Process", 1, outcome="Blocked"),
+            row("Process", 2, outcome="Success"),
+            row("Network", 3, outcome="Observed"),
+        ),
+    )
+    _, menu, rows = next(browser_timing.streams(room.samples))
+    test = dict(
+        menu=menu,
+        single_tab=True,
+        plan=dict(earlier=1, later=0, binding=1, seconds=120),
+    )
+    assert browser_timing.measure(test, rows)["result"] == "interrupted"
+    test["plan"]["seconds"] = 60
+    assert browser_timing.measure(test, rows)["result"] == "observed"
+    room.close()

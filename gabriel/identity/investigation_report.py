@@ -201,6 +201,8 @@ def build(run_id, samples, report, recorded):
             lines.append(
                 f'  {step["time"]} · {step["category"]} ({step["outcome"]}) {cite(step["evidence"])}'
             )
+            for ref, numbers in step.get("activity_rows", {}).items():
+                lines.append(f'    Validated activity rows {", ".join(map(str, numbers))} {cite([ref])}')
         if group["omitted"]:
             lines.append(
                 f'{group["omitted"]} further event times omitted. Inspect the cited views.'

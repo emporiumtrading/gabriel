@@ -214,8 +214,13 @@ def test_generic_filters_allow_encoded_spaces_but_not_nested_action_routes(conte
         with pytest.raises(AccessDenied):readonly_page(denied)
 
 
-def test_database_discovery_receipts_reject_other_origins_and_enforce_page_budget(tenant,cases,case,context):
+@pytest.mark.parametrize("views", [20, 32])
+def test_database_discovery_receipts_reject_other_origins_and_enforce_page_budget(tenant,cases,case,context,views):
     browser,lease,scope,gateway,ticket=enrollment(tenant,cases,case,context,monitoring_approved=True,discovery_approved=True)
+    if views == 32:
+        from gabriel.identity.local_investigation import LocalRoom
+        gateway.local_room = LocalRoom(case["id"])
+        gateway.local_room.approve_extended_lease(lease.id)
     assert call(gateway,'claim',{'ticket':ticket,'context':scope})[0]=='200 OK'
     plan=browser.navigation_plan(tenant.token,lease.token,scope)
     from urllib.parse import urlsplit
@@ -226,9 +231,9 @@ def test_database_discovery_receipts_reject_other_origins_and_enforce_page_budge
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute(statement,(tenant.org,plan['id'],'https://outside.invalid/alerts',scope['page_url'],tenant.owner))
     with psycopg.connect(tenant.db.app) as conn:
-        for i in range(19):conn.execute(statement,(tenant.org,plan['id'],origin+'/read-'+str(i),scope['page_url'],tenant.owner))
+        for i in range(views-1):conn.execute(statement,(tenant.org,plan['id'],origin+'/read-'+str(i),scope['page_url'],tenant.owner))
     with psycopg.connect(tenant.db.app) as conn:
-        with pytest.raises(psycopg.errors.CheckViolation):conn.execute(statement,(tenant.org,plan['id'],origin+'/read-20',scope['page_url'],tenant.owner))
+        with pytest.raises(psycopg.errors.CheckViolation):conn.execute(statement,(tenant.org,plan['id'],origin+'/read-extra',scope['page_url'],tenant.owner))
     for statement in ['DELETE FROM gabriel_identity.browser_discovered_destinations','UPDATE gabriel_identity.browser_discovered_destinations SET source_url=source_url']:
         with psycopg.connect(tenant.db.app) as conn:
             with pytest.raises(psycopg.errors.InsufficientPrivilege):conn.execute(statement)
@@ -310,3 +315,28 @@ def test_browser_learning_proposal_bounds_unicode_bytes_without_inventing_quotes
     summary=json.loads(raw)
     assert summary['findings'] and all(r['quote']==quote for r in summary['findings'])
     assert summary['omitted_findings']+len(summary['findings'])==8 and summary['omitted_findings']>0
+
+
+def test_upgrade_preserves_earlier_approval_and_rejects_replay_expansion(tenant, cases, case, context):
+    from uuid import uuid5
+    from gabriel.identity.browser_navigation import DISCOVERED_PAGES
+    from testing.gabriel_identity.db_history import remove_v67
+
+    browser, lease, scope, gateway, ticket = enrollment(
+        tenant, cases, case, context, monitoring_approved=True, discovery_approved=True
+    )
+    assert call(gateway, "claim", dict(ticket=ticket, context=scope))[0] == "200 OK"
+    with owner_connection(tenant.db) as conn:
+        remove_v67(conn)
+    migrate(tenant.db.owner)
+    with owner_connection(tenant.db) as conn:
+        row = conn.execute(
+            "SELECT discovery_views FROM gabriel_identity.browser_navigation_grants WHERE lease_id=%s",
+            (lease.id,),
+        ).fetchone()
+        assert row["discovery_views"] == 20
+    with pytest.raises(AccessDenied, match="navigation_grant_conflict"):
+        browser.grant_navigation(
+            tenant.token, lease.token, uuid5(lease.id, DISCOVERED_PAGES),
+            DISCOVERED_PAGES, [scope["page_url"]], max_moves=1000, discovery_views=32,
+        )

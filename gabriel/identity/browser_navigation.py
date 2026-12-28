@@ -173,8 +173,10 @@ class BrowserNavigationService(BrowserObservationService):
         contract(grant['contract_version'],grant['destinations'],context_of(lease))
         return grant,at
 
-    def grant_navigation(self,human,peer,request_id,version,destinations,*,max_moves=10):
+    def grant_navigation(self,human,peer,request_id,version,destinations,*,max_moves=10,discovery_views=20):
         request_id=identifier(request_id)
+        if type(discovery_views) is not int or discovery_views not in (20,32) or (discovery_views == 32 and version != DISCOVERED_PAGES):
+            raise InvalidIdentityInput('invalid_discovery_limit')
         if type(max_moves) is not int or not 1<=max_moves<=1000: raise InvalidIdentityInput('invalid_navigation_limit')
         with connection(self._dsn) as conn:
             p,lease=self._actor(conn,human,peer)
@@ -185,14 +187,14 @@ class BrowserNavigationService(BrowserObservationService):
             old=conn.execute('SELECT * FROM gabriel_identity.browser_navigation_grants WHERE organization_id=%s AND lease_id=%s',
                 (p.organization_id,lease['id'])).fetchone()
             if old:
-                if (old['request_id'],old['contract_version'],old['destinations'],old['max_moves'])!=(request_id,version,destinations,max_moves):
+                if (old['request_id'],old['contract_version'],old['destinations'],old['max_moves'],old['discovery_views'])!=(request_id,version,destinations,max_moves,discovery_views):
                     raise AccessDenied('navigation_grant_conflict')
                 _audit(conn,'browser.navigation_grant_replayed',p,old['id'])
                 return dict(id=str(old['id']),max_moves=old['max_moves'],expires_at=iso(old['expires_at']))
             row=conn.execute('''INSERT INTO gabriel_identity.browser_navigation_grants
-                (organization_id,id,lease_id,request_id,created_by,contract_version,destinations,initial_context_digest,max_moves,expires_at)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
-                (p.organization_id,uuid4(),lease['id'],request_id,p.user_id,version,Jsonb(destinations),digest(context_of(lease)),max_moves,lease['expires_at'])).fetchone()
+                (organization_id,id,lease_id,request_id,created_by,contract_version,destinations,initial_context_digest,max_moves,expires_at,discovery_views)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
+                (p.organization_id,uuid4(),lease['id'],request_id,p.user_id,version,Jsonb(destinations),digest(context_of(lease)),max_moves,lease['expires_at'],discovery_views)).fetchone()
             _audit(conn,'browser.navigation_granted',p,row['id'])
             return dict(id=str(row['id']),max_moves=max_moves,expires_at=iso(row['expires_at']))
 

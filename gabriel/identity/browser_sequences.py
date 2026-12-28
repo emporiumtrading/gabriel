@@ -16,7 +16,7 @@ BINDINGS = {
 def reconstruct(samples, *, include_scope=False, include_witnesses=False):
     streams = defaultdict(list)
     for sample in samples:
-        for event in sample.get("reported_events", ()):
+        for number, event in enumerate(sample.get("reported_events", ()), 1):
             if "span_id" in event["subjects"]:
                 # Respect explicit branches instead of assuming a linear session.
                 continue
@@ -26,12 +26,22 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                     # shared by two traces must never bridge those traces.
                     key = event["entity"], field, event["subjects"][field]
                     streams[key].append(
-                        (at(event["time"]), sample["tab"], sample["evidence"], event)
+                        (
+                            at(event["time"]),
+                            sample["tab"],
+                            sample["evidence"],
+                            dict(event, position=number),
+                        )
                     )
                     break
     findings = []
     for (host, field, _), rows in streams.items():
-        if len({tab for _, tab, _, _ in rows}) < 2:
+        single = len({tab for _, tab, _, _ in rows}) == 1
+        if single and (
+            field not in {"trace_id", "logon_id"}
+            or any("account" not in e["subjects"] for _, _, _, e in rows)
+            or len({e["category"] for _, _, _, e in rows}) < 2
+        ):
             continue
         ordered = sorted(rows, key=lambda row: row[0])
         accounts = set()
@@ -61,7 +71,9 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
             continue
         refs = list(dict.fromkeys(row[2] for row in ordered))
         extra = {}
-        if include_witnesses and explicit:
+        if single:
+            extra["single_tab"] = True
+        if include_witnesses and explicit and not single:
             by_observation = defaultdict(set)
             for moment, _, ref, event in ordered:
                 signature = (
@@ -90,13 +102,18 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                     )
                 )
             extra["scope"] = scope
+        caution = (
+            "One tab only. Obtain independent records before inferring a connection. "
+            if single
+            else ""
+        )
         if reason:
             findings.append(
                 dict(
                     binding=BINDINGS[field],
                     **extra,
                     state="disputed",
-                    detail=reason,
+                    detail=caution + reason,
                     steps=[],
                     evidence=refs,
                 )
@@ -105,12 +122,17 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
         steps = []
         for group in moments.values():
             event = group[0][1]
+            row_refs = defaultdict(list)
+            if single:
+                for ref, item in group:
+                    row_refs[ref].append(item["position"])
             steps.append(
                 dict(
                     time=event["time"],
                     category=event["category"],
                     outcome=event["outcome"],
                     evidence=list(dict.fromkeys(ref for ref, _ in group)),
+                    **(dict(activity_rows=dict(row_refs)) if single else {}),
                 )
             )
         detail = (
@@ -127,7 +149,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                 state="ordered" if explicit else "label_only",
                 steps=steps[:12],
                 omitted=max(0, len(steps) - 12),
-                detail=detail,
+                detail=caution + detail,
                 evidence=refs,
             )
         )
@@ -195,8 +217,11 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=()):
         action = "Verify successful branches"
         text = "A block on one branch does not establish containment. Check the reported successes against independent activity and authorization records."
         basis = [
-            check for trace in traces if trace["state"] == "mixed_outcomes"
-            for check in trace["checks"] if check["owner"] == "incident_scoping"
+            check
+            for trace in traces
+            if trace["state"] == "mixed_outcomes"
+            for check in trace["checks"]
+            if check["owner"] == "incident_scoping"
         ]
     elif any(t["steps"] for t in traces):
         action = "Review cross-system trace"

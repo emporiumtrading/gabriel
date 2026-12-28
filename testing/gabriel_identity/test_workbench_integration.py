@@ -2971,6 +2971,11 @@ def generated_supervisor(tmp_path,monkeypatch,request):
     def propose(model, menu, pairs, check):
         check()
         assert model == "fixture"
+        if len(menu) == 2:
+            assert menu in ([["authentication", [1]], ["file", [1]]], [["network", [1]], ["process", [1]]])
+            assert pairs == [[0, 1, 1]]
+            return dict(earlier=int(menu[0][0] == "network"),
+                        later=int(menu[0][0] == "authentication"), binding=1, seconds=300)
         assert menu == [
             ["authentication", [1]],
             ["file", [1]],
@@ -3062,7 +3067,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                  page_url=f'https://console-{i}.invalid/security')
         claim=dict(ticket=ticket,context=tab)
         assert extension_call(server,'workbench-offer',claim)[0]==200
-        approval=dict(csrf,autonomous='yes',picker_ticket=ticket)
+        approval=dict(csrf,autonomous='local-32' if i else 'yes',picker_ticket=ticket)
         assert call(server,path+'/investigate',dict(approval,picker_ticket='bad'),cookie=cookie)[0]==403
         assert call(server,path+'/investigate',approval,cookie=cookie)[0]==303
         code,response,_=extension_call(server,'claim',claim)
@@ -3070,6 +3075,10 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         info=response['result']
         assert info['local_investigation'] and info['discovery_enabled'] and not info['ai_review_enabled']
         assert info["view_memory_allowed"] is (purpose=="investigation")
+        from testing.gabriel_identity.test_identity_integration import owner_connection
+        with owner_connection(tenant.db) as conn:
+            grant = conn.execute("SELECT discovery_views FROM gabriel_identity.browser_navigation_grants WHERE organization_id=%s AND lease_id=%s", (tenant.org,info["lease_id"])).fetchone()
+            assert grant["discovery_views"] == (32 if i else 20)
         peers.append((tab,info['token']))
     def capture(index, *, delayed=False):
         tab,token=peers[index]
@@ -3447,3 +3456,101 @@ def test_imported_hunt_review(cases,tenant,server):
              if not any(s['executed'] and s['evidence'] for s in [item['skill'],*item['additional_skills']])}
     assert missing and set(prior(other))==missing
     assert not prior(case)
+
+
+def test_extended_room_reaches_twenty_first_view_and_replays_table(
+    cases, tenant, server, context, payload
+):
+    """Walk one approved link at a time via the actual HTTPS gateway."""
+    from testing.gabriel_identity.test_browser_gateway_integration import (
+        ORIGIN,
+        call as extension_call,
+    )
+
+    case = cases.create_case(tenant.token, "Generated long review")
+    cookie, csrf, _ = connect(server)
+    path = f"/cases/{case['id']}/connect-tab"
+    code, html, _ = call(
+        server,
+        path + "/start",
+        dict(csrf=csrf, extension_id=ORIGIN.rsplit("/", 1)[1]),
+        cookie=cookie,
+    )
+    assert code == 200
+    ticket = re.search(r"<code>(gbc1_[A-Za-z0-9_-]{43})</code>", html)[1]
+    origin = "https://depth.invalid/"
+    tab = dict(context, extension_version="0.4.1", page_url=origin + "overview")
+    claim = dict(ticket=ticket, context=tab)
+    assert extension_call(server, "workbench-offer", claim)[0] == 200
+    approval = dict(csrf=csrf, autonomous="local-32", picker_ticket=ticket)
+    assert call(server, path + "/investigate", approval, cookie=cookie)[0] == 303
+    code, info, _ = extension_call(server, "claim", claim)
+    assert code == 200
+    token = info["result"]["token"]
+
+    def request(operation, /, **data):
+        status, response, _ = extension_call(server, operation, data, token)
+        assert status == 200, (operation, number, status)
+        return response["result"]
+
+    trace = uuid4().hex
+    table = (
+        "\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome\tAccount"
+        f"\n\tnode-07\t{trace}\t2025-01-01T00:03:00Z\tNetwork\tBlocked\tstaff-35"
+        f"\n\tnode-07\t{trace}\t2025-01-01T00:01:00Z\tProcess\tObserved\tstaff-35"
+    )
+    for number in range(1, 22):
+        observation = request(
+            "observe",
+            **dict(
+                payload,
+                sequence=number,
+                context=tab,
+                request_id=str(uuid4()),
+                content=table if number == 21 else f"Inventory view {number}",
+            ),
+        )
+        dest = origin + "docs/view-" + str(number)
+        snapshot = dict(
+            title="Inventory",
+            headings=["Summary"],
+            links=[dest] if number < 21 else [],
+            identification="page-reported, unverified",
+            coverage="partial; visible top-frame links only",
+        )
+        result = request(
+            "orientation-review",
+            context=tab,
+            snapshot=snapshot,
+            observation_id=observation["observation_id"],
+        )
+        if number == 21:
+            break
+        assert dest in result["investigation_views"]
+        intent = request(
+            "navigation-prepare",
+            context=tab,
+            request_id=str(uuid4()),
+            destination_url=dest,
+        )
+        tab = dict(tab, page_url=dest, document_id=str(uuid4()))
+        request("navigation-complete", context=tab, intent_id=intent["id"])
+    code, data, _ = call(server, path + "/feed", cookie=cookie)
+    assert code == 200
+    report = json.loads(data)["report"]
+    assert report["revision"] == 21
+    (group,) = report["incident_brief"]["sequences"]
+    assert group["single_tab"] and [s["category"] for s in group["steps"]] == [
+        "process",
+        "network",
+    ]
+    assert call(server, path + "/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
+    assert call(server, path + "/feed", cookie=cookie)[0] == 403
+    history = f"/cases/{case['id']}/browser-reviews"
+    index = call(server, history, cookie=cookie)[1]
+    link = re.search(history + r"/[a-f0-9-]{36}", index)[0]
+    code, text, _ = call(server, link + "/report", cookie=cookie)
+    assert (
+        code == 200 and "One tab only" in text and "Validated activity rows 2" in text
+    )
+    assert trace not in text and "staff-35" not in text

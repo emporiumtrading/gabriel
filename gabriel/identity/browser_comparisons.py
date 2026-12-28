@@ -318,6 +318,9 @@ def compare(samples, sequences):
             )
         )
     for group in sequences:
+        if group.get("single_tab"):
+            # One table can suggest an order but cannot corroborate itself.
+            continue
         if group["binding"] in {"trace identifier", "logon identifier"}:
             rows = [
                 (f"Session event {kind} {outcome}", refs)

@@ -192,3 +192,28 @@ def test_specific_comparison_requires_fresh_route_and_pending_owner(monkeypatch,
         plan = fresh.plan(fresh.case, [], pending=pending, comparisons=[code], **args)
         assert "resume_check" not in calls[-1] and "resume_check" not in plan
     fresh.close()
+
+
+def test_expanded_view_budget_is_per_lease_and_cannot_be_added_after_capture():
+    room = LocalRoom(uuid4())
+    room.approve_extended_lease(2)
+    for lease in (1, 2):
+        room.record(room.case, **navigation(lease, "overview", links=[
+            "docs/view-" + str(i) for i in range(19)
+        ]))
+        assert len(room.routes[str(lease)]) == 20
+        with pytest.raises(AccessDenied):
+            room.approve_extended_lease(lease)
+        room.record(room.case, **navigation(lease, "docs/view-0", links=[
+            "docs/view-" + str(i) for i in range(19, 38)
+        ]))
+        assert len(room.routes[str(lease)]) == (32 if lease == 2 else 20)
+        with pytest.raises(AccessDenied):
+            room.authorize(lease, "https://desk.invalid/docs/view-31")
+    extra = "https://desk.invalid/docs/view-19"
+    with pytest.raises(AccessDenied):
+        room.authorize(1, extra)
+    room.authorize(2, extra)
+    room.close()
+    with pytest.raises(AccessDenied):
+        room.authorize(2, extra)

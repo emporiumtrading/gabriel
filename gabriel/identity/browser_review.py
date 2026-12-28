@@ -224,7 +224,10 @@ def render(base, report, count):
             if group["steps"]:
                 body += "<ol>"
                 for step in group["steps"]:
-                    body += f'<li>{escape(step["time"])} · {escape(step["category"])} ({escape(step["outcome"])}) {cites(step["evidence"])}</li>'
+                    body += f'<li>{escape(step["time"])} · {escape(step["category"])} ({escape(step["outcome"])}) {cites(step["evidence"])}'
+                    for ref, numbers in step.get("activity_rows", {}).items():
+                        body += f'<br>Validated activity rows {", ".join(map(str, numbers))} {cites([ref])}'
+                    body += "</li>"
                 body += "</ol>"
                 if group["omitted"]:
                     body += f'<p>{group["omitted"]} additional event times omitted.</p>'

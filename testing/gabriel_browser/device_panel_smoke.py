@@ -207,6 +207,7 @@ def run():
                             category="network",
                             outcome="blocked",
                             evidence=[target],
+                            activity_rows={target:[3, 5]},
                         ),
                     ],
                 )
@@ -214,6 +215,8 @@ def run():
         )
         blocked = page.get_by_text("network (blocked)", exact=False)
         blocked.wait_for(timeout=8000)
+        rows = page.get_by_text("Validated activity rows 3, 5", exact=False)
+        assert rows.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + target
         assert (
             blocked.locator("a").get_attribute("href")
             == "/cases/synthetic/evidence/" + target
@@ -226,7 +229,7 @@ def run():
         )
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
-        assert not blocked.count()
+        assert not blocked.count() and not rows.count()
         feed.update(
             handoffs=[
                 dict(question, evidence=[REF, target]),

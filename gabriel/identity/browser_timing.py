@@ -179,7 +179,9 @@ def streams(samples):
             ).hexdigest()
             groups[key].append((sample["tab"], sample["evidence"], event))
     for key, rows in groups.items():
-        if len({r[0] for r in rows}) < 2:
+        if len({r[0] for r in rows}) == 1 and any(
+            "account" not in e["subjects"] for _, _, e in rows
+        ):
             continue
         labels = defaultdict(set)
         times = defaultdict(set)
@@ -305,13 +307,18 @@ def design(samples, request, cancelled, forensic=None):
     for key, menu, rows in streams(samples):
         if not any(ref == latest for _, ref, _ in rows):
             continue
+        single = len({tab for tab, _, _ in rows}) == 1
         previous = [
             (s.get("routing") or {}).get("supervision", {}).get("timing_test")
             for s in samples
         ]
         used = set()
         for prior in previous:
-            if prior and prior["stream"] == key:
+            if (
+                prior
+                and prior["stream"] == key
+                and prior.get("single_tab", False) == single
+            ):
                 choice = prior["plan"]
                 used.add(
                     (
@@ -321,14 +328,16 @@ def design(samples, request, cancelled, forensic=None):
                         choice["binding"],
                     )
                 )
-        # Supply availability, never the order, duration or outcomes. Require the
-        # new capture to have a counterpart on a different approved tab.
+        # In a single console, two distinct categories can share a capture.
+        # Once a second tab contributes, require a cross-tab comparison.
         indexes = {name: i for i, (name, _) in enumerate(menu)}
         sides = defaultdict(lambda: [set(), set()])
         for tab, ref, event in rows:
             for i, field in enumerate(FIELDS):
                 if field not in event["subjects"] or event["category"] not in indexes:
                     continue
+                if single:
+                    sides[i, event["subjects"][field]][0].add(event["category"])
                 if ref == latest or tab != samples[-1]["tab"]:
                     sides[i, event["subjects"][field]][int(ref == latest)].add(
                         event["category"]
@@ -348,6 +357,8 @@ def design(samples, request, cancelled, forensic=None):
         plan = request({"design": menu, "pairs": pairs}, cancelled)
         if plan and not cancelled():
             test = dict(stream=key, menu=menu, plan=allowed(menu, pairs, plan))
+            if single:
+                test["single_tab"] = True
             measurement = measure(test, rows)
             if (
                 measurement
@@ -370,6 +381,28 @@ def design(samples, request, cancelled, forensic=None):
                         menu, plan, measurement["band"], revised
                     )
                     test["revision_band"] = measurement["band"]
+                    # Preserve both failed predictions. The peer gets only
+                    # anonymous event order and an interval band.
+                    if forensic and not cancelled():
+                        second = dict(test, plan=revised)
+                        result = measure(second, rows)
+                        if result and result["result"] == "unsupported":
+                            review = dict(
+                                menu=menu, plan=revised, followup="unresolved"
+                            )
+                            if single:
+                                review["single_tab"] = True
+                            challenge(review, rows, result["band"], forensic, cancelled)
+                            test["second_review"] = {
+                                k: review[k]
+                                for k in (
+                                    "peer",
+                                    "revision",
+                                    "revision_band",
+                                    "followup",
+                                )
+                                if k in review
+                            }
             return None if cancelled() else test
         break
 
@@ -380,6 +413,9 @@ def measure(test, rows):
     first, last = (menu[plan[k]][0] for k in ("earlier", "later"))
     field = FIELDS[plan["binding"]]
     window = plan["seconds"]
+    single = test.get("single_tab") is True
+    if single and len({tab for tab, _, _ in rows}) != 1:
+        return None
     grouped = defaultdict(list)
     for tab, ref, event in rows:
         label = event["subjects"].get(field)
@@ -393,23 +429,27 @@ def measure(test, rows):
     interrupted = False
     closest = float("inf")
     for events in grouped.values():
-        if len({r[3] for r in events}) != 2 or len({r[1] for r in events}) < 2:
+        if len({r[3] for r in events}) != 2 or (
+            not single and len({r[1] for r in events}) < 2
+        ):
             continue
-        # Most recent preceding event per tab suffices to test the time window.
+        # Retain distinct outcomes so a retry cannot erase an earlier block.
         prior = {}
         recent = defaultdict(dict)
         for moment, tab, ref, category, outcome in sorted(events):
             refs.add(ref)
             other = last if category == first else first
             for source, start in recent[other].items():
-                if source != tab and moment > start:
+                if (single or source != tab) and moment > start:
                     closest = min(closest, (moment - start).total_seconds())
             recent[category][tab] = moment
             if category == first:
-                prior[tab] = moment, ref, outcome
+                prior[tab, outcome] = moment, ref
                 continue
-            for source, (start, evidence, state) in prior.items():
-                if tab != source and 0 < (moment - start).total_seconds() <= window:
+            for (source, state), (start, evidence) in prior.items():
+                if (single or tab != source) and 0 < (
+                    moment - start
+                ).total_seconds() <= window:
                     matches.update((ref, evidence))
                     interrupted |= any(
                         s in ("failure", "blocked") for s in (state, outcome)
@@ -417,10 +457,13 @@ def measure(test, rows):
     if not refs or closest > WINDOWS[-1]:
         return None
     state = "interrupted" if interrupted else "observed" if matches else "unsupported"
+    unit = "second" if window == 1 else "seconds"
     summary = (
-        f"Gabriel tested {first} before {last} within {window} seconds on the same device and {field}. "
+        f"Gabriel tested {first} before {last} within {window} {unit} on the same device and {field}. "
         + GUIDANCE[state]
     )
+    if single:
+        summary += " One tab only. Verify with an independent source."
     return dict(
         result=state,
         band=next(b for b, limit in zip(BANDS, WINDOWS) if closest <= limit),
@@ -449,45 +492,57 @@ def replay(samples):
             signature = test["stream"], result["summary"]
             if signature not in seen:
                 seen.add(signature)
-                if result["result"] == "unsupported" and test.get("followup"):
-                    result["followup"] = test["followup"]
-                    if test.get("peer") in PEER_NOTES:
-                        peer = test["peer"]
-                        if peer == "verified":
-                            options = audit_options(test, rows, result["band"])
-                            if len(options) != 1 or options[0][1] != test.get(
-                                "revision"
-                            ):
-                                result.update(followup="unresolved", peer="withdrawn")
-                                result[
-                                    "summary"
-                                ] += " The evidence changed. Recheck the forensic comparison."
-                                yield result
-                                continue
-                        result["peer"] = peer
-                        result["summary"] += " " + PEER_NOTES[peer]
-                    elif test["followup"] == "unresolved":
-                        result["summary"] += " Gabriel left this comparison open."
-                    elif test["followup"] == "unavailable":
-                        result["summary"] += " No valid follow-up was returned."
+                yield from reviewed(test, rows, result)
+
+
+def reviewed(test, rows, result, *, second=False):
+    if result["result"] != "unsupported" or not test.get("followup"):
+        yield result
+        return
+    result["followup"] = test["followup"]
+    peer = test.get("peer")
+    if peer in PEER_NOTES:
+        if peer == "verified":
+            options = audit_options(test, rows, result["band"])
+            if len(options) != 1 or options[0][1] != test.get("revision"):
+                result.update(followup="unresolved", peer="withdrawn")
+                result[
+                    "summary"
+                ] += " The evidence changed. Recheck the forensic comparison."
                 yield result
-                if test.get("revision") and result["result"] == "unsupported":
-                    plan = validate_revision(
-                        test["menu"],
-                        test["plan"],
-                        test["revision_band"],
-                        test["revision"],
-                    )
-                    alternative = measure(dict(test, plan=plan), rows)
-                    if alternative:
-                        alternative["revision"] = True
-                        if test.get("peer") == "verified":
-                            alternative["reviewer"] = "dfir_evidence"
-                        alternative["summary"] = (
-                            "Follow-up after an unsupported prediction. "
-                            + alternative["summary"]
-                        )
-                        yield alternative
+                return
+        result["peer"] = peer
+        result["summary"] += " " + PEER_NOTES[peer]
+    elif test["followup"] == "unresolved":
+        result["summary"] += " Gabriel left this comparison open."
+    elif test["followup"] == "unavailable":
+        result["summary"] += " No valid follow-up was returned."
+    yield result
+    if not test.get("revision"):
+        return
+    plan = validate_revision(
+        test["menu"], test["plan"], test["revision_band"], test["revision"]
+    )
+    alternative = measure(dict(test, plan=plan), rows)
+    if not alternative:
+        return
+    alternative["revision"] = True
+    if peer == "verified":
+        alternative["reviewer"] = "dfir_evidence"
+    alternative["summary"] = (
+        "Follow-up after an unsupported prediction. " + alternative["summary"]
+    )
+    follow = test.get("second_review")
+    if follow and not second and not peer:
+        nested = dict(
+            follow,
+            plan=plan,
+            menu=test["menu"],
+            single_tab=test.get("single_tab", False),
+        )
+        yield from reviewed(nested, rows, alternative, second=True)
+    else:
+        yield alternative
 
 
 def open_questions(checks):

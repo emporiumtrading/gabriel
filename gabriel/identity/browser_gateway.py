@@ -166,7 +166,8 @@ class BrowserGateway:
                     from uuid import uuid5
                     from gabriel.identity.browser_navigation import DISCOVERED_PAGES
                     if not isinstance(self.service,BrowserNavigationService): raise AccessDenied('navigation_service_required')
-                    self.service.grant_navigation(self._human,self._peer,uuid5(lease['id'],DISCOVERED_PAGES),DISCOVERED_PAGES,[self.context['page_url']],max_moves=1000)
+                    self.service.grant_navigation(self._human,self._peer,uuid5(lease['id'],DISCOVERED_PAGES),DISCOVERED_PAGES,[self.context['page_url']],max_moves=1000,
+                        discovery_views=32 if self.local_room and self.lease_id in self.local_room.extended_leases else 20)
                 self._claimed=True
                 return dict(paired,**({"local_investigation":True,"view_memory_allowed":self.view_memory_allowed} if self.local_room else {}),token=self._peer,context=self.context,organization_id=str(lease['organization_id']),
                     case_id=str(lease['case_id']),task_id=str(lease['task_id']),ai_review_enabled=self.ai_model is not None)
@@ -186,7 +187,7 @@ class BrowserGateway:
                     if self.local_room:
                         hints = self.local_room.pending_routes(self.lease_id)
                         if hints:
-                            plan = dict(plan, pending_views=hints)
+                            plan = dict(plan, pending_views=hints[:20])
                     return plan
                 if operation=='navigation-prepare':
                     if set(body)!={'context','request_id','destination_url'} or approved_context(body['context'])!=self.context:

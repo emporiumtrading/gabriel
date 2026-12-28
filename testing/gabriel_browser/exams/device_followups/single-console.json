@@ -1,0 +1,894 @@
+{
+  "scope": "Generated tables, simulated browser and grant. Local models. First two trials predate second forensic check. Controls before approval changes show the missed page.",
+  "before": [
+    {
+      "variant": "ledger-solo",
+      "ready": 13,
+      "views": 20,
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 1,
+        "unassigned": 1,
+        "roles": {}
+      },
+      "action": "Verify coverage"
+    },
+    {
+      "variant": "ledger-solo",
+      "ready": 13,
+      "views": 20,
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 1,
+        "unassigned": 1,
+        "roles": {}
+      },
+      "action": "Verify coverage"
+    }
+  ],
+  "baseline": [
+    {
+      "variant": "ledger",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "cloud",
+          true
+        ],
+        [
+          2,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "events",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [
+        7
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [],
+      "branch_reviews": {},
+      "traces": [],
+      "tests": [
+        {
+          "result": "unsupported",
+          "revision": false,
+          "followup": "tested",
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before file within 1 second on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source.",
+          "cited": [
+            22
+          ]
+        },
+        {
+          "result": "unsupported",
+          "revision": true,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested file before authentication within 60 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source.",
+          "cited": [
+            22
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [],
+      "forensic_checks": [
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [],
+      "deliveries": [],
+      "action": "Reconcile sources",
+      "status": "unknown",
+      "cited": [
+        1,
+        2,
+        3
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "process",
+              "blocked"
+            ],
+            [
+              "network",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "minutes": {
+        "network": 16,
+        "file": 2,
+        "process": 8,
+        "authentication": 1
+      },
+      "blocked": "process"
+    },
+    {
+      "variant": "ledger-conflict",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "cloud",
+          true
+        ],
+        [
+          2,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "logs",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [
+        7
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [],
+      "branch_reviews": {},
+      "traces": [],
+      "tests": [],
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [],
+      "forensic_checks": [
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [],
+      "deliveries": [],
+      "action": "Reconcile sources",
+      "status": "unknown",
+      "cited": [
+        22,
+        1,
+        2,
+        3
+      ],
+      "sequences": [
+        {
+          "state": "disputed",
+          "events": []
+        }
+      ],
+      "minutes": {
+        "network": 13,
+        "file": 2,
+        "process": 8,
+        "authentication": 1
+      },
+      "blocked": "process"
+    }
+  ],
+  "extended": [
+    {
+      "variant": "ledger-solo",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          false
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [
+        4
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [],
+      "branch_reviews": {},
+      "traces": [],
+      "tests": [
+        {
+          "result": "unsupported",
+          "revision": false,
+          "followup": "tested",
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before file within 1 second on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source.",
+          "cited": [
+            18
+          ]
+        },
+        {
+          "result": "unsupported",
+          "revision": true,
+          "followup": "tested",
+          "peer": "verified",
+          "reviewer": null,
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested file before authentication within 900 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source. Gabriel left the prediction open. Digital forensics proposed a separate check.",
+          "cited": [
+            18
+          ]
+        },
+        {
+          "result": "observed",
+          "revision": true,
+          "followup": null,
+          "peer": null,
+          "reviewer": "dfir_evidence",
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested authentication before file within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. One tab only. Verify with an independent source.",
+          "cited": [
+            18
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [],
+      "forensic_checks": [
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [],
+      "deliveries": [],
+      "action": "Investigate sequence",
+      "status": "unknown",
+      "cited": [
+        18
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "process",
+              "blocked"
+            ],
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "network",
+              "success"
+            ],
+            [
+              "file",
+              "observed"
+            ]
+          ]
+        }
+      ],
+      "minutes": {
+        "network": 7,
+        "file": 14,
+        "process": 1,
+        "authentication": 2
+      },
+      "blocked": "process"
+    }
+  ]
+}
