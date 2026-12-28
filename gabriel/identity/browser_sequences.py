@@ -271,6 +271,8 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         text = "A source reports unauthorized activity. Preserve the record and verify authority and impact."
         if any(t["state"] == "prompt_review" for t in tokens):
             text = "Preserve the identity records and verify effective access promptly. Token misuse is unconfirmed."
+        if any(d.get("identity_link", {}).get("state") == "urgent" for d in deliveries):
+            text = "Verify token enforcement and delivery scope promptly. A shared token and timestamp do not establish unauthorized data loss."
         basis = prompt
     elif blocked or conflicts or any(t["code"] == "conflict" for t in tokens):
         action = "Reconcile sources"

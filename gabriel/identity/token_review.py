@@ -160,7 +160,7 @@ def assess(samples, *, private=False):
                 binding = sha256(
                     json.dumps([key, timeline, values], sort_keys=True).encode()
                 ).hexdigest()
-                findings[-1].update(_input=values, _binding=binding)
+                findings[-1].update(_input=values, _binding=binding, _use=(key, t))
     return sorted(findings, key=lambda x: list(GUIDANCE).index(x["code"]))
 
 
@@ -266,9 +266,13 @@ def decide(samples, ask, cancelled):
     return decisions or None
 
 
-def replay(samples):
+def replay(samples, deliveries=(), traces=()):
     findings = assess(samples, private=True)
+    uses = {}
     for item in findings:
+        use = item.pop("_use", None)
+        if use:
+            uses[use] = item
         values = item.pop("_input", None)
         binding = item.pop("_binding", None)
         if not values:
@@ -318,4 +322,89 @@ def replay(samples):
                     "model_review"
                 ] += " The model and evidence checks disagree. Request analyst review."
             break
+    if deliveries and uses:
+        link_deliveries(samples, deliveries, uses, traces)
     return findings
+
+
+LINK_GUIDANCE = {
+    "urgent": "Reported delivery coincides with a flagged token use. Verify issuer enforcement and the recipient's approved scope. Delivery approval does not authorize token use.",
+    "conflict": "A reported delivery coincides with a denied or disputed token use. Check the clocks and original sender records before attributing the transfer.",
+    "context": "Reported delivery coincides with token use. Check authorization independently. Matching identifiers and time alone do not establish cause.",
+}
+
+
+def link_deliveries(samples, deliveries, uses, traces):
+    """Require a unique explicit sender binding. Never join on account or time alone."""
+    from gabriel.identity.browser_delivery import records_for
+
+    def join_key(row):
+        return row.get("token_key"), datetime.fromisoformat(
+            row["time"].replace("Z", "+00:00")
+        )
+
+    candidates = defaultdict(set)
+    for sample in samples:
+        for row in sample.get("transfers", ()):
+            if row["role"] == "sender" and row.get("token_key"):
+                candidates[join_key(row)].add(row["key"])
+    for group in deliveries:
+        if group["state"] != "reported_delivery":
+            continue
+        rows = list(records_for(group, samples))
+        keys = {join_key(row) for row in rows if row["role"] == "sender"}
+        if len(keys) != 1:
+            continue
+        key = keys.pop()
+        use = uses.get(key)
+        if not use or len(candidates[key]) != 1:
+            continue
+        if use["code"] in {"conflict", "denied"}:
+            state, owner = "conflict", "dfir_evidence"
+        elif use["state"] == "prompt_review":
+            state, owner = "urgent", "incident_scoping"
+        else:
+            state, owner = "context", "identity_access"
+        trace = group.get("trace_lead", {})
+        refs = list(
+            dict.fromkeys(
+                use["evidence"] + trace.get("evidence", []) + group["evidence"]
+            )
+        )
+        # Preserve citation boundaries even when records share a timestamp.
+        timeline = [
+            dict(step, description="Token · " + step["description"])
+            for step in use["timeline"]
+        ]
+        if trace:
+            for step in traces[trace["trace"] - 1]["steps"]:
+                if step["number"] in trace["steps"]:
+                    timeline.append(
+                        dict(
+                            time=step["time"],
+                            description=f'Trace step {step["number"]} · {step["category"]} ({step["outcome"]})',
+                            evidence=step["evidence"],
+                        )
+                    )
+        for role, citations in group["sides"].items():
+            event = next(r for r in rows if r["role"] == role)
+            timeline.append(
+                dict(
+                    time=event["time"],
+                    description=f'{role.title()} · {event["state"]}',
+                    evidence=citations,
+                )
+            )
+        timeline.sort(
+            key=lambda step: datetime.fromisoformat(step["time"].replace("Z", "+00:00"))
+        )
+        group["identity_link"] = dict(
+            timeline=timeline,
+            state=state,
+            owner=owner,
+            summary="Token and delivery review · " + LINK_GUIDANCE[state],
+            evidence=refs,
+            use_time=key[1].isoformat().replace("+00:00", "Z"),
+            use_evidence=use["evidence"],
+            trace_steps=trace.get("steps", []),
+        )

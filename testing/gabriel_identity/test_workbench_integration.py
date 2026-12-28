@@ -3636,3 +3636,75 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
         assert set(comparisons) == {"activitySchema", "activityRecord", "activityLog"}
     else:
         assert not comparisons
+
+
+def test_linked_access_survives_stop(cases, tenant, server, context, payload):
+    from testing.gabriel_identity.test_browser_gateway_integration import (
+        ORIGIN, call as extension_call,
+    )
+
+    case = cases.create_case(tenant.token, "Generated access review")
+    cookie, csrf, _ = connect(server)
+    base = f"/cases/{case['id']}"
+    path = base + "/connect-tab"
+    key = uuid4().hex
+
+    def transfer(minute, side, state, size, headers="", values=""):
+        return (
+            "\t\tTimeGenerated\tOrigin host\tTransfer ID\tObject ID\tDestination ID"
+            "\tDestination scope\tRecord type\tResult\tBytes\tAccountName"
+            f"{headers}\n\t2025-01-01T00:0{minute}:00Z\tnode-52\tjob-08\titem-112"
+            f"\tstore-45\texternal\t{side}\t{state}\t{size}\tactor-19{values}"
+        )
+
+    texts = [
+        transfer(4, "receiver", "received", 120),
+        transfer(3, "sender", "sent", 120, "\tToken ID\tToken subject ID", f"\t{key}\tuser-78"),
+        transfer(2, "approval", "approved", 0)
+        + "\n\t\tEntity ID\tEvent time\tToken ID\tState\tOutcome\tAudience"
+        + f"\n\tuser-78\t2025-01-01T00:03:00Z\t{key}\tunknown\tsuccess\texpected"
+        + f"\n\tuser-78\t2025-01-01T00:01:00Z\t{key}\trevoked\tunknown\texpected",
+    ]
+    for i, text in enumerate(texts):
+        fields = dict(csrf=csrf)
+        if not i:
+            fields["extension_id"] = ORIGIN.rsplit("/", 1)[1]
+        route = "/additional" if i else "/start"
+        code, html, _ = call(server, path + route, fields, cookie=cookie)
+        assert code == 200
+        ticket = re.search(r"<code>(gbc1_[A-Za-z0-9_-]{43})</code>", html)[1]
+        tab = dict(context, extension_version="0.4.1", tab_id=7+i, document_id=str(uuid4()),
+                   page_url=f"https://console-{i}.invalid/security")
+        claim = dict(ticket=ticket, context=tab)
+        assert extension_call(server, "workbench-offer", claim)[0] == 200
+        approval = dict(csrf=csrf, autonomous="yes", picker_ticket=ticket)
+        assert call(server, path + "/investigate", approval, cookie=cookie)[0] == 303
+        code, response, _ = extension_call(server, "claim", claim)
+        assert code == 200
+        token = response["result"]["token"]
+        observation = dict(payload, sequence=1, context=tab, request_id=str(uuid4()), content=text)
+        code, obs, _ = extension_call(server, "observe", observation, token)
+        assert code == 200
+        snap = dict(title="Inventory", headings=["Summary"], links=[],
+                    identification="page-reported, unverified",
+                    coverage="partial; visible top-frame links only")
+        body = dict(context=tab, snapshot=snap, observation_id=obs["result"]["observation_id"])
+        assert extension_call(server, "orientation-review", body, token)[0] == 200
+
+    code, data, _ = call(server, path + "/feed", cookie=cookie)
+    assert code == 200
+    report = json.loads(data)["report"]
+    link = report["deliveries"][0]["identity_link"]
+    assert link["state"] == "urgent" and len(link["timeline"]) == 5
+    assert len(link["evidence"]) == 3
+    assert call(server, path + "/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
+    assert call(server, path + "/feed", cookie=cookie)[0] == 403
+    history = base + "/browser-reviews"
+    index = call(server, history, cookie=cookie)[1]
+    saved = re.search(history + r"/[a-f0-9-]{36}", index)[0]
+    for suffix in ("", "/report"):
+        code, output, _ = call(server, saved + suffix, cookie=cookie)
+        assert code == 200 and "Token and delivery review" in output
+        assert "Prompt review" in output and key not in output and "user-78" not in output
+    assert "Sender · sent [2]" in output and "Receiver · received [1]" in output
+    assert "Approval · approved [3]" in output

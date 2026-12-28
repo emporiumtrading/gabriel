@@ -30,7 +30,9 @@ const permission=control?[0,1,2]:[0,1];
 const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
 const decoys=variant==="verify-decoys";
 const verifying=decoys||["verify-same","verify-different"].includes(variant);
-const pathTrial=verifying||["path-delivered","parallel-delivered"].includes(variant);
+const refused=variant==="refused-access";
+const accessTrial=refused||["linked-access","separate-access"].includes(variant);
+const pathTrial=accessTrial||verifying||["path-delivered","parallel-delivered"].includes(variant);
 const separate=returning||pathTrial||variant.startsWith("decision-");
 const exercise=pathTrial?"delivered":separate?variant.slice(9):variant;
 const delivery=returning||["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
@@ -256,6 +258,7 @@ if(distributed||pathTrial){
     sources[0].reference=variant==="orphan"?span(1,4,"Process",3):span(1,0,"Process",3,variant==="collision"?"Blocked":"Observed");
   }
 }
+const tokenIdentifier=randomUUID();
 const job=randomUUID();
 if(delivery){
   if(separate){
@@ -274,6 +277,17 @@ if(delivery){
   if(!pathTrial)sources[0].reference="Archive retention";
   sources[2].metrics="Receipt index";
   sources[2].reference=audit("receiver",exercise==="refused"?"rejected":"received",12,exercise==="mismatch"?size+1:size);
+  if(accessTrial){
+    const subject="principal-"+randomUUID().slice(0,8);
+    const stamp=minute=>"2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z";
+    const identity=(minute,state,outcome)=>"\t\tEntity ID\tEvent time\tToken ID\tState\tOutcome\tAudience\n\t"+
+      [subject,stamp(minute),tokenIdentifier,state,outcome,"expected"].join("\t");
+    sources[0].traffic=sources[0].traffic.replace("Account\n","Account\tToken subject ID\tToken ID\n")+
+      "\t"+(variant==="separate-access"?subject.toUpperCase():subject)+"\t"+tokenIdentifier;
+    sources[1].cloud=audit("approval","approved",7,0);
+    sources[1].overview+="\n"+identity(10,"unknown",refused?"denied":"success");
+    sources[0].audit=identity(randomInt(2,7),"revoked","unknown");
+  }
   if(mixed){
     for(const list of [keys,receivers,permission]){
       for(let i=list.length-1;i>0;i--){const j=randomInt(i+1);[list[i],list[j]]=[list[j],list[i]];}
@@ -481,7 +495,40 @@ trial: try {
   const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
-  if(tokenTrial){
+  if(accessTrial){
+    const ref=(tab,name)=>visits.findIndex(([n,p])=>n===tab&&p===name)+1;
+    const uses=[ref(0,"audit"),ref(1,"overview")];
+    assert.equal(output.action,refused?"Reconcile sources":"Prompt review");
+    assert.deepEqual(output.token_reviews,[{code:refused?"denied":"after",cited:uses}]);
+    assert.equal(output.trace_leads.length,1);
+    assert(report.includes("Reported authorization is approved"));
+    assert(!report.includes(tokenIdentifier));
+    if(variant!=="separate-access"){
+      const [link]=output.linked_access;
+      assert.equal(link.state,refused?"conflict":"urgent");
+      assert.deepEqual(link.use,uses);
+      assert.deepEqual(link.steps,[1,2,4]);
+      assert.deepEqual(link.timeline.map(t=>t.time),link.timeline.map(t=>t.time).sort());
+      assert.equal(link.timeline.length,8);
+      assert(!link.timeline.some(t=>t.description.includes("file")));
+      assert(report.includes("Equal timestamps do not establish order"));
+      assert.deepEqual(new Set(link.timeline.flatMap(t=>t.cited)),new Set(link.cited));
+      const expected=new Set([...uses,...output.trace_leads[0].cited,ref(1,"cloud")]);
+      assert.deepEqual(new Set(link.cited),expected);
+      assert.deepEqual(new Set(output.cited),expected);
+      assert(report.includes(refused?"denied or disputed token use":"Delivery approval does not authorize token use"));
+    }else{
+      assert.deepEqual(output.linked_access,[]);
+      assert.deepEqual(output.cited,uses);
+      assert(!report.includes("Token and delivery review"));
+    }
+    if(queue){
+      assert.equal(output.ready,13);
+      assert.equal(output.pending,0);
+      assert.equal(output.identity_assessments[0].choice,refused?"retry":"escalate");
+      assert.equal(output.dispositions[0].choice,"scope");
+    }
+  }else if(tokenTrial){
     const audit=visits.findIndex(([,page])=>page==="audit")+1;
     const after=simultaneous||variant==="token-after";
     if(mixedTokens){

@@ -26,6 +26,8 @@ def header(cells):
         "trace_id",
         "operation_id",
         "request_id",
+        "token_id",
+        "token_subject_id",
     }:
         return names
 
@@ -253,6 +255,24 @@ def parse(case, row, when):
         size=size,
         time=utc,
     )
+    if "token_id" in row or "token_subject_id" in row:
+        if role != "sender" or not {"token_id", "token_subject_id"} <= row.keys():
+            raise ValueError("Incomplete sender identity")
+        for name in ("token_id", "token_subject_id"):
+            if row[name].lower() in {
+                "default",
+                "generic",
+                "system",
+                "na",
+                "masked",
+                "unavailable",
+                "anonymous",
+            } or not row[name].strip("0-"):
+                raise ValueError("Missing sender identity")
+        record["token_key"] = (
+            tables.alias(case, "entity", row["token_subject_id"]),
+            tables.alias(case, "token_id", row["token_id"]),
+        )
     for field in ("operation_id", "request_id"):
         if field in row:
             record[field] = tables.alias(case, field, row[field])
@@ -339,6 +359,7 @@ def compare(rows, incomplete, evicted):
         for k, v in r["subjects"].items():
             subjects[k].add(v)
     disputed |= any(len(v) > 1 for v in subjects.values())
+    disputed |= len({r["token_key"] for r in rows if "token_key" in r}) > 1
     missing = (None, None, None)
     send, start, size = claims.get("sender", missing)
     receive, end, total = claims.get("receiver", missing)
@@ -394,6 +415,17 @@ def compare(rows, incomplete, evicted):
         sides={k: list(dict.fromkeys(v)) for k, v in sides.items()},
         evidence=list(dict.fromkeys([r["ref"] for r in rows] + incomplete)),
     )
+
+
+def linked_questions(results):
+    for item in results:
+        if linked := item.get("identity_link"):
+            yield dict(
+                owner=linked["owner"],
+                state="prompt_review" if linked["state"] == "urgent" else "check_scope",
+                summary=linked["summary"],
+                evidence=linked["evidence"],
+            )
 
 
 def questions(results):

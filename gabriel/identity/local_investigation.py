@@ -1394,6 +1394,10 @@ def coordinate(case, samples):
     browser_delivery.verify_paths(deliveries[:32], samples)
     browser_delivery.replay(deliveries, samples)
     browser_comparisons.replay_choices(deliveries, samples)
+    tokens = token_review.replay(samples, deliveries, traces)
+    # Bring urgent links into the visible report even behind routine approvals.
+    # Keep transfer authorization separate from token enforcement.
+    deliveries.sort(key=lambda d: d.get("identity_link", {}).get("state") != "urgent")
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))
@@ -1413,9 +1417,9 @@ def coordinate(case, samples):
         + list(browser_sequences.questions(findings))
         + browser_table_facts.event_questions(samples)
     )[:16]
-    tokens = token_review.replay(samples)
     token_questions = list(token_review.questions(tokens[:16]))
-    event_questions = token_questions + event_questions
+    linked_questions = list(browser_delivery.linked_questions(deliveries[:32]))
+    event_questions = token_questions + linked_questions + event_questions
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
         token_reviews=tokens[:16],
@@ -1432,6 +1436,7 @@ def coordinate(case, samples):
             findings,
             priorities,
             conflicts
+            + [d["identity_link"] for d in deliveries if d.get("identity_link",{}).get("state")=="conflict"]
             + [d for d in deliveries if d["state"] == "disputed"]
             + [
                 c
@@ -1645,6 +1650,7 @@ class LocalRoom:
         self.decisions = {}
         self.mapping_bindings = {}
         self.token_bindings = {}
+        self.link_bindings = {}
         self.tab_versions = defaultdict(int)
         self.followups = {}
         self.planned_questions = {}
@@ -1906,6 +1912,14 @@ class LocalRoom:
                 packet["transfer"] = group["state"]
                 packet["conflict"] |= group["state"] == "disputed"
                 break
+        for delivery in report["deliveries"]:
+            link = delivery.get("identity_link")
+            if link and item["evidence"] in link["evidence"]:
+                packet["linked_use"] = link["state"]
+                packet["conflict"] |= link["state"] == "conflict"
+                if link["owner"] in options and link["owner"] not in relevant:
+                    relevant.append(link["owner"])
+                break
         if focus == "evidence":
             packet["evidence_only"] = True
             for test in current_tests:
@@ -1930,7 +1944,7 @@ class LocalRoom:
                 # Routine referrals remain queued. Only the current mapping
                 # drives this decision, so do not bind it to unrelated reviews.
                 offered = []
-        if focus == "route" and "mapping" not in packet and not offered and not packet["conflict"]:
+        if focus == "route" and "mapping" not in packet and "linked_use" not in packet and not offered and not packet["conflict"]:
             for token in report["token_reviews"]:
                 if item["evidence"] not in token["evidence"]:
                     continue
@@ -1990,7 +2004,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (outcomes or timing_test or "timing" in packet or "mapping" in packet or "token_review" in packet)
+                (outcomes or timing_test or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -2033,6 +2047,9 @@ class LocalRoom:
                 decision["pending"] = relevant
             if len(self.decisions) >= 256:
                 raise AccessDenied("investigation_view_limit")
+            if "linked_use" in packet and not stale() and lead and item["evidence"] not in self.decisions:
+                decision["linked_use"] = packet["linked_use"]
+                self.link_bindings[item["evidence"]] = link
             if "token_review" in decision and item["evidence"] not in self.decisions:
                 self.token_bindings[item["evidence"]] = token
             if "mapping" in decision and item["evidence"] not in self.decisions:
@@ -2075,9 +2092,11 @@ class LocalRoom:
             offered = self.planned_questions.pop(item["evidence"], ())
             binding = self.mapping_bindings.get(item["evidence"])
             token = self.token_bindings.get(item["evidence"])
+            link = self.link_bindings.get(item["evidence"])
             if (
                 (binding and binding != browser_sequences.mapping_request(report, item["tab"]))
                 or (token and token not in report["token_reviews"])
+                or (link and not any(d.get("identity_link")==link for d in report["deliveries"]))
                 or not all(q in questions for q in offered)
             ):
                 orientation = dict(orientation, supervision={})
@@ -2229,7 +2248,10 @@ class LocalRoom:
                         and self.mapping_bindings.get(latest["evidence"])
                         == browser_sequences.mapping_request(self.report, tab)
                     )
-                    if decision.get("token_review"):
+                    if decision.get("linked_use"):
+                        binding = self.link_bindings.get(latest["evidence"])
+                        current = binding and any(d.get("identity_link")==binding for d in self.report["deliveries"])
+                    elif decision.get("token_review"):
                         current = self.token_bindings.get(latest["evidence"]) in self.report["token_reviews"]
                     else:
                         current = live_mapping or lead not in decision.get("pending", ())
@@ -2304,5 +2326,6 @@ class LocalRoom:
             self.decisions.clear()
             self.mapping_bindings.clear()
             self.token_bindings.clear()
+            self.link_bindings.clear()
             self.samples = []
             self.report = None

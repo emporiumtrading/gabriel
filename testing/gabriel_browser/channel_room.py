@@ -234,6 +234,15 @@ def serve(room):
                     for d in report["deliveries"]
                     if "positions" in d
                 ],
+                linked_access=[
+                    dict(state=link["state"],steps=link["trace_steps"],
+                         timeline=[dict(time=t["time"],description=t["description"],
+                                        cited=[refs.index(r)+1 for r in t["evidence"]])
+                                   for t in link["timeline"]],
+                         cited=[refs.index(r)+1 for r in link["evidence"]],
+                         use=[refs.index(r)+1 for r in link["use_evidence"]])
+                    for d in report["deliveries"] if (link:=d.get("identity_link"))
+                ],
                 trace_leads=[
                     dict(trace=d["trace_lead"]["trace"], steps=d["trace_lead"]["steps"],
                          cited=[refs.index(r)+1 for r in d["trace_lead"]["evidence"]])

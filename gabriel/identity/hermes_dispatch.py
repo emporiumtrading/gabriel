@@ -91,6 +91,7 @@ def validated(packet):
         "resume_check",
         "mapping",
         "token_review",
+        "linked_use",
         "returns",
         "transfer",
         "trace_state",
@@ -120,6 +121,11 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "linked_use" in packet and (
+        type(packet["linked_use"]) is not str
+        or packet["linked_use"] not in token_review.LINK_GUIDANCE
+    ):
+        raise ValueError("Invalid linked use")
     if "token_review" in packet and (
         type(packet["token_review"]) is not str
         or packet["token_review"] not in token_review.GUIDANCE
@@ -313,6 +319,8 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("linked_use"):
+                summary += ". " + token_review.LINK_GUIDANCE[packet["linked_use"]]
             if packet.get("token_review"):
                 summary += ". " + token_review.GUIDANCE[packet["token_review"]]
             if packet.get("mapping"):

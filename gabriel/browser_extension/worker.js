@@ -449,6 +449,13 @@ async function casePicker(expected,selectedId) {
           node(panel,"p","Separate tabs may mirror one source. Verify provenance before concluding data loss.");
           for (const item of r.deliveries) {
             cite(node(panel,"p",item.summary),item.evidence);
+            if (item.identity_link) {
+              const link=item.identity_link;
+              cite(node(panel,"p",link.summary),link.evidence);
+              node(panel,"p","Linked observations · Equal timestamps do not establish order.");
+              for (const step of link.timeline)
+                cite(node(panel,"p",step.time+" · "+step.description),step.evidence);
+            }
             if (item.trace_lead) cite(node(panel,"p",item.trace_lead.summary),item.trace_lead.evidence);
             for (const check of item.field_checks || []) cite(node(panel,"p",check.summary),check.evidence);
             const question=item.open_comparison;

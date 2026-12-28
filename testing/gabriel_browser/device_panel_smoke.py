@@ -66,6 +66,13 @@ def run():
                             deliveries=[
                                 dict(
                                     summary="Matching delivery.",
+                                    identity_link=dict(
+                                        summary="Check reported access.", evidence=[target, REF],
+                                        timeline=[
+                                            dict(time="10:04",description="Sender · sent",evidence=[REF]),
+                                            dict(time="10:06",description="Receiver · received",evidence=[target]),
+                                        ],
+                                    ),
                                     open_comparison=dict(owner="dfir_evidence", question="Does the receipt agree?", evidence=[REF, target]),
                                     evidence=[REF, target],
                                     positions={REF: [2], target: [1]},
@@ -388,9 +395,13 @@ def run():
                 .get_attribute("href")
                 == "/cases/synthetic/evidence/" + ref
             )
+        for label, ref in (("Sender · sent",REF), ("Receiver · received",target)):
+            link = page.get_by_text(label, exact=False).locator("a")
+            assert link.get_attribute("href") == "/cases/synthetic/evidence/" + ref
         checks.clear()
         followup.wait_for(state="detached", timeout=8000)
         assert not comparison.count()
+        assert not page.get_by_text("Linked observations", exact=False).count()
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 
