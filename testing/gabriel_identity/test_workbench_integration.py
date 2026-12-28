@@ -2977,7 +2977,17 @@ def generated_supervisor(tmp_path,monkeypatch,request):
             ["process", [1]],
         ]
         assert [0, 3, 1] in pairs
+        if request.node.callspec.params["purpose"]=="investigation":
+            return dict(earlier=3,later=0,binding=1,seconds=900)
         return dict(earlier=0, later=3, binding=1, seconds=70)
+
+    def revise(model,menu,plan,band,check):
+        check()
+        assert model=="fixture" and plan==dict(earlier=3,later=0,binding=1,seconds=900)
+        assert band=="0–60"
+        return dict(earlier=0,later=3,binding=1,seconds=60)
+
+    monkeypatch.setattr(hermes_dispatch.browser_timing,"revise",revise)
 
     monkeypatch.setattr(hermes_dispatch.browser_timing, "propose", propose)
     class Generated:
@@ -3128,10 +3138,12 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     if include_trace:
         assert 'Host 1' in download and 'trace identifier' in download
         for surface in (data, review, download):
-            assert (
-                "Gabriel tested authentication before process within 70 seconds"
-                in surface
-            ) is generated_supervisor
+            seconds=60 if purpose=="investigation" else 70
+            assert (f"Gabriel tested authentication before process within {seconds} seconds" in surface) is generated_supervisor
+            if generated_supervisor and purpose=="investigation":
+                assert "Gabriel tested process before authentication within 900 seconds" in surface
+                assert "Follow-up after an unsupported prediction" in surface
+                assert [x["result"] for x in report["timing_checks"]]==["unsupported","observed"]
             assert "operator-42" not in surface and "timing_test" not in surface
     if include_delivery:
         assert report["deliveries"][0]["state"] == "reported_delivery"

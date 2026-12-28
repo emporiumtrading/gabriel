@@ -1266,7 +1266,8 @@ def coordinate(case, samples):
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))
-        + timing_checks[:4]
+        # Preserve both measurements for replay while delegating the current question.
+        + browser_timing.open_questions(timing_checks)[:4]
         + [
             dict(
                 owner=c["owner"],
@@ -1665,10 +1666,12 @@ class LocalRoom:
             last=[last] if last else [],
             conflict=bool(report["alert_conflicts"]),
         )
-        for test in report["timing_checks"]:
-            if item["evidence"] in test["evidence"]:
-                packet["timing"] = test["result"]
-                break
+        current_tests = [
+            test for test in browser_timing.open_questions(report["timing_checks"])
+            if item["evidence"] in test["evidence"]
+        ]
+        if current_tests:
+            packet["timing"] = current_tests[0]["result"]
         for group in report.get("deliveries", ()):
             if item["evidence"] in group["evidence"]:
                 packet["transfer"] = group["state"]
@@ -1676,8 +1679,8 @@ class LocalRoom:
                 break
         if focus == "evidence":
             packet["evidence_only"] = True
-            for test in report["timing_checks"]:
-                if test["owner"] in options and item["evidence"] in test["evidence"] and test["owner"] not in relevant:
+            for test in current_tests:
+                if test["owner"] in options and test["owner"] not in relevant:
                     relevant.append(test["owner"])
         if relevant:
             packet["pending"] = relevant

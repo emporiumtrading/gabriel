@@ -22,6 +22,7 @@ def main():
             "vault",
             "sync",
             "retry",
+            "shuffled",
             "delivered",
             "mismatch",
             "refused",

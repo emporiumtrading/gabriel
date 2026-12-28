@@ -102,6 +102,66 @@ def propose(model, menu, pairs, check):
     return allowed(menu, pairs, json.loads(result.stdout))
 
 
+WINDOWS = (60, 300, 900)
+BANDS = ("0–60", "60–300", "300–900")
+
+
+def revision_options(menu, plan, band):
+    validate_menu(menu)
+    validate_plan(menu, plan)
+    if band not in BANDS:
+        raise ValueError("Invalid separation band")
+    seconds = WINDOWS[BANDS.index(band)]
+    options = []
+    if seconds > plan["seconds"]:
+        options.append(dict(plan, seconds=seconds))
+    options.append(
+        dict(plan, earlier=plan["later"], later=plan["earlier"], seconds=seconds)
+    )
+    return options
+
+
+def validate_revision(menu, plan, band, revised):
+    validate_plan(menu, revised)
+    if revised not in revision_options(menu, plan, band):
+        raise ValueError("Unrelated or repeated timing test")
+    return revised
+
+
+def revise(model, menu, plan, band, check):
+    # The observed direction, exact times, labels and outcomes stay local.
+    options = revision_options(menu, plan, band)
+
+    def describe(p):
+        return f'{menu[p["earlier"]][0]} before {menu[p["later"]][0]} within {p["seconds"]} seconds'
+
+    choices = [describe(p) for p in options] + ["leave unresolved"]
+    prompt = (
+        "Choose one zero-based index for a follow-up timing test. The evidence did not support "
+        + describe(plan)
+        + ". The closest comparable events in either direction fall in the "
+        + band
+        + " second band (lower bound excluded). If the original window was too short, consider a wider interval. Otherwise challenge the order. The test cannot establish causality. Options: "
+        + "; ".join(f"{i}: {value}" for i, value in enumerate(choices))
+    )
+    check()
+    result = subprocess.run(
+        [model],
+        input=prompt + "\n",
+        text=True,
+        capture_output=True,
+        timeout=12,
+        check=True,
+    )
+    check()
+    if len(result.stdout) > 32:
+        raise ValueError("Oversized revision choice")
+    choice = json.loads(result.stdout)
+    if type(choice) is not int or not 0 <= choice < len(choices):
+        raise ValueError("Invalid timing revision")
+    return options[choice] if choice < len(options) else "unresolved"
+
+
 def streams(samples):
     # Keep the strongest binding, exactly as in browser_sequences.
     groups = defaultdict(list)
@@ -193,7 +253,28 @@ def design(samples, request, cancelled):
         pairs = [list(pair) for pair in pairs]
         plan = request({"design": menu, "pairs": pairs}, cancelled)
         if plan and not cancelled():
-            return dict(stream=key, menu=menu, plan=allowed(menu, pairs, plan))
+            test = dict(stream=key, menu=menu, plan=allowed(menu, pairs, plan))
+            measurement = measure(test, rows)
+            if (
+                measurement
+                and measurement["result"] == "unsupported"
+                and not cancelled()
+            ):
+                revised = request(
+                    dict(revise=menu, original=plan, band=measurement["band"]),
+                    cancelled,
+                )
+                if revised == "unresolved":
+                    test["followup"] = "unresolved"
+                elif revised is None:
+                    test["followup"] = "unavailable"
+                elif not cancelled():
+                    test["followup"] = "tested"
+                    test["revision"] = validate_revision(
+                        menu, plan, measurement["band"], revised
+                    )
+                    test["revision_band"] = measurement["band"]
+            return None if cancelled() else test
         break
 
 
@@ -214,13 +295,20 @@ def measure(test, rows):
     refs = set()
     matches = set()
     interrupted = False
+    closest = float("inf")
     for events in grouped.values():
         if len({r[3] for r in events}) != 2 or len({r[1] for r in events}) < 2:
             continue
         # Most recent preceding event per tab suffices to test the time window.
         prior = {}
+        recent = defaultdict(dict)
         for moment, tab, ref, category, outcome in sorted(events):
             refs.add(ref)
+            other = last if category == first else first
+            for source, start in recent[other].items():
+                if source != tab and moment > start:
+                    closest = min(closest, (moment - start).total_seconds())
+            recent[category][tab] = moment
             if category == first:
                 prior[tab] = moment, ref, outcome
                 continue
@@ -230,7 +318,7 @@ def measure(test, rows):
                     interrupted |= any(
                         s in ("failure", "blocked") for s in (state, outcome)
                     )
-    if not refs:
+    if not refs or closest > WINDOWS[-1]:
         return None
     state = "interrupted" if interrupted else "observed" if matches else "unsupported"
     summary = (
@@ -239,6 +327,7 @@ def measure(test, rows):
     )
     return dict(
         result=state,
+        band=next(b for b, limit in zip(BANDS, WINDOWS) if closest <= limit),
         summary=summary,
         evidence=sorted(matches or refs),
         owner={
@@ -264,4 +353,30 @@ def replay(samples):
             signature = test["stream"], result["summary"]
             if signature not in seen:
                 seen.add(signature)
+                if result["result"] == "unsupported" and test.get("followup"):
+                    result["followup"] = test["followup"]
+                    if test["followup"] == "unresolved":
+                        result["summary"] += " Gabriel left this comparison open."
+                    elif test["followup"] == "unavailable":
+                        result["summary"] += " No valid follow-up was returned."
                 yield result
+                if test.get("revision") and result["result"] == "unsupported":
+                    plan = validate_revision(
+                        test["menu"],
+                        test["plan"],
+                        test["revision_band"],
+                        test["revision"],
+                    )
+                    alternative = measure(dict(test, plan=plan), rows)
+                    if alternative:
+                        alternative["revision"] = True
+                        alternative["summary"] = (
+                            "Follow-up after an unsupported prediction. "
+                            + alternative["summary"]
+                        )
+                        yield alternative
+
+
+def open_questions(checks):
+    """Never send a superseded prediction back to the queue as another task."""
+    return [check for check in checks if check.get("followup") != "tested"]

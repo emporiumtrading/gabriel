@@ -602,3 +602,19 @@ The first development run repeated one comparison after the menu grew. Gabriel n
 Use the Mac command above with `sync` or `retry`. These are regression cases. The two runs exercise the scheduler and native inference with simulated browser transport. The concurrent Workbench database suite uses generated model decisions. It exposed a race where both arrivals planned against an empty room. The case now orders orientation review through publication with a separate lock while Stop remains independent. Twelve integration cases passed, including inspection of the stored case and report. Across 12 targeted unit files, 244 checks passed. The container copy check reran 42 of those checks.
 
 This exercise does not demonstrate independent incident discovery, adaptive interval choice or that a particular delegation was caused by a timing return. The case room still validates typed observations and controls final findings. No model weights changed.
+
+### Revising a failed prediction
+
+For a prediction that fails, the case room measures the closest separation in either direction between matching labels on distinct tabs. It discloses only the category menu, original proposal and separation band to the local revision process. The 60, 300 and 900 second ceilings are fixed by the application. The model can reverse the ordering, widen an insufficient window when available, or leave the prediction open. These are exploratory comparisons against the same evidence. They cannot independently corroborate the original prediction.
+
+The original and revised comparisons appear together in the report. The current result guides follow-up delegation. A missing model response is recorded separately from the model choosing to leave the question open. Workbench replays retained plans against the current evidence. Conflicting identity or clock records can withdraw both results.
+
+[Three scored runs](../../testing/gabriel_browser/exams/device_followups/revisions.json) used two fresh permutations and one regression in the same synthetic family. Each recorded 23 views across three simulated tabs, 13 completed local reviews and no pending reviews. The driver checked each measured outcome and both citations against the generated chronology. Run the Mac trial with `shuffled` to draw another timeline. The grader keeps the relative minutes in the receipt.
+
+| Trial | Original timing matches | Interrupted | Unsupported | Follow-up |
+|---|---:|---:|---:|---|
+| Shuffled A | 1 | 2 | 0 | None needed |
+| Sync regression | 1 | 0 | 2 | One reverse match, one left open |
+| Shuffled B | 1 | 1 | 1 | One left open |
+
+The model chose 900 seconds for every initial comparison. When file before network failed, Gabriel tested network before file within 300 seconds and found a timing match. Both unsupported authentication-before-process predictions remained open. The simulator had evidence for reverse-order checks in both cases. The measured follow-through rate on these three unsuccessful predictions was one in three. That small sample does not establish general performance. The trials preceded the final queue change that removes superseded predictions from pending work. The updated queue was checked separately with generated model choices.

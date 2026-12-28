@@ -7,7 +7,7 @@ import {once} from "node:events";
 import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
-const timing=["sync","retry"].includes(variant);
+const timing=["sync","retry","shuffled"].includes(variant);
 const delivery=["delivered","mismatch","refused","permitted"].includes(variant);
 assert(timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
@@ -65,15 +65,27 @@ if (variant==="vault"||delivery||timing){
     endpoints:"Memory dump SHA256: "+randomUUID().replaceAll("-","").repeat(2)
   });
 }
+const minutes={network:variant==="sync"?1:6,file:5,process:8,authentication:12};
+const blocked=variant==="sync"?null:variant==="retry"?"network":"process";
+if(variant==="shuffled"){
+  // Draw a fresh chronology independently of the page discovery order.
+  const clock=[1,2,randomInt(5,9),randomInt(13,17)];
+  for(const key of Object.keys(minutes))minutes[key]=clock.splice(randomInt(clock.length),1)[0];
+}
+function observation(key){
+  const category=key[0].toUpperCase()+key.slice(1);
+  const result=blocked===key?"Blocked":["network","authentication"].includes(key)?"Success":"Observed";
+  return event(category,minutes[key],result);
+}
 if(timing){
-  sources[0].overview+="\n"+event("Network",variant==="sync"?1:6,variant==="sync"?"Success":"Blocked");
-  sources[1].overview+="\n"+event("File",5);
-  sources[2].overview+="\n"+event("Process",8);
+  sources[0].overview+="\n"+observation("network");
+  sources[1].overview+="\n"+observation("file");
+  sources[2].overview+="\n"+observation("process");
   sources[0].history="Monthly index";
   sources[1].logs="Service history";
   sources[1].events="Application inventory";
   sources[0].traffic="Throughput review";
-  sources[0].reference=event("Authentication",12,"Success");
+  sources[0].reference=observation("authentication");
 }
 const job=randomUUID();
 if(delivery){
@@ -175,7 +187,7 @@ try {
     await new Promise(resolve=>setTimeout(resolve,250));
   }while(Date.now()<limit);
   const {report,captures,...evidence}=output;
-  console.log(JSON.stringify({variant,visits,...evidence}));
+  console.log(JSON.stringify({variant,visits,...evidence,...(timing?{minutes,blocked}:{})}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
   assert.deepEqual(output.coverage,{candidates:delivery?22:(timing||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
@@ -187,15 +199,22 @@ try {
       assert.equal(output.ready,13);
       assert(output.tests.length>=1);
       const seen=new Set();
+      let previous;
       for(const test of output.tests){
         assert(report.includes(test.summary));
         const [,a,b,seconds]=test.summary.match(/tested (\w+) before (\w+) within (\d+)/);
         const key=[a,b].sort().join("/");
-        assert(!seen.has(key));
-        seen.add(key);
-        const mins={network:variant==="sync"?1:6,file:5,process:8,authentication:12};
-        const delta=60*(mins[b]-mins[a]);
-        assert.equal(test.result,delta<=0||delta>Number(seconds)?"unsupported":variant==="retry"&&[a,b].includes("network")?"interrupted":"observed");
+        if(test.revision){
+          assert(previous && previous.key===key && previous.result==="unsupported" && !previous.revision);
+          assert(previous.a!==a || Number(seconds)>previous.seconds);
+        }else{
+          assert(!seen.has(key));
+          seen.add(key);
+        }
+        previous={key,a,seconds:Number(seconds),...test};
+        const delta=60*(minutes[b]-minutes[a]);
+        if(test.revision)assert.equal(Number(seconds),[60,300,900].find(limit=>Math.abs(delta)<=limit));
+        assert.equal(test.result,delta<=0||delta>Number(seconds)?"unsupported":[a,b].includes(blocked)?"interrupted":"observed");
         assert.deepEqual(test.cited.sort((a,b)=>a-b),[a,b].map(x=>({network:1,file:2,process:3,authentication:decisive})[x]).sort((a,b)=>a-b));
       }
     }

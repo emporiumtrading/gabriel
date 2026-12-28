@@ -69,6 +69,8 @@ def serve(room):
                 tests=[
                     dict(
                         result=x["result"],
+                        revision=x.get("revision", False),
+                        followup=x.get("followup"),
                         summary=x["summary"],
                         cited=[refs.index(r) + 1 for r in x["evidence"]],
                     )

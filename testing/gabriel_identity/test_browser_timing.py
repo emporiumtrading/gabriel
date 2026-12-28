@@ -55,12 +55,15 @@ def test_propose_before_measuring_and_retract(
                 "pairs": [[0, 1, 1]],
             }
             return dict(earlier=0, later=1, binding=1, seconds=120)
+        if "revise" in packet:
+            assert expected == "unsupported"
+            return None
         assert packet["timing"] == expected and lead in packet["pending"]
         return lead
 
     monkeypatch.setattr(hermes_dispatch, "request", request)
     plan = room.plan(room.case, [], **values)
-    assert plan["lead"] == lead and len(packets) == 2
+    assert plan["lead"] == lead and len(packets) == 2 + int(expected == "unsupported")
     values["orientation"]["supervision"] = plan
     room.record(room.case, **values)
     (check,) = room.report["timing_checks"]
@@ -168,3 +171,166 @@ def test_invalid_pair_and_bad_frame_rejected():
     for pairs in (None, [], [[1, 0, 1]], [[0, 1, 0]], [[0, 1, 1, "data"]]):
         with pytest.raises(ValueError):
             hermes_dispatch.validated(dict(design=menu, pairs=pairs))
+
+
+@pytest.mark.parametrize(
+    "minute,window,band,reverse,outcome,state",
+    [
+        (4, 900, "0–60", True, "Observed", "observed"),
+        (1, 900, "60–300", True, "Blocked", "interrupted"),
+        (9, 60, "60–300", False, "Observed", "observed"),
+        (15, 120, "300–900", False, "Observed", "observed"),
+        (9, 60, "60–300", True, "Observed", "unsupported"),
+    ],
+)
+def test_failed_prediction_can_change_lead_and_replay(
+    monkeypatch, minute, window, band, reverse, outcome, state
+):
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    first = record(room, 1, row("Logon", 5, trace))
+    values = capture(room, trace, minute, outcome)
+    original = dict(earlier=0, later=1, binding=1, seconds=window)
+    calls = []
+
+    def request(root, packet, cancelled):
+        calls.append(hermes_dispatch.validated(packet))
+        if "design" in packet:
+            return original
+        if "revise" in packet:
+            assert packet == dict(
+                revise=calls[0]["design"], original=original, band=band
+            )
+            return browser_timing.revision_options(packet["revise"], original, band)[
+                -1 if reverse else 0
+            ]
+        assert packet["timing"] == state
+        lead = {
+            "observed": "identity_access",
+            "unsupported": "dfir_evidence",
+            "interrupted": "threat_hunting",
+        }[state]
+        assert lead in packet["pending"]
+        return lead
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+    decision = room.plan(room.case, [], **values)
+    assert len(calls) == 3 and decision["timing_test"]["plan"] == original
+    values["orientation"]["supervision"] = decision
+    room.record(room.case, **values)
+    prior, revised = room.report["timing_checks"]
+    assert prior["result"] == "unsupported" and revised["result"] == state
+    assert revised["revision"] and prior["summary"] != revised["summary"]
+    assert revised in room.report["event_questions"]
+    assert prior not in room.report["event_questions"]
+    assert set(revised["evidence"]) == {first, values["evidence"]}
+    assert render(room).index(prior["summary"]) < render(room).index(revised["summary"])
+    assert (
+        coordinate(room.case, room.samples)["timing_checks"] == [prior, revised]
+        and len(calls) == 3
+    )
+    assert trace not in json.dumps(calls)
+    record(room, 3, row("Network", minute, trace, account="different-account"))
+    assert not room.report["timing_checks"]
+
+
+def test_revision_cannot_expand_scope_or_smuggle_identifiers():
+    menu = [["file", [1]], ["network", [1]], ["process", [1]]]
+    plan = dict(earlier=0, later=1, binding=1, seconds=900)
+    packet = dict(revise=menu, original=plan, band="0–60")
+    for update in (
+        dict(band="9:40"),
+        dict(band=0),
+        dict(identifier="someone"),
+        dict(original=dict(plan, earlier=True)),
+    ):
+        with pytest.raises(ValueError):
+            hermes_dispatch.validated(packet | update)
+    for invalid in (
+        plan,
+        dict(plan, later=2),
+        dict(plan, earlier=1, later=0, seconds=300),
+        dict(plan, seconds=True),
+    ):
+        with pytest.raises(ValueError):
+            browser_timing.validate_revision(menu, plan, "0–60", invalid)
+
+
+def test_stop_while_revising_discards_both_plans():
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    record(room, 1, row("Network", 1, trace))
+    record(room, 2, row("File", 4, trace))
+    stopped = False
+
+    def request(packet, cancelled):
+        nonlocal stopped
+        if "design" in packet:
+            return dict(earlier=0, later=1, binding=1, seconds=900)
+        stopped = True
+        return dict(earlier=1, later=0, binding=1, seconds=300)
+
+    assert (
+        browser_timing.design(room.samples, request, lambda: stopped) is None
+        and stopped
+    )
+
+
+@pytest.mark.parametrize(
+    "reply,status", [(None, "unavailable"), ("unresolved", "unresolved")]
+)
+def test_no_synthetic_result_when_the_model_abstains_or_fails(reply, status):
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    record(room, 1, row("Network", 1, trace))
+    record(room, 2, row("File", 4, trace))
+
+    def request(packet, cancelled):
+        if "design" in packet:
+            return dict(earlier=0, later=1, binding=1, seconds=900)
+        return reply
+
+    test = browser_timing.design(room.samples, request, lambda: False)
+    room.samples[-1]["routing"] = dict(supervision=dict(timing_test=test))
+    (check,) = browser_timing.replay(room.samples)
+    assert check["result"] == "unsupported" and check["followup"] == status
+    assert ("left this comparison open" in check["summary"]) == (reply == "unresolved")
+
+
+@pytest.mark.parametrize(
+    "seconds,band",
+    [
+        (1, "0–60"),
+        (60, "0–60"),
+        (61, "60–300"),
+        (300, "60–300"),
+        (301, "300–900"),
+        (900, "300–900"),
+    ],
+)
+def test_separation_is_bound_to_the_actual_label_on_a_distinct_tab(seconds, band):
+    from datetime import datetime, timedelta, timezone
+
+    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    def event(category, offset, account="a"):
+        return dict(
+            time=(base + timedelta(seconds=offset)).isoformat(),
+            category=category,
+            subjects=dict(account=account),
+            outcome="observed",
+        )
+
+    rows = [
+        ("a", "1", event("network", 0)),
+        ("b", "2", event("file", seconds)),
+        ("a", "3", event("file", 1)),
+        ("b", "4", event("file", 1, "other")),
+    ]
+    test = dict(
+        menu=[["file", [1]], ["network", [1]]],
+        plan=dict(earlier=0, later=1, binding=1, seconds=900),
+    )
+    check = browser_timing.measure(test, rows)
+    assert check["result"] == "unsupported" and check["band"] == band
+    assert "4" not in check["evidence"]

@@ -53,6 +53,11 @@ TRANSFER_GUIDANCE = {
 
 
 def validated(packet):
+    if type(packet) is dict and set(packet) == {"revise", "original", "band"}:
+        browser_timing.revision_options(
+            packet["revise"], packet["original"], packet["band"]
+        )
+        return packet
     if type(packet) is dict and set(packet) == {"design", "pairs"}:
         browser_timing.validate_pairs(packet["design"], packet["pairs"])
         return packet
@@ -145,6 +150,14 @@ def request(root, packet, cancelled, timeout=25):
         while not cancelled() and time.monotonic() < deadline:
             if reply.exists():
                 role = read(reply)
+                if "revise" in packet:
+                    if role is None or cancelled():
+                        return None
+                    if role == "unresolved":
+                        return role
+                    return browser_timing.validate_revision(
+                        packet["revise"], packet["original"], packet["band"], role
+                    )
                 if "design" in packet:
                     return (
                         None
@@ -193,15 +206,21 @@ def serve(root, supervisor, stop):
 
         try:
             packet = validated(read(query))
-            if "design" in packet:
+            if "design" in packet or "revise" in packet:
                 model = getattr(supervisor, "model", None)
-                proposal = (
-                    browser_timing.propose(
+                proposal = None
+                if model and "revise" in packet:
+                    proposal = browser_timing.revise(
+                        model,
+                        packet["revise"],
+                        packet["original"],
+                        packet["band"],
+                        check,
+                    )
+                elif model:
+                    proposal = browser_timing.propose(
                         model, packet["design"], packet["pairs"], check
                     )
-                    if model
-                    else None
-                )
                 publish(reply, proposal)
                 while query.exists() and not stop.wait(0.05):
                     pass
