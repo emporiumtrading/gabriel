@@ -2,6 +2,7 @@
 from collections import defaultdict
 from datetime import datetime
 
+from gabriel.identity.catalog_telemetry_triage import severe_signal
 from gabriel.identity.hermes_dispatch import SIGNALS, catalog_checks
 
 
@@ -25,6 +26,7 @@ QUESTIONS = {
     "reported_unauthorized_activity_count": "Which independent audit record confirms the reported action and denial?",
     "reported_activity_authority_unknown_count": "Was the activity covered by a matching grant or approved change?",
     "unauthorized_source_assertion_count": "Is this source authorized for the current investigation?",
+    "reported_uncertain_severe_count": "Can the original alert register verify the count and current status?",
     "reported_unresolved_high_or_critical_count": "Is the alert still open after checking for duplicates and later disposition?",
     "reported_adverse_state_count": "When did the sensor last deliver a complete interval?",
     "reported_outside_tolerance_count": "Does the deviation persist against the current sensor baseline?",
@@ -60,7 +62,7 @@ def _changes(samples, eligible):
                 if data["severity"] not in {"high", "critical"}:
                     continue
                 fields = ("severity", "count", "baseline_count", "linked", "authorized", "confidence")
-                issue = data["state"] == "open"
+                issue = data["state"] == "open" and data["count"] > 0
                 normal = data["state"] == "resolved"
                 seconds = 0
             key = (sample["tab"], fact["entity_id"], kind, data["check"], tuple(data[k] for k in fields))
@@ -95,6 +97,7 @@ def _changes(samples, eligible):
 
 
 def open_checks(samples, roles):
+    retained = {s["evidence"] for s in samples}
     eligible = set()
     for sample in samples:
         stats = sample.get("table_stats", {})
@@ -103,20 +106,38 @@ def open_checks(samples, roles):
             eligible.add(sample["evidence"])
     if not eligible:
         return []
+    # The same skill may have reviewed several unrelated summaries. Keep
+    # each alert question tied to the views that actually support its state.
+    alerts = defaultdict(lambda: defaultdict(set))
+    for sample in samples:
+        ref = sample["evidence"]
+        if ref in eligible and "triage_signal" in sample["table_kinds"]:
+            for fact in sample.get("facts", ()):
+                if fact["type"] == "triage_signal" and fact.get("evidence_id") == ref:
+                    data = fact["data"]
+                    alerts[data["check"]][severe_signal(data)].add(ref)
     owners = catalog_checks()
     checks = set()
     reviewed = defaultdict(set)
     for owner, result in roles.items():
         for check in result["additional_skills"]:
             refs = tuple(dict.fromkeys(check["evidence"]))
-            if (not check["executed"] or not refs or not eligible.issuperset(refs)
+            if (not check["executed"] or not refs or not retained.issuperset(refs)
                     or owners.get(check["name"]) != owner):
                 continue
-            reviewed[check["name"]].update(refs)
+            complete = eligible.issuperset(refs)
+            if complete:
+                reviewed[check["name"]].update(refs)
             for code in QUESTIONS:
                 value = check["metrics"].get(code)
                 if type(value) is int and value > 0:
-                    checks.add((owner, code, refs))
+                    sources = refs if complete else ()
+                    if check["name"] in alerts and code in {
+                        "reported_uncertain_severe_count", "reported_unresolved_high_or_critical_count"
+                    }:
+                        sources = tuple(r for r in refs if r in alerts[check["name"]][code])
+                    if sources:
+                        checks.add((owner, code, sources))
     # The same skill can execute separately on successive evidence batches.
     for name, code, sources in _changes(samples, eligible):
         if reviewed[name].issuperset(sources):

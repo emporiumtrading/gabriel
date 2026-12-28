@@ -29,8 +29,8 @@ def pair(name):
     return samples
 
 
-def evaluate(name, samples):
-    result = cat.evaluate(name, dict(case_id=str(uuid4()), as_of="2026-11-16T00:00:00Z",
+def evaluate(name, samples, case_id=None):
+    result = cat.evaluate(name, dict(case_id=case_id or str(uuid4()), as_of="2026-11-16T00:00:00Z",
                                      facts=[s["facts"][0] for s in samples]))
     owner = routing.catalog_checks()[name]
     check = dict(executed=True, name=name, evidence=[s["evidence"] for s in samples],

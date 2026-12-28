@@ -1500,8 +1500,10 @@ def coordinate(case, samples, *, operation_states=None):
         or d.get("operation_link", {}).get("authorization") == "denial_record"
     ))
     timing_checks = list(browser_timing.replay(samples))
-    event_questions = (
+    # Keep ordinary scheduling limits separate from escalation coverage.
+    event_questions = browser_sequences.with_urgent(
         list(browser_delivery.questions(deliveries[:8]))
+        + [q for q in browser_delivery.questions(deliveries[8:]) if q["state"] == "prompt_review"]
         + list(browser_traces.questions(traces[:4]))
         # Preserve both measurements for replay while delegating the current question.
         + browser_timing.open_questions(timing_checks)[:4]
@@ -1516,16 +1518,22 @@ def coordinate(case, samples, *, operation_states=None):
             if c["owner"] != "incident_scoping"
         ]
         + list(browser_sequences.questions(findings))
-        + browser_table_facts.event_questions(samples)
-    )[:16]
-    token_questions = list(token_review.questions(tokens[:16]))
+        + browser_table_facts.event_questions(samples),
+        16,
+    )
+    token_questions = browser_sequences.with_urgent(token_review.questions(tokens), 16)
     linked_questions = list(browser_delivery.linked_questions(deliveries[:32]))
+    linked_questions.extend(q for q in browser_delivery.linked_questions(deliveries[32:])
+                            if q["state"] == "prompt_review")
     changes = [q for f in findings for q in f.get("outcome_checks", ())]
     changes.sort(key=lambda q: (q["state"] != "prompt_review",
                                  q["outcome_change"] != "conflicting_records",
                                  q["state"] == "reported_approved"))
-    event_questions = token_questions + linked_questions + changes[:8] + event_questions
-    priorities = review_priorities(samples, event_questions=event_questions)
+    event_questions = token_questions + linked_questions + browser_sequences.with_urgent(changes, 8) + event_questions
+    followups = specialist_followups.open_checks(samples, roles)
+    priorities = review_priorities(
+        samples, event_questions=event_questions + list(browser_sequences.specialist_priorities(followups))
+    )
     return dict(
         token_reviews=tokens[:16],
         token_reviews_omitted=max(0,len(tokens)-16),
@@ -1560,7 +1568,7 @@ def coordinate(case, samples, *, operation_states=None):
             tokens=tokens,
         ),
         priorities=priorities,
-        specialist_followups=specialist_followups.open_checks(samples, roles),
+        specialist_followups=followups,
         roles=roles,
         catalog=adaptive_skills.coverage(roles),
         packet_count=packet_count,

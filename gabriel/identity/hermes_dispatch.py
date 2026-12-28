@@ -123,6 +123,11 @@ STATUS_LABELS = {
 
 def routing_metrics(result):
     metrics = {k: v for k, v in result.items() if type(v) is int and k.endswith("_count")}
+    # The catalog counts all unresolved rows. Route unknown states and
+    # empty counts to verification separately from positively reported opens.
+    severe = "reported_unresolved_high_or_critical_count"
+    if severe in metrics:
+        metrics[severe] -= metrics.get("reported_uncertain_severe_count", 0)
     for field in ("status_counts", "path_status_counts"):
         counts = result.get(field, {})
         for status, count in counts.items():
@@ -143,6 +148,7 @@ SIGNALS = {
     "check_measurement_conflict": "conflicting readings at the same reported time",
     **{status + "_count": label for status, label in STATUS_LABELS.items()},
     "reported_unresolved_high_or_critical_count": "unresolved high severity alert",
+    "reported_uncertain_severe_count": "uncertain summary with unknown status or zero count",
     "reported_adverse_state_count": "degraded telemetry source health",
     "reported_outside_tolerance_count": "source outside tolerance",
     "reported_false_negative_count": "missed positive test",
@@ -222,6 +228,13 @@ def check_prompt(options, packet):
     issues = [role.replace("_", " ") + " reports " + ", ".join(SIGNALS[key] for key in grouped[role])
               for role in options if grouped[role]]
     intro = "Choose a lead for a read-only evidence review. "
+    if (any("reported_uncertain_severe_count" in codes for codes in grouped.values())
+            and not any("reported_unresolved_high_or_critical_count" in codes for codes in grouped.values())):
+        return (intro + "Assign follow-up to the specialist who reported the finding. "
+                "The current task is to investigate any reported unauthorized activity first. "
+                "If there is none, verify uncertain counts before stale observations. "
+                "Current findings: " + "; ".join(issues)
+                + ". Which specialist should investigate first?")
     if issues:
         return (intro + "Assign follow-up to the specialist who reported the finding. "
                 "If several specialists raised issues, triage an unresolved high severity alert first. "

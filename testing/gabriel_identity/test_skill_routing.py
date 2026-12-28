@@ -132,3 +132,38 @@ def test_timeline_controls():
     from testing.gabriel_browser.skill_timeline_probe import controls
 
     assert controls()["owners"] == ["alert_triage", "telemetry_health"]
+
+
+def test_specialist_escalation_controls():
+    from testing.gabriel_browser.escalation_probe import competition, controls
+
+    assert controls()["skills"] == 19
+    for packet, _ in competition():
+        dispatch.validated(packet)
+
+
+@pytest.mark.parametrize("state,count,action", [
+    ("open", 3, "Prompt review"),
+    ("unknown", 3, "Verify alert status"),
+    ("open", 0, "Verify alert status"),
+])
+def test_alert_escalation_through_case_tables(state, count, action):
+    from uuid import uuid4
+    from gabriel.identity import browser_review
+    from gabriel.identity.local_investigation import coordinate
+    from gabriel.identity.investigation_report import build
+    from testing.gabriel_browser.escalation_probe import alert
+    from testing.gabriel_identity.browser_skill_audit import views
+
+    case = str(uuid4())
+    original = alert("analyze_alert_fatigue", state, count)
+    other = alert("analyze_alert_fatigue", "resolved", 3)
+    samples = views(dict(case_id=case, facts=[original["facts"][0], other["facts"][0]],
+                         as_of="2026-11-16T00:00:00Z"))
+    report = coordinate(case, samples)
+    assert report["incident_brief"]["action"] == action
+    assert report["incident_brief"]["evidence"] == [original["evidence"]]
+    assert report["attack_status"] == "unknown"
+    for text in (browser_review.render("/case", report, 2), build(uuid4(), samples, report, 2)):
+        assert action in text
+        assert original["facts"][0]["entity_id"] not in text

@@ -418,6 +418,32 @@ def questions(findings):
         )
 
 
+def with_urgent(rows, limit):
+    """Keep the normal working set and every urgent finding beyond it."""
+    return [row for i, row in enumerate(rows) if i < limit or row["state"] == "prompt_review"]
+
+
+def specialist_priorities(checks):
+    # A reported alert is a reason for rapid triage, never a finding of
+    # unauthorized access. Do not infer closure from matching summaries.
+    messages = {
+        "reported_unresolved_high_or_critical_count": (
+            "prompt_review", "A source reported an open high or critical alert. Verify its ID, status and affected assets promptly."
+        ),
+        "reported_uncertain_severe_count": (
+            "check_scope", "A high or critical summary has an unknown status or zero count. Verify the alert register."
+        ),
+        "reported_unauthorized_activity_count": (
+            "prompt_review", "A hunting observation reports unauthorized activity. Verify the audit record and scope promptly."
+        ),
+    }
+    for check in checks:
+        if check["signal"] in messages and check["evidence"]:
+            state, summary = messages[check["signal"]]
+            yield dict(owner=check["owner"], state=state, summary=summary,
+                       specialist_signal=check["signal"], evidence=check["evidence"])
+
+
 def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
     # Never infer an attack or clear a case from event order alone.
     prompt = [q for q in priorities if q["state"] == "prompt_review"]
@@ -441,6 +467,11 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         if any(q.get("outcome_change") == "delivery_scope" for q in prompt):
             text = ("A reported delivery matches a successful network operation marked unauthorized. "
                     "Verify the object, recipient and impact promptly. Transfer permission is a separate decision.")
+        alerts = [q for q in prompt if q.get("specialist_signal") == "reported_unresolved_high_or_critical_count"]
+        if alerts:
+            alert_text = ("Verify the reported high or critical alert against the original alert ID and current disposition. "
+                          "A summary alone cannot establish compromise.")
+            text = alert_text if len(alerts) == len(prompt) else text + " " + alert_text
         basis = prompt
     elif blocked or conflicts or any(t["code"] == "conflict" for t in tokens):
         action = "Reconcile sources"
@@ -517,6 +548,10 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         action = "Verify token history"
         text = tokens[0]["summary"]
         basis = tokens
+    elif any(q.get("specialist_signal") == "reported_uncertain_severe_count" for q in priorities):
+        action = "Verify alert status"
+        text = "Check the source register before treating an ambiguous alert summary as open or closed."
+        basis = [q for q in priorities if q.get("specialist_signal") == "reported_uncertain_severe_count"]
     elif gaps:
         action = "Verify coverage"
         text = "Missing or stale telemetry limits the assessment."
