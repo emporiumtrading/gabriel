@@ -238,17 +238,20 @@ def render(base, report, count):
         for i, group in enumerate(brief["sequences"], 1):
             body += f'<h4>Group {i} · Same host and {escape(group["binding"])}</h4>'
             body += f'<p>{escape(group["detail"])} {cites(group["evidence"])}</p>'
+            for check in group.get("outcome_checks", ()):
+                owner = check["owner"].replace("_", " ").title()
+                body += f'<p>{escape(owner)} · {escape(check["summary"])} {cites(check["evidence"])}</p>'
             if group["steps"]:
                 body += "<ol>"
-                for step in group["steps"]:
+                for position, step in enumerate(group["steps"]):
+                    if position == 6 and group["omitted"]:
+                        body += f'</ol><p>{group["omitted"]} intervening event times in the downloaded report.</p><ol start="{7+group["omitted"]}">'
                     body += f'<li>{escape(step["time"])} · {escape(step["category"])} ({escape(step["outcome"])}) {cites(step["evidence"])}'
                     row_label = "Provisional table rows" if group.get("inferred") else "Validated activity rows"
                     for ref, numbers in step.get("activity_rows", {}).items():
                         body += f'<br>{row_label} {", ".join(map(str, numbers))} {cites([ref])}'
                     body += "</li>"
                 body += "</ol>"
-                if group["omitted"]:
-                    body += f'<p>{group["omitted"]} additional event times omitted.</p>'
         if brief["omitted"]:
             body += f'<p>{brief["omitted"]} additional groups omitted.</p>'
     if report.get("token_reviews"):

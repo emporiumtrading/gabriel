@@ -209,6 +209,7 @@ def run():
             sequences=[
                 dict(
                     binding="trace identifier",
+                    outcome_checks=[dict(owner="threat_hunting", summary="Compare destinations.", evidence=[REF, target])],
                     detail="Review event order.",
                     evidence=[REF, target],
                     omitted=0,
@@ -232,6 +233,11 @@ def run():
         )
         blocked = page.get_by_text("network (blocked)", exact=False)
         blocked.wait_for(timeout=8000)
+        check = page.get_by_text("Compare destinations.", exact=False)
+        assert [a.get_attribute("href") for a in check.locator("a").all()] == [
+            "/cases/synthetic/evidence/" + key for key in (REF, target)
+        ]
+        summary["sequences"][0].pop("outcome_checks")
         rows = page.get_by_text("Validated activity rows 3, 5", exact=False)
         assert rows.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + target
         assert (

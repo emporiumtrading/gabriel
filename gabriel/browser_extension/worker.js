@@ -432,12 +432,15 @@ async function casePicker(expected,selectedId) {
           for (const [i,group] of brief.sequences.entries()) {
             node(panel,"strong","Group "+(i+1)+" · Same host and "+group.binding);
             cite(node(panel,"p",group.detail),group.evidence);
-            for (const step of group.steps) {
+            for (const check of group.outcome_checks || [])
+              cite(node(panel,"p",name(check.owner)+" · "+check.summary),check.evidence);
+            for (const [position,step] of group.steps.entries()) {
+              if (position===6 && group.omitted)
+                node(panel,"p",group.omitted+" intervening event times in the downloaded report.");
               cite(node(panel,"p",step.time+" · "+step.category+" ("+step.outcome+")"),step.evidence);
               for (const [ref,rows] of Object.entries(step.activity_rows || {}))
                 cite(node(panel,"p",(group.inferred?"Provisional table rows ":"Validated activity rows ")+rows.join(", ")),[ref]);
             }
-            if (group.omitted) node(panel,"p",group.omitted+" additional event times omitted.");
           }
           if (brief.omitted) node(panel,"p",brief.omitted+" additional groups omitted.");
         }

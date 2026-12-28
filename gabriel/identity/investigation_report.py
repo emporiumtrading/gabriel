@@ -193,7 +193,7 @@ def build(run_id, samples, report, recorded):
         lines.append(f"{label} {cite(ids)}")
 
     lines.extend(["", "Event reconstruction and competing explanations"])
-    sequences = browser_sequences.reconstruct(samples, include_scope=True)
+    sequences = browser_sequences.reconstruct(samples, include_scope=True, full=True)
     if report.get("traces"):
         lines.append(
             "Reported system traces · Verify service dependencies and clocks before inferring movement."
@@ -216,6 +216,9 @@ def build(run_id, samples, report, recorded):
             f'{i}. {scope} · {group["binding"]} · {group["state"].replace("_", " ")} {cite(group["evidence"])}'
         )
         lines.append(group["detail"])
+        for check in group.get("outcome_checks", ()):
+            owner = check["owner"].replace("_", " ").title()
+            lines.append(f'  {owner} · {check["summary"]} {cite(check["evidence"])}')
         if group["state"] == "disputed":
             lines.append(
                 "Ordering withheld. Reconcile source records before treating these events as related."

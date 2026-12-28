@@ -85,6 +85,7 @@ def validated(packet):
         raise ValueError("Unknown timing result")
     if type(packet) is not dict or set(packet) - {
         "pending",
+        "outcome_change",
         "resume_check",
         "question",
         "mapping",
@@ -119,6 +120,16 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "outcome_change" in packet:
+        from gabriel.identity.role_lessons import OUTCOME_CHECKS
+        category = packet["outcome_change"]
+        if (
+            type(category) is not str or category not in OUTCOME_CHECKS
+            or OUTCOME_CHECKS[category][0] not in packet.get("pending", ())
+            or packet["conflict"]
+            or packet.keys() - {"options", "prior", "gaps", "pending", "last", "conflict", "outcome_change"}
+        ):
+            raise ValueError("Invalid outcome comparison")
     if "question" in packet:
         from gabriel.identity.device_review import QUESTION_OWNERS
 
@@ -307,6 +318,9 @@ def serve(root, supervisor, stop):
                     pass
                 continue
             options = packet["options"]
+            # The order of links on a console is not evidence of ownership.
+            if "question" in packet or "outcome_change" in packet:
+                options = sorted(options)
 
             def labels(key):
                 if key in {"gaps", "prior"} and set(options).issubset(packet[key]):
@@ -356,6 +370,10 @@ def serve(root, supervisor, stop):
                     "An open question is a routing priority only and requires fresh evidence. "
                     "Question owners among the available specialists: " + labels("pending") + "."
                 )
+            if "outcome_change" in packet:
+                from gabriel.identity.role_lessons import OUTCOME_CHECKS, referral_prompt
+                category = packet["outcome_change"]
+                summary = referral_prompt(options, OUTCOME_CHECKS[category][1].rstrip("."))
             if "question" in packet:
                 from gabriel.identity.role_lessons import referral_prompt
 

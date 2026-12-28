@@ -161,3 +161,28 @@ def test_ambiguous_receipt_cannot_link_two_entities():
         "peer_review"
     )
     assert not reply or reply["basis"] == "shared_source"
+
+
+@pytest.mark.parametrize("seed", range(8101, 8113))
+def test_independent_escalation_and_shared_asset(seed):
+    """Vary authorization and mitigation separately, then break the entity link."""
+    for authorized in (True, False):
+        for mitigated in (True, False):
+            for shared in (True, False):
+                doc, key, exposure, _ = incident(seed)
+                facts = {fact["type"]: fact for fact in doc["facts"]}
+                facts["identity"]["data"]["authorized"] = "yes" if authorized else "no"
+                facts["exposure"]["data"]["mitigated"] = "yes" if mitigated else "no"
+                if not shared:
+                    facts["exposure"]["entity_id"] = str(UUID(int=seed))
+                roles = list(ROLES)
+                Random(seed).shuffle(roles)
+                result = team.coordinate_team(roles, doc, "evidence/" + key)
+                assert set(result) == set(ROLES)
+                identity = result["identity_access"]
+                assert (identity["priority"] == "urgent_review") == (not authorized)
+                assert (result["exposure_vulnerability"]["priority"] == "urgent_review") == (not mitigated)
+                peer = identity.get("peer_review", {})
+                assert (exposure in peer.get("evidence", [])) == shared
+                if shared:
+                    assert peer["basis"] == "shared_entity"

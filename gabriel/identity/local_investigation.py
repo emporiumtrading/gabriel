@@ -134,9 +134,15 @@ def order_views(orientation, report, tab=None, *, questions=()):
     requested = {
         item["owner"]
         for item in report.get("event_questions", [])
-        if relevant_refs.intersection(item["evidence"])
+        if item.get("outcome_change") or relevant_refs.intersection(item["evidence"])
     }
 
+    # A general model preference must not displace a live comparison.
+    # Recompute from current evidence so a withdrawal immediately takes effect.
+    comparisons = {
+        item["owner"] for item in report.get("event_questions", ())
+        if item.get("outcome_change")
+    }
     requested.update(q["recipient"] for q in questions)
     delegated = {
         q["recipient"] for q in questions if q.get("handoff") or q.get("inquiry")
@@ -160,6 +166,10 @@ def order_views(orientation, report, tab=None, *, questions=()):
             return -0.875 if role == lead else -0.75
         if target and role == target:
             return -0.625
+        if (role in comparisons and lead not in requested and not questions
+                and not plan.get("conflict") and not plan.get("resume_check")
+                and not any(plan.get(key) for key in ("timing", "mapping", "linked_use", "token_review"))):
+            return -0.5625
         if lead and role == lead:
             return -0.5
         if role in delegated:
@@ -1474,7 +1484,8 @@ def coordinate(case, samples):
     )[:16]
     token_questions = list(token_review.questions(tokens[:16]))
     linked_questions = list(browser_delivery.linked_questions(deliveries[:32]))
-    event_questions = token_questions + linked_questions + event_questions
+    changes = [q for f in findings for q in f.get("outcome_checks", ())]
+    event_questions = token_questions + linked_questions + changes[:8] + event_questions
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
         token_reviews=tokens[:16],
@@ -1961,7 +1972,7 @@ class LocalRoom:
             if (
                 role in options
                 and role not in relevant
-                and item["evidence"] in question["evidence"]
+                and (question.get("outcome_change") or item["evidence"] in question["evidence"])
             ):
                 relevant.append(role)
         from gabriel.identity.route_learning import recommendation
@@ -2075,7 +2086,12 @@ class LocalRoom:
         ):
             from gabriel.identity.device_review import next_question
 
-            if referrals and self.reviews and not offered and not questions:
+            if not offered and not questions and relevant:
+                for check in report["event_questions"]:
+                    if check.get("outcome_change") and check["owner"] == relevant[0]:
+                        packet["outcome_change"] = check["outcome_change"]
+                        break
+            if referrals and self.reviews and not offered and not questions and "outcome_change" not in packet:
                 from gabriel.identity.referral_memory import rebind
                 candidate = rebind(self.case, samples, report, referrals, options)
                 if candidate and (not relevant or relevant[0] == candidate['recipient']) and not any(
@@ -2127,7 +2143,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (referral or outcomes or timing_test or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
+                (referral or outcomes or timing_test or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -2366,6 +2382,11 @@ class LocalRoom:
                 if owner and here.intersection(group["evidence"]):
                     for url in available:
                         if roles[url] == owner:
+                            offered.setdefault(url, [])
+            for check in self.report.get("event_questions", ()):
+                if check.get("outcome_change"):
+                    for url in available:
+                        if roles[url] == check["owner"]:
                             offered.setdefault(url, [])
             for q in sorted(
                 questions,

@@ -214,3 +214,177 @@ def test_shuffled_concurrent_traces_with_one_late_correction():
         brief = check("Reconcile sources")
         (dispute,) = [g for g in brief["sequences"] if g["state"] == "disputed"]
         assert set(dispute["evidence"]) == {late, *(ref for ref, _ in withdrawn)}
+
+
+def test_full_timeline_and_late_success_after_block():
+    from gabriel.identity.investigation_report import build
+    from test_device_review import navigation
+
+    room = LocalRoom(uuid4())
+    room.record(room.case, **navigation(7, "overview", links=["audit", "backups"]))
+    # Arrival order is reversed. Both ends of the chain must remain visible.
+    last = record(room, 2, row("Logon", 15, outcome="Success"))
+    events = [row("Process", minute) for minute in range(1, 15)]
+    initial = record(room, 1, "\n".join(events + [row("Logon", 0, outcome="Blocked")]))
+    brief = room.report["incident_brief"]
+    assert brief["action"] == "Check later successes"
+    (group,) = brief["sequences"]
+    assert group["omitted"] == 4 and len(group["steps"]) == 12
+    assert group["steps"][0]["outcome"] == "blocked" and group["steps"][-1]["outcome"] == "success"
+    (check,) = group["outcome_checks"]
+    assert check["owner"] == "identity_access" and check["evidence"] == [initial, last]
+    assert "operations may differ" in check["summary"]
+    assert "https://desk.invalid/audit" in room.pending_routes(7)
+    html = browser_review.render("/case", room.report, 3)
+    assert "4 intervening event times" in html and check["summary"] in html
+    text = build(room.run_id, room.samples, room.report, 3)
+    for minute in range(16):
+        assert f"07:{minute:02}:00Z · " in text
+    assert "Validated activity rows 15" in text
+    assert "event times omitted" not in text and "staff-08" not in text
+    # A late contradictory observation withdraws the inferred question.
+    record(room, 3, row("Logon", 15, outcome="Failure"))
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+    assert not any(q.get("outcome_change") for q in room.report["event_questions"])
+    assert "https://desk.invalid/audit" not in room.pending_routes(7)
+
+
+@pytest.mark.parametrize("category,owner", [
+    ("Logon", "identity_access"), ("Network", "threat_hunting"),
+    ("Process", "threat_hunting"), ("File", "dfir_evidence"),
+])
+def test_outcome_change_needs_shared_session_and_matching_activity(category, owner):
+    room = LocalRoom(uuid4())
+    first = record(room, 1, row(category, 2, outcome="Failure"))
+    record(room, 2, row("Network" if category != "Network" else "File", 3, outcome="Success"))
+    record(room, 3, row(category, 4, trace="ab"*16, outcome="Success"))
+    record(room, 4, row(category, 6, outcome="Observed"))
+    assert not any(q.get("outcome_change") for q in room.report["event_questions"])
+    last = record(room, 5, row(category, 8, outcome="Success"))
+    checks = [q for q in room.report["event_questions"] if q.get("outcome_change")]
+    assert len(checks) == 1 and checks[0]["owner"] == owner
+    assert checks[0]["evidence"] == [first, last]
+    assert room.report["attack_status"] == "unknown"
+
+
+def test_supervisor_receives_only_a_fixed_outcome_category(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from test_device_review import navigation
+
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 1, outcome="Blocked"))
+    record(room, 2, row("Network", 3))
+    record(room, 3, row("Logon", 6, outcome="Success"))
+    seen = []
+
+    def choose(root, packet, cancelled):
+        if "options" not in packet:
+            return None
+        hermes_dispatch.validated(packet)
+        seen.append(packet["outcome_change"])
+        assert not any(value in json.dumps(packet) for value in ("desk-44", "staff-08", "2026-", "f3"*16))
+        for change in (dict(outcome_change="free text"), dict(outcome_change=[]),
+                       dict(conflict=True), dict(pending=[]), dict(evidence_only=True),
+                       dict(outcome_change="file")):
+            with pytest.raises(ValueError):
+                hermes_dispatch.validated({**packet, **change})
+        return "identity_access"
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    view = navigation(4, "overview", links=["audit", "backups"])
+    assert room.plan(room.case, [], **view)["lead"] == "identity_access"
+    assert seen == ["authentication"]
+
+
+@pytest.mark.parametrize("second", ["other.exe", None])
+def test_distinct_or_missing_program_does_not_imply_retry(second):
+    room = LocalRoom(uuid4())
+
+    def program(minute, outcome, label):
+        table = row("Process", minute, outcome=outcome)
+        if not label:
+            return table
+        return table.replace("\n", "\tProcessName\n") + "\t" + label
+
+    record(room, 1, program(0, "Blocked", "viewer.exe"))
+    record(room, 2, row("Network", 1))
+    record(room, 3, program(2, "Success", second))
+    (group,) = room.report["incident_brief"]["sequences"]
+    assert group["state"] == "ordered"
+    assert not group.get("outcome_checks")
+
+
+def test_late_dispute_invalidates_inflight_category(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from test_device_review import navigation
+
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 1, outcome="Blocked"))
+    record(room, 2, row("Network", 3))
+    record(room, 3, row("Logon", 6, outcome="Success"))
+
+    def choose(root, packet, cancelled):
+        if "options" not in packet:
+            return None
+        assert packet["outcome_change"] == "authentication"
+        record(room, 5, row("Logon", 6, outcome="Failure"))
+        return "identity_access"
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    view = navigation(4, "overview", links=["audit", "backups"])
+    decision = room.plan(room.case, [], **view)
+    assert not decision["lead"] and not decision.get("pending")
+
+
+def test_open_comparison_precedes_unrelated_lead(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from test_device_review import navigation
+
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 1, outcome="Blocked"))
+    record(room, 2, row("Network", 3))
+    record(room, 3, row("Logon", 6, outcome="Success"))
+    monkeypatch.setattr(hermes_dispatch, "request", lambda *args: "recovery_learning")
+    view = navigation(4, "overview", links=["backups", "audit"])
+    plan = room.plan(room.case, [], **view)
+    assert plan["lead"] == "recovery_learning"
+    view["orientation"]["supervision"] = plan
+    assert room.record(room.case, **view)[1] == "https://desk.invalid/audit"
+
+
+def test_console_order_cannot_change_fixed_review_prompt(tmp_path):
+    from threading import Thread, Event
+    from gabriel.identity import hermes_dispatch
+
+    received = []
+
+    def choose(options, summary, check):
+        received.append((options, summary))
+        return options.index("delegate identity_access")
+
+    stop = Event()
+    thread = Thread(target=hermes_dispatch.serve, args=(tmp_path, SimpleNamespace(choose=choose), stop))
+    thread.start()
+    try:
+        roles = sorted(hermes_dispatch.ROLES)
+        for order in (roles, roles[::-1]):
+            packet = dict(options=order, pending=["identity_access"], gaps=[], prior=[],
+                          last=[], conflict=False, outcome_change="authentication")
+            assert hermes_dispatch.request(tmp_path, packet, lambda: False, timeout=3) == "identity_access"
+        assert received[0] == received[1]
+    finally:
+        stop.set()
+        thread.join(timeout=3)
+
+
+@pytest.mark.parametrize("same_tab", [True, False])
+def test_authentication_only_comparison(same_tab):
+    room = LocalRoom(uuid4())
+    first = record(room, 1, row("Logon", 2, outcome="Blocked"))
+    tab = 1 if same_tab else 2
+    last = record(room, tab, row("Logon", 8, outcome="Success"), page="audit")
+    (check,) = [q for q in room.report["event_questions"] if q.get("outcome_change")]
+    assert check["evidence"] == [first, last]
+    assert room.report["attack_status"] == "unknown"
+    record(room, tab, row("Logon", 8, outcome="Failure"))
+    assert not any(q.get("outcome_change") for q in room.report["event_questions"])

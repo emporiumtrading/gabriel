@@ -63,22 +63,23 @@ REFERRAL_CONTEXT = {
     "Verify any planned interruption": "Check whether the change had prior authorization.",
     "Compare severity with the affected asset": "Determine the exposure of the asset.",
     "Verify which entities share an identifier": "Resolve the principal and its enrolled device.",
-    "Compare scope with the approved project": "Check the deployment manifest for the project.",
+    "Compare scope with the approved project": "Inspect release components and deployment manifests for changes outside the project's build boundaries.",
     "Request a second source for the timeline": "Look for independent behavioral observations.",
     "Verify publisher and collection date": "Establish the provenance of the original collection.",
     "Check for reassignment or shared hosting": "Verify current asset reachability and inventory.",
     "Verify the administrative task and scope": "Confirm the operator had the required grant.",
-    "Check for authorized repackaging": "Check who had permission to make this change.",
-    "Compare source timestamps with ingestion time": "Reconstruct event order and duration for the affected systems.",
-    "Check for parser or rule drift": "Establish whether a sensor stopped delivering correctly parsed events before assessing rule quality.",
-    "Check rollback readiness": "Check whether a tested restore point can return the service to its trusted baseline.",
+    "Check for authorized repackaging": "Verify the principal's access grant, expiry and authorization records for the change.",
+    "Compare source timestamps with ingestion time": "Establish incident boundaries by comparing the earliest and latest events on affected systems and correcting the session duration.",
+    "Check for parser or rule drift": "First check for missing logs, feed interruptions and collector health problems in the sensor intervals.",
+    "Check rollback readiness": "Validate recovered data, restore points and trusted baselines after rebuilding the service.",
     "Verify the approved restore point": "Identify the baseline for service recovery and validate the restored state.",
     "Verify approved exception scope": "Check the authority and expiry of the exception grant.",
-    "Request an independent authentication record": "Look for a second behavioral source and repeat activity.",
+    "Request an independent authentication record": "Compare observed behavior with a normal baseline using independent sources for the timeline and recurrence.",
     "Request control plane audit records": "Confirm which principal exercised the privilege.",
     "Verify legitimate instrumentation": "Check the authorization record for the operator.",
-    "Verify the proposed target and dependencies": "Check dependencies before containment.",
-    "Request service validation results": "Check whether the service resumed sending sensor records.",
+    "Verify the proposed target and dependencies": "Review service dependencies and compensating controls before isolation or containment.",
+    "Compare restored state with a trusted baseline": "Validate recovered data and confirm service recovery after rebuilding.",
+    "Request service validation results": "Verify sensor intervals, collector health and event delivery following a feed interruption.",
 }
 
 
@@ -95,3 +96,11 @@ def referral_prompt(options, question):
         + ". Current question: " + question + ". "
         + REFERRAL_CONTEXT.get(question, "") + " Who owns this task?"
     )
+
+
+OUTCOME_CHECKS = {
+    "authentication": ("identity_access", "Verify the access grant and expiry for the authenticated principal and session."),
+    "network": ("threat_hunting", "Compare observed behavior with a normal baseline for network connections and destinations."),
+    "process": ("threat_hunting", "Compare observed behavior with a normal baseline for process instances and execution history."),
+    "file": ("dfir_evidence", "Verify the provenance and acquisition integrity of the original file audit records before comparing object identifiers."),
+}

@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 from gabriel.identity.specialist_analysis import at
+from gabriel.identity.role_lessons import OUTCOME_CHECKS
 
 
 BINDINGS = {
@@ -53,7 +54,43 @@ def activities(sample, records):
         yield dict(event, matched=matches, differs=differs)
 
 
-def reconstruct(samples, *, include_scope=False, include_witnesses=False):
+def outcome_checks(moments):
+    """Compare outcomes within one verified stream, without asserting a retry."""
+    previous = {}
+    latest = {}
+    for group in moments.values():
+        event = group[0][1]
+        category = event["category"]
+        subjects = {(
+            row["subjects"].get("account"), row["subjects"].get("program")
+        ) for _, row in group}
+        if len(subjects) != 1 or any(row.get("transfer") or row.get("inference") for _, row in group):
+            previous.pop(category, None)
+            continue
+        account, program = subjects.pop()
+        if not account:
+            previous.pop(category, None)
+            continue
+        refs = list(dict.fromkeys(ref for ref, _ in group))
+        if event["outcome"] in {"blocked", "failure"}:
+            previous[category] = (account, program, event, refs)
+        elif event["outcome"] == "success" and category in previous:
+            user, label, earlier, sources = previous.pop(category)
+            if (user, label) != (account, program):
+                continue
+            if category not in OUTCOME_CHECKS:
+                continue
+            owner, task = OUTCOME_CHECKS[category]
+            latest[category] = dict(
+                owner=owner, state="check_scope", outcome_change=category,
+                summary=(f'{category.capitalize()} · {earlier["outcome"]} at {earlier["time"]}, '
+                         f'success at {event["time"]}. The operations may differ. {task}'),
+                evidence=list(dict.fromkeys(sources + refs)),
+            )
+    return list(latest.values())
+
+
+def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False):
     streams = defaultdict(list)
     records = references(samples)
     for sample in samples:
@@ -81,7 +118,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
         if single and (
             field not in {"trace_id", "logon_id"}
             or any("account" not in e["subjects"] for _, _, _, e in rows)
-            or len({e["category"] for _, _, _, e in rows}) < 2
+            or len(rows) < 2
         ):
             continue
         ordered = sorted(rows, key=lambda row: row[0])
@@ -103,13 +140,18 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
             reason = "Records disagree or overlap at the same instant. Check the source clocks and original events."
         elif (ordered[-1][0] - ordered[0][0]).total_seconds() > 900:
             reason = "The observations span more than 15 minutes. Verify continuity and possible identifier reuse."
-        elif len(kinds) < 2:
+        elif len(kinds) < 2 and (not explicit or not outcome_checks(moments)):
             continue
         else:
             reason = None
         # Pair-level label leads already have their own lower-confidence review.
         if not explicit and len(kinds) < 3:
             continue
+        if single and len(kinds) < 2 and reason:
+            # Surface a conflicting correction only for a possible transition.
+            outcomes = {row[3]["outcome"] for row in ordered}
+            if "success" not in outcomes or not outcomes.intersection({"failure", "blocked"}):
+                continue
         refs = list(dict.fromkeys(row[2] for row in ordered))
         extra = {}
         if single:
@@ -180,11 +222,15 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                 )
             )
             continue
+        if explicit and not inference:
+            checks = outcome_checks(moments)
+            if checks:
+                extra["outcome_checks"] = checks
         steps = []
         for group in moments.values():
             event = group[0][1]
             row_refs = defaultdict(list)
-            if single:
+            if single or full:
                 for ref, item in group:
                     row_refs[ref].append(item["position"])
             steps.append(
@@ -193,7 +239,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                     category=event["category"],
                     outcome=event["outcome"],
                     evidence=list(dict.fromkeys(ref for ref, _ in group)),
-                    **(dict(activity_rows=dict(row_refs)) if single else {}),
+                    **(dict(activity_rows=dict(row_refs)) if single or full else {}),
                 )
             )
         detail = (
@@ -212,8 +258,8 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                 else "ordered"
                 if explicit
                 else "label_only",
-                steps=steps[:12],
-                omitted=max(0, len(steps) - 12),
+                steps=steps if full or len(steps) <= 12 else steps[:6] + steps[-6:],
+                omitted=0 if full else max(0, len(steps) - 12),
                 detail=caution + detail,
                 evidence=refs,
             )
@@ -223,7 +269,8 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
             bool(f.get("inferred")),
             f["state"] != "disputed",
             f["state"] == "label_only",
-            -len(f["steps"]),
+            not f.get("outcome_checks"),
+            -(len(f["steps"]) + f.get("omitted", 0)),
         )
     )
     return findings
@@ -315,6 +362,11 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         action = "Review cross-system trace"
         text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."
         basis = [t for t in traces if t["steps"]]
+    elif any(f.get("outcome_checks") for f in confirmed_fields):
+        action = "Check later successes"
+        text = ("An earlier failure or block was followed by a reported success in the same "
+                "activity category. Verify the operation and authorization before judging containment.")
+        basis = [q for f in confirmed_fields for q in f.get("outcome_checks", ())]
     elif confirmed_fields:
         action = "Investigate sequence"
         text = "Compare the reported event order with authorized activity. Timing alone cannot establish causation or data loss."
