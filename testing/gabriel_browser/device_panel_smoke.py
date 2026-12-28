@@ -243,7 +243,7 @@ def run():
             tab="test", evidence=REF, capabilities=[], leads=[], counts=[], when="12:00",
             routing=dict(observed=4, eligible=2, supervision=dict(
                 lead="threat_hunting", recipient="dfir_evidence", prior=[], gaps=[],
-                mapping="partial", resume_question="Verify clock precision.",
+                resumed_referral=True, mapping="partial", resume_question="Verify clock precision.",
                 specialist_question=dict(sender="detection_engineering",
                     recipient="telemetry_health", step="Check for parser or rule drift"),
             )),
@@ -267,6 +267,7 @@ def run():
         assert "threat hunting" in decision.inner_text()
         referral = page.get_by_text("Check for parser or rule drift.", exact=False)
         assert "Gabriel also suggested threat hunting." in referral.inner_text()
+        assert "Resumed from prior case evidence" in referral.inner_text()
         assert referral.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF
         resumed = page.get_by_text("Prior case question · Verify clock precision.", exact=False)
         assert resumed.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF

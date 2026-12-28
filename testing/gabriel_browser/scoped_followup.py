@@ -7,7 +7,7 @@ from uuid import uuid4
 from gabriel.identity.local_investigation import LocalRoom
 
 
-def trial(room, chain=False):
+def trial(room, chain=False, restart=False):
     refs = []
     root = "https://desk.invalid/"
     subject, unrelated = ["unit-" + uuid4().hex[:8] for _ in range(2)]
@@ -55,6 +55,57 @@ def trial(room, chain=False):
     plan = room.report["sources"][-1]["routing"]["supervision"]
     assert set(available) == set(pages)
     visits, returns = [], []
+    if restart:
+        from gabriel.identity.referral_memory import recovered
+
+        assert plan["specialist_question"]["step"] == choice["step"]
+        visit = room.pending_routes("inventory")[0]
+        room.authorize("inventory", visit)
+        capture("inventory", visit, pages[visit])
+        memories = [key for key, answered in recovered(room.case, room.samples, room.report)
+                    if not answered]
+        assert len(memories) == 1
+        old = room
+        old.close()
+        room = LocalRoom(old.case)
+        previous = refs[:]
+        refs.clear()
+        try:
+            # A new grant and a different origin. No old URL is available.
+            origin = "https://new-desk.invalid/"
+            options = {origin + "docs/view-" + uuid4().hex[:9]: role
+                       for role in ("identity_access", routes[visit], "recovery_learning")}
+            ref = str(uuid4())
+            args = dict(lease="new", evidence=ref, digest="b"*64,
+                        when="2026-01-03T00:00:00Z", content=notification(subject),
+                        orientation=dict(source_url=origin+"overview", reported_page_candidates=[],
+                                         read_only_candidates=list(options), candidate_roles=options,
+                                         read_only_candidate_count=len(options)),
+                        survey=dict(title="Inventory", headings=[]))
+            decision = room.plan(room.case, [], referrals=memories, **args)
+            args["orientation"]["supervision"] = decision
+            refs.append(ref)
+            ordered = room.record(room.case, **args)
+            assert decision.get("resumed_referral") and decision["referral_basis"] == [ref]
+            assert decision["specialist_question"]["step"] == choice["step"]
+            assert not any(r in str(room.report) for r in previous)
+            destination = ordered[1]
+            assert options[destination] == routes[visit]
+            room.authorize("new", destination)
+            matching = next(url for url in pages if routes[url] == routes[visit] and subject in pages[url])
+            capture("new", destination, pages[matching])
+            advice = settled()
+            q = next(q for q in advice["followups"] if q.get("returned") == refs[1]
+                     and q["step"] == choice["step"])
+            assert q["checks"] and q["return_review"] == dict(state="additional", evidence=refs)
+            assert not any(r in str(advice) for r in previous)
+            print(json.dumps(dict(question=q["step"], selected=decision["lead"],
+                                  visited=options[destination], checks=q["checks"],
+                                  citations=[refs.index(r)+1 for r in q["return_review"]["evidence"]],
+                                  old_references_exposed=False)), flush=True)
+        finally:
+            room.close()
+        return
     for _ in range(len(available)):
         pending = room.pending_routes("inventory")
         if not pending:
@@ -137,6 +188,6 @@ def trial(room, chain=False):
 if __name__ == "__main__":
     room = LocalRoom(uuid4())
     try:
-        trial(room, chain='--chain' in sys.argv)
+        trial(room, chain="--chain" in sys.argv, restart="--restart" in sys.argv)
     finally:
         room.close()

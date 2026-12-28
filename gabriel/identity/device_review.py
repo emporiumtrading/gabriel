@@ -195,7 +195,7 @@ def assignment_text(plan):
     text = f'{sender} asked {recipient} · {question["step"]}.'
     if plan.get("lead") and plan["lead"] != question["recipient"]:
         text += f' Gabriel also suggested {plan["lead"].replace("_", " ").title()}.'
-    return text
+    return ("Resumed from prior case evidence · " if plan.get("resumed_referral") else "") + text
 
 
 def next_question(offered, report):

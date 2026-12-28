@@ -1279,6 +1279,7 @@ def public_routing(routing):
         "transfer_review",
         "transfer_inquiry",
         "path_choices",
+        "referral_basis",
     }.intersection(routing.get("supervision", {})):
         return routing
     return dict(
@@ -1286,7 +1287,7 @@ def public_routing(routing):
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices"}
+            if k not in {"timing_test", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
         },
     )
 
@@ -1721,6 +1722,23 @@ class LocalRoom:
                 raise AccessDenied("investigation_scope_changed")
             self.extended_leases.add(key)
 
+    def _resume_questions(self, ready, samples, report):
+        # Revalidate when another tab contributes evidence or a live worker
+        # supplies a newer question while the supervisor is deciding.
+        views = {s["evidence"]: s for s in samples}
+        for sample in samples:
+            ref = sample["evidence"]
+            plan = (sample.get("routing") or {}).get("supervision", {})
+            q = self.referral_bindings.get(ref)
+            if not q or not plan.get("resumed_referral") or self.decisions.get(ref) != plan:
+                continue
+            if any(other["sender"] == q["sender"] for other in ready):
+                continue
+            from gabriel.identity.referral_memory import basis, has_answer
+            scope = basis(self.case, samples, report, q["sender"], q["evidence"])
+            if scope and not has_answer(self.case, views, report, q, q["evidence"], scope):
+                ready.append(q)
+
     def _questions(self, report, samples, *, arrival=True):
         # Project the return before ranking the next page. Planning may be
         # cancelled, so commit the projection only in record().
@@ -1730,6 +1748,7 @@ class LocalRoom:
 
         ready = list(referrals(self.reviews.matching(report)))
         ready.extend(self.inquiries.snapshot(report))
+        self._resume_questions(ready, samples, report)
         views = {s["evidence"]: s for s in samples}
         active = views.keys()
         item = samples[-1]
@@ -1850,7 +1869,7 @@ class LocalRoom:
                     supporting.update(chain)
         return update_views(self.samples, item, supporting=supporting)
 
-    def plan(self, case, prior, *, pending=(), comparisons=(), lessons=(), **values):
+    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), lessons=(), **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -2050,11 +2069,23 @@ class LocalRoom:
         if outcomes:
             packet["returns"] = outcomes
         referral = None
-        if offered and focus == "route" and not packet["conflict"] and not (
+        resumed = None
+        if focus == "route" and not packet["conflict"] and not (
             packet.keys() - {"options", "prior", "gaps", "pending", "last", "conflict"}
         ):
             from gabriel.identity.device_review import next_question
 
+            if referrals and self.reviews and not offered and not questions:
+                from gabriel.identity.referral_memory import rebind
+                candidate = rebind(self.case, samples, report, referrals, options)
+                if candidate and (not relevant or relevant[0] == candidate['recipient']) and not any(
+                    q.get("checks") and all(q.get(k) == v for k, v in candidate.items())
+                    for q in projected.values()
+                ):
+                    resumed = next_question([candidate], report)
+                    if resumed:
+                        offered = [resumed]
+                        relevant = packet["pending"] = relevant or [resumed["recipient"]]
             referral = next_question(offered, report)
             if referral:
                 packet["question"] = referral["step"]
@@ -2073,10 +2104,10 @@ class LocalRoom:
             if offered:
                 # A different tab may have replaced the evidence while the
                 # supervisor was deciding. Do not use its stale preferences.
-                from gabriel.identity.device_review import referrals
+                from gabriel.identity.device_review import referrals as active_referrals
 
                 current = list(
-                    referrals(
+                    active_referrals(
                         {
                             r: result
                             for r, result in self.reviews.results.items()
@@ -2088,6 +2119,9 @@ class LocalRoom:
                 current.extend(self.inquiries.snapshot(self.report))
                 current.extend(parents)
                 current.extend(self.handoffs.snapshot(self.followups.values(), parents))
+                self._resume_questions(current, samples, report)
+                if resumed and not stale() and not current:
+                    current.append(resumed)
                 if not all(q in current for q in offered):
                     lead = None
                     relevant = []
@@ -2115,6 +2149,13 @@ class LocalRoom:
             ):
                 decision["transfer_inquiry"] = inquiry
             if referral and referral in offered and not stale():
+                decision["referral_basis"] = list(referral["evidence"])
+                if resumed or any(
+                    self.referral_bindings.get(s["evidence"]) == referral
+                    and (s.get("routing") or {}).get("supervision", {}).get("resumed_referral")
+                    for s in samples
+                ):
+                    decision["resumed_referral"] = True
                 decision["specialist_question"] = dict(
                     sender=referral["sender"], step=referral["step"],
                     recipient=referral["recipient"],

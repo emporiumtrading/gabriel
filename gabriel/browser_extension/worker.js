@@ -403,7 +403,7 @@ async function casePicker(expected,selectedId) {
           if (plan?.specialist_question) {
             const q=plan.specialist_question;
             const alternative=plan.lead&&plan.lead!==q.recipient ? " Gabriel also suggested "+name(plan.lead)+"." : "";
-            cite(node(panel,"p",name(q.sender)+" asked "+name(q.recipient)+" · "+q.step+"."+alternative),[view.evidence]);
+            cite(node(panel,"p",(plan.resumed_referral?"Resumed from prior case evidence · ":"")+name(q.sender)+" asked "+name(q.recipient)+" · "+q.step+"."+alternative),[view.evidence]);
           }
           if (plan?.resume_question)
             cite(node(panel,"p","Prior case question · "+plan.resume_question),[view.evidence]);

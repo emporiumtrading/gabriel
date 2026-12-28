@@ -83,7 +83,7 @@ def pending_checks(report, addressed=()):
     return list(dict.fromkeys(checks))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None):
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None):
     # Replay whole runs newest first. Keep the existing total read budget,
     # including one sentinel row to detect a partial oldest run.
     rows = conn.execute(
@@ -107,6 +107,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
     partial = rows[-1]["source_label"] if len(rows) == 257 else None
     gaps = None
     addressed = set()
+    seen_questions = set()
     for label, records in groupby(rows, key=lambda row: row["source_label"]):
         if label == partial:
             break
@@ -124,6 +125,12 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
             gaps = [role for role in report["roles"] if role not in reviewed]
         if pending is None:
             break
+        if referrals is not None:
+            from gabriel.identity.referral_memory import recovered
+            for key, answered in recovered(str(case), samples, report):
+                if key not in seen_questions and not answered and key[0] not in addressed:
+                    referrals.append(key)
+                seen_questions.add(key)
         if comparisons is not None:
             for code in pending_checks(report, addressed):
                 if code not in comparisons:

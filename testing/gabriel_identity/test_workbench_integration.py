@@ -3745,3 +3745,73 @@ def test_linked_access_survives_stop(cases, tenant, server, context, payload):
         assert "Prompt review" in output and key not in output and "user-78" not in output
     assert "Sender · sent [2]" in output and "Receiver · received [1]" in output
     assert "Approval · approved [3]" in output
+
+
+@pytest.fixture
+def referral_queue(tmp_path, monkeypatch):
+    queue = tmp_path / "referrals"
+    queue.mkdir(mode=0o700)
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(queue))
+    return queue
+
+
+@pytest.mark.parametrize("identity_queue", [True], indirect=True)
+@pytest.mark.parametrize("purpose", ["investigation", "performance_test"])
+def test_resume_verified_referral_after_stop(
+    cases, tenant, identity_queue, referral_queue, server, context, payload, purpose
+):
+    from gabriel.identity import device_review
+    from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN, call as extension_call
+
+    case = cases.create_case(tenant.token, "Generated referral", purpose=purpose)
+    cookie, csrf, _ = connect(server)
+    path = f"/cases/{case['id']}/connect-tab"
+
+    def capture(run, index, content, links):
+        fields = dict(csrf=csrf)
+        if not index:
+            fields["extension_id"] = ORIGIN.rsplit("/", 1)[1]
+        code, html, _ = call(server, path + ("/additional" if index else "/start"), fields, cookie=cookie)
+        assert code == 200
+        ticket = re.search(r"<code>(gbc1_[A-Za-z0-9_-]{43})</code>", html)[1]
+        root = f"https://desk-{run}-{index}.invalid/"
+        tab = dict(context, extension_version="0.4.1", document_id=str(uuid4()),
+                   tab_id=40+run*4+index, page_url=root+"overview")
+        claim = dict(ticket=ticket, context=tab)
+        assert extension_call(server, "workbench-offer", claim)[0] == 200
+        approval = dict(csrf=csrf, autonomous="yes", picker_ticket=ticket)
+        assert call(server, path+"/investigate", approval, cookie=cookie)[0] == 303
+        code, info, _ = extension_call(server, "claim", claim)
+        assert code == 200
+        token = info["result"]["token"]
+        code, obs, _ = extension_call(server, "observe", dict(
+            payload, sequence=1, context=tab, request_id=str(uuid4()), content=content), token)
+        assert code == 200
+        snapshot = dict(title="Inventory", headings=[], links=[root+x for x in links],
+                        identification="page-reported, unverified",
+                        coverage="partial; visible top-frame links only")
+        code, reply, _ = extension_call(server, "orientation-review", dict(
+            context=tab, snapshot=snapshot, observation_id=obs["result"]["observation_id"]), token)
+        assert code == 200 and "referral_basis" not in str(reply)
+        return reply["result"]
+
+    alert = "\t\tHost\tAlert ID\tSeverity\tState\n\tstation-41\talarm-301\thigh\topen"
+    first = capture(0, 0, alert, [])
+    job = next(p for p in referral_queue.glob("*.specialist")
+               if device_review.read(p)["role"] == "alert_triage")
+    device_review.publish(job.with_suffix(".advice"), 0)
+    start = capture(0, 1, "Inventory", ["assets"])
+    assert start["supervision"]["specialist_question"]["recipient"] == "exposure_vulnerability"
+    assert call(server, path+"/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
+    assert call(server, path+"/feed", cookie=cookie)[0] == 403
+
+    # No fresh reviewer answer. Only a verified question can change this order.
+    capture(1, 0, alert, [])
+    result = capture(1, 1, "Inventory", ["audit", "assets"])
+    enabled = purpose == "investigation"
+    assert bool(result["supervision"].get("resumed_referral")) == enabled
+    if enabled:
+        assert result["investigation_views"][1].endswith("/assets")
+    code, data, _ = call(server, path+"/feed", cookie=cookie)
+    assert code == 200 and first["evidence_id"] not in data and "referral_basis" not in data
+    assert call(server, path+"/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
