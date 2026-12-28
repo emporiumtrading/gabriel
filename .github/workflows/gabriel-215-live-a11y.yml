@@ -360,14 +360,21 @@ jobs:
           PAINT_HIDE="""(() => {
             const e=document.activeElement;
             if(window.__gabrielPaintProbe)return false;
-            window.__gabrielPaintProbe={e,style:e.getAttribute('style')};
-            e.style.setProperty('outline-color','transparent','important');
+            // Keep target attributes untouched. A scoped constructable sheet is the
+            // counterfactual; restore the exact previous sheet list and verify identity.
+            const sheets=[...document.adoptedStyleSheets];
+            const sheet=new CSSStyleSheet();
+            sheet.replaceSync(':focus { outline-color: transparent !important; }');
+            window.__gabrielPaintProbe={e,sheets,sheet,originalStyle:e.getAttribute('style')};
+            document.adoptedStyleSheets=[...sheets,sheet];
             return document.activeElement===e&&getComputedStyle(e).outlineColor==='rgba(0, 0, 0, 0)';
           })()"""
           PAINT_RESTORE="""(() => {
             const q=window.__gabrielPaintProbe;if(!q)return false;
-            if(q.style===null)q.e.removeAttribute('style');else q.e.setAttribute('style',q.style);
-            const ok=document.activeElement===q.e&&q.e.getAttribute('style')===q.style;
+            document.adoptedStyleSheets=q.sheets;
+            const now=[...document.adoptedStyleSheets];
+            const ok=document.activeElement===q.e&&q.e.getAttribute('style')===q.originalStyle&&
+              now.length===q.sheets.length&&now.every((s,i)=>s===q.sheets[i])&&!now.includes(q.sheet);
             delete window.__gabrielPaintProbe;return ok;
           })()"""
           PAINT_WAIT="new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))"
@@ -456,7 +463,7 @@ jobs:
                   wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
                   assert cdp.evaluate(s,"(() => {window.__paintActivations=0;document.addEventListener('click',()=>window.__paintActivations++);document.querySelector('.frame button').focus();return document.activeElement===document.querySelector('.frame button')})()")
                   p,paint=qa_keyboard_probe(cdp,s,paint=True,all_paint=True)
-                  clean=cdp.evaluate(s,"({no_activation:window.__paintActivations===0,no_mutation:!window.__gabrielPaintProbe&&[...document.querySelectorAll('button')].every(e=>!e.hasAttribute('style')),seed_restored:document.activeElement===document.querySelector('.frame button')})")
+                  clean=cdp.evaluate(s,"({no_activation:window.__paintActivations===0,no_mutation:!window.__gabrielPaintProbe&&document.adoptedStyleSheets.length===0&&[...document.querySelectorAll('button')].every(e=>!e.hasAttribute('style')),seed_restored:document.activeElement===document.querySelector('.frame button')})")
                   (output/(family+"-paint-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="paint-fixture",probe=p,paint=paint,clean=clean),indent=2)+"\n")
               finally:
                   cdp.send("Target.closeTarget",{"targetId":target})
