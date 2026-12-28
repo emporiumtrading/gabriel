@@ -1,10 +1,16 @@
 """Case-local specialist workers. Trained ranking never grants a tool or a finding."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from functools import lru_cache
 from math import log, sqrt
 import re
 
-from gabriel.identity import skill_catalog, specialist_analysis as rules
+from gabriel.identity import (
+    evidence_ranking,
+    skill_catalog,
+    specialist_analysis as rules,
+)
 from gabriel.identity.specialist_contracts import ROLES
 
 # Curated, generic defensive lessons. No customer records or evaluation cases.
@@ -121,12 +127,32 @@ class Specialist:
         self.role = role
         self.model = train()[1][role]
         self.runs = []
+        self.question = ""
+        self.entities = {}
+        self.conflicts = set()
 
     def investigate(self, doc, source):
         from gabriel.identity.local_investigation import local_skill, additional_skills
 
         role = self.role
+        if not doc["facts"]:
+            return self.abstain(doc, "no_input")
         result = rules.analyze(role, doc, source)
+        # A receipt with multiple subjects cannot bind a particular check
+        # to one of them without row-level evidence. Only unambiguous receipts
+        # may drive a cross-source request.
+        subjects = {}
+        for fact in doc["facts"]:
+            if fact["type"] in rules.ROLE_TYPES[role]:
+                subjects.setdefault(fact["evidence_id"], set()).add(fact["entity_id"])
+        for ref, ids in subjects.items():
+            if len(ids) == 1 and None not in ids:
+                self.entities.setdefault(next(iter(ids)), set()).add(ref)
+        self.conflicts = {
+            ref.split("/")[-1]
+            for note in result["contradictions"]
+            for ref in note["references"]
+        }
         facts = [f for f in doc["facts"] if f["type"] in rules.ROLE_TYPES[role]]
         notes = (
             result["contradictions"] or result["hypotheses"] or result["observations"]
@@ -141,7 +167,11 @@ class Specialist:
             [f["type"] for f in facts] + [n["statement"] for n in notes]
         )
         extra = additional_skills(
-            role, doc, rank=lambda names: self.model.rank(self.question, names)
+            role,
+            doc,
+            rank=lambda names: evidence_ranking.rank(
+                "skills", facts, self.model.rank(self.question, names)
+            ),
         )
         self.runs = [primary, *extra]
         return dict(
@@ -157,6 +187,53 @@ class Specialist:
             priority=result["urgency"],
         )
 
+    def abstain(self, doc, reason):
+        from gabriel.identity.local_investigation import local_skill
+
+        primary = local_skill(self.role, dict(doc, facts=[]))
+        if reason == "unavailable":
+            primary["status"] = "worker_unavailable"
+        self.runs = []
+        return dict(
+            skill=primary,
+            additional_skills=[],
+            state="abstained",
+            confidence="unqualified",
+            evidence=[],
+            finding="Worker unavailable. Review incomplete."
+            if reason == "unavailable"
+            else "Waiting for relevant typed facts.",
+            challenge=rules.ALTERNATIVES[self.role],
+            priority="visibility_gap",
+        )
+
+    def ask(self, peers, lead, prompt):
+        refs = {ref for run in self.runs if run["executed"] for ref in run["evidence"]}
+        if not refs:
+            return None
+        query = prompt + " " + self.question
+        recipients = lead.rank(query, [r for r in peers if r != self.role])
+        # First seek a different source for the same entity, then a shared-source second reading.
+        for peer in recipients:
+            other = peers[peer]
+            for entity, original in self.entities.items():
+                source_refs = original & refs
+                candidates = other.entities.get(entity, set()) - refs
+                if source_refs and candidates:
+                    answer = other.respond(query, candidates)
+                    if answer:
+                        return dict(
+                            recipient=peer,
+                            basis="shared_entity",
+                            request_refs=sorted(source_refs),
+                            **answer
+                        )
+        for peer in recipients:
+            answer = peers[peer].respond(query, refs)
+            if answer:
+                return dict(recipient=peer, basis="shared_source", **answer)
+        return None
+
     def respond(self, question, refs):
         supported = {
             run["name"]: run
@@ -170,12 +247,40 @@ class Specialist:
             skill=name,
             evidence=[ref for ref in supported[name]["evidence"] if ref in refs],
             status=supported[name]["status"],
+            disputed=bool(
+                self.conflicts.intersection(supported[name]["evidence"], refs)
+            ),
         )
 
 
+def _dispatch(role, doc, source):
+    # Never send unrelated case facts to a worker. Coverage is shared context.
+    eligible = rules.ROLE_TYPES[role] | {"coverage"}
+    local = [f for f in doc["facts"] if f["type"] in eligible]
+    for attempt in range(2):
+        worker = Specialist(role)
+        try:
+            result = worker.investigate(dict(doc, facts=deepcopy(local)), source)
+            return worker, result
+        except (TimeoutError, ConnectionError):
+            if attempt:
+                worker = Specialist(role)
+                return worker, worker.abstain(doc, "unavailable")
+
+
 def coordinate_team(sequence, doc, source):
-    workers = {role: Specialist(role) for role in sequence}
-    roles = {role: worker.investigate(doc, source) for role, worker in workers.items()}
+    rules.validate_document(doc, doc["case_id"])
+    if len(sequence) != len(ROLES) or set(sequence) != set(ROLES):
+        raise ValueError("Invalid specialist roster")
+    train()
+    workers, roles = {}, {}
+    # Independent local jobs, joined deterministically before any peer exchange.
+    with ThreadPoolExecutor(
+        max_workers=4, thread_name_prefix="gabriel-specialist"
+    ) as pool:
+        futures = {r: pool.submit(_dispatch, r, doc, source) for r in sequence}
+        for role, job in futures.items():
+            workers[role], roles[role] = job.result()
     return peer_reviews(roles, workers)
 
 
@@ -190,18 +295,8 @@ def peer_reviews(roles, workers=None):
             workers[role].question = " ".join(
                 run["name"] for run in workers[role].runs if run["executed"]
             )
-    # Ask another worker to check the same source. Source overlap is not an entity match.
     for role, worker in workers.items():
-        refs = {
-            ref for run in worker.runs if run["executed"] for ref in run["evidence"]
-        }
-        if not refs:
-            continue
-        query = roles[role]["challenge"] + " " + worker.question
-        recipients = [peer for peer in workers if peer != role]
-        for peer in lead.rank(query, recipients):
-            answer = workers[peer].respond(query, refs)
-            if answer:
-                roles[role]["peer_review"] = dict(recipient=peer, **answer)
-                break
+        reply = worker.ask(workers, lead, roles[role]["challenge"])
+        if reply:
+            roles[role]["peer_review"] = reply
     return roles

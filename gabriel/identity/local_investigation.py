@@ -79,14 +79,19 @@ def history_route(url):
     }
 
 
+def has_review(result):
+    return any(run["executed"] and run["evidence"]
+               for run in [result["skill"],*result.get("additional_skills",[])])
+
+
 def order_views(orientation, report, tab=None):
     lead = orientation.get("supervision", {}).get("lead")
     roles = report["roles"]
     missing = {
-        role for role, result in roles.items() if not result["skill"]["executed"]
+        role for role, result in roles.items() if not has_review(result)
     }
     requests = {
-        TRANSFER[role] for role, result in roles.items() if result["skill"]["executed"]
+        TRANSFER[role] for role, result in roles.items() if has_review(result)
     }
     source = orientation["source_url"]
     followup = tab is not None and alert_followup(report, tab)
@@ -578,6 +583,18 @@ def additional_skills(role, doc, *, rank=None):
     )
 
     direct = {
+        "response_milestone": "review_response_sla",
+        "remediation_validation": "review_remediation_validation",
+        "response_rollback": "review_response_rollback",
+        "vulnerability_exception": "review_vulnerability_exceptions",
+        "control_trial": "review_compensating_controls",
+        "software_lifecycle": "review_end_of_support",
+        "cloud_rbac_grant": "review_cloud_rbac_grants",
+        "cloud_network_rule": "review_cloud_network_rules",
+        "containment_effectiveness": "review_containment_effectiveness",
+        "post_remediation": "review_post_remediation_evidence",
+        "patch_state": "review_patch_compliance",
+        "response_scenario": "select_response_playbook",
         "response_check": "analyze_response_dependencies",
         "recovery": "review_incident_closure_evidence",
         "source_coverage": "map_source_coverage",
@@ -646,13 +663,46 @@ def additional_skills(role, doc, *, rank=None):
         names = []
         if kind in direct:
             names.append(direct[kind])
+        if role == "malware_memory_exploit":
+            from gabriel.identity.catalog_dfir_artifacts import CANDIDATE_FACT_TYPES
+
+            for candidate, schema in CANDIDATE_FACT_TYPES.items():
+                if schema != kind:
+                    continue
+                if schema in {
+                    "forensic_timeline_assertion",
+                    "forensic_tool_provenance",
+                    "artifact_lookalike_assertion",
+                }:
+                    expected = (
+                        "memory_dump"
+                        if candidate.startswith("review_memory_")
+                        else "malware"
+                    )
+                    if data["artifact_kind"] != expected:
+                        continue
+                names.append(candidate)
+        if kind == "scope_link":
+            names.append("map_asset_relationships")
+            if data["relation"] == "process_parent":
+                names.append("review_process_parentage")
+            elif data["relation"] == "remote_session":
+                names.append("reconstruct_reported_remote_paths")
         if kind == "forensic_artifact":
             from gabriel.identity.catalog_dfir_artifacts import SKILL_KINDS
+
+            if data["artifact_kind"] in {"memory_dump", "malware"}:
+                names.append("review_exploit_authorization_context")
             if SKILL_KINDS.get(data["analysis"]) == data["artifact_kind"]:
                 names.append(data["analysis"])
                 if data["artifact_kind"] == "memory_dump":
-                    names.extend(("review_memory_dump_integrity", "review_memory_artifact_custody",
-                                  "review_memory_artifact_scope"))
+                    names.extend(
+                        (
+                            "review_memory_dump_integrity",
+                            "review_memory_artifact_custody",
+                            "review_memory_artifact_scope",
+                        )
+                    )
                 elif data["artifact_kind"] == "malware":
                     names.append("review_malware_artifact_custody")
         if kind == "identity_account" and data["kind"] == "human":
@@ -684,6 +734,58 @@ def additional_skills(role, doc, *, rank=None):
                 name == "audit_provenance" and role == "dfir_evidence"
             ):
                 selected[name].append(fact)
+    if role == "exposure_vulnerability":
+        items = selected.get("review_vulnerability_sla", [])
+        if len(items) > 1:
+            selected["review_vulnerability_recurrence"] = items
+    if role == "incident_scoping":
+        events = [
+            f
+            for f in doc["facts"]
+            if f["entity_id"]
+            and f["type"] in {"activity", "identity", "alert", "cloud"}
+        ]
+        if len({f["evidence_id"] for f in events}) > 1:
+            selected["correlate_system_events"] = events
+    if role == "detection_engineering":
+        from gabriel.identity.catalog_detection import METADATA_SKILLS
+        from gabriel.identity.catalog_detection_sources import FORMAT_NAMES
+
+        grouped = defaultdict(list)
+        for fact in doc["facts"]:
+            if fact["type"] in rules.ROLE_TYPES[role]:
+                grouped[fact["type"]].append(fact)
+        trials = grouped["detection_trial"]
+        outcomes = defaultdict(set)
+        for f in trials:
+            data = f["data"]
+            key = (data["rule_digest"], data["engine_digest"], data["fixture_digest"])
+            outcomes[key].add((data["cohort"], data["expected_match"], data["matched"]))
+        if any(len(values) > 1 for values in outcomes.values()):
+            # Conflicting controls prevent counting either kind of error reliably.
+            selected["review_false_positive_fixtures"] = trials
+            selected["analyze_false_negatives"] = trials
+        for axis, name in (
+            ("rule_digest", "review_detection_fixture_divergence"),
+            ("engine_digest", "review_detection_engine_drift"),
+        ):
+            if len({f["data"][axis] for f in trials}) > 1:
+                selected[name] = trials
+        specs, benches = grouped["detection_spec"], grouped["detection_benchmark"]
+        if specs:
+            for name in METADATA_SKILLS:
+                if not benches and name in {
+                    "review_detection_optimization",
+                    "benchmark_detection_performance",
+                }:
+                    continue
+                selected[name] = specs + trials + benches
+        for name, fmt in FORMAT_NAMES.items():
+            sources = [
+                f for f in grouped["detection_source"] if f["data"]["format"] == fmt
+            ]
+            if sources:
+                selected[name] = sources + grouped["detection_event"]
     # Once triggered, preserve contrary observations for the same schema.
     for name in selected:
         if name in exposure.SKILL_SPECS or name in {
@@ -810,6 +912,9 @@ def coordinate(case, samples):
         facts=[f for s in samples for f in s["facts"]],
     )
     from gabriel.identity.specialist_team import coordinate_team
+    from gabriel.identity import evidence_ranking
+    ranked = evidence_ranking.rank("roles", doc["facts"], sequence)
+    sequence = list(dict.fromkeys([*priority, *ranked]))
     roles = coordinate_team(sequence, doc, "evidence/" + samples[-1]["evidence"])
 
     response = [f for f in doc["facts"] if f["type"] == "response_check"]
@@ -1024,7 +1129,7 @@ class LocalRoom:
                 None,
             )
         report = coordinate(self.case, samples)
-        gaps = [k for k, v in report["roles"].items() if not v["skill"]["executed"]]
+        gaps = [k for k, v in report["roles"].items() if not has_review(v)]
         seen = {s["page"] for s in samples if s["tab"] == item["tab"]}
         links = order_views(values["orientation"], report, item["tab"])
         options = list(
@@ -1122,7 +1227,7 @@ class LocalRoom:
                 missing_role=role
                 if not checking_state
                 and role
-                and not report["roles"][role]["skill"]["executed"]
+                and not has_review(report["roles"][role])
                 else None,
             )
             report["sources"][-1]["routing"] = item["routing"]

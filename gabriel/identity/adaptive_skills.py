@@ -357,10 +357,16 @@ def render(report):
     ]
     if peers:
         body.append(
-            f"<details><summary>{len(peers)} local peer reviews</summary><p>Each pair checked a shared source. This does not establish independent corroboration.</p><ul>"
+            f"<details><summary>{len(peers)} local peer reviews</summary><p>Shared labels and shared sources do not establish independent corroboration.</p><ul>"
         )
         for role, reply in peers:
             text = f'{role} → {reply["recipient"]} · {reply["skill"]} · {reply["status"]} · {", ".join(reply["evidence"])}'
+            if reply.get("basis") == "shared_entity":
+                text += " · shared entity with " + ", ".join(reply["request_refs"])
+            else:
+                text += " · shared source"
+            if reply.get("disputed"):
+                text += " · conflicting observations require review"
             body.append("<li>" + escape(text.replace("_", " ")) + "</li>")
         body.append("</ul></details>")
     if counts.get("hypotheses"):

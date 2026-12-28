@@ -7,16 +7,19 @@ contradictions, request missing evidence and stop when access is withdrawn.
 The original blind case remains a separate acceptance exercise. Its narrative,
 answers and saved tables do not enter the training corpus.
 
+See the [offline worker trials](GABRIEL_OFFLINE_WORKER_TRIALS.md) for the latest synthetic exercises and limits.
+
 ## What the local build learns
 
 The lead and 13 lightweight, in-process workers fit local text ranking models
 on the 260 registered skill names, their titles and authored defensive lessons.
 The role models order checks that deterministic input contracts have already
 admitted. The lead ranks potential peers. Peers can return only a result
-with an overlapping evidence reference. Sharing a source does not verify an
-entity or corroborate an incident. Ordering does not grant permissions, change
-the verdict, or execute model output. The workers run sequentially and share
-the application process. These are not independently fine-tuned language models.
+with an overlapping evidence reference or a distinct receipt for an unambiguous
+shared subject. Sharing a source does not verify an entity or corroborate an incident. Ordering does not grant permissions, change
+the verdict, or execute model output. The 13 workers share the application
+process, with up to four jobs running concurrently. Separate on-device language model sessions are experimental
+and restricted to the synthetic classroom.
 
 A separate model can learn preferred handoffs when browser memory is enabled.
 It refits from active, integrity-checked organization preferences on each
@@ -43,7 +46,7 @@ unavailable primary inputs, hypotheses and shared-source reviews separately.
 | Gate | Evidence needed | Status |
 | --- | --- | --- |
 | Lead and worker assignments | One trained ranker per role, exact ownership for 20 catalog entries each, no added tool permissions | Local implementation and tests |
-| Independent execution | Per-worker input filtering, traceable output, negative controls, separate failures and retry behavior | Local workers and peer replies implemented. Fault isolation and independent model execution remain open |
+| Independent execution | Per-worker input filtering, traceable output, negative controls, separate failures and retry behavior | Local workers filter inputs and retry transient failures. Process isolation and Workbench model integration remain open |
 | Skill utilization | On independent mixed cases, measure eligible, run, skipped and useful checks per role with an explanation for each miss | Partial. Registered and executed counts available. Input eligibility and usefulness need separate labels |
 | Reusable learning | Rebuild without expired or revoked data, show improvement over an unchanged baseline on future unrelated cases | Preference withdrawal tested. Transfer to real investigations remains open |
 | New skills | Identify a gap, author a read-only comparison, reject unsafe and misleading rules, apply passing rules, recheck on later evidence | Limited to typed comparisons. Cross-case skill promotion remains open |
@@ -190,7 +193,7 @@ Keep the descriptions experimental until they beat the baseline on new data.
 4. Compare ranked candidates with evidence permissions and evaluate abstention separately from a wrong selection.
 5. Test with unrelated cases from independent authors. Keep these development exercises out of the final test set.
 
-The offline regression run passed 1,222 checks including catalog contracts,
+The earlier offline regression run passed 1,222 checks including catalog contracts,
 role-specific evidence tests and disposable database checks. The synthetic
 browser exercise also passed navigation, interruption, recovery and continuation.
 These tests establish software behavior only. The team has not graduated.

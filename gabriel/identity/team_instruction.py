@@ -1,0 +1,112 @@
+"""Synthetic teacher examples for local defensive assignment. No case content."""
+# Each role receives a dedicated decision boundary and a benign counterexample.
+LESSONS = {
+    "telemetry_health": (
+        "sensor log source ingestion coverage collector heartbeat outage clock delay",
+        "Separate a gap in monitoring from silence in a healthy stream. A collector outage warrants visibility review even if the last dashboard was green.",
+    ),
+    "alert_triage": (
+        "alert suppression grouping repeated alarms exception severity notification",
+        "Group mirrored notifications before prioritizing. A maintenance alert matching an authorized change does not prove intrusion.",
+    ),
+    "incident_scoping": (
+        "incident boundary initial access timeline reach affected systems duration",
+        "Test event order on distinct entities. Similar names alone cannot establish lateral movement.",
+    ),
+    "threat_intelligence": (
+        "external reputation indicator feed domain infrastructure attribution",
+        "Verify indicator source and validity. A shared hosting address by itself cannot identify an actor.",
+    ),
+    "threat_hunting": (
+        "process execution task service endpoint unusual behavior network connection transfer archive",
+        "Compare observed behaviors with expected administration. An unusual sequence plus failed authorization is more important than an isolated tool name.",
+    ),
+    "dfir_evidence": (
+        "forensic collection custody integrity disk capture timestamp source preservation",
+        "Verify origin, collection and preservation. An unverified copy is a lead rather than a second source.",
+    ),
+    "detection_engineering": (
+        "detection rule match regression expected test fixture correlation precision",
+        "Check expected against observed outcomes. A simulated missed match is a rule issue, not proof of a live incident.",
+    ),
+    "exposure_vulnerability": (
+        "patch component vendor lifecycle vulnerability support mitigation affected version",
+        "Check reachability and remediation evidence. A vulnerable component alone does not demonstrate exploitation.",
+    ),
+    "identity_access": (
+        "user login privilege account credential token session password authentication sign-in role",
+        "Compare the principal, device and time with access approvals. A new device supported by matching enrollment records can be routine.",
+    ),
+    "cloud_supply_chain": (
+        "cloud workload service storage build pipeline library dependency image bucket deployment",
+        "Compare workload identity and artifact provenance with intended deployment. A matching signed release can explain a change.",
+    ),
+    "response_remediation": (
+        "containment isolation authorization rollback response action dependencies",
+        "Distinguish a proposal from a completed action. Confirm authority, dependencies and rollback before recommending intervention.",
+    ),
+    "recovery_learning": (
+        "restore backup recovery recurrence acceptance verification improvement",
+        "Require recovery checks on the affected service. A completed copy alone cannot establish restoration.",
+    ),
+    "malware_memory_exploit": (
+        "memory malware binary unsigned executable suspicious sample artifact persistence",
+        "Preserve the sample digest and consider legitimate software. A filename alone cannot establish malicious behavior.",
+    ),
+}
+
+
+def select_team(observations, proposed):
+    """Prefer a specific affected control over a general model assignment."""
+    import re
+    from collections import Counter
+    from gabriel.identity.role_lessons import CHARTERS
+
+    def terms(text):
+        return {
+            word.removesuffix("s")
+            for word in re.findall("[a-z]{4,}", text.lower())
+            if word
+            not in {
+                "with",
+                "from",
+                "and",
+                "other",
+                "this",
+                "that",
+                "when",
+                "over",
+                "into",
+                "their",
+                "before",
+                "after",
+            }
+        }
+
+    profiles = {
+        r: terms(LESSONS[r][0] + " " + charter) for r, charter in CHARTERS.items()
+    }
+    frequency = Counter(t for words in profiles.values() for t in words)
+    # The opening event defines the work. Later details can change urgency
+    # without transferring ownership to whoever recorded the approval.
+    opening = terms(observations[0][1])
+    context = terms(" ".join(line for _, line in observations[1:])) - opening
+
+    def relevance(role):
+        return sum(
+            (2 if t in opening else 1) / frequency[t]
+            for t in sorted(profiles[role] & (opening | context))
+        )
+
+    ranked = sorted(profiles, key=relevance, reverse=True)
+    best = ranked[0]
+    if (
+        relevance(best) >= 2
+        and relevance(best) > relevance(proposed) + 1
+        and relevance(best) > relevance(ranked[1])
+    ):
+        return best, proposed
+    peer = next(r for r in ranked if r != proposed)
+    if not relevance(peer):
+        peer = next(r for r in ("telemetry_health", "dfir_evidence") if r != proposed)
+    return proposed, peer

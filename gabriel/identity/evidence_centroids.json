@@ -1,0 +1,1542 @@
+{
+  "roles": {
+    "alert_triage": {
+      "alert": 2,
+      "triage_signal": 38
+    },
+    "cloud_supply_chain": {
+      "cloud_audit_window": 2,
+      "cloud_network_rule": 2,
+      "cloud_posture": 10,
+      "cloud_rbac_grant": 2,
+      "cloud_runtime_signal": 6,
+      "cloud_storage_access": 2,
+      "component_provenance": 8,
+      "component_provenance.artifact_kind=image": 8,
+      "container_risk": 2,
+      "delivery_control": 6
+    },
+    "detection_engineering": {
+      "detection_benchmark": 37,
+      "detection_event": 38,
+      "detection_source": 13,
+      "detection_source.format=behavioral": 2,
+      "detection_source.format=correlation": 2,
+      "detection_source.format=eql": 2,
+      "detection_source.format=kql": 2,
+      "detection_source.format=sigma": 2,
+      "detection_source.format=spl": 2,
+      "detection_source.format=yara": 1,
+      "detection_spec": 38,
+      "detection_spec.format=sigma": 38,
+      "detection_trial": 40,
+      "detection_trial.cohort=adversarial": 39,
+      "detection_trial.cohort=malicious": 1
+    },
+    "dfir_evidence": {
+      "artifact": 2,
+      "forensic_artifact": 38,
+      "forensic_artifact.artifact_kind=amcache_shimcache": 2,
+      "forensic_artifact.artifact_kind=authentication": 2,
+      "forensic_artifact.artifact_kind=browser_history": 2,
+      "forensic_artifact.artifact_kind=cloud_audit": 2,
+      "forensic_artifact.artifact_kind=container": 2,
+      "forensic_artifact.artifact_kind=deleted_file": 2,
+      "forensic_artifact.artifact_kind=disk_image": 2,
+      "forensic_artifact.artifact_kind=email_header": 2,
+      "forensic_artifact.artifact_kind=file_metadata": 2,
+      "forensic_artifact.artifact_kind=forensic_timeline": 2,
+      "forensic_artifact.artifact_kind=legal_hold": 2,
+      "forensic_artifact.artifact_kind=linux_system": 2,
+      "forensic_artifact.artifact_kind=macos_system": 2,
+      "forensic_artifact.artifact_kind=malware": 2,
+      "forensic_artifact.artifact_kind=memory_dump": 2,
+      "forensic_artifact.artifact_kind=powershell_history": 2,
+      "forensic_artifact.artifact_kind=prefetch": 2,
+      "forensic_artifact.artifact_kind=registry": 2,
+      "forensic_artifact.artifact_kind=windows_event": 2
+    },
+    "exposure_vulnerability": {
+      "asset_exposure": 4,
+      "attack_path": 2,
+      "control_trial": 2,
+      "patch_state": 2,
+      "remediation_validation": 2,
+      "security_configuration": 8,
+      "service_binding": 2,
+      "software_lifecycle": 2,
+      "vulnerability_exception": 2,
+      "vulnerability_risk": 10,
+      "vulnerability_sla": 4
+    },
+    "identity_access": {
+      "directory_control": 30,
+      "directory_control.platform=active_directory": 30,
+      "directory_control.platform=entra_id": 28,
+      "identity": 2,
+      "identity.event=mfa_disabled": 2,
+      "identity_account": 30,
+      "identity_account.kind=human": 30,
+      "identity_edge": 28,
+      "identity_federation": 28,
+      "identity_group_change": 28,
+      "identity_lifecycle": 32,
+      "identity_lifecycle.event=grant": 4,
+      "identity_lifecycle.event=leave": 28,
+      "identity_location": 30,
+      "identity_oauth": 28,
+      "identity_permission": 28,
+      "identity_policy": 28,
+      "identity_session": 28,
+      "identity_token": 28,
+      "identity_workload": 28,
+      "identity_workload.kind=service": 28
+    },
+    "incident_scoping": {
+      "activity": 4,
+      "activity.category=network": 4,
+      "scope_link": 6,
+      "scope_link.relation=asset_service": 2,
+      "scope_link.relation=process_parent": 3,
+      "scope_link.relation=remote_session": 3,
+      "scope_relation_v2": 28,
+      "scope_relation_v2.relation=account_relationship": 2,
+      "scope_relation_v2.relation=attack_chain": 2,
+      "scope_relation_v2.relation=business_service": 2,
+      "scope_relation_v2.relation=cloud_resource": 2,
+      "scope_relation_v2.relation=data_exposure": 2,
+      "scope_relation_v2.relation=dwell_time": 2,
+      "scope_relation_v2.relation=entry_point": 2,
+      "scope_relation_v2.relation=hostname_ip": 2,
+      "scope_relation_v2.relation=incident_boundary": 2,
+      "scope_relation_v2.relation=initial_access": 2,
+      "scope_relation_v2.relation=network_segment": 2,
+      "scope_relation_v2.relation=persistence": 2,
+      "scope_relation_v2.relation=tenant_isolation": 2,
+      "scope_relation_v2.relation=third_party": 2,
+      "timeline_event": 2
+    },
+    "malware_memory_exploit": {
+      "artifact_lookalike_assertion": 4,
+      "artifact_lookalike_assertion.artifact_kind=malware": 2,
+      "artifact_lookalike_assertion.artifact_kind=memory_dump": 2,
+      "artifact_review_reconciliation": 2,
+      "artifact_source_gap": 2,
+      "binary_analysis_coverage": 2,
+      "exploit_claim_assertion": 2,
+      "forensic_artifact": 12,
+      "forensic_artifact.artifact_kind=malware": 4,
+      "forensic_artifact.artifact_kind=memory_dump": 8,
+      "forensic_timeline_assertion": 4,
+      "forensic_timeline_assertion.artifact_kind=malware": 2,
+      "forensic_timeline_assertion.artifact_kind=memory_dump": 2,
+      "forensic_timeline_assertion.relation=before": 2,
+      "forensic_timeline_assertion.relation=unknown": 2,
+      "forensic_tool_provenance": 4,
+      "forensic_tool_provenance.artifact_kind=malware": 2,
+      "forensic_tool_provenance.artifact_kind=memory_dump": 2,
+      "malware_indicator_assertion": 2,
+      "memory_analysis_coverage": 2,
+      "reported_injection_indicator": 2,
+      "reported_persistence_indicator": 2
+    },
+    "recovery_learning": {
+      "backup_assurance": 4,
+      "learning_finding": 12,
+      "learning_finding.category=control": 6,
+      "learning_finding.category=detection": 2,
+      "learning_finding.category=hunt": 1,
+      "learning_finding.category=lesson": 1,
+      "learning_finding.category=recurring_pattern": 1,
+      "learning_finding.category=root_cause": 1,
+      "recovery": 2,
+      "recovery_dependency": 2,
+      "recovery_dependency.kind=data": 2,
+      "recovery_point": 2,
+      "recovery_readiness": 2,
+      "recovery_time": 2,
+      "recovery_validation": 12,
+      "residual_risk": 2
+    },
+    "response_remediation": {
+      "change_impact": 2,
+      "containment_effectiveness": 2,
+      "post_remediation": 2,
+      "response_authorization": 2,
+      "response_check": 2,
+      "response_escalation": 2,
+      "response_milestone": 2,
+      "response_plan": 2,
+      "response_rollback": 2,
+      "response_scenario": 2,
+      "response_target": 18,
+      "response_target.action=account_suspend": 9,
+      "response_target.action=credential_rotate": 2,
+      "response_target.action=domain_block": 1,
+      "response_target.action=endpoint_isolate": 1,
+      "response_target.action=firewall_rule": 1,
+      "response_target.action=malware_quarantine": 1,
+      "response_target.action=patch_deploy": 1,
+      "response_target.action=segment_network": 1,
+      "response_target.action=vulnerability_remediate": 1,
+      "service_continuity": 2
+    },
+    "telemetry_health": {
+      "source_coverage": 2,
+      "telemetry_metric": 38
+    },
+    "threat_hunting": {
+      "hunt_observation": 38,
+      "hunt_observation.behavior=apt_behavior": 19,
+      "hunt_observation.behavior=command_control_beaconing": 2,
+      "hunt_observation.behavior=credential_dumping": 1,
+      "hunt_observation.behavior=data_staging_exfiltration": 1,
+      "hunt_observation.behavior=dns_tunneling": 1,
+      "hunt_observation.behavior=kerberos": 1,
+      "hunt_observation.behavior=linux_command": 1,
+      "hunt_observation.behavior=living_off_land": 1,
+      "hunt_observation.behavior=macos_persistence": 1,
+      "hunt_observation.behavior=pass_hash_ticket": 1,
+      "hunt_observation.behavior=process_parentage": 1,
+      "hunt_observation.behavior=ransomware_pre_encryption": 1,
+      "hunt_observation.behavior=registry_persistence": 1,
+      "hunt_observation.behavior=remote_access": 1,
+      "hunt_observation.behavior=remote_desktop": 1,
+      "hunt_observation.behavior=scheduled_task": 1,
+      "hunt_observation.behavior=service_creation": 1,
+      "hunt_observation.behavior=shadow_it": 1,
+      "hunt_observation.behavior=smb_lateral_movement": 1,
+      "powershell_execution": 2
+    },
+    "threat_intelligence": {
+      "intel_lifecycle": 2,
+      "intelligence_assertion": 38,
+      "intelligence_assertion.topic=adversary_infrastructure": 19,
+      "intelligence_assertion.topic=attack_technique": 2,
+      "intelligence_assertion.topic=campaign": 1,
+      "intelligence_assertion.topic=campaign_timeline": 1,
+      "intelligence_assertion.topic=certificate_reputation": 1,
+      "intelligence_assertion.topic=cve_exploitation": 1,
+      "intelligence_assertion.topic=dark_web_authorized": 1,
+      "intelligence_assertion.topic=domain_dns_reputation": 1,
+      "intelligence_assertion.topic=feed_quality": 1,
+      "intelligence_assertion.topic=geopolitical_context": 1,
+      "intelligence_assertion.topic=industry_threat": 1,
+      "intelligence_assertion.topic=intelligence_detection_mapping": 1,
+      "intelligence_assertion.topic=ioc_reputation": 1,
+      "intelligence_assertion.topic=ip_infrastructure": 1,
+      "intelligence_assertion.topic=known_exploited_vulnerability": 1,
+      "intelligence_assertion.topic=malware_family": 1,
+      "intelligence_assertion.topic=ransomware_group": 1,
+      "intelligence_assertion.topic=source_reliability": 1,
+      "intelligence_assertion.topic=threat_actor": 1
+    }
+  },
+  "skills": {
+    "analyze_alert_fatigue": {
+      "triage_signal": 2
+    },
+    "analyze_amcache_shimcache": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=amcache_shimcache": 2
+    },
+    "analyze_cloud_audit_trails": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=cloud_audit": 2
+    },
+    "analyze_command_control_beaconing": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=command_control_beaconing": 1
+    },
+    "analyze_domain_dns_reputation": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=domain_dns_reputation": 1
+    },
+    "analyze_email_headers": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=email_header": 2
+    },
+    "analyze_exploitability_context": {
+      "vulnerability_risk": 2
+    },
+    "analyze_false_negatives": {
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "analyze_incident_entry_point": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=entry_point": 2
+    },
+    "analyze_incident_lessons": {
+      "learning_finding": 2,
+      "learning_finding.category=control": 1,
+      "learning_finding.category=lesson": 1
+    },
+    "analyze_ip_infrastructure_relationships": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=ip_infrastructure": 1
+    },
+    "analyze_linux_system_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=linux_system": 2
+    },
+    "analyze_macos_forensic_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=macos_system": 2
+    },
+    "analyze_multi_tenant_isolation": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=tenant_isolation": 2
+    },
+    "analyze_network_sensor_health": {
+      "telemetry_metric": 2
+    },
+    "analyze_oauth_application_permissions": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "analyze_prefetch_execution_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=prefetch": 2
+    },
+    "analyze_privilege_escalation_paths": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "analyze_response_dependencies": {
+      "response_check": 2
+    },
+    "analyze_root_cause": {
+      "learning_finding": 2,
+      "learning_finding.category=control": 1,
+      "learning_finding.category=root_cause": 1
+    },
+    "analyze_sbom": {
+      "component_provenance": 2,
+      "component_provenance.artifact_kind=image": 2
+    },
+    "analyze_service_account_security": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "analyze_terraform_configuration": {
+      "delivery_control": 2
+    },
+    "analyze_user_behavior_deviation": {
+      "triage_signal": 2
+    },
+    "analyze_windows_event_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=windows_event": 2
+    },
+    "assess_authorized_dark_web_intelligence": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=dark_web_authorized": 1
+    },
+    "assess_backup_immutability": {
+      "backup_assurance": 2
+    },
+    "assess_behavioral_anomalies": {
+      "triage_signal": 2
+    },
+    "assess_business_asset_criticality": {
+      "triage_signal": 2
+    },
+    "assess_business_continuity_impact": {
+      "service_continuity": 2
+    },
+    "assess_certificate_reputation": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=certificate_reputation": 1
+    },
+    "assess_cloud_storage_exposure": {
+      "cloud_storage_access": 2
+    },
+    "assess_conditional_access_policy": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "assess_deleted_file_recovery": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=deleted_file": 2
+    },
+    "assess_disaster_recovery_readiness": {
+      "recovery_readiness": 2
+    },
+    "assess_emergency_change_impact": {
+      "change_impact": 2
+    },
+    "assess_epss_probability": {
+      "vulnerability_risk": 2
+    },
+    "assess_event_correlation_quality": {
+      "telemetry_metric": 2
+    },
+    "assess_federation_sso_configuration": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "assess_geolocation_anomalies": {
+      "triage_signal": 2
+    },
+    "assess_geopolitical_threat_context": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=geopolitical_context": 1
+    },
+    "assess_ioc_reputation": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=ioc_reputation": 1
+    },
+    "assess_misconfiguration_risk": {
+      "security_configuration": 2
+    },
+    "assess_network_segmentation": {
+      "security_configuration": 2
+    },
+    "assess_telemetry_outage_impact": {
+      "telemetry_metric": 2
+    },
+    "assess_third_party_access_impact": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=third_party": 2
+    },
+    "audit_detection_versions": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "benchmark_detection_performance": {
+      "detection_benchmark": 1,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "calibrate_alert_confidence": {
+      "triage_signal": 2
+    },
+    "cluster_reported_adversary_infrastructure": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=attack_technique": 1
+    },
+    "compile_yara_rule": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 1,
+      "detection_source.format=yara": 1,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "coordinate_credential_rotation": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=credential_rotate": 1
+    },
+    "coordinate_incident_escalation": {
+      "response_escalation": 2
+    },
+    "coordinate_malware_quarantine": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=malware_quarantine": 1
+    },
+    "coordinate_memory_dump_analysis": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=memory_dump": 2
+    },
+    "correlate_attack_chain_alerts": {
+      "triage_signal": 2
+    },
+    "correlate_dependency_vulnerabilities": {
+      "component_provenance": 2,
+      "component_provenance.artifact_kind=image": 2
+    },
+    "correlate_kev_entries": {
+      "vulnerability_risk": 2
+    },
+    "correlate_malware_alerts": {
+      "triage_signal": 2
+    },
+    "correlate_multiple_alerts": {
+      "triage_signal": 2
+    },
+    "correlate_system_events": {
+      "activity": 2,
+      "activity.category=network": 2
+    },
+    "cross_validate_forensic_timeline": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=forensic_timeline": 2
+    },
+    "deduplicate_alert_clusters": {
+      "triage_signal": 2
+    },
+    "detect_cloud_runtime_anomalies": {
+      "cloud_runtime_signal": 2
+    },
+    "detect_cloud_secret_exposure": {
+      "cloud_runtime_signal": 2
+    },
+    "detect_event_timestamp_drift": {
+      "telemetry_metric": 2
+    },
+    "detect_living_off_land_activity": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=living_off_land": 1
+    },
+    "detect_log_tampering_deletion": {
+      "telemetry_metric": 2
+    },
+    "detect_missing_events": {
+      "telemetry_metric": 2
+    },
+    "detect_remote_desktop_misuse": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=remote_desktop": 1
+    },
+    "detect_suspicious_token_usage": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "detect_telemetry_volume_anomalies": {
+      "telemetry_metric": 2
+    },
+    "detect_unauthorized_scheduled_tasks": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=scheduled_task": 1
+    },
+    "detect_unusual_process_parentage": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=process_parentage": 1
+    },
+    "determine_data_exposure_scope": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=data_exposure": 2
+    },
+    "determine_incident_boundary": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=incident_boundary": 2
+    },
+    "diagnose_siem_ingestion_pipeline": {
+      "telemetry_metric": 2
+    },
+    "discover_inventory_exposed_assets": {
+      "asset_exposure": 2
+    },
+    "discover_monitoring_blind_spots": {
+      "telemetry_metric": 2
+    },
+    "discover_shadow_it": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=shadow_it": 1
+    },
+    "enrich_attack_techniques": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=attack_technique": 1
+    },
+    "estimate_attacker_dwell_time": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=dwell_time": 2
+    },
+    "evaluate_behavioral_rule": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 2,
+      "detection_source.format=behavioral": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "evaluate_correlation_rule": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 2,
+      "detection_source.format=correlation": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "evaluate_zero_trust_access_policy": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "examine_browser_history_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=browser_history": 2
+    },
+    "examine_file_metadata": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=file_metadata": 2
+    },
+    "examine_malware_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=malware": 2
+    },
+    "examine_powershell_history": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=powershell_history": 2
+    },
+    "examine_registry_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=registry": 2
+    },
+    "hunt_apt_behavior": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=command_control_beaconing": 1
+    },
+    "hunt_ransomware_pre_encryption": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=ransomware_pre_encryption": 1
+    },
+    "identify_affected_business_services": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=business_service": 2
+    },
+    "identify_container_escape_risk": {
+      "container_risk": 2
+    },
+    "identify_dormant_accounts": {
+      "identity_account": 2,
+      "identity_account.kind=human": 2
+    },
+    "identify_duplicate_events": {
+      "telemetry_metric": 2
+    },
+    "identify_excessive_permissions": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "identify_initial_access_vector": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=initial_access": 2
+    },
+    "identify_multi_stage_incidents": {
+      "triage_signal": 2
+    },
+    "identify_orphaned_accounts": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "identify_persistence_footprint": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=persistence": 2
+    },
+    "identify_ransomware_precursors": {
+      "triage_signal": 2
+    },
+    "identify_recurring_incident_patterns": {
+      "learning_finding": 2,
+      "learning_finding.category=control": 1,
+      "learning_finding.category=recurring_pattern": 1
+    },
+    "identify_weak_encryption": {
+      "security_configuration": 2
+    },
+    "improve_threat_hunting_playbook": {
+      "learning_finding": 2,
+      "learning_finding.category=control": 1,
+      "learning_finding.category=hunt": 1
+    },
+    "interpret_cvss_risk": {
+      "vulnerability_risk": 2
+    },
+    "investigate_credential_dumping_indicators": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=credential_dumping": 1
+    },
+    "investigate_data_staging_exfiltration": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=data_staging_exfiltration": 1
+    },
+    "investigate_dns_tunneling": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=dns_tunneling": 1
+    },
+    "investigate_kerberos_anomalies": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=kerberos": 1
+    },
+    "investigate_linux_command_anomalies": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=linux_command": 1
+    },
+    "investigate_macos_persistence": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=macos_persistence": 1
+    },
+    "investigate_pass_the_hash_ticket_indicators": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=pass_hash_ticket": 1
+    },
+    "investigate_phishing_alerts": {
+      "triage_signal": 2
+    },
+    "investigate_registry_persistence": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=registry_persistence": 1
+    },
+    "investigate_service_creation": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=service_creation": 1
+    },
+    "investigate_session_hijacking_indicators": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "investigate_smb_lateral_movement": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=smb_lateral_movement": 1
+    },
+    "investigate_supply_chain_compromise": {
+      "cloud_runtime_signal": 2
+    },
+    "investigate_unauthorized_remote_access": {
+      "hunt_observation": 2,
+      "hunt_observation.behavior=apt_behavior": 1,
+      "hunt_observation.behavior=remote_access": 1
+    },
+    "map_adversary_emulation": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 1,
+      "detection_trial.cohort=malicious": 1
+    },
+    "map_asset_relationships": {
+      "scope_link": 2,
+      "scope_link.relation=asset_service": 2
+    },
+    "map_attack_coverage": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "map_cloud_resource_impact": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=cloud_resource": 2
+    },
+    "map_compromised_account_relationships": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=account_relationship": 2
+    },
+    "map_detection_dependencies": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "map_intelligence_to_detection": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=intelligence_detection_mapping": 1
+    },
+    "map_network_segment_impact": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=network_segment": 2
+    },
+    "map_recovery_dependencies": {
+      "recovery_dependency": 2,
+      "recovery_dependency.kind=data": 2
+    },
+    "map_source_coverage": {
+      "source_coverage": 2
+    },
+    "map_vulnerabilities_to_services": {
+      "service_binding": 2
+    },
+    "match_historical_incident_similarity": {
+      "triage_signal": 2
+    },
+    "monitor_certificate_expiration": {
+      "security_configuration": 2
+    },
+    "monitor_edr_agent_health": {
+      "telemetry_metric": 2
+    },
+    "monitor_endpoint_heartbeat_anomalies": {
+      "telemetry_metric": 2
+    },
+    "monitor_known_exploited_vulnerabilities": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=known_exploited_vulnerability": 1
+    },
+    "monitor_log_retention_expiration": {
+      "telemetry_metric": 2
+    },
+    "monitor_privileged_group_membership": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "monitor_security_connector_authentication": {
+      "telemetry_metric": 2
+    },
+    "normalize_incident_timeline": {
+      "timeline_event": 2
+    },
+    "plan_account_suspension": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=credential_rotate": 1
+    },
+    "plan_incident_response": {
+      "response_plan": 2
+    },
+    "plan_vulnerability_remediation": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=vulnerability_remediate": 1
+    },
+    "prioritize_attack_path_exposure": {
+      "attack_path": 2
+    },
+    "prioritize_detection_gaps": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "prioritize_escalation_queue": {
+      "alert": 2
+    },
+    "prioritize_patch_deployment": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=patch_deploy": 1
+    },
+    "profile_industry_threats": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=industry_threat": 1
+    },
+    "profile_reported_threat_actor": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=threat_actor": 1
+    },
+    "reassess_post_recovery_vulnerabilities": {
+      "recovery_validation": 2
+    },
+    "reassess_security_control_effectiveness": {
+      "learning_finding": 2,
+      "learning_finding.category=control": 1,
+      "learning_finding.category=detection": 1
+    },
+    "recalibrate_alert_severity": {
+      "triage_signal": 2
+    },
+    "recognize_known_good_activity": {
+      "triage_signal": 2
+    },
+    "recommend_detection_rule_improvements": {
+      "learning_finding": 2,
+      "learning_finding.category=control": 1,
+      "learning_finding.category=detection": 1
+    },
+    "recommend_domain_blocking": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=domain_block": 1
+    },
+    "recommend_endpoint_isolation": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=endpoint_isolate": 1
+    },
+    "recommend_firewall_containment": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=firewall_rule": 1
+    },
+    "recommend_network_segmentation": {
+      "response_target": 2,
+      "response_target.action=account_suspend": 1,
+      "response_target.action=segment_network": 1
+    },
+    "reconcile_hostname_ip_history": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=hostname_ip": 2
+    },
+    "reconcile_security_control_status": {
+      "telemetry_metric": 2
+    },
+    "reconstruct_attack_chain": {
+      "scope_relation_v2": 2,
+      "scope_relation_v2.relation=attack_chain": 2
+    },
+    "reconstruct_authentication_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=authentication": 2
+    },
+    "reconstruct_reported_remote_paths": {
+      "scope_link": 2,
+      "scope_link.relation=process_parent": 1,
+      "scope_link.relation=remote_session": 2
+    },
+    "reconstruct_threat_campaign_timeline": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=campaign_timeline": 1
+    },
+    "report_monitoring_service_levels": {
+      "telemetry_metric": 2
+    },
+    "report_vulnerability_risk": {
+      "vulnerability_risk": 2
+    },
+    "revalidate_endpoint_security": {
+      "recovery_validation": 2
+    },
+    "revalidate_identity_after_compromise": {
+      "recovery_validation": 2
+    },
+    "review_active_directory_posture": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2
+    },
+    "review_alert_suppression_effectiveness": {
+      "triage_signal": 2
+    },
+    "review_artifact_review_reconciliation": {
+      "artifact_review_reconciliation": 2
+    },
+    "review_artifact_source_gaps": {
+      "artifact_source_gap": 2
+    },
+    "review_aws_security_posture": {
+      "cloud_posture": 2
+    },
+    "review_azure_security_posture": {
+      "cloud_posture": 2
+    },
+    "review_binary_analysis_coverage": {
+      "binary_analysis_coverage": 2
+    },
+    "review_cicd_pipeline_security": {
+      "delivery_control": 2
+    },
+    "review_cloud_audit_coverage": {
+      "cloud_audit_window": 2
+    },
+    "review_cloud_network_rules": {
+      "cloud_network_rule": 2
+    },
+    "review_cloud_rbac_grants": {
+      "cloud_rbac_grant": 2
+    },
+    "review_compensating_controls": {
+      "control_trial": 2
+    },
+    "review_container_forensic_collection": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=container": 2
+    },
+    "review_container_security": {
+      "cloud_posture": 2
+    },
+    "review_containment_effectiveness": {
+      "containment_effectiveness": 2
+    },
+    "review_cve_exploitation_intelligence": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=cve_exploitation": 1
+    },
+    "review_detection_as_code": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "review_detection_engine_drift": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "review_detection_fixture_divergence": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "review_detection_optimization": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "review_detection_thresholds": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "review_end_of_support": {
+      "software_lifecycle": 2
+    },
+    "review_entra_id_posture": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "review_exploit_authorization_context": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=malware": 2
+    },
+    "review_exploit_claim_provenance": {
+      "exploit_claim_assertion": 2
+    },
+    "review_external_attack_surface": {
+      "asset_exposure": 2
+    },
+    "review_false_positive_fixtures": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "review_gcp_security_posture": {
+      "cloud_posture": 2
+    },
+    "review_impossible_travel_candidates": {
+      "identity_location": 2
+    },
+    "review_incident_closure_evidence": {
+      "recovery": 2
+    },
+    "review_incident_evidence_gaps": {
+      "activity": 2,
+      "activity.category=network": 2
+    },
+    "review_infrastructure_as_code": {
+      "delivery_control": 2
+    },
+    "review_intelligence_lifecycle": {
+      "intel_lifecycle": 2
+    },
+    "review_joiner_mover_leaver_access": {
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=grant": 2
+    },
+    "review_kubernetes_security_posture": {
+      "cloud_posture": 2
+    },
+    "review_malware_artifact_custody": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=malware": 2
+    },
+    "review_malware_benign_lookalikes": {
+      "artifact_lookalike_assertion": 2,
+      "artifact_lookalike_assertion.artifact_kind=malware": 1,
+      "artifact_lookalike_assertion.artifact_kind=memory_dump": 1
+    },
+    "review_malware_family_intelligence": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=malware_family": 1
+    },
+    "review_malware_memory_artifacts": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=memory_dump": 2
+    },
+    "review_malware_timeline_assertions": {
+      "forensic_timeline_assertion": 2,
+      "forensic_timeline_assertion.artifact_kind=malware": 1,
+      "forensic_timeline_assertion.artifact_kind=memory_dump": 1,
+      "forensic_timeline_assertion.relation=unknown": 2
+    },
+    "review_malware_tool_provenance": {
+      "forensic_tool_provenance": 2,
+      "forensic_tool_provenance.artifact_kind=malware": 1,
+      "forensic_tool_provenance.artifact_kind=memory_dump": 1
+    },
+    "review_memory_analysis_coverage": {
+      "memory_analysis_coverage": 2
+    },
+    "review_memory_artifact_custody": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=memory_dump": 2
+    },
+    "review_memory_artifact_scope": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=memory_dump": 2
+    },
+    "review_memory_benign_lookalikes": {
+      "artifact_lookalike_assertion": 2,
+      "artifact_lookalike_assertion.artifact_kind=malware": 1,
+      "artifact_lookalike_assertion.artifact_kind=memory_dump": 1
+    },
+    "review_memory_dump_integrity": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=memory_dump": 2
+    },
+    "review_memory_timeline_assertions": {
+      "forensic_timeline_assertion": 2,
+      "forensic_timeline_assertion.artifact_kind=malware": 1,
+      "forensic_timeline_assertion.artifact_kind=memory_dump": 1,
+      "forensic_timeline_assertion.relation=before": 2
+    },
+    "review_memory_tool_provenance": {
+      "forensic_tool_provenance": 2,
+      "forensic_tool_provenance.artifact_kind=malware": 1,
+      "forensic_tool_provenance.artifact_kind=memory_dump": 1
+    },
+    "review_mfa_coverage_bypass": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "review_non_human_identity_governance": {
+      "directory_control": 2,
+      "directory_control.platform=active_directory": 2,
+      "directory_control.platform=entra_id": 2,
+      "identity_account": 2,
+      "identity_account.kind=human": 2,
+      "identity_edge": 2,
+      "identity_federation": 2,
+      "identity_group_change": 2,
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=leave": 2,
+      "identity_location": 2,
+      "identity_oauth": 2,
+      "identity_permission": 2,
+      "identity_policy": 2,
+      "identity_session": 2,
+      "identity_token": 2,
+      "identity_workload": 2,
+      "identity_workload.kind=service": 2
+    },
+    "review_patch_compliance": {
+      "patch_state": 2
+    },
+    "review_post_remediation_evidence": {
+      "post_remediation": 2
+    },
+    "review_powershell_activity": {
+      "powershell_execution": 2
+    },
+    "review_privileged_access_changes": {
+      "identity": 2,
+      "identity.event=mfa_disabled": 2
+    },
+    "review_process_parentage": {
+      "scope_link": 2,
+      "scope_link.relation=process_parent": 2,
+      "scope_link.relation=remote_session": 1
+    },
+    "review_ransomware_group_intelligence": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=ransomware_group": 1
+    },
+    "review_recovery_point": {
+      "recovery_point": 2
+    },
+    "review_recovery_time": {
+      "recovery_time": 2
+    },
+    "review_remediation_validation": {
+      "remediation_validation": 2
+    },
+    "review_reported_injection_indicators": {
+      "reported_injection_indicator": 2
+    },
+    "review_reported_malware_indicators": {
+      "malware_indicator_assertion": 2
+    },
+    "review_reported_persistence_indicators": {
+      "reported_persistence_indicator": 2
+    },
+    "review_response_rollback": {
+      "response_rollback": 2
+    },
+    "review_response_sla": {
+      "response_milestone": 2
+    },
+    "review_vulnerability_exceptions": {
+      "vulnerability_exception": 2
+    },
+    "review_vulnerability_recurrence": {
+      "vulnerability_sla": 2
+    },
+    "review_vulnerability_sla": {
+      "vulnerability_sla": 2
+    },
+    "score_contextual_risk": {
+      "triage_signal": 2
+    },
+    "score_intelligence_feed_quality": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=feed_quality": 1
+    },
+    "score_intelligence_source_reliability": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=source_reliability": 1
+    },
+    "select_response_playbook": {
+      "response_scenario": 2
+    },
+    "track_legal_hold_preservation": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=legal_hold": 2
+    },
+    "track_reported_campaign": {
+      "intelligence_assertion": 2,
+      "intelligence_assertion.topic=adversary_infrastructure": 1,
+      "intelligence_assertion.topic=campaign": 1
+    },
+    "track_residual_risk_acceptance": {
+      "residual_risk": 2
+    },
+    "triage_suspicious_administrative_activity": {
+      "triage_signal": 2
+    },
+    "validate_eql_subset": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 2,
+      "detection_source.format=eql": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "validate_evidence_provenance": {
+      "artifact": 2
+    },
+    "validate_kql_subset": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 2,
+      "detection_source.format=kql": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "validate_log_parsing_normalization": {
+      "telemetry_metric": 2
+    },
+    "validate_response_authorization": {
+      "response_authorization": 2
+    },
+    "validate_sigma_subset": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 2,
+      "detection_source.format=sigma": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "validate_spl_subset": {
+      "detection_benchmark": 2,
+      "detection_event": 2,
+      "detection_source": 2,
+      "detection_source.format=spl": 2,
+      "detection_spec": 2,
+      "detection_spec.format=sigma": 2,
+      "detection_trial": 2,
+      "detection_trial.cohort=adversarial": 2
+    },
+    "verify_backup_integrity": {
+      "backup_assurance": 2
+    },
+    "verify_business_service_availability": {
+      "recovery_validation": 2
+    },
+    "verify_cloud_audit_logging_coverage": {
+      "telemetry_metric": 2
+    },
+    "verify_disk_image_integrity": {
+      "forensic_artifact": 2,
+      "forensic_artifact.artifact_kind=disk_image": 2
+    },
+    "verify_identity_lifecycle_controls": {
+      "identity_lifecycle": 2,
+      "identity_lifecycle.event=grant": 2
+    },
+    "verify_image_provenance": {
+      "component_provenance": 2,
+      "component_provenance.artifact_kind=image": 2
+    },
+    "verify_log_source_integrity": {
+      "telemetry_metric": 2
+    },
+    "verify_persistence_removal": {
+      "recovery_validation": 2
+    },
+    "verify_software_signing": {
+      "component_provenance": 2,
+      "component_provenance.artifact_kind=image": 2
+    },
+    "verify_system_restoration": {
+      "recovery_validation": 2
+    }
+  }
+}
