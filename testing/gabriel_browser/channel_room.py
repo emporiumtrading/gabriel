@@ -66,6 +66,14 @@ def serve(room):
                     )
                 ),
                 decisions=leads,
+                tests=[
+                    dict(
+                        result=x["result"],
+                        summary=x["summary"],
+                        cited=[refs.index(r) + 1 for r in x["evidence"]],
+                    )
+                    for x in report["timing_checks"]
+                ],
                 coverage=report["view_coverage"],
                 deliveries=[d["state"] for d in report["deliveries"]],
                 action=brief.get("action"),

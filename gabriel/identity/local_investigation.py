@@ -6,6 +6,7 @@ from gabriel.identity import (
     hermes_dispatch,
     browser_table_facts,
     browser_delivery,
+    browser_timing,
     browser_sequences,
     browser_comparisons,
 )
@@ -1098,6 +1099,17 @@ def review_packets(sequence, document, samples):
     return merged, len(packets)
 
 
+def public_routing(routing):
+    if not routing or "timing_test" not in routing.get("supervision", {}):
+        return routing
+    return dict(
+        routing,
+        supervision={
+            k: v for k, v in routing["supervision"].items() if k != "timing_test"
+        },
+    )
+
+
 def coordinate(case, samples):
     from gabriel.identity import adaptive_skills
 
@@ -1251,8 +1263,10 @@ def coordinate(case, samples):
     comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
     deliveries = browser_delivery.assess(samples)
+    timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))
+        + timing_checks[:4]
         + [
             dict(
                 owner=c["owner"],
@@ -1268,6 +1282,7 @@ def coordinate(case, samples):
     )[:16]
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
+        timing_checks=timing_checks,
         deliveries=deliveries[:32],
         deliveries_omitted=max(0, len(deliveries) - 32),
         comparisons=comparisons[:32],
@@ -1293,14 +1308,15 @@ def coordinate(case, samples):
         event_questions=event_questions,
         exchanges=exchanges,
         attack_status="unknown",
-        model_used=any(
+        model_used=bool(timing_checks)
+        or any(
             (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
         ),
         confidence="unqualified",
         coverage="partial",
         sources=[
             {
-                k: r[k]
+                k: public_routing(r[k]) if k == "routing" else r[k]
                 for k in (
                     "tab",
                     "evidence",
@@ -1430,6 +1446,9 @@ class LocalRoom:
             self.challenges = Challenges(root)
             self.handoffs = Handoffs(root)
         self.lock = Lock()
+        # Order planning through publication within one case. Stop, reads and
+        # independent navigation never wait on the model's publication lock.
+        self.publication = Lock()
         self.samples = []
         self.report = None
         self.revision = 0
@@ -1558,6 +1577,7 @@ class LocalRoom:
                 raise AccessDenied("investigation_stopped")
             if item["evidence"] in self.decisions:
                 return self.decisions[item["evidence"]]
+            review_revision = self.revision
             revision = self.tab_versions[item["tab"]]
             earlier = sorted(self.routes.get(item["tab"], ()))
             seen = self.coverage.visited.get(item["tab"], set()) | {item["page"]}
@@ -1570,13 +1590,30 @@ class LocalRoom:
                 ),
                 None,
             )
+
+        def stale():
+            return (
+                self.closed
+                or self.tab_versions[item["tab"]] != revision
+                or self.revision != review_revision
+            )
+
+        timing_test = browser_timing.design(
+            samples,
+            lambda packet, cancelled: hermes_dispatch.request(
+                self.queue, packet, cancelled
+            ),
+            stale,
+        )
+        if timing_test:
+            item["routing"] = dict(supervision=dict(timing_test=timing_test))
+            samples[-1] = dict(samples[-1], routing=item["routing"])
         report = coordinate(self.case, samples)
         gaps = [k for k, v in report["roles"].items() if not has_review(v)]
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
             questions, projected = self._questions(report, samples)
-            review_revision = self.revision
         links = order_views(
             values["orientation"], report, item["tab"], questions=questions
         )
@@ -1628,6 +1665,10 @@ class LocalRoom:
             last=[last] if last else [],
             conflict=bool(report["alert_conflicts"]),
         )
+        for test in report["timing_checks"]:
+            if item["evidence"] in test["evidence"]:
+                packet["timing"] = test["result"]
+                break
         for group in report.get("deliveries", ()):
             if item["evidence"] in group["evidence"]:
                 packet["transfer"] = group["state"]
@@ -1635,6 +1676,9 @@ class LocalRoom:
                 break
         if focus == "evidence":
             packet["evidence_only"] = True
+            for test in report["timing_checks"]:
+                if test["owner"] in options and item["evidence"] in test["evidence"] and test["owner"] not in relevant:
+                    relevant.append(test["owner"])
         if relevant:
             packet["pending"] = relevant
         outcomes = hermes_dispatch.feedback(projected.values())
@@ -1675,7 +1719,8 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                outcomes and review_revision != self.revision
+                (outcomes or timing_test or "timing" in packet)
+                and review_revision != self.revision
             ):
                 lead = None
                 relevant = []
@@ -1688,6 +1733,8 @@ class LocalRoom:
                 prior=prior,
                 conflict=packet["conflict"],
             )
+            if timing_test and not stale():
+                decision["timing_test"] = timing_test
             if preferred:
                 decision["reviewed_preference"] = preferred
             if relevant:
@@ -1733,10 +1780,8 @@ class LocalRoom:
             if not all(q in questions for q in offered):
                 orientation = dict(orientation, supervision={})
                 item["routing"] = None
-                report["model_used"] = any(
-                    (s.get("routing") or {}).get("supervision", {}).get("lead")
-                    for s in samples
-                )
+                samples[-1] = dict(samples[-1], routing=None)
+                report = coordinate(self.case, samples)
             ordered = order_views(orientation, report, item["tab"], questions=questions)
             for link in ordered:
                 if len(routes) < 20:
@@ -1768,7 +1813,7 @@ class LocalRoom:
                 and not has_review(report["roles"][role])
                 else None,
             )
-            report["sources"][-1]["routing"] = item["routing"]
+            report["sources"][-1]["routing"] = public_routing(item["routing"])
             self.revision += 1
             self.tab_versions[item["tab"]] += 1
             self.samples = samples

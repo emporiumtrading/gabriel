@@ -142,6 +142,16 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url, autom
 
 
 def process(service,human,peer,context,observation_id,snapshot,*,room=None,remember=False):
+    # Two concurrent captures must not both plan against an empty room.
+    # Revalidate permissions after waiting. Never hold a DB transaction here.
+    from contextlib import nullcontext
+
+    with room.publication if room is not None and room.queue else nullcontext():
+        return _process(service, human, peer, context, observation_id, snapshot,
+                        room=room, remember=remember)
+
+
+def _process(service,human,peer,context,observation_id,snapshot,*,room,remember):
     """Bind a visible-structure review to accessible, verified browser evidence."""
     observation_id=identifier(observation_id)
     with connection(service._dsn) as conn:
@@ -204,5 +214,7 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None,remem
             _audit(conn,'browser.local_view_recorded',p,identifier(holder['id']))
         _audit(conn,'browser.console_orientation_reviewed',p,observation_id)
     if room is not None:
-        value=dict(value,investigation_views=ordered)
+        from gabriel.identity.local_investigation import public_routing
+
+        value = public_routing(dict(value, investigation_views=ordered))
     return dict(value,orientation_evidence_id=str(holder['id']))

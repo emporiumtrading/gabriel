@@ -6,6 +6,7 @@ import re
 import time
 import subprocess
 from uuid import uuid4
+from gabriel.identity import browser_timing
 
 ROLES = frozenset(
     "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
@@ -52,10 +53,23 @@ TRANSFER_GUIDANCE = {
 
 
 def validated(packet):
+    if type(packet) is dict and set(packet) == {"design", "pairs"}:
+        browser_timing.validate_pairs(packet["design"], packet["pairs"])
+        return packet
+    if (
+        type(packet) is dict
+        and "timing" in packet
+        and (
+            type(packet["timing"]) is not str
+            or packet["timing"] not in browser_timing.GUIDANCE
+        )
+    ):
+        raise ValueError("Unknown timing result")
     if type(packet) is not dict or set(packet) - {
         "pending",
         "returns",
         "transfer",
+        "timing",
         "evidence_only",
     } != {
         "options",
@@ -131,6 +145,14 @@ def request(root, packet, cancelled, timeout=25):
         while not cancelled() and time.monotonic() < deadline:
             if reply.exists():
                 role = read(reply)
+                if "design" in packet:
+                    return (
+                        None
+                        if cancelled()
+                        else browser_timing.allowed(
+                            packet["design"], packet["pairs"], role
+                        )
+                    )
                 if role in packet["options"] and not cancelled():
                     return role
                 break
@@ -171,6 +193,19 @@ def serve(root, supervisor, stop):
 
         try:
             packet = validated(read(query))
+            if "design" in packet:
+                model = getattr(supervisor, "model", None)
+                proposal = (
+                    browser_timing.propose(
+                        model, packet["design"], packet["pairs"], check
+                    )
+                    if model
+                    else None
+                )
+                publish(reply, proposal)
+                while query.exists() and not stop.wait(0.05):
+                    pass
+                continue
             options = packet["options"]
 
             def labels(key):
@@ -194,6 +229,8 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("timing"):
+                summary += ". " + browser_timing.GUIDANCE[packet["timing"]]
             if packet.get("transfer"):
                 summary += ". " + TRANSFER_GUIDANCE[packet["transfer"]]
             if packet.get("evidence_only"):

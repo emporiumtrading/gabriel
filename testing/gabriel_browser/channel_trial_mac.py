@@ -20,6 +20,8 @@ def main():
             "disputed",
             "blocked",
             "vault",
+            "sync",
+            "retry",
             "delivered",
             "mismatch",
             "refused",

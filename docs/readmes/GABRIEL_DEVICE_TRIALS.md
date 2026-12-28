@@ -584,3 +584,21 @@ The table requires Event time with zone, Host (originating workload on every sid
 A reported delivery requires matching case-local bindings, positive equal counts, distinct tab leases and a receipt within 15 minutes of sending. This interval is a conservative matching heuristic. It does not end navigation. Separate leases may mirror the same source. Contradictions, conflicting actors and approvals issued after sending require reconciliation. Missing or stale matches remain unconfirmed. A denial with a matching delivery prompts manual verification. There is no automated containment, attribution or conclusion of data loss.
 
 The room keeps 24 views. Losing a transfer view through capacity eviction or encountering invalid rows in a recognized table suppresses positive matches conservatively. Each view admits up to 64 claims. The report displays up to 32 groups with an omission count and uses up to eight groups for follow-up priorities. Unsupported layouts and invisible records remain outside coverage. A later capture of the same page replaces its earlier snapshot. Verify original evidence when assessing changes over time.
+
+### Model-designed timing hypotheses in the Workbench
+
+The local supervisor can now propose an event order, shared label and interval before seeing the timestamps or outcomes. The private design request contains category names and eligible unordered index pairs only. The case room supplies pairs from distinct approved tab leases on the same host and trace or logon identifier, with a matching account or program label. A case-local stream key and plan stay in the verified orientation record. The Workbench can recompute each result from the selected records after Stop without restarting the model. Changed, ambiguous or inconsistent source groups can withdraw a result.
+
+The first development run repeated one comparison after the menu grew. Gabriel now excludes previously tested pairs for that binding in the retained stream. The room supplies a measured outcome to the next lead selection for the relevant view. A failed prediction can direct attention to clocks or other orderings. An interrupted pair can prompt another hunt. A match still requires checking ordinary authorized activity. These are advisory tests. They cannot change permissions, clear an incident or establish malicious intent.
+
+[Two related on-device trials](../../testing/gabriel_browser/exams/device_followups/timing.json) each finished with 13 ready reviews, 15 lead selections, 23 captured views and all 20 available links covered. Each tested three distinct predictions. The model used the maximum 900-second window throughout. It proposed the same directions in both trials. The independent clock check in the driver confirmed each result.
+
+| Proposed ordering | Sync | Retry |
+|---|---|---|
+| File before network | Unsupported | Interrupted |
+| File before process | Observed | Observed |
+| Authentication before process | Unsupported | Unsupported |
+
+Use the Mac command above with `sync` or `retry`. These are regression cases. The two runs exercise the scheduler and native inference with simulated browser transport. The concurrent Workbench database suite uses generated model decisions. It exposed a race where both arrivals planned against an empty room. The case now orders orientation review through publication with a separate lock while Stop remains independent. Twelve integration cases passed, including inspection of the stored case and report. Across 12 targeted unit files, 244 checks passed. The container copy check reran 42 of those checks.
+
+This exercise does not demonstrate independent incident discovery, adaptive interval choice or that a particular delegation was caused by a timing return. The case room still validates typed observations and controls final findings. No model weights changed.

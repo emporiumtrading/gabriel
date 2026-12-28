@@ -189,9 +189,15 @@ def render(base, report, count):
             body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
         if report["deliveries_omitted"]:
             body += f'<p>{report["deliveries_omitted"]} additional transfer groups omitted.</p>'
+    if report.get("timing_checks"):
+        body += "<h3>Timing hypotheses</h3><p>A timing match alone does not establish cause or intent.</p>"
+        for entry in report["timing_checks"]:
+            body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
     if report.get("priorities"):
         body += "<h3>Review priorities</h3>"
         for entry in report["priorities"]:
+            if entry in report.get("timing_checks", ()):
+                continue
             body += f'<p>{escape(entry["owner"].replace("_"," ").title())} · {escape(entry["summary"])} {cites(entry["evidence"])}</p>'
     body += adaptive_skills.render(report)
     for view in report["sources"]:

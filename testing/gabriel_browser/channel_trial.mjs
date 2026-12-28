@@ -7,8 +7,9 @@ import {once} from "node:events";
 import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
+const timing=["sync","retry"].includes(variant);
 const delivery=["delivered","mismatch","refused","permitted"].includes(variant);
-assert(delivery||["denied","disputed","blocked","vault"].includes(variant));
+assert(timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
 for(const [dir,name] of [[queue,"DEVICE"],[priority,"HERMES"]]) {
   if(!dir) continue;
@@ -47,7 +48,7 @@ const sources=[
   {overview:"Warehouse inventory",assets:"Current holdings",audit:change+"Yes",history:event("Authentication",1,"Success"),reports:"Weekly summary",details:"Source inventory",traffic:"Overview",alerts:"Overview",trends:"Quarterly chart",metrics:"Archive index",reference:finalRecord},
   {overview:"Batch processing",logs:event("File",6),events:event("Process",4),cloud:"Overview",policies:"Overview",devices:"Overview"}
 ];
-if (variant==="vault"||delivery){
+if (variant==="vault"||delivery||timing){
   const archive="unit-"+randomUUID().slice(0,8);
   const source="\t\tHost\tLog source\tCoverage\n\t"+archive+"\tJournal\t";
   sources[0].overview+="\n"+source+"Available";
@@ -63,6 +64,16 @@ if (variant==="vault"||delivery){
     detections:"Benign detection trial: expected miss, observed match",
     endpoints:"Memory dump SHA256: "+randomUUID().replaceAll("-","").repeat(2)
   });
+}
+if(timing){
+  sources[0].overview+="\n"+event("Network",variant==="sync"?1:6,variant==="sync"?"Success":"Blocked");
+  sources[1].overview+="\n"+event("File",5);
+  sources[2].overview+="\n"+event("Process",8);
+  sources[0].history="Monthly index";
+  sources[1].logs="Service history";
+  sources[1].events="Application inventory";
+  sources[0].traffic="Throughput review";
+  sources[0].reference=event("Authentication",12,"Success");
 }
 const job=randomUUID();
 if(delivery){
@@ -167,11 +178,28 @@ try {
   console.log(JSON.stringify({variant,visits,...evidence}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
-  assert.deepEqual(output.coverage,{candidates:delivery?22:variant==="vault"?20:15,uncaptured:0,unassigned:0,roles:{}});
+  assert.deepEqual(output.coverage,{candidates:delivery?22:(timing||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
   const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
-  if(delivery){
+  if(timing){
+    if(queue){
+      assert.equal(output.ready,13);
+      assert(output.tests.length>=1);
+      const seen=new Set();
+      for(const test of output.tests){
+        assert(report.includes(test.summary));
+        const [,a,b,seconds]=test.summary.match(/tested (\w+) before (\w+) within (\d+)/);
+        const key=[a,b].sort().join("/");
+        assert(!seen.has(key));
+        seen.add(key);
+        const mins={network:variant==="sync"?1:6,file:5,process:8,authentication:12};
+        const delta=60*(mins[b]-mins[a]);
+        assert.equal(test.result,delta<=0||delta>Number(seconds)?"unsupported":variant==="retry"&&[a,b].includes("network")?"interrupted":"observed");
+        assert.deepEqual(test.cited.sort((a,b)=>a-b),[a,b].map(x=>({network:1,file:2,process:3,authentication:decisive})[x]).sort((a,b)=>a-b));
+      }
+    }
+  }else if(delivery){
     assert(!report.includes(job));
     if(queue) assert.equal(output.ready,13);
     assert.equal(output.pending,0);

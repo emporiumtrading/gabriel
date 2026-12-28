@@ -80,8 +80,15 @@ def build(run_id, samples, report, recorded):
                 f'{report["deliveries_omitted"]} additional transfer groups omitted.'
             )
 
+    if report.get("timing_checks"):
+        lines.extend(["", "Timing hypotheses", "A timing match alone does not establish cause or intent."])
+        for test in report["timing_checks"]:
+            lines.append(f'{test["summary"]} {cite(test["evidence"])}')
+
     lines.extend(["", "Reported observations and open questions"])
     for item in report["priorities"]:
+        if item in report.get("timing_checks", ()):
+            continue
         owner = item["owner"].replace("_", " ").title()
         lines.append(f'{owner} · {item["summary"]} {cite(item["evidence"])}')
     for item in report["comparisons"]:

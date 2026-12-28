@@ -2967,7 +2967,21 @@ def generated_supervisor(tmp_path,monkeypatch,request):
     monkeypatch.setenv('GABRIEL_HERMES_QUEUE',str(queue))
     monkeypatch.setenv('GABRIEL_DEVICE_QUEUE',str(queue))
     stop=Event()
+    def propose(model, menu, pairs, check):
+        check()
+        assert model == "fixture"
+        assert menu == [
+            ["authentication", [1]],
+            ["file", [1]],
+            ["network", [1]],
+            ["process", [1]],
+        ]
+        assert [0, 3, 1] in pairs
+        return dict(earlier=0, later=3, binding=1, seconds=70)
+
+    monkeypatch.setattr(hermes_dispatch.browser_timing, "propose", propose)
     class Generated:
+        model = "fixture"
         def choose(self,options,summary,check):
             check()
             return 0
@@ -3027,9 +3041,9 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             text += ('\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes'
                      f'\n\t2025-01-01T00:0{index}:00Z\tfixture-01\tbatch-77\tpackage-96\tdepot-45\tinternal\t{side}\t180')
         if include_trace:
-            text+='\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome'
+            text += "\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome\tAccount"
             for minute,category in ([(1,"Process"),(4,"Network")] if index else [(2,"File"),(0,"Authentication")]):
-                text+=f'\n\tfixture-01\t{"ba"*16}\t2025-01-01T00:0{minute}:00Z\t{category}\tObserved'
+                text += f'\n\tfixture-01\t{"ba"*16}\t2025-01-01T00:0{minute}:00Z\t{category}\tObserved\toperator-42'
         code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
         assert code==200
         if include_delivery:
@@ -3043,6 +3057,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         body=dict(context=tab,observation_id=response['result']['observation_id'],snapshot=snapshot)
         code,review,_=extension_call(server,'orientation-review',body,token)
         assert code==200 and review['result']['investigation_views']==[tab['page_url'],dest]
+        assert "timing_test" not in str(review)
         if delayed:
             import os
             from pathlib import Path
@@ -3112,6 +3127,12 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert not any(secret in download for secret in ('fixture-01','case-91','ba'*16))
     if include_trace:
         assert 'Host 1' in download and 'trace identifier' in download
+        for surface in (data, review, download):
+            assert (
+                "Gabriel tested authentication before process within 70 seconds"
+                in surface
+            ) is generated_supervisor
+            assert "operator-42" not in surface and "timing_test" not in surface
     if include_delivery:
         assert report["deliveries"][0]["state"] == "reported_delivery"
         for surface in (data,review,download):
