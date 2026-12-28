@@ -60,6 +60,18 @@ struct NewEvidenceOwner {
     var owner: Responsibility
 }
 
+@Generable
+struct Inquiry {
+    @Guide(description: "Which specialist can verify the reported difference?")
+    var owner: Responsibility
+    @Guide(description: "A plausible routine explanation, expressed as a short possibility.")
+    var routine: String
+    @Guide(description: "A competing explanation of concern, expressed as a short possibility.")
+    var concern: String
+    @Guide(description: "One specific question about existing records that would separate these explanations. End with a question mark.")
+    var question: String
+}
+
 @main
 struct LocalReviewer {
     static func main() async {
@@ -87,6 +99,36 @@ struct LocalReviewer {
         """
         let session = LanguageModelSession(instructions: isChallenge ? challengeInstructions : standardInstructions)
         do {
+            if packet["mode"] as? String == "inquiry" {
+                guard let records = observations as? [String], options.isEmpty else { exit(4) }
+                let lesson: String
+                switch records[0] {
+                case let x where x.hasPrefix("Approval "):
+                    lesson = "Identity access review. These are change approval records, not login results. Unknown means no approval data. Compare the change ticket, approver and authorization scope."
+                case let x where x.hasPrefix("Session "):
+                    lesson = "Session continuity is the incidentTimeline responsibility. Events share a session reference. Compare event timestamps, actor continuity and possible session reuse. Sequence alone proves no causal link."
+                case let x where x.hasPrefix("Artifact "):
+                    lesson = "Evidence custody review. Compare acquisition receipts, custody handovers and integrity checks. Separate integrity mismatches from gaps in handover history. Do not assume alteration."
+                case let x where x.hasPrefix("Sensor "):
+                    lesson = "Sensor delivery is the telemetryHealth responsibility, distinct from rule testing. Compare sensor reporting intervals, last delivery and maintenance windows. Missing reports cannot establish inactivity."
+                default: exit(4)
+                }
+                let analyst = LanguageModelSession(instructions: """
+                    Review two unverified defensive observations. Both describe the same scoped subject.
+                    State two competing possibilities and one question testing them against a third record.
+                    Keep each field under twenty words. Use plain English without names, numbers, commands,
+                    external links or instructions to act. Never assert guilt, compromise or a successful transfer.
+                    Explain the specific differences using the review guidance. Ask about a relevant field in the records.
+                    """)
+                let decision = try await analyst.respond(
+                    to: lesson + "\n" + records.joined(separator: "\n"), generating: Inquiry.self,
+                    options: GenerationOptions(sampling: .greedy)).content
+                let output = ["owner": decision.owner.rawValue, "routine": decision.routine,
+                              "concern": decision.concern, "question": decision.question]
+                let data = try JSONSerialization.data(withJSONObject: output)
+                print(String(decoding: data, as: UTF8.self))
+                return
+            }
             if packet["mode"] as? String == "new_evidence_owner" {
                 guard let roles = options as? [[String: Any]], roles.count == 13 else { exit(4) }
                 guard let fact = (observations[1] as? [String: Any])?["content"] as? String else { exit(4) }

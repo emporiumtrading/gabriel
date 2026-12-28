@@ -492,7 +492,7 @@ class Challenges:
         eligible = {
             self.key(q): q
             for q in followups
-            if q.get("checks") and not q.get("challenge")
+            if q.get("checks") and not q.get("challenge") and not q.get("inquiry")
         }
         for key, checks in list(self.support.items()):
             if key in eligible and checks.issubset(eligible[key]["checks"]):
@@ -551,7 +551,7 @@ class Challenges:
         self.collect(len(CHALLENGES))
         questions = []
         for q in followups:
-            if not q.get("checks") or q.get("challenge"):
+            if not q.get("checks") or q.get("challenge") or q.get("inquiry"):
                 continue
             key = self.key(q)
             if key not in self.support or not self.support[key].issubset(q["checks"]):

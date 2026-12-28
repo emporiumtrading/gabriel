@@ -13,6 +13,50 @@ from gabriel.identity import (
 )
 from gabriel.identity.specialist_contracts import ROLES
 
+# Generic operational vocabulary for the supervisor and each specialist.
+FIELD_LESSONS = {
+    "correlate_malware_alerts": "Link antivirus notifications across workstations only with matching sample or incident evidence.",
+    "cluster_reported_adversary_infrastructure": "Group related infrastructure by common hosting provider, registration and operational period.",
+    "monitor_endpoint_heartbeat_anomalies": "Track laptop and workstation agent check-ins against expected heartbeat cadence. Flag late reports.",
+    "verify_cloud_audit_logging_coverage": "Reconcile received cloud subscription audit events with expected accounts and regions.",
+    "correlate_attack_chain_alerts": "Link alerts across phases of a suspected intrusion only where shared evidence supports the chain.",
+    "review_alert_suppression_effectiveness": "Review muted alert exceptions, hidden notifications and expired suppression windows.",
+    "identify_initial_access_vector": "Isolate the earliest defensible entry point and document alternative access routes.",
+    "estimate_attacker_dwell_time": "Bound the interval from first observed activity to detection or discovery. Document observation gaps.",
+    "analyze_ip_infrastructure_relationships": "Inspect address allocation and shared IP hosting relationships.",
+    "assess_geopolitical_threat_context": "Separate regional political reporting from operational evidence and actor attribution.",
+    "detect_unusual_process_parentage": "Compare process launcher relationships with normal execution patterns and anomalous parent behavior.",
+    "discover_shadow_it": "Flag unapproved SaaS apps, personal file sharing and employee sync services outside inventory.",
+    "coordinate_memory_dump_analysis": "Determine custody restrictions and forensic authorization for volatile memory dump review.",
+    "review_container_forensic_collection": "Inventory collected runtime state, container layers and ephemeral forensic artifacts.",
+    "evaluate_correlation_rule": "Test multi-event logic with reversed order, missing events and boundary conditions.",
+    "review_detection_engine_drift": "Compare identical fixtures across detection engine releases and record differing outputs.",
+    "review_vulnerability_recurrence": "Distinguish reopened findings after patching from new vulnerabilities on the same asset.",
+    "review_mfa_coverage_bypass": "Inventory exemptions allowing single factor sign-in without a second authentication challenge.",
+    "review_joiner_mover_leaver_access": "Compare retained entitlements against transfers between departments, hires and staff departures.",
+    "analyze_sbom": "Locate direct libraries and transitive dependencies in a software bill of materials.",
+    "review_cloud_audit_coverage": "Verify control plane audit settings for project coverage and administrative trail configuration.",
+    "recommend_network_segmentation": "Assess whether separating network zones would limit reachability while preserving critical flows.",
+    "validate_response_authorization": "Confirm approver authority, action scope and expiry of incident response approvals.",
+    "revalidate_identity_after_compromise": "Recheck recovered accounts and identity assurance after compromise before restoring access.",
+    "improve_threat_hunting_playbook": "Translate hunt lessons into repeatable playbook revisions and future validation criteria.",
+    "review_memory_analysis_coverage": "Identify omitted memory regions and pages outside analysis scope.",
+    "review_malware_benign_lookalikes": "Compare suspicious software behavior with legitimate utilities, installers and false alarms.",
+    "detect_event_timestamp_drift": "Check clock skew, early or late timestamps and daylight saving offsets.",
+    "analyze_alert_fatigue": "Measure page volume per shift and repeated warnings as sources of analyst workload.",
+    "review_process_parentage": "Trace child processes to the recorded parent and launcher. Check for recycled process identifiers.",
+    "review_intelligence_lifecycle": "Check expiry and last sighting dates before using stale threat feed entries. Track withdrawn indicators.",
+    "detect_unauthorized_scheduled_tasks": "Verify recurring scheduler entries against approved job schedules.",
+    "analyze_email_headers": "Read mail relay hops, sender alignment and message authentication results from delivery headers.",
+    "analyze_false_negatives": "Check missed positives where expected alerts did not fire on labelled malicious samples.",
+    "review_end_of_support": "Compare installed product versions with vendor retirement dates and eligibility for security updates.",
+    "analyze_oauth_application_permissions": "Compare delegated application scopes and user consent with necessary access. Verify publisher identity.",
+    "verify_image_provenance": "Match container image signatures, registry digests and build attestations to the trusted publisher.",
+    "review_response_rollback": "Confirm a safe reversal plan, rollback criteria and an accountable owner if containment causes disruption.",
+    "assess_backup_immutability": "Verify snapshot retention locks prevent operators erasing backup copies.",
+    "review_malware_tool_provenance": "Verify scanner build, tool version and analysis engine origin before trusting a malware verdict.",
+}
+
 # Curated, generic defensive lessons. No customer records or evaluation cases.
 LESSONS = {
     "identify_duplicate_events": "Deduplicate copies from multiple collectors or forwarders using event identifiers. Repeated ingestion inflates counts.",
@@ -115,7 +159,7 @@ def train():
     for row in skill_catalog.load()["skills"]:
         role = row["owner_specialist"]
         name = row["accepted_implementation"].split(":")[-1]
-        for example in (name, row["name"], LESSONS.get(name)):
+        for example in (name, row["name"], LESSONS.get(name), FIELD_LESSONS.get(name)):
             if example:
                 groups[role].append((name, example))
                 lead.append((role, example))

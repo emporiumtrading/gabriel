@@ -9,7 +9,7 @@ from gabriel.identity.local_investigation import LocalRoom
 from test_device_review import navigation
 
 
-def run(room, *, linked=False):
+def run(room, *, linked=False, alternate=False):
     random = SystemRandom()
     host = "unit-" + uuid4().hex[:8]
     views = {
@@ -58,6 +58,22 @@ def run(room, *, linked=False):
             views[page] = (
                 "\t\tEvent time\tEntity ID\tArtifact kind\tArtifact digest\tState\tIntegrity\tCustody\tRecord count\tClock state\tAuthorized\n"
                 f"\t2026-01-01T01:00:00Z\tunit-61\tMemory dump\t{digest}\tPresent\tMatch\t{state}\t2\tVerified\tYes"
+            )
+        if alternate:
+            # Different event sequence, approval status, collection state and custody.
+            views["audit"] = views["audit"].replace("Privilege grant", "MFA disabled")
+            views["cloud"] = views["cloud"].replace(
+                "Privilege grant\tNo", "MFA disabled\tYes"
+            )
+            views["monitoring"] = views["monitoring"].replace("Missing", "Stale")
+            views["events"] = views["events"].replace(
+                "Process\tObserved", "Network\tFailure"
+            )
+            views["timeline"] = views["timeline"].replace(
+                "File\tObserved", "Authentication\tBlocked"
+            )
+            views["evidence"] = views["evidence"].replace(
+                "Match\tGap", "Mismatch\tUnknown"
             )
     names = list(views)
     random.shuffle(names)
@@ -108,7 +124,19 @@ def run(room, *, linked=False):
                 visits=visits,
                 ready=sum(r["state"] == "ready" for r in advice["results"].values()),
                 pending=advice["pending"],
-                cited=sum(bool(q.get("checks")) for q in advice["followups"]),
+                cited=sum(
+                    bool(q.get("checks"))
+                    for q in advice["followups"]
+                    if not q.get("inquiry")
+                ),
+                inquiries=advice["inquiries"],
+                inquiry_pending=advice["inquiry_pending"],
+                inquiry_unavailable=advice["inquiry_unavailable"],
+                inquiry_returns=[
+                    (q["recipient"], q.get("checks"))
+                    for q in advice["followups"]
+                    if q.get("inquiry") and q.get("returned")
+                ],
                 challenges=len(advice["challenges"]),
                 comparison_states=[c["state"] for c in advice["comparisons"]],
                 comparison_details=[c["summary"] for c in advice["comparisons"]],
@@ -126,6 +154,6 @@ def run(room, *, linked=False):
 if __name__ == "__main__":
     room = LocalRoom(uuid4())
     try:
-        run(room, linked="--linked" in sys.argv)
+        run(room, linked="--linked" in sys.argv, alternate="--alternate" in sys.argv)
     finally:
         room.close()

@@ -437,6 +437,18 @@ async function casePicker(expected,selectedId) {
             const line=node(panel,"p",name(role)+" · "+(advice.step || "On-device review unavailable"));
             if (advice.evidence) cite(line,advice.evidence);
           }
+          const {inquiries=[],inquiry_pending=0,inquiry_unavailable=0}=r.device_reviews;
+          if (inquiries.length || inquiry_pending || inquiry_unavailable) {
+            node(panel,"h3","Questions from paired observations");
+            node(panel,"p",inquiry_pending+" pending · "+inquiry_unavailable+" unavailable · Unverified model hypotheses");
+            for (const q of inquiries) {
+              node(panel,"strong","Review by "+name(q.recipient));
+              q.observations.forEach((text,i)=>cite(node(panel,"p",text),[q.evidence[i]]));
+              node(panel,"p","Routine possibility · "+q.routine);
+              node(panel,"p","Concern · "+q.concern);
+              node(panel,"p",q.step);
+            }
+          }
           const {challenges=[],challenge_pending=0,challenge_unavailable=0}=r.device_reviews;
           if (challenges.length || challenge_pending || challenge_unavailable) {
             node(panel,"h3","Alternative explanations");
@@ -463,7 +475,7 @@ async function casePicker(expected,selectedId) {
           const followups=r.device_reviews.followups||[];
           if (followups.length) node(panel,"h3","Follow-up evidence");
           for (const q of followups) {
-            node(panel,"strong",name(q.sender)+" → "+name(q.recipient));
+            node(panel,"strong",q.inquiry ? name(q.recipient)+" · Open question" : name(q.sender)+" → "+name(q.recipient));
             cite(node(panel,"p",q.step),q.evidence);
             if (!q.returned) node(panel,"p","View prioritized · awaiting evidence");
             else cite(node(panel,"p",q.checks.length

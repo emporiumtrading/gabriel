@@ -21,6 +21,7 @@ from gabriel.identity.device_review import (
 from gabriel.identity.team_instruction import LESSONS
 from gabriel.identity.device_handoffs import TEAM, valid_handoff
 from gabriel.identity.role_lessons import CHARTERS
+from gabriel.identity.device_inquiries import valid_packet, valid_answer
 
 
 def advise(model, packet):
@@ -138,6 +139,34 @@ def handoff(model, packet):
     return decide(model, prompt, require_return=True)
 
 
+def inquiry(model, packet):
+    if not valid_packet(packet):
+        raise ValueError
+    result = subprocess.run(
+        [model],
+        input=json.dumps(dict(mode="inquiry", options=[], **packet)) + "\n",
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    answer = json.loads(result.stdout)
+    if type(answer) is not dict or set(answer) != {
+        "owner",
+        "routine",
+        "concern",
+        "question",
+    }:
+        raise ValueError
+    owner = answer.pop("owner")
+    answer["recipient"] = next(
+        (r for r, value in RESPONSIBILITIES.items() if value == owner), None
+    )
+    if not valid_answer(answer):
+        raise ValueError
+    return answer
+
+
 def decide(model, prompt, require_return=False):
     result = subprocess.run(
         [model],
@@ -165,12 +194,13 @@ def serve(root, model):
         raise ValueError("Use an owner-only queue directory")
     while True:
         for path in (
-            sorted(root.glob("*.specialist"))
+            sorted(root.glob("*.inquiry"))
+            + sorted(root.glob("*.specialist"))
             + sorted(root.glob("*.challenge"))
             + sorted(root.glob("*.handoff"))
         ):
             if not re.fullmatch(
-                r"[a-f0-9]{32}\.(?:specialist|challenge|handoff)", path.name
+                r"[a-f0-9]{32}\.(?:specialist|challenge|handoff|inquiry)", path.name
             ):
                 continue
             reply = path.with_suffix(".advice")
@@ -178,6 +208,7 @@ def serve(root, model):
                 continue
             try:
                 review = {
+                    ".inquiry": inquiry,
                     ".challenge": challenge,
                     ".specialist": advise,
                     ".handoff": handoff,

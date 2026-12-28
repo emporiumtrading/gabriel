@@ -98,7 +98,30 @@ def _witnesses(variants):
     return sorted(sorted(group) for group in {frozenset(v) for v in variants})
 
 
+def _pair(rows, tabs):
+    # Require two different observations and two different source tabs.
+    # A view that reports both variants cannot establish a contrast by itself.
+    if len(rows) != 2 or rows[0][0] == rows[1][0]:
+        return None
+    (a, left), (b, right) = rows
+    for first in sorted(left - right, key=list(tabs).index):
+        for second in sorted(right - left, key=list(tabs).index):
+            if tabs[first] != tabs[second]:
+                return dict(observations=[a, b], evidence=[first, second])
+    return None
+
+
+def _label(role, key, value):
+    if role == "identity_access":
+        kind = "privilege grant" if key[1] == "privilege_grant" else "MFA disabling"
+        return f"Approval for {kind} {value}"
+    if role == "telemetry_health":
+        return "Sensor delivery " + value
+    return f"Artifact integrity {value[0]} custody {value[1]}"
+
+
 def compare(samples, sequences):
+    tabs = {s["evidence"]: s["tab"] for s in samples}
     groups = defaultdict(dict)
     for sample in samples:
         for role, key, value in _claims(sample):
@@ -106,29 +129,36 @@ def compare(samples, sequences):
                 1
             ].add(value)
     comparisons = []
-    for (role, _), records in groups.items():
+    for (role, key), records in groups.items():
         if len({tab for tab, _ in records.values()}) < 2:
             continue
         values = set().union(*(v for _, v in records.values()))
         if len(values) < 2:
             continue
         state, summary = _interpret(role, values)
+        rows = [
+            (
+                _label(role, key, v),
+                {ref for ref, (_, states) in records.items() if v in states},
+            )
+            for v in sorted(values)
+        ]
         comparisons.append(
             dict(
                 owner=role,
                 state=state,
                 summary=summary,
                 evidence=list(records),
-                variants=_witnesses(
-                    [
-                        {ref for ref, (_, states) in records.items() if v in states}
-                        for v in values
-                    ]
-                ),
+                variants=_witnesses([refs for _, refs in rows]),
+                pair=_pair(rows, tabs),
             )
         )
     for group in sequences:
         if group["binding"] in {"trace identifier", "logon identifier"}:
+            rows = [
+                (f"Session event {kind} {outcome}", refs)
+                for kind, outcome, refs in group.pop("witnesses")
+            ]
             state = "disputed" if group["state"] == "disputed" else "lead"
             comparisons.append(
                 dict(
@@ -136,7 +166,8 @@ def compare(samples, sequences):
                     state=state,
                     summary="Shared " + group["binding"] + ". " + group["detail"],
                     evidence=group["evidence"],
-                    variants=_witnesses(group.pop("witnesses")),
+                    variants=_witnesses([refs for _, refs in rows]),
+                    pair=_pair(rows, tabs),
                 )
             )
     return sorted(

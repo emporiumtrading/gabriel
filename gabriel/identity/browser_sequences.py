@@ -68,7 +68,9 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                     event["subjects"].get("account"),
                 )
                 by_observation[signature].add(ref)
-            extra["witnesses"] = list(by_observation.values())
+            extra["witnesses"] = [
+                (sig[1], sig[2], refs) for sig, refs in by_observation.items()
+            ]
         if include_scope:
             # Only the report renderer can see the join keys. Never publish
             # these identifiers in the API or the exported report.

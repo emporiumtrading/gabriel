@@ -109,7 +109,9 @@ def order_views(orientation, report, tab=None, *, questions=()):
     }
 
     requested.update(q["recipient"] for q in questions)
-    delegated = {q["recipient"] for q in questions if q.get("handoff")}
+    delegated = {
+        q["recipient"] for q in questions if q.get("handoff") or q.get("inquiry")
+    }
 
     def priority(link):
         role = module_role(link)
@@ -1341,7 +1343,9 @@ class LocalRoom:
             from gabriel.identity.device_review import Reviews, Challenges
 
             from gabriel.identity.device_handoffs import Handoffs
+            from gabriel.identity.device_inquiries import Inquiries
 
+            self.inquiries = Inquiries(root)
             self.reviews = Reviews(root)
             self.challenges = Challenges(root)
             self.handoffs = Handoffs(root)
@@ -1366,11 +1370,18 @@ class LocalRoom:
         from gabriel.identity.device_review import referrals
 
         ready = list(referrals(self.reviews.matching(report)))
+        ready.extend(self.inquiries.snapshot(report))
         active = {s["evidence"] for s in samples}
         item = samples[-1]
         followups = {}
         for key, old in self.followups.items():
             if not set(old["evidence"]) <= active:
+                continue
+            if (
+                old.get("inquiry")
+                and {k: v for k, v in old.items() if k not in ("returned", "checks")}
+                not in ready
+            ):
                 continue
             question = dict(old)
             if "returned" not in question:
@@ -1401,7 +1412,7 @@ class LocalRoom:
         ready.extend(challenges)
         for key, record in list(followups.items()):
             if record.get("challenge") and not any(
-                all(record[k] == v for k, v in q.items()) for q in challenges
+                all(record.get(k) == v for k, v in q.items()) for q in challenges
             ):
                 del followups[key]
         # A cited page may still lack a comparable record. Let another
@@ -1409,9 +1420,12 @@ class LocalRoom:
         outstanding = [
             q
             for q in ready
-            if q in unresolved
+            # A check that cites a page does not settle a free-form question.
+            # Keep seeking unvisited sources until the pair is withdrawn.
+            if q.get("inquiry")
+            or q in unresolved
             or not any(
-                record.get("checks") and all(record[k] == v for k, v in q.items())
+                record.get("checks") and all(record.get(k) == v for k, v in q.items())
                 for record in followups.values()
             )
         ]
@@ -1426,7 +1440,7 @@ class LocalRoom:
             for question in questions:
                 if question["recipient"] == module_role(link):
                     key = item["tab"], page, question["sender"], question["step"]
-                    if question.get("handoff"):
+                    if question.get("handoff") or question.get("inquiry"):
                         key += (tuple(question["evidence"]),)
                     self.followups.setdefault(key, dict(question))
             # Only the first unvisited candidate is being prioritized.
@@ -1534,6 +1548,7 @@ class LocalRoom:
                     )
                 )
                 parents = self.challenges.snapshot(self.followups.values())
+                current.extend(self.inquiries.snapshot(self.report))
                 current.extend(parents)
                 current.extend(self.handoffs.snapshot(self.followups.values(), parents))
                 if not all(q in current for q in offered):
@@ -1637,6 +1652,7 @@ class LocalRoom:
             self.samples = samples
             self.report = dict(report, revision=self.revision)
             if self.reviews:
+                self.inquiries.submit(self.report)
                 self.reviews.submit(self.report)
                 self.challenges.submit(self.followups.values(), self.samples)
                 self.handoffs.submit(self.followups.values(), self.samples)
@@ -1652,6 +1668,11 @@ class LocalRoom:
                 raise AccessDenied("investigation_source_unavailable")
             if self.report and self.reviews:
                 advice = self.reviews.snapshot()
+                advice["inquiries"] = self.inquiries.snapshot(self.report)
+                advice["inquiry_pending"] = len(self.inquiries.pending)
+                advice["inquiry_unavailable"] = sum(
+                    v is None for v in self.inquiries.results.values()
+                )
                 advice["challenges"] = self.challenges.snapshot(self.followups.values())
                 advice["comparisons"] = browser_comparisons.assess(
                     advice["challenges"],
@@ -1671,7 +1692,7 @@ class LocalRoom:
                     v is None for v in self.challenges.results.values()
                 )
                 advice["followups"] = [dict(q) for q in self.followups.values()]
-                used = bool(self.followups) or any(
+                used = bool(advice["inquiries"] or self.followups) or any(
                     row["state"] == "ready" for row in advice["results"].values()
                 )
                 return dict(self.report, device_reviews=advice, model_used=used or self.report["model_used"])
@@ -1695,9 +1716,14 @@ class LocalRoom:
                 if sha256(url.encode()).digest() not in seen
             ]
             offered = {}
-            for q in sorted(questions, key=lambda q: (
-                not q.get("handoff"), not q.get("challenge")
-            )):
+            for q in sorted(
+                questions,
+                key=lambda q: (
+                    not q.get("inquiry"),
+                    not q.get("handoff"),
+                    not q.get("challenge"),
+                ),
+            ):
                 for url in available:
                     if module_role(url) == q["recipient"]:
                         offered.setdefault(url, []).append(q)
@@ -1719,6 +1745,7 @@ class LocalRoom:
         with self.lock:
             self.closed = True
             if self.reviews:
+                self.inquiries.cancel()
                 self.reviews.cancel()
                 self.challenges.cancel()
                 self.handoffs.cancel()

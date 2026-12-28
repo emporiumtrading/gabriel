@@ -172,7 +172,9 @@ def run(room, *, interleaved=False):
             break
         assert monotonic() < deadline
         sleep(0.2)
-    completed = [q for q in final["followups"] if not q.get("challenge")]
+    completed = [
+        q for q in final["followups"] if not q.get("challenge") and not q.get("inquiry")
+    ]
     credited = {q["sender"] for q in completed if q["checks"]}
     assert credited == ROLES, ROLES - credited
     assert len(final["challenges"]) + final["challenge_unavailable"] == sum(
@@ -321,5 +323,6 @@ if __name__ == "__main__":
         run(room, interleaved="--interleaved" in sys.argv)
     finally:
         room.close()
+    assert not list(root.glob("*.inquiry"))
     assert not list(root.glob("*.handoff"))
     assert not list(root.glob("*.specialist")) and not list(root.glob("*.challenge"))

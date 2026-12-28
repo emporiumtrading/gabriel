@@ -175,6 +175,29 @@ def run():
         page.get_by_text("Delegation after review", exact=True).wait_for(
             state="detached", timeout=8000
         )
+        feed.update(
+            inquiries=[
+                dict(
+                    question,
+                    evidence=[REF, target],
+                    observations=["Sensor delivery stale", "Sensor delivery available"],
+                    routine="Delay during maintenance",
+                    concern="Extended collection outage",
+                )
+            ]
+        )
+        label = page.get_by_text("Questions from paired observations", exact=True)
+        label.wait_for(timeout=8000)
+        for status, ref in (("stale", REF), ("available", target)):
+            assert (
+                page.get_by_text("Sensor delivery " + status, exact=False)
+                .locator("a")
+                .get_attribute("href")
+                == "/cases/synthetic/evidence/" + ref
+            )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        feed.update(inquiries=[])
+        label.wait_for(state="detached", timeout=8000)
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

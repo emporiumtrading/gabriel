@@ -130,8 +130,53 @@ def scope_clause(line):
     )
 
 
+def review_disclosure(model, observations, gaps):
+    """Check adjacent sentences within one record without joining unrelated actions."""
+    if gaps:
+        return False
+    text = " ".join(line for _, line in observations)
+    if re.search(
+        r"\b(?:no|not|never|simulation|simulated|drill|exercise|test|possible|possibly|suspected|"
+        r"might|could|attempt\w*|blocked|prevented|failed|cancel\w*|pending|would|hypothetical|"
+        r"unconfirmed|alleged|unrelated|different|separate|other|another|retract\w*|correction|"
+        r"disputed|mistaken|approved|authorized|authorised|inaccurate|false)\b",
+        text,
+        re.I,
+    ):
+        return False
+    for i, (_, line) in enumerate(observations):
+        if not re.fullmatch(
+            r"[^.!?;]{0,120}\b(?:copied|transmitted|exported|sent|forwarded|delivered) "
+            r"(?:private|sensitive|confidential|protected) [^.!?;]{1,70} to (?:an? |the )?"
+            r"(?:external|outside|public) [^.!?;]{1,50}\.\s+"
+            r"(?:The )?(?:[a-z]+ ){0,3}(?:owner|custodian|administrator) denied "
+            r"(?:authori[sz]ing|approving|permitting) (?:the|that|this) "
+            r"(?:transfer|disclosure|delivery|export|copy|transmission)\.?",
+            line,
+            re.I,
+        ):
+            continue
+        vote, ref = infer(
+            model,
+            "Cite the record documenting a completed external disclosure and the responsible party's explicit denial of permission for that same disclosure. Require both in the cited record.",
+            observations,
+            [],
+            [
+                "Completed disclosure explicitly repudiated by its owner",
+                "Incomplete or attempted only",
+                "Different actions or permission unclear",
+                "Conflicting or insufficient evidence",
+            ],
+        )
+        if vote == 0 and ref == i:
+            return True
+    return False
+
+
 def corroborate_impact(model, observations, gaps=()):
     """Require one cited event with both repudiation and realized impact."""
+    if review_disclosure(model, observations, gaps):
+        return True
     for index, (_, text) in enumerate(observations):
         for clause in re.split(r"[.!?;]", text):
             if re.search(
