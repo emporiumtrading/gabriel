@@ -15,12 +15,7 @@ ROLES = frozenset(
 
 OUTCOMES = frozenset(
     role + " " + state
-    for role in (
-        "telemetry_health",
-        "identity_access",
-        "incident_scoping",
-        "dfir_evidence",
-    )
+    for role in ROLES
     for state in (
         "additional",
         "field_match",
@@ -30,6 +25,8 @@ OUTCOMES = frozenset(
         "ambiguous",
         "conflict",
     )
+    if state not in {"field_match", "conflict"}
+    or role in {"telemetry_health", "identity_access", "incident_scoping", "dfir_evidence"}
 )
 
 
@@ -39,7 +36,7 @@ def feedback(followups):
         {
             q["recipient"] + " " + q["return_review"]["state"]
             for q in followups
-            if q.get("inquiry") and q.get("return_review")
+            if q.get("return_review")
         }
     )
 

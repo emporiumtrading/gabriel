@@ -233,7 +233,25 @@ def test_supervisor_challenges_consensus_deferral(monkeypatch):
     assert "targeted investigation remains open" in closing_summary(report)
 
 
-def test_unverified_escalation_is_flagged(monkeypatch):
+def test_archived_unverified_escalation_is_flagged():
     report = stream("same", False)
-    report["closing_review"], _ = review(monkeypatch, report)
+    saved = dict(binding=binding(report, topics(report), legacy=True), lead=0, challenge=1, decision=1)
+    report["closing_review"] = restore(report, saved)
     assert "do not corroborate this escalation" in closing_summary(report)
+
+
+def test_unrelated_counter_cannot_offer_escalation(monkeypatch):
+    report = stream("other", True)
+    result, prompts = review(monkeypatch, report)
+    assert all("Escalate promptly" not in p for p in prompts)
+    assert result["selections"]["decision"]["priority"] == "investigate"
+
+
+def test_standalone_counter_replays_old_votes_without_reinterpreting_index():
+    report = stream("same", False)
+    entries = topics(report)
+    assert menu(entries) == [(0, "investigate"), (0, "verify_source")]
+    saved = dict(binding=binding(report, entries, legacy=True), lead=1, challenge=0, decision=1)
+    assert restore(report, saved)["selections"]["decision"]["priority"] == "prompt_review"
+    saved["binding"] = binding(report, entries)
+    assert restore(report, saved)["selections"]["decision"]["priority"] == "verify_source"

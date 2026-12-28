@@ -137,6 +137,14 @@ def close_review(model, report, check, progress):
         "verify_source": "Source uncertainty prevents identifying any specific lead",
         "insufficient_evidence": "No evidence path is available",
     }
+    if (0, "verify_source") in options and entries[0][0] != "coverage":
+        # Name the specific observations that distinguish an open lead
+        # from uncertainty about collection alone.
+        criteria["investigate"] = (
+            "Observed lead=True. A measurable sequence or a counter exists, "
+            "but the two are not corroborated together"
+        )
+        criteria["verify_source"] = "Observed lead=False. No measured sequence and no positive counter"
     choices = "; ".join(
         f"{j}: evidence {i}, {criteria[p]}. {PRIORITIES[p]}"
         for j, (i, p) in enumerate(options)
@@ -160,6 +168,8 @@ def close_review(model, report, check, progress):
         + " Options: "
         + choices
         + " Compare all rows before deciding. Prioritize the strongest supported row. "
+        + "If a lead is observed, investigate it even when the source needs additional checks. "
+        "Use source verification alone only if no lead is observed. "
         + " ".join(matrix)
         + " Compare each row independently. If any one row has both ordered sequence=True "
         "and outbound counter unique to that sequence=True, prioritize that row even if "

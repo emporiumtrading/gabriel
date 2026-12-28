@@ -1,0 +1,912 @@
+{
+  "scope": "Synthetic, local model only. Assignment tests omit Hermes, browser navigation and specialist execution. Sequence tests use grouped observations and the actual comparison, disposition, local closing review and replay functions.",
+  "assignment_seeds": {
+    "initial": 87351,
+    "outage": 63019,
+    "clinic": 97611
+  },
+  "assignments": [
+    {
+      "revision": "original",
+      "exams": [
+        {
+          "set": "initial",
+          "correct": 11,
+          "misses": [
+            {
+              "expected": "recovery_learning",
+              "lead": "detection_engineering"
+            },
+            {
+              "expected": "telemetry_health",
+              "lead": "exposure_vulnerability"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "recovery and feed duties",
+      "exams": [
+        {
+          "set": "initial",
+          "correct": 12,
+          "misses": [
+            {
+              "expected": "alert_triage",
+              "lead": "incident_scoping"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "retained duties",
+      "exams": [
+        {
+          "set": "initial",
+          "correct": 13,
+          "misses": []
+        },
+        {
+          "set": "outage",
+          "correct": 9,
+          "misses": [
+            {
+              "expected": "threat_hunting",
+              "lead": "threat_intelligence"
+            },
+            {
+              "expected": "telemetry_health",
+              "lead": "dfir_evidence"
+            },
+            {
+              "expected": "response_remediation",
+              "lead": "incident_scoping"
+            },
+            {
+              "expected": "incident_scoping",
+              "lead": "exposure_vulnerability"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "discarded broader rewrite",
+      "exams": [
+        {
+          "set": "initial",
+          "correct": 11,
+          "misses": [
+            {
+              "expected": "identity_access",
+              "lead": "exposure_vulnerability"
+            },
+            {
+              "expected": "response_remediation",
+              "lead": "exposure_vulnerability"
+            }
+          ]
+        },
+        {
+          "set": "outage",
+          "correct": 7,
+          "misses": [
+            {
+              "expected": "threat_hunting",
+              "lead": "threat_intelligence"
+            },
+            {
+              "expected": "telemetry_health",
+              "lead": "dfir_evidence"
+            },
+            {
+              "expected": "threat_intelligence",
+              "lead": "identity_access"
+            },
+            {
+              "expected": "recovery_learning",
+              "lead": "threat_intelligence"
+            },
+            {
+              "expected": "response_remediation",
+              "lead": "incident_scoping"
+            },
+            {
+              "expected": "incident_scoping",
+              "lead": "exposure_vulnerability"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "retained duties, fresh clinic",
+      "exams": [
+        {
+          "set": "clinic",
+          "correct": 10,
+          "misses": [
+            {
+              "expected": "cloud_supply_chain",
+              "lead": "threat_intelligence"
+            },
+            {
+              "expected": "telemetry_health",
+              "lead": "detection_engineering"
+            },
+            {
+              "expected": "response_remediation",
+              "lead": "incident_scoping"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sequences": [
+    {
+      "seed": 50623,
+      "revision": "original",
+      "cases": [
+        {
+          "condition": "tie",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "prompt_review",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "absent",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "verify_source",
+            "decision": "verify_source"
+          },
+          "passed": false
+        },
+        {
+          "condition": "ordered",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "unique",
+          "expected": "prompt_review",
+          "votes": {
+            "lead": "prompt_review",
+            "challenge": "prompt_review",
+            "decision": "prompt_review"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "prompt_review",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "seed": 74291,
+      "revision": "restricted urgent options",
+      "cases": [
+        {
+          "condition": "ordered",
+          "counter": "unique",
+          "expected": "prompt_review",
+          "votes": {
+            "lead": "prompt_review",
+            "challenge": "prompt_review",
+            "decision": "prompt_review"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "absent",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "verify_source",
+            "decision": "verify_source"
+          },
+          "passed": false
+        },
+        {
+          "condition": "tie",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "verify_source",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "seed": 128161,
+      "revision": "broad lead wording",
+      "cases": [
+        {
+          "condition": "tie",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "unique",
+          "expected": "prompt_review",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": false
+        },
+        {
+          "condition": "split",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "absent",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "seed": 637317,
+      "revision": "scoped lead wording",
+      "cases": [
+        {
+          "condition": "ordered",
+          "counter": "absent",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "shared",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "tie",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "unique",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        },
+        {
+          "condition": "inbound",
+          "counter": "absent",
+          "expected": "insufficient_evidence",
+          "votes": {
+            "lead": "insufficient_evidence",
+            "challenge": "insufficient_evidence",
+            "decision": "insufficient_evidence"
+          },
+          "passed": true
+        },
+        {
+          "condition": "ordered",
+          "counter": "unique",
+          "expected": "prompt_review",
+          "votes": {
+            "lead": "prompt_review",
+            "challenge": "prompt_review",
+            "decision": "prompt_review"
+          },
+          "passed": true
+        },
+        {
+          "condition": "split",
+          "counter": "separate",
+          "expected": "investigate",
+          "votes": {
+            "lead": "investigate",
+            "challenge": "investigate",
+            "decision": "investigate"
+          },
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "outage_reordered": [
+    {
+      "seed": 88411,
+      "correct": 11,
+      "misses": [
+        {
+          "expected": "identity_access",
+          "lead": "alert_triage"
+        },
+        {
+          "expected": "recovery_learning",
+          "lead": "incident_scoping"
+        }
+      ]
+    },
+    {
+      "seed": 31558,
+      "correct": 10,
+      "misses": [
+        {
+          "expected": "cloud_supply_chain",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "expected": "recovery_learning",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "expected": "telemetry_health",
+          "lead": "dfir_evidence"
+        }
+      ]
+    }
+  ]
+}

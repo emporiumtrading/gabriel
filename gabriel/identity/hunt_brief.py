@@ -89,7 +89,7 @@ def topics(report):
     return list(distinct.items())
 
 
-def menu(entries):
+def menu(entries, *, legacy=False):
     """Offer a priority and a specific next check as one evidence-bound choice."""
     options = []
     for i, (kind, _) in enumerate(entries):
@@ -97,19 +97,23 @@ def menu(entries):
             options.append((i, "insufficient_evidence"))
         else:
             options.append((i, "investigate"))
-            if kind in {"program_with_counter", "connection_counter"}:
+            if kind == "program_with_counter" or (legacy and kind == "connection_counter"):
                 options.append((i, "prompt_review"))
     if len(options) == 1:
         options.append((0, "verify_source"))
     return options
 
 
-def binding(report, entries):
+def binding(report, entries, *, legacy=False):
     inputs = [
         [(r["ref"], r["digest"], r["at"]) for r in report["receipts"]],
         entries,
         report["disposition"]["incomplete"],
     ]
+    # Old reports stored positional votes. Never reinterpret a saved index
+    # when a standalone counter loses its escalation option.
+    if not legacy and any(kind == "connection_counter" for kind, _ in entries):
+        inputs.append(menu(entries))
     return hashlib.sha256(
         json.dumps(inputs, separators=(",", ":")).encode()
     ).hexdigest()
@@ -118,11 +122,16 @@ def binding(report, entries):
 def restore(report, saved):
     """Preferences are advisory. All evidence, wording and ranks are rebuilt."""
     entries = topics(report)
-    options = menu(entries)
+    legacy = (
+        type(saved) is dict
+        and any(kind == "connection_counter" for kind, _ in entries)
+        and saved.get("binding") == binding(report, entries, legacy=True)
+    )
+    options = menu(entries, legacy=legacy)
     if (
         type(saved) is not dict
         or set(saved) != {"binding", "lead", "challenge", "decision"}
-        or saved["binding"] != binding(report, entries)
+        or saved["binding"] != binding(report, entries, legacy=legacy)
         or any(
             type(saved[k]) is not int or not 0 <= saved[k] < len(options)
             for k in ("lead", "challenge", "decision")

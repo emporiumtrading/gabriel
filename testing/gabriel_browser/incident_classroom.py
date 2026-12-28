@@ -173,9 +173,45 @@ def review_disclosure(model, observations, gaps):
     return False
 
 
+def corroborate_disruption(model, observations, gaps):
+    """Require explicit loss of service causally attributed to the unauthorized action."""
+    if len(observations) != 2:
+        return False
+    event, effect = (line.lower() for _, line in observations)
+    if not (
+        re.search(r"\b(?:unauthori[sz]ed|without (?:prior )?(?:approval|permission|authori[sz]ation))\b", event)
+        and re.search(r"\b(?:disconnected|disabled|isolated|stopped|removed|blocked)\b", event)
+        and re.search(r"\b(?:confirmed|verified|documented)\b", effect)
+        and re.search(r"\b(?:resulting|caused by (?:this|that|the same) (?:action|change))\b", effect)
+        and re.search(r"\b(?:outage|downtime|service interruption|service disruption)\b", effect)
+    ):
+        return False
+    if re.search(
+        r"\b(?:no|never|not|unrelated|separate(?! (?:service )?(?:monitor|audit|investigator|review)\b)|simulat\w*|drill|exercise|hypothetical|"
+        r"attempted|planned|possible|potential|expected|could|might|prevented (?:an? |the )?outage)\b",
+        event + " " + effect,
+    ):
+        return False
+    questions = (
+        ("Was a control action taken without permission? Without approval or authorization "
+         "means permission was explicitly absent. Cite the action record.",
+         "The action occurred without authorization"),
+        ("What was interrupted? If an outage prevented work, the outage happened. "
+         "If a safeguard prevented the outage, service continued. Cite the outcome.",
+         "A confirmed interruption resulted from the action"),
+    )
+    for expected, (prompt, statement) in enumerate(questions):
+        answer, ref = infer(model, prompt, observations, list(gaps), [
+            statement, "Unrelated event", "Hypothetical or prevented", "Insufficient evidence"
+        ])
+        if answer != 0 or ref != expected:
+            return False
+    return True
+
+
 def corroborate_impact(model, observations, gaps=()):
     """Require one cited event with both repudiation and realized impact."""
-    if review_disclosure(model, observations, gaps):
+    if corroborate_disruption(model, observations, gaps) or review_disclosure(model, observations, gaps):
         return True
     for index, (_, text) in enumerate(observations):
         for clause in re.split(r"[.!?;]", text):
@@ -195,11 +231,34 @@ def corroborate_impact(model, observations, gaps=()):
             ):
                 continue
             completed = re.search(
-                r"\b(?:(?:package|release|artifact|update|software) (?:was |has been )?(?:shipped|distributed|delivered) to (?:customers|users|clients)|"
+                r"\b(?:(?:payments?|refunds?|transfers?) (?:was|were|has been) (?:approved|issued|processed|settled)|"
+                r"(?:confirmed|verified|documented) unauthori[sz]ed (?:modification|alteration|replacement) of (?:the |a )?(?:published|deployed|released) (?:image|package|artifact|build|software)|"
+                r"(?:package|release|artifact|update|software) (?:was |has been )?(?:shipped|distributed|delivered) to (?:customers|users|clients)|"
                 r"(?:successful use of|exercised|used) (?:that |the |this )?(?:role|privilege|permission|grant))\b",
                 clause,
                 re.I,
             )
+            if completed and re.search(r"\b(?:modification|alteration|replacement)\b", completed[0], re.I):
+                replacement = "replacement" in completed[0].lower()
+                answer, ref = infer(
+                    model,
+                    "Assess software integrity. A released build, deployed package or published image "
+                    "is past staging. Replacement changes an artifact just as modification does. "
+                    "Cite the audit record. Was a completed change explicitly unauthorized?"
+                    if replacement else
+                    "Was a change to already released software explicitly verified as unauthorized? "
+                    "This is an integrity question. Receipt by a customer is a separate issue. "
+                    "Cite the record establishing both the change and lack of permission.",
+                    observations, list(gaps),
+                    ["An unauthorized change to a released artifact was verified",
+                     "Only proposed or staged", "Authorized change", "Insufficient evidence"]
+                    if replacement else
+                    ["An audit confirms unauthorized changes to published software",
+                     "A planned or staged change only", "Authorized change", "Insufficient evidence"],
+                )
+                if answer == 0 and ref == index:
+                    return True
+                continue
             # A rejected change alone does not establish impact. Ask a fresh
             # reader to bind observed use, disclosure or control loss to it.
             if not completed and re.search(
@@ -265,7 +324,7 @@ def corroborate_impact(model, observations, gaps=()):
             result, citation = infer(
                 model,
                 (
-                    f"Completion audit. Examine record {index} for actual delivery to recipients or actual use of a privilege. "
+                    f"Completion audit. Examine record {index} for completed transaction approval, changes to released software, delivery or actual use of a privilege. "
                     "Does this same record describe the item or privilege as unauthorized? "
                     "Cite the record. Confirmation that something happened is separate from approval."
                 )
@@ -285,7 +344,7 @@ def corroborate_impact(model, observations, gaps=()):
                 observations,
                 list(gaps),
                 [
-                    "The unauthorized software reached recipients or the unauthorized privilege was used"
+                    "An unauthorized transaction was approved, released software was modified, delivery occurred or an unauthorized privilege was used"
                     if completed
                     else "An unauthorized action caused actual harm in the cited record",
                     "Different events or uncertain",
@@ -378,7 +437,7 @@ def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
     # For incomplete records, review whether there is concrete impact before
     # treating the coverage gap itself as an emergency.
-    if proposal in {"escalate", "abstain", "urgent_inconclusive"} and not gaps:
+    if proposal in {"escalate", "abstain", "urgent_inconclusive"}:
         # Reports repeating an expired or undated source can be a single lead.
         text = " ".join(line for _, line in observations)
         if (
@@ -400,7 +459,7 @@ def verify_disposition(model, proposal, observations, gaps):
                 model,
                 "Look for independent evidence affecting a protected asset. Repetition of one third-party source is not corroboration. Cite the limitation or the local event.",
                 observations,
-                [],
+                list(gaps),
                 [
                     "Only external claims of uncertain applicability",
                     "An observed event affects a local asset",
@@ -424,7 +483,7 @@ def verify_disposition(model, proposal, observations, gaps):
                     model,
                     "Identify the observation that dates the original source or states that the date is unknown. A reported address or a published warning is not itself an event on a protected system. Cite the date limitation unless a concrete local event is described.",
                     observations,
-                    [],
+                    list(gaps),
                     [
                         "First record states the age limitation",
                         "Second record states the age limitation",

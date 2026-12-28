@@ -43,8 +43,8 @@ SKILL_INPUTS = {
 
 # Distinguish the evidence needed for a referral from the job that raised it.
 REFERRAL_DUTIES = {
-    "telemetry_health": "collector availability, signal loss, sensor intervals, parser drift, service validation and log delivery",
-    "alert_triage": "alarm and ticket deduplication, duplicate notifications, grouping, escalation and alert history",
+    "telemetry_health": "missing logs, feed interruptions, collector health, sensor intervals, parser drift and event delivery",
+    "alert_triage": "warning urgency, actionability, alarm and ticket deduplication, escalation and alert history",
     "incident_scoping": "incident boundaries, impacted systems, earliest and latest events, session timing, order and duration",
     "threat_intelligence": "external indicator validity and independent indicator records",
     "threat_hunting": "observed behavior compared with a normal baseline, independent sources for timelines, authentication and recurrence",
@@ -54,7 +54,7 @@ REFERRAL_DUTIES = {
     "identity_access": "principal enrollment, entity identifiers, grants, expiry, planned changes and authorization records",
     "cloud_supply_chain": "build provenance, release components, project boundaries and deployment manifests",
     "response_remediation": "proposed action targets, service dependencies before isolation, containment and compensating controls",
-    "recovery_learning": "restored state, trusted recovery baselines, rollback and restore points",
+    "recovery_learning": "validation after rebuilding a service, recovered data, trusted baselines, rollback and restore points",
     "malware_memory_exploit": "sample comparison with known references and memory artifact interpretation",
 }
 

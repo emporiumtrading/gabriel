@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "11:12",
+        "The ticket hall collector is reporting lower event volume than last month."
+      ],
+      [
+        "12:09",
+        "A sampling policy was changed and the earlier sampling rate is unknown."
+      ]
+    ],
+    "gaps": [
+      "Unfiltered event totals and sensor settings"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "Two regional incident reports describe overlapping timetable interruptions."
+      ],
+      [
+        "12:09",
+        "The stations use independent clocks. Session identifiers and time offsets were not retained."
+      ]
+    ],
+    "gaps": [
+      "Comparable clocks and session identifiers"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A shared domain appears in a stale industry reputation feed."
+      ],
+      [
+        "12:09",
+        "The publisher withdrew the original warning. There are no current observations from the operator."
+      ]
+    ],
+    "gaps": [
+      "Fresh sightings and ownership"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A release pipeline published a component that differs from the signed package inventory."
+      ],
+      [
+        "12:09",
+        "An independent audit verified unauthorized replacement of the released build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A new ticket-office supervisor received a temporary role assignment."
+      ],
+      [
+        "12:09",
+        "The signed access record confirms the approved role, employee, start date and expiry match the assignment exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A station directory was rebuilt from the last trusted restore point."
+      ],
+      [
+        "12:09",
+        "Independent validation confirmed the recovered data and service behavior match the approved recovery baseline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "An unauthorized containment action disconnected a station terminal."
+      ],
+      [
+        "12:09",
+        "The operations desk verified the resulting service interruption stopped ticket sales."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A vulnerability bulletin lists an affected version of the station kiosk application."
+      ],
+      [
+        "12:09",
+        "The patch inventory contains only operating system data and the application version is unknown."
+      ]
+    ],
+    "gaps": [
+      "Installed application version"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "Three paging alarms have the same alert identifier and source."
+      ],
+      [
+        "12:09",
+        "The authorized notification test log confirms the exact alert and all three expected duplicate pages."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "An archived evidence bundle has two different hashes in its chain of custody."
+      ],
+      [
+        "12:09",
+        "The acquisition hash is unavailable. No signed transfer receipt remains."
+      ]
+    ],
+    "gaps": [
+      "Original evidence hash and custody receipt"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "An unexpected overnight process repeatedly altered files across reservation terminals."
+      ],
+      [
+        "12:09",
+        "Independent audit records confirmed unauthorized deletion of reservation records by that process."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A sample recovered from process memory resembles a remote support module."
+      ],
+      [
+        "12:09",
+        "The preserved binary matches the signed support utility exactly. A verified change ticket authorized this specific session."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:12",
+        "A correlation rule matched a series of replayed validation events."
+      ],
+      [
+        "12:09",
+        "Regression statistics include the number of matches but the expected results are missing."
+      ]
+    ],
+    "gaps": [
+      "Ground truth for the replay"
+    ]
+  }
+]

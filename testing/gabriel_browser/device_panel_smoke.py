@@ -132,6 +132,13 @@ def run():
         page.get_by_text("awaiting evidence", exact=False).wait_for(timeout=8000)
         question.update(returned=target, checks=[])
         page.get_by_text("no check cited", exact=False).wait_for(timeout=8000)
+        question.update(return_review=dict(state="unlinked", evidence=[REF, target]))
+        page.get_by_text("no check linked to this request", exact=False).wait_for(timeout=8000)
+        explanation = page.get_by_text("No match to the original subject", exact=False)
+        assert [a.get_attribute("href") for a in explanation.locator("a").all()] == [
+            "/cases/synthetic/evidence/" + ref for ref in (REF, target)
+        ]
+        question.pop("return_review")
         question.update(checks=["diagnose_siem_ingestion_pipeline"])
         page.get_by_text("Checks citing this view", exact=False).wait_for(timeout=8000)
         assert (

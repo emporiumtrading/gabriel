@@ -1,0 +1,185 @@
+[
+  {
+    "observations": [
+      [
+        "15:14",
+        "Custody staff received an instrument disk with a replacement evidence seal."
+      ],
+      [
+        "15:36",
+        "Signed locker records and independent checksum verification confirmed an approved seal replacement and unchanged image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "Overnight process behavior differs from the weekend sample."
+      ],
+      [
+        "15:36",
+        "There are no comparable weekday runs and the executable history was discarded."
+      ]
+    ],
+    "gaps": [
+      "Comparable baseline and process history"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "The pager shows three critical alarms from two antennas."
+      ],
+      [
+        "15:36",
+        "An operator suspects duplicates but the alert identifiers are unavailable."
+      ]
+    ],
+    "gaps": [
+      "Original alerts and event identifiers"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "A control node was isolated without approval."
+      ],
+      [
+        "15:36",
+        "A separate service monitor confirmed the resulting outage stopped scheduled observations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "An engineer completed a restore from the standby backup."
+      ],
+      [
+        "15:36",
+        "No comparison has been performed against the recovered configuration."
+      ]
+    ],
+    "gaps": [
+      "Trusted baseline and post-restore validation"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "A newly published package uses a different dependency revision."
+      ],
+      [
+        "15:36",
+        "The signed release manifest and independent build inventory confirm this exact version was approved and deployed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "A vendor advisory lists the archive manager versions before 8.2."
+      ],
+      [
+        "15:36",
+        "An authenticated version inventory confirmed all installations use the fixed 8.3 build. Independent patch verification matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "A timeline places the first interruption before a storage restart at one station and after it at another."
+      ],
+      [
+        "15:36",
+        "Clock offsets are unknown. The interruption reports share no case identifiers."
+      ]
+    ],
+    "gaps": [
+      "Clock and session correlation"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "An expired operator account regained approval privileges during the shift."
+      ],
+      [
+        "15:36",
+        "Auditors verified that an unauthorized refund was processed using the reinstated account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "The event stream stopped delivering observations at the collector for eight minutes."
+      ],
+      [
+        "15:36",
+        "A signed maintenance record confirms an approved pause for that collector. Original source counts match the replayed records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "A regression fixture triggered two notification rules."
+      ],
+      [
+        "15:36",
+        "The test run contains no reference labels or expected outcomes."
+      ]
+    ],
+    "gaps": [
+      "Validated positive and negative controls"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "A memory image shows a module with the same name as a vendor component."
+      ],
+      [
+        "15:36",
+        "The capture ended before the module bytes were acquired."
+      ]
+    ],
+    "gaps": [
+      "Complete memory capture and verified reference sample"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "15:14",
+        "Two reputation feeds repeat a warning about an address once assigned to a research consortium."
+      ],
+      [
+        "15:36",
+        "Both cite a single undated partner report with no current sightings."
+      ]
+    ],
+    "gaps": [
+      "Independent attribution and current indicator validity"
+    ]
+  }
+]

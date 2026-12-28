@@ -581,6 +581,7 @@ async function casePicker(expected,selectedId) {
             if (!q.returned) node(panel,"p","View prioritized · awaiting evidence");
             else cite(node(panel,"p",q.checks.length
               ? "Checks citing this view · "+q.checks.map(name).join(", ")
+              : q.return_review && !q.inquiry ? "View received · no check linked to this request"
               : "View received · no check cited this evidence"),[q.returned]);
           }
         }

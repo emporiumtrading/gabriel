@@ -221,6 +221,8 @@ def select_team(observations, proposed):
         opening.update({"vulnerability", "patch", "mitigation", "lifecycle"})
     if opening & {"advisory", "bulletin", "report", "feed"} and opening & {
         "reputation",
+        "relay",
+        "nameserver",
         "indicator",
         "external",
         "threat",
@@ -230,6 +232,8 @@ def select_team(observations, proposed):
         "stale",
     }:
         opening.update({"reputation", "indicator", "feed"})
+    if "isolation" in opening and combined & {"outage", "disruption", "containment", "disconnect"}:
+        opening.update({"containment", "response", "action"})
     if "response" in opening and opening & {
         "order",
         "disconnect",

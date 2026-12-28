@@ -61,6 +61,8 @@ def main():
             "resume-identity",
             "resume-team",
             "live-questions",
+            "scoped-followup",
+            "chained-followup",
             "remaining-questions",
             "new-assignments",
             "transfer-assignments",
@@ -148,8 +150,9 @@ def main():
         )
         try:
             thread.start()
-            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team", "live-questions", "remaining-questions"}:
+            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team", "live-questions", "remaining-questions", "scoped-followup", "chained-followup"}:
                 modes = {
+                    "chained-followup": ["--chain"],
                     "resume-checks": ["--checks"],
                     "resume-identity": ["--identity"],
                     "resume-team": ["--team"],
@@ -160,9 +163,12 @@ def main():
                     "docker", "run", "--rm", "--pull=never", "--network=none",
                     "--read-only", "--cap-drop=ALL", "--user", f"{os.getuid()}:{os.getgid()}",
                     "-v", priority + ":/queue", "-e", "GABRIEL_HERMES_QUEUE=/queue",
+                    *(["-v", reviews + ":/reviews", "-e", "GABRIEL_DEVICE_QUEUE=/reviews"]
+                      if args.variant in {"scoped-followup", "chained-followup"} else []),
                     "-v", str(Path.cwd()) + ":/src:ro", "-w", "/src", "-e", "PYTHONPATH=/src",
                     "--entrypoint", "python", "gabriel-identity-tests:dev", "-B",
-                    "testing/gabriel_browser/resume_routes.py", *modes,
+                    "testing/gabriel_browser/scoped_followup.py" if args.variant in {"scoped-followup", "chained-followup"}
+                    else "testing/gabriel_browser/resume_routes.py", *modes,
                 ], check=True)
                 return
             subprocess.run(

@@ -507,14 +507,15 @@ def test_disclosure_can_override_votes_but_must_be_cited(monkeypatch):
         assert lab.verify_disposition("local", "benign", rows, []) == expected
 
 
-def test_external_reader_challenges_conflict(monkeypatch):
+@pytest.mark.parametrize("gaps", [[], ["Current sightings unavailable"]])
+def test_external_reader_challenges_conflict(monkeypatch, gaps):
     rows = [
         ("01", "Reports conflict over the same address."),
         ("02", "Both cite one stale advisory."),
     ]
     votes = iter([(3, 1), (1, 1)])
     monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
-    assert lab.verify_disposition("local", "escalate", rows, []) == "abstain"
+    assert lab.verify_disposition("local", "escalate", rows, gaps) == "abstain"
 
 
 @pytest.mark.parametrize(
@@ -927,3 +928,30 @@ def test_test_alerts_are_not_realized_loss(monkeypatch, prefix):
         "local",
         [ROWS[0], ("02", prefix + " unauthorized rules suppressed security alerts.")],
     )
+
+
+@pytest.mark.parametrize("effect,ok", [
+    ("A monitor verified the resulting service interruption.", True),
+    ("The simulated outage was confirmed in the exercise.", False),
+    ("The resulting outage was not confirmed.", False),
+    ("A monitor verified an unrelated outage.", False),
+    ("The change prevented an outage.", False),
+])
+def test_disruption_requires_two_separate_citations(monkeypatch, effect, ok):
+    rows = [("01", "A node was isolated without approval."), ("02", effect)]
+    for final in [(0, 1), (0, 0), (2, 1), (None, None)]:
+        replies = iter([(0, 0), final])
+        monkeypatch.setattr(lab, "infer", lambda *args: next(replies))
+        assert lab.corroborate_disruption("local", rows, []) == (ok and final == (0, 1))
+
+
+@pytest.mark.parametrize("text", [
+    "An unauthorized refund was approved.",
+    "An auditor verified unauthorized alteration of a deployed package.",
+    "A review documented unauthorized replacement of the published software.",
+])
+def test_confirmed_control_loss_needs_support(monkeypatch, text):
+    for ref in (0, 1):
+        monkeypatch.setattr(lab, "infer", lambda *args: (0, ref))
+        assert lab.corroborate_impact("local", [ROWS[0], ("02", text)]) == (ref == 1)
+        assert not lab.corroborate_impact("local", [ROWS[0], ("02", "A drill simulated this: " + text)])

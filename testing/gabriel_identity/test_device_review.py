@@ -748,3 +748,102 @@ def test_referral_precedence_requires_current_question(sender, index):
     assert set(ordered[1:]) == set(links)
     assert [links[url] for url in ordered[1:3]] == [recipient, alternate]
     assert links[order_views(orientation, report)[1]] == alternate
+
+
+@pytest.mark.parametrize("response,state", [
+    ("other", "unlinked"),
+    ("mixed", "ambiguous"),
+    ("decoy", "unlinked"),
+    ("empty", "unlinked"),
+])
+def test_scoped_referral_seeks_another_view_after_wrong_subject(monkeypatch, tmp_path, response, state):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    host, other = "asset-" + uuid4().hex[:8], "asset-" + uuid4().hex[:8]
+    header = "\t\tHost\tAlert ID\tSeverity\tState\n"
+    anchor = record(room, 1, header + f"\t{host}\talert-321\thigh\topen")
+    job = room.reviews.pending["alert_triage"][0]
+    device.publish(job.with_suffix(".advice"), 0)
+    desk = navigation(2, "overview", links=["backups", "assets", "exposure"])
+    first = room.record(room.case, **desk)[1]
+    assert first.endswith("/assets")
+    room.authorize(2, first)
+    exposure = "\t\tHost\tSeverity\tReachable\tMitigated\n"
+    valid = f"\t{host}\tHigh\tYes\tNo"
+    text = exposure + f"\t{other}\tCritical\tYes\tNo"
+    if response == "mixed":
+        text += "\n" + valid
+    elif response == "decoy":
+        text += f"\n\t\tHost\tLog source\tCoverage\n\t{host}\tEdge\tMissing"
+    elif response == "empty":
+        text = "Overview"
+    wrong = navigation(2, "assets", text)
+    room.record(room.case, **wrong)
+    q = next(iter(room.followups.values()))
+    assert q["return_review"] == dict(state=state, evidence=[anchor, wrong["evidence"]])
+    assert not q["checks"] and not room.challenges.pending
+    if response != "empty":
+        assert wrong["evidence"] in room.report["roles"]["exposure_vulnerability"]["evidence"]
+    second = room.pending_routes(2)[0]
+    assert second.endswith("/exposure")
+    room.authorize(2, second)
+    right = navigation(2, "exposure", exposure + valid)
+    room.record(room.case, **right)
+    answered = next(q for q in room.followups.values() if q.get("returned") == right["evidence"])
+    assert answered["return_review"] == dict(state="additional", evidence=[anchor, right["evidence"]])
+    assert answered["checks"] and len(room.challenges.pending) == 1
+    assert not room.pending_routes(2)
+    assert host not in str(answered)
+    record(room, 1, "Overview")
+    assert not room.followups and not room.challenges.pending
+    room.close()
+
+
+def test_challenge_keeps_original_subject_and_rejects_mixed_coverage(tmp_path, monkeypatch):
+    from gabriel.identity.hermes_dispatch import feedback
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    alert = "\t\tHost\tAlert ID\tSeverity\tState\n\tunit-261\talert-929\thigh\topen"
+    ref = record(room, 1, alert)
+    device.publish(room.reviews.pending["alert_triage"][0].with_suffix(".advice"), 0)
+    room.record(room.case, **navigation(2, "overview", links=["assets", "monitoring", "health"]))
+    exposure = navigation(2, "assets", "\t\tHost\tSeverity\tReachable\tMitigated\n\tunit-261\tHigh\tYes\tNo")
+    room.record(room.case, **exposure)
+    (job,) = tmp_path.glob("*.challenge")
+    device.publish(job.with_suffix(".advice"), 0)
+    assert room.pending_routes(2)[0].endswith("/health")
+    room.authorize(2, "https://desk.invalid/health")
+    header = "\t\tHost\tLog source\tCoverage\n"
+    matching = "\tunit-261\tEndpoint\tAvailable"
+    mixed = navigation(2, "health", header + matching + "\n\tunit-909\tEndpoint\tMissing")
+    room.record(room.case, **mixed)
+    assert not room.handoffs.pending
+    assert "telemetry_health ambiguous" in feedback(room.followups.values())
+    assert room.pending_routes(2)[0].endswith("/monitoring")
+    room.authorize(2, "https://desk.invalid/monitoring")
+    final = navigation(2, "monitoring", header + matching)
+    room.record(room.case, **final)
+    rows = [q for q in room.followups.values() if q.get("challenge")]
+    assert [q["return_review"]["state"] for q in rows] == ["ambiguous", "additional"]
+    assert not rows[0]["checks"] and rows[1]["checks"]
+    assert rows[1]["return_review"]["evidence"] == [ref, exposure["evidence"], final["evidence"]]
+    assert "unit-261" not in str(rows)
+    room.close()
+
+
+@pytest.mark.parametrize("other,expected", [("alert-929", "additional"), ("alert-923", "unlinked")])
+def test_original_alert_history_needs_same_identifier(monkeypatch, tmp_path, other, expected):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    header = "\t\tHost\tAlert ID\tSeverity\tState\n\tunit-261\t"
+    record(room, 1, header + "alert-929\thigh\topen")
+    device.publish(room.reviews.pending["alert_triage"][0].with_suffix(".advice"), 3)
+    desk = navigation(2, "overview", links=["alerts"])
+    room.record(room.case, **desk)
+    room.authorize(2, "https://desk.invalid/alerts")
+    room.record(room.case, **navigation(2, "alerts", header + other + "\thigh\tresolved"))
+    q = next(iter(room.followups.values()))
+    assert q["return_review"]["state"] == expected
+    assert bool(q["checks"]) == (expected == "additional")
+    room.close()

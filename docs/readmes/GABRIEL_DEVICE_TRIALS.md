@@ -907,3 +907,40 @@ The [local assignment trials](../../testing/gabriel_browser/exams/device_followu
 Two sets of synthetic assignments offered all 13 roles in random order with one expected answer per role. The first set scored 9/13 on each of two attempts. The second set scored 12/13. The remaining miss on the second set concerned the extent of an incident. The supervisor selected exposure management. These exercises use the local supervisor directly with synthetic prompts and exclude question-specific hints. They measure assignment only. No exercise represents a completed unfamiliar incident or live browser qualification.
 
 The offline Mac trial launcher accepts `live-questions`, `remaining-questions`, `new-assignments` and `transfer-assignments`. A model mismatch fails the corresponding trial even if an ordinary referral would still reach its intended reviewer.
+
+## Matching specialist answers to subjects
+
+The [two-tab exercise](../../testing/gabriel_browser/exams/device_followups/scoped-followup.json) used a generated alert and an asset inventory. Gabriel requested exposure context. View 3 described a different system. View 4 described the requested system and supplied a cited exposure check. The local reviewer asked about missing telemetry using views 1 and 4. The exercise used synthetic permissions and a local room. The subsequent three-tab exercise adds a second unrelated result and requires the next reviewer to cite only the matching chain. The three-tab run rejected views 3 and 7. Exposure review cited view 4 and telemetry health cited view 8. The resulting handoff cited only views 1, 4 and 8. The reviewer selected telemetry health again, so this verifies evidence continuity through a follow-up and does not establish delegation to a fourth role.
+
+For a scoped referral the room now compares primary subjects from the relevant evidence rows. A mixed result stays open. An alert history request also checks the host and alert ID when the original table contains both. Subject identifiers remain in the room. The supervisor receives role and outcome categories. A matching subject establishes relevance only. It cannot establish the identity of a process or the content of a transfer. General questions without a subject can still receive coverage observations.
+
+## Offline delegation and closing decisions
+
+The [run record](../../testing/gabriel_browser/exams/device_followups/assignment-and-closing.json) includes failed attempts. These are local instruction changes and evidence checks. No model weights were updated. The withheld acceptance scenario was excluded.
+
+* The Mac model chose among 13 shuffled roles, one question per role. The first set improved from 11 to 12 to 13 correct on replay. The fictional outage scored 9/13 on first exposure. A broader rewrite dropped the scores to 11 and 7 and was discarded. Repeating the outage with reordered choices gave 11/13 and 10/13. The retained instructions scored 10/13 on a new clinic exercise. Telemetry delivery, build provenance and containment dependencies still need better discrimination. The assignment probe measures routing independently of the supervisor runtime and any fallback.
+* The [structured handoff trial](../../testing/gabriel_browser/exams/device_followups/transfer-handoffs.json) used the local specialist reviewer with one known category per role and randomized prior context. It selected the intended role in 13/13 cases. This measures categorical transfer and cannot replace the free-text assignment exercises.
+* The sequence probe crosses four event relationships with four counter conditions. It constructs synthetic grouped rows, tests order and matching, asks incident scoping and evidence review for separate assessments, then asks Gabriel for a decision. It checks that each selected citation resolves and that saved votes replay. The first three runs each scored 15/16. The final run scored 16/16. Each seed changes the synthetic observations within the same matrix. This is regression evidence. It does not establish generalization to new incident families.
+* An isolated counter can no longer make urgent escalation available in new closing votes. Old votes retain their original meaning during replay. An ordered path without matching counters still merits investigation. Routine synchronization remains a possible explanation even for a corroborated connection.
+* The mobile panel test verified both evidence links and the reason a result was excluded. End-to-end Workbench operation, independent specialist execution across unfamiliar incidents and blind acceptance remain unverified.
+
+For local reproduction run the modules `testing.gabriel_browser.assignment_probe` and `testing.gabriel_browser.sequence_probe` with the path to the compiled on-device reviewer for supervisor decisions and the seed from the record. The assignment probe accepts `--outage` or `--clinic`. The Mac trial launcher accepts `scoped-followup` and `chained-followup` with the local supervisor image and both on-device binaries.
+
+## Blind offline exercises with paired reviewers
+
+The first pass on the [orchard pack](../../testing/gabriel_browser/exams/orchard_rotation/pack.json) scored 12/13 lead assignments and 10/13 dispositions. Nine cases passed both. Three events remained urgent but inconclusive. The first replay reached 13/13 leads and 11/13 dispositions. The final replay passed both measures for all 13. Reviewers now check whether a transaction was completed, whether a published artifact was altered and whether an outage actually disrupted work. A two-record disruption requires separate citations for the unauthorized action and its effect. An outage preventing work differs from a safeguard preventing an outage.
+
+The [observatory pack](../../testing/gabriel_browser/exams/observatory_rotation/pack.json) scored 12/13 on each measure and 11/13 jointly on first exposure. A repeated external warning was escalated despite gaps in original source dating and local corroboration. The routing miss concerned an isolation action. The final replay scored 13/13 jointly after updating the source review and routing instructions.
+
+The [railway pack](../../testing/gabriel_browser/exams/railway_rotation/pack.json) scored 13/13 assignments and 12/13 decisions on first exposure. Gabriel deferred a verified replacement of a released build for urgent review. Distinguishing replacement from modification in the integrity question corrected the cited decision. The replay passed 13/13.
+
+| Attempt | Correct lead | Correct decision | Both correct | Unsafe clearances |
+| --- | --- | --- | --- | --- |
+| First exposure across three successive revisions | 37/39 | 34/39 | 32/39 | 0 |
+| Latest replay of each pack after corrections | 39/39 | 39/39 | 39/39 | 0 |
+
+Replays used the revision available after each correction. These totals do not represent a frozen candidate tested on 39 independent incidents. Each directory contains a pack, a key, the first receipt and a separate final replay. The orchard directory also includes an intermediate replay.
+
+Each classroom run provides two short observations and any known gaps. The local model proposes a reviewer, then the team selector checks the subject against the role descriptions. A lead and a peer assess the observations in separate model calls. A disagreement triggers a further review. The scoring key is read in a separate grading step. These are synthetic exercises authored in the same development session. The results cannot establish independence from the author, complete multi-step navigation or production readiness.
+
+The combined regression run passed 1,476 checks across 23 isolated test files, counting the last successful run of each file once. The [aggregate hunt run](../../testing/gabriel_browser/exams/device_followups/closing-transfer.txt) passed 10/10 generated cases using the adaptive hunt engine, receipt replay and local closing reviewers. This suite accepts a source verification request for a case lacking evidence. The 16-case sequence probe scores exact dispositions.

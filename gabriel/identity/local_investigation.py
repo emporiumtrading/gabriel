@@ -1231,6 +1231,47 @@ def review_packets(sequence, document, samples):
     return merged, len(packets)
 
 
+def referral_subjects(case, sample, role):
+    """Use the primary subject of each relevant row, never all keys on a page."""
+    subjects = set()
+    for fact in sample["facts"]:
+        if fact["type"] not in rules.ROLE_TYPES[role] or fact["type"] == "artifact":
+            # Every capture has an integrity receipt, including blank views.
+            continue
+        subject = fact["entity_id"]
+        if not subject and not sample["table_stats"]["accepted"] and len(sample["keys"]) == 1:
+            subject = str(uuid5(UUID(case), next(iter(sample["keys"])).hex()))
+        subjects.add(subject)
+    return subjects
+
+
+def referral_return(case, question, views, anchor):
+    """A check on a different target cannot satisfy a subject-specific request."""
+    if not anchor - {None}:
+        # General questions such as sensor availability can be unscoped.
+        return None
+    ref = question["returned"]
+    observed = referral_subjects(case, views[ref], question["recipient"])
+    alert_pairs = set()
+    if question["sender"] == question["recipient"] == "alert_triage":
+        for source in question["evidence"]:
+            alert_pairs.update(views[source]["alert_rows"])
+    returned_pairs = set(views[ref]["alert_rows"])
+    if ref in question["evidence"]:
+        state = "repeated"
+    elif len(anchor) != 1 or len(observed) > 1:
+        state = "ambiguous"
+    elif alert_pairs and (len(alert_pairs) > 1 or len(returned_pairs) > 1):
+        state = "ambiguous"
+    elif observed != anchor or (alert_pairs and alert_pairs != returned_pairs):
+        state = "unlinked"
+    elif not question["checks"]:
+        state = "uncited"
+    else:
+        state = "additional"
+    return dict(state=state, evidence=list(dict.fromkeys([*question["evidence"], ref])))
+
+
 def public_routing(routing):
     if not routing or not {
         "timing_test",
@@ -1689,10 +1730,14 @@ class LocalRoom:
 
         ready = list(referrals(self.reviews.matching(report)))
         ready.extend(self.inquiries.snapshot(report))
-        active = {s["evidence"] for s in samples}
+        views = {s["evidence"]: s for s in samples}
+        active = views.keys()
         item = samples[-1]
         followups = {}
-        for key, old in self.followups.items():
+        # A challenge inherits the subject of its particular evidence chain.
+        # Keep these identifiers in memory only, outside the returned report.
+        scopes = defaultdict(set)
+        for key, old in sorted(self.followups.items(), key=lambda item: len(item[1]["evidence"])):
             if not set(old["evidence"]) <= active:
                 continue
             if (
@@ -1724,6 +1769,23 @@ class LocalRoom:
                     question["return_review"] = browser_comparisons.review_return(
                         question, report, samples
                     )
+                else:
+                    chain = tuple(question["evidence"])
+                    if question.get("challenge") or question.get("handoff"):
+                        anchor = scopes.get(chain, set())
+                    else:
+                        anchor = set()
+                        for ref in chain:
+                            anchor.update(referral_subjects(self.case, views[ref], question["sender"]))
+                    review = referral_return(self.case, question, views, anchor)
+                    if review:
+                        question["return_review"] = review
+                        if review["state"] == "additional":
+                            scopes[chain + (question["returned"],)].update(anchor)
+                        else:
+                            # Keep the page's checks in its own role report. Do not
+                            # forward them as answers or commission a false challenge.
+                            question["checks"] = []
             followups[key] = question
         challenges = self.challenges.snapshot(followups.values())
         assessments = browser_comparisons.assess(
@@ -1980,7 +2042,11 @@ class LocalRoom:
                 if code in RESUME_CHECKS and RESUME_CHECKS[code][0] in relevant:
                     packet["resume_check"] = code
                     break
-        outcomes = hermes_dispatch.feedback(projected.values())
+        # Older routine returns must not suppress a new specialist question.
+        outcomes = hermes_dispatch.feedback(
+            q for q in projected.values()
+            if q.get("inquiry") or q.get("returned") == item["evidence"]
+        )
         if outcomes:
             packet["returns"] = outcomes
         referral = None
