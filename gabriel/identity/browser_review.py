@@ -109,6 +109,7 @@ def history(service, token, case_id, run_id):
 
 
 def render(base, report, count):
+    from gabriel.identity import adaptive_skills
     ids = [s["evidence"] for s in report["sources"]]
 
     def cites(refs):
@@ -121,6 +122,7 @@ def render(base, report, count):
             f'<p>{len(ids)} views selected from {count} recorded captures. '
             'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
             'Source authenticity and compromise remain unverified.</p>')
+    body += adaptive_skills.render(report)
     for view in report["sources"]:
         plan = (view.get("routing") or {}).get("supervision")
         if plan:

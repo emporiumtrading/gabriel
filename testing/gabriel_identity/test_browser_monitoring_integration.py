@@ -269,6 +269,20 @@ def test_browser_learning_requires_review_then_reuses_and_forgets_references(ten
     assert third['learning']['proposal_state']=='no_candidates' and third['learning']['proposal_id'] is None
 
 
+def test_unchanged_browser_review_reuses_only_current_approval(tenant,cases,case,context):
+    browser,lease,scope,_,_=enrollment(tenant,cases,case,context,monitoring_approved=True)
+    browser.connect_browser(lease.token,scope)
+    text='Failed login for generated-user'
+    one=captured_text(browser,tenant,lease,scope,1,text)['learning']
+    row=next(r for r in cases.list_memory(tenant.token,case['id'])['records'] if r['id']==one['proposal_id'])
+    cases.review_memory(tenant.token,row['id'],'approved',row['source_digest'],True)
+    repeat=captured_text(browser,tenant,lease,scope,2,text)['learning']
+    assert repeat['proposal_state']=='already_reviewed' and repeat['proposal_id'] is None
+    assert repeat['reviewed_reference_count']==1 and repeat['context_evidence_id']
+    cases.forget_memory(tenant.token,row['id'])
+    assert captured_text(browser,tenant,lease,scope,3,text)['learning']['proposal_state']=='proposed'
+
+
 def test_browser_learning_does_not_reuse_other_case_pending_or_rejected_records(tenant,cases,case,context):
     other=cases.create_case(tenant.token,'Generated other learning case')
     source=cases.acquire(tenant.token,other['id'],uuid4(),'Generated private other-case baseline','Generated baseline',approved=True)

@@ -329,6 +329,12 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             for receipt in saved:
                 prefix.append(receipt)
             prefix.finish(dict(receipts=saved, status="incomplete"))
+            from gabriel.identity.hunt_reasoning import guidance, observations
+            snapshot = prefix.replay(image)
+            ref = list(observations(snapshot)).index("explicit credential use group observed")+1
+            priority = guidance(snapshot,[dict(role="identity_access", status="review", opinion=dict(
+                reference=f"E{ref}", hypothesis="May be administration", alternative="Could be misuse",
+                question="Was this session authorized?"))])
             for directory in (after, final):
                 initial = len(calls)
                 inherited = prefix.recover()["receipts"]
@@ -339,12 +345,15 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     source, resumed_panel, FIXTURE, image, approved=True,
                     search_approved=True, blocked=("lineage",), archive=output,
                     adaptive=True, approved_search_limit=None, open_review=True,
-                    case=case, resume_from=prefix,
+                    case=case, resume_from=prefix, priorities=priority if directory==after else None,
                 )
                 assert continued["inherited"] == len(inherited)
                 assert continued["receipts"][:len(inherited)] == inherited
                 assert prefix.recover()["receipts"] == inherited
-                assert output.replay(image)["inherited"] == len(inherited)
+                checked=output.replay(image)
+                assert checked["inherited"] == len(inherited)
+                assert output.recover()["priorities"] == priority
+                assert checked["focus_history"] == continued["focus_history"]
                 assert "previously verified tables" in resumed_panel.locator("#findings").inner_text()
                 sent = calls[initial:]
                 assert len(sent) == len(continued["receipts"]) - len(inherited)

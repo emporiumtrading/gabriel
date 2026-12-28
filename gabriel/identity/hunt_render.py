@@ -69,10 +69,12 @@ def coverage_summary(report):
 
 
 def render_findings(report):
+    from gabriel.identity import adaptive_skills
     def e(x):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    out.append(adaptive_skills.render(report))
     if report.get("inherited"):
         out.append(
             f"<p>Continued review · {int(report['inherited'])} previously verified tables · "
@@ -91,11 +93,40 @@ def render_findings(report):
             for link in item["links"]:
                 out.append("<p>" + e(" · ".join(link)) + "</p>")
             out.append("<p>" + e(item["reply"]) + "</p>")
+    if report.get("focus_history"):
+        out.append(
+            "<h2>Follow-ups linked to specialist citations</h2><p>These checks used previously cited rows. A citation adds no independent evidence.</p>"
+        )
+        for check in report["focus_history"]:
+            out.append(
+                "<p>"
+                + e(
+                    check["ref"]
+                    + " · "
+                    + check["recipient"].replace("_", " ").title()
+                    + " · cited by "
+                    + ", ".join(
+                        role.replace("_", " ").title() for role in check["reviewers"]
+                    )
+                )
+                + "</p>"
+            )
     if report.get("proposed"):
         out.append(
             "<h2>Unresolved questions</h2><p>Derived from the saved tables. No new search has been made for these questions.</p>"
         )
         for request in report["proposed"]:
+            if request.get("reviewers"):
+                out.append(
+                    "<p>Prior citation · "
+                    + e(
+                        ", ".join(
+                            role.replace("_", " ").title()
+                            for role in request["reviewers"]
+                        )
+                    )
+                    + "</p>"
+                )
             out.append(
                 "<p><strong>"
                 + e(handoff_label(request))

@@ -7,7 +7,7 @@ import json
 import re
 import sys
 
-from gabriel.identity import hunt_pivots as pivots
+from gabriel.identity import hunt_pivots as pivots, hunt_reasoning
 from gabriel.identity.local_investigation import interpret, coordinate, ROLES, TRANSFER
 
 # Never interpolate source text, search history, or model output. The only pivot
@@ -488,6 +488,9 @@ class Hunt:
         self.follow_checks = []
         self.checked_edges = set()
         self.checked_flows = set()
+        self.focus = {}
+        self.focus_size = 0
+        self.focus_history = []
         self.follow_requests = []
         self.matched_context = set()
         self.blocked = frozenset(blocked)
@@ -637,6 +640,21 @@ class Hunt:
             return plan
         return query(stage, marker, self.pivot)
 
+    def ranked_options(self):
+        options = follow.options(self, token)
+        if not self.focus:
+            return options
+        # One observation can pass through several specialists. Give a cited
+        # row priority once, without treating handoffs as independent votes.
+        return dict(
+            sorted(
+                options.items(),
+                key=lambda pair: not hunt_reasoning.supporting_roles(
+                    self.focus, pair[1]
+                ),
+            )
+        )
+
     def choices(self):
         if self.closed or self.pending:
             raise ValueError("session unavailable")
@@ -646,7 +664,7 @@ class Hunt:
                 "Previously denied operation excluded: " + self.queue.pop(0)
             )
         if not self.queue or len(self.receipts) >= 7:
-            return list(follow.options(self, token))
+            return list(self.ranked_options())
         if (
             self.queue[0] == "window"
             and self.share_option
@@ -976,6 +994,12 @@ class Hunt:
                 self.checked_flows.add(target["key"])
             else:
                 check = follow.compare(target, rows, ref, self.matched_context)
+            if self.focus and len(self.receipts) > self.focus_size:
+                reviewers = hunt_reasoning.supporting_roles(self.focus, target)
+                if reviewers:
+                    self.focus_history.append(
+                        dict(ref=ref, recipient=target["role"], reviewers=reviewers)
+                    )
             self.follow_checks.append(check)
             self.follow_requests.append(
                 dict(plan["request"], answer=ref, groups=len(rows))
@@ -1272,6 +1296,7 @@ class Hunt:
         self.queue.append("window")
 
     def report(self):
+        from gabriel.identity import adaptive_skills
         self.closed = True
         if not self.samples:
             return dict(status="incomplete", receipts=[], roles={}, gaps=self.gaps)
@@ -1493,7 +1518,7 @@ class Hunt:
                     )
         proposed = []
         if self.open_review and not self.pending and not self.queue:
-            options = follow.options(self, token)
+            options = self.ranked_options()
             for stage, target in options.items():
                 if stage == follow.PEER_STAGE:
                     pending = follow.peer_questions(self, token)
@@ -1501,15 +1526,25 @@ class Hunt:
                     pending = follow.flow_questions(self, token)
                 else:
                     pending = [target]
-                proposed.extend(t["request"] for t in pending)
+                for t in pending:
+                    item = dict(t["request"])
+                    reviewers = hunt_reasoning.supporting_roles(self.focus, t)
+                    if reviewers:
+                        item["reviewers"] = reviewers
+                    proposed.append(item)
         return dict(
             proposed=proposed,
+            focus_history=self.focus_history,
             requests=([self.resource_request] if self.resource_request else [])
             + self.requests
             + self.follow_requests,
             correlation=self.correlate(),
             chronology=chronology,
             challenges=challenges,
+            catalog=review["catalog"],
+            adaptive_skills=adaptive_skills.hunt_rules(
+                self.receipts, challenges, getattr(self, "prior_count", 0)
+            ),
             scope=hunt_challenges.scope(groups, pivots.external),
             status="incomplete"
             if self.interrupted or self.pending or self.queue
@@ -1531,12 +1566,15 @@ class Hunt:
         )
 
 
-def _restore(receipts, blocked=()):
+def _restore(receipts, blocked=(), *, priorities=None):
     """Reconstruct a local review only if templates and every table digest still match."""
     h = Hunt(
         blocked,
         adaptive=any(q["stage"].startswith(follow.PREFIX) for q in receipts),
     )
+    if priorities is not None:
+        h.focus = hunt_reasoning.restore_focus(priorities, receipts, blocked)
+        h.focus_size = priorities["size"]
     for receipt in receipts:
         # A separately approved continuation can upgrade a limited review.
         # Keep earlier templates in their original mode and never downgrade.
@@ -1622,13 +1660,14 @@ def replay(receipts, blocked=()):
     return report
 
 
-def resume_review(receipts, blocked):
+def resume_review(receipts, blocked, *, priorities=None, inherited=None):
     """Validate the entire original chain before enabling new follow-ups."""
     if not receipts:
         raise ValueError("Missing prior review")
-    h = _restore(receipts, blocked)
+    h = _restore(receipts, blocked, priorities=priorities)
     if h.receipts != receipts:
         raise ValueError("Prior review mismatch")
+    h.prior_count = len(receipts) if inherited is None else inherited
     h.adaptive = h.open_review = True
     return h
 
@@ -1659,12 +1698,15 @@ def serve():
         receipts = []
         while True:
             item = json.loads(sys.stdin.readline(850002))
-            if item == {"restore_count": len(receipts)}:
+            if "restore_count" in item:
+                priorities = item.pop("priorities", None)
+                if item != {"restore_count": len(receipts)}:
+                    return
                 break
             if item.get("ref") != f"Q{len(receipts) + 1}":
                 return
             receipts.append(item)
-        h = resume_review(receipts, h.blocked)
+        h = resume_review(receipts, h.blocked, priorities=priorities)
         print(json.dumps({"restored": len(receipts)}), flush=True)
     while True:
         preferred = None
@@ -1684,6 +1726,13 @@ def serve():
                 json.dumps(
                     dict(
                         supervision=h.choices(),
+                        cited=[
+                            stage
+                            for stage, target in h.ranked_options().items()
+                            if hunt_reasoning.supporting_roles(h.focus, target)
+                        ]
+                        if h.focus
+                        else [],
                         comparisons=follow.decision_counts(h, token)
                         if h.open_review
                         else {},

@@ -25,3 +25,37 @@ Schema 26 adds the append-only suite receipt and extension-version compatibility
 ## Production boundary
 
 The production adapter registry remains empty and model routes remain unadmitted. This increment runs generated-console local rules; it does not provide real firewall-console coverage, continuous monitoring, qualified AI agents or a production installation. Customer-owned OpenRouter/NVIDIA key isolation and spending gates remain separate. No provider calls or charges are required for these local reviews. Remaining PRD work is tracked in the requirement register and production checkpoint.
+
+## Learning in the local case room and aggregate review
+
+Gabriel coordinates 13 specialist roles. The report counts distinct registered
+checks that actually ran under their owning role. The 260 catalog entries are
+implementation records. A check may lack suitable input, and execution alone
+does not establish detection quality.
+
+The local reviewer can compose a new comparison from typed observations. Two
+approved views may share an entity. Two different aggregate sources may show
+a device and program or device and account in separate groups where the
+second starts 1 to 900 seconds after the first ends. Existing challenge
+links are excluded from the aggregate comparison. The rule contains no raw
+page content, executable code, URLs or permission grants.
+
+Each rule must pass a schema and ownership check plus nine synthetic tests
+before matching. Review is deterministic. The reviewer field identifies a
+review policy role, not a human signature or a second model call. The report
+shows a stable rule ID, matched group count and up to five examples per rule.
+Shared names, aggregate overlap and clock skew remain alternative explanations.
+These leads have no effect on the incident verdict or trusted catalog.
+
+On an approved continuation, Gabriel reconstructs candidate comparisons from
+the verified earlier tables and tests them again against the current contract.
+It distinguishes new matches from repeated ones. A specialist citation can
+reprioritize an offered follow-up only after the saved observation mapping and
+receipt prefix match and the target shares evidence rows. No model text is
+executed. No raw rule or browser navigation instruction is loaded from memory.
+
+Reviewed case references remain subject to expiry, access and withdrawal.
+Repeated identical browser passages can reuse an active same-case approval
+without extending its lifetime. Performance tests stay excluded from browser
+learning. No model weights change. Independent evaluation on unseen cases is
+still required before claiming improved detection or cross-case generalization.

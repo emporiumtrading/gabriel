@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 REVISION = "bf0203a794a07aac3ff764972ab9087baa4e4f4e"
 MODEL = "apple/on-device"
-SYSTEM = "Choose one offered read-only review action. Return its zero-based index."
+SYSTEM = "You are Gabriel, the defensive blue team lead. Coordinate 13 specialists. Use only offered checks supported by evidence. Test alternative explanations and flag gaps. Choose one offered read-only review action. Return its zero-based index."
 wire = sys.stdout
 
 

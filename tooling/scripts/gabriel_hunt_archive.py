@@ -100,13 +100,18 @@ class HuntArchive:
             raise ValueError("Missing final record or changed exclusions")
         return data["receipts"]
 
-    def begin(self, origin, image, blocked, *, inherited=0):
+    def begin(self, origin, image, blocked, *, inherited=0, priorities=None):
         if self.origin != origin or not re.fullmatch("sha256:[a-f0-9]{64}", image):
             raise ValueError("Archive scope mismatch")
         scope = dict(image=image, blocked=sorted(blocked))
         if inherited:
             scope["inherited"] = inherited
             scope["run"] = uuid4().hex
+        if priorities is not None:
+            from gabriel.identity.hunt_reasoning import check_priorities
+
+            check_priorities(priorities, inherited)
+            scope["priorities"] = priorities
         self._save("scope", scope)
 
     def append(self, receipt):
@@ -161,10 +166,11 @@ class HuntArchive:
             "data=json.load(sys.stdin);print(json.dumps(replay(data['receipts'],data['blocked'])))"
         )
         if data.get("inherited"):
+            args = ",priorities=data['priorities']" if "priorities" in data else ""
             script = (
                 "import json,sys;from gabriel.identity.hunt_session import resume_review;"
                 "data=json.load(sys.stdin);"
-                "report=resume_review(data['receipts'],data['blocked']).report();"
+                f"report=resume_review(data['receipts'],data['blocked']{args}).report();"
                 "print(json.dumps(dict(report,replayed=True)))"
             )
         run = subprocess.run(
@@ -225,10 +231,11 @@ class HuntArchive:
             purpose,
             scope.get("run", self.case),
             inherited=scope.get("inherited", 0),
+            priorities=scope.get("priorities"),
         )
 
 
-def encode_bundle(receipts, case, purpose, run, *, inherited=0):
+def encode_bundle(receipts, case, purpose, run, *, inherited=0, priorities=None):
     """Store column names once per table when repeated keys would exceed intake."""
     data = dict(
         version="aggregate-review-v1",
@@ -242,6 +249,10 @@ def encode_bundle(receipts, case, purpose, run, *, inherited=0):
         return json.dumps(data, separators=(",", ":"))
 
     raw = dump()
+    if priorities is not None:
+        from gabriel.identity.hunt_reasoning import check_priorities
+
+        check_priorities(priorities, inherited)
     if not inherited and len(raw) <= 128 * 1024:
         return raw
     packed = []
@@ -260,6 +271,8 @@ def encode_bundle(receipts, case, purpose, run, *, inherited=0):
     data.update(version="aggregate-review-v2", receipts=packed)
     if inherited:
         data.update(version="aggregate-review-v3", inherited=inherited)
+        if priorities is not None:
+            data["priorities"] = priorities
     raw = dump()
     if len(raw) > 128 * 1024:
         raise ValueError(

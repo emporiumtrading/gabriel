@@ -140,7 +140,7 @@ class Supervisor:
             return value.replace("_", " ") if value.startswith("delegate ") else value
 
         prompt = (
-            "Recent priorities: "
+            "You are Gabriel, the defensive blue team lead. Coordinate 13 specialists. Use only offered checks supported by evidence. Test alternative explanations and flag gaps. Recent priorities: "
             + ", ".join(recent)
             + ". "
             + summary
@@ -220,6 +220,19 @@ class Supervisor:
         ):
             raise ValueError("Unknown role or signal")
         choices = packet["supervision"]
+        cited = packet.get("cited", [])
+        if (
+            type(cited) is not list
+            or any(
+                type(stage) is not str
+                or stage not in choices
+                or not stage.startswith("follow_open_")
+                or stage.removeprefix("follow_open_") not in ROLES
+                for stage in cited
+            )
+            or len(cited) != len(set(cited))
+        ):
+            raise ValueError("Invalid cited comparison")
         if len(choices) == 1:
             return choices[0]
         prefix = (
@@ -249,11 +262,12 @@ class Supervisor:
                         stage[len(prefix) :].replace("_", " ")
                         + ": "
                         + ", ".join(map(str, values))
+                        + (" (specialist cited a related observation)" if stage in cited else "")
                     )
                 summary = (
                     " Nearby tables with the same label on the device, prior windows on that device, previous checks by this role, new matches from those checks respectively. "
                     + "; ".join(lines)
-                    + ". Nearby tables can overlap. Prefer corroboration and new coverage."
+                    + ". Nearby tables can overlap. Prefer cited rows when relevant. A citation is not corroboration. Seek new coverage."
                 )
             return choices[
                 self.choose(

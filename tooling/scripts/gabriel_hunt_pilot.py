@@ -313,6 +313,7 @@ def run(
     approved_search_limit=MAX_JOBS,
     open_review=False,
     resume_from=None,
+    priorities=None,
 ):
     if (
         approved is not True
@@ -339,6 +340,8 @@ def run(
     if any(not isinstance(name, str) or name.startswith("-") for name in blocked):
         raise Halt("Invalid stage exclusion")
     prior = []
+    if priorities is not None and resume_from is None:
+        raise Halt("Specialist priorities require an approved continuation")
     if resume_from is not None:
         if (
             not open_review
@@ -350,6 +353,12 @@ def run(
                 "Continuation needs separate approval and a fresh output archive"
             )
         prior = resume_from.continuation(case, origin, blocked)
+        if priorities is None:
+            priorities = resume_from.recover().get("priorities")
+        if priorities is not None:
+            from gabriel.identity.hunt_reasoning import check_priorities
+
+            check_priorities(priorities, len(prior))
     if extra_tabs and not supervisor:
         raise Halt("Supervisor required for additional tabs")
     participants = [(source, origin), *extra_tabs]
@@ -385,7 +394,9 @@ def run(
     if archive is not None:
         retain_verifier(image)
         if prior:
-            archive.begin(origin, image, blocked, inherited=len(prior))
+            archive.begin(
+                origin, image, blocked, inherited=len(prior), priorities=priorities
+            )
         else:
             archive.begin(origin, image, blocked)
     display = (
@@ -520,7 +531,10 @@ def run(
             for receipt in prior:
                 guard(panel, source, deadline)
                 engine.stdin.write(json.dumps(receipt, separators=(",", ":")) + "\n")
-            engine.stdin.write(json.dumps({"restore_count": len(prior)}) + "\n")
+            end = {"restore_count": len(prior)}
+            if priorities is not None:
+                end["priorities"] = priorities
+            engine.stdin.write(json.dumps(end) + "\n")
             engine.stdin.flush()
             if engine.stdout.readline(128).strip() != json.dumps(
                 {"restored": len(prior)}
@@ -578,6 +592,8 @@ def run(
                             .replace("follow_", "")
                             .replace("_", " "),
                         )
+                    if stage in msg.get("cited", []):
+                        label += " · linked to a prior specialist citation"
                     panel.evaluate(
                         """text=>{const li=document.createElement("li");li.textContent=text;document.querySelector("#log").append(li);document.querySelector("#status").textContent=text}""",
                         label,

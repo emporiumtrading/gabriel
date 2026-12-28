@@ -244,3 +244,115 @@ def review_page(report, results):
     <h2>Evidence coverage</h2><p>Specialists cited {len(cited)} of {len(evidence)} observations. A citation checks the reference, not the explanation. Claims about compromise, transfers, attribution and recovery need independent evidence.</p>
     <ol>{"".join(f'<li>E{i} · {escape(label)} · {sum(r["opinion"]["reference"] == "E"+str(i) for r in accepted)} citations</li>' for i,label in enumerate(evidence,1))}</ol>
     {body}</html>"""
+
+
+def _binding(receipts, evidence):
+    from hashlib import sha256
+
+    # Preserve observation order: E1 means the first label for this exact prefix.
+    data = [
+        [(q["ref"], q["digest"], q["at"]) for q in receipts],
+        list(evidence.items()),
+    ]
+    return sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
+
+
+def guidance(report, results):
+    """Retain only a validated observation selection per role. No provider text."""
+    evidence = observations(report)
+    selected = {}
+    for result in results:
+        if result["status"] != "review":
+            continue
+        role = result["role"]
+        if role not in FOCUS or role in selected:
+            raise ValueError("ambiguous specialist selection")
+        data = opinion(
+            {
+                "finish_reason": "stop",
+                "message": {"content": json.dumps(result["opinion"])},
+            },
+            list(evidence),
+        )
+        prior = result.get("prior")
+        if prior and (
+            len(prior) != 2
+            or selected.get(prior[0]) != prior[1]
+            or data["reference"] != prior[1]
+        ):
+            raise ValueError("unbound handoff")
+        selected[role] = data["reference"]
+    if not selected:
+        raise ValueError("no usable specialist selections")
+    return dict(
+        size=len(report["receipts"]),
+        binding=_binding(report["receipts"], evidence),
+        selected=selected,
+    )
+
+
+def check_priorities(packet, size):
+    if (
+        type(packet) is not dict
+        or set(packet) != {"size", "binding", "selected"}
+        or type(packet["size"]) is not int
+        or not 1 <= packet["size"] <= size
+        or type(packet["selected"]) is not dict
+        or not packet["selected"]
+        or not set(packet["selected"]) <= set(FOCUS)
+    ):
+        raise ValueError("invalid review priorities")
+    if (
+        type(packet["binding"]) is not str
+        or not re.fullmatch(r"[a-f0-9]{64}", packet["binding"])
+        or any(
+            type(ref) is not str or not re.fullmatch(r"E[1-9][0-9]?", ref)
+            for ref in packet["selected"].values()
+        )
+    ):
+        raise ValueError("invalid selection")
+
+
+def restore_focus(packet, receipts, blocked):
+    """Resolve reference numbers only after replaying the same verified prefix."""
+    from gabriel.identity.hunt_session import replay
+
+    check_priorities(packet, len(receipts))
+    prefix = receipts[: packet["size"]]
+    report = replay(prefix, blocked)
+    evidence = observations(report)
+    if packet["binding"] != _binding(prefix, evidence):
+        raise ValueError("review scope changed")
+    rows_by_label = {label: set(rows) for label, rows in evidence.items()}
+    for q in prefix:
+        if q["stage"] == "inventory":
+            for field, description in FIELDS.items():
+                label = f"{description} present in sample"
+                if label in rows_by_label:
+                    rows_by_label[label].update(
+                        f"{q['ref']} row {i}"
+                        for i, row in enumerate(q["rows"], 1)
+                        if row.get(field)
+                    )
+    for check in report["challenges"]:
+        label = CHECKS.get(check["name"])
+        if label in rows_by_label:
+            rows_by_label[label].update(
+                ref
+                for path in check["links"]
+                for ref in path
+                if isinstance(ref, str) and re.fullmatch(r"Q[0-9]+ row [0-9]+", ref)
+            )
+    refs = {f"E{i}": rows for i, rows in enumerate(rows_by_label.values(), 1)}
+    if any(type(v) is not str or v not in refs for v in packet["selected"].values()):
+        raise ValueError("unknown observation")
+    return {role: refs[ref] for role, ref in packet["selected"].items()}
+
+
+def supporting_roles(focus, target):
+    # Never use receipt-level overlap as a row match. A broad timing check
+    # legitimately covers a table, but does not identify an individual row.
+    rows = set(target.get("path", ())) | set(target.get("coverage", ()))
+    if target.get("source"):
+        rows.add(target["source"])
+    return sorted(role for role, refs in focus.items() if refs.intersection(rows))

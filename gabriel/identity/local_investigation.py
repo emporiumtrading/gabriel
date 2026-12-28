@@ -744,6 +744,7 @@ def conflicting_alerts(samples):
 
 
 def coordinate(case, samples):
+    from gabriel.identity import adaptive_skills
     routing = samples[-1].get("routing") or {}
     lead = (routing.get("supervision") or {}).get("lead")
     priority = [lead, TRANSFER[lead]] if lead in ROLES else []
@@ -916,6 +917,8 @@ def coordinate(case, samples):
         )
     return dict(
         roles=roles,
+        catalog=adaptive_skills.coverage(roles),
+        adaptive_skills=adaptive_skills.browser_rules(samples),
         correlations=links[:16],
         alert_conflicts=list(conflicting_alerts(samples)),
         exchanges=exchanges,

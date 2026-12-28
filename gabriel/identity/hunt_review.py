@@ -55,6 +55,8 @@ def validate(raw, case):
         continued = data["version"] == "aggregate-review-v3"
         if continued:
             fields.add("inherited")
+            if "priorities" in data:
+                fields.add("priorities")
         if (
             set(data) != fields
             or data["version"]
@@ -95,7 +97,13 @@ def validate(raw, case):
             inherited = data["inherited"]
             if type(inherited) is not int or not 1 <= inherited <= len(receipts):
                 raise ValueError
-            report = resume_review(receipts, ("lineage",)).report()
+            if "priorities" in data:
+                from gabriel.identity.hunt_reasoning import check_priorities
+
+                check_priorities(data["priorities"], inherited)
+            report = resume_review(
+                receipts, ("lineage",), priorities=data.get("priorities"), inherited=inherited
+            ).report()
             report.update(replayed=True, inherited=inherited)
         else:
             report = replay(receipts, ("lineage",))
