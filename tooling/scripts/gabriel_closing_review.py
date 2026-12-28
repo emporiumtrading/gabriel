@@ -17,6 +17,14 @@ from gabriel.identity.team_instruction import LESSONS
 def measurements(report):
     """Explain exactly which observations intersect, without sharing identifiers."""
     lines = []
+    review = report.get("comparison_review", {})
+    paths = review.get("extended", {}).get("paths", [])
+    if paths:
+        lines.append(
+            f"Longest current timeline spans {max(len(p['references']) for p in paths)} groups. "
+            f"{sum(p['tied'] for p in paths)} displayed endpoints have equally long alternatives. "
+            "Length is not independent corroboration. Recheck session boundaries."
+        )
     connections = set()
     counters = set()
     ambiguous = set()

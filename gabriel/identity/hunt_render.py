@@ -362,6 +362,16 @@ def render_findings(report):
                 + "</p>"
             )
     out.append(coverage_summary(report))
+    if report.get("timeline_status") in ("deferred", "unavailable"):
+        out.append(
+            "<p>Some adjacent comparisons remain unreviewed. "
+            + (
+                "Gabriel ended the review."
+                if report["timeline_status"] == "deferred"
+                else "The local reviewer was unavailable."
+            )
+            + "</p>"
+        )
     if report.get("local_comparisons"):
         out.append(
             "<h2>Gabriel · on-device comparisons</h2><p>Gabriel chose the event types, shared label and time window. Counts describe possible predecessors on the same device. Competing matches within 15 minutes count as ambiguous even for a narrower test. These labels cannot establish identity or causation.</p>"
@@ -421,6 +431,44 @@ def render_findings(report):
                     )
             for pair in result["examples"]:
                 out.append("<p>" + e(" → ".join(pair)) + "</p>")
+        if extended := review.get("extended"):
+            from .hunt_brief import citation
+
+            out.append(
+                "<h3>Extended timelines</h3><p>Showing the longest route for up to five of "
+                + e(extended["terminal_count"])
+                + " endpoints. Each step shares the device and label with its predecessor. "
+                "Timing alone cannot establish cause, identity or compromise.</p>"
+            )
+            for path in extended["paths"]:
+                out.append(
+                    "<h4>"
+                    + e(path["field"].title())
+                    + " · "
+                    + e(len(path["stages"]))
+                    + " groups</h4>"
+                )
+                if path["tied"]:
+                    out.append(
+                        "<p>Other routes have the same length. This is one possible order.</p>"
+                    )
+                out.append("<ol>")
+                for i, (stage, ref) in enumerate(
+                    zip(path["stages"], path["references"], strict=True)
+                ):
+                    gap = (
+                        f" · {path['gaps'][i-1]} seconds after the preceding group"
+                        if i
+                        else ""
+                    )
+                    out.append(
+                        "<li>"
+                        + e(stage + gap)
+                        + "<br>"
+                        + e(citation(report, ref))
+                        + "</li>"
+                    )
+                out.append("</ol>")
         if review.get("chain_count"):
             out.append(
                 "<h3>Candidate sequences · "

@@ -106,3 +106,95 @@ def summary(result):
         f"{result['matched']} unique predecessors, {result['ambiguous']} ambiguous, {result['unmatched']} without a match"
         + update
     )
+
+
+def adjacent_tests(groups, previous):
+    """Suggest untested neighbors on each device without crossing label types."""
+    from collections import defaultdict
+
+    seen = {(r["earlier"], r["later"], r["field"]) for r in previous}
+    streams = defaultdict(list)
+    for kind, fields in groups.items():
+        for field, rows in fields.items():
+            for (key, span), ref in rows.items():
+                streams[field, key].append((*span, kind, ref))
+    proposals = defaultdict(list)
+    for (field, _), rows in streams.items():
+        rows.sort()
+        for left, right in zip(rows, rows[1:]):
+            gap = right[0] - left[1]
+            key = left[2], right[2], field
+            if left[2] != right[2] and 1 <= gap <= 900 and key not in seen:
+                proposals[key].append((left[3], right[3], gap))
+    labels = list(groups)
+    candidates = []
+    for (a, b, field), pairs in sorted(proposals.items()):
+        plan = dict(
+            earlier=labels.index(a),
+            later=labels.index(b),
+            binding=BINDINGS.index(field),
+            seconds=900,
+        )
+        witnesses = {}
+        result = compare(groups, plan, outcomes=witnesses)
+        gaps = [gap for left, right, gap in pairs if witnesses.get(right) == (left,)]
+        if gaps:
+            narrow = compare(groups, dict(plan, seconds=max(gaps)))
+            candidates.append((len(gaps), narrow, result))
+    return sorted(candidates, key=lambda item: -item[0])
+
+
+def complete_timeline(model, receipts, previous, check, progress):
+    """Let the reviewer choose additional comparisons on sealed tables only."""
+    check()
+    groups = index_rows(receipts)
+    pending = adjacent_tests(groups, previous)
+    while pending:
+        check()
+        progress(len(pending))
+        # A compact menu fits the device context. Refill it as choices retire.
+        menu = [
+            (i, count, candidate)
+            for i, (count, narrow, broad) in enumerate(pending[:16])
+            for candidate in ([narrow, broad] if narrow != broad else [broad])
+        ]
+        choices = "; ".join(
+            f"{i}: {r['earlier']} before {r['later']} by {r['field']}, "
+            f"within {r['seconds']}s, {n} adjacent pairs, {r['ambiguous']} ambiguous groups"
+            for i, (_, n, r) in enumerate(menu)
+        )
+        prompt = (
+            "Review the saved timeline. Choose a zero-based comparison index to connect "
+            "events or challenge a gap. Each pair shares a device and label, with a gap "
+            "of at most fifteen minutes. Timing cannot establish causation. "
+            "Prefer the measured interval for precision or the wider interval to challenge uniqueness. End only if no useful check remains. Prior checks: "
+            + "; ".join(summary(r) for r in previous[-2:])
+            + ". Options: "
+            + choices
+            + f"; {len(menu)}: end timeline review."
+        )
+        if len(prompt.encode()) > 6900:
+            return "unavailable"
+        try:
+            check()
+            raw = subprocess.run(
+                [model],
+                input=prompt + "\n",
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=45,
+            )
+            selected = json.loads(raw.stdout)
+        except (subprocess.SubprocessError, OSError, ValueError):
+            return "unavailable"
+        finally:
+            check()
+        if type(selected) is not int or not 0 <= selected <= len(menu):
+            return "unavailable"
+        if selected == len(menu):
+            return "deferred"
+        index, _, result = menu[selected]
+        pending.pop(index)
+        previous.append(dict(result, checkpoint=len(receipts)))
+    return "complete"

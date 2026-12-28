@@ -299,7 +299,12 @@ def reassess(receipts, originals):
                             references=[start, middle, end],
                         )
                     )
-    return dict(current=current, chains=chains, chain_count=count)
+    review = dict(current=current, chains=chains, chain_count=count)
+    if count:
+        extended = longest_paths(receipts, edges)
+        if extended["paths"]:
+            review["extended"] = extended
+    return review
 
 
 def referrals(review):
@@ -327,6 +332,13 @@ def referrals(review):
                 labels[revision["change"]],
                 [revision["ref"], *revision["before"], *revision["after"]],
             )
+    for path in review.get("extended", {}).get("paths", []):
+        label = (
+            "Several equally long routes exist. Test the alternative predecessors."
+            if path["tied"]
+            else "Four or more ordered groups share a label. Challenge the weakest link."
+        )
+        refer(path["field"], label, path["references"][:6] + path["references"][-6:])
     for chain in review.get("chains", []):
         refer(
             chain["field"],
@@ -334,3 +346,54 @@ def referrals(review):
             chain["references"],
         )
     return result
+
+
+def longest_paths(receipts, edges):
+    """Recover one longest route per terminal row without enumerating branches."""
+    times = {
+        f"{q['ref']} row {i}": (row["starttime"], row["endtime"])
+        for q in receipts
+        for i, row in enumerate(q["rows"], 1)
+        if "starttime" in row and "endtime" in row
+    }
+    lengths, parent, kinds = {}, {}, {}
+    alternatives = set()
+    internal = set()
+    for node in sorted(edges, key=lambda k: (times[k[1]], k)):
+        field, end = node
+        for ref, first, last in sorted(edges[node]):
+            prev = (field, ref)
+            if times[ref][1] >= times[end][0]:
+                raise ValueError("Comparison order changed")
+            internal.add(prev)
+            kinds[prev], kinds[node] = first, last
+            length = lengths.get(prev, 1) + 1
+            if length > lengths.get(node, 0):
+                lengths[node] = length
+                parent[node] = prev
+                alternatives.discard(node)
+                if prev in alternatives:
+                    alternatives.add(node)
+            elif length == lengths[node] and parent[node] != prev:
+                alternatives.add(node)
+    ends = sorted(
+        (node for node in lengths if node not in internal and lengths[node] >= 4),
+        key=lambda n: (-lengths[n], times[n[1]], n),
+    )
+    paths = []
+    for end in ends[:5]:
+        path = [end]
+        while path[-1] in parent:
+            path.append(parent[path[-1]])
+        path.reverse()
+        refs = [ref for _, ref in path]
+        paths.append(
+            dict(
+                field=end[0],
+                stages=[kinds[node] for node in path],
+                references=refs,
+                gaps=[times[b][0] - times[a][1] for a, b in zip(refs, refs[1:])],
+                tied=end in alternatives,
+            )
+        )
+    return dict(paths=paths, terminal_count=len(ends))

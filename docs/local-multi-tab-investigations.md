@@ -354,3 +354,11 @@ docker run --rm -i --network none --read-only --cap-drop ALL \
 ```
 
 The [classroom](readmes/GABRIEL_DEVICE_TRIALS.md) uses a separate executable built from `gabriel_local_reviewer.swift`. It requires a decision and citation. The browser pilot executable returns a single option for closing review.
+
+### Reviewing saved timelines
+
+When a supervised on-device collection ends, Gabriel can continue comparing the accepted tables before the specialists reassess the case. This step performs no searches. It groups observations by device and one consistent label type, either account or program. Consecutive non-overlapping events of different types up to 900 seconds apart can suggest a comparison. The local model chooses an available pair and a measured or wider interval. It can defer the rest. Invalid responses stop the comparison loop and the live report flags the incomplete review. Stop also discards a response that arrives after cancellation. The archive records completed tests, not the model's reason for stopping.
+
+The measured interval covers all qualifying neighboring pairs for that test. Both windows check for rival predecessors over the full 900 seconds. The comparison also applies to other records of those types, so it can uncover a link between nonconsecutive events. A previously tested combination of categories and label type is reassessed with its original window. It is not automatically widened on later evidence.
+
+Workbench reconstructs these checks from their original checkpoints and tests them again against the latest tables. A competing predecessor withdraws the affected link. Valid sections can remain. A timeline of four or more groups requires the exact same intermediate row and label type at every join. For each of up to five endpoints the report shows one longest route, including intervals in seconds and local citations. Equal-length alternatives are flagged. Length measures coverage of observations and does not increase confidence in cause or attribution. A shared name does not identify a session or process instance.

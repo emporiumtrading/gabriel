@@ -844,6 +844,28 @@ def run(
                         )
 
                     try:
+                        from tooling.scripts.gabriel_comparison import complete_timeline
+
+                        def timeline_progress(count):
+                            panel.locator("#status").evaluate(
+                                "(n,t)=>n.textContent=t",
+                                f"Gabriel · reviewing {count} remaining timeline comparisons",
+                            )
+
+                        try:
+                            report["timeline_status"] = complete_timeline(
+                                specialist_model,
+                                report["receipts"],
+                                comparisons,
+                                guard_return,
+                                timeline_progress,
+                            )
+                        finally:
+                            if comparisons:
+                                report["local_comparisons"] = comparisons
+                                report["comparison_review"] = reassess(
+                                    report["receipts"], comparisons
+                                )
                         if (
                             report.get("focus_history")
                             or handoffs

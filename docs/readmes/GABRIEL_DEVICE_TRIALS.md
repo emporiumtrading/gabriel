@@ -378,3 +378,20 @@ Both rotations designated all 13 roles. All 64 new observation sentences were di
 Rotation 21 misrouted detection tuning, software publishing and sample analysis, and assigned urgency to two evidence gaps. The revision strengthened ownership cues and recognized missing validation labels and expired alert evidence. Rotation 22 had one false alarm. The readers agreed the access was routine, but a safeguard treated a superseded schedule as the current access boundary. The classroom now considers an exact match between an independently verified schedule change and the principal, permission and time. Missing, expired, incomplete or contradictory authority still requires review. All six fresh transfer cases passed, including two unauthorized actions and two unresolved cases.
 
 The [rotation 22 replay](../../testing/gabriel_browser/exams/twenty_second_rotation/replay.json) reached 13/13 on both measures after the schedule correction. It is excluded from the fresh results. The selected regression suite passed 859 checks across 13 isolated test files. No model weights were changed. Independent blind investigation and graduation remain open.
+
+## Extended timeline trials
+
+The [exercise](../../testing/gabriel_browser/timeline_exam.py) generates new identifiers, times, category order and table order locally. It supplies the reviewer with category names, binding types, counts and timing options. The checker receives the generated order separately. These are synthetic chronology tests. They do not establish the ability to discover telemetry on an unfamiliar site.
+
+- With a single window per comparison, the on-device reviewer stopped one test early on all eight cases. With measured and wider windows available, all eight fresh cases passed. Each involved four to six groups and a late competing observation, duplicate, different device or different label.
+- The initial two-stream grader scored 3/6. It assumed a fixed surviving route even when separate records supported different endpoints. An exhaustive reference check then scored 5/6. Its remaining error was an expectation that exactly one link must be withdrawn. The same new DNS record invalidated two different links. A regression test now checks that case explicitly.
+- The final six fresh two-stream trials passed. Each involved six events plus four interleaved events on the same device. The checker independently enumerated eligible paths from the selected comparisons, checked the exact row references and ties, and verified every expected withdrawal. It required the unaffected stream to survive. The first attempts and the final results are separate. [Saved summaries](../../testing/gabriel_browser/exams/timeline_review/results.json) include the original single-stream failure, its fresh successor and the final mixed batch.
+
+The isolated browser test completed 12 searches, made additional comparisons at the last checkpoint, returned 28 requests to their senders and completed 13 specialist reassessments. Workbench import, encrypted replay, continuation and Stop passed. All three closing reviewers recommended prompt review. These outcomes do not verify the original blind acceptance scenario.
+
+Run the two on-device exercises with the compiled browser reviewer.
+
+```sh
+python3 -B testing/gabriel_browser/timeline_exam.py "$REVIEWER"
+python3 -B testing/gabriel_browser/timeline_exam.py "$REVIEWER" --interleaved
+```

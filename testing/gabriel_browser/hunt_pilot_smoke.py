@@ -377,8 +377,18 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 )
                 if os.environ.get("GABRIEL_TEST_COMPOSE") == "1":
                     comparisons = r["local_comparisons"]
-                    assert all(
+                    assert any(
                         c["checkpoint"] < len(r["receipts"]) for c in comparisons
+                    )
+                    assert all(
+                        c["checkpoint"] <= len(r["receipts"]) for c in comparisons
+                    )
+                    assert r["timeline_status"] in {"complete", "deferred"}
+                    print(
+                        "Saved timeline",
+                        r["timeline_status"],
+                        sum(c["checkpoint"] == len(r["receipts"]) for c in comparisons),
+                        flush=True,
                     )
                     assert (
                         "Gabriel · on-device comparisons"
