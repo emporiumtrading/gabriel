@@ -85,7 +85,9 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url, autom
     valid_uuid(evidence_id)
     require(type(evidence_digest) is str and re.fullmatch(r'[0-9a-f]{64}',evidence_digest) is not None)
     page = strict_source(source_url)
-    require(type(snapshot) is dict and set(snapshot) == DISCOVERY_KEYS)
+    require(type(snapshot) is dict)
+    extra = {"link_roles"} if automatic and "link_roles" in snapshot else set()
+    require(set(snapshot) == DISCOVERY_KEYS | extra)
     require(snapshot['identification'] == 'page-reported, unverified')
     require(snapshot['coverage'] == 'partial; visible top-frame links only')
     require(type(snapshot['title']) is str and len(snapshot['title']) <= 160)
@@ -96,13 +98,21 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url, autom
     require(all(type(x) is str and len(x) <= 1024 for x in links))
     require(len(canonical(snapshot)) <= 131072)
     origin=(page.scheme,page.netloc)
+    link_roles = {}
+    if extra:
+        from gabriel.identity.local_investigation import MODULES
+        roles=snapshot["link_roles"]
+        require(type(roles) is list and len(roles)==len(links))
+        require(all(r is None or (type(r) is str and r in MODULES) for r in roles))
+        for link,role in zip(links,roles):
+            link_roles[link]=role if link_roles.get(link,role)==role else None
     admitted=[]
     for url in links:
         if url != source_url and candidate(url, origin) and url not in admitted:
             admitted.append(url)
     if automatic:
         from gabriel.identity.local_investigation import distinct_sections
-        admitted=distinct_sections("https://"+page.netloc,admitted)
+        admitted=distinct_sections("https://"+page.netloc,admitted,link_roles)
     admitted=admitted[:MAX_CANDIDATES]
     labels=' '.join([snapshot['title'],*snapshot['headings']]).lower()
     hints=[family for family,pattern in (
@@ -125,6 +135,7 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url, autom
         observed_link_count=len(links),
         read_only_candidate_count=len(admitted),
         read_only_candidates=admitted,
+        **({"candidate_roles":{url:link_roles[url] for url in admitted if link_roles.get(url)}} if link_roles else {}),
         status='analyst_review_required' if admitted else 'no_supported_navigation_candidates',
         console_vendor='unknown',
         console_semantics='unverified',

@@ -122,12 +122,13 @@ async function persist(values, revision) {
 
 function safeURL(value) { return approvedURL(value); }
 
-async function checkedLayout(selected, previous) {
-  const values=await chrome.scripting.executeScript({target:{tabId:selected.tab_id,documentIds:[selected.document_id]},func:inspectConsole});
+async function checkedLayout(selected, previous, localReview) {
+  const values=await chrome.scripting.executeScript({target:{tabId:selected.tab_id,documentIds:[selected.document_id]},func:inspectConsole,args:[localReview===true]});
   if (values.length!==1 || values[0].frameId!==0 || values[0].documentId!==selected.document_id || !values[0].result)
     throw new Error("Console changed during discovery.");
   const survey=values[0].result;
-  const structure=JSON.stringify([survey.title,survey.headings,[...survey.links].sort()]);
+  const routes=survey.link_roles ? survey.links.map((url,i)=>[url,survey.link_roles[i]]) : [...survey.links];
+  const structure=JSON.stringify([survey.title,survey.headings,routes.sort()]);
   const signature=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(structure)))).join(".");
   if (previous && signature!==previous)
     throw new Error("Console layout changed. Coverage is partial. Check the account, version and read-only pages before pairing again.");
@@ -334,7 +335,7 @@ async function handle(message) {
       const {monitoring: schedule}=await storage.get("monitoring");
       const discovery=message.monitorTick && schedule?.mode==="discover";
       const layouts={...schedule?.layouts};
-      if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url]);
+      if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
       const queue=discovery ? [...schedule.queue] : plan.destinations;
       if (session.local_investigation && !discovery) throw new Error("Automatic scope changed.");
       const start=discovery ? schedule.cursor % queue.length : 0;
@@ -401,13 +402,13 @@ async function handle(message) {
             stillCurrent(revision);
             await request(session,"heartbeat",{context:wireContext(selected)});
           }
-          const checked=await checkedLayout(selected,layouts[selected.page_url]);
+          const checked=await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
           layouts[selected.page_url]=checked.signature;
           stillCurrent(revision);
         }
         const receipt=await capture(selected, session, revision, tour, intent, message.monitorTick === true);
         if (discovery) {
-          const {survey}=await checkedLayout(selected,layouts[selected.page_url]);
+          const {survey}=await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
           if (receipt) {
             const orientation=await request(session,"orientation-review",{context:wireContext(selected),observation_id:receipt.observation_id,snapshot:survey});
             stillCurrent(revision);

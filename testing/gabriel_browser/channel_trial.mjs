@@ -1,6 +1,6 @@
 // Real channel scheduling and case-room decisions. Simulated browser, network and clock ticks.
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {randomUUID,randomInt} from "node:crypto";
 import {createInterface} from "node:readline";
 import {once} from "node:events";
@@ -9,11 +9,13 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching"].includes(variant);
 const timing=["sync","retry","shuffled","reordered"].includes(variant);
-const mixed=variant==="audit-mixed";
+const control=variant==="audit-control";
+const labeled=control||variant==="audit-labels";
+const mixed=labeled||variant==="audit-mixed";
 const jobs=Array.from({length:3},()=>randomUUID());
 const keys=[0,1,2];
 const receivers=[1,2,0];
-const permission=[0,1];
+const permission=control?[0,1,2]:[0,1];
 const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
 const separate=returning||variant.startsWith("decision-");
 const exercise=separate?variant.slice(9):variant;
@@ -175,8 +177,23 @@ if(delivery){
     sources[1].cloud="Policy records";
     const approval=audit("approval",variant==="audit-approved"?"approved":"denied",7,0);
     sources[0].audit=variant==="audit-unrelated"?approval.replace(job,randomUUID()):approval;
-    if(mixed) sources[0].audit=approval.split("\n")[0]+"\n"+permission.map(k=>audit("approval",k?"approved":"denied",7,0).replace(job,jobs[k]).split("\n")[1]).join("\n");
+    if(control) sources[2].reference=approval.replace(job,randomUUID());
+    if(mixed) sources[0].audit=approval.split("\n")[0]+"\n"+permission.map(k=>audit("approval",control||k?"approved":"denied",7,0).replace(job,jobs[k]).split("\n")[1]).join("\n");
   }
+}
+const labels={alerts:"Critical alerts",assets:"Patch findings",audit:"Entitlement decisions",history:"Incident timeline",
+  reports:"Evidence integrity",traffic:"Network flows",trends:"Sensor coverage",cloud:"Build provenance",
+  logs:"Activity records",events:"Security events",policies:"Cloud compliance",devices:"Asset inventory",
+  backups:"Restore readiness",dependencies:"Response dependencies",threats:"Indicator matches",
+  detections:"Rule validation",endpoints:"Memory artifacts"};
+const aliases={},captions={},surveys={};
+for(const name of Object.keys(labels)){
+  aliases[name]=labeled?"docs/view-"+randomUUID().slice(0,8):name;
+  captions[aliases[name]]=labels[name];
+}
+if(labeled)for(const source of sources)for(const name of Object.keys(source)){
+  if(!aliases[name])continue;
+  source[aliases[name]]=source[name];delete source[name];
 }
 const tabs=new Map(),visits=[];
 const expiry=new Date(Date.now()+600000).toISOString();
@@ -185,8 +202,8 @@ const leaf=url=>new URL(url).pathname.slice(1);
 function links(tab){
   const pages=tab.pages;
   // The last record is hidden behind a second level and has no role-specific URL.
-  const visible=returning&&tab.id===0&&tab.page==="overview"?["alerts"]:
-    returning&&tab.id===0&&tab.page==="alerts"?pages.filter(p=>!["alerts","reference"].includes(p)):
+  const visible=returning&&tab.id===0&&tab.page==="overview"?[aliases.alerts]:
+    returning&&tab.id===0&&tab.page===aliases.alerts?pages.filter(p=>![aliases.alerts,"reference"].includes(p)):
     tab.page==="overview"?pages.filter(x=>x!=="reference"):tab.page==="metrics"?["reference"]:[];
   return [...visible.map(p=>origin(tab.id)+p),origin(tab.id)+"delete","https://other.invalid/audit"];
 }
@@ -201,10 +218,11 @@ globalThis.chrome={
       t.page=leaf(url);t.doc=randomUUID();
     }
   },
-  scripting:{async executeScript({target,func}){
+  scripting:{async executeScript({target,func,args}){
     const t=tabs.get(target.tabId),page_url=origin(t.id)+t.page;
+    if(labeled&&func.name==="inspectConsole")assert.deepEqual(args,[true]);
     const results={
-      inspectConsole:{title:"Review",headings:["Summary"],links:links(t),identification:"page-reported, unverified",coverage:"partial; visible top-frame links only"},
+      inspectConsole:labeled?surveys[page_url]:{title:"Review",headings:["Summary"],links:links(t),identification:"page-reported, unverified",coverage:"partial; visible top-frame links only"},
       inspectEventSection:null,
       inspectPage:{page_url,content:"Observer\n"+sources[t.id][t.page]},
       inspectNavigationIdentity:{page_url,account_label:"Observer"}
@@ -232,10 +250,11 @@ globalThis.fetch=async(url,options)=>{
     case "observe":
       tab.receipt={observation_id:randomUUID(),evidence_id:randomUUID()};
       tab.content=body.content;
-      visits.push([id,tab.page,tab.hints.includes(body.context.page_url)]);
       result=tab.receipt;break;
     case "orientation-review":
       assert.equal(body.observation_id,tab.receipt.observation_id);
+      // Receipt order across tabs can differ from the order of review publication.
+      visits.push([id,tab.page,tab.hints.includes(body.context.page_url)]);
       result=await rpc(id,"review",{url:body.context.page_url,survey:body.snapshot,content:tab.content});break;
     default:throw Error(op);
   }
@@ -251,6 +270,14 @@ try {
       remove:async key=>{delete data[key];},clear:async()=>{for(const key in data)delete data[key];}};
     const api=createChannel(storage,id);
     tabs.set(id,{id,doc,pages,page:"overview",api,data});
+    if(labeled){
+      const pagesToRender=Object.fromEntries(Object.keys(source).map(page=>[
+        origin(id)+page,links({id,pages,page}).map(url=>[url,captions[leaf(url)]||"Permission history"])
+      ]));
+      const result=spawnSync("python3",["-B","testing/gabriel_browser/navigation_labels.py"],{input:JSON.stringify(pagesToRender),encoding:"utf8"});
+      assert.equal(result.status,0,result.stderr);
+      Object.assign(surveys,JSON.parse(result.stdout));
+    }
     await api.handle({operation:"monitor-start",mode:"discover",approved:true});
   }
   for(let tick=0;tick<12;tick++){
@@ -267,6 +294,13 @@ try {
     await new Promise(resolve=>setTimeout(resolve,250));
   }while(Date.now()<limit);
   const {report,captures,...evidence}=output;
+  if(labeled){
+    const roles=new Set(Object.values(surveys).flatMap(s=>s.link_roles||[]).filter(Boolean));
+    assert.equal(roles.size,13);
+    assert(!JSON.stringify(surveys).includes("Entitlement decisions"));
+    evidence.label_roles=[...roles].sort();
+    evidence.requested_audit=aliases.audit;
+  }
   console.log(JSON.stringify({variant,visits,...evidence,...(timing?{minutes,blocked}:{})}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
@@ -338,26 +372,36 @@ try {
       }
     }
   }else if(mixed){
-    const i=visits.findIndex(([id,page])=>id===0&&page==="audit");
+    const i=visits.findIndex(([id,page])=>id===0&&page===aliases.audit);
     assert(i>2&&visits[i][2]);
     assert.equal(output.ready,13);
     assert.equal(output.pending,0);
-    assert.equal(output.action,"Prompt review");
-    assert.deepEqual(output.cited,[1,3,i+1]);
+    assert.equal(output.action,control?"Verify approved scope":"Prompt review");
+    if(control)assert(visits.some(([id,page])=>id===2&&page==="reference"));
+    const sender=visits.findIndex(([id,page])=>id===0&&page==="overview")+1;
+    const receiver=visits.findIndex(([id,page])=>id===2&&page==="overview")+1;
+    const requested=[sender,receiver].sort((a,b)=>a-b);
+    assert.deepEqual(output.cited,[...requested,i+1]);
     assert.equal(output.transfer_records.length,3);
-    assert.deepEqual(output.authorization_checks,keys.map(k=>({state:["denied","approved","unanswered"][k],requested:[1,3],returned:i+1})));
+    const checks=output.authorization_checks.filter(x=>x.returned===i+1);
+    assert.deepEqual(checks,keys.map(k=>({state:control?"approved":["denied","approved","unanswered"][k],requested,returned:i+1})));
+    for(const check of output.authorization_checks.filter(x=>x.returned!==i+1)){
+      assert(labeled && ["reference","details","metrics"].includes(visits[check.returned-1][1]));
+      assert.equal(check.state,"unanswered");
+      assert(!output.cited.includes(check.returned));
+    }
     for(const k of keys){
-      const record=output.transfer_records.find(r=>r.positions["1"][0]===keys.indexOf(k)+1);
-      assert.equal(record.authority,["denied","approved","unknown"][k]);
-      assert.equal(record.choice,["escalate","scope","authority"][k]);
-      assert.deepEqual(record.positions["3"],[receivers.indexOf(k)+1]);
-      if(k===2)assert.equal(record.positions[i+1],undefined);
+      const record=output.transfer_records.find(r=>r.positions[sender][0]===keys.indexOf(k)+1);
+      assert.equal(record.authority,control?"approved":["denied","approved","unknown"][k]);
+      assert.equal(record.choice,control?"scope":["escalate","scope","authority"][k]);
+      assert.deepEqual(record.positions[receiver],[receivers.indexOf(k)+1]);
+      if(!control&&k===2)assert.equal(record.positions[i+1],undefined);
       else assert.deepEqual(record.positions[i+1],[permission.indexOf(k)+1]);
       assert(!report.includes(jobs[k]));
     }
     assert(report.includes("Validated transfer records"));
   }else if(returning){
-    const visit=visits.findIndex(([id,page])=>id===0&&page==="audit");
+    const visit=visits.findIndex(([id,page])=>id===0&&page===aliases.audit);
     assert(visit>2);
     assert.equal(output.ready,13);
     assert.equal(output.pending,0);

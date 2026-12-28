@@ -3100,15 +3100,19 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         if include_delivery:
             transfer_refs["Receiver" if index else "Sender"] = response["result"]["evidence_id"]
         returning = follow_audit and index == 0 and not delayed
-        dest=tab['page_url'].replace('/security','/audit' if returning else '/alerts')
+        dest=tab['page_url'].replace('/security','/docs/view-quartz' if returning else '/alerts')
         def prepare(url):
             return extension_call(server,'navigation-prepare',dict(context=tab,request_id=str(uuid4()),destination_url=url),token)
         assert prepare(dest)[0]==403
         snapshot=dict(title='Generated alerts',headings=['Events'],links=[dest,dest+'?filter=all'],identification='page-reported, unverified',
             coverage='partial; visible top-frame links only')
+        if returning:
+            snapshot["link_roles"]=["identity_access","identity_access"]
         body=dict(context=tab,observation_id=response['result']['observation_id'],snapshot=snapshot)
         code,review,_=extension_call(server,'orientation-review',body,token)
         assert code==200 and review['result']['investigation_views']==[tab['page_url'],dest]
+        if returning:
+            assert review["result"]["candidate_roles"]=={dest:"identity_access"}
         assert "timing_test" not in str(review)
         if delayed:
             import os
@@ -3142,7 +3146,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             code,obs,_=extension_call(server,"observe",dict(payload,sequence=2,content=text,context=updated,request_id=str(uuid4())),token)
             assert code==200
             transfer_refs["Approval"]=obs["result"]["evidence_id"]
-            code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[])),token)
+            code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[],link_roles=[])),token)
             assert code==200 and "transfer_inquiry" not in str(answer)
         assert extension_call(server,'ai-review',{},token)[0]==403
     if follow_audit:

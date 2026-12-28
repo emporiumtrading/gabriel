@@ -106,7 +106,25 @@ export function readOnlyURL(value) {
   return value;
 }
 
-export function inspectConsole() {
+export function inspectConsole(localReview=false) {
+  // Runs in an isolated document. Return closed role names only. Labels are
+  // untrusted routing clues, never evidence or navigation permissions.
+  const vocabulary = [
+    ["telemetry_health", /^(?:sensor|collector|ingestion|pipeline|telemetry) (?:health|status|coverage|availability|gaps)$/],
+    ["alert_triage", /^(?:active|open|recent|security|critical) alerts?$/],
+    ["incident_scoping", /^(?:incident|case|investigation) (?:timeline|overview|scope|history|queue)$/],
+    ["threat_intelligence", /^(?:indicator|threat|reputation) (?:intelligence|matches|feeds|reports)$/],
+    ["threat_hunting", /^(?:event|network|activity|connection|traffic|security) (?:logs|records|events|history|flows)$/],
+    ["dfir_evidence", /^(?:evidence|artifact|custody) (?:integrity|records|history|inventory|chain)$/],
+    ["detection_engineering", /^(?:detection|rule|analytic) (?:coverage|tests|quality|performance|validation)$/],
+    ["exposure_vulnerability", /^(?:asset|exposure|vulnerability|patch) (?:inventory|findings|status|overview|coverage)$/],
+    ["identity_access", /^(?:permission|access|identity|authentication|authorization|privilege|entitlement|grant|sign in) (?:history|audit|decisions|events|records|log|logs|trail|reviews)$/],
+    ["cloud_supply_chain", /^(?:cloud|workload|build|dependency) (?:provenance|posture|inventory|compliance|policies)$/],
+    ["response_remediation", /^(?:response|containment|remediation) (?:readiness|dependencies|plans|history)$/],
+    ["recovery_learning", /^(?:recovery|backup|restore) (?:checks|tests|history|health|status|readiness)$/],
+    ["malware_memory_exploit", /^(?:endpoint|process|memory|malware) (?:artifacts|analysis|tree|history|inventory|findings)$/]
+  ];
+  const roles=new Map();
   const headings=[];
   for (const node of Array.from(document.querySelectorAll("h1,h2,[role=heading]")).slice(0,12)) {
     if (node.closest('form,[contenteditable],[hidden],[aria-hidden="true"]') ||
@@ -153,10 +171,20 @@ export function inspectConsole() {
             !target.contains(root.elementFromPoint(x,y))) { visible=false; break; }
         target=root.host;
       }
-      if (visible && typeof node.href==="string") links.push(node.href);
+      if (visible && typeof node.href==="string") {
+        links.push(node.href);
+        if (localReview===true) {
+          const label=(node.innerText || "").trim().toLowerCase().replace(/[\s-]+/g," ");
+          const role=vocabulary.find(([,pattern])=>pattern.test(label))?.[0] || null;
+          roles.set(node.href,roles.has(node.href)&&roles.get(node.href)!==role ? null : role);
+        }
+      }
     }
   }
-  return {title:document.title.slice(0,160),headings,links:Array.from(new Set(links)).slice(0,100),
+  const unique=Array.from(new Set(links)).slice(0,100);
+  const hints=unique.map(link=>roles.get(link) || null);
+  return {title:document.title.slice(0,160),headings,links:unique,
+    ...(hints.some(Boolean)?{link_roles:hints}:{}),
     identification:"page-reported, unverified",coverage:"partial; visible top-frame links only"};
 }
 

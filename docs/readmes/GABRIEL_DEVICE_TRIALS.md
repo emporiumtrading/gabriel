@@ -703,3 +703,18 @@ Run `audit-mixed` with the Mac trial launcher. [Two randomized runs](../../testi
 Positions count validated transfer records in each capture, starting at one. They are not physical line numbers. Transfer labels are relative to the current report. The room joins records locally and passes the model only the four normalized observations. Identical inputs within a capture share an inference. Each recommendation retains its own capture and record references. The identity reviewer receives permission categories and chooses a follow-up. A late contradiction invalidates the affected recommendation. A malformed record with an identifiable transfer creates a gap for that transfer. An unidentifiable gap still prevents relying on all affected matches.
 
 Both runs returned 13 specialist reviews and 25 captures each. The urgent case recommendation was supported by the denied transfer. The other records required scope and authorization checks. These runs exercise a shared development template and simulated navigation. They do not prove generalization to unseen incidents or a model’s ability to join raw records independently. The existing reporting limit of 32 transfer groups and working set of 24 views still apply.
+
+### Following visible labels on unfamiliar routes
+
+The Mac trial launcher accepts `audit-labels` and `audit-control`. Each run uses three simulated tabs, 25 captures and 22 navigation candidates. Chromium renders the generated links and runs the extension's link collector offline. The trial simulates permissions, tab transport and evidence. The local supervisor and specialist reviewer run on the Mac. All 13 reviews returned in each run.
+
+For local investigations the extension recognizes a limited set of visible phrases across 13 roles. It sends role identifiers instead of link text. Duplicate conflicting captions produce no hint. Existing URL restrictions still apply. An explicit route takes priority. A hint can guide a follow-up on a previously observed eligible page within its tab. Only matching records can answer an authorization question.
+
+| Trial | Evidence | Recommendation | Decision captures |
+|---|---|---|---|
+| [Mixed permissions](../../testing/gabriel_browser/exams/device_followups/labels.json) | One denied, one approved, one missing | Prompt review of the denied transfer | 1, 3, 13 |
+| [False-positive control](../../testing/gabriel_browser/exams/device_followups/control.json) | Three approvals and a denial for an unrelated transfer | Verify approved scope | 1, 3, 13 |
+
+The initial development run reached the correct page through coverage but lost the request when heading analysis replaced link hints. The corrected collector keeps them separate. The trial now numbers captures in publication order because tabs run concurrently. It checks the sender, receiver and permission rows for each transfer. Misleading permission links remained unanswered and outside the decision citations. Both cases retained unknown incident status.
+
+These variations share an exercise template. They test follow-up routing and evidence binding under randomized paths and row orders. They do not establish independent incident discovery, unrestricted interface understanding or graduation. No model weights changed.

@@ -61,14 +61,35 @@ def module_role(link):
     return None
 
 
-def distinct_sections(origin, links):
+def hinted_role(link, hints):
+    # Explicit route semantics take precedence. An untrusted label cannot
+    # turn a neutral URL into a permitted destination.
+    role = hints.get(link)
+    return module_role(link) or (
+        role if isinstance(role, str) and role in MODULES else None
+    )
+
+
+def observed_role(link, tab, samples):
+    if role := module_role(link):
+        return role
+    digest = sha256(link.encode()).digest()
+    roles = {
+        s["candidates"][digest]
+        for s in samples
+        if s["tab"] == tab and digest in s.get("candidates", {})
+    }
+    return next(iter(roles)) if len(roles) == 1 else None
+
+
+def distinct_sections(origin, links, hints=None):
     """Consider one route per module before multiple variants of the same list."""
     seen = set()
     first, rest = [], []
     for link in links:
         if not section(origin, link):
             continue
-        role = module_role(link)
+        role = hinted_role(link, hints or {})
         (first if role and role not in seen else rest).append(link)
         seen.add(role)
     return first + rest
@@ -117,7 +138,7 @@ def order_views(orientation, report, tab=None, *, questions=()):
     }
 
     def priority(link):
-        role = module_role(link)
+        role = hinted_role(link, orientation.get("candidate_roles", {}))
         if link == source:
             return -2
         if followup and history_route(link):
@@ -742,7 +763,9 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         counts=counts[:10],
         page=sha256(orientation["source_url"].encode()).digest(),
         candidates={
-            sha256(url.encode()).digest(): module_role(url)
+            sha256(url.encode()).digest(): hinted_role(
+                url, orientation.get("candidate_roles", {})
+            )
             for url in allowed_links(orientation)
             if url != orientation["source_url"]
         },
@@ -1643,7 +1666,7 @@ class LocalRoom:
             if page in seen:
                 continue
             for question in questions:
-                if question["recipient"] == module_role(link):
+                if question["recipient"] == observed_role(link, item["tab"], samples):
                     key = item["tab"], page, question["sender"], question["step"]
                     if question.get("handoff") or question.get("inquiry"):
                         key += (tuple(question["evidence"]),)
@@ -1728,9 +1751,10 @@ class LocalRoom:
         )
         options = list(
             dict.fromkeys(
-                module_role(link)
+                role
                 for link in [*links, *earlier]
-                if module_role(link) and sha256(link.encode()).digest() not in seen
+                if sha256(link.encode()).digest() not in seen
+                and (role := observed_role(link, item["tab"], samples))
             )
         )
         # A past question may rank only an observed, unvisited destination.
@@ -1919,7 +1943,11 @@ class LocalRoom:
             if self.reviews:
                 self.followups = followups
                 self._track(item, samples, questions, candidates)
-            role = module_role(candidates[0]) if candidates else None
+            role = (
+                observed_role(candidates[0], item["tab"], samples)
+                if candidates
+                else None
+            )
             # Keep the reason at observation time. Only aggregate counts and
             # fixed role names may leave the navigation channel.
             checking_state = bool(
@@ -2012,6 +2040,7 @@ class LocalRoom:
                 url for url in sorted(routes)
                 if sha256(url.encode()).digest() not in seen
             ]
+            roles = {url: observed_role(url, tab, self.samples) for url in available}
             offered = {}
             # A receipt on another tab can reopen a question on the sender's
             # tab. Derive the hint anew so a withdrawn review cannot persist.
@@ -2020,7 +2049,7 @@ class LocalRoom:
                 owner = group.get("followup_owner")
                 if owner and here.intersection(group["evidence"]):
                     for url in available:
-                        if module_role(url) == owner:
+                        if roles[url] == owner:
                             offered.setdefault(url, [])
             for q in sorted(
                 questions,
@@ -2031,7 +2060,7 @@ class LocalRoom:
                 ),
             ):
                 for url in available:
-                    if module_role(url) == q["recipient"]:
+                    if roles[url] == q["recipient"]:
                         offered.setdefault(url, []).append(q)
             latest = next((s for s in reversed(self.samples) if s["tab"] == tab), None)
             if latest:
@@ -2045,7 +2074,7 @@ class LocalRoom:
                     ) == decision and lead not in decision.get("pending", ()):
                         for url in available:
                             if (
-                                module_role(url) == lead
+                                roles[url] == lead
                                 and sha256(url.encode()).digest()
                                 not in latest["candidates"]
                             ):
@@ -2053,7 +2082,7 @@ class LocalRoom:
                     offered = dict(
                         sorted(
                             offered.items(),
-                            key=lambda entry: module_role(entry[0]) != lead,
+                            key=lambda entry: roles[entry[0]] != lead,
                         )
                     )
             if offered:
@@ -2064,7 +2093,7 @@ class LocalRoom:
                     self.audit_hints[tab] = {
                         url: binding
                         for url in offered
-                        if module_role(url) == "identity_access"
+                        if roles[url] == "identity_access"
                     }
                 self.tick_questions[tab] = offered
             return list(offered)

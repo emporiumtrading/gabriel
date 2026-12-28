@@ -17,6 +17,8 @@ def main():
         "variant",
         choices=[
             "audit-mixed",
+            "audit-labels",
+            "audit-control",
             "audit-approved",
             "audit-denied",
             "audit-unrelated",

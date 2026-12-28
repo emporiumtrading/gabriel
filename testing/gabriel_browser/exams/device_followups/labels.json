@@ -1,0 +1,506 @@
+{
+  "scope": "Synthetic audit-labels. Chromium rendered local navigation links, simulated tab transport, permissions and case evidence. Visit numbers follow room publication order. No provider calls.",
+  "run": {
+    "variant": "audit-labels",
+    "visits": [
+      [
+        0,
+        "overview",
+        false
+      ],
+      [
+        1,
+        "overview",
+        false
+      ],
+      [
+        2,
+        "overview",
+        false
+      ],
+      [
+        0,
+        "docs/view-b741a6c7",
+        false
+      ],
+      [
+        1,
+        "docs/view-9d3ebe84",
+        false
+      ],
+      [
+        2,
+        "metrics",
+        false
+      ],
+      [
+        0,
+        "docs/view-7c077a5e",
+        true
+      ],
+      [
+        1,
+        "docs/view-eebaf84c",
+        true
+      ],
+      [
+        2,
+        "docs/view-34495093",
+        true
+      ],
+      [
+        0,
+        "details",
+        true
+      ],
+      [
+        1,
+        "docs/view-fa772ea9",
+        true
+      ],
+      [
+        2,
+        "reference",
+        true
+      ],
+      [
+        0,
+        "docs/view-bdbf4863",
+        true
+      ],
+      [
+        1,
+        "docs/view-882ec04b",
+        true
+      ],
+      [
+        2,
+        "docs/view-029ed8a0",
+        true
+      ],
+      [
+        0,
+        "metrics",
+        true
+      ],
+      [
+        1,
+        "docs/view-b3a1f4a4",
+        true
+      ],
+      [
+        2,
+        "docs/view-7968e27d",
+        false
+      ],
+      [
+        0,
+        "reference",
+        true
+      ],
+      [
+        2,
+        "docs/view-ac793f9a",
+        true
+      ],
+      [
+        0,
+        "docs/view-9ddadb26",
+        true
+      ],
+      [
+        2,
+        "docs/view-bf340daa",
+        false
+      ],
+      [
+        0,
+        "docs/view-0b4724c1",
+        true
+      ],
+      [
+        0,
+        "docs/view-76507efb",
+        true
+      ],
+      [
+        0,
+        "docs/view-5ae8dddd",
+        true
+      ]
+    ],
+    "ready": 13,
+    "pending": 0,
+    "decisions": [
+      [
+        "route",
+        "alert_triage"
+      ],
+      [
+        "route",
+        "exposure_vulnerability"
+      ],
+      [
+        "route",
+        "identity_access"
+      ],
+      [
+        "route",
+        "exposure_vulnerability"
+      ],
+      [
+        "route",
+        "cloud_supply_chain"
+      ],
+      [
+        "route",
+        "detection_engineering"
+      ],
+      [
+        "route",
+        "identity_access"
+      ],
+      [
+        "route",
+        "cloud_supply_chain"
+      ],
+      [
+        "route",
+        "identity_access"
+      ],
+      [
+        "route",
+        "identity_access"
+      ],
+      [
+        "route",
+        "threat_hunting"
+      ],
+      [
+        "route",
+        "response_remediation"
+      ],
+      [
+        "route",
+        "identity_access"
+      ],
+      [
+        "route",
+        "threat_hunting"
+      ],
+      [
+        "route",
+        "malware_memory_exploit"
+      ],
+      [
+        "route",
+        "identity_access"
+      ],
+      [
+        "evidence",
+        "incident_scoping"
+      ],
+      [
+        "route",
+        "malware_memory_exploit"
+      ],
+      [
+        "route",
+        "dfir_evidence"
+      ],
+      [
+        "route",
+        "recovery_learning"
+      ],
+      [
+        "route",
+        "telemetry_health"
+      ],
+      [
+        "evidence",
+        "recovery_learning"
+      ],
+      [
+        "route",
+        "dfir_evidence"
+      ],
+      [
+        "route",
+        "threat_hunting"
+      ],
+      [
+        "none",
+        null
+      ]
+    ],
+    "identity_citations": [
+      1,
+      3,
+      13
+    ],
+    "audit_history": [
+      [
+        10,
+        [
+          "unanswered",
+          "unanswered",
+          "unanswered"
+        ]
+      ],
+      [
+        12,
+        [
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered"
+        ]
+      ],
+      [
+        13,
+        [
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "approved",
+          "denied"
+        ]
+      ],
+      [
+        19,
+        [
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "unanswered",
+          "approved",
+          "denied",
+          "unanswered"
+        ]
+      ]
+    ],
+    "unavailable": [],
+    "trace_history": [],
+    "traces": [],
+    "tests": [
+      {
+        "result": "observed",
+        "revision": false,
+        "followup": null,
+        "peer": null,
+        "reviewer": null,
+        "summary": "Gabriel tested authentication before process within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity.",
+        "cited": [
+          17,
+          21
+        ]
+      }
+    ],
+    "coverage": {
+      "candidates": 22,
+      "uncaptured": 0,
+      "unassigned": 0,
+      "roles": {}
+    },
+    "authorization_checks": [
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 10
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 10
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 10
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 12
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 12
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 12
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 13
+      },
+      {
+        "state": "approved",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 13
+      },
+      {
+        "state": "denied",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 13
+      },
+      {
+        "state": "unanswered",
+        "requested": [
+          1,
+          3
+        ],
+        "returned": 19
+      }
+    ],
+    "transfer_records": [
+      {
+        "positions": {
+          "1": [
+            3
+          ],
+          "3": [
+            1
+          ],
+          "13": [
+            2
+          ]
+        },
+        "authority": "denied",
+        "choice": "escalate"
+      },
+      {
+        "positions": {
+          "1": [
+            1
+          ],
+          "3": [
+            2
+          ]
+        },
+        "authority": "unknown",
+        "choice": "authority"
+      },
+      {
+        "positions": {
+          "1": [
+            2
+          ],
+          "3": [
+            3
+          ],
+          "13": [
+            1
+          ]
+        },
+        "authority": "approved",
+        "choice": "scope"
+      }
+    ],
+    "dispositions": [
+      {
+        "choice": "escalate",
+        "agreement": true
+      },
+      {
+        "choice": "authority",
+        "agreement": true
+      },
+      {
+        "choice": "scope",
+        "agreement": true
+      }
+    ],
+    "deliveries": [
+      "reported_delivery",
+      "reported_delivery",
+      "reported_delivery"
+    ],
+    "action": "Prompt review",
+    "status": "unknown",
+    "cited": [
+      1,
+      3,
+      13
+    ],
+    "sequences": [
+      {
+        "state": "ordered",
+        "events": [
+          [
+            "authentication",
+            "success"
+          ],
+          [
+            "process",
+            "observed"
+          ],
+          [
+            "file",
+            "observed"
+          ],
+          [
+            "network",
+            "observed"
+          ]
+        ]
+      }
+    ],
+    "label_roles": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "requested_audit": "docs/view-bdbf4863"
+  }
+}
