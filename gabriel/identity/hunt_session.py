@@ -491,6 +491,7 @@ class Hunt:
         self.focus = {}
         self.focus_size = 0
         self.focus_history = []
+        self.live_handoffs = []
         self.follow_requests = []
         self.matched_context = set()
         self.blocked = frozenset(blocked)
@@ -1601,6 +1602,7 @@ class Hunt:
             disposition=hunt_challenges.disposition(challenges, incomplete=incomplete),
             proposed=proposed,
             focus_history=self.focus_history,
+            **({"live_handoffs": self.live_handoffs} if self.live_handoffs else {}),
             requests=([self.resource_request] if self.resource_request else [])
             + self.requests
             + self.follow_requests,
@@ -1630,7 +1632,7 @@ class Hunt:
         )
 
 
-def _restore(receipts, blocked=(), *, priorities=None):
+def _restore(receipts, blocked=(), *, priorities=None, handoffs=None):
     """Reconstruct a local review only if templates and every table digest still match."""
     h = Hunt(
         blocked,
@@ -1645,6 +1647,16 @@ def _restore(receipts, blocked=(), *, priorities=None):
         if receipt["stage"].startswith("follow_open_"):
             h.open_review = True
         choices = h.choices()
+        if handoffs and len(h.live_handoffs) < len(handoffs):
+            turn = handoffs[len(h.live_handoffs)]
+            if type(turn) is not dict or set(turn) != {"size", "requests"}:
+                raise ValueError("Invalid recorded handoff")
+            if type(turn["size"]) is not int:
+                raise ValueError("Invalid handoff size")
+            if turn["size"] == len(h.receipts):
+                h.live_handoffs.append(
+                    restore_handoff(h, choices, receipt["stage"], turn["requests"])
+                )
         preferred = receipt["stage"] if receipt["stage"] in choices else None
         if preferred == "window" and "share_window" in choices:
             login = h.share_option[1]
@@ -1715,25 +1727,77 @@ def _restore(receipts, blocked=(), *, priorities=None):
         if any(actual[k] != receipt[k] for k in ("ref", "rows", "digest")):
             raise ValueError("receipt mismatch")
         actual["at"] = receipt["at"]
+    if handoffs is not None and (
+        type(handoffs) is not list
+        or not handoffs
+        or len(h.live_handoffs) != len(handoffs)
+    ):
+        raise ValueError("Missing handoff checkpoint")
     return h
 
 
-def replay(receipts, blocked=(), *, priorities=None):
-    report = _restore(receipts, blocked, priorities=priorities).report()
+def replay(receipts, blocked=(), *, priorities=None, handoffs=None):
+    report = _restore(
+        receipts, blocked, priorities=priorities, handoffs=handoffs
+    ).report()
     report["replayed"] = True
     return report
 
 
-def resume_review(receipts, blocked, *, priorities=None, inherited=None):
+def resume_review(receipts, blocked, *, priorities=None, inherited=None, handoffs=None):
     """Validate the entire original chain before enabling new follow-ups."""
     if not receipts:
         raise ValueError("Missing prior review")
-    h = _restore(receipts, blocked, priorities=priorities)
+    h = _restore(receipts, blocked, priorities=priorities, handoffs=handoffs)
     if h.receipts != receipts:
         raise ValueError("Prior review mismatch")
     h.prior_count = len(receipts) if inherited is None else inherited
     h.adaptive = h.open_review = True
     return h
+
+
+def last_feedback(h):
+    """Send a result back before the next assignment, without any row content."""
+    if not h.receipts or not h.receipts[-1]["stage"].startswith("follow_open_"):
+        return None
+    ref = h.receipts[-1]["ref"]
+    result = h.follow_checks[-1]
+    if result["evidence"][-1] != ref:
+        raise ValueError("Unbound follow-up")
+    reviewers = [result["role"]]
+    if h.focus_history and h.focus_history[-1]["ref"] == ref:
+        reviewers.extend(h.focus_history[-1]["reviewers"])
+    return dict(
+        owner=result["role"],
+        reviewers=list(dict.fromkeys(reviewers)),
+        matches=result["metrics"]["new_matches"],
+        size=len(h.receipts),
+    )
+
+
+def restore_handoff(h, choices, successor, requests):
+    """Reconstruct everything except untrusted reviewer preferences from the tables."""
+    event = last_feedback(h)
+    if (
+        not event
+        or not h.focus
+        or len(h.receipts) < h.focus_size
+        or successor not in choices
+        or not all(stage.startswith("follow_open_") for stage in choices)
+        or type(requests) is not dict
+        or set(requests) != set(event["reviewers"])
+    ):
+        raise ValueError("Invalid specialist checkpoint")
+    offered = [s.removeprefix("follow_open_") for s in choices]
+    if any(value not in [None, "unavailable", *offered] for value in requests.values()):
+        raise ValueError("Unavailable specialist request")
+    del event["reviewers"]
+    return dict(
+        event,
+        requests=requests,
+        offered=offered,
+        selected=successor.removeprefix("follow_open_"),
+    )
 
 
 def serve():
@@ -1790,6 +1854,7 @@ def serve():
                 json.dumps(
                     dict(
                         supervision=h.choices(),
+                        feedback=last_feedback(h) if h.open_review else None,
                         observations=list(hunt_reasoning.observations(partial))
                         if h.open_review
                         else [],

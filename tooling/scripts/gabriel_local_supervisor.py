@@ -234,7 +234,7 @@ class Supervisor:
             options, "Choose an unvisited view for telemetry coverage.", check
         )
 
-    def stage(self, packet, check, *, comparison=None):
+    def stage(self, packet, check, *, comparison=None, handoff=None):
         check()
         if (
             set(packet["skills"]) != ROLES
@@ -280,6 +280,10 @@ class Supervisor:
                 + describe_test(comparison)
                 + ". Shared labels are tentative. Seek a disconfirming check. "
             )
+        if handoff:
+            from tooling.scripts.gabriel_handoff import brief
+
+            context += brief(handoff)
         if len(choices) == 1:
             return choices[0]
         prefix = (

@@ -342,6 +342,7 @@ def run(
     if any(not isinstance(name, str) or name.startswith("-") for name in blocked):
         raise Halt("Invalid stage exclusion")
     prior = []
+    saved_focus = False
     if priorities is not None and resume_from is None:
         raise Halt("Specialist priorities require an approved continuation")
     if resume_from is not None:
@@ -355,8 +356,13 @@ def run(
                 "Continuation needs separate approval and a fresh output archive"
             )
         prior = resume_from.continuation(case, origin, blocked)
+        prior_scope = resume_from.recover()
+        archived_focus = prior_scope.get("priorities")
         if priorities is None:
-            priorities = resume_from.recover().get("priorities")
+            priorities = archived_focus
+        saved_focus = archived_focus is not None and archived_focus == priorities
+        if (prior_scope.get("terminal") or {}).get("handoffs_v1") and not saved_focus:
+            raise Halt("Continuation must preserve the original specialist citations")
         if priorities is not None:
             from gabriel.identity.hunt_reasoning import check_priorities
 
@@ -394,7 +400,7 @@ def run(
     if search_approved is True:
         identify_search(source, origin)
     if specialist_model and (
-        priorities is not None
+        (priorities is not None and not (saved_focus and supervisor))
         or not open_review
         or archive is None
         or (not prior and not supervisor)
@@ -434,11 +440,15 @@ def run(
     reviews = []
     comparisons = []
     raised_changes = {}
+    handoffs = []
+    pending_handoff = None
     if prior:
         from gabriel.identity.hunt_comparison import rebuild
 
-        terminal = resume_from.recover()["terminal"]
+        terminal = prior_scope["terminal"]
         comparisons = rebuild(prior, terminal.get("comparisons_v1", []))
+        if terminal.get("handoffs_v1") and not specialist_model:
+            handoffs = list(resume_from.replay(image)["live_handoffs"])
     if specialist_model:
         from tooling.scripts.gabriel_local_supervisor import specialist_round
         from gabriel.identity.hunt_reasoning import local_observations
@@ -460,13 +470,15 @@ def run(
             snapshot = resume_from.replay(image, include_pending=True)
             if snapshot["receipts"] != prior:
                 raise Halt("Continuation changed during review")
-            priorities, reviews = specialist_round(
-                specialist_model,
-                snapshot,
-                check,
-                progress,
-                pending=snapshot["pending_refs"],
-            )
+            handoffs = list(snapshot.get("live_handoffs", []))
+            if not saved_focus:
+                priorities, reviews = specialist_round(
+                    specialist_model,
+                    snapshot,
+                    check,
+                    progress,
+                    pending=snapshot["pending_refs"],
+                )
             check()
     if archive is not None:
         retain_verifier(image)
@@ -603,6 +615,9 @@ def run(
             msg = json.loads(line)
             if "accepted" in msg and archive is not None:
                 archive.append(msg["accepted"])
+                if pending_handoff:
+                    handoffs.append(pending_handoff)
+                    pending_handoff = None
                 engine.stdin.write(json.dumps({"saved": msg["accepted"]["ref"]}) + "\n")
                 engine.stdin.flush()
                 continue
@@ -653,8 +668,9 @@ def run(
                         engine.stdin.flush()
                         continue
                     comparison = None
+                    handoff = None
                     if (
-                        reviews
+                        (reviews or saved_focus)
                         and specialist_model
                         and msg["supervision"]
                         and all(
@@ -671,6 +687,24 @@ def run(
                             != snapshot["receipts"]
                         ):
                             raise Halt("Specialist checkpoint changed")
+                        if msg.get("feedback"):
+                            from tooling.scripts.gabriel_handoff import consult
+
+                            def requesting(role):
+                                panel.locator("#status").evaluate(
+                                    "(n,t)=>n.textContent=t",
+                                    role.replace("_", " ").title()
+                                    + " · evaluating the next check",
+                                )
+
+                            handoff = consult(
+                                specialist_model,
+                                msg,
+                                saved,
+                                check,
+                                requesting,
+                                history=handoffs,
+                            )
                         refreshed = reassess(saved, comparisons)["current"]
                         comparison = design(specialist_model, saved, check, refreshed)
                         if comparison:
@@ -698,11 +732,16 @@ def run(
                                 comparison["field"],
                             )
                             raised_changes[key] = comparison["changes"]
-                    stage = (
-                        supervisor.stage(msg, check, comparison=comparison)
-                        if comparison
-                        else supervisor.stage(msg, check)
-                    )
+                    hints = {}
+                    if comparison:
+                        hints["comparison"] = comparison
+                    if handoff:
+                        hints["handoff"] = handoff
+                    stage = supervisor.stage(msg, check, **hints)
+                    if handoff:
+                        pending_handoff = dict(
+                            handoff, selected=stage.removeprefix("follow_open_")
+                        )
                     check()
                     active = [
                         name.replace("_", " ") for name, n in msg["skills"].items() if n
@@ -761,11 +800,21 @@ def run(
                     report["specialist_sources"] = local_observations(snapshot)
                     report["specialist_model_used"] = True
                     report["model_used"] = True
+                if handoffs:
+                    report["live_handoffs"] = handoffs
+                    if handoffs[-1]["size"] >= len(prior) and any(
+                        value != "unavailable"
+                        for turn in handoffs
+                        if turn["size"] >= len(prior)
+                        for value in turn["requests"].values()
+                    ):
+                        report["specialist_model_used"] = True
+                        report["model_used"] = True
                 report["interruption"] = failure
                 if archive is not None:
                     archive.finish(report)
                 if (
-                    reviews
+                    (reviews or (saved_focus and specialist_model and jobs))
                     and not failure
                     and (
                         report.get("focus_history")

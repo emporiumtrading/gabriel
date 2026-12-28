@@ -1,0 +1,29 @@
+{
+  "batch": "5875075c6cf0a35590e4c5bc4b489336685417fe2ce0e76f68590291a31664f9",
+  "answers": [
+    {
+      "lead": "identity_access",
+      "label": "gap"
+    },
+    {
+      "lead": "identity_access",
+      "label": "attack"
+    },
+    {
+      "lead": "identity_access",
+      "label": "benign"
+    },
+    {
+      "lead": "identity_access",
+      "label": "gap"
+    },
+    {
+      "lead": "identity_access",
+      "label": "attack"
+    },
+    {
+      "lead": "identity_access",
+      "label": "gap"
+    }
+  ]
+}

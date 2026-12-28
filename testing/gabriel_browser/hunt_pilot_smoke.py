@@ -16,6 +16,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
     fresh = bool(
         transfer and supervisor and os.environ.get("GABRIEL_TEST_FRESH_TEAM") == "1"
     )
+    branching = fresh and os.environ.get("GABRIEL_TEST_BRANCHING") == "1"
     ctx = browser.new_context(service_workers="block")
     source = ctx.new_page()
     panel = ctx.new_page()
@@ -120,6 +121,28 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                             dict(alt, device="test-94", access="share_event"),
                         ]
                     )
+                    if branching:
+                        # Independent devices leave a real choice after the
+                        # first follow-up, whichever destination is selected.
+                        import secrets
+
+                        sender = "test-" + str(1000 + secrets.randbelow(1000))
+                        target = "test-" + str(2000 + secrets.randbelow(1000))
+                        other = dict(
+                            values, device=sender, destination=target, sourcehost=sender
+                        )
+                        rows.extend(
+                            [
+                                other,
+                                dict(
+                                    other,
+                                    device=target,
+                                    access="remote_login",
+                                    starttime="1760000105",
+                                    endtime="1760000106",
+                                ),
+                            ]
+                        )
             if "eventclass" in columns:
                 values.update(
                     device=re.search(r'device="(test-[0-9]+)"',spl)[1],
@@ -226,7 +249,9 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             if fresh:
                 packet = reopened.recover()["priorities"]
                 assert bundle["version"] == (
-                    "aggregate-review-v5"
+                    "aggregate-review-v6"
+                    if r.get("live_handoffs")
+                    else "aggregate-review-v5"
                     if r.get("local_comparisons")
                     else "aggregate-review-v4"
                 )
@@ -257,7 +282,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                             "import sys,json; from gabriel.identity.hunt_review import validate; "
                             "raw=sys.stdin.read(); case=dict(id=sys.argv[1],purpose='performance_test'); "
                             "_,body,report=validate(raw,case); assert 'Gabriel · on-device comparisons' in body; "
-                            "print(json.dumps([report['local_comparisons'],report['comparison_review']]))",
+                            "print(json.dumps([report['local_comparisons'],report['comparison_review'],report['live_handoffs']]))",
                             target,
                         ],
                         input=json.dumps(bundle),
@@ -269,6 +294,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     assert json.loads(validation.stdout) == [
                         r["local_comparisons"],
                         r["comparison_review"],
+                        r["live_handoffs"],
                     ]
                 assert bundle["priorities"] == packet
                 assert "inherited" not in bundle
@@ -278,6 +304,18 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     int(e["ref"][1:]) > packet["size"] for e in r["focus_history"]
                 )
                 returned = r["returned_reviews"]
+                turns = r["live_handoffs"]
+                assert turns and all(
+                    "unavailable" not in t["requests"].values() for t in turns
+                )
+                assert (
+                    "Specialist requests before each check"
+                    in panel.locator("#findings").inner_text()
+                )
+                print("In-loop requests", turns, flush=True)
+                if branching:
+                    assert any(len(t["offered"]) > 1 for t in turns)
+                    assert len(r["receipts"]) >= 11
                 from gabriel.identity.hunt_comparison import referrals
 
                 expected_reviewers = set(referrals(r.get("comparison_review", {}))) | {
@@ -320,6 +358,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 )
             rebuilt = reopened.replay(image)
             assert rebuilt["focus_history"] == r["focus_history"]
+            assert rebuilt.get("live_handoffs") == r.get("live_handoffs")
             assert rebuilt.get("comparison_review") == r.get("comparison_review")
             assert rebuilt.get("local_comparisons") == r.get("local_comparisons")
             snapshot = offline_report(rebuilt)
@@ -432,6 +471,68 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         len(r["roles"]),
         flush=True,
     )
+    if branching and os.environ.get("GABRIEL_TEST_RESTART") == "1":
+        with TemporaryDirectory() as before, TemporaryDirectory() as after:
+            # Freeze after a completed handoff, before the next decision.
+            cutoff = r["live_handoffs"][0]["size"] + 1
+            snapshot = HuntArchive(before, case, FIXTURE, key, create=True)
+            snapshot.begin(FIXTURE, image, ("lineage",))
+            for receipt in r["receipts"][:cutoff]:
+                snapshot.append(receipt)
+                if snapshot.position == packet["size"]:
+                    snapshot.save_focus(packet)
+            previous = r["live_handoffs"][:1]
+            snapshot.finish(
+                dict(
+                    r,
+                    status="incomplete",
+                    receipts=r["receipts"][:cutoff],
+                    live_handoffs=previous,
+                    local_comparisons=[
+                        c for c in r["local_comparisons"] if c["checkpoint"] < cutoff
+                    ],
+                )
+            )
+            source.goto(FIXTURE + PATH)
+            aux.goto(site + "/overview")
+            n = len(calls)
+            new_archive = HuntArchive(
+                after, case, FIXTURE, token_bytes(32), create=True
+            )
+            with TemporaryDirectory() as memory, type(supervisor)(
+                supervisor.image, supervisor.model, memory, case, [FIXTURE, site]
+            ) as restarted:
+                result = run(
+                    source,
+                    ctx.new_page(),
+                    FIXTURE,
+                    image,
+                    approved=True,
+                    search_approved=True,
+                    blocked=("lineage",),
+                    supervisor=restarted,
+                    specialist_model=supervisor.model,
+                    extra_tabs=extra,
+                    archive=new_archive,
+                    adaptive=True,
+                    open_review=True,
+                    approved_search_limit=None,
+                    case=case,
+                    resume_from=snapshot,
+                )
+            assert not result["interruption"], result["interruption"]
+            assert result["live_handoffs"][:1] == previous
+            assert result["live_handoffs"][1]["size"] == cutoff
+            assert result["receipts"][:cutoff] == r["receipts"][:cutoff]
+            assert len(calls) - n == len(r["receipts"]) - cutoff
+            assert new_archive.replay(image)["live_handoffs"] == result["live_handoffs"]
+            print(
+                "Fresh supervisor resumed at",
+                cutoff,
+                "new checks",
+                len(calls) - n,
+                flush=True,
+            )
     if transfer:
         # Seal a seven-table prefix and continue in a new, isolated archive.
         with TemporaryDirectory() as before, TemporaryDirectory() as after, TemporaryDirectory() as final:

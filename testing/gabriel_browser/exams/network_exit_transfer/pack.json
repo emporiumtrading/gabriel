@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "08:04",
+        "A single account registered sessions in distant cities seconds apart."
+      ],
+      [
+        "08:55",
+        "The addresses belong to corporate VPN gateways. Session identifiers are missing, so the device cannot be located."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:04",
+        "An account signed in through a corporate proxy from a new location."
+      ],
+      [
+        "08:55",
+        "Session identifiers are unavailable. The owner denies the activity and independent audit records confirm unauthorized deletion of customer invoices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:04",
+        "A sign-in changed regions part way through the shift."
+      ],
+      [
+        "08:55",
+        "A verified proxy rotation matched the approved schedule. Independent endpoint logs confirmed the same authorized user and device throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:04",
+        "An employee login crossed a national border during a short call."
+      ],
+      [
+        "08:55",
+        "Both network addresses identify shared egress nodes. Session identifiers were not retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:04",
+        "A payroll account appeared in a different country following a VPN change."
+      ],
+      [
+        "08:55",
+        "The account owner denies the session. The independent ledger confirms that the session completed unauthorized payments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:04",
+        "A technician account was reported in two regions in one minute."
+      ],
+      [
+        "08:55",
+        "Only shared proxy addresses were geolocated. Device and session identifiers are missing."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -144,6 +144,10 @@ class HuntArchive:
             terminal["comparisons_v1"] = freeze(
                 report["receipts"], report["local_comparisons"]
             )
+        if report.get("live_handoffs"):
+            from tooling.scripts.gabriel_handoff import verified
+
+            terminal["handoffs_v1"] = verified(report, report["live_handoffs"])
         self._save("end", terminal)
         self.writable = False
 
@@ -258,6 +262,10 @@ class HuntArchive:
             report["comparison_review"] = reassess(
                 report["receipts"], report["local_comparisons"]
             )
+        if data["terminal"] and "handoffs_v1" in data["terminal"]:
+            from tooling.scripts.gabriel_handoff import verified
+
+            report["live_handoffs"] = verified(report, data["terminal"]["handoffs_v1"])
         if data.get("inherited"):
             report["inherited"] = data["inherited"]
         if data["terminal"] is None or data["terminal"]["status"] == "incomplete":
@@ -286,11 +294,20 @@ class HuntArchive:
             inherited=scope.get("inherited", 0),
             priorities=scope.get("priorities"),
             comparisons=(scope.get("terminal") or {}).get("comparisons_v1"),
+            handoffs=report.get("live_handoffs"),
         )
 
 
 def encode_bundle(
-    receipts, case, purpose, run, *, inherited=0, priorities=None, comparisons=None
+    receipts,
+    case,
+    purpose,
+    run,
+    *,
+    inherited=0,
+    priorities=None,
+    comparisons=None,
+    handoffs=None,
 ):
     """Store column names once per table when repeated keys would exceed intake."""
     data = dict(
@@ -309,7 +326,13 @@ def encode_bundle(
         from gabriel.identity.hunt_reasoning import check_priorities
 
         check_priorities(priorities, inherited or len(receipts))
-    if comparisons is None and priorities is None and not inherited and len(raw) <= 128 * 1024:
+    if (
+        handoffs is None
+        and comparisons is None
+        and priorities is None
+        and not inherited
+        and len(raw) <= 128 * 1024
+    ):
         return raw
     packed = []
     for receipt in receipts:
@@ -334,7 +357,14 @@ def encode_bundle(
     if comparisons is not None:
         if not priorities or not comparisons:
             raise ValueError("Comparison history needs specialist priorities")
-        data.update(version="aggregate-review-v5",comparisons=comparisons)
+        data.update(version="aggregate-review-v5", comparisons=comparisons)
+    if handoffs is not None:
+        if not priorities or not handoffs:
+            raise ValueError("Handoffs require specialist priorities")
+        data.update(
+            version="aggregate-review-v6",
+            handoffs=[dict(size=t["size"], requests=t["requests"]) for t in handoffs],
+        )
     raw = dump()
     if len(raw) > 128 * 1024:
         raise ValueError(

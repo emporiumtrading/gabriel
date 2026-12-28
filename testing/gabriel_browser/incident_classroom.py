@@ -26,6 +26,9 @@ POLICY = (
     "Unknown attribution does not make observed impact inconclusive. "
     "For example, an unrecognized account changing a security setting followed by an unauthorized change to protected data merits escalation even before attribution. "
     "Missing logs, weak signals and unexplained coverage alone require abstention. "
+    "A proxy can explain location only. It cannot authorize actions. Escalate independently documented unauthorized harm even if session attribution is impossible. "
+    "Differences between raw and sampled counts alone do not establish data loss. "
+    "If the only concern is an unreliable measurement, abstain unless independent evidence shows abuse or impact. "
     "Urgent inconclusive requires a specific observed risk to an asset. A failed collection is not that risk. "
     "An approved operation that matches the actor, resource and time can be benign even if initially unusual. "
     "Require positive evidence to clear activity. A single shared label does not establish compromise. "
@@ -156,6 +159,9 @@ def corroborate_impact(model, observations, gaps=()):
             result, citation = infer(
                 model,
                 "Find direct evidence that an unauthorized action caused harm. "
+                "Judge whether harm occurred separately from attribution. Missing session "
+                "or device identifiers may prevent naming the actor. They cannot erase "
+                "a separately documented harmful event. Cite it without linking the actor. "
                 "The word unauthorized itself establishes lack of approval. "
                 "Verification of damage is evidence of harm, not permission. "
                 "Exclude forecasts, simulations, blocked attempts, unrelated "
@@ -377,6 +383,43 @@ def verify_disposition(model, proposal, observations, gaps):
     # such as "verified the damage". Check impact independently of votes.
     if corroborate_impact(model, observations, gaps):
         return "escalate"
+    if (
+        proposal in {"abstain", "urgent_inconclusive"}
+        and assessment != "escalate"
+        and any("uncertain time or session correlation" in gap for gap in gaps)
+    ):
+        # Require a separate citation to the measurement limitation. A gateway
+        # cannot explain an independent adverse event or authorize a session.
+        for i, (_, line) in enumerate(observations):
+            if not re.search(r"\b(?:proxy|proxies|gateways?|VPN|egress)\b", line, re.I):
+                continue
+            evidence = " ".join(text for _, text in observations)
+            if re.search(
+                r"\b(?:deni\w*|unauthori\w*|unapproved|repudiat\w*|tamper\w*|"
+                r"privileg\w*|grant\w*|reset\w*|disabled|export\w*|download\w*|"
+                r"delet\w*|payment\w*|transfer\w*|disclos\w*|expos\w*|loss|"
+                r"damage\w*|compromis\w*|stolen|bypass\w*|sensitive)\b",
+                evidence,
+                re.I,
+            ):
+                break
+            reason, citation = infer(
+                model,
+                "Does the apparent movement rely solely on network exit locations? "
+                "Cite the record identifying the intermediary. Never infer identity, "
+                "permission or safety from a shared exit. Keep urgency for any other risk.",
+                observations,
+                gaps,
+                [
+                    "Only a location discrepancy explained by network intermediaries, session binding missing",
+                    "An independent risky action or explicit refusal is reported",
+                    "Conflicting device or user evidence remains",
+                    "Insufficient basis to isolate the location issue",
+                ],
+            )
+            if reason == 0 and citation == i:
+                proposal = assessment = "abstain"
+            break
     if assessment in {"escalate", "urgent_inconclusive"}:
         missing_context = any(
             re.search(r"\b(?:lacks?|missing|unknown|absent|unavailable)\b", line, re.I)
@@ -490,11 +533,19 @@ def investigate(model, observations, gaps):
         ):
             gaps.append(f"Record {index}: reference outcomes unavailable")
         if re.search(
-            r"\b(?:without|missing|unavailable|unknown) (?:clock |time |session )?(?:offsets?|identifiers?|time zones?)\b",
+            r"\b(?:without|missing|unavailable|unknown) (?:clock |time |session )?(?:offsets?|identifiers?|time zones?)\b"
+            r"|\b(?:offsets?|identifiers?|time zones?) (?:are |is |were |was )?(?:missing|unavailable|unknown|not retained)\b",
             line,
             re.I,
         ) and re.search(r"\b(?:clock|session|timestamp|time zone)\b", line, re.I):
             gaps.append(f"Record {index}: uncertain time or session correlation")
+        if re.search(
+            r"\b(?:sampling|filtering|aggregation) (?:rate|settings?|configuration|policy)\b"
+            r".{0,24}\b(?:unknown|missing|unavailable|discarded|not retained)\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: measurement coverage unknown")
         if re.search(
             r"\bneither\b.{0,32}\b(?:digest|signature|manifest|attestation)\b.{0,28}\bnor\b.{0,48}\b(?:available|retained|present)\b",
             line,

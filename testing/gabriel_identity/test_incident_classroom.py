@@ -648,3 +648,73 @@ def test_reconciliation_requires_positive_match_and_preserves_exceptions():
     assert "Not approved" in lab.scope_clause(
         "Not approved. Counts matched exactly" + suffix
     )
+
+
+@pytest.mark.parametrize(
+    "opening,context,role,gap",
+    [
+        (
+            "Events arriving through the broker have a lower count.",
+            "The sampling policy is unknown.",
+            "telemetry_health",
+            "measurement coverage unknown",
+        ),
+        (
+            "Several gateway sign-ins for a single user account.",
+            "Session identifiers were not retained.",
+            "identity_access",
+            "uncertain time or session correlation",
+        ),
+    ],
+)
+def test_measurement_limit_reaches_both_reviewers(
+    monkeypatch, opening, context, role, gap
+):
+    observations = [("01", opening), ("02", context)]
+    seen = []
+
+    def review(model, owner, rows, gaps, challenge):
+        seen.append((owner, challenge, gaps))
+        return "abstain", 1
+
+    monkeypatch.setattr(lab, "infer", lambda *args: (2, 1))
+    monkeypatch.setattr(lab, "review", review)
+    lead, peer, decision, _ = lab.investigate("offline", observations, [])
+    assert lead == role and decision == "abstain"
+    assert sorted(seen) == sorted(
+        [
+            (lead, False, ["Record 1: " + gap]),
+            (peer, True, ["Record 1: " + gap]),
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    "extra,ref,expected",
+    [
+        ("", 1, "abstain"),
+        ("", 0, "urgent_inconclusive"),
+        (" The user denied permission.", 1, "urgent_inconclusive"),
+        (" A privilege was granted.", 1, "urgent_inconclusive"),
+        (" Activity exceeded approved scope.", 1, "urgent_inconclusive"),
+    ],
+)
+def test_shared_exit_is_not_a_clearance(monkeypatch, extra, ref, expected):
+    records = [
+        ("01", "Login in two regions." + extra),
+        ("02", "Only shared proxy locations. Session identifiers are unknown."),
+    ]
+
+    def vote(model, task, observations, gaps, answers):
+        return (0, ref) if "network exit locations" in task else (3, 0)
+
+    monkeypatch.setattr(lab, "infer", vote)
+    assert (
+        lab.verify_disposition(
+            "local",
+            "urgent_inconclusive",
+            records,
+            ["Record 1: uncertain time or session correlation"],
+        )
+        == expected
+    )

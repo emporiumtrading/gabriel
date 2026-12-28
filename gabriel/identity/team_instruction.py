@@ -3,7 +3,7 @@
 LESSONS = {
     "telemetry_health": (
         "sensor log source ingestion coverage collector heartbeat outage clock delay",
-        "Separate a gap in monitoring from silence in a healthy stream. Check approved maintenance scope and replay continuity before declaring loss. A green dashboard alone cannot rule out a gap.",
+        "Separate a gap in monitoring from silence in a healthy stream. Check approved maintenance scope and replay continuity before declaring loss. A green dashboard alone cannot rule out a gap. Check sampling and filtering before comparing totals. Count differences alone cannot establish deliberate loss.",
     ),
     "alert_triage": (
         "alert suppression grouping repeated alarms exception severity notification",
@@ -35,7 +35,7 @@ LESSONS = {
     ),
     "identity_access": (
         "user login privilege account credential token session password authentication sign-in role",
-        "Compare the principal, device and time with access approvals. Distinguish completed unauthorized transactions from pending or rejected requests. A new device supported by matching enrollment records can be routine.",
+        "Compare the principal, device and time with access approvals. Distinguish completed unauthorized transactions from pending or rejected requests. A new device supported by matching enrollment records can be routine. Network exit locations cannot locate a person. Seek device and session evidence before inferring impossible travel.",
     ),
     "cloud_supply_chain": (
         "cloud workload service storage build pipeline library dependency image bucket deployment",
@@ -139,6 +139,12 @@ def select_team(observations, proposed):
         r"\b(?:logs?|events?|telemetry|audit|monitoring)\b", first
     ):
         opening.update({"collector", "telemetry", "ingestion"})
+    if (
+        opening & {"gateway", "broker", "receiver", "aggregator"}
+        and combined & {"sampling", "ingestion", "telemetry", "forwarding"}
+        and combined & {"event", "count", "record", "rate", "message"}
+    ):
+        opening.update({"collector", "telemetry", "ingestion", "coverage"})
     if opening & {"sensor", "collector", "forwarder"} and opening & {
         "reporting",
         "delivery",

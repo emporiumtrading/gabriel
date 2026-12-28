@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "12:07",
+        "A component scanner flagged an unsupported version on an archive reader."
+      ],
+      [
+        "12:36",
+        "The vendor verified the installed edition receives extended support and confirmed the security patch on that exact build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "A proposed detection rule performed well against a reference collection."
+      ],
+      [
+        "12:36",
+        "The same records were used to tune the rule and measure precision. Independent labels and fresh results are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "Executable pages were detected inside a document viewer memory snapshot."
+      ],
+      [
+        "12:36",
+        "Independent analysis matched every flagged page to the approved runtime compiler and verified the original signed application build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "A retrospective review found unusually frequent transfers from mapping workstations to a seldom used service."
+      ],
+      [
+        "12:36",
+        "The approved map refresh schedule matches every machine and time. Verified transfer manifests correspond exactly to the scheduled map tiles."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "A response order limited account suspension to a single contractor."
+      ],
+      [
+        "12:36",
+        "The operator disabled all dispatch accounts outside the approved scope. The duty manager confirms unauthorized disruption of regional dispatch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "The incident timeline places a single technician at multiple facilities within seconds."
+      ],
+      [
+        "12:36",
+        "The approved training simulator sent all three facility labels from one test desk. Independent exercise records match every event and location."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "Two successful sign-ins appear under the same account from distant regions."
+      ],
+      [
+        "12:36",
+        "The first location is an exit gateway. Device details and session identifiers are missing and the user is unreachable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "Two versions of a forensic disk image were submitted for preservation."
+      ],
+      [
+        "12:36",
+        "Custody logs and an independent audit confirm unauthorized destruction of the original acquisition after the copies were made."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "Priority alarms for refrigeration failures disappeared from the live notification queue."
+      ],
+      [
+        "12:36",
+        "An independent audit confirms unauthorized deletion of the alarms before dispatch. The duty officer denies authorizing the removal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "The recovery console reports a completed restore of a museum collection."
+      ],
+      [
+        "12:36",
+        "No inventory survived for the archive being restored. The catalog owner cannot establish which objects should be present."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "A newly published advisory lists a certificate issuer as linked to a campaign."
+      ],
+      [
+        "12:36",
+        "The issuer serves many unrelated organizations. Neither certificate identifiers nor local observations are available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "The laboratory event gateway now displays one record for every ten listed by the instrument."
+      ],
+      [
+        "12:36",
+        "Sampling settings from that shift were discarded. The operator cannot distinguish intentional sampling from ingestion loss."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:07",
+        "A dependency version changed between the release candidate and the distributed package."
+      ],
+      [
+        "12:36",
+        "The approved rebuild lists that exact change. An independent reproduction matched the delivered digest and signed manifest."
+      ]
+    ],
+    "gaps": []
+  }
+]

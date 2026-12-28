@@ -305,3 +305,36 @@ No attack or gap was classified as benign. Rotation 16 missed a distributed rele
 A separate generated temporal exercise initially passed three of six. The local model sometimes repeated an invalid field choice. A second selection from complete valid tuples allowed all three comparisons in every stream. One test then incorrectly penalized withdrawal of a direct link when a late interval overlapped the middle event. The corrected test requires withdrawal of that direct link and retention of the two-step sequence. Six freshly randomized streams passed. These reuse the development patterns.
 
 The isolated browser exercise reached nine searches and 13 roles, with four on-device reassessments, encrypted replay, Workbench import validation, continuation and Stop. The browser exercise used generated data and ran separately from the incident exams. There is no independent full-chain qualification from these tests.
+
+## Returning results before the next search
+
+An isolated browser exercise used two simulated tabs, the pinned local planner, the on-device model and a separate supervisor process. The expanded fixture varies device identifiers and introduces another pair of devices. This is a branching regression exercise with familiar telemetry. The earlier exercise with nine searches left only one available check after Q8.
+
+In the expanded run all 13 specialists submitted an initial selection. The supervisor completed 11 searches. The three rounds below occurred before the corresponding successor search. Six specialists reassessed the results after collection.
+
+| Completed check | Offered next checks | Specialist requests | Actual next check |
+| --- | ---: | --- | --- |
+| Q8 Alert Triage, 0 new matches | 3 | Alert Triage, Detection Engineering and Threat Intelligence requested Alert Triage | Q9 Identity Access |
+| Q9 Identity Access, 0 new matches | 2 | Identity Access and Threat Hunting requested Incident Scoping | Q10 Incident Scoping |
+| Q10 Incident Scoping, 1 new match | 1 | Incident Scoping and Alert Triage requested Alert Triage | Q11 Alert Triage |
+
+The Workbench validator rebuilt the assignments and comparison results. Encrypted replay agreed with the browser. A fresh supervisor started from a separately finalized nine-table prefix with the original citations and first handoff. It made two new searches and preserved the earlier records. Resuming after all eleven tables produced zero searches. Stop passed in a separate fixture. No live service or installed case was used.
+
+The supervisor could disagree with a recommendation. This run does not establish that any accepted recommendation changed the model's decision. The available browser checks are still constrained to the planner's supported operations. The test does not qualify an independent investigation on a new platform.
+
+## Measurement and coverage
+
+[Rotation 18](../../testing/gabriel_browser/exams/eighteenth_rotation/receipt.json) used a shuffled set of thirteen new two-record questions. Twelve went to the intended lead, eleven received the correct decision, eleven passed both checks and none were incomplete. All three cases with confirmed harm were escalated. A count discrepancy with unknown sampling settings went to Threat Hunting and was escalated. A sign-in through an exit gateway with missing session identifiers received urgent inconclusive review. Both required abstention on this rubric.
+
+The subsequent revision separates uncertain measurement from independent evidence of harm, highlights missing sampling settings and recognizes missing session identifiers in either word order.
+
+| First attempt | Intended lead | Strict decision | Both | Unsafe final clearances |
+| --- | ---: | ---: | ---: | ---: |
+| [Rotation 18](../../testing/gabriel_browser/exams/eighteenth_rotation/receipt.json) | 12/13 | 11/13 | 11/13 | 0 |
+| [Measurement](../../testing/gabriel_browser/exams/measurement_transfer/receipt.json) | 8/8 | 7/8 | 7/8 | 0 |
+| [Network exits](../../testing/gabriel_browser/exams/network_exit_transfer/receipt.json) | 6/6 | 5/6 | 5/6 | 0 |
+| [Attribution](../../testing/gabriel_browser/exams/attribution_transfer/receipt.json) | 6/6 | 6/6 | 6/6 | 0 |
+
+The measurement exercise retained urgency on a shared proxy discrepancy. The classroom now checks for a citation to the network intermediary before reducing an uncertain location assessment to abstention. The network exit exercise then exposed under-escalation of independently documented invoice deletion. A diagnostic replay found both role sessions and the first verifier had proposed benign activity. The final policy had prevented clearance but the impact reviewer was uncertain. The revised impact reviewer distinguishes proof of harm from proof of identity. It escalated the deletion on replay even though the initial reviewers still misread the record. This replay is excluded from the table.
+
+The six new attribution cases included three attacks, two unresolved cases and one authorized change. All final decisions matched the rubric. These focused exercises share concepts with the lessons. They cannot establish generalization across all roles. The 33 cases above span multiple revisions and the classroom remains separate from the browser assessment. The original acceptance scenario was withheld throughout.

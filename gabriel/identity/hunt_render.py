@@ -184,6 +184,41 @@ def render_findings(report):
                 )
                 + "</p>"
             )
+    if report.get("live_handoffs"):
+        out.append("<h2>Specialist requests before each check</h2>")
+        if report.get("replayed"):
+            out.append(
+                "<p>Recorded preferences are advisory. The tables establish the completed checks, not who proposed them.</p>"
+            )
+        for turn in report["live_handoffs"]:
+            n = turn["size"]
+            out.append(
+                f"<p><strong>Q{n}</strong> · "
+                + e(turn["owner"].replace("_", " ").title())
+                + " returned "
+                + e(turn["matches"])
+                + " new matches.</p><ul>"
+            )
+            for sender, requested in turn["requests"].items():
+                text = (
+                    "review unavailable"
+                    if requested == "unavailable"
+                    else "requested " + requested.replace("_", " ").title()
+                    if requested
+                    else "no further request"
+                )
+                out.append(
+                    "<li>"
+                    + e(sender.replace("_", " ").title() + " · " + text)
+                    + "</li>"
+                )
+            out.append(
+                f"</ul><p><strong>Q{n+1}</strong> · "
+                + e(turn["selected"].replace("_", " ").title())
+                + " completed the next check"
+                + (" (only available check)." if len(turn["offered"]) == 1 else ".")
+                + "</p>"
+            )
     if report.get("returned_reviews"):
         from .hunt_reasoning import render_opinions
 
