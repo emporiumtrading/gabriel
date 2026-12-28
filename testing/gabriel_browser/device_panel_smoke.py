@@ -71,8 +71,26 @@ def run():
             for a in page.locator("a").all()
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        target = "f0d24880-953a-4bfa-a117-ef3a10acb878"
+        question = dict(
+            sender="detection_engineering",
+            recipient="telemetry_health",
+            step="Check for parser or rule drift",
+            evidence=[REF],
+        )
+        feed["followups"] = [question]
+        page.get_by_text("awaiting evidence", exact=False).wait_for(timeout=8000)
+        question.update(returned=target, checks=[])
+        page.get_by_text("no check cited", exact=False).wait_for(timeout=8000)
+        question.update(checks=["diagnose_siem_ingestion_pipeline"])
+        page.get_by_text("Checks citing this view", exact=False).wait_for(timeout=8000)
+        assert (
+            page.locator("a").last.get_attribute("href")
+            == "/cases/synthetic/evidence/" + target
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()
-        print("Mobile panel updated on same revision with two correct evidence links")
+        print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 
 
 if __name__ == "__main__":

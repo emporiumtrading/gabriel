@@ -85,7 +85,7 @@ def has_review(result):
                for run in [result["skill"],*result.get("additional_skills",[])])
 
 
-def order_views(orientation, report, tab=None):
+def order_views(orientation, report, tab=None, *, questions=()):
     lead = orientation.get("supervision", {}).get("lead")
     roles = report["roles"]
     missing = {
@@ -102,6 +102,8 @@ def order_views(orientation, report, tab=None):
         for item in report.get("event_questions", [])
         if relevant_refs.intersection(item["evidence"])
     }
+
+    requested.update(q["recipient"] for q in questions)
 
     def priority(link):
         role = module_role(link)
@@ -1298,6 +1300,65 @@ class LocalRoom:
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
         self.tab_versions = defaultdict(int)
+        self.followups = {}
+        self.planned_questions = {}
+
+    def _questions(self, report, samples):
+        # Project the return before ranking the next page. Planning may be
+        # cancelled, so commit the projection only in record().
+        if not self.reviews:
+            return [], {}
+        from gabriel.identity.device_review import referrals
+
+        report["priorities"] = review_priorities(
+            samples, event_questions=report["event_questions"]
+        )
+        ready = list(referrals(self.reviews.matching(report)))
+        active = {s["evidence"] for s in samples}
+        item = samples[-1]
+        followups = {}
+        for key, old in self.followups.items():
+            if not set(old["evidence"]) <= active:
+                continue
+            question = dict(old)
+            if "returned" not in question:
+                if key[:2] == (item["tab"], item["page"]):
+                    question["returned"] = item["evidence"]
+                elif question not in ready:
+                    continue
+            if "returned" in question:
+                if question["returned"] not in active:
+                    continue
+                role = report["roles"][question["recipient"]]
+                question["checks"] = [
+                    run["name"]
+                    for run in [role["skill"], *role["additional_skills"]]
+                    if run["executed"] and question["returned"] in run["evidence"]
+                ]
+            followups[key] = question
+        # A page with no cited check still needs an alternative source.
+        outstanding = [
+            q
+            for q in ready
+            if not any(
+                record.get("checks") and all(record[k] == v for k, v in q.items())
+                for record in followups.values()
+            )
+        ]
+        return outstanding, followups
+
+    def _track(self, item, samples, questions, candidates):
+        seen = {s["page"] for s in samples if s["tab"] == item["tab"]}
+        for link in candidates:
+            page = sha256(link.encode()).digest()
+            if page in seen:
+                continue
+            for question in questions:
+                if question["recipient"] == module_role(link):
+                    key = item["tab"], page, question["sender"]
+                    self.followups.setdefault(key, dict(question))
+            # Only the first unvisited candidate is being prioritized.
+            break
 
     def plan(self, case, prior, *, pending=(), lessons=(), **values):
         if str(case) != self.case:
@@ -1321,7 +1382,13 @@ class LocalRoom:
         report = coordinate(self.case, samples)
         gaps = [k for k, v in report["roles"].items() if not has_review(v)]
         seen = {s["page"] for s in samples if s["tab"] == item["tab"]}
-        links = order_views(values["orientation"], report, item["tab"])
+        with self.lock:
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            questions, _ = self._questions(report, samples)
+        links = order_views(
+            values["orientation"], report, item["tab"], questions=questions
+        )
         options = list(
             dict.fromkeys(
                 module_role(link)
@@ -1331,6 +1398,10 @@ class LocalRoom:
         )
         # A past question may rank only an observed, unvisited destination.
         relevant = [role for role in pending if role in options]
+        offered = [q for q in questions if q["recipient"] in options]
+        for request in offered:
+            if request["recipient"] not in relevant:
+                relevant.append(request["recipient"])
         for question in report["event_questions"]:
             role = question["owner"]
             if (
@@ -1362,8 +1433,28 @@ class LocalRoom:
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
+            if offered:
+                # A different tab may have replaced the evidence while the
+                # supervisor was deciding. Do not use its stale preferences.
+                from gabriel.identity.device_review import referrals
+
+                current = list(
+                    referrals(
+                        {
+                            r: result
+                            for r, result in self.reviews.results.items()
+                            if result["state"] == "ready"
+                        }
+                    )
+                )
+                if not all(q in current for q in offered):
+                    lead = None
+                    relevant = []
+                    offered = []
             if revision != self.tab_versions[item["tab"]]:
                 lead = None
+                relevant = []
+                offered = []
             decision = dict(
                 lead=lead,
                 recipient=TRANSFER.get(lead),
@@ -1377,6 +1468,8 @@ class LocalRoom:
                 decision["pending"] = relevant
             if len(self.decisions) >= 256:
                 raise AccessDenied("investigation_view_limit")
+            if offered and item["evidence"] not in self.decisions:
+                self.planned_questions[item["evidence"]] = offered
             return self.decisions.setdefault(item["evidence"], decision)
 
     def record(self, case, **values):
@@ -1386,11 +1479,20 @@ class LocalRoom:
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
-            if any(s["evidence"] == item["evidence"] for s in self.samples):
+            existing = next(
+                (s for s in self.samples if s["evidence"] == item["evidence"]), None
+            )
+            if existing:
+                if existing["tab"] != item["tab"] or existing["page"] != item["page"]:
+                    raise AccessDenied("investigation_source_changed")
+                # A retry must not resurrect a discarded supervisor choice.
+                accepted = (existing["routing"] or {}).get("supervision", {})
                 return [
                     link
                     for link in order_views(
-                        values["orientation"], self.report, item["tab"]
+                        dict(values["orientation"], supervision=accepted),
+                        self.report,
+                        item["tab"],
                     )
                     if link in self.routes[item["tab"]]
                 ]
@@ -1399,16 +1501,28 @@ class LocalRoom:
             samples = update_views(self.samples, item)
             report = coordinate(self.case, samples)
             routes = self.routes[item["tab"]]
-            ordered = order_views(values["orientation"], report, item["tab"])
+            questions, followups = self._questions(report, samples)
+            orientation = values["orientation"]
+            offered = self.planned_questions.pop(item["evidence"], ())
+            if not all(q in questions for q in offered):
+                orientation = dict(orientation, supervision={})
+                item["routing"] = None
+                report["model_used"] = any(
+                    (s.get("routing") or {}).get("supervision", {}).get("lead")
+                    for s in samples
+                )
+            ordered = order_views(orientation, report, item["tab"], questions=questions)
             for link in ordered:
                 if len(routes) < 20:
                     routes.add(link)
-            orientation = values["orientation"]
             candidates = [
                 link
                 for link in ordered
                 if link in routes and link != orientation["source_url"]
             ]
+            if self.reviews:
+                self.followups = followups
+                self._track(item, samples, questions, candidates)
             role = module_role(candidates[0]) if candidates else None
             # Keep the reason at observation time. Only aggregate counts and
             # fixed role names may leave the navigation channel.
@@ -1432,13 +1546,11 @@ class LocalRoom:
             self.revision += 1
             self.tab_versions[item["tab"]] += 1
             self.samples = samples
-            self.report = dict(
-                report,
-                revision=self.revision,
-                priorities=review_priorities(
+            if "priorities" not in report:
+                report["priorities"] = review_priorities(
                     samples, event_questions=report["event_questions"]
-                ),
-            )
+                )
+            self.report = dict(report, revision=self.revision)
             if self.reviews:
                 self.reviews.submit(self.report)
             return [link for link in ordered if link in routes]
@@ -1453,7 +1565,10 @@ class LocalRoom:
                 raise AccessDenied("investigation_source_unavailable")
             if self.report and self.reviews:
                 advice = self.reviews.snapshot()
-                used = any(row["state"] == "ready" for row in advice["results"].values())
+                advice["followups"] = [dict(q) for q in self.followups.values()]
+                used = bool(self.followups) or any(
+                    row["state"] == "ready" for row in advice["results"].values()
+                )
                 return dict(self.report, device_reviews=advice, model_used=used or self.report["model_used"])
             return self.report
 
@@ -1467,6 +1582,8 @@ class LocalRoom:
             self.closed = True
             if self.reviews:
                 self.reviews.cancel()
+            self.followups.clear()
+            self.planned_questions.clear()
             self.routes.clear()
             self.decisions.clear()
             self.samples = []

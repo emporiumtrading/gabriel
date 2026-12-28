@@ -417,10 +417,20 @@ async function casePicker(expected,selectedId) {
         if (r.device_reviews) {
           const {pending,results}=r.device_reviews;
           node(panel,"h3","On-device specialist advice");
-          node(panel,"p",pending+" pending · Suggestions only. Evidence and authority still require review.");
+          node(panel,"p",pending+" pending · Questions can prioritize approved views. Evidence still requires review.");
           for (const [role,advice] of Object.entries(results)) {
             const line=node(panel,"p",name(role)+" · "+(advice.step || "On-device review unavailable"));
             if (advice.evidence) cite(line,advice.evidence);
+          }
+          const followups=r.device_reviews.followups||[];
+          if (followups.length) node(panel,"h3","Follow-up evidence");
+          for (const q of followups) {
+            node(panel,"strong",name(q.sender)+" → "+name(q.recipient));
+            cite(node(panel,"p",q.step),q.evidence);
+            if (!q.returned) node(panel,"p","View prioritized · awaiting evidence");
+            else cite(node(panel,"p",q.checks.length
+              ? "Checks citing this view · "+q.checks.map(name).join(", ")
+              : "View received · no check cited this evidence"),[q.returned]);
           }
         }
         node(panel,"h3","Specialist handoffs");

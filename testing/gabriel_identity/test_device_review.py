@@ -168,3 +168,182 @@ def test_unseen_modules_and_cited_report(authorization, state):
     assert "Review priorities" in html and account not in html
     assert all("/evidence/" + ref in html for ref in receipts.values())
     room.close()
+
+
+def navigation(lease, page, content="Overview", links=()):
+    root = "https://desk.invalid/"
+    return dict(
+        lease=str(lease),
+        evidence=str(uuid4()),
+        digest="d" * 64,
+        when="2026-01-02T00:00:00Z",
+        content=content,
+        orientation=dict(
+            source_url=root + page,
+            reported_page_candidates=[],
+            read_only_candidates=[root + x for x in links],
+            read_only_candidate_count=len(links),
+        ),
+        survey=dict(title="Desk", headings=[]),
+    )
+
+
+def test_questions_have_only_known_recipients():
+    assert set(device.REVIEWERS) == set(device.QUESTIONS) == device.ROLES
+    for role, targets in device.REVIEWERS.items():
+        assert len(targets) == len(device.QUESTIONS[role]) == 4
+        assert set(targets) <= device.ROLES
+
+
+@pytest.mark.parametrize(
+    "content,expected", [("Telemetry missing", True), ("Overview", False)]
+)
+def test_cross_tab_model_question_requires_actual_cited_check(
+    monkeypatch, tmp_path, content, expected
+):
+    from gabriel.identity import hermes_dispatch
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    source = record(room, 1, "Benign detection trial: expected miss, observed match")
+    request = next(
+        p
+        for p in tmp_path.glob("*.specialist")
+        if device.read(p)["role"] == "detection_engineering"
+    )
+    device.publish(request.with_suffix(".advice"), 1)
+    start = navigation(2, "dashboard", links=["audit", "monitoring", "delete"])
+
+    def choose(root, packet, cancelled):
+        assert hermes_dispatch.validated(packet)["pending"] == ["telemetry_health"]
+        assert source not in json.dumps(packet) and "desk.invalid" not in json.dumps(
+            packet
+        )
+        return None
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    plan = room.plan(room.case, [], **start)
+    assert plan["pending"] == ["telemetry_health"]
+    # The fallback must work with no supervisor decision and no UI poll.
+    links = room.record(room.case, **start)
+    assert links[1] == "https://desk.invalid/monitoring" and not any(
+        "delete" in x for x in links
+    )
+    refs = [source, start["evidence"]]
+
+    def follow():
+        return room.read(room.case, refs)["device_reviews"]["followups"]
+
+    assert len(follow()) == 1 and "returned" not in follow()[0]
+    assert follow()[0]["evidence"] == [source]
+    unrelated = navigation(3, "monitoring")
+    room.record(room.case, **unrelated)
+    refs.append(unrelated["evidence"])
+    assert "returned" not in follow()[0]
+    room.authorize(2, links[1])
+    target = navigation(2, "monitoring", content)
+    room.record(room.case, **target)
+    refs.append(target["evidence"])
+    (answer,) = follow()
+    assert answer["returned"] == target["evidence"]
+    assert bool(answer["checks"]) == expected
+    assert answer["recipient"] == "telemetry_health"
+    assert room.read(room.case, refs)["attack_status"] == "unknown"
+    record(room, 1, "Overview")
+    refs[:] = [s["evidence"] for s in room.samples]
+    assert not follow()
+    room.close()
+    assert not room.followups and not list(tmp_path.iterdir())
+
+
+def test_unanswered_question_can_follow_another_view_then_yield(monkeypatch, tmp_path):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    record(room, 1, "Benign detection trial: expected miss, observed match")
+    request = next(
+        p
+        for p in tmp_path.glob("*.specialist")
+        if device.read(p)["role"] == "detection_engineering"
+    )
+    device.publish(request.with_suffix(".advice"), 1)
+
+    def visit(page, text, links):
+        if page != "dashboard":
+            room.authorize(2, "https://desk.invalid/" + page)
+        data = navigation(2, page, text, links)
+        return room.record(room.case, **data)[1], data["evidence"]
+
+    first, _ = visit("dashboard", "Overview", ["audit", "monitoring"])
+    assert first.endswith("/monitoring")
+    second, empty = visit("monitoring", "No data presented", ["audit", "health"])
+    assert second.endswith("/health")
+    immediate, proof = visit(
+        "health", "Telemetry missing", ["audit", "alerts", "status"]
+    )
+    assert not immediate.endswith("/status")
+    next_page, _ = visit("alerts", "Overview", ["audit", "status"])
+    assert next_page.endswith("/audit")
+    rows = room.read(room.case, [r["evidence"] for r in room.samples])[
+        "device_reviews"
+    ]["followups"]
+    assert [q["returned"] for q in rows] == [empty, proof]
+    assert rows[0]["checks"] == [] and rows[1]["checks"]
+    room.close()
+
+
+def test_replaced_source_invalidates_ready_advice_before_navigation(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    record(room, 1, "Benign detection trial: expected miss, observed match")
+    request = next(
+        p
+        for p in tmp_path.glob("*.specialist")
+        if device.read(p)["role"] == "detection_engineering"
+    )
+    device.publish(request.with_suffix(".advice"), 1)
+    record(room, 1, "Overview")
+    room.record(room.case, **navigation(2, "dashboard", links=["monitoring"]))
+    assert not room.followups
+    room.close()
+
+
+@pytest.mark.parametrize("replace_during_call", [True, False])
+def test_superseded_cross_tab_referral_does_not_steer_order(
+    monkeypatch, tmp_path, replace_during_call
+):
+    from gabriel.identity import hermes_dispatch
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    # Cover monitoring first, otherwise the custody worker independently requests it.
+    record(room, 3, "Telemetry missing")
+    record(room, 1, "Benign detection trial: expected miss, observed match")
+    request = next(
+        p
+        for p in tmp_path.glob("*.specialist")
+        if device.read(p)["role"] == "detection_engineering"
+    )
+    device.publish(request.with_suffix(".advice"), 1)
+    start = navigation(2, "dashboard", links=["audit", "monitoring"])
+
+    def choose(root, packet, cancelled):
+        assert packet["pending"] == ["telemetry_health"]
+        if replace_during_call:
+            record(room, 1, "Overview")
+        return "telemetry_health"
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    plan = room.plan(room.case, [], **start)
+    if not replace_during_call:
+        assert plan["lead"] == "telemetry_health"
+        record(room, 1, "Overview")
+    else:
+        assert not plan["lead"] and not plan.get("pending")
+    start["orientation"]["supervision"] = plan
+    routes = room.record(room.case, **start)
+    assert routes[1].endswith("/audit")
+    assert room.record(room.case, **start) == routes
+    assert not room.followups and not room.planned_questions
+    room.close()

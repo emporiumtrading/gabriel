@@ -1,4 +1,4 @@
-"""Session-only Workbench advice. Model output cannot change an investigation."""
+"""Session-only questions may rank approved views but never change findings."""
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
@@ -97,6 +97,101 @@ QUESTIONS = {
 }
 
 
+# Question index selects an evidence domain, never a destination or action.
+# The room must separately discover and authorize a matching read-only view.
+REVIEWERS = {
+    "telemetry_health": (
+        "telemetry_health",
+        "incident_scoping",
+        "identity_access",
+        "dfir_evidence",
+    ),
+    "alert_triage": (
+        "exposure_vulnerability",
+        "alert_triage",
+        "detection_engineering",
+        "alert_triage",
+    ),
+    "incident_scoping": (
+        "identity_access",
+        "incident_scoping",
+        "cloud_supply_chain",
+        "threat_hunting",
+    ),
+    "threat_intelligence": (
+        "threat_intelligence",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "threat_intelligence",
+    ),
+    "threat_hunting": (
+        "threat_hunting",
+        "incident_scoping",
+        "identity_access",
+        "threat_hunting",
+    ),
+    "dfir_evidence": (
+        "dfir_evidence",
+        "dfir_evidence",
+        "identity_access",
+        "dfir_evidence",
+    ),
+    "detection_engineering": (
+        "detection_engineering",
+        "telemetry_health",
+        "identity_access",
+        "detection_engineering",
+    ),
+    "exposure_vulnerability": (
+        "exposure_vulnerability",
+        "exposure_vulnerability",
+        "response_remediation",
+        "exposure_vulnerability",
+    ),
+    "identity_access": (
+        "identity_access",
+        "incident_scoping",
+        "identity_access",
+        "threat_hunting",
+    ),
+    "cloud_supply_chain": (
+        "identity_access",
+        "cloud_supply_chain",
+        "cloud_supply_chain",
+        "identity_access",
+    ),
+    "response_remediation": (
+        "response_remediation",
+        "recovery_learning",
+        "identity_access",
+        "dfir_evidence",
+    ),
+    "recovery_learning": (
+        "recovery_learning",
+        "threat_hunting",
+        "recovery_learning",
+        "telemetry_health",
+    ),
+    "malware_memory_exploit": (
+        "malware_memory_exploit",
+        "dfir_evidence",
+        "identity_access",
+        "threat_hunting",
+    ),
+}
+
+
+def referrals(ready):
+    for sender, answer in ready.items():
+        index = QUESTIONS[sender].index(answer["step"])
+        yield dict(
+            sender=sender,
+            recipient=REVIEWERS[sender][index],
+            step=answer["step"],
+            evidence=list(answer["evidence"]),
+        )
+
+
 def options(role):
     return QUESTIONS[role]
 
@@ -142,17 +237,19 @@ class Reviews:
         self.root = Path(root)
         self.pending = {}
         self.results = {}
+        self.bindings = {}
 
     def cancel(self):
         for path, _, _ in self.pending.values():
             discard(path)
         self.pending.clear()
         self.results.clear()
+        self.bindings.clear()
 
-    def submit(self, report):
+    @staticmethod
+    def inputs(report):
         from gabriel.identity.catalog_skills import SKILLS
 
-        self.cancel()
         for role, row in report["roles"].items():
             runs = [row["skill"], *row["additional_skills"]]
             by_name = {
@@ -186,6 +283,26 @@ class Reviews:
             refs = list(
                 dict.fromkeys(ref for c in checks for ref in by_name[c]["evidence"])
             )
+            yield role, (packet, refs)
+
+    def matching(self, report):
+        """A previously answered question survives only with identical inputs."""
+        self.snapshot()
+        return {
+            role: self.results[role]
+            for role, binding in self.inputs(report)
+            if self.bindings.get(role) == binding
+            and self.results.get(role, {}).get("state") == "ready"
+        }
+
+    def submit(self, report):
+        ready = self.matching(report)
+        self.cancel()
+        for role, (packet, refs) in self.inputs(report):
+            self.bindings[role] = packet, refs
+            if role in ready:
+                self.results[role] = ready[role]
+                continue
             path = self.root / (uuid4().hex + ".specialist")
             try:
                 publish(path, packet)
