@@ -139,7 +139,7 @@ def test_prior_run_passes_unresolved_roles_without_prior_case_text(monkeypatch):
     assert brief["coverage_gap"]
     conn = SimpleNamespace(
         execute=lambda *args: SimpleNamespace(
-            fetchone=lambda: {"source_label": "old"}, fetchall=lambda: room.samples
+            fetchall=lambda: [dict(item, source_label="old") for item in room.samples]
         )
     )
     monkeypatch.setattr(browser_review, "read_view", lambda *args: args[-1])

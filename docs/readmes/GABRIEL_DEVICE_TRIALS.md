@@ -718,3 +718,19 @@ For local investigations the extension recognizes a limited set of visible phras
 The initial development run reached the correct page through coverage but lost the request when heading analysis replaced link hints. The corrected collector keeps them separate. The trial now numbers captures in publication order because tabs run concurrently. It checks the sender, receiver and permission rows for each transfer. Misleading permission links remained unanswered and outside the decision citations. Both cases retained unknown incident status.
 
 These variations share an exercise template. They test follow-up routing and evidence binding under randomized paths and row orders. They do not establish independent incident discovery, unrestricted interface understanding or graduation. No model weights changed.
+
+### Resuming after an unrelated investigation session
+
+With view memory enabled, the Workbench verifies completed groups of saved captures from the same case, newest first. It uses up to 256 prior records and excludes the oldest group if it crosses that boundary. It keeps the latest run's skill gaps separate from older unanswered questions and missed pages. A newer evidence-backed review for a role supersedes older hints for that role. This coarse rule can miss two separate unresolved issues assigned to the same specialist. No old route becomes authorized or incident claim becomes current through recall.
+
+A disposable Workbench database test used two saved sessions and a new run identifier. The cloud question from the first survived a second session without cloud evidence. The newer alert review superseded the earlier alert conflict for routing. A separate test used a generated supervisor to check navigation priority, refusal of an absent older route and absence of a new incident brief.
+
+Run `resume-routes` with the Mac launcher to isolate the on-device model's use of a supplied pending role. Each pair offers the same two neutral links twice with the pending role reversed. Each role appears first and second. Use `--role-order` followed by all 13 roles to replay a pairing. The [recorded decisions](../../testing/gabriel_browser/exams/device_followups/resume.json) include both model lead and first route.
+
+| Supervisor instructions | Matching decisions |
+|---|---:|
+| Original | 24/26 |
+| Revised, same role pairs | 26/26 |
+| Revised, fresh role pairs | 26/26 |
+
+The initial misses were Threat Intelligence and Response Remediation. The revised prompt summarizes shared gaps once and separates open questions from general coverage. The model still chooses between both options. The test supplies the role priority directly. It measures routing, separate from the database test of recall. It does not measure incident detection, specialist accuracy or independent graduation.

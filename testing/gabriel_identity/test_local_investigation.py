@@ -397,7 +397,8 @@ def test_hermes_closed_vocabulary_and_all_roles(tmp_path):
         for i in range(65):
             agent.index = i % len(ROLES)
             assert dispatch.request(tmp_path, packet, lambda: False) == ROLES[agent.index]
-            assert "previous review: threat hunting." in agent.summary
+            assert agent.summary.endswith("Question owners among the available specialists: threat hunting.")
+            assert "requires fresh evidence" in agent.summary
         for roles in (["invalid"], ["threat_hunting"] * 2, ["identity_access"]):
             with pytest.raises(ValueError):
                 dispatch.validated(dict(packet, options=["threat_hunting"], pending=roles))

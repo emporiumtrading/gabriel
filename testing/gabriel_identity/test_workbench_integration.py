@@ -3078,6 +3078,8 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                if not index else
                '\n\t\tHost\tResponse check\tPassed\n\tfixture-01\tDependencies\tNo'
                '\n\t\tHost\tRecovery check\tResult\tBaseline\n\tfixture-01\tRestore\tFail\tStale')
+        if delayed and follow_audit:
+            text = text.split("\n\t\tHost\tCloud finding")[0]
         if distributed:
             parent="ad"*8 if index else "root"
             span="cd"*8 if index else "ad"*8
@@ -3299,6 +3301,17 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     recent=next(href for href in re.findall(history+r'/[a-f0-9-]{36}',index) if href!=link)
     saved=call(server,recent,cookie=cookie)[1]
     assert ('Gabriel · Alert Triage' in saved) is generated_supervisor and 'Hermes' not in saved
+    if follow_audit:
+        from gabriel.identity.browser_review import previous_gaps
+        from gabriel.identity.service import connection
+        pending = []
+        with connection(cases._dsn) as conn:
+            actor = cases._human(conn, tenant.token, content=True)
+            from gabriel.identity.browser_navigation import BrowserNavigationService
+            browser = BrowserNavigationService(tenant.db.app, cases.store)
+            gaps = previous_gaps(browser, conn, actor, case["id"], str(uuid4()), pending=pending)
+        assert "cloud_supply_chain" in gaps and "cloud_supply_chain" in pending
+        assert "alert_triage" not in pending
     from testing.gabriel_identity.test_cases_integration import row_and_file
     _,artifact=row_and_file(tenant,cases,dict(id=report['sources'][0]['evidence']))
     artifact.chmod(0o600)

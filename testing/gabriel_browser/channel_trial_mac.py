@@ -1,5 +1,6 @@
 """Run one generated extension trial with isolated local model queues on a Mac."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -19,6 +20,7 @@ def main():
             "audit-mixed",
             "audit-labels",
             "audit-control",
+            "resume-routes",
             "audit-approved",
             "audit-denied",
             "audit-unrelated",
@@ -53,7 +55,10 @@ def main():
     parser.add_argument("--image", required=True)
     parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--reviewer", required=True, type=Path)
+    parser.add_argument("--role-order", nargs=13, default=[], help="Replay a resume-routes pairing")
     args = parser.parse_args()
+    if args.role_order and args.variant != "resume-routes":
+        parser.error("Role order applies only to resume-routes")
     with (
         TemporaryDirectory(dir="/private/tmp") as reviews,
         TemporaryDirectory(dir="/private/tmp") as priority,
@@ -73,6 +78,16 @@ def main():
         )
         try:
             thread.start()
+            if args.variant == "resume-routes":
+                subprocess.run([
+                    "docker", "run", "--rm", "--pull=never", "--network=none",
+                    "--read-only", "--cap-drop=ALL", "--user", f"{os.getuid()}:{os.getgid()}",
+                    "-v", priority + ":/queue", "-e", "GABRIEL_HERMES_QUEUE=/queue",
+                    "-v", str(Path.cwd()) + ":/src:ro", "-w", "/src", "-e", "PYTHONPATH=/src",
+                    "--entrypoint", "python", "gabriel-identity-tests:dev", "-B",
+                    "testing/gabriel_browser/resume_routes.py", *args.role_order,
+                ], check=True)
+                return
             subprocess.run(
                 [
                     "node",

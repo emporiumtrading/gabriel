@@ -70,7 +70,7 @@ def test_coverage_survives_eviction_and_missed_domain_is_an_opt_in_gap(monkeypat
     assert room.report["view_coverage"]["roles"] == {"identity_access": 1}
     conn = SimpleNamespace(
         execute=lambda *args: SimpleNamespace(
-            fetchone=lambda: {"source_label": "old"}, fetchall=lambda: original
+            fetchall=lambda: [dict(item, source_label="old") for item in original]
         )
     )
     monkeypatch.setattr(browser_review, "read_view", lambda *args: args[-1])
@@ -109,3 +109,52 @@ def test_unassigned_page_cannot_recycle_a_prior_specialty(monkeypatch):
     assert "dfir_evidence" not in calls[0]["options"]
     with pytest.raises(ValueError):
         hermes_dispatch.validated(dict(calls[0], evidence_only="arbitrary content"))
+
+
+def test_resume_across_unrelated_runs_requires_new_routes_and_current_evidence(monkeypatch):
+    case = uuid4()
+    rows = []
+
+    def save(label, content, links=()):
+        room = LocalRoom(case)
+        room.record(case, **navigation(label, "overview", content, links))
+        rows.insert(0, dict(room.samples[0], source_label=label))
+
+    save("first", "Telemetry missing", ["audit"])
+    save("second", "High alert open")
+    conn = SimpleNamespace(execute=lambda *args: SimpleNamespace(fetchall=lambda: rows))
+    monkeypatch.setattr(browser_review, "read_view", lambda *args: args[-1])
+
+    def resume():
+        pending, missed = [], []
+        gaps = browser_review.previous_gaps(
+            None, conn, SimpleNamespace(organization_id=uuid4()), case, "next",
+            pending=pending, unvisited=missed,
+        )
+        return gaps, pending, missed
+
+    gaps, pending, missed = resume()
+    assert "telemetry_health" in gaps
+    assert pending == ["telemetry_health"] and missed == ["identity_access"]
+    packets = []
+
+    def choose(root, packet, cancelled):
+        packets.append(hermes_dispatch.validated(packet))
+        return packet["pending"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    fresh = LocalRoom(case)
+    new = navigation(9, "overview", links=["backups", "monitoring"])
+    plan = fresh.plan(case, gaps, pending=pending + missed, **new)
+    assert packets[0]["pending"] == ["telemetry_health"]
+    new["orientation"]["supervision"] = plan
+    assert fresh.record(case, **new)[1].endswith("/monitoring")
+    assert fresh.report["incident_brief"] is None and not fresh.report["priorities"]
+    with pytest.raises(AccessDenied):
+        fresh.authorize(9, "https://desk.invalid/audit")
+
+    save("third", "MFA disabled")
+    assert resume()[2] == []
+    # The oldest run straddles the read budget. Never use its partial contents.
+    rows.extend([rows[-1]] * (257 - len(rows)))
+    assert "telemetry_health" not in resume()[1]

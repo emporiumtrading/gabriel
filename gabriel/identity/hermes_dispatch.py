@@ -253,6 +253,8 @@ def serve(root, supervisor, stop):
             options = packet["options"]
 
             def labels(key):
+                if key in {"gaps", "prior"} and set(options).issubset(packet[key]):
+                    return "all offered roles"
                 return (
                     ", ".join(
                         x.replace("_", " ") for x in packet.get(key, []) if x in options
@@ -266,9 +268,7 @@ def serve(root, supervisor, stop):
                 + labels("gaps")
                 + ". Previous coverage gaps: "
                 + labels("prior")
-                + ". Unanswered questions from the previous review: "
-                + labels("pending")
-                + ". Treat them as priorities only, never as current findings. Last lead among these roles: "
+                + ". Last lead among these roles: "
                 + labels("last")
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
@@ -286,6 +286,13 @@ def serve(root, supervisor, stop):
                     ". Specialist returns: "
                     + ", ".join(x.replace("_", " ") for x in packet["returns"])
                     + ". Check conflicts first. Additional means new evidence only. Repeated or unlinked returns still need another source."
+                )
+            if packet.get("pending"):
+                summary += (
+                    ". Prioritize current conflicts first. Then select the owner of an "
+                    "unanswered question before filling general coverage gaps. "
+                    "An open question is a routing priority only and requires fresh evidence. "
+                    "Question owners among the available specialists: " + labels("pending") + "."
                 )
             index = supervisor.choose(
                 ["delegate " + role for role in options], summary, check

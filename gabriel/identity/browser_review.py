@@ -50,41 +50,65 @@ def read_view(service, conn, p, row):
 
 
 def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None):
-    # Only verified evidence from the most recent distinct run in this case.
-    scope = (p.organization_id, case)
-    latest = conn.execute("SELECT e.source_label" + BOUND +
-        " AND e.source_label<>%s ORDER BY e.observed_at DESC,e.id DESC LIMIT 1",
-        (*scope, RUN_PREFIX + run)).fetchone()
-    if not latest:
+    # Replay whole runs newest first. Keep the existing total read budget,
+    # including one sentinel row to detect a partial oldest run.
+    rows = conn.execute(
+        """WITH views AS (
+            SELECT e.organization_id, e.id,
+                   max(e.observed_at) OVER (PARTITION BY e.source_label) AS latest""" + BOUND +
+        """ AND e.source_label<>%s
+        )
+        SELECT e.* FROM gabriel_identity.evidence_objects e
+        JOIN views v ON (v.organization_id,v.id)=(e.organization_id,e.id)
+        ORDER BY v.latest DESC, e.source_label, e.observed_at, e.id
+        LIMIT 257 FOR UPDATE OF e""",
+        (p.organization_id, case, RUN_PREFIX + run),
+    ).fetchall()
+    if not rows:
         from gabriel.identity.hunt_review import initial_gaps
         return initial_gaps(service, conn, p, case, pending=pending)
-    rows = conn.execute("SELECT e.*" + BOUND +
-        " AND e.source_label=%s ORDER BY e.observed_at,e.id LIMIT 257 FOR UPDATE OF e",
-        (*scope, latest["source_label"])).fetchall()
-    if not rows or len(rows)>256:
-        return []
-    samples = []
-    coverage = ViewCoverage()
-    for row in rows:
-        item = read_view(service, conn, p, row)
-        coverage.add(item)
-        samples = update_views(samples, item)
-    report = coordinate(str(case), samples)
-    if pending is not None:
-        # Carry only unresolved domains. The new run must find its own
-        # evidence and independently authorize every destination.
+
+    from itertools import groupby
+
+    partial = rows[-1]["source_label"] if len(rows) == 257 else None
+    gaps = None
+    addressed = set()
+    for label, records in groupby(rows, key=lambda row: row["source_label"]):
+        if label == partial:
+            break
+        samples = []
+        coverage = ViewCoverage()
+        for row in records:
+            item = read_view(service, conn, p, row)
+            coverage.add(item)
+            samples = update_views(samples, item)
+        report = coordinate(str(case), samples)
+        reviewed = {role for role, result in report["roles"].items() if has_review(result)}
+        if gaps is None:
+            # A missing skill on the latest run remains a gap even when an
+            # earlier run executed it. Never merge facts across runs.
+            gaps = [role for role in report["roles"] if role not in reviewed]
+        if pending is None:
+            break
         roles = [
-            q["owner"]
-            for q in report["priorities"]
+            q["owner"] for q in report["priorities"]
             if q["state"] in {"check_scope", "gap", "prompt_review"}
         ]
         if report["alert_conflicts"]:
             roles.append("alert_triage")
-        pending.extend(role for role in dict.fromkeys(roles) if role not in pending)
-    gaps = [role for role, v in report["roles"].items() if not has_review(v)]
-    if unvisited is not None and pending is not None:
-        unvisited.extend(coverage.summary()["roles"])
-    return gaps
+        for role in roles:
+            if role not in addressed and role not in pending:
+                pending.append(role)
+        if unvisited is not None:
+            for role in coverage.summary()["roles"]:
+                if role not in addressed and role not in unvisited:
+                    unvisited.append(role)
+        # A newer evidence-backed review supersedes older routing hints for
+        # that specialty. It does not settle any individual incident.
+        addressed.update(reviewed)
+        if addressed.issuperset(report["roles"]):
+            break
+    return gaps or []
 
 
 def history(service, token, case_id, run_id, *, download=False):
