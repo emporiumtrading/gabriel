@@ -96,6 +96,14 @@ def build(run_id, samples, report, recorded):
         for test in report["timing_checks"]:
             lines.append(f'{test["summary"]} {cite(test["evidence"])}')
 
+    if report.get("token_reviews"):
+        lines.extend(["", "Token history", "Each group uses the same reported entity and token identifier. Verify issuer, clocks and effective policy."])
+        for n, item in enumerate(report["token_reviews"],1):
+            lines.append(f'{n}. {item["summary"]} {cite(item["evidence"])}')
+            for step in item["timeline"]:
+                lines.append(f'  {step["time"]} · {step["description"]} {cite(step["evidence"])}')
+        if report["token_reviews_omitted"]:
+            lines.append(f'{report["token_reviews_omitted"]} additional token checks omitted.')
     lines.extend(["", "Reported observations and open questions"])
     for item in report["priorities"]:
         if item in report.get("timing_checks", ()):

@@ -434,6 +434,15 @@ async function casePicker(expected,selectedId) {
           }
           if (brief.omitted) node(panel,"p",brief.omitted+" additional groups omitted.");
         }
+        if (r.token_reviews?.length) {
+          node(panel,"h3","Token history");
+          for (const item of r.token_reviews) {
+            cite(node(panel,"strong",item.summary),item.evidence);
+            for (const step of item.timeline)
+              cite(node(panel,"p",step.time+" · "+step.description),step.evidence);
+          }
+          if (r.token_reviews_omitted) node(panel,"p",r.token_reviews_omitted+" additional token checks omitted.");
+        }
         if (r.deliveries?.length) {
           node(panel,"h3","Transfer review");
           node(panel,"p","Separate tabs may mirror one source. Verify provenance before concluding data loss.");

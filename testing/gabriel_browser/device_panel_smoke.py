@@ -21,7 +21,7 @@ def run():
         page = context.new_page()
         feed = dict(pending=1, results={})
         summary = {}
-        tabs, sources = [], []
+        tabs, sources, tokens = [], [], []
         timing = []
         traces = []
         checks = []
@@ -58,6 +58,7 @@ def run():
                             ),
                             roles={},
                             sources=sources,
+                            token_reviews=tokens,
                             exchanges=[],
                             correlations=[],
                             device_reviews=feed,
@@ -231,6 +232,13 @@ def run():
                 mapping="partial",
             )),
         ))
+        tokens.append(dict(
+            summary="Verify the reported revocation.", evidence=[target, REF],
+            timeline=[
+                dict(time="12:01", description="Status revoked", evidence=[target]),
+                dict(time="12:02", description="Use succeeded", evidence=[REF]),
+            ],
+        ))
         tabs.append(dict(id="test", current=True, captures=1, expires="12:30"))
         summary["sequences"][0]["inferred"] = True
         summary["provisional"] = True
@@ -240,6 +248,10 @@ def run():
         decision = page.get_by_text("Field verification at capture", exact=False)
         assert "threat hunting" in decision.inner_text()
         assert decision.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF
+        for text, ref in [("Status revoked",target), ("Use succeeded",REF)]:
+            link = page.get_by_text(text, exact=False).locator("a")
+            assert link.get_attribute("href") == "/cases/synthetic/evidence/" + ref
+        tokens.clear()
         tabs.clear()
         sources.clear()
         assert candidate.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + target
@@ -250,6 +262,7 @@ def run():
         )
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
+        assert not page.get_by_text("Token history", exact=True).count()
         assert not blocked.count() and not rows.count() and not candidate.count()
         feed.update(
             handoffs=[

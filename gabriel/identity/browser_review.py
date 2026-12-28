@@ -241,6 +241,15 @@ def render(base, report, count):
                     body += f'<p>{group["omitted"]} additional event times omitted.</p>'
         if brief["omitted"]:
             body += f'<p>{brief["omitted"]} additional groups omitted.</p>'
+    if report.get("token_reviews"):
+        body += "<h3>Token history</h3>"
+        for item in report["token_reviews"]:
+            body += f'<p>{escape(item["summary"])} {cites(item["evidence"])}</p><ol>'
+            for step in item["timeline"]:
+                body += f'<li>{escape(step["time"])} · {escape(step["description"])} {cites(step["evidence"])}</li>'
+            body += "</ol>"
+        if report["token_reviews_omitted"]:
+            body += f'<p>{report["token_reviews_omitted"]} additional token checks omitted.</p>'
     if report.get("deliveries"):
         body += "<h3>Transfer review</h3><p>Separate tabs may mirror one source. Verify provenance before concluding data loss.</p>"
         for entry in report["deliveries"]:

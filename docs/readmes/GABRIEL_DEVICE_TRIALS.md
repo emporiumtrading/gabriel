@@ -830,3 +830,17 @@ The first dispute run exposed a mismatch. Gabriel delegated to Exposure while th
 * In field-pivot Digital Forensics and Threat Hunting found labeled records that collectively matched all four steps by capture three. Gabriel kept the original interpretation provisional. A fresh room received no field comparison and chose Timeline.
 
 The room restart test passes reviewed question codes and role gaps in memory. Separate HTTPS database tests verify recovery of those codes from persisted captures after Stop. Reuse requires the existing case memory permissions and a newly observed eligible link. The rules narrow field verification to available forensic, hunting and telemetry routes. The supervisor chooses among them. Review counts measure participation. They do not establish specialist accuracy or generalization to unseen incident families. No model weights changed and the original blind scenario was withheld.
+
+### Does successful token use follow a reported revocation?
+
+The [identity trial results](../../testing/gabriel_browser/exams/device_followups/token-history.json) cover three generated cases with randomized identifiers, event times, link order and decoy rows. The overview reports successful use with unknown token state. The audit table also contains another entity with the same token identifier and another token for the same entity. Only matching pairs can contribute to the chronology. The supervisor receives fixed categories and eligible roles. It never needs the token identifier or entity value.
+
+| Exercise | Evidence in time order by capture number | Result |
+| --- | --- | --- |
+| token-after | 2, 1 | Prompt review of successful use after reported revocation |
+| token-before | 1, 2 | Verify history and check for later use |
+| token-restored | 2, 3, 1 | Withdraw prompt escalation and verify whether reinstatement was authorized |
+
+The local model selected Identity Access on the first view in each exercise. Its suspicious token usage skill cited the overview and audit records. In token-restored Gabriel next selected Digital Forensics. The third view showed active status after revocation and before the success. The result stayed open for verification. Active status alone cannot establish valid approval. All 13 roles returned reviews in each model trial, with 21 views captured. The three separate rules-only exercises reached the same final dispositions. In the restored case the evidence page was reached at view 12 in that run. The randomized layouts differ, so this is not a controlled speed comparison.
+
+The model selects a specialist from observed routes. Local checks decide the review priority and recompute it from retained evidence. The trials use simulated navigation and explicit normalized fields. They do not establish issuer authenticity, unrestricted incident understanding or model qualification. A separate HTTPS test placed the use on view 2 and the revocation on view 20, then verified the saved chronology and source references after Stop. No bearer credentials or live lab records were used.

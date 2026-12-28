@@ -3458,9 +3458,9 @@ def test_imported_hunt_review(cases,tenant,server):
     assert not prior(case)
 
 
-@pytest.mark.parametrize("provisional", [False, True])
+@pytest.mark.parametrize("provisional,token_case", [(False, False), (True, False), (False, True)])
 def test_extended_room_reaches_twenty_first_view_and_replays_table(
-    cases, tenant, server, context, payload, provisional
+    cases, tenant, server, context, payload, provisional, token_case
 ):
     """Walk one approved link at a time via the actual HTTPS gateway."""
     from testing.gabriel_identity.test_browser_gateway_integration import (
@@ -3503,6 +3503,11 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     if provisional:
         table = table.replace("Category", "Field12").replace("Outcome", "Col3")
         table += f"\n\tnode-07\t{uuid4().hex}\t2025-01-01T00:02:00Z\tFile\tObserved\tstaff-35"
+    views = {21: table}
+    if token_case:
+        header = "\t\tEntity ID\tEvent time\tToken ID\tState\tOutcome\tAudience"
+        views[2] = header + f"\n\tstaff-35\t2025-01-01T00:08:00Z\t{trace}\tunknown\tsuccess\texpected"
+        views[20] = header + f"\n\tstaff-35\t2025-01-01T00:06:00Z\t{trace}\trevoked\tunknown\texpected"
     for number in range(1, 22):
         observation = request(
             "observe",
@@ -3511,7 +3516,7 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
                 sequence=number,
                 context=tab,
                 request_id=str(uuid4()),
-                content=table if number == 21 else f"Inventory view {number}",
+                content=views.get(number, f"Inventory view {number}"),
             ),
         )
         dest = origin + "docs/view-" + str(number)
@@ -3543,6 +3548,9 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     assert code == 200
     report = json.loads(data)["report"]
     assert report["revision"] == 21
+    if token_case:
+        assert report["incident_brief"]["action"] == "Prompt review"
+        assert report["token_reviews"][0]["code"] == "after"
     (group,) = report["incident_brief"]["sequences"]
     assert bool(group.get("inferred")) == provisional
     assert group["single_tab"] and [s["category"] for s in group["steps"]] == [
@@ -3560,6 +3568,12 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     assert label + " 3" not in text
     if provisional:
         assert "Verify field mapping" in text and "Inferred columns" in text
+    if token_case:
+        assert "Token history" in text and "Success followed reported revocation" in text
+        assert "Status revoked · outcome unknown · audience expected [20]" in text
+        assert "Status unknown · outcome success · audience expected [2]" in text
+        review = call(server, link, cookie=cookie)[1]
+        assert "Token history" in review and trace not in review
     assert trace not in text and "staff-35" not in text
 
     from gabriel.identity.browser_review import previous_gaps

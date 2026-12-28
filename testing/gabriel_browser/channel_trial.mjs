@@ -13,7 +13,9 @@ const dispute=variant==="field-dispute";
 const pivot=dispute||variant==="field-pivot";
 const anonymous=pivot||challengeFields||variant==="field-discovery";
 const changedGrant=variant==="grant-change";
-const solo=changedGrant||anonymous||variant==="ledger-solo";
+const restored=variant==="token-restored";
+const tokenTrial=restored||["token-after","token-before"].includes(variant);
+const solo=tokenTrial||changedGrant||anonymous||variant==="ledger-solo";
 const oneTable=solo||["ledger","ledger-conflict"].includes(variant);
 const timing=oneTable||["sync","retry","shuffled","reordered"].includes(variant);
 const control=variant==="audit-control";
@@ -162,6 +164,24 @@ if(solo){
     delete all.traffic;
     all.statistics=all.events;
     delete all.events;
+  }
+  if(tokenTrial){
+    // The review receives only generated telemetry. Time order is scored here.
+    const line=(subject,key,minute,state,result)=>[subject,
+      "2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z",key,state,result,"expected"].join("\t");
+    const header="\t\tEntity ID\tEvent time\tToken ID\tState\tOutcome\tAudience\n\t";
+    all.overview+="\n"+header+line(host,trace,8,"unknown","success");
+    const records=[
+      line(host,trace,restored?randomInt(1,4):variant==="token-after"?randomInt(2,8):randomInt(9,17),"revoked","unknown"),
+      line("other-"+randomUUID().slice(0,6),trace,1,"revoked","unknown"),
+      line(host,randomUUID().replaceAll("-",""),1,"revoked","unknown")
+    ];
+    const index=randomInt(3);
+    [records[index],records[0]]=[records[0],records[index]];
+    all.audit=header+records.join("\n\t");
+    all.reference="Service reference";
+    all.evidence=restored?header+line(host,trace,randomInt(4,8),"active","unknown"):"Collection summary";
+    delete all.details;
   }
   sources.splice(0,sources.length,all);
 }
@@ -429,7 +449,7 @@ trial: try {
     evidence.label_roles=[...roles].sort();
     evidence.requested_audit=aliases.audit;
   }
-  console.log(JSON.stringify({variant,visits,...evidence,...(timing?{minutes,blocked}:{})}));
+  console.log(JSON.stringify({variant,visits,...evidence,...(timing&&!tokenTrial?{minutes,blocked}:{})}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
   if(solo){
@@ -441,7 +461,32 @@ trial: try {
   const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
-  if(distributed){
+  if(tokenTrial){
+    const audit=visits.findIndex(([,page])=>page==="audit")+1;
+    const after=variant==="token-after";
+    if(restored){
+      const evidence=visits.findIndex(([,page])=>page==="evidence")+1;
+      assert.deepEqual(output.token_reviews,[{code:"reactivated",cited:[audit,evidence,1]}]);
+      assert(report.includes("authorized reinstatement"));
+      if(queue){
+        assert.equal(evidence,3);
+        assert.deepEqual(output.token_routes[1],[2,"after","dfir_evidence"]);
+        assert.deepEqual(output.token_history,[[1,"unknown","Verify token history"],[2,"after","Prompt review"],[3,"reactivated","Verify token history"]]);
+      }
+    }else assert.deepEqual(output.token_reviews,[{code:after?"after":"before",cited:after?[audit,1]:[1,audit]}]);
+    assert(output.token_skills.some(refs=>refs.includes(1)&&refs.includes(audit)));
+    assert.equal(output.action,after?"Prompt review":"Verify token history");
+    assert(report.includes("Token history"));
+    assert.equal(report.includes("Token misuse is unconfirmed"),after);
+    if(queue){
+      assert.equal(output.ready,13);
+      const [view,state,lead]=output.token_routes[0];
+      assert.equal(view,1);
+      assert.equal(state,"unknown");
+      assert.equal(lead,"identity_access");
+      assert.equal(audit,2);
+    }
+  }else if(distributed){
     if(queue) assert.equal(output.ready,13);
     assert.equal(output.pending,0);
     assert.deepEqual(output.trace_history[0],[1,["incomplete"]]);

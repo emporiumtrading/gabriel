@@ -15,6 +15,7 @@ def serve(room):
     leads = []
     trace_history = []
     mapping_history = []
+    token_history = []
     audit_history = []
     for line in sys.stdin:
         req = json.loads(line)
@@ -51,6 +52,10 @@ def serve(room):
                 leads.append([plan["focus"], plan["lead"]])
             result = dict(investigation_views=room.record(room.case, **args))
             brief = room.report["incident_brief"] or {}
+            if room.report["token_reviews"]:
+                state = room.report["token_reviews"][0]["code"]
+                if not token_history or token_history[-1][1] != state:
+                    token_history.append([len(refs),state,brief["action"]])
             for group in brief.get("sequences", []):
                 if not group.get("inferred"):
                     continue
@@ -124,6 +129,22 @@ def serve(room):
                     )
                 ),
                 decisions=leads,
+                token_history=token_history,
+                token_reviews=[
+                    dict(code=t["code"], cited=[refs.index(r)+1 for r in t["evidence"]])
+                    for t in report["token_reviews"]
+                ],
+                token_routes=[
+                    [refs.index(v["evidence"])+1,plan["token_review"],plan["lead"]]
+                    for v in report["sources"]
+                    if (plan := (v.get("routing") or {}).get("supervision",{})).get("token_review")
+                ],
+                token_skills=[
+                    [refs.index(ref)+1 for ref in skill["evidence"]]
+                    for role in [report["roles"]["identity_access"]]
+                    for skill in [role["skill"], *role["additional_skills"]]
+                    if skill["executed"] and skill["name"]=="detect_suspicious_token_usage"
+                ],
                 path_returns=[
                     dict(owner=q["recipient"],result=q["return_review"]["state"],
                          returned=refs.index(q["returned"])+1)

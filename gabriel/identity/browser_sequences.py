@@ -255,7 +255,7 @@ def questions(findings):
         )
 
 
-def brief(findings, priorities, conflicts, traces=(), deliveries=()):
+def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
     # Never infer an attack or clear a case from event order alone.
     prompt = [q for q in priorities if q["state"] == "prompt_review"]
     confirmed_fields = [f for f in findings if not f.get("inferred")]
@@ -269,11 +269,13 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=()):
     if prompt:
         action = "Prompt review"
         text = "A source reports unauthorized activity. Preserve the record and verify authority and impact."
+        if any(t["state"] == "prompt_review" for t in tokens):
+            text = "Preserve the identity records and verify effective access promptly. Token misuse is unconfirmed."
         basis = prompt
-    elif blocked or conflicts:
+    elif blocked or conflicts or any(t["code"] == "conflict" for t in tokens):
         action = "Reconcile sources"
         text = "Resolve competing records before extending the timeline."
-        basis = blocked + conflicts
+        basis = blocked + conflicts + [t for t in tokens if t["code"] == "conflict"]
     elif any(d.get("agreement") is False for d in deliveries):
         action = "Review model disagreement"
         text = "Check the cited transfer records with an analyst before acting on the recommendation."
@@ -315,6 +317,10 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=()):
         action = "Verify field mapping"
         text = "Check the inferred columns against the source schema before relying on this chronology."
         basis = findings
+    elif tokens:
+        action = "Verify token history"
+        text = tokens[0]["summary"]
+        basis = tokens
     elif gaps:
         action = "Verify coverage"
         text = "Missing or stale telemetry limits the assessment."

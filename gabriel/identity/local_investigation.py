@@ -9,6 +9,7 @@ from gabriel.identity import (
     browser_timing,
     browser_sequences,
     field_review,
+    token_review,
     browser_traces,
     browser_comparisons,
 )
@@ -1411,8 +1412,13 @@ def coordinate(case, samples):
         + list(browser_sequences.questions(findings))
         + browser_table_facts.event_questions(samples)
     )[:16]
+    tokens = token_review.assess(samples)
+    token_questions = list(token_review.questions(tokens[:16]))
+    event_questions = token_questions + event_questions
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
+        token_reviews=tokens[:16],
+        token_reviews_omitted=max(0,len(tokens)-16),
         traces=traces[:16],
         traces_omitted=max(0, len(traces) - 16),
         timing_checks=timing_checks,
@@ -1440,6 +1446,7 @@ def coordinate(case, samples):
             ],
             traces=traces,
             deliveries=deliveries,
+            tokens=tokens,
         ),
         priorities=priorities,
         roles=roles,
@@ -1636,6 +1643,7 @@ class LocalRoom:
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
         self.mapping_bindings = {}
+        self.token_bindings = {}
         self.tab_versions = defaultdict(int)
         self.followups = {}
         self.planned_questions = {}
@@ -1909,9 +1917,19 @@ class LocalRoom:
                 # Routine referrals remain queued. Only the current mapping
                 # drives this decision, so do not bind it to unrelated reviews.
                 offered = []
+        if focus == "route" and "mapping" not in packet and not offered and not packet["conflict"]:
+            for token in report["token_reviews"]:
+                if item["evidence"] not in token["evidence"]:
+                    continue
+                candidates = [role for role in options if role in token_review.ROUTES]
+                if candidates:
+                    packet["token_review"] = token["code"]
+                    packet["options"] = candidates
+                    relevant = [role for role in relevant if role in candidates]
+                break
         if relevant:
             packet["pending"] = relevant
-        if comparisons and "mapping" not in packet and focus == "route" and not packet["conflict"] and not offered:
+        if comparisons and "token_review" not in packet and "mapping" not in packet and focus == "route" and not packet["conflict"] and not offered:
             from gabriel.identity.device_inquiries import RESUME_CHECKS
 
             for code in comparisons:
@@ -1956,7 +1974,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (outcomes or timing_test or "timing" in packet or "mapping" in packet)
+                (outcomes or timing_test or "timing" in packet or "mapping" in packet or "token_review" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -1987,6 +2005,8 @@ class LocalRoom:
                 decision["timing_test"] = timing_test
             if "resume_check" in packet and not stale() and relevant:
                 decision["resume_check"] = packet["resume_check"]
+            if "token_review" in packet and not stale() and lead in packet["options"]:
+                decision["token_review"] = packet["token_review"]
             if "mapping" in packet and not stale() and lead in packet["options"]:
                 decision["mapping"] = packet["mapping"]
             if preferred:
@@ -1995,6 +2015,8 @@ class LocalRoom:
                 decision["pending"] = relevant
             if len(self.decisions) >= 256:
                 raise AccessDenied("investigation_view_limit")
+            if "token_review" in decision and item["evidence"] not in self.decisions:
+                self.token_bindings[item["evidence"]] = token
             if "mapping" in decision and item["evidence"] not in self.decisions:
                 self.mapping_bindings[item["evidence"]] = mapping
             if offered and item["evidence"] not in self.decisions:
@@ -2034,8 +2056,11 @@ class LocalRoom:
             orientation = values["orientation"]
             offered = self.planned_questions.pop(item["evidence"], ())
             binding = self.mapping_bindings.get(item["evidence"])
-            if (binding and binding != browser_sequences.mapping_request(report, item["tab"])) or not all(
-                q in questions for q in offered
+            token = self.token_bindings.get(item["evidence"])
+            if (
+                (binding and binding != browser_sequences.mapping_request(report, item["tab"]))
+                or (token and token not in report["token_reviews"])
+                or not all(q in questions for q in offered)
             ):
                 orientation = dict(orientation, supervision={})
                 item["routing"] = None
@@ -2186,9 +2211,11 @@ class LocalRoom:
                         and self.mapping_bindings.get(latest["evidence"])
                         == browser_sequences.mapping_request(self.report, tab)
                     )
-                    if self.decisions.get(latest["evidence"]) == decision and (
-                        live_mapping or lead not in decision.get("pending", ())
-                    ):
+                    if decision.get("token_review"):
+                        current = self.token_bindings.get(latest["evidence"]) in self.report["token_reviews"]
+                    else:
+                        current = live_mapping or lead not in decision.get("pending", ())
+                    if self.decisions.get(latest["evidence"]) == decision and current:
                         for url in available:
                             if (
                                 roles[url] == lead
@@ -2258,5 +2285,6 @@ class LocalRoom:
             self.coverage = ViewCoverage()
             self.decisions.clear()
             self.mapping_bindings.clear()
+            self.token_bindings.clear()
             self.samples = []
             self.report = None

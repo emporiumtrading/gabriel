@@ -1,0 +1,917 @@
+{
+  "scope": "Generated 21-view exercises with shuffled telemetry. Simulated permissions and browser. Capture numbers are local to a run. Transition history added after the initial model pair. Rules-only runs do not start the reviewer.",
+  "runs": [
+    {
+      "variant": "token-after",
+      "mode": "on-device",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            2,
+            1
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ],
+        [
+          2,
+          "after",
+          "dfir_evidence"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        2,
+        1
+      ]
+    },
+    {
+      "variant": "token-before",
+      "mode": "on-device",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_reviews": [
+        {
+          "code": "before",
+          "cited": [
+            1,
+            2
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ],
+        [
+          2,
+          "before",
+          "dfir_evidence"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "action": "Verify token history",
+      "status": "unknown",
+      "cited": [
+        1,
+        2
+      ]
+    },
+    {
+      "variant": "token-restored",
+      "mode": "on-device",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_reviews": [
+        {
+          "code": "reactivated",
+          "cited": [
+            2,
+            3,
+            1
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ],
+        [
+          2,
+          "after",
+          "dfir_evidence"
+        ],
+        [
+          3,
+          "reactivated",
+          "threat_hunting"
+        ]
+      ],
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ],
+        [
+          3,
+          "reactivated",
+          "Verify token history"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "action": "Verify token history",
+      "status": "unknown",
+      "cited": [
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "variant": "token-before",
+      "mode": "rules",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "policies",
+          false
+        ],
+        [
+          0,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "endpoints",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          0,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "cloud",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          false
+        ],
+        [
+          0,
+          "logs",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          false
+        ],
+        [
+          0,
+          "events",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ]
+      ],
+      "ready": 0,
+      "pending": 0,
+      "token_reviews": [
+        {
+          "code": "before",
+          "cited": [
+            1,
+            2
+          ]
+        }
+      ],
+      "token_routes": [],
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "before",
+          "Verify token history"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "action": "Verify token history",
+      "status": "unknown",
+      "cited": [
+        1,
+        2
+      ]
+    },
+    {
+      "variant": "token-after",
+      "mode": "rules",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          0,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "cloud",
+          false
+        ],
+        [
+          0,
+          "endpoints",
+          false
+        ],
+        [
+          0,
+          "policies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          false
+        ],
+        [
+          0,
+          "events",
+          false
+        ],
+        [
+          0,
+          "logs",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ]
+      ],
+      "ready": 0,
+      "pending": 0,
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            2,
+            1
+          ]
+        }
+      ],
+      "token_routes": [],
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        2,
+        1
+      ]
+    },
+    {
+      "variant": "token-restored",
+      "mode": "rules",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          0,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "endpoints",
+          false
+        ],
+        [
+          0,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "cloud",
+          false
+        ],
+        [
+          0,
+          "policies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          0,
+          "logs",
+          false
+        ],
+        [
+          0,
+          "events",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 0,
+      "pending": 0,
+      "token_reviews": [
+        {
+          "code": "reactivated",
+          "cited": [
+            2,
+            12,
+            1
+          ]
+        }
+      ],
+      "token_routes": [],
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ],
+        [
+          12,
+          "reactivated",
+          "Verify token history"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2,
+          12
+        ]
+      ],
+      "action": "Verify token history",
+      "status": "unknown",
+      "cited": [
+        2,
+        12,
+        1
+      ]
+    }
+  ]
+}

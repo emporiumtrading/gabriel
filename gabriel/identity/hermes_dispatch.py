@@ -6,7 +6,7 @@ import re
 import time
 import subprocess
 from uuid import uuid4
-from gabriel.identity import browser_timing, browser_traces, browser_delivery, field_review
+from gabriel.identity import browser_timing, browser_traces, browser_delivery, field_review, token_review
 
 ROLES = frozenset(
     "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
@@ -87,6 +87,7 @@ def validated(packet):
         "pending",
         "resume_check",
         "mapping",
+        "token_review",
         "returns",
         "transfer",
         "trace_state",
@@ -116,6 +117,13 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "token_review" in packet and (
+        type(packet["token_review"]) is not str
+        or packet["token_review"] not in token_review.GUIDANCE
+        or {"mapping","evidence_only","resume_check"}.intersection(packet)
+        or not set(packet["options"]).issubset(token_review.ROUTES)
+    ):
+        raise ValueError("Invalid token review")
     if "mapping" in packet:
         if (
             type(packet["mapping"]) is not str
@@ -298,6 +306,8 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("token_review"):
+                summary += ". " + token_review.GUIDANCE[packet["token_review"]]
             if packet.get("mapping"):
                 summary += ". " + field_review.MAPPING_GUIDANCE[packet["mapping"]]
             if packet.get("timing"):
