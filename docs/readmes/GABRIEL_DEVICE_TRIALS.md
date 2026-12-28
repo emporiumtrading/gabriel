@@ -964,3 +964,20 @@ The [local trial record](../../testing/gabriel_browser/exams/device_followups/ti
 The 13 primary assignment checks initially passed 10/13. Stable ordering alone produced 11/13. After revising the descriptions of containment and recovery, the primary checks passed 13/13. The additional questions initially passed 32/39. Clarifying the required evidence raised the repeat score to 39/39. The existing questions informed these changes. These are development results with a local model and synthetic choices. No weights changed.
 
 A separate worker test varies identity authorization, exposure mitigation and shared asset identity independently across twelve seeds. All 96 combinations check escalation and whether a peer cites the exposure. This exercises the in-process workers. It cannot establish independent model reasoning, live navigation or blind incident reconstruction.
+
+## Following a successful operation into the audit records
+
+The Workbench can now revisit a success after an earlier block or failure. It matches the later operation to a reported authorization decision using the case-local operation identifier, host, exact normalized timestamp, trace or logon ID, account, activity type and program when present. The console must expose structured activity rows with an Operation ID column. A matching audit table also contains Authorized with yes, no or unknown. Audit rows describe a decision only and cannot establish execution. Same-time operations retain separate citations. A near match leaves the original question open. A malformed operation row can conservatively withhold approval across the retained views.
+
+The local model receives a fixed observation category and selects a review action. Separate evidence rules check the choice. A disagreement is visible in the saved review and downloaded report. The model cannot suppress a prompt review or turn an approval into case closure. Replacing the supporting record or changing the observed outcome invalidates the earlier opinion. No action changes the source platform.
+
+| Audit evidence for the later success | Review | Follow-up |
+| --- | --- | --- |
+| Reported approval | Verify the approval source | DFIR evidence |
+| Reported denial | Prompt analyst review | Alert triage |
+| Conflicting decisions | Reconcile sources | Incident scoping |
+| Incomplete or unknown | Obtain missing records | Telemetry health |
+
+The [two-stage trial record](../../testing/gabriel_browser/exams/device_followups/operation-review.json) includes the earlier misses. The first model review passed 2/4 and the next passed 3/4. Explicit guidance on approval verification was tried during development. The final batch describes approval as reported with unverified provenance. All four final runs selected the expected first specialist, review action and next specialist. Each timeline retained all 16 timestamps. A later contradiction withdrew the question. These exercises use generated records, simulated destination contents and the same four outcome types used during development. They measure constrained selection, not independent incident discovery or model-weight training.
+
+The separate HTTPS test uses three simulated approved tabs, a disposable database and a generated reviewer that disagrees with an urgent finding. It checks that Stop closes the feed and that the warning, model disagreement and citations survive in saved history without exposing the operation or account identifier.

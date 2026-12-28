@@ -54,11 +54,68 @@ def activities(sample, records):
         yield dict(event, matched=matches, differs=differs)
 
 
-def outcome_checks(moments):
+def operation_key(event):
+    return (event["operation"], event["entity"], event["time"], event["category"],
+            tuple(sorted(event["subjects"].items())))
+
+
+def operation_index(samples):
+    decisions = defaultdict(list)
+    gaps = []
+    for sample in samples:
+        if sample.get("operation_gap"):
+            gaps.append(sample["evidence"])
+        for row in sample.get("operation_reviews", ()):
+            decisions[operation_key(row)].append((sample["evidence"], row["authorized"]))
+    return decisions, gaps
+
+
+def review_success(group, index):
+    # Never apply a decision on the strength of a shared timestamp or session.
+    operations = {row.get("operation") for _, row in group}
+    if len(operations) != 1 or None in operations or not index:
+        return None, []
+    decisions, gaps = index
+    event = group[0][1]
+    matching = decisions.get(operation_key(event), ())
+    refs = list(dict.fromkeys(ref for ref, _ in matching))
+    values = {value for _, value in matching}
+    if {"yes", "no"} <= values:
+        return "conflicting_records", refs
+    if "no" in values:
+        return "denial_record", refs
+    if values and (gaps or "unknown" in values):
+        return "incomplete_records", refs + gaps
+    if values == {"yes"}:
+        return "approval_record", refs
+    return None, []
+
+
+REVIEW_TEXT = {
+    "conflicting_records": "Authorization records disagree on the successful operation.",
+    "denial_record": "The successful operation is reported as unauthorized. Verify impact promptly.",
+    "approval_record": "Approval is reported for the successful operation only. The earlier unsuccessful operation remains unexplained.",
+    "incomplete_records": "Authorization evidence is incomplete. Do not assume approval.",
+}
+
+
+def operation_groups(moments):
+    # Several operations may complete in one tick. Do not mix their citations.
+    for group in moments.values():
+        if group[0][1]["outcome"] != "success":
+            yield group
+            continue
+        partitions = defaultdict(list)
+        for ref, row in group:
+            partitions[row.get("operation")].append((ref, row))
+        yield from partitions.values()
+
+
+def outcome_checks(moments, index=None):
     """Compare outcomes within one verified stream, without asserting a retry."""
     previous = {}
     latest = {}
-    for group in moments.values():
+    for group in operation_groups(moments):
         event = group[0][1]
         category = event["category"]
         subjects = {(
@@ -75,17 +132,24 @@ def outcome_checks(moments):
         if event["outcome"] in {"blocked", "failure"}:
             previous[category] = (account, program, event, refs)
         elif event["outcome"] == "success" and category in previous:
-            user, label, earlier, sources = previous.pop(category)
+            user, label, earlier, sources = previous[category]
             if (user, label) != (account, program):
                 continue
             if category not in OUTCOME_CHECKS:
                 continue
-            owner, task = OUTCOME_CHECKS[category]
-            latest[category] = dict(
-                owner=owner, state="check_scope", outcome_change=category,
+            review, extra = review_success(group, index)
+            question = review or category
+            owner, task = OUTCOME_CHECKS[question]
+            state = {"denial_record": "prompt_review", "approval_record": "reported_approved"}.get(
+                review, "check_scope"
+            )
+            # Keep distinct operations so a later approval cannot hide a denial.
+            latest[category, event.get("operation"), review] = dict(
+                owner=owner, state=state, outcome_change=question,
                 summary=(f'{category.capitalize()} · {earlier["outcome"]} at {earlier["time"]}, '
-                         f'success at {event["time"]}. The operations may differ. {task}'),
-                evidence=list(dict.fromkeys(sources + refs)),
+                         f'success at {event["time"]}. The operations may differ. '
+                         + (REVIEW_TEXT[review] + " " if review else "") + task),
+                evidence=list(dict.fromkeys(sources + refs + extra)),
             )
     return list(latest.values())
 
@@ -93,6 +157,7 @@ def outcome_checks(moments):
 def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False):
     streams = defaultdict(list)
     records = references(samples)
+    reviews = operation_index(samples)
     for sample in samples:
         for number, event in enumerate(activities(sample, records), 1):
             if "span_id" in event["subjects"]:
@@ -223,7 +288,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
             )
             continue
         if explicit and not inference:
-            checks = outcome_checks(moments)
+            checks = outcome_checks(moments, reviews)
             if checks:
                 extra["outcome_checks"] = checks
         steps = []
@@ -273,6 +338,8 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
             -(len(f["steps"]) + f.get("omitted", 0)),
         )
     )
+    from gabriel.identity import operation_review
+    operation_review.replay(findings, samples)
     return findings
 
 
@@ -313,6 +380,8 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         and (not f.get("inferred") or f.get("mapping_check") == "conflict")
     ]
     gaps = [q for q in priorities if q["state"] == "gap"]
+    changes = [q for f in confirmed_fields for q in f.get("outcome_checks", ())]
+    conflicts = [*conflicts, *(q for q in changes if q["outcome_change"] == "conflicting_records")]
     if prompt:
         action = "Prompt review"
         text = "A source reports unauthorized activity. Preserve the record and verify authority and impact."
@@ -325,6 +394,10 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         action = "Reconcile sources"
         text = "Resolve competing records before extending the timeline."
         basis = blocked + conflicts + [t for t in tokens if t["code"] == "conflict"]
+    elif any(q.get("agreement") is False for q in changes):
+        action = "Review model disagreement"
+        text = "Verify the authorization record and successful operation with an analyst."
+        basis = [q for q in changes if q.get("agreement") is False]
     elif any(t.get("agreement") is False for t in tokens):
         action = "Review model disagreement"
         text = "Compare the reported token status and use against issuer records before disposition."
@@ -362,11 +435,15 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         action = "Review cross-system trace"
         text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."
         basis = [t for t in traces if t["steps"]]
-    elif any(f.get("outcome_checks") for f in confirmed_fields):
+    elif changes and all(q["state"] == "reported_approved" for q in changes):
+        action = "Verify approval provenance"
+        text = "Reported approvals cover the later successes only. Verify the source and investigate the earlier unsuccessful operations."
+        basis = changes
+    elif changes:
         action = "Check later successes"
         text = ("An earlier failure or block was followed by a reported success in the same "
                 "activity category. Verify the operation and authorization before judging containment.")
-        basis = [q for f in confirmed_fields for q in f.get("outcome_checks", ())]
+        basis = [q for q in changes if q["state"] != "reported_approved"]
     elif confirmed_fields:
         action = "Investigate sequence"
         text = "Compare the reported event order with authorized activity. Timing alone cannot establish causation or data loss."

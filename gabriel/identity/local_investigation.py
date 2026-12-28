@@ -258,6 +258,8 @@ def visible_rows(content):
                 and prefix == 1
             ):
                 yield "span_gap", {}
+            if header and "operation_id" in header and prefix == 1:
+                yield "operation_gap", {}
             if header and kind == "verification" and prefix == 1:
                 yield "verification_gap", {}
             if header and kind == "transfer_record" and prefix == 1:
@@ -275,6 +277,8 @@ def visible_rows(content):
                 and prefix == 1
             ):
                 yield "span_gap", {}
+            if header and "operation_id" in header and prefix == 1:
+                yield "operation_gap", {}
             if header and kind == "verification" and prefix == 1:
                 yield "verification_gap", {}
             if header and kind == "transfer_record" and prefix == 1:
@@ -311,6 +315,8 @@ def visible_rows(content):
             and len(cells) != len(header)
         ):
             yield "span_gap", {}
+        elif header and "operation_id" in header and len(cells) != len(header):
+            yield "operation_gap", {}
         elif header and kind == "verification" and len(cells) != len(header):
             yield "verification_gap", {}
         elif header and kind == "transfer_record" and len(cells) != len(header):
@@ -508,6 +514,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     alert_rows = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
     reported_events = []
+    operation_reviews = []
+    operation_gap = False
     comparison_claims = []
     transfers = []
     verifications = []
@@ -544,6 +552,10 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 verification_gap = True
                 table_stats["skipped"] += 1
             continue
+        if reported_kind == "operation_gap":
+            operation_gap = True
+            table_stats["skipped"] += 1
+            continue
         if reported_kind == "span_gap":
             span_gap = True
             table_stats["skipped"] += 1
@@ -553,6 +565,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             table_stats["skipped"] += 1
             continue
         if reported_kind in {"console_activity", "transfer_record"}:
+            operation = None
             try:
                 if reported_kind == "transfer_record":
                     if len(transfers) >= 64:
@@ -567,7 +580,15 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     utc, host, subjects, data = browser_table_facts.event_row(
                         case, row, when
                     )
+                    if "operation_id" in row:
+                        operation = browser_table_facts.alias(case, "operation", row["operation_id"])
+                        if "authorized" in row and (
+                            row["authorized"] not in {"yes", "no", "unknown"}
+                            or data["outcome"] != "success" or len(operation_reviews) >= 64
+                        ):
+                            raise ValueError("Invalid operation review")
             except (ValueError, InvalidIdentityInput, OverflowError):
+                operation_gap |= "operation_id" in row
                 missing_span(row)
                 if reported_kind == "transfer_record":
                     missing_transfer(row)
@@ -575,6 +596,13 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 continue
             key = sha256((case + "|host|" + host).encode()).digest()
             entity = str(uuid5(UUID(case), key.hex()))
+            if operation and "authorized" in row:
+                # An audit decision is not an independent observation of execution.
+                operation_reviews.append(dict(operation=operation, entity=entity, time=utc,
+                                              subjects=subjects, category=data["category"],
+                                              authorized=row["authorized"]))
+                table_stats["accepted"] += 1
+                continue
             if reported_kind == "transfer_record":
                 claim["entity"] = entity
             fact = dict(
@@ -587,6 +615,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 id=str(uuid5(UUID(evidence), "activity/" + str(len(facts)))),
             )
             if not append(fact):
+                operation_gap |= "operation_id" in row
                 missing_span(row)
                 if reported_kind == "transfer_record":
                     missing_transfer(row)
@@ -599,6 +628,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     time=utc,
                     entity=entity,
                     subjects=subjects,
+                    **({"operation": operation} if operation else {}),
                     **({"transfer": True} if reported_kind == "transfer_record" else {}),
                     category=data["category"],
                     outcome=data["outcome"],
@@ -810,6 +840,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         transfer_gap=transfer_gap,
         incomplete_transfers=sorted(incomplete_transfers),
         reported_events=reported_events,
+        operation_reviews=operation_reviews,
+        operation_gap=operation_gap,
         provisional_events=provisional,
         span_gap=span_gap,
         incomplete_traces=sorted(incomplete_traces),
@@ -1286,6 +1318,7 @@ def public_routing(routing):
     if not routing or not {
         "timing_test",
         "identity_assessments",
+        "operation_assessments",
         "transfer_review",
         "transfer_inquiry",
         "path_choices",
@@ -1297,7 +1330,7 @@ def public_routing(routing):
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
+            if k not in {"timing_test", "operation_assessments", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
         },
     )
 
@@ -1485,6 +1518,9 @@ def coordinate(case, samples):
     token_questions = list(token_review.questions(tokens[:16]))
     linked_questions = list(browser_delivery.linked_questions(deliveries[:32]))
     changes = [q for f in findings for q in f.get("outcome_checks", ())]
+    changes.sort(key=lambda q: (q["state"] != "prompt_review",
+                                 q["outcome_change"] != "conflicting_records",
+                                 q["state"] == "reported_approved"))
     event_questions = token_questions + linked_questions + changes[:8] + event_questions
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
@@ -1530,7 +1566,7 @@ def coordinate(case, samples):
         event_questions=event_questions,
         exchanges=exchanges,
         attack_status="unknown",
-        model_used=bool(timing_checks) or any(t.get("recommendation") for t in tokens)
+        model_used=any("model_action" in q for q in changes) or bool(timing_checks) or any(t.get("recommendation") for t in tokens)
         or any("recommendation" in d for d in deliveries)
         or any(
             (s.get("routing") or {}).get("supervision", {}).get("lead") for s in samples
@@ -1937,6 +1973,12 @@ class LocalRoom:
             item["routing"] = dict(supervision=planned)
             samples[-1] = dict(samples[-1], routing=item["routing"])
         report = coordinate(self.case, samples)
+        from gabriel.identity import operation_review
+        operation_assessments = operation_review.decide(
+            report["event_questions"],
+            lambda query, cancelled: hermes_dispatch.request(self.queue, query, cancelled),
+            stale,
+        ) if self.queue else []
         transfer_review = browser_delivery.decide(
             report["deliveries"],
             samples,
@@ -2182,6 +2224,8 @@ class LocalRoom:
                     decision["path_choices"] = choices
             if transfer_review and not stale():
                 decision["transfer_review"] = transfer_review
+            if operation_assessments and not stale():
+                decision["operation_assessments"] = operation_assessments
             if identity_assessments and not stale():
                 decision["identity_assessments"] = identity_assessments
             if timing_test and not stale():

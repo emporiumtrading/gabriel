@@ -7,6 +7,7 @@ import subprocess
 from urllib.parse import urlsplit
 
 from gabriel.identity.hermes_dispatch import ROLES
+from gabriel.identity.operation_review import ACTIONS as OPERATION_ACTIONS
 from gabriel.identity.hunt_reasoning import OBSERVATIONS
 from gabriel.identity.surface_memory import SurfaceMemory
 from gabriel.identity.page_context import SECTIONS, section
@@ -25,6 +26,7 @@ WINDOW_OPTIONS = [
     "review login with matching share activity",
 ]
 ALLOWED.update(WINDOW_OPTIONS)
+ALLOWED.update(OPERATION_ACTIONS.values())
 ALLOWED.update("delegate " + role for role in ROLES)
 SIGNALS = frozenset(
     "audit_clear process_review explicit_auth registry process_access account_change failed_login process network file dns login other".split()
@@ -203,7 +205,7 @@ class Supervisor:
             self.log.append(dict(selected=choice, options=options))
             if brief:
                 self.log[-1]["brief"] = brief
-        if choice.startswith("delegate "):
+        if choice.startswith("delegate ") or choice in OPERATION_ACTIONS.values():
             return int(answer)
         self.history = (self.history + [choice])[-32:]
         self.memory.update(

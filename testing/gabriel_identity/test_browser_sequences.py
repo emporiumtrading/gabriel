@@ -388,3 +388,158 @@ def test_authentication_only_comparison(same_tab):
     assert room.report["attack_status"] == "unknown"
     record(room, tab, row("Logon", 8, outcome="Failure"))
     assert not any(q.get("outcome_change") for q in room.report["event_questions"])
+
+
+def operation(minute=7, key="op-AZ841", decision=None, **fields):
+    header, value = row("Logon", minute, outcome="Success", **fields).split("\n")
+    header += "\tOperation ID"
+    value += "\t" + key
+    if decision is not None:
+        header += "\tAuthorized"
+        value += "\t" + decision
+    return header + "\n" + value
+
+
+def comparisons(room):
+    return [q for q in room.report["event_questions"] if q.get("outcome_change")]
+
+
+@pytest.mark.parametrize("decision,owner,action", [
+    ("Yes", "dfir_evidence", "Verify approval provenance"),
+    ("No", "alert_triage", "Prompt review"),
+    ("Unknown", "telemetry_health", "Check later successes"),
+])
+def test_decision_reassigns_and_cites_matching_operation(decision, owner, action):
+    from gabriel.identity.investigation_report import build
+    room = LocalRoom(uuid4())
+    first = record(room, 1, row("Logon", 2, outcome="Blocked"))
+    audit = record(room, 3, operation(decision=decision))
+    assert not comparisons(room)
+    assert not room.samples[-1]["reported_events"]
+    success = record(room, 2, operation())
+    (check,) = comparisons(room)
+    assert check["owner"] == owner
+    assert check["evidence"] == [first, success, audit]
+    assert room.report["incident_brief"]["action"] == action
+    assert room.report["attack_status"] == "unknown"
+    report = build(room.run_id, room.samples, room.report, 3)
+    assert check["summary"] in report and "[1, 2, 3]" in report
+    assert "op-AZ841" not in report and "staff-08" not in report
+    record(room, 3, "Overview")
+    assert comparisons(room)[0]["outcome_change"] == "authentication"
+
+
+@pytest.mark.parametrize("change", [
+    dict(key="op-az841"), dict(account="other-user"), dict(host="desk-45"),
+    dict(trace="ab"*16), dict(minute=8),
+])
+def test_near_match_cannot_assign_authorization(change):
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 2, outcome="Blocked"))
+    record(room, 2, operation())
+    wrong = record(room, 3, operation(decision="No", **change))
+    (check,) = comparisons(room)
+    assert check["outcome_change"] == "authentication"
+    assert wrong not in check["evidence"]
+
+
+def test_disagreement_and_incomplete_authorization_withdraw_approval():
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 2, outcome="Blocked"))
+    record(room, 2, operation())
+    yes = record(room, 3, operation(decision="Yes"))
+    record(room, 4, operation(decision="invalid"))
+    assert comparisons(room)[0]["outcome_change"] == "incomplete_records"
+    no = record(room, 4, operation(decision="No"))
+    (check,) = comparisons(room)
+    assert check["outcome_change"] == "conflicting_records"
+    assert {yes, no} <= set(check["evidence"])
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+
+
+def test_later_approval_does_not_hide_earlier_denial():
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 2, outcome="Blocked"))
+    record(room, 2, operation())
+    denied = record(room, 3, operation(decision="No"))
+    record(room, 4, row("Logon", 8, outcome="Failure"))
+    record(room, 5, operation(9, "op-009"))
+    approved = record(room, 6, operation(9, "op-009", "Yes"))
+    first, second = comparisons(room)
+    assert first["state"] == "prompt_review" and second["state"] == "reported_approved"
+    assert denied in first["evidence"] and approved not in first["evidence"]
+    assert room.report["incident_brief"]["action"] == "Prompt review"
+
+
+@pytest.mark.parametrize("actual,opinion,action", [
+    ("Yes", "escalate", "Review model disagreement"),
+    ("No", "verify", "Prompt review"),
+    ("No", "escalate", "Prompt review"),
+])
+def test_operation_model_advice_bound_to_current_records(monkeypatch, actual, opinion, action):
+    from gabriel.identity import hermes_dispatch
+    from gabriel.identity.investigation_report import build
+    from test_device_review import navigation
+
+    room = LocalRoom(uuid4())
+    room.queue = "synthetic"
+    record(room, 1, row("Logon", 2, outcome="Blocked"))
+    record(room, 2, operation())
+    asked = []
+
+    def choose(root, packet, cancelled):
+        if "operation_observation" in packet:
+            hermes_dispatch.validated(packet)
+            asked.append(packet)
+            return opinion
+        return None
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    view = navigation(3, "audit", operation(decision=actual))
+    view["orientation"]["supervision"] = room.plan(room.case, [], **view)
+    room.record(room.case, **view)
+    (check,) = comparisons(room)
+    assert asked == [{"operation_observation": check["outcome_change"]}]
+    assert check["model_action"] == opinion
+    assert room.report["incident_brief"]["action"] == action
+    assert "operation_assessments" not in json.dumps(room.report)
+    report = build(room.run_id, room.samples, room.report, 3)
+    assert ("Model disagreement" in report) == (not check["agreement"])
+    assert "Gabriel’s recommendation" in report
+    record(room, 4, operation(decision="No" if actual == "Yes" else "Yes"))
+    assert "model_action" not in comparisons(room)[0]
+    assert "Gabriel’s recommendation" not in build(room.run_id, room.samples, room.report, 4)
+
+
+def test_operation_model_packet_rejects_content():
+    from gabriel.identity import hermes_dispatch
+    for value in ([], "No", {"case": "identifier"}, "approval_record\nextra"):
+        with pytest.raises(ValueError):
+            hermes_dispatch.validated(dict(operation_observation=value))
+    with pytest.raises(ValueError):
+        hermes_dispatch.validated(dict(operation_observation="approval_record", account="staff"))
+
+
+def test_second_success_requires_its_own_authority():
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 2, outcome="Blocked"))
+    record(room, 2, operation())
+    record(room, 3, operation(decision="Yes"))
+    record(room, 4, operation(8, "other-id"))
+    denied = record(room, 5, operation(8, "other-id", "No"))
+    first, second = comparisons(room)
+    assert first["state"] == "prompt_review" and denied in first["evidence"]
+    assert second["state"] == "reported_approved"
+
+
+def test_simultaneous_successes_keep_separate_audit_citations():
+    room = LocalRoom(uuid4())
+    first = record(room, 1, row("Logon", 2, outcome="Blocked"))
+    one = record(room, 2, operation())
+    two = record(room, 3, operation(key="second-op"))
+    yes = record(room, 4, operation(decision="Yes"))
+    no = record(room, 5, operation(key="second-op", decision="No"))
+    denied, approved = comparisons(room)
+    assert denied["evidence"] == [first, two, no]
+    assert approved["evidence"] == [first, one, yes]
+    assert room.report["incident_brief"]["action"] == "Prompt review"

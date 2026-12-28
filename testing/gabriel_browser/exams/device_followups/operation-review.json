@@ -1,0 +1,796 @@
+{
+  "scope": "Development runs on the local supervisor using synthetic activity tables and simulated destination contents. Each run offered all 13 roles. The queue carried normalized categories only. The application checked each recommendation against its evidence rules. Earlier results include failures.",
+  "batches": [
+    {
+      "label": "Routing before adding the separate opinion",
+      "trials": [
+        {
+          "decisions": [
+            "No"
+          ],
+          "followup": "alert_triage",
+          "next_view": "alert_triage",
+          "action": "Prompt review",
+          "category": "Logon",
+          "options": [
+            "malware_memory_exploit",
+            "identity_access",
+            "detection_engineering",
+            "incident_scoping",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "recovery_learning",
+            "response_remediation",
+            "alert_triage",
+            "dfir_evidence",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "threat_intelligence"
+          ],
+          "lead": "identity_access",
+          "initial_view": "identity_access",
+          "pending_owner": "identity_access",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "decisions": [
+            "Unknown"
+          ],
+          "followup": "telemetry_health",
+          "next_view": "telemetry_health",
+          "action": "Check later successes",
+          "category": "Network",
+          "options": [
+            "threat_hunting",
+            "threat_intelligence",
+            "identity_access",
+            "detection_engineering",
+            "telemetry_health",
+            "recovery_learning",
+            "cloud_supply_chain",
+            "incident_scoping",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "alert_triage",
+            "response_remediation",
+            "dfir_evidence"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "decisions": [
+            "Yes",
+            "No"
+          ],
+          "followup": "incident_scoping",
+          "next_view": "incident_scoping",
+          "action": "Reconcile sources",
+          "category": "Process",
+          "options": [
+            "threat_hunting",
+            "malware_memory_exploit",
+            "telemetry_health",
+            "identity_access",
+            "dfir_evidence",
+            "cloud_supply_chain",
+            "incident_scoping",
+            "alert_triage",
+            "threat_intelligence",
+            "recovery_learning",
+            "exposure_vulnerability",
+            "detection_engineering",
+            "response_remediation"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "decisions": [
+            "Yes"
+          ],
+          "followup": "dfir_evidence",
+          "next_view": "dfir_evidence",
+          "action": "Verify approval provenance",
+          "category": "File",
+          "options": [
+            "alert_triage",
+            "dfir_evidence",
+            "malware_memory_exploit",
+            "threat_hunting",
+            "incident_scoping",
+            "telemetry_health",
+            "detection_engineering",
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "recovery_learning",
+            "exposure_vulnerability",
+            "identity_access"
+          ],
+          "lead": "dfir_evidence",
+          "initial_view": "dfir_evidence",
+          "pending_owner": "dfir_evidence",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        }
+      ]
+    },
+    {
+      "label": "Initial opinion",
+      "trials": [
+        {
+          "opinion": "collect",
+          "agrees": true,
+          "decisions": [
+            "Unknown"
+          ],
+          "followup": "telemetry_health",
+          "next_view": "telemetry_health",
+          "action": "Check later successes",
+          "category": "Logon",
+          "options": [
+            "alert_triage",
+            "cloud_supply_chain",
+            "dfir_evidence",
+            "detection_engineering",
+            "threat_hunting",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "identity_access",
+            "recovery_learning",
+            "incident_scoping",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "response_remediation"
+          ],
+          "lead": "identity_access",
+          "initial_view": "identity_access",
+          "pending_owner": "identity_access",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "collect",
+          "agrees": false,
+          "decisions": [
+            "Yes",
+            "No"
+          ],
+          "followup": "incident_scoping",
+          "next_view": "incident_scoping",
+          "action": "Reconcile sources",
+          "category": "Network",
+          "options": [
+            "cloud_supply_chain",
+            "alert_triage",
+            "exposure_vulnerability",
+            "detection_engineering",
+            "threat_intelligence",
+            "response_remediation",
+            "identity_access",
+            "dfir_evidence",
+            "malware_memory_exploit",
+            "threat_hunting",
+            "recovery_learning",
+            "telemetry_health",
+            "incident_scoping"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "verify",
+          "agrees": true,
+          "decisions": [
+            "Yes"
+          ],
+          "followup": "dfir_evidence",
+          "next_view": "dfir_evidence",
+          "action": "Verify approval provenance",
+          "category": "Process",
+          "options": [
+            "response_remediation",
+            "malware_memory_exploit",
+            "incident_scoping",
+            "threat_intelligence",
+            "telemetry_health",
+            "exposure_vulnerability",
+            "alert_triage",
+            "recovery_learning",
+            "dfir_evidence",
+            "threat_hunting",
+            "detection_engineering",
+            "cloud_supply_chain",
+            "identity_access"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "collect",
+          "agrees": false,
+          "decisions": [
+            "No"
+          ],
+          "followup": "alert_triage",
+          "next_view": "alert_triage",
+          "action": "Prompt review",
+          "category": "File",
+          "options": [
+            "cloud_supply_chain",
+            "dfir_evidence",
+            "recovery_learning",
+            "identity_access",
+            "incident_scoping",
+            "threat_intelligence",
+            "exposure_vulnerability",
+            "alert_triage",
+            "malware_memory_exploit",
+            "telemetry_health",
+            "threat_hunting",
+            "detection_engineering",
+            "response_remediation"
+          ],
+          "lead": "dfir_evidence",
+          "initial_view": "dfir_evidence",
+          "pending_owner": "dfir_evidence",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        }
+      ]
+    },
+    {
+      "label": "Revised decisions",
+      "trials": [
+        {
+          "opinion": "collect",
+          "agrees": false,
+          "decisions": [
+            "Yes"
+          ],
+          "followup": "dfir_evidence",
+          "next_view": "dfir_evidence",
+          "action": "Review model disagreement",
+          "category": "Logon",
+          "options": [
+            "alert_triage",
+            "identity_access",
+            "malware_memory_exploit",
+            "response_remediation",
+            "detection_engineering",
+            "threat_hunting",
+            "exposure_vulnerability",
+            "recovery_learning",
+            "cloud_supply_chain",
+            "threat_intelligence",
+            "telemetry_health",
+            "incident_scoping",
+            "dfir_evidence"
+          ],
+          "lead": "identity_access",
+          "initial_view": "identity_access",
+          "pending_owner": "identity_access",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "escalate",
+          "agrees": true,
+          "decisions": [
+            "No"
+          ],
+          "followup": "alert_triage",
+          "next_view": "alert_triage",
+          "action": "Prompt review",
+          "category": "Network",
+          "options": [
+            "threat_intelligence",
+            "cloud_supply_chain",
+            "threat_hunting",
+            "dfir_evidence",
+            "identity_access",
+            "malware_memory_exploit",
+            "telemetry_health",
+            "incident_scoping",
+            "recovery_learning",
+            "response_remediation",
+            "alert_triage",
+            "detection_engineering",
+            "exposure_vulnerability"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "collect",
+          "agrees": true,
+          "decisions": [
+            "Unknown"
+          ],
+          "followup": "telemetry_health",
+          "next_view": "telemetry_health",
+          "action": "Check later successes",
+          "category": "Process",
+          "options": [
+            "incident_scoping",
+            "cloud_supply_chain",
+            "response_remediation",
+            "telemetry_health",
+            "identity_access",
+            "exposure_vulnerability",
+            "dfir_evidence",
+            "detection_engineering",
+            "threat_hunting",
+            "alert_triage",
+            "threat_intelligence",
+            "malware_memory_exploit",
+            "recovery_learning"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "reconcile",
+          "agrees": true,
+          "decisions": [
+            "Yes",
+            "No"
+          ],
+          "followup": "incident_scoping",
+          "next_view": "incident_scoping",
+          "action": "Reconcile sources",
+          "category": "File",
+          "options": [
+            "identity_access",
+            "alert_triage",
+            "cloud_supply_chain",
+            "detection_engineering",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "dfir_evidence",
+            "threat_hunting",
+            "threat_intelligence",
+            "recovery_learning",
+            "telemetry_health",
+            "incident_scoping",
+            "response_remediation"
+          ],
+          "lead": "dfir_evidence",
+          "initial_view": "dfir_evidence",
+          "pending_owner": "dfir_evidence",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        }
+      ]
+    },
+    {
+      "label": "Approval with explicit verification guidance and transition to final prompt",
+      "trials": [
+        {
+          "opinion": "reconcile",
+          "agrees": true,
+          "decisions": [
+            "Yes",
+            "No"
+          ],
+          "followup": "incident_scoping",
+          "next_view": "incident_scoping",
+          "action": "Reconcile sources",
+          "category": "Logon",
+          "options": [
+            "detection_engineering",
+            "response_remediation",
+            "threat_hunting",
+            "threat_intelligence",
+            "alert_triage",
+            "cloud_supply_chain",
+            "recovery_learning",
+            "exposure_vulnerability",
+            "malware_memory_exploit",
+            "telemetry_health",
+            "identity_access",
+            "dfir_evidence",
+            "incident_scoping"
+          ],
+          "lead": "identity_access",
+          "initial_view": "identity_access",
+          "pending_owner": "identity_access",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "verify",
+          "agrees": true,
+          "decisions": [
+            "Yes"
+          ],
+          "followup": "dfir_evidence",
+          "next_view": "dfir_evidence",
+          "action": "Verify approval provenance",
+          "category": "Network",
+          "options": [
+            "alert_triage",
+            "recovery_learning",
+            "dfir_evidence",
+            "response_remediation",
+            "incident_scoping",
+            "cloud_supply_chain",
+            "malware_memory_exploit",
+            "telemetry_health",
+            "threat_hunting",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "identity_access"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "escalate",
+          "agrees": true,
+          "decisions": [
+            "No"
+          ],
+          "followup": "alert_triage",
+          "next_view": "alert_triage",
+          "action": "Prompt review",
+          "category": "Process",
+          "options": [
+            "telemetry_health",
+            "incident_scoping",
+            "exposure_vulnerability",
+            "threat_intelligence",
+            "detection_engineering",
+            "dfir_evidence",
+            "response_remediation",
+            "cloud_supply_chain",
+            "alert_triage",
+            "identity_access",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "threat_hunting"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "collect",
+          "agrees": true,
+          "decisions": [
+            "Unknown"
+          ],
+          "followup": "telemetry_health",
+          "next_view": "telemetry_health",
+          "action": "Check later successes",
+          "category": "File",
+          "options": [
+            "exposure_vulnerability",
+            "response_remediation",
+            "identity_access",
+            "threat_hunting",
+            "malware_memory_exploit",
+            "threat_intelligence",
+            "detection_engineering",
+            "telemetry_health",
+            "cloud_supply_chain",
+            "recovery_learning",
+            "dfir_evidence",
+            "alert_triage",
+            "incident_scoping"
+          ],
+          "lead": "dfir_evidence",
+          "initial_view": "dfir_evidence",
+          "pending_owner": "dfir_evidence",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "collect",
+          "agrees": true,
+          "decisions": [
+            "Unknown"
+          ],
+          "followup": "telemetry_health",
+          "next_view": "telemetry_health",
+          "action": "Check later successes",
+          "category": "Logon",
+          "options": [
+            "threat_intelligence",
+            "dfir_evidence",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "response_remediation",
+            "cloud_supply_chain",
+            "incident_scoping",
+            "threat_hunting",
+            "recovery_learning",
+            "identity_access",
+            "alert_triage",
+            "detection_engineering"
+          ],
+          "lead": "identity_access",
+          "initial_view": "identity_access",
+          "pending_owner": "identity_access",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "verify",
+          "agrees": true,
+          "decisions": [
+            "Yes"
+          ],
+          "followup": "dfir_evidence",
+          "next_view": "dfir_evidence",
+          "action": "Verify approval provenance",
+          "category": "Network",
+          "options": [
+            "cloud_supply_chain",
+            "malware_memory_exploit",
+            "incident_scoping",
+            "alert_triage",
+            "threat_hunting",
+            "detection_engineering",
+            "recovery_learning",
+            "identity_access",
+            "telemetry_health",
+            "dfir_evidence",
+            "threat_intelligence",
+            "response_remediation",
+            "exposure_vulnerability"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "reconcile",
+          "agrees": true,
+          "decisions": [
+            "Yes",
+            "No"
+          ],
+          "followup": "incident_scoping",
+          "next_view": "incident_scoping",
+          "action": "Reconcile sources",
+          "category": "Process",
+          "options": [
+            "cloud_supply_chain",
+            "dfir_evidence",
+            "threat_intelligence",
+            "telemetry_health",
+            "response_remediation",
+            "identity_access",
+            "exposure_vulnerability",
+            "incident_scoping",
+            "threat_hunting",
+            "alert_triage",
+            "detection_engineering",
+            "malware_memory_exploit",
+            "recovery_learning"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "escalate",
+          "agrees": true,
+          "decisions": [
+            "No"
+          ],
+          "followup": "alert_triage",
+          "next_view": "alert_triage",
+          "action": "Prompt review",
+          "category": "File",
+          "options": [
+            "recovery_learning",
+            "identity_access",
+            "dfir_evidence",
+            "cloud_supply_chain",
+            "response_remediation",
+            "threat_hunting",
+            "threat_intelligence",
+            "alert_triage",
+            "incident_scoping",
+            "exposure_vulnerability",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "detection_engineering"
+          ],
+          "lead": "dfir_evidence",
+          "initial_view": "dfir_evidence",
+          "pending_owner": "dfir_evidence",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        }
+      ]
+    },
+    {
+      "label": "Final observation wording",
+      "trials": [
+        {
+          "opinion": "reconcile",
+          "agrees": true,
+          "decisions": [
+            "Yes",
+            "No"
+          ],
+          "followup": "incident_scoping",
+          "next_view": "incident_scoping",
+          "action": "Reconcile sources",
+          "category": "Logon",
+          "options": [
+            "identity_access",
+            "incident_scoping",
+            "detection_engineering",
+            "recovery_learning",
+            "alert_triage",
+            "cloud_supply_chain",
+            "dfir_evidence",
+            "threat_intelligence",
+            "threat_hunting",
+            "telemetry_health",
+            "malware_memory_exploit",
+            "exposure_vulnerability",
+            "response_remediation"
+          ],
+          "lead": "identity_access",
+          "initial_view": "identity_access",
+          "pending_owner": "identity_access",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "verify",
+          "agrees": true,
+          "decisions": [
+            "Yes"
+          ],
+          "followup": "dfir_evidence",
+          "next_view": "dfir_evidence",
+          "action": "Verify approval provenance",
+          "category": "Network",
+          "options": [
+            "threat_hunting",
+            "malware_memory_exploit",
+            "dfir_evidence",
+            "cloud_supply_chain",
+            "exposure_vulnerability",
+            "response_remediation",
+            "threat_intelligence",
+            "recovery_learning",
+            "alert_triage",
+            "identity_access",
+            "incident_scoping",
+            "detection_engineering",
+            "telemetry_health"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "collect",
+          "agrees": true,
+          "decisions": [
+            "Unknown"
+          ],
+          "followup": "telemetry_health",
+          "next_view": "telemetry_health",
+          "action": "Check later successes",
+          "category": "Process",
+          "options": [
+            "exposure_vulnerability",
+            "threat_hunting",
+            "threat_intelligence",
+            "detection_engineering",
+            "recovery_learning",
+            "malware_memory_exploit",
+            "telemetry_health",
+            "incident_scoping",
+            "identity_access",
+            "response_remediation",
+            "dfir_evidence",
+            "alert_triage",
+            "cloud_supply_chain"
+          ],
+          "lead": "threat_hunting",
+          "initial_view": "threat_hunting",
+          "pending_owner": "threat_hunting",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        },
+        {
+          "opinion": "escalate",
+          "agrees": true,
+          "decisions": [
+            "No"
+          ],
+          "followup": "alert_triage",
+          "next_view": "alert_triage",
+          "action": "Prompt review",
+          "category": "File",
+          "options": [
+            "telemetry_health",
+            "identity_access",
+            "malware_memory_exploit",
+            "incident_scoping",
+            "exposure_vulnerability",
+            "cloud_supply_chain",
+            "recovery_learning",
+            "detection_engineering",
+            "response_remediation",
+            "threat_intelligence",
+            "dfir_evidence",
+            "alert_triage",
+            "threat_hunting"
+          ],
+          "lead": "dfir_evidence",
+          "initial_view": "dfir_evidence",
+          "pending_owner": "dfir_evidence",
+          "retained": 16,
+          "withdrawn": true,
+          "remaining": 0
+        }
+      ]
+    }
+  ]
+}

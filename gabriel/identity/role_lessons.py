@@ -99,6 +99,10 @@ def referral_prompt(options, question):
 
 
 OUTCOME_CHECKS = {
+    "approval_record": ("dfir_evidence", "Verify the provenance and acquisition integrity of the authorization record."),
+    "denial_record": ("alert_triage", "Assess alert urgency and escalation for the reported unauthorized success."),
+    "conflicting_records": ("incident_scoping", "Establish incident boundaries by comparing earliest and latest events and affected systems."),
+    "incomplete_records": ("telemetry_health", "Verify sensor intervals, missing logs and event delivery for the audit source."),
     "authentication": ("identity_access", "Verify the access grant and expiry for the authenticated principal and session."),
     "network": ("threat_hunting", "Compare observed behavior with a normal baseline for network connections and destinations."),
     "process": ("threat_hunting", "Compare observed behavior with a normal baseline for process instances and execution history."),

@@ -6,7 +6,7 @@ import re
 import time
 import subprocess
 from uuid import uuid4
-from gabriel.identity import browser_timing, browser_traces, browser_delivery, field_review, token_review
+from gabriel.identity import operation_review, browser_timing, browser_traces, browser_delivery, field_review, token_review
 
 ROLES = frozenset(
     "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
@@ -51,6 +51,11 @@ TRANSFER_GUIDANCE = {
 
 
 def validated(packet):
+    if type(packet) is dict and set(packet) == {"operation_observation"}:
+        code = packet["operation_observation"]
+        if type(code) is not str or code not in operation_review.OBSERVATIONS:
+            raise ValueError("Invalid operation observation")
+        return packet
     if type(packet) is dict and set(packet) == {"identity_observation"}:
         token_review.validate(packet["identity_observation"])
         return packet
@@ -226,6 +231,8 @@ def request(root, packet, cancelled, timeout=25):
         while not cancelled() and time.monotonic() < deadline:
             if reply.exists():
                 role = read(reply)
+                if "operation_observation" in packet:
+                    return role if type(role) is str and role in operation_review.ACTIONS and not cancelled() else None
                 if "identity_observation" in packet:
                     return None if cancelled() else token_review.accepted(packet["identity_observation"], role)
                 if "disposition" in packet:
@@ -292,6 +299,12 @@ def serve(root, supervisor, stop):
 
         try:
             packet = validated(read(query))
+            if "operation_observation" in packet:
+                choice = operation_review.propose(supervisor, packet["operation_observation"], check)
+                publish(reply, choice)
+                while query.exists() and not stop.wait(0.05):
+                    pass
+                continue
             if {"design", "revise", "disposition", "identity_observation"}.intersection(packet):
                 model = getattr(supervisor, "model", None)
                 proposal = None

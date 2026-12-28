@@ -267,6 +267,12 @@ def event_header(cells):
         name = cell.replace(" ", "_")
         names.append(EVENT_COLUMNS.get(name, name))
     required = {"host", "event_time", "category", "outcome"}
+    if "operation_id" in names:
+        required |= {"account", "operation_id"}
+        if "authorized" in names:
+            required.add("authorized")
+        if "span_id" in names or not {"logon_id", "trace_id"}.intersection(names):
+            return None
     if (
         len(names) == len(set(names))
         and required <= set(names)
