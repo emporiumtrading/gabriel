@@ -83,7 +83,7 @@ def pending_checks(report, addressed=()):
     return list(dict.fromkeys(checks))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None):
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None, pages=None):
     # Replay whole runs newest first. Keep the existing total read budget,
     # including one sentinel row to detect a partial oldest run.
     rows = conn.execute(
@@ -120,6 +120,15 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
             samples = update_views(samples, item)
         states = {} if operations is not None else None
         report = coordinate(str(case), samples, operation_states=states)
+        if pages is not None:
+            from gabriel.identity.route_learning import observed_pages
+            for digest, role in observed_pages(samples, report).items():
+                # A changed or unrecognized page supersedes an older mapping.
+                pages.setdefault(digest, role)
+            # An evicted recent visit must not revive an older guess.
+            for visited in coverage.visited.values():
+                for digest in visited:
+                    pages.setdefault(digest, None)
         if states:
             # The newest complete observation of this exact operation wins.
             operations.update(key for key, unresolved in states.items()
@@ -153,7 +162,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
         # A newer evidence-backed review supersedes older routing hints for
         # that specialty. It does not settle any individual incident.
         addressed.update(reviewed)
-        if operations is None and addressed.issuperset(report["roles"]):
+        if operations is None and pages is None and addressed.issuperset(report["roles"]):
             break
     return gaps or []
 
@@ -322,6 +331,8 @@ def render(base, report, count):
             body += f'<p>{escape(entry["owner"].replace("_"," ").title())} · {escape(entry["summary"])} {cites(entry["evidence"])}</p>'
     body += adaptive_skills.render(report)
     for view in report["sources"]:
+        if "prior_case_navigation_hint" in view.get("capabilities", ()):
+            body += f'<p>Prior case navigation hint · A rediscovered link previously led to a specialist check. Verify its current contents. {cites([view["evidence"]])}</p>'
         plan = (view.get("routing") or {}).get("supervision")
         if plan:
             if plan.get("mapping") in MAPPING_GUIDANCE:

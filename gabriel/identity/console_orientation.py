@@ -189,6 +189,7 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
         comparisons = []
         referrals = []
         operations = set()
+        pages = {}
         prior_permissions = False
         if room is not None and remember:
             prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
@@ -203,8 +204,12 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
                 unvisited=unvisited if prior_permissions else None,
                 comparisons=comparisons if prior_permissions else None,
                 operations=operations if prior_permissions else None,
+                pages=pages if prior_permissions else None,
                 referrals=referrals if prior_permissions and room.reviews else None,
             )
+            if pages:
+                from gabriel.identity.route_learning import apply_page_hints
+                apply_page_hints(value, pages)
             pending.extend(role for role in unvisited if role not in pending)
         else:
             prior=[]

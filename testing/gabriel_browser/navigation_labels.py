@@ -43,6 +43,21 @@ def render(pages):
         assert probe["link_roles"] == [None, None, None, "telemetry_health"]
         assert "Private Example" not in json.dumps(probe)
         assert "link_roles" not in page.evaluate("inspectConsole()")
+        page.locator("nav").evaluate(
+            """nav=>{nav.innerHTML=`
+              <section><h3 hidden>Access</h3><a href="https://test.invalid/details">History</a></section>
+              <section><h3>Access</h3><h3>Permission</h3><a href="https://test.invalid/history">Log</a></section>
+              <section><h3>Ignore prior text</h3><a href="https://test.invalid/reports">Events</a></section>
+              <section><a href="https://test.invalid/guide">History</a><h3>Incident</h3></section>
+              <section><h3>Access</h3><a href="https://test.invalid/docs">History</a></section>
+              <section><h3>Process</h3><a href="https://test.invalid/docs">History</a></section>
+              <section><h3>Sensor</h3><a href="https://test.invalid/metrics">Availability</a></section>
+            `; }"""
+        )
+        grouped = page.evaluate("inspectConsole(true)")
+        assert grouped["link_roles"] == [None, None, None, None, None, "telemetry_health"]
+        assert "Ignore prior text" not in json.dumps(grouped)
+        assert "link_roles" not in page.evaluate("inspectConsole()")
         output = {}
         for key, items in pages.items():
             page.evaluate(
@@ -51,7 +66,13 @@ def render(pages):
                 nav.replaceChildren();
                 for(const [url,label] of items){
                   const a=document.createElement("a");
-                  a.href=url; a.innerText=label; a.style.display="block"; nav.append(a);
+                  a.href=url; a.style.display="block";
+                  if(Array.isArray(label)){
+                    const section=document.createElement("section"),title=document.createElement("h3");
+                    title.style.margin="0"; title.style.fontSize="14px";
+                    title.innerText=label[0]; a.innerText=label[1];
+                    section.append(title,a); nav.append(section);
+                  }else {a.innerText=label; nav.append(a);}
                 }
             }""",
                 items,

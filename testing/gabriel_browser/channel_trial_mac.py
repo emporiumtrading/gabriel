@@ -55,6 +55,9 @@ def main():
         choices=[
             "audit-mixed",
             "audit-labels",
+            "audit-sections",
+            "audit-sections-control",
+            "audit-sections-near",
             "audit-control",
             "resume-routes",
             "resume-checks",

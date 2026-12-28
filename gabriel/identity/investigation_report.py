@@ -116,6 +116,8 @@ def build(run_id, samples, report, recorded):
         if report["token_reviews_omitted"]:
             lines.append(f'{report["token_reviews_omitted"]} additional token checks omitted.')
     for view in report["sources"]:
+        if "prior_case_navigation_hint" in view.get("capabilities", ()):
+            lines.append(f'Prior case navigation hint · Verify the contents of the rediscovered link. {cite([view["evidence"]])}')
         plan = (view.get("routing") or {}).get("supervision", {})
         if plan.get("specialist_question"):
             from gabriel.identity.device_review import assignment_text

@@ -20,13 +20,15 @@ const tokenTrial=simultaneous||restored||["token-after","token-before"].includes
 const solo=tokenTrial||changedGrant||anonymous||variant==="ledger-solo";
 const oneTable=solo||["ledger","ledger-conflict"].includes(variant);
 const timing=oneTable||["sync","retry","shuffled","reordered"].includes(variant);
-const control=variant==="audit-control";
-const labeled=control||variant==="audit-labels";
+const control=variant==="audit-control"||variant==="audit-sections-control";
+const near=variant==="audit-sections-near";
+const grouped=near||variant==="audit-sections"||variant==="audit-sections-control";
+const labeled=grouped||control||variant==="audit-labels";
 const mixed=labeled||variant==="audit-mixed";
 const jobs=Array.from({length:3},()=>randomUUID());
 const keys=[0,1,2];
 const receivers=[1,2,0];
-const permission=control?[0,1,2]:[0,1];
+const permission=control||near?[0,1,2]:[0,1];
 const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
 const decoys=variant==="verify-decoys";
 const verifying=decoys||["verify-same","verify-different"].includes(variant);
@@ -309,7 +311,12 @@ if(delivery){
     const approval=audit("approval",variant==="audit-approved"?"approved":"denied",7,0);
     sources[0].audit=variant==="audit-unrelated"?approval.replace(job,randomUUID()):approval;
     if(control) sources[2].reference=approval.replace(job,randomUUID());
-    if(mixed) sources[0].audit=approval.split("\n")[0]+"\n"+permission.map(k=>audit("approval",control||k?"approved":"denied",7,0).replace(job,jobs[k]).split("\n")[1]).join("\n");
+    if(mixed) sources[0].audit=approval.split("\n")[0]+"\n"+permission.map(k=>{
+      const decoy=near&&k===2;
+      const id=decoy?jobs[k].slice(0,-1)+(jobs[k].endsWith("0")?"1":"0"):jobs[k];
+      const state=decoy||(!control&&!near&&k===0)?"denied":"approved";
+      return audit("approval",state,7,0).replace(job,id).split("\n")[1];
+    }).join("\n");
   }
 }
 if(verifying){
@@ -332,6 +339,13 @@ const labels={alerts:"Critical alerts",assets:"Patch findings",audit:"Entitlemen
   logs:"Activity records",events:"Security events",policies:"Cloud compliance",devices:"Asset inventory",
   backups:"Restore readiness",dependencies:"Response dependencies",threats:"Indicator matches",
   detections:"Rule validation",endpoints:"Memory artifacts"};
+if(grouped&&control) Object.assign(labels,{
+  alerts:"Active alerts",assets:"Vulnerability findings",audit:"Authorization records",history:"Case history",
+  reports:"Custody chain",traffic:"Connection records",trends:"Collector availability",cloud:"Workload posture",
+  logs:"Network events",events:"Traffic history",policies:"Dependency policies",devices:"Exposure overview",
+  backups:"Backup status",dependencies:"Containment readiness",threats:"Reputation feeds",
+  detections:"Analytic quality",endpoints:"Process tree"
+});
 const aliases={},captions={},surveys={};
 for(const name of Object.keys(labels)){
   aliases[name]=labeled?"docs/view-"+randomUUID().slice(0,8):name;
@@ -418,7 +432,10 @@ trial: try {
     tabs.set(id,{id,doc,pages,page:"overview",api,data});
     if(labeled){
       const pagesToRender=Object.fromEntries(Object.keys(source).map(page=>[
-        origin(id)+page,links({id,pages,page}).map(url=>[url,captions[leaf(url)]||"Permission history"])
+        origin(id)+page,links({id,pages,page}).map(url=>{
+          const text=captions[leaf(url)]||"Permission history";
+          return [url,grouped?text.split(" "):text];
+        })
       ]));
       const result=spawnSync("python3",["-B","testing/gabriel_browser/navigation_labels.py"],{input:JSON.stringify(pagesToRender),encoding:"utf8"});
       assert.equal(result.status,0,result.stderr);
@@ -738,24 +755,34 @@ trial: try {
     assert(i>2&&visits[i][2]);
     assert.equal(output.ready,13);
     assert.equal(output.pending,0);
-    assert.equal(output.action,control?"Verify approved scope":"Prompt review");
+    assert.equal(output.action,near?"Verify authorization":control?"Verify approved scope":"Prompt review");
     if(control)assert(visits.some(([id,page])=>id===2&&page==="reference"));
     const sender=visits.findIndex(([id,page])=>id===0&&page==="overview")+1;
     const receiver=visits.findIndex(([id,page])=>id===2&&page==="overview")+1;
     const requested=[sender,receiver].sort((a,b)=>a-b);
-    assert.deepEqual(output.cited,[...requested,i+1]);
-    assert.equal(output.transfer_records.length,3);
+    assert.deepEqual(output.cited,near?requested:[...requested,i+1]);
+    assert.equal(output.transfer_records.length,near?4:3);
+    if(near){
+      const separate=output.transfer_records.filter(r=>!r.positions[sender]);
+      assert.deepEqual(separate,[{
+        positions:{[i+1]:[permission.indexOf(2)+1]},authority:"unknown",choice:null
+      }]);
+    }
     const checks=output.authorization_checks.filter(x=>x.returned===i+1);
-    assert.deepEqual(checks,keys.map(k=>({state:control?"approved":["denied","approved","unanswered"][k],requested,returned:i+1})));
+    const expected=near?["approved","approved","unknown"]:
+      control?["approved","approved","approved"]:["denied","approved","unknown"];
+    assert.deepEqual(checks,keys.map(k=>({
+      state:expected[k]==="unknown"?"unanswered":expected[k],requested,returned:i+1
+    })));
     for(const check of output.authorization_checks.filter(x=>x.returned!==i+1)){
       assert(labeled && ["reference","details","metrics"].includes(visits[check.returned-1][1]));
       assert.equal(check.state,"unanswered");
       assert(!output.cited.includes(check.returned));
     }
     for(const k of keys){
-      const record=output.transfer_records.find(r=>r.positions[sender][0]===keys.indexOf(k)+1);
-      assert.equal(record.authority,control?"approved":["denied","approved","unknown"][k]);
-      assert.equal(record.choice,control?"scope":["escalate","scope","authority"][k]);
+      const record=output.transfer_records.find(r=>r.positions[sender]?.[0]===keys.indexOf(k)+1);
+      assert.equal(record.authority,expected[k]);
+      assert.equal(record.choice,{denied:"escalate",approved:"scope",unknown:"authority"}[expected[k]]);
       assert.deepEqual(record.positions[receiver],[receivers.indexOf(k)+1]);
       if(!control&&k===2)assert.equal(record.positions[i+1],undefined);
       else assert.deepEqual(record.positions[i+1],[permission.indexOf(k)+1]);

@@ -3785,7 +3785,7 @@ def test_resume_verified_referral_after_stop(
     assert code == 200 and first["evidence_id"] not in data and "referral_basis" not in data
     assert call(server, path+"/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
 
-def capture_review_tabs(server, context, payload, path, cookie, csrf, texts, *, run=0, visits=None):
+def capture_review_tabs(server, context, payload, path, cookie, csrf, texts, *, run=0, visits=None, source=None, menu=None):
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN, call as extension_call
     for i, text in enumerate(texts):
         fields = dict(csrf=csrf)
@@ -3796,7 +3796,7 @@ def capture_review_tabs(server, context, payload, path, cookie, csrf, texts, *, 
         assert code == 200
         ticket = re.search(r"<code>(gbc1_[A-Za-z0-9_-]{43})</code>", html)[1]
         tab = dict(context, extension_version="0.4.1", tab_id=7+i+run*10, document_id=str(uuid4()),
-                   page_url=f"https://console-{run}-{i}.invalid/security")
+                   page_url=source or f"https://console-{run}-{i}.invalid/security")
         claim = dict(ticket=ticket, context=tab)
         assert extension_call(server, "workbench-offer", claim)[0] == 200
         approval = dict(csrf=csrf, autonomous="yes", picker_ticket=ticket)
@@ -3807,7 +3807,7 @@ def capture_review_tabs(server, context, payload, path, cookie, csrf, texts, *, 
         observation = dict(payload, sequence=1, context=tab, request_id=str(uuid4()), content=text)
         code, obs, _ = extension_call(server, "observe", observation, token)
         assert code == 200
-        links = [f"https://console-{run}-{i}.invalid/{page}" for page in ("backups", "audit")]
+        links = menu if menu is not None else [f"https://console-{run}-{i}.invalid/{page}" for page in ("backups", "audit")]
         snap = dict(title="Inventory", headings=["Summary"], links=links if visits is not None else [],
                     identification="page-reported, unverified",
                     coverage="partial; visible top-frame links only")
@@ -3924,3 +3924,39 @@ def test_operation_chain_survives_stop(cases, tenant, server, context, payload, 
         assert "Recipient reports receipt [5]" in output
         assert "Sender reports dispatch [2]" in output
         assert "[1, 2, 3, 4, 5, 6]" in output
+
+
+@pytest.mark.parametrize("purpose", ["investigation", "performance_test"])
+def test_neutral_page_rediscovery_after_stop(cases, tenant, server, context, payload, purpose, monkeypatch):
+    monkeypatch.delenv("GABRIEL_HERMES_QUEUE", raising=False)
+    cookie, csrf, _ = connect(server)
+    origin = "https://unfamiliar.invalid/"
+    home = origin + "overview"
+    known = origin + "docs/view-" + uuid4().hex[:10]
+    other = origin + "docs/view-" + uuid4().hex[:10]
+    case = cases.create_case(tenant.token, "Navigation learning", purpose=purpose)
+
+    def visit(number, source, content, menu, target=case):
+        path = f"/cases/{target['id']}/connect-tab"
+        visits = []
+        report = capture_review_tabs(server, context, payload, path, cookie, csrf, [content],
+                                     run=number, visits=visits, source=source, menu=menu)
+        assert call(server, path + "/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
+        assert call(server, path + "/feed", cookie=cookie)[0] == 403
+        return report, visits[0]
+
+    previous, _ = visit(0, known, "\t\tAlert ID\tSeverity\tState\n\talert-91\tHigh\tOpen", [])
+    assert previous["roles"]["alert_triage"]["skill"]["executed"]
+    fresh, order = visit(1, home, "Inventory", [other, known])
+    enabled = purpose == "investigation"
+    assert order == ([home, known, other] if enabled else [home, other, known])
+    assert ("prior_case_navigation_hint" in fresh["sources"][0]["capabilities"]) == enabled
+    assert not fresh["roles"]["alert_triage"]["skill"]["executed"]
+    assert previous["sources"][0]["evidence"] not in json.dumps(fresh)
+    distinct = cases.create_case(tenant.token, "Separate investigation")
+    assert visit(2, home, "Inventory", [other, known], distinct)[1] == [home, other, known]
+    assert visit(3, home, "Inventory", [other])[1] == [home, other]
+    visit(4, known, "Content changed", [])
+    changed, order = visit(5, home, "Inventory", [other, known])
+    assert order == [home, other, known]
+    assert "prior_case_navigation_hint" not in changed["sources"][0]["capabilities"]

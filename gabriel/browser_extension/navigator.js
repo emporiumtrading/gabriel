@@ -124,6 +124,28 @@ export function inspectConsole(localReview=false) {
     ["recovery_learning", /^(?:recovery|backup|restore) (?:checks|tests|history|health|status|readiness)$/],
     ["malware_memory_exploit", /^(?:endpoint|process|memory|malware) (?:artifacts|analysis|tree|history|inventory|findings)$/]
   ];
+  const words=node=>(node.innerText || "").trim().toLowerCase().replace(/[\s-]+/g," ");
+  function visibleGroup(node) {
+    // Only an enclosing menu group can qualify a short link. Do not search
+    // adjacent panels, hidden labels, arbitrary ancestors or page instructions.
+    const group=node.closest("section,nav,[role=group],[role=navigation]");
+    if (!group || !group.closest("nav,[role=navigation]")) return "";
+    const titles=group.querySelectorAll(":scope > :is(h1,h2,h3,h4,h5,h6,[role=heading])");
+    if (titles.length!==1) return "";
+    const title=titles[0];
+    if (title.contains(node) || !(title.compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)
+        || title.closest('[hidden],[inert],[aria-hidden=true],[contenteditable],[onclick],a,button,form')
+        || !title.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return "";
+    const box=title.getBoundingClientRect();
+    if (box.width<=0 || box.height<=0 || box.top<0 || box.left<0 || box.bottom>innerHeight || box.right>innerWidth) return "";
+    let target=title;
+    while (target) {
+      const root=target.getRootNode();
+      if (!target.contains(root.elementFromPoint(box.left+box.width/2,box.top+box.height/2))) return "";
+      target=root.host;
+    }
+    return words(title);
+  }
   const roles=new Map();
   const headings=[];
   for (const node of Array.from(document.querySelectorAll("h1,h2,[role=heading]")).slice(0,12)) {
@@ -174,7 +196,11 @@ export function inspectConsole(localReview=false) {
       if (visible && typeof node.href==="string") {
         links.push(node.href);
         if (localReview===true) {
-          const label=(node.innerText || "").trim().toLowerCase().replace(/[\s-]+/g," ");
+          let label=words(node);
+          if (/^[a-z]{2,24}$/.test(label)) {
+            const context=visibleGroup(node);
+            if (context) label=context+" "+label;
+          }
           const role=vocabulary.find(([,pattern])=>pattern.test(label))?.[0] || null;
           roles.set(node.href,roles.has(node.href)&&roles.get(node.href)!==role ? null : role);
         }

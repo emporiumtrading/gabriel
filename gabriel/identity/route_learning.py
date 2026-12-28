@@ -69,3 +69,52 @@ def recommendation(rows, lead, options):
     if not winner or hits <= baseline or Fraction(hits, len(labels)) < Fraction(3, 4):
         return None
     return winner
+
+
+def observed_pages(samples, report):
+    """Infer a navigation hint only from a typed table a specialist checked."""
+    from gabriel.identity.role_lessons import SKILL_INPUTS
+
+    pages = defaultdict(set)
+    for sample in samples:
+        roles = pages[sample["page"]]
+        stats = sample.get("table_stats", {})
+        kinds = {fact["type"] for fact in sample["facts"]} - {"artifact"}
+        if (not stats.get("accepted") or stats.get("skipped") or stats.get("provisional")
+                or len(kinds) != 1 or kinds != sample.get("table_kinds")):
+            roles.add(None)
+            continue
+        # A broad cross-domain reviewer is less informative about the page
+        # than a specialist whose check consumes just this type of record.
+        candidates = [(len(inputs.split()), role) for role, (_, inputs) in SKILL_INPUTS.items()
+                      if kinds.issubset(inputs.split())]
+        width = min((size for size, _ in candidates), default=0)
+        owners = [role for size, role in candidates if size == width]
+        if len(owners) != 1:
+            roles.add(None)
+            continue
+        role = owners[0]
+        check = report["roles"][role]["skill"]
+        supported = (check["name"] == SKILL_INPUTS[role][0] and check["executed"]
+                     and sample["evidence"] in check["evidence"])
+        roles.add(role if supported else None)
+    return {page: next(iter(roles)) if len(roles) == 1 else None for page, roles in pages.items()}
+
+
+def apply_page_hints(orientation, pages):
+    """An exact previously seen URL can rank only a currently admitted link."""
+    from hashlib import sha256
+    from gabriel.identity.local_investigation import MODULES, allowed_links, module_role
+
+    hints = dict(orientation.get("candidate_roles", {}))
+    learned = []
+    for url in allowed_links(orientation):
+        if url == orientation["source_url"] or url in hints or module_role(url):
+            continue
+        role = pages.get(sha256(url.encode()).digest())
+        if role in MODULES:
+            hints[url] = role
+            learned.append(role)
+    if learned:
+        orientation["candidate_roles"] = hints
+        orientation["rediscovered_roles"] = sorted(set(learned))

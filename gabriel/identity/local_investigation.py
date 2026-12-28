@@ -452,6 +452,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     title = " ".join([survey["title"], *survey["headings"]])
     labels = [x for x in LABELS if re.search(r"\b" + re.escape(x) + r"\b", title, re.I)]
     caps = list(orientation["reported_page_candidates"])
+    if orientation.get("rediscovered_roles"):
+        caps.append("prior_case_navigation_hint")
     if re.search(r"\bsearch\b", title, re.I):
         caps.append("search_view")
     facts = []
@@ -541,6 +543,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             except ValueError:
                 span_gap = True
 
+    table_start = len(facts)
     for reported_kind, row in visible_rows(content):
         if reported_kind in {"verification", "verification_gap"}:
             try:
@@ -703,6 +706,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         keys.update(aliases)
         fact_keys[facts[-1]["id"]] = set(aliases)
         table_stats["accepted"] += 1
+    table_kinds = {fact["type"] for fact in facts[table_start:]}
     provisional = list(browser_table_facts.provisional_tables(case, evidence, content, when))
     if provisional:
         table_stats["provisional"] = len(provisional)
@@ -834,6 +838,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     return dict(
         overview=overview,
         table_stats=table_stats,
+        table_kinds=table_kinds,
         transfers=transfers,
         verifications=verifications,
         verification_gap=verification_gap,

@@ -269,3 +269,58 @@ def test_reopen_identity_question_without_old_facts(monkeypatch, question, code,
         assert plan["resume_question"] in text
         assert secret not in text and old["evidence"] not in text
     fresh.close()
+
+
+def test_rediscovery_is_bound_to_live_links_and_completed_checks():
+    from gabriel.identity.route_learning import observed_pages, apply_page_hints
+    room = LocalRoom(uuid4())
+    text = "\t\tAlert ID\tSeverity\tState\n\talert-91\tHigh\tOpen"
+    room.record(room.case, **navigation(1, "docs/view-42", text))
+    pages = observed_pages(room.samples, room.report)
+    assert list(pages.values()) == ["alert_triage"]
+    url = "https://desk.invalid/docs/view-42"
+    view = navigation(2, "overview", links=["docs/view-44", "docs/view-42"])
+    orientation = view["orientation"]
+    before = orientation["read_only_candidates"][:]
+    apply_page_hints(orientation, pages)
+    assert orientation["read_only_candidates"] == before
+    assert orientation["candidate_roles"] == {url: "alert_triage"}
+    assert orientation["rediscovered_roles"] == ["alert_triage"]
+    fresh = LocalRoom(room.case)
+    assert fresh.record(fresh.case, **view)[1] == url
+    assert not fresh.report["roles"]["alert_triage"]["skill"]["executed"]
+    report = build(fresh.run_id, fresh.samples, fresh.report, 1)
+    assert "Prior case navigation hint" in report and "alert-91" not in report
+    assert room.samples[0]["evidence"] not in report
+    room.report["roles"]["alert_triage"]["skill"]["executed"] = False
+    assert list(observed_pages(room.samples, room.report).values()) == [None]
+
+
+@pytest.mark.parametrize("change", ["absent", "origin", "different", "unsafe", "present"])
+def test_old_page_never_adds_or_overrides_a_route(change):
+    from hashlib import sha256
+    from gabriel.identity.route_learning import apply_page_hints
+
+    old = "https://desk.invalid/docs/view-42"
+    current = dict(absent=[], origin=[old.replace("desk.", "other.")],
+                   different=[old + "7"], unsafe=["https://desk.invalid/delete"], present=[old])[change]
+    view = navigation(2, "overview")["orientation"]
+    view["read_only_candidates"] = current[:]
+    view["candidate_roles"] = {old: "identity_access"} if change == "present" else {}
+    apply_page_hints(view, {sha256(url.encode()).digest(): "alert_triage" for url in
+                            (old, "https://desk.invalid/delete", "https://other.invalid/docs/view-42")})
+    assert view["read_only_candidates"] == current
+    assert "rediscovered_roles" not in view
+    assert "alert_triage" not in view["candidate_roles"].values()
+
+
+@pytest.mark.parametrize("text", [
+    "High alert open\n\t\tEventCode\tCount\n\t4625\t7",
+    "High alert open", "Overview", "\t\tAlert ID\tSeverity\tState\n\trow-01\tHigh\tOpen\n\trow-02\tHigh\tinvalid",
+    "\t\tAlert ID\tSeverity\tState\n\trow-01\tHigh\tOpen\n\t\tIdentity event\tAuthorized\n\tMFA disabled\tNo",
+])
+def test_ambiguous_or_unchecked_page_is_not_learned(text):
+    from gabriel.identity.route_learning import observed_pages
+    room = LocalRoom(uuid4())
+    room.record(room.case, **navigation(1, "docs/view-42", text))
+    assert list(observed_pages(room.samples, room.report).values()) == [None]
