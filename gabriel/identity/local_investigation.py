@@ -567,7 +567,7 @@ SKILL_INPUTS = {
 
 # Local analysis only. A data field never becomes a callable or a command.
 # Match a closed catalog discriminator *and* its role and fact type.
-def additional_skills(role, doc):
+def additional_skills(role, doc, *, rank=None):
     from gabriel.identity import (
         catalog_skills as catalog,
         catalog_intel_hunt as intel,
@@ -578,6 +578,8 @@ def additional_skills(role, doc):
     )
 
     direct = {
+        "response_check": "analyze_response_dependencies",
+        "recovery": "review_incident_closure_evidence",
         "source_coverage": "map_source_coverage",
         "timeline_event": "normalize_incident_timeline",
         "powershell_execution": "review_powershell_activity",
@@ -644,6 +646,15 @@ def additional_skills(role, doc):
         names = []
         if kind in direct:
             names.append(direct[kind])
+        if kind == "forensic_artifact":
+            from gabriel.identity.catalog_dfir_artifacts import SKILL_KINDS
+            if SKILL_KINDS.get(data["analysis"]) == data["artifact_kind"]:
+                names.append(data["analysis"])
+                if data["artifact_kind"] == "memory_dump":
+                    names.extend(("review_memory_dump_integrity", "review_memory_artifact_custody",
+                                  "review_memory_artifact_scope"))
+                elif data["artifact_kind"] == "malware":
+                    names.append("review_malware_artifact_custody")
         if kind == "identity_account" and data["kind"] == "human":
             names.append("identify_dormant_accounts")
             if data["enabled"]:
@@ -681,7 +692,11 @@ def additional_skills(role, doc):
         }:
             kind = selected[name][0]["type"]
             selected[name] = [f for f in doc["facts"] if f["type"] == kind]
-    return [run_skill(name, doc, inputs) for name, inputs in sorted(selected.items())]
+    names = sorted(selected)
+    ordered = rank(names) if rank else names
+    if sorted(ordered) != names:
+        raise ValueError("Skill ranking changed eligibility")
+    return [run_skill(name, doc, selected[name]) for name in ordered]
 
 
 def local_skill(role, doc):
@@ -794,34 +809,8 @@ def coordinate(case, samples):
         as_of=max((s["when"] for s in samples), key=rules.at),
         facts=[f for s in samples for f in s["facts"]],
     )
-    roles = {}
-    for role in sequence:
-        result = rules.analyze(role, doc, "evidence/" + samples[-1]["evidence"])
-        refs = list(
-            dict.fromkeys(
-                f["evidence_id"]
-                for f in doc["facts"]
-                if f["type"] in rules.ROLE_TYPES[role]
-            )
-        )
-        notes = (
-            result["contradictions"] or result["hypotheses"] or result["observations"]
-        )
-        if refs:
-            cited = [ref.split("/")[-1] for ref in notes[0]["references"]]
-            refs = [ref for ref in refs if ref in cited] or refs
-        roles[role] = dict(
-            skill=local_skill(role, doc),
-            additional_skills=additional_skills(role, doc),
-            state=result["incident_assessment"],
-            confidence=result["confidence"],
-            evidence=refs,
-            finding=notes[0]["statement"]
-            if refs and notes
-            else "Waiting for relevant typed facts.",
-            challenge=result["alternatives"][0]["statement"],
-            priority=result["urgency"],
-        )
+    from gabriel.identity.specialist_team import coordinate_team
+    roles = coordinate_team(sequence, doc, "evidence/" + samples[-1]["evidence"])
 
     response = [f for f in doc["facts"] if f["type"] == "response_check"]
     if response and (
@@ -1015,7 +1004,7 @@ class LocalRoom:
         self.decisions = {}
         self.tab_versions = defaultdict(int)
 
-    def plan(self, case, prior, *, pending=(), **values):
+    def plan(self, case, prior, *, pending=(), lessons=(), **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -1047,6 +1036,10 @@ class LocalRoom:
         )
         # A past question may rank only an observed, unvisited destination.
         relevant = [role for role in pending if role in options]
+        from gabriel.identity.route_learning import recommendation
+        preferred = recommendation(lessons, last, options) if not relevant and not report["alert_conflicts"] else None
+        if preferred:
+            options = [preferred] + [r for r in options if r != preferred]
         if not options:
             options = [role for role in ROLES if role not in gaps] or list(ROLES)
         packet = dict(
@@ -1075,6 +1068,8 @@ class LocalRoom:
                 prior=prior,
                 conflict=packet["conflict"],
             )
+            if preferred:
+                decision["reviewed_preference"] = preferred
             if relevant:
                 decision["pending"] = relevant
             if len(self.decisions) >= 256:

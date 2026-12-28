@@ -126,6 +126,8 @@ def render(base, report, count):
     for view in report["sources"]:
         plan = (view.get("routing") or {}).get("supervision")
         if plan:
+            if plan.get("reviewed_preference"):
+                body += "<p>Reviewed routing preference considered · " + escape(plan["reviewed_preference"].replace("_"," ")) + "</p>"
             label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]
                      else "Gabriel · local rules used for this view")
             if plan.get("pending"):

@@ -1306,6 +1306,12 @@ class Hunt:
             for skill in [role["skill"], *role["additional_skills"]]:
                 skill["evidence"] = [lookup[k] for k in skill["evidence"]]
             role["evidence"] = [lookup[k] for k in role["evidence"]]
+            role.pop("peer_review", None)
+        from gabriel.identity.hunt_questions import reviews
+        questions = reviews(self.case, self.receipts, self.samples, token)
+        review["roles"]["threat_hunting"]["additional_skills"].extend(questions)
+        review["catalog"] = adaptive_skills.coverage(review["roles"])
+        review["catalog"]["hypotheses"] = [run["name"] for run in questions]
         for item in review["exchanges"]:
             item["evidence"] = [lookup[k] for k in item["evidence"]]
         assert set(review["roles"]) == set(ROLES) == set(TRANSFER)
@@ -1355,6 +1361,8 @@ class Hunt:
                 role["finding"] += " " + check["finding"]
                 role["challenge"] += " " + check["challenge"]
             role["evidence"] = list(dict.fromkeys(role["evidence"] + check["evidence"]))
+        from gabriel.identity.specialist_team import peer_reviews
+        peer_reviews(review["roles"])
         review["exchanges"] = list(
             hunt_challenges.handoffs(review["roles"], TRANSFER, challenges)
         )

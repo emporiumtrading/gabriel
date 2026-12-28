@@ -316,7 +316,17 @@ def coverage(roles):
         for run in [result["skill"], *result["additional_skills"]]
         if run.get("executed") and SKILLS.get(run.get("name")) == role
     }
-    return dict(registered=len(SKILLS), executed=len(used), names=sorted(used))
+    by_role = {
+        role: dict(
+            registered=sum(owner == role for owner in SKILLS.values()),
+            executed=sorted(n for n in used if SKILLS[n] == role),
+            primary=result["skill"]["status"],
+        )
+        for role, result in roles.items()
+    }
+    return dict(
+        registered=len(SKILLS), executed=len(used), names=sorted(used), by_role=by_role
+    )
 
 
 def render(report):
@@ -330,6 +340,33 @@ def render(report):
         f'<h3>Gabriel · Blue team lead</h3><p>{int(counts["executed"])} of {int(counts["registered"])} registered checks ran. '
         f"{len(runs)} additional local checks passed automatic review and found possible links.</p>"
     ]
+    if counts.get("by_role"):
+        body.append(
+            "<details><summary>Specialist coverage and missing inputs</summary><ul>"
+        )
+        for role, row in counts["by_role"].items():
+            names = ", ".join(n.replace("_", " ") for n in row["executed"])
+            body.append(
+                f'<li>{escape(role.replace("_"," "))} · {len(row["executed"])}/{int(row["registered"])} · primary check {escape(row["primary"])} {escape(names)}</li>'
+            )
+        body.append("</ul></details>")
+    peers = [
+        (role, item["peer_review"])
+        for role, item in report.get("roles", {}).items()
+        if "peer_review" in item
+    ]
+    if peers:
+        body.append(
+            f"<details><summary>{len(peers)} local peer reviews</summary><p>Each pair checked a shared source. This does not establish independent corroboration.</p><ul>"
+        )
+        for role, reply in peers:
+            text = f'{role} → {reply["recipient"]} · {reply["skill"]} · {reply["status"]} · {", ".join(reply["evidence"])}'
+            body.append("<li>" + escape(text.replace("_", " ")) + "</li>")
+        body.append("</ul></details>")
+    if counts.get("hypotheses"):
+        body.append(
+            f'<p>{len(counts["hypotheses"])} registered checks only raised questions. Authorization and baseline remain unknown.</p>'
+        )
     if runs:
         body.append(
             "<p>These experimental leads may reflect shared labels or clock differences. They do not confirm an incident or qualify a new catalog skill.</p>"

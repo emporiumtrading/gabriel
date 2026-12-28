@@ -59,3 +59,5 @@ Repeated identical browser passages can reuse an active same-case approval
 without extending its lifetime. Performance tests stay excluded from browser
 learning. No model weights change. Independent evaluation on unseen cases is
 still required before claiming improved detection or cross-case generalization.
+
+See the [learning and graduation criteria](GABRIEL_LEARNING_GOAL.md) for local training behavior, outstanding tests and the specialist routing scorecard.
