@@ -161,6 +161,9 @@ def close_review(model, report, check, progress):
         + choices
         + " Compare all rows before deciding. Prioritize the strongest supported row. "
         + " ".join(matrix)
+        + " Compare each row independently. If any one row has both ordered sequence=True "
+        "and outbound counter unique to that sequence=True, prioritize that row even if "
+        "a different lead lacks a counter. Otherwise keep separate observations separate."
     )
     saved = dict(binding=binding(report, entries))
     for speaker, role in (

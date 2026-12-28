@@ -64,6 +64,9 @@ def select_team(observations, proposed):
 
     # Canonicalize common incident vocabulary before comparing role charters.
     aliases = {
+        "alarm": "alert",
+        "alarms": "alert",
+        "vulnerable": "vulnerability",
         "restored": "restore",
         "restoring": "restore",
         "restoration": "restore",
@@ -296,6 +299,45 @@ def select_team(observations, proposed):
     }:
         opening.add("acceptance")
         opening.add("verification")
+
+    if (
+        opening & {"process", "executable", "library", "binary"}
+        and "memory" in combined
+        and combined & {"loaded", "mapped", "injected", "malicious", "payload"}
+    ):
+        opening.update({"malware", "memory", "binary", "executable", "sample"})
+    if "vulnerability" in opening and combined & {
+        "release",
+        "component",
+        "version",
+        "build",
+    }:
+        opening.update({"patch", "version", "component", "mitigation", "lifecycle"})
+
+    if (
+        "alert" in opening
+        and opening & {"critical", "opened", "fired"}
+        and "rule" not in opening
+    ):
+        opening.update({"triage", "severity", "notification"})
+    if (
+        "rule" in opening
+        and opening & {"monitoring", "correlation", "detection"}
+        and combined & {"exception", "threshold", "suppressed"}
+    ):
+        opening.update({"detection", "precision", "tuning", "regression"})
+    if (
+        opening & {"registry", "repository"}
+        and combined & {"package", "plugin", "publisher"}
+        and combined & {"update", "release", "delivered"}
+    ):
+        opening.update({"pipeline", "deployment", "dependency", "build"})
+    if (
+        combined & {"affected", "impact"}
+        and combined & {"asset", "device"}
+        and combined & {"unique", "overlap", "distinguish"}
+    ):
+        opening.update({"boundary", "reach", "affected", "duration"})
 
     def relevance(role):
         return sum(

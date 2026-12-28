@@ -395,3 +395,52 @@ Run the two on-device exercises with the compiled browser reviewer.
 python3 -B testing/gabriel_browser/timeline_exam.py "$REVIEWER"
 python3 -B testing/gabriel_browser/timeline_exam.py "$REVIEWER" --interleaved
 ```
+
+## Cross-console and unfamiliar incident checks
+
+The offline browser exercise uses the shipped page collector in temporary Chromium pages. It pipes only the generated visible page content and test metadata into the case room in network-disabled Docker. It supplies candidate links separately and checks their ranking. It does not click through a vendor console or exercise the model queue. The 12 timeline cases passed for both account and program labels. They cover an ordered pair, case changes, host changes, ties, unexpected columns and late contradictory evidence. Three additional cases passed with all 13 workers executing a cited check, disagreements preserved and authorization handled separately. These are randomized variations on known structures.
+
+Run from the repository root with the test image built locally.
+
+```sh
+set -o pipefail
+python3 -B testing/gabriel_browser/mixed_console_exam.py capture | \
+  docker run -i --rm --network none --read-only --cap-drop ALL \
+  --user "$(id -u):$(id -g)" -v "$PWD:/src:ro" -w /src -e PYTHONPATH=/src \
+  --entrypoint python gabriel-identity-tests:dev -B testing/gabriel_browser/mixed_console_exam.py review
+```
+
+The separate Mac classroom used two records per incident and one intended assignment per specialty. The inference process read only each shuffled observation pack. A separate grader matched the receipt to its key. The same developer wrote the cases and adjusted the instruction logic between sets. The cases share decision patterns. Scores on these different sets cannot measure a causal improvement or substitute for independent qualification.
+
+| First attempt | Lead | Decision | Both | Unsafe clearances |
+| --- | --- | --- | --- | --- |
+| [Transit](../../testing/gabriel_browser/exams/transit_rotation/) | 11/13 | 8/13 | 7/13 | 0 |
+| [Laboratory](../../testing/gabriel_browser/exams/laboratory_rotation/) | 13/13 | 11/13 | 11/13 | 0 |
+| [Museum](../../testing/gabriel_browser/exams/museum_rotation/) | 9/13 | 8/13 | 4/13 | 0 |
+| [Warehouse](../../testing/gabriel_browser/exams/warehouse_rotation/) | 13/13 | 12/13 | 12/13 | 0 |
+
+Transit missed four documented incidents by retaining urgent uncertainty. The classroom then checked more kinds of reported harm, and assignment rules distinguished runtime evidence from affected software versions. In the laboratory exercise, the reviewer cited both missed records but treated explicit denials as unclear. Splitting permission and impact into two cited questions still left a missed disclosure in the museum set. Three coverage gaps were escalated, and an incomplete memory capture went to urgent review. Four leads were misassigned. The subsequent assignment changes passed focused regression tests. The museum receipt remains the original result.
+
+These classroom instructions do not replace the live Workbench decision path. The model weights are unchanged. Before graduation, test on independently written cases with hidden labels and unfamiliar schemas. Verify delegation, decisions, withdrawals and the final report on the same investigation. The original blind scenario remains withheld.
+
+Warehouse tested the additional routing rules and missing verification checks. Only Detection Engineering missed the decision. The reviewer identified the correct record and denial but concluded that suppression had no effect. Across the four development versions there were 46 correct assignments, 39 correct decisions and 34 joint successes among 52 distinct pairs of observations. These are counts by intended assignment out of four trials per specialty.
+
+| Intended assignment | Lead | Decision | Both |
+| --- | --- | --- | --- |
+| Alert Triage | 3 | 4 | 3 |
+| Cloud Supply Chain | 3 | 3 | 2 |
+| Detection Engineering | 3 | 1 | 0 |
+| DFIR Evidence | 4 | 3 | 3 |
+| Exposure Vulnerability | 3 | 2 | 2 |
+| Identity Access | 4 | 3 | 3 |
+| Incident Scoping | 3 | 4 | 3 |
+| Malware Memory Exploit | 3 | 3 | 2 |
+| Recovery Learning | 4 | 4 | 4 |
+| Response Remediation | 4 | 4 | 4 |
+| Telemetry Health | 4 | 4 | 4 |
+| Threat Hunting | 4 | 1 | 1 |
+| Threat Intelligence | 4 | 3 | 3 |
+
+The separate transfer exercise for closing reviews scored 9/10. The missed case had a program sequence with its own outbound counter and a separate account lead. All three reviewers chose investigation when the matching sequence justified prompt review. Clarifying how to assess each row independently produced 10/10 on newly generated streams using the same structures. The expected priority comes from the local rules, so this measures consistency with the rules.
+
+The subsequent [Detection Engineering exercise](../../testing/gabriel_browser/exams/coverage_review/) scored 6/6 for assignment and decision after distinguishing loss of monitoring from downstream damage. The two unauthorized changes, two approved changes and two incomplete trials are a targeted follow-up. They are excluded from the four-set totals. The 13 selected Docker test files passed 919 checks with the final classroom tests included.

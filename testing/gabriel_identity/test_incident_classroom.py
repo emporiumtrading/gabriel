@@ -257,7 +257,7 @@ def test_blind_exam(monkeypatch):
         ("Background process", "alert_triage", "threat_hunting"),
     ],
 )
-def test_control_ownership(event, proposed, owner):
+def test_basic_control_ownership(event, proposed, owner):
     assert lab.select_team([("01", event)], proposed) == (owner, proposed)
 
 
@@ -815,3 +815,115 @@ def test_previous_schedule_is_not_current_permission(monkeypatch, change, expect
     for boundary in ("approved schedule", "current shift", "permitted hours"):
         active = [("01", f"A login occurred outside the {boundary}."), rows[1]]
         assert lab.verify_disposition("local", "benign", active, []) != "benign"
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        "A recipient obtained private records without permission",
+        "The administrator denied making the edit and a review showed it suppressed verified detections",
+        "The owner denied granting the role and an operator approved their own refund",
+    ],
+)
+def test_effect_needs_direct_citation_and_cannot_be_hypothetical(monkeypatch, action):
+    for prefix in ("", "A drill simulated: ", "An attempt was blocked: "):
+        for vote, ref in ((0, 0), (1, 1), (0, 1)):
+            monkeypatch.setattr(lab, "infer", lambda *args: (vote, ref))
+            assert lab.corroborate_impact(
+                "local", [ROWS[0], ("02", prefix + action)]
+            ) == (not prefix and vote == 0 and ref == 1)
+
+
+@pytest.mark.parametrize(
+    "opening,followup,expected",
+    [
+        (
+            "A binary was loaded inside a service process.",
+            "Memory inspection found an injected module.",
+            "malware_memory_exploit",
+        ),
+        (
+            "An advisory flagged a vulnerable build.",
+            "The component inventory needs review.",
+            "exposure_vulnerability",
+        ),
+    ],
+)
+def test_runtime_and_version_evidence_have_distinct_owners(opening, followup, expected):
+    assert (
+        lab.select_team([("01", opening), ("02", followup)], "cloud_supply_chain")[0]
+        == expected
+    )
+
+
+def test_permission_and_effect_each_require_their_own_support(monkeypatch):
+    rows = [
+        ROWS[0],
+        ("02", "An archive obtained confidential records without consent."),
+    ]
+    for impact in ((1, 1), (0, 0), (None, None)):
+        replies = iter([(0, 1), impact])
+        monkeypatch.setattr(lab, "infer", lambda *a: next(replies))
+        assert not lab.corroborate_impact("local", rows)
+
+
+@pytest.mark.parametrize(
+    "statement,proposed,expected",
+    [
+        (
+            "A critical notification opened as an alarm.",
+            "threat_hunting",
+            "alert_triage",
+        ),
+        (
+            "An exception was added to the detection rule.",
+            "alert_triage",
+            "detection_engineering",
+        ),
+        (
+            "A publisher released a package update through a repository.",
+            "exposure_vulnerability",
+            "cloud_supply_chain",
+        ),
+        (
+            "We cannot distinguish the affected asset groups.",
+            "telemetry_health",
+            "incident_scoping",
+        ),
+    ],
+)
+def test_mixed_signal_ownership(statement, proposed, expected):
+    assert lab.select_team([("01", statement)], proposed)[0] == expected
+
+
+@pytest.mark.parametrize(
+    "line,missing",
+    [
+        ("Firmware inventory is unknown.", True),
+        ("The custody signature is unavailable.", True),
+        ("The feed is stale with no recent sightings.", True),
+        ("The expired bulletin has current matches.", False),
+        ("The installed version is verified.", False),
+    ],
+)
+def test_missing_validation_is_shared_before_routing(monkeypatch, line, missing):
+    seen = []
+
+    def route(model, task, observations, gaps, options):
+        seen.append(list(gaps))
+        return None, None
+
+    monkeypatch.setattr(lab, "infer", route)
+    lab.investigate("local", [ROWS[0], ("02", line)], [])
+    assert len(seen) == 1 and bool(seen[0]) == missing
+
+
+@pytest.mark.parametrize(
+    "prefix", ["Synthetic", "Test-only", "Simulated", "Hypothetical"]
+)
+def test_test_alerts_are_not_realized_loss(monkeypatch, prefix):
+    monkeypatch.setattr(lab, "infer", lambda *args: (0, 1))
+    assert not lab.corroborate_impact(
+        "local",
+        [ROWS[0], ("02", prefix + " unauthorized rules suppressed security alerts.")],
+    )

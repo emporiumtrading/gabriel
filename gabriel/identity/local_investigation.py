@@ -96,6 +96,12 @@ def order_views(orientation, report, tab=None):
     }
     source = orientation["source_url"]
     followup = tab is not None and alert_followup(report, tab)
+    relevant_refs = {v["evidence"] for v in report["sources"] if v["tab"] == tab}
+    requested = {
+        item["owner"]
+        for item in report.get("event_questions", [])
+        if relevant_refs.intersection(item["evidence"])
+    }
 
     def priority(link):
         role = module_role(link)
@@ -105,7 +111,10 @@ def order_views(orientation, report, tab=None):
             return -1
         if lead and role == lead:
             return -0.5
-        if role and role in orientation.get("supervision", {}).get("pending", []):
+        if role and (
+            role in requested
+            or role in orientation.get("supervision", {}).get("pending", [])
+        ):
             return -0.25
         if role in missing:
             return 0 if role in requests else 1
@@ -190,6 +199,10 @@ def visible_rows(content):
             if extended:
                 kind, header = extended
                 continue
+            header = browser_table_facts.event_header(cells)
+            if header:
+                kind = "console_activity"
+                continue
             kind = None
             names = [COLUMN_ALIASES.get(x, x) for x in cells]
             header = names if len(names) == len(set(names)) else None
@@ -198,7 +211,14 @@ def visible_rows(content):
             if kind:
                 # Opaque identifiers may be case sensitive, unlike enum values.
                 for field, cell in zip(header, row.split("\t")):
-                    if field.endswith("_id") or field == "target_entity":
+                    if (
+                        field.endswith("_id")
+                        or field == "target_entity"
+                        or (
+                            kind == "console_activity"
+                            and field in {"account", "program"}
+                        )
+                    ):
                         fields[field] = cell.strip()
                 yield kind, fields
                 continue
@@ -377,7 +397,43 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     table_states = defaultdict(set)
     alert_rows = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
+    reported_events = []
     for reported_kind, row in visible_rows(content):
+        if reported_kind == "console_activity":
+            try:
+                utc, host, subjects, data = browser_table_facts.event_row(
+                    case, row, when
+                )
+            except (ValueError, InvalidIdentityInput, OverflowError):
+                table_stats["skipped"] += 1
+                continue
+            key = sha256((case + "|host|" + host).encode()).digest()
+            entity = str(uuid5(UUID(case), key.hex()))
+            fact = dict(
+                type="activity",
+                data=data,
+                event_time=utc,
+                entity_id=entity,
+                evidence_id=evidence,
+                evidence_digest=digest,
+                id=str(uuid5(UUID(evidence), "activity/" + str(len(facts)))),
+            )
+            if not append(fact):
+                table_stats["skipped"] += 1
+                continue
+            keys.add(key)
+            fact_keys[fact["id"]] = {key}
+            reported_events.append(
+                dict(
+                    time=utc,
+                    entity=entity,
+                    subjects=subjects,
+                    category=data["category"],
+                    outcome=data["outcome"],
+                )
+            )
+            table_stats["accepted"] += 1
+            continue
         if reported_kind:
             fact = browser_table_facts.parse(
                 reported_kind, row, case, evidence, digest, when, len(facts)
@@ -570,6 +626,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     return dict(
         overview=overview,
         table_stats=table_stats,
+        reported_events=reported_events,
         table_states=table_states,
         alert_rows=alert_rows,
         fact_keys=fact_keys,
@@ -893,7 +950,7 @@ def conflicting_alerts(samples):
             )
 
 
-def review_priorities(samples):
+def review_priorities(samples, *, event_questions=None):
     """Separate missing authorization, reported denial and visibility loss."""
     groups = defaultdict(list)
     for sample in samples:
@@ -916,11 +973,19 @@ def review_priorities(samples):
                 "no": ("prompt_review", "Reported as unauthorized. Preserve the record and verify impact promptly."),
             }[data["authorized"]]
             groups[owner, state, activity.capitalize() + " · " + message].append(fact["evidence_id"])
+    if event_questions is None:
+        event_questions = browser_table_facts.event_questions(samples)[:16]
     order = ["prompt_review", "check_scope", "gap", "reported_approved"]
-    return [
-        dict(owner=role, state=state, summary=message, evidence=list(dict.fromkeys(groups[role, state, message])))
-        for role, state, message in sorted(groups, key=lambda item: order.index(item[1]))
+    priorities = [
+        dict(
+            owner=role, state=state, summary=message, evidence=list(dict.fromkeys(refs))
+        )
+        for (role, state, message), refs in groups.items()
     ]
+    # Equal wording and timestamps do not imply the same subject.
+    return sorted(
+        priorities + event_questions, key=lambda item: order.index(item["state"])
+    )
 
 
 def review_packets(sequence, document, samples):
@@ -1135,6 +1200,7 @@ def coordinate(case, samples):
         adaptive_skills=adaptive_skills.browser_rules(samples),
         correlations=links[:16],
         alert_conflicts=list(conflicting_alerts(samples)),
+        event_questions=browser_table_facts.event_questions(samples)[:16],
         exchanges=exchanges,
         attack_status="unknown",
         model_used=any(
@@ -1265,6 +1331,14 @@ class LocalRoom:
         )
         # A past question may rank only an observed, unvisited destination.
         relevant = [role for role in pending if role in options]
+        for question in report["event_questions"]:
+            role = question["owner"]
+            if (
+                role in options
+                and role not in relevant
+                and item["evidence"] in question["evidence"]
+            ):
+                relevant.append(role)
         from gabriel.identity.route_learning import recommendation
         preferred = recommendation(lessons, last, options) if not relevant and not report["alert_conflicts"] else None
         if preferred:
@@ -1358,7 +1432,13 @@ class LocalRoom:
             self.revision += 1
             self.tab_versions[item["tab"]] += 1
             self.samples = samples
-            self.report = dict(report, revision=self.revision, priorities=review_priorities(samples))
+            self.report = dict(
+                report,
+                revision=self.revision,
+                priorities=review_priorities(
+                    samples, event_questions=report["event_questions"]
+                ),
+            )
             if self.reviews:
                 self.reviews.submit(self.report)
             return [link for link in ordered if link in routes]

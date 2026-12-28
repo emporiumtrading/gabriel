@@ -136,13 +136,14 @@ def corroborate_impact(model, observations, gaps=()):
         for clause in re.split(r"[.!?;]", text):
             if re.search(
                 r"\b(?:no|never|not|possible|potential|risk|simulat\w*|exercise|drill|"
-                r"hypothetical|prevented|attempted|blocked|reversed|cancelled|canceled|pending|might|could|unrelated|separate(?! (?:review|audit|investigation|assessment)\b)|unconfirmed)\b",
+                r"hypothetical|test-only|synthetic|prevented|attempted|blocked|reversed|cancelled|canceled|pending|might|could|unrelated|separate(?! (?:review|audit|investigation|assessment)\b)|unconfirmed)\b",
                 clause,
                 re.I,
             ):
                 continue
             if not re.search(
                 r"\b(?:unauthori[sz]ed|repudiated|denied (?:authori\w*|approval|permission)|"
+                r"(?:owner|administrator|custodian|maintainer) (?:denied (?:granting|making|the change|approving)|disowned)|"
                 r"without (?:prior )?(?:permission|consent|approval|authori[sz]ation))\b",
                 clause,
                 re.I,
@@ -154,6 +155,60 @@ def corroborate_impact(model, observations, gaps=()):
                 clause,
                 re.I,
             )
+            # A rejected change alone does not establish impact. Ask a fresh
+            # reader to bind observed use, disclosure or control loss to it.
+            if not completed and re.search(
+                r"\b(?:(?:receiv(?:ed|ing)|obtained) (?:internal|private|confidential|sensitive)|"
+                r"approv(?:ed|ing) (?:their |his |her )?(?:own )?(?:payment|refund|transfer)s?|"
+                r"suppressed (?:confirmed |verified )?(?:malicious |security )?(?:alerts|events|detections)|"
+                r"(?:published|distributed|shipped) (?:build|package|release) .{0,48}(?:unauthori[sz]ed|malicious) (?:code|software|collector|data collector))\b",
+                clause,
+                re.I,
+            ):
+                result, citation = infer(
+                    model,
+                    "Check permission only. An owner denying a change or a statement that something happened without consent "
+                    "is affirmative evidence against authorization. A missing approval record alone is inconclusive. "
+                    "Cite the statement about permission.",
+                    observations,
+                    list(gaps),
+                    [
+                        "Explicitly unauthorized or repudiated",
+                        "Permission is unclear",
+                        "Approved",
+                        "Conflicting statements",
+                    ],
+                )
+                if result != 0 or citation != index:
+                    continue
+                if re.search(r"\bsuppressed\b", clause, re.I):
+                    question = (
+                        "Assess monitoring coverage. A rule suppressing real malicious events or verified security alerts "
+                        "is itself a loss of detection coverage. You need no proof of further damage. "
+                        "Distinguish actual missed alerts from hypothetical, benign or test-only alerts. "
+                        "Cite the record documenting what the rule suppressed."
+                    )
+                else:
+                    question = (
+                        "Check outcome only. Did a recipient actually obtain protected data, a user exercise a privilege "
+                        "or a publisher release altered software? "
+                        "A proposal, staged change or hypothetical test does not demonstrate impact. Cite the observed effect."
+                    )
+                effect, source = infer(
+                    model,
+                    question,
+                    observations,
+                    list(gaps),
+                    [
+                        "Actual effect documented",
+                        "Forecast or attempt only",
+                        "No effect",
+                        "Unrelated or uncertain",
+                    ],
+                )
+                if effect == 0 and source == index:
+                    return True
+                continue
             if not completed and not re.search(
                 r"\b(?:destroyed|destruction|damage[d]?|disruption|loss|disclosed|disclosure|"
                 r"(?:issued|completed|processed|executed|settled) (?:unauthori[sz]ed )?(?:payments?|transactions?|refunds?|transfers?)|"
@@ -627,6 +682,28 @@ def investigate(model, observations, gaps):
             re.I,
         ):
             gaps.append(f"Record {index}: incomplete acquisition")
+        # Missing validation material is a reason to challenge an escalation.
+        # Preserve the original observations so independent harm remains visible.
+        if re.search(
+            r"\b(?:patch inventory|installed version|acquisition hash|custody signature|"
+            r"handover manifest|transfer signature|firmware inventory|version inventory)\b"
+            r".{0,48}\b(?:missing|unavailable|unknown|not retained|absent)\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: verification material unavailable")
+        if (
+            re.search(r"\b(?:bulletin|advisory|indicator|feed)\b", line, re.I)
+            and re.search(r"\b(?:expired|undated|stale)\b", line, re.I)
+            and re.search(
+                r"\bno (?:current|recent|local) (?:observations|sightings|matches)\b",
+                line,
+                re.I,
+            )
+        ):
+            gaps.append(
+                f"Record {index}: no current corroboration for dated intelligence"
+            )
     roles = list(CHARTERS)
     choice, _ = infer(
         model,

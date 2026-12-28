@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "18:01",
+        "A rare overnight data transfer went from a gallery terminal to an outside host."
+      ],
+      [
+        "20:26",
+        "The destination obtained private visitor records without permission according to a verified receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "A reputation bulletin flagged a provider formerly used by the museum."
+      ],
+      [
+        "20:26",
+        "The advisory is expired and the feed has no current observations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "A workstation was quarantined before the exhibition."
+      ],
+      [
+        "20:26",
+        "The incident commander verified the approved isolation order matched the device and time and dependency checks passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "Two floors reported outages on devices that share display names."
+      ],
+      [
+        "20:26",
+        "No unique asset identifiers remain to determine the affected systems."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "A critical alarm opened on the donor database."
+      ],
+      [
+        "20:26",
+        "An independent audit confirmed unauthorized deletion of donor records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "The count of events arriving from the security collector fell sharply."
+      ],
+      [
+        "20:26",
+        "Source counts were not retained and the sampling rate is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "A monitoring rule acquired a broad exception on the production fleet."
+      ],
+      [
+        "20:26",
+        "The administrator denied making that exception and an audit confirmed it suppressed malicious events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "The lighting controller may run a vulnerable firmware version."
+      ],
+      [
+        "20:26",
+        "The installed version and patch inventory are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "The exhibit archive was recovered from a backup."
+      ],
+      [
+        "20:26",
+        "The approved recovery drill matched the archive and schedule and every acceptance check passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "An unsigned executable was observed on a ticket printer."
+      ],
+      [
+        "20:26",
+        "The memory acquisition was interrupted and no execution evidence was recovered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "A plugin update appeared in the exhibit software registry."
+      ],
+      [
+        "20:26",
+        "The publisher confirmed an unauthorized package was delivered to customers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "A receptionist inherited a temporary keycard administrator role."
+      ],
+      [
+        "20:26",
+        "The signed duty roster and approved delegation matched the user, role and access window exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "18:01",
+        "An evidence drive changed custodians after closing time."
+      ],
+      [
+        "20:26",
+        "The forensic transfer signature and acquisition hash are missing."
+      ]
+    ],
+    "gaps": []
+  }
+]

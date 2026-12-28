@@ -218,3 +218,150 @@ def parse(kind, row, case, evidence, digest, when, index):
         return fact
     except (KeyError, ValueError, InvalidIdentityInput, OverflowError):
         return None
+
+
+# A timestamped event from a visible console. Do not infer an event from an
+# aggregate count, a command line, an unfamiliar status or a free-text message.
+EVENT_COLUMNS = {
+    "timestamp": "event_time",
+    "event_timestamp": "event_time",
+    "timegenerated": "event_time",
+    "_time": "event_time",
+    "@timestamp": "event_time",
+    "device": "host",
+    "hostname": "host",
+    "device_name": "host",
+    "devicename": "host",
+    "computer": "host",
+    "computer_name": "host",
+    "host.name": "host",
+    "user": "account",
+    "username": "account",
+    "user_name": "account",
+    "user.name": "account",
+    "account_name": "account",
+    "accountname": "account",
+    "process_name": "program",
+    "process.name": "program",
+    "processname": "program",
+    "activity": "category",
+    "event_category": "category",
+    "event_type": "category",
+    "event.category": "category",
+    "result": "outcome",
+    "event.outcome": "outcome",
+}
+
+
+def event_header(cells):
+    names = []
+    for cell in cells:
+        name = cell.replace(" ", "_")
+        names.append(EVENT_COLUMNS.get(name, name))
+    required = {"host", "event_time", "category", "outcome"}
+    if (
+        len(names) == len(set(names))
+        and required <= set(names)
+        and set(names) <= required | {"account", "program"}
+    ):
+        return names
+    return None
+
+
+def event_row(case, row, when):
+    """Normalize a single reported activity without trusting visible identifiers."""
+    from datetime import datetime, timezone
+
+    stamp = row["event_time"].upper()
+    if not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}"
+        r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)",
+        stamp,
+    ) or stamp.endswith("-00:00"):
+        raise ValueError("Unknown event time")
+    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(
+        timezone.utc
+    )
+    utc = moment.isoformat().replace("+00:00", "Z")
+    if rules.at(utc) > rules.at(when):
+        raise ValueError("Event after capture")
+    category = {
+        "login": "authentication",
+        "sign-in": "authentication",
+        "logon": "authentication",
+    }.get(row["category"], row["category"])
+    outcome = {
+        "failed": "failure",
+        "succeeded": "success",
+        "successful": "success",
+    }.get(row["outcome"], row["outcome"])
+    if category not in rules.SCHEMAS["activity"]["category"] or outcome not in {
+        "success",
+        "failure",
+        "observed",
+        "blocked",
+    }:
+        raise ValueError("Unsupported event")
+    host = row["host"].lower()
+    alias(case, "host", host)
+    subjects = {}
+    for field in ("account", "program"):
+        if field in row:
+            value = row[field]
+            if value.lower() in {"anonymous", "system", "n/a", "service", "default"}:
+                raise ValueError("Unusable binding")
+            subjects[field] = alias(case, field, value)
+    return utc, host, subjects, dict(category=category, outcome=outcome, count=1)
+
+
+def event_questions(samples):
+    """Report distinct event groups only. Capture order is not event order."""
+    from collections import defaultdict
+
+    streams = defaultdict(lambda: defaultdict(list))
+    for sample in samples:
+        for event in sample.get("reported_events", ()):
+            for field, subject in event["subjects"].items():
+                key = field, event["entity"], subject
+                streams[key][rules.at(event["time"])].append(
+                    (event, sample["evidence"], sample["tab"])
+                )
+    questions = []
+    for (field, _, _), by_time in streams.items():
+        previous = None
+        for moment, rows in sorted(by_time.items()):
+            kinds = {(item["category"], item["outcome"]) for item, _, _ in rows}
+            if len(kinds) != 1:
+                # Never select a convenient event from a tied or contradictory group.
+                previous = None
+                continue
+            category, outcome = next(iter(kinds))
+            if previous:
+                earlier, kind, result, prior = previous
+                seconds = (moment - earlier).total_seconds()
+                if (
+                    seconds <= 900
+                    and kind != category
+                    and {t for _, _, t in prior}.isdisjoint(t for _, _, t in rows)
+                ):
+                    owner = (
+                        "identity_access" if field == "account" else "threat_hunting"
+                    )
+                    summary = (
+                        f"Same host and {field} label across tabs · {kind} ({result}) at {prior[0][0]['time']} "
+                        f"then {category} ({outcome}) at {rows[0][0]['time']}. "
+                        "Check clock alignment, session identity and approved activity. "
+                        "These labels cannot establish causation."
+                    )
+                    questions.append(
+                        dict(
+                            owner=owner,
+                            state="check_scope",
+                            summary=summary,
+                            evidence=list(
+                                dict.fromkeys(ref for _, ref, _ in prior + rows)
+                            ),
+                        )
+                    )
+            previous = moment, category, outcome, rows
+    return questions
