@@ -22,7 +22,7 @@ from gabriel.identity.team_instruction import LESSONS
 from gabriel.identity.browser_timing import validate_forensic
 from gabriel.identity.device_handoffs import TEAM, valid_handoff
 from gabriel.identity.role_lessons import CHARTERS
-from gabriel.identity.device_inquiries import valid_packet, valid_answer
+from gabriel.identity.device_inquiries import PATH_MATCH, path_answer, valid_packet, valid_answer
 
 
 def advise(model, packet):
@@ -152,6 +152,10 @@ def inquiry(model, packet):
         timeout=30,
     )
     answer = json.loads(result.stdout)
+    if packet["observations"][0] == PATH_MATCH:
+        if not valid_answer(path_answer(packet["observations"], answer)):
+            raise ValueError("Unsupported path comparison")
+        return answer
     if type(answer) is not dict or set(answer) != {
         "owner",
         "routine",

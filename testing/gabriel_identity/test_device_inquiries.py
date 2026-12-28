@@ -261,3 +261,135 @@ def test_pending_prefers_current_tab_lead_only_with_supported_question(
         "audit",
     }
     room.close()
+
+
+def test_path_inquiry_revision_and_ambiguity(tmp_path, monkeypatch):
+    from test_browser_delivery import connected_trace, row
+    from test_browser_traces import span
+    from test_local_investigation import record
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    root, sibling, operation, sent, receipt = connected_trace(room, trace)
+
+    def answer(state, comparison):
+        (job,) = [
+            p
+            for p in tmp_path.glob("*.inquiry")
+            if inquiries.read(p)["observations"][0] == inquiries.PATH_MATCH
+        ]
+        assert inquiries.read(job) == dict(
+            observations=[inquiries.PATH_MATCH, inquiries.PATH_PERMISSIONS[state]]
+        )
+        inquiries.publish(
+            job.with_suffix(".advice"), dict(permission=state, comparison=comparison)
+        )
+        return [
+            q
+            for q in room.inquiries.snapshot(room.report)
+            if "observation_evidence" in q
+        ]
+
+    (first,) = answer("unknown", "authorizationRequest")
+    assert first["recipient"] == "identity_access"
+    assert first["observation_evidence"] == [
+        [root, operation, sent, receipt],
+        [sent, receipt],
+    ]
+    assert sibling not in first["evidence"]
+    approval = record(
+        room, 6, row("approval", "denied", 1, "0").replace("T09:", "T07:")
+    )
+    assert first not in room.inquiries.snapshot(room.report)
+    (second,) = answer("denied", "networkOperation")
+    assert second["recipient"] == "incident_scoping"
+    assert second["observation_evidence"][1] == [sent, receipt, approval]
+    assert approval not in second["observation_evidence"][0]
+    assert room.report["incident_brief"]["action"] == "Prompt review"
+    record(room, 7, span(trace, 4, 1, 3, "Network", "Success", "actor-19", "node-52"))
+    assert not any(
+        "observation_evidence" in q for q in room.inquiries.snapshot(room.report)
+    )
+    assert room.report["incident_brief"]["action"] == "Prompt review"
+    room.close()
+
+
+def test_path_vocabulary_is_directional():
+    for state in inquiries.PATH_PERMISSIONS.values():
+        assert inquiries.valid_packet(dict(observations=[inquiries.PATH_MATCH, state]))
+        assert not inquiries.valid_packet(
+            dict(observations=[state, inquiries.PATH_MATCH])
+        )
+        assert not inquiries.valid_packet(
+            dict(observations=[inquiries.PATH_MATCH, state + " extra"])
+        )
+
+
+@pytest.mark.parametrize("check", list(inquiries.PATH_FIELDS))
+def test_path_answer_checks_field_and_reported_permission(check):
+    for state, description in inquiries.PATH_PERMISSIONS.items():
+        pair = [inquiries.PATH_MATCH, description]
+        decision = dict(permission=state, comparison=check)
+        answer = inquiries.path_answer(pair, decision)
+        assert inquiries.valid_answer(answer)
+        role, record, field = inquiries.PATH_FIELDS[check]
+        assert (
+            answer["recipient"] == role
+            and field in answer["question"]
+            and record in answer["question"]
+        )
+        for exp in (
+            None,
+            dict(decision, recipient=role),
+            dict(decision, comparison=["bad"]),
+            dict(decision, comparison="send"),
+            dict(decision, permission="unknown" if state != "unknown" else "approved"),
+        ):
+            assert inquiries.path_answer(pair, exp) is None
+
+
+@pytest.mark.parametrize(
+    "choice,destination",
+    [
+        ("receiptObject", "evidence"),
+        ("networkOperation", "timeline"),
+        ("authorizationDestination", "audit"),
+    ],
+)
+def test_path_question_drives_only_matching_approved_route(
+    tmp_path, monkeypatch, choice, destination
+):
+    from test_browser_delivery import connected_trace
+    from test_browser_traces import span
+    from test_local_investigation import record
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    connected_trace(room, trace)
+    room.record(
+        room.case,
+        **navigation(8, "overview", links=["evidence", "timeline", "audit", "delete"])
+    )
+    (job,) = [
+        p
+        for p in tmp_path.glob("*.inquiry")
+        if inquiries.read(p)["observations"][0] == inquiries.PATH_MATCH
+    ]
+    assert not room.pending_routes(8)
+    inquiries.publish(
+        job.with_suffix(".advice"), dict(permission="unknown", comparison=choice)
+    )
+    selected = "https://desk.invalid/" + destination
+    assert room.pending_routes(8) == [selected]
+    room.authorize(8, selected)
+    unrelated = navigation(8, destination, "Unrelated report")
+    room.record(room.case, **unrelated)
+    (followup,) = room.followups.values()
+    assert followup["returned"] == unrelated["evidence"]
+    assert followup["return_review"] == dict(state="unlinked")
+    assert room.report["attack_status"] == "unknown"
+    record(room, 7, span(trace, 4, 1, 3, "Network", "Success", "actor-19", "node-52"))
+    assert not room.followups and not room.pending_routes(8)
+    room.close()

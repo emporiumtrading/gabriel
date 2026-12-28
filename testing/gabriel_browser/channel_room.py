@@ -78,6 +78,12 @@ def serve(room):
                     )
                 ),
                 decisions=leads,
+                path_inquiries=[
+                    dict(owner=q["recipient"], routine=q["routine"], concern=q["concern"],
+                         question=q["step"], citations=[[refs.index(ref)+1 for ref in group]
+                         for group in q["observation_evidence"]])
+                    for q in advice.get("inquiries",()) if "observation_evidence" in q
+                ],
                 identity_citations=[
                     refs.index(r) + 1
                     for r in advice.get("results", {})

@@ -257,6 +257,18 @@ def run():
                 == "/cases/synthetic/evidence/" + ref
             )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        feed["inquiries"][0].update(
+            observations=["Network step and sender share a trace", "Matching sender and receipt"],
+            observation_evidence=[[REF, target], [target]],
+            transfer_positions={target: [1, 4]},
+        )
+        line = page.get_by_text("Network step and sender", exact=False)
+        line.wait_for(timeout=8000)
+        assert line.locator("a").evaluate_all(
+            "nodes=>nodes.map(a=>a.getAttribute('href'))"
+        ) == ["/cases/synthetic/evidence/" + r for r in (REF, target)]
+        assert page.get_by_text("Validated transfer records 1, 4", exact=False).locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + target
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         feed.update(inquiries=[])
         label.wait_for(state="detached", timeout=8000)
         timing.extend(

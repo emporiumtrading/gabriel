@@ -61,6 +61,25 @@ struct NewEvidenceOwner {
 }
 
 @Generable
+enum PermissionReading: String, Encodable {
+    case denied, approved, unknown
+}
+
+@Generable
+enum PathComparison: String, Encodable {
+    case networkOperation, networkDestination, receiptObject, receiptDestination
+    case authorizationRequest, authorizationDestination
+}
+
+@Generable
+struct PathInquiry: Encodable {
+    @Guide(description: "Permission reported in the receipt comparison. Missing or unverified means unknown.")
+    var permission: PermissionReading
+    @Guide(description: "Which independent record and field would best distinguish a routine explanation from a concern? Choose a network, receipt or authorization comparison with the sender.")
+    var comparison: PathComparison
+}
+
+@Generable
 struct Inquiry {
     @Guide(description: "Which specialist can verify the reported difference?")
     var owner: Responsibility
@@ -103,6 +122,21 @@ struct LocalReviewer {
                 guard let records = observations as? [String], options.isEmpty else { exit(4) }
                 let lesson: String
                 switch records[0] {
+                case let x where x.hasPrefix("Network step "):
+                    let investigator = LanguageModelSession(instructions: """
+                        Read the reported permission exactly. Decide which uncertainty to investigate first.
+                        A shared trace can include concurrent jobs. Test this with network operation identifiers.
+                        Independent receipt data can distinguish a different object or destination.
+                        A denial might apply to a different request. An approval might cover a different destination.
+                        An absent decision can indicate missing records. Consider what would distinguish the alternatives.
+                        Suggest a comparison only. Do not infer that additional records exist.
+                        """)
+                    let decision = try await investigator.respond(
+                        to: records.joined(separator: "\n"), generating: PathInquiry.self,
+                        options: GenerationOptions(sampling: .greedy)).content
+                    let data = try JSONEncoder().encode(decision)
+                    print(String(decoding: data, as: UTF8.self))
+                    return
                 case let x where x.hasPrefix("Approval "):
                     lesson = "Identity access review. These are change approval records, not login results. Unknown means no approval data. Compare the change ticket, approver and authorization scope."
                 case let x where x.hasPrefix("Session "):

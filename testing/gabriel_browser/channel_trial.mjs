@@ -477,7 +477,17 @@ try {
           view(0,"history"),view(1,"events"),view(0,"reference"),sender,decisive
         ]}]:[]);
         assert.equal(report.includes("Trace 1, path 1 → 2 → 4"),unique);
-        if(queue)assert.equal(output.forensic_checks.includes("matched_trace_and_delivery"),unique);
+        if(queue){
+          assert.equal(output.forensic_checks.includes("matched_trace_and_delivery"),unique);
+          assert.equal(output.path_inquiries.length,unique?1:0);
+          if(unique){
+            const [draft]=output.path_inquiries;
+            assert(["dfir_evidence","identity_access","incident_scoping"].includes(draft.owner));
+            assert.deepEqual(draft.citations[0],output.trace_leads[0].cited);
+            assert.deepEqual(draft.citations[1].slice().sort((a,b)=>a-b),[sender,decisive,view(1,"cloud")].sort((a,b)=>a-b));
+            assert(draft.routine!==draft.concern&&draft.question.endsWith("?"));
+          }
+        }
         assert(![...services,...spans,"operator-81","job-90"].some(x=>report.includes(x)));
       }
       const approval=visits.findIndex(([tab,page])=>tab===1&&page==="cloud")+1;

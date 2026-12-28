@@ -482,7 +482,9 @@ async function casePicker(expected,selectedId) {
             node(panel,"p",inquiry_pending+" pending · "+inquiry_unavailable+" unavailable · Unverified model hypotheses");
             for (const q of inquiries) {
               node(panel,"strong","Review by "+name(q.recipient));
-              q.observations.forEach((text,i)=>cite(node(panel,"p",text),[q.evidence[i]]));
+              q.observations.forEach((text,i)=>cite(node(panel,"p",text),q.observation_evidence?.[i] ?? [q.evidence[i]]));
+              for (const [ref,rows] of Object.entries(q.transfer_positions ?? {}))
+                cite(node(panel,"p","Validated transfer records "+rows.join(", ")),[ref]);
               node(panel,"p","Routine possibility · "+q.routine);
               node(panel,"p","Concern · "+q.concern);
               node(panel,"p",q.step);

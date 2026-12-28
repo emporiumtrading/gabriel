@@ -124,6 +124,10 @@ def _anchors(rows, tabs):
 
 def review_return(q, report, samples):
     """Classify a cited view by the original scoped claim, never just its role."""
+    if "observation_evidence" in q:
+        # A newly opened page is not proof of a relationship. A material
+        # change to either claim retires this inquiry in Inquiries.submit.
+        return dict(state="repeated" if q["returned"] in q["evidence"] else "unlinked")
     matches = [
         item
         for item in report["comparisons"]

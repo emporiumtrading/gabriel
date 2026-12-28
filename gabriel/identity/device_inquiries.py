@@ -7,6 +7,71 @@ from uuid import uuid4
 from gabriel.identity.device_review import discard
 from gabriel.identity.hermes_dispatch import ROLES, publish, read
 
+PATH_MATCH = "Network step and sender share a trace, host, account and time"
+PATH_PERMISSIONS = {
+    "denied": "Matching sender and receipt with reported denial",
+    "approved": "Matching sender and receipt with reported approval",
+    "unknown": "Matching sender and receipt without verified permission",
+}
+PATH_FIELDS = {
+    "networkOperation": ("incident_scoping", "network record", "operation identifier"),
+    "networkDestination": ("incident_scoping", "network record", "destination"),
+    "receiptObject": ("dfir_evidence", "independent receipt", "object identifier"),
+    "receiptDestination": ("dfir_evidence", "independent receipt", "destination"),
+    "authorizationRequest": (
+        "identity_access",
+        "authorization record",
+        "request identifier",
+    ),
+    "authorizationDestination": (
+        "identity_access",
+        "authorization record",
+        "destination",
+    ),
+}
+
+
+def path_answer(observations, decision):
+    """Use a model-selected comparison without accepting invented facts or actions."""
+    if type(decision) is not dict or set(decision) != {"permission", "comparison"}:
+        return
+    state, check = decision["permission"], decision["comparison"]
+    if type(state) is not str or PATH_PERMISSIONS.get(state) != observations[1]:
+        return
+    if type(check) is not str or check not in PATH_FIELDS:
+        return
+    recipient, record, field = PATH_FIELDS[check]
+    if recipient == "identity_access":
+        routine, concern = {
+            "denied": (
+                "The denial may concern another request.",
+                "The reported operation may fall under the denial.",
+            ),
+            "approved": (
+                "The approval may cover this operation.",
+                "The reported operation may exceed the approved scope.",
+            ),
+            "unknown": (
+                "An approval record may be missing.",
+                "The reported operation may lack authorization.",
+            ),
+        }[state]
+    elif recipient == "incident_scoping":
+        routine = "A concurrent job may explain the shared trace."
+        concern = (
+            "The reported network operation may be part of the transfer under review."
+        )
+    else:
+        routine = "Mirrored logs may explain the matching reports."
+        concern = "An independent receipt may corroborate the reported transfer."
+    return dict(
+        recipient=recipient,
+        routine=routine,
+        concern=concern,
+        question=f"Does the {record} show the same {field} as the sender record?",
+    )
+
+
 DOMAINS = (
     {"Sensor delivery " + x for x in ("missing", "available", "stale")},
     *(
@@ -35,7 +100,10 @@ def valid_packet(packet):
         and len(pair) == 2
         and all(type(x) is str for x in pair)
         and pair[0] != pair[1]
-        and any(set(pair) <= domain for domain in DOMAINS)
+        and (
+            any(set(pair) <= domain for domain in DOMAINS)
+            or (pair[0] == PATH_MATCH and pair[1] in PATH_PERMISSIONS.values())
+        )
     )
 
 
@@ -83,6 +151,21 @@ class Inquiries:
                     pair["evidence"]
                 )
 
+        for delivery in (report or {}).get("deliveries", ()):
+            lead = delivery.get("trace_lead")
+            if not lead or delivery["state"] != "reported_delivery":
+                continue
+            # Citing a path alone cannot support an authorization statement.
+            # Keep both sets of local references outside the model packet.
+            observations = (PATH_MATCH, PATH_PERMISSIONS[delivery["authority"]])
+            sources = (tuple(lead["evidence"]), tuple(delivery["evidence"]))
+            refs = tuple(dict.fromkeys(ref for group in sources for ref in group))
+            positions = tuple(
+                (ref, tuple(rows))
+                for ref, rows in delivery.get("positions", {}).items()
+            )
+            yield ("dfir_evidence", observations, refs, sources, positions)
+
     def cancel(self):
         self.submit(None)
 
@@ -111,12 +194,11 @@ class Inquiries:
                 if not reply.exists():
                     continue
                 answer = read(reply)
-                # A generalist cannot attest to a specialist comparison.
-                self.results[key] = (
-                    answer
-                    if valid_answer(answer) and answer["recipient"] == key[0]
-                    else None
-                )
+                if key[1][0] == PATH_MATCH:
+                    answer = path_answer(key[1], answer)
+                elif valid_answer(answer) and answer["recipient"] != key[0]:
+                    answer = None
+                self.results[key] = answer if valid_answer(answer) else None
             except (OSError, ValueError, RecursionError):
                 self.results[key] = None
             discard(path)
@@ -131,6 +213,14 @@ class Inquiries:
                 step=a["question"],
                 routine=a["routine"],
                 concern=a["concern"],
+                **(
+                    dict(
+                        observation_evidence=[list(group) for group in key[3]],
+                        transfer_positions={ref: list(rows) for ref, rows in key[4]},
+                    )
+                    if key[1][0] == PATH_MATCH
+                    else {}
+                ),
             )
             for key in dict.fromkeys(self.tasks(report))
             if (a := self.results.get(key))
