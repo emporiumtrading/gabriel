@@ -467,9 +467,20 @@ async function casePicker(expected,selectedId) {
           if (handoffs.length || handoff_pending || handoff_unavailable) {
             node(panel,"h3","Delegation after review");
             node(panel,"p",handoff_pending+" pending · "+handoff_unavailable+" unavailable · Suggested checks based on new observations");
+            const groups=new Map();
             for (const q of handoffs) {
+              const key=JSON.stringify([q.sender,q.recipient,q.step,q.evidence.at(-1)]);
+              if (!groups.has(key)) groups.set(key,[]);
+              groups.get(key).push(q);
+            }
+            for (const group of groups.values()) {
+              const q=group[0];
               node(panel,"strong",name(q.sender)+" → "+name(q.recipient));
-              cite(node(panel,"p",q.step),q.evidence);
+              node(panel,"p",q.step);
+              for (const [index,request] of group.entries()) {
+                const label=group.length>1 ? "Evidence path "+(index+1) : "Supporting evidence";
+                cite(node(panel,"p",label),request.evidence);
+              }
             }
           }
           const followups=r.device_reviews.followups||[];
@@ -477,6 +488,18 @@ async function casePicker(expected,selectedId) {
           for (const q of followups) {
             node(panel,"strong",q.inquiry ? name(q.recipient)+" · Open question" : name(q.sender)+" → "+name(q.recipient));
             cite(node(panel,"p",q.step),q.evidence);
+            if (q.return_review) {
+              const review=q.return_review;
+              const status={
+                ambiguous:"Cannot isolate one comparison",
+                unlinked:"No match to the original subject",
+                repeated:"Previously observed record",
+                uncited:"Same subject, no specialist citation",
+                conflict:"Conflicting timeline · verify continuity",
+                additional:"New observation for this subject · explanation still open"
+              }[review.state];
+              node(panel,"p",status+(review.observation ? " · "+review.observation : ""));
+            }
             if (!q.returned) node(panel,"p","View prioritized · awaiting evidence");
             else cite(node(panel,"p",q.checks.length
               ? "Checks citing this view · "+q.checks.map(name).join(", ")

@@ -118,3 +118,21 @@ def test_mixed_approval_recovery_and_alert_cases():
         assert ("high/critical alert severity" in summary) == (alert == "Open")
         assert ("Collection is incomplete" in render(room)) == gap
         assert host not in render(room)
+
+
+def test_source_disagreements_keep_third_state_and_group_duplicates():
+    from test_browser_comparisons import coverage
+
+    room = LocalRoom(uuid4())
+    for i, state in enumerate(("Missing", "Available", "Stale", "Missing")):
+        record(room, i, coverage("Private", state))
+    record(room, 5, coverage("Unrelated", "Stale"))
+    section = render(room).split("Source comparisons")[1].split("Observed scope")[0]
+    assert "Sensor delivery missing [1, 4]" in section
+    assert "Sensor delivery stale [3]" in section
+    assert "Sensor delivery available [2]" in section
+    assert (
+        "Private" not in section and "Unrelated" not in section and "[5]" not in section
+    )
+    record(room, 2, coverage("Unrelated", "Stale"))
+    assert "Sensor delivery stale" not in render(room)

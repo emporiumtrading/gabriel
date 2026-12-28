@@ -98,17 +98,58 @@ def _witnesses(variants):
     return sorted(sorted(group) for group in {frozenset(v) for v in variants})
 
 
-def _pair(rows, tabs):
-    # Require two different observations and two different source tabs.
-    # A view that reports both variants cannot establish a contrast by itself.
-    if len(rows) != 2 or rows[0][0] == rows[1][0]:
-        return None
-    (a, left), (b, right) = rows
-    for first in sorted(left - right, key=list(tabs).index):
-        for second in sorted(right - left, key=list(tabs).index):
-            if tabs[first] != tabs[second]:
-                return dict(observations=[a, b], evidence=[first, second])
-    return None
+def _anchors(rows, tabs):
+    # Choose by arrival, then present in canonical or chronological order.
+    # Appending a new observation must not replace the original question.
+    indices = defaultdict(list)
+    for idx, (_, refs) in enumerate(rows):
+        for ref in refs:
+            indices[ref].append(idx)
+    unique = {ref: ids[0] for ref, ids in indices.items() if len(ids) == 1}
+    labels = {ref: rows[i][0] for ref, i in unique.items()}
+    seen = []
+    for ref in tabs:
+        if ref not in unique:
+            continue
+        for prior in seen:
+            if tabs[prior] != tabs[ref] and labels[prior] != labels[ref]:
+                refs = sorted([prior, ref], key=unique.get)
+                return dict(
+                    pair=dict(observations=[labels[r] for r in refs], evidence=refs),
+                    observations=labels,
+                )
+        seen.append(ref)
+    return dict(pair=None, observations={})
+
+
+def review_return(q, report, samples):
+    """Classify a cited view by the original scoped claim, never just its role."""
+    matches = [
+        item
+        for item in report["comparisons"]
+        if item["owner"] == q["recipient"]
+        and item["pair"] == dict(evidence=q["evidence"], observations=q["observations"])
+    ]
+    if len(matches) != 1 or report["comparisons_omitted"]:
+        return dict(state="ambiguous")
+    item = matches[0]
+    ref = q["returned"]
+    if ref not in item["evidence"]:
+        return dict(state="unlinked")
+    label = item["observations"].get(ref)
+    if not label:
+        return dict(state="ambiguous")
+    for sample in samples:
+        previous = sample["evidence"]
+        if previous == ref:
+            break
+        if any(ref in group and previous in group for group in item["variants"]):
+            return dict(state="repeated")
+    if not q["checks"]:
+        return dict(state="uncited")
+    if item["owner"] == "incident_scoping" and item["state"] == "disputed":
+        return dict(state="conflict", observation=label)
+    return dict(state="additional", observation=label)
 
 
 def _label(role, key, value):
@@ -150,7 +191,7 @@ def compare(samples, sequences):
                 summary=summary,
                 evidence=list(records),
                 variants=_witnesses([refs for _, refs in rows]),
-                pair=_pair(rows, tabs),
+                **_anchors(rows, tabs),
             )
         )
     for group in sequences:
@@ -167,7 +208,7 @@ def compare(samples, sequences):
                     summary="Shared " + group["binding"] + ". " + group["detail"],
                     evidence=group["evidence"],
                     variants=_witnesses([refs for _, refs in rows]),
-                    pair=_pair(rows, tabs),
+                    **_anchors(rows, tabs),
                 )
             )
     return sorted(

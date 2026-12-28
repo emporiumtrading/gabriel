@@ -108,3 +108,46 @@ def test_cited_chain_survives_redundant_views_but_not_replacement(monkeypatch, t
     assert not advice(room)["handoffs"]
     assert not room.handoffs.support
     room.close()
+
+
+def test_identical_requests_keep_distinct_citations_and_replace_stale_owner(tmp_path):
+    from gabriel.identity.device_handoffs import Handoffs
+
+    queue = Handoffs(tmp_path)
+
+    def view(ref, state):
+        return dict(evidence=ref, facts=[dict(type="coverage", data=dict(state=state))])
+
+    samples = [
+        view("left", "missing"),
+        view("right", "missing"),
+        view("result", "available"),
+    ]
+    parents = [
+        dict(
+            sender="telemetry_health",
+            recipient="telemetry_health",
+            evidence=[ref],
+            challenge=True,
+        )
+        for ref in ("left", "right")
+    ]
+    returns = [
+        dict(parent, returned="result", checks=["assess_visibility_gaps"])
+        for parent in parents
+    ]
+    queue.submit(returns, samples)
+    (job,) = tmp_path.glob("*.handoff")
+    queue.submit(returns[::-1], samples)
+    assert list(tmp_path.glob("*.handoff")) == [job]
+    publish(job.with_suffix(".advice"), TEAM.index("telemetry_health"))
+    assert [q["evidence"] for q in queue.snapshot(returns, parents)] == [
+        ["left", "result"],
+        ["right", "result"],
+    ]
+    queue.submit(returns[1:], samples[1:])
+    assert not queue.snapshot(returns[1:], parents[1:])
+    (replacement,) = tmp_path.glob("*.handoff")
+    assert replacement != job
+    queue.cancel()
+    assert not list(tmp_path.iterdir())

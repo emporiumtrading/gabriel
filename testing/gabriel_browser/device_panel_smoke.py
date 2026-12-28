@@ -91,6 +91,20 @@ def run():
             == "/cases/synthetic/evidence/" + target
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        question.update(
+            inquiry=True,
+            return_review=dict(state="additional", observation="Sensor delivery stale"),
+        )
+        label = page.get_by_text("New observation for this subject", exact=False)
+        label.wait_for(timeout=8000)
+        assert "Sensor delivery stale" in label.inner_text()
+        question.update(return_review=dict(state="repeated"))
+        page.get_by_text("Previously observed record", exact=True).wait_for(
+            timeout=8000
+        )
+        assert not label.count()
+        question.pop("inquiry")
+        question.pop("return_review")
         feed.update(
             challenge_pending=0,
             challenge_unavailable=1,
@@ -168,9 +182,19 @@ def run():
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
         assert not blocked.count()
-        feed.update(handoffs=[dict(question, evidence=[REF, target])])
+        feed.update(
+            handoffs=[
+                dict(question, evidence=[REF, target]),
+                dict(question, evidence=[target]),
+            ]
+        )
         page.get_by_text("Delegation after review", exact=True).wait_for(timeout=8000)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        second = page.get_by_text("Evidence path 2", exact=False)
+        assert (
+            second.locator("a").get_attribute("href")
+            == "/cases/synthetic/evidence/" + target
+        )
         feed.update(handoffs=[])
         page.get_by_text("Delegation after review", exact=True).wait_for(
             state="detached", timeout=8000

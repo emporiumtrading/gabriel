@@ -426,3 +426,11 @@ The assessment can use an earlier capture without counting it as a new visit. Mi
 With the opt-in Mac reviewer running, Gabriel can show a draft question when two different tabs report distinct states for the same scoped change, sensor, artifact or session. Open each citation to compare the observations. The two proposed explanations are speculative. A check citing a new view establishes only that the specialist used that view. The question stays open while the pair remains and can prioritize further permitted, unvisited views.
 
 Only fixed descriptions of the two observations enter this local model request. The case retains the evidence links separately. No generated prose becomes a browser command, search, escalation decision, memory lesson or report finding. The returned role must match the domain of the comparison. Invalid, mismatched and expired replies count as unavailable. Replacing a source withdraws its questions and Stop clears pending work. The reviewer needs to be rebuilt with the inquiry mode to support this feature.
+
+### Following a question across views
+
+Gabriel keeps the first distinct pair of unambiguous cross-tab observations as the basis for a question. It compares a returned view against the original subject. The panel identifies repeated records, unrelated subjects, ambiguous matches, observations without a specialist citation, timeline conflicts and additional observations. Additional evidence can trigger another review. It does not establish which explanation is correct.
+
+The supervisor receives only a fixed role and outcome for each distinct return status. Its most recent choice can reorder supported, unvisited routes within the approved tab. A shared review of the same returned view and identical categorical inputs can support several paths. Each path keeps its own evidence links. Replacing the original evidence withdraws dependent work. Stop clears live questions and pending requests.
+
+The run report rebuilds source comparisons for approval, delivery and artifact records from retained views, with separate citation lists for each state. It does not preserve draft model prose. The chronology section withholds ordering for disputed sessions.

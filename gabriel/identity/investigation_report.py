@@ -55,6 +55,35 @@ def build(run_id, samples, report, recorded):
             p["summary"] for p in report["priorities"]
         }:
             lines.append(f'{item["summary"]} {cite(item["evidence"])}')
+    # Rebuild the evidence comparison even after the device queue has gone.
+    # Report only typed observations, never speculative model prose.
+    grouped = [
+        item
+        for item in report["comparisons"]
+        if item["owner"] != "incident_scoping" and item.get("pair")
+    ]
+    if grouped:
+        lines.extend(
+            [
+                "",
+                "Source comparisons",
+                "Repeated states may be copies. Resolve disagreement against original records.",
+            ]
+        )
+        for number, item in enumerate(grouped, 1):
+            lines.append(
+                f'{number}. {item["owner"].replace("_", " ").title()} · {item["state"]} {cite(item["evidence"])}'
+            )
+            claims = defaultdict(list)
+            for ref, label in item["observations"].items():
+                claims[label].append(ref)
+            for label, ids in claims.items():
+                lines.append(f"  {label} {cite(ids)}")
+            mixed = set(item["evidence"]) - item["observations"].keys()
+            if mixed:
+                lines.append(
+                    f"  Multiple observations in one view · inspect separately {cite(mixed)}"
+                )
     if report["comparisons_omitted"]:
         lines.append(f'{report["comparisons_omitted"]} additional comparisons omitted.')
     for conflict in report["alert_conflicts"]:

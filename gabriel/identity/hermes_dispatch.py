@@ -12,8 +12,38 @@ ROLES = frozenset(
 )
 
 
+OUTCOMES = frozenset(
+    role + " " + state
+    for role in (
+        "telemetry_health",
+        "identity_access",
+        "incident_scoping",
+        "dfir_evidence",
+    )
+    for state in (
+        "additional",
+        "repeated",
+        "unlinked",
+        "uncited",
+        "ambiguous",
+        "conflict",
+    )
+)
+
+
+def feedback(followups):
+    # Role and review status only. Pending and superseded pages carry no vote.
+    return sorted(
+        {
+            q["recipient"] + " " + q["return_review"]["state"]
+            for q in followups
+            if q.get("inquiry") and q.get("return_review")
+        }
+    )
+
+
 def validated(packet):
-    if type(packet) is not dict or set(packet) - {"pending"} != {
+    if type(packet) is not dict or set(packet) - {"pending", "returns"} != {
         "options",
         "gaps",
         "prior",
@@ -37,6 +67,14 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    statuses = packet.get("returns", [])
+    if (
+        type(statuses) is not list
+        or len(statuses) > len(OUTCOMES)
+        or not all(type(x) is str and x in OUTCOMES for x in statuses)
+        or sorted(set(statuses)) != statuses
+    ):
+        raise ValueError("Invalid review outcomes")
     return packet
 
 
@@ -135,6 +173,12 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("returns"):
+                summary += (
+                    ". Specialist returns: "
+                    + ", ".join(x.replace("_", " ") for x in packet["returns"])
+                    + ". Check conflicts first. Additional means new evidence only. Repeated or unlinked returns still need another source."
+                )
             index = supervisor.choose(
                 ["delegate " + role for role in options], summary, check
             )

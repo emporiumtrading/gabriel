@@ -115,3 +115,149 @@ def test_two_scopes(tmp_path, monkeypatch):
         ],
     ]
     room.close()
+
+
+@pytest.mark.parametrize(
+    "source,state,expected",
+    [
+        ("Private", "Stale", "additional"),
+        ("Private", "Available", "repeated"),
+        ("Private", "Missing", "repeated"),
+        ("Different", "Stale", "unlinked"),
+    ],
+)
+def test_evaluate_third_observation(tmp_path, monkeypatch, source, state, expected):
+    from gabriel.identity.device_handoffs import TEAM
+
+    room, job = start(tmp_path, monkeypatch)
+    inquiries.publish(job.with_suffix(".advice"), ANSWER)
+    (url,) = room.pending_routes(0)
+    room.authorize(0, url)
+    third = navigation(0, "health", coverage(source, state))
+    room.record(room.case, **third)
+    (q,) = room.followups.values()
+    assert q["return_review"]["state"] == expected
+    assert q["returned"] == third["evidence"]
+    assert not list(tmp_path.glob("*.inquiry"))
+    if expected == "additional":
+        (onward,) = tmp_path.glob("*.handoff")
+        assert inquiries.read(onward) == dict(
+            reviewer="telemetry_health",
+            previous=["coverage state available", "coverage state missing"],
+            current=["coverage state stale"],
+        )
+        inquiries.publish(onward.with_suffix(".advice"), TEAM.index("telemetry_health"))
+
+        def advice():
+            return room.read(room.case, [s["evidence"] for s in room.samples])[
+                "device_reviews"
+            ]
+
+        (child,) = advice()["handoffs"]
+        assert child["evidence"] == [*q["evidence"], q["returned"]]
+        room.record(
+            room.case, **navigation(0, "health", coverage("Different", "Stale"))
+        )
+        assert not advice()["handoffs"] and not room.handoffs.results
+    else:
+        assert not list(tmp_path.glob("*.handoff"))
+    room.close()
+
+
+@pytest.mark.parametrize(
+    "account,expected", [("staff-08", "additional"), ("staff-19", "conflict")]
+)
+def test_session_return_bound_to_trace(tmp_path, monkeypatch, account, expected):
+    from test_browser_sequences import row
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    for tab, category in enumerate(("Authentication", "File")):
+        room.record(
+            room.case,
+            **navigation(tab, "overview", row(category, 2 + tab * 5), ["timeline"])
+        )
+    (job,) = tmp_path.glob("*.inquiry")
+    inquiries.publish(
+        job.with_suffix(".advice"),
+        dict(
+            ANSWER,
+            recipient="incident_scoping",
+            question="Do the session events overlap?",
+        ),
+    )
+    (url,) = room.pending_routes(0)
+    room.authorize(0, url)
+    third = navigation(
+        0,
+        "timeline",
+        row("Process", 4, account=account) + "\n" + row("Network", 5, trace="ae" * 16),
+    )
+    room.record(room.case, **third)
+    (q,) = room.followups.values()
+    assert q["return_review"] == dict(
+        state=expected, observation="Session event process observed"
+    )
+    if expected == "additional":
+        (job,) = tmp_path.glob("*.handoff")
+        assert inquiries.read(job)["current"] == ["activity category process"]
+    else:
+        assert not list(tmp_path.glob("*.handoff"))
+    room.close()
+
+
+def test_supervisor_sees_scoped_outcome_not_free_text(monkeypatch, tmp_path):
+    from gabriel.identity import hermes_dispatch
+
+    room, job = start(tmp_path, monkeypatch)
+    inquiries.publish(job.with_suffix(".advice"), ANSWER)
+    (url,) = room.pending_routes(0)
+    room.authorize(0, url)
+    data = navigation(0, "health", coverage("Private", "Stale"))
+    packets = []
+
+    def choose(root, packet, cancelled):
+        packets.append(hermes_dispatch.validated(packet))
+        return packet["options"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    room.plan(room.case, [], **data)
+    assert packets[0]["returns"] == ["telemetry_health additional"]
+    assert not any(
+        x in str(packets) for x in [data["evidence"], "Private", ANSWER["question"]]
+    )
+    for invalid in (
+        ["unknown additional"],
+        ["telemetry_health additional"] * 2,
+        ["telemetry_health " + data["evidence"]],
+        None,
+        [{}],
+    ):
+        with pytest.raises(ValueError):
+            hermes_dispatch.validated(dict(packets[0], returns=invalid))
+    room.close()
+
+
+def test_pending_prefers_current_tab_lead_only_with_supported_question(
+    monkeypatch, tmp_path
+):
+    room, job = start(tmp_path, monkeypatch)
+    inquiries.publish(job.with_suffix(".advice"), ANSWER)
+    for i, state in enumerate(("Yes", "No")):
+        data = navigation(
+            i + 3, "overview", approval(state), ["health", "audit", "logs"]
+        )
+        data["orientation"]["supervision"] = dict(
+            lead="telemetry_health" if i == 0 else "threat_hunting"
+        )
+        room.record(room.case, **data)
+    (job,) = tmp_path.glob("*.inquiry")
+    inquiries.publish(
+        job.with_suffix(".advice"), dict(ANSWER, recipient="identity_access")
+    )
+    assert [url.split("/")[-1] for url in room.pending_routes(3)] == ["health", "audit"]
+    assert set(url.split("/")[-1] for url in room.pending_routes(4)) == {
+        "health",
+        "audit",
+    }
+    room.close()

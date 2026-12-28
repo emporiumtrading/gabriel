@@ -1379,7 +1379,11 @@ class LocalRoom:
                 continue
             if (
                 old.get("inquiry")
-                and {k: v for k, v in old.items() if k not in ("returned", "checks")}
+                and {
+                    k: v
+                    for k, v in old.items()
+                    if k not in ("returned", "checks", "return_review")
+                }
                 not in ready
             ):
                 continue
@@ -1398,6 +1402,10 @@ class LocalRoom:
                     for run in [role["skill"], *role["additional_skills"]]
                     if run["executed"] and question["returned"] in run["evidence"]
                 ]
+                if question.get("inquiry"):
+                    question["return_review"] = browser_comparisons.review_return(
+                        question, report, samples
+                    )
             followups[key] = question
         challenges = self.challenges.snapshot(followups.values())
         assessments = browser_comparisons.assess(
@@ -1485,7 +1493,8 @@ class LocalRoom:
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
-            questions, _ = self._questions(report, samples)
+            questions, projected = self._questions(report, samples)
+            review_revision = self.revision
         links = order_views(
             values["orientation"], report, item["tab"], questions=questions
         )
@@ -1525,6 +1534,9 @@ class LocalRoom:
         )
         if relevant:
             packet["pending"] = relevant
+        outcomes = hermes_dispatch.feedback(projected.values())
+        if outcomes:
+            packet["returns"] = outcomes
         lead = hermes_dispatch.request(
             self.queue,
             packet,
@@ -1555,7 +1567,9 @@ class LocalRoom:
                     lead = None
                     relevant = []
                     offered = []
-            if revision != self.tab_versions[item["tab"]]:
+            if revision != self.tab_versions[item["tab"]] or (
+                outcomes and review_revision != self.revision
+            ):
                 lead = None
                 relevant = []
                 offered = []
@@ -1728,6 +1742,22 @@ class LocalRoom:
                     if module_role(url) == q["recipient"]:
                         offered.setdefault(url, []).append(q)
             if offered:
+                # A late specialist answer can change the queue. Honor the
+                # latest lead only among still-supported requests on this tab.
+                latest = next(
+                    (s for s in reversed(self.samples) if s["tab"] == tab), None
+                )
+                if latest:
+                    lead = (
+                        (latest.get("routing") or {}).get("supervision", {}).get("lead")
+                    )
+                    if lead:
+                        offered = dict(
+                            sorted(
+                                offered.items(),
+                                key=lambda entry: module_role(entry[0]) != lead,
+                            )
+                        )
                 self.tick_questions[tab] = offered
             return list(offered)
 
