@@ -2218,7 +2218,9 @@ class LocalRoom:
             # A receipt on another tab can reopen a question on the sender's
             # tab. Derive the hint anew so a withdrawn review cannot persist.
             here = {s["evidence"] for s in self.samples if s["tab"] == tab}
-            for group in self.report.get("deliveries", ()):
+            for group in (*self.report.get("deliveries", ()), *self.report.get("token_reviews", ())):
+                if group.get("later_attempt", {}).get("state") == "success":
+                    continue
                 owner = group.get("followup_owner")
                 if owner and here.intersection(group["evidence"]):
                     for url in available:

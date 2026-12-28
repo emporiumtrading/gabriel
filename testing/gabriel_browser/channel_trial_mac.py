@@ -12,6 +12,42 @@ from gabriel.identity.hermes_dispatch import serve
 from tooling.scripts.gabriel_local_supervisor import Supervisor
 
 
+def check_generation(reviewer):
+    """Exercise the same structured reviewer before opening a room or model queues."""
+    from tooling.scripts.gabriel_device_review import decide
+
+    prompt = dict(
+        task="Choose the reported sensor state.",
+        observations=[
+            dict(index=0, content="Sensor inventory"),
+            dict(index=1, content="Sensor status is online"),
+        ],
+        options=[dict(index=i, answer=s) for i, s in enumerate(
+            ("Online", "Offline", "Unknown", "Conflicting")
+        )],
+    )
+    try:
+        decide(reviewer, prompt)
+    except subprocess.CalledProcessError as exc:
+        reason = {
+            2: "model unavailable",
+            3: "on-device generation failed",
+            4: "invalid request",
+            5: "safety check declined",
+            6: "context too large",
+            7: "rate limited",
+            8: "concurrent requests",
+            9: "decoding failed",
+        }.get(exc.returncode, "reviewer process failed")
+    except subprocess.TimeoutExpired:
+        reason = "reviewer timed out"
+    except (OSError, ValueError):
+        reason = "reviewer unavailable or invalid response"
+    else:
+        return
+    raise SystemExit(f"Local model preflight failed ({reason}). No investigation started.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -46,6 +82,7 @@ def main():
             "field-challenge",
             "token-after",
             "token-parallel",
+            "retry-access",
             "refused-access",
             "linked-access",
             "separate-access",
@@ -82,6 +119,7 @@ def main():
     args = parser.parse_args()
     if args.role_order and args.variant != "resume-routes":
         parser.error("Role order applies only to resume-routes")
+    check_generation(args.reviewer.resolve(strict=True))
     with (
         TemporaryDirectory(dir="/private/tmp") as reviews,
         TemporaryDirectory(dir="/private/tmp") as priority,

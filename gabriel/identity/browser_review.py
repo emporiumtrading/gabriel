@@ -247,6 +247,8 @@ def render(base, report, count):
             body += f'<p>{escape(item["summary"])} {cites(item["evidence"])}</p><ol>'
             if item.get("model_review"):
                 body += f'<li>{escape(item["model_review"])} {cites(item["evidence"])}</li>'
+            if attempt := item.get("later_attempt"):
+                body += f'<li>{escape(attempt["summary"])} {cites(attempt["evidence"])}</li>'
             for step in item["timeline"]:
                 body += f'<li>{escape(step["time"])} · {escape(step["description"])} {cites(step["evidence"])}</li>'
             body += "</ol>"

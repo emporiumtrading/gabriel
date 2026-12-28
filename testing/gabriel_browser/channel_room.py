@@ -135,6 +135,10 @@ def serve(room):
                          followup=t.get("followup_owner"),cited=[refs.index(r)+1 for r in t["evidence"]])
                     for t in report["token_reviews"]
                 ],
+                later_attempts=[
+                    dict(state=a["state"], cited=[refs.index(r)+1 for r in a["evidence"]])
+                    for t in report["token_reviews"] if (a := t.get("later_attempt"))
+                ],
                 token_reviews=[
                     dict(code=t["code"], cited=[refs.index(r)+1 for r in t["evidence"]])
                     for t in report["token_reviews"]
@@ -172,6 +176,11 @@ def serve(room):
                     .get("evidence", [])
                 ],
                 audit_history=audit_history,
+                review_failures={
+                    role: x.get("reason", "unknown")
+                    for role, x in advice.get("results", {}).items()
+                    if x["state"] == "unavailable"
+                },
                 unavailable=[
                     role
                     for role, x in advice.get("results", {}).items()

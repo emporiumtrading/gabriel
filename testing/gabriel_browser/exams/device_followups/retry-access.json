@@ -1,0 +1,1405 @@
+{
+  "scope": "Generated browser trial with simulated permissions and transport. Qualification incomplete.",
+  "runs": [
+    {
+      "mode": "on-device",
+      "passed": false,
+      "variant": "retry-access",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "endpoints",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ]
+      ],
+      "ready": 5,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ]
+      ],
+      "token_history": [
+        [
+          2,
+          "denied",
+          "Verify token history"
+        ],
+        [
+          20,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": "escalate",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            10,
+            20
+          ]
+        },
+        {
+          "choice": "retry",
+          "agreement": true,
+          "followup": "threat_hunting",
+          "cited": [
+            10,
+            2
+          ]
+        }
+      ],
+      "later_attempts": [
+        {
+          "state": "success",
+          "cited": [
+            20
+          ]
+        }
+      ],
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            10,
+            20
+          ]
+        },
+        {
+          "code": "denied",
+          "cited": [
+            10,
+            2
+          ]
+        }
+      ],
+      "token_routes": [],
+      "token_skills": [
+        [
+          2,
+          10,
+          20
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [],
+      "audit_history": [],
+      "unavailable": [
+        "telemetry_health",
+        "threat_hunting",
+        "cloud_supply_chain",
+        "threat_intelligence",
+        "identity_access",
+        "response_remediation",
+        "incident_scoping",
+        "dfir_evidence"
+      ],
+      "trace_history": [
+        [
+          5,
+          [
+            "incomplete"
+          ]
+        ],
+        [
+          25,
+          [
+            "identity_change"
+          ]
+        ]
+      ],
+      "mapping_history": [],
+      "branch_reviews": {},
+      "traces": [
+        {
+          "state": "identity_change",
+          "owner": "identity_access",
+          "cited": [
+            5,
+            8,
+            23,
+            25
+          ],
+          "steps": [
+            {
+              "parent": null,
+              "category": "authentication",
+              "outcome": "success",
+              "cited": [
+                25
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "process",
+              "outcome": "observed",
+              "cited": [
+                8
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "file",
+              "outcome": "observed",
+              "cited": [
+                5
+              ]
+            },
+            {
+              "parent": 2,
+              "category": "network",
+              "outcome": "success",
+              "cited": [
+                23
+              ]
+            }
+          ]
+        }
+      ],
+      "tests": [],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "linked_access": [
+        {
+          "state": "conflict",
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "timeline": [
+            {
+              "time": "2026-02-01T16:02:00Z",
+              "description": "Trace step 1 · authentication (success)",
+              "cited": [
+                25
+              ]
+            },
+            {
+              "time": "2026-02-01T16:05:00Z",
+              "description": "Token · Status revoked · outcome unknown · audience expected",
+              "cited": [
+                10
+              ]
+            },
+            {
+              "time": "2026-02-01T16:05:00Z",
+              "description": "Trace step 2 · process (observed)",
+              "cited": [
+                8
+              ]
+            },
+            {
+              "time": "2026-02-01T16:08:00Z",
+              "description": "Approval · approved",
+              "cited": [
+                11
+              ]
+            },
+            {
+              "time": "2026-02-01T16:11:00Z",
+              "description": "Token · Status unknown · outcome denied · audience expected",
+              "cited": [
+                2
+              ]
+            },
+            {
+              "time": "2026-02-01T16:11:00Z",
+              "description": "Trace step 4 · network (success)",
+              "cited": [
+                23
+              ]
+            },
+            {
+              "time": "2026-02-01T16:11:00Z",
+              "description": "Sender · sent",
+              "cited": [
+                14
+              ]
+            },
+            {
+              "time": "2026-02-01T16:13:00Z",
+              "description": "Receiver · received",
+              "cited": [
+                21
+              ]
+            }
+          ],
+          "cited": [
+            10,
+            2,
+            25,
+            8,
+            23,
+            14,
+            21,
+            11
+          ],
+          "use": [
+            10,
+            2
+          ]
+        }
+      ],
+      "trace_leads": [
+        {
+          "trace": 1,
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "cited": [
+            25,
+            8,
+            23,
+            14,
+            21
+          ]
+        }
+      ],
+      "forensic_checks": [],
+      "dispositions": [],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        10,
+        20
+      ],
+      "sequences": []
+    },
+    {
+      "mode": "on-device",
+      "passed": false,
+      "variant": "retry-access",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          false
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "endpoints",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ]
+      ],
+      "ready": 0,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "route",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          null
+        ]
+      ],
+      "token_history": [
+        [
+          2,
+          "denied",
+          "Verify token history"
+        ],
+        [
+          20,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": null,
+          "agreement": null,
+          "followup": null,
+          "cited": [
+            10,
+            20
+          ]
+        },
+        {
+          "choice": null,
+          "agreement": null,
+          "followup": null,
+          "cited": [
+            10,
+            2
+          ]
+        }
+      ],
+      "later_attempts": [],
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            10,
+            20
+          ]
+        },
+        {
+          "code": "denied",
+          "cited": [
+            10,
+            2
+          ]
+        }
+      ],
+      "token_routes": [],
+      "token_skills": [
+        [
+          2,
+          10,
+          20
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [],
+      "audit_history": [],
+      "review_failures": {
+        "dfir_evidence": "invalid_reply",
+        "malware_memory_exploit": "invalid_reply",
+        "response_remediation": "invalid_reply",
+        "threat_intelligence": "invalid_reply",
+        "cloud_supply_chain": "invalid_reply",
+        "recovery_learning": "invalid_reply",
+        "telemetry_health": "invalid_reply",
+        "exposure_vulnerability": "invalid_reply",
+        "incident_scoping": "invalid_reply",
+        "alert_triage": "invalid_reply",
+        "threat_hunting": "invalid_reply",
+        "detection_engineering": "invalid_reply",
+        "identity_access": "invalid_reply"
+      },
+      "unavailable": [
+        "dfir_evidence",
+        "malware_memory_exploit",
+        "response_remediation",
+        "threat_intelligence",
+        "cloud_supply_chain",
+        "recovery_learning",
+        "telemetry_health",
+        "exposure_vulnerability",
+        "incident_scoping",
+        "alert_triage",
+        "threat_hunting",
+        "detection_engineering",
+        "identity_access"
+      ],
+      "trace_history": [
+        [
+          5,
+          [
+            "incomplete"
+          ]
+        ],
+        [
+          23,
+          [
+            "linked"
+          ]
+        ],
+        [
+          25,
+          [
+            "identity_change"
+          ]
+        ]
+      ],
+      "mapping_history": [],
+      "branch_reviews": {},
+      "traces": [
+        {
+          "state": "identity_change",
+          "owner": "identity_access",
+          "cited": [
+            5,
+            8,
+            23,
+            25
+          ],
+          "steps": [
+            {
+              "parent": null,
+              "category": "authentication",
+              "outcome": "success",
+              "cited": [
+                23
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "process",
+              "outcome": "observed",
+              "cited": [
+                8
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "file",
+              "outcome": "observed",
+              "cited": [
+                5
+              ]
+            },
+            {
+              "parent": 2,
+              "category": "network",
+              "outcome": "success",
+              "cited": [
+                25
+              ]
+            }
+          ]
+        }
+      ],
+      "tests": [],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "linked_access": [
+        {
+          "state": "conflict",
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "timeline": [
+            {
+              "time": "2026-02-01T16:30:00Z",
+              "description": "Trace step 1 · authentication (success)",
+              "cited": [
+                23
+              ]
+            },
+            {
+              "time": "2026-02-01T16:33:00Z",
+              "description": "Trace step 2 · process (observed)",
+              "cited": [
+                8
+              ]
+            },
+            {
+              "time": "2026-02-01T16:34:00Z",
+              "description": "Token · Status revoked · outcome unknown · audience expected",
+              "cited": [
+                10
+              ]
+            },
+            {
+              "time": "2026-02-01T16:36:00Z",
+              "description": "Approval · approved",
+              "cited": [
+                14
+              ]
+            },
+            {
+              "time": "2026-02-01T16:39:00Z",
+              "description": "Token · Status unknown · outcome denied · audience expected",
+              "cited": [
+                2
+              ]
+            },
+            {
+              "time": "2026-02-01T16:39:00Z",
+              "description": "Trace step 4 · network (success)",
+              "cited": [
+                25
+              ]
+            },
+            {
+              "time": "2026-02-01T16:39:00Z",
+              "description": "Sender · sent",
+              "cited": [
+                7
+              ]
+            },
+            {
+              "time": "2026-02-01T16:41:00Z",
+              "description": "Receiver · received",
+              "cited": [
+                22
+              ]
+            }
+          ],
+          "cited": [
+            10,
+            2,
+            23,
+            8,
+            25,
+            7,
+            22,
+            14
+          ],
+          "use": [
+            10,
+            2
+          ]
+        }
+      ],
+      "trace_leads": [
+        {
+          "trace": 1,
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "cited": [
+            23,
+            8,
+            25,
+            7,
+            22
+          ]
+        }
+      ],
+      "forensic_checks": [],
+      "dispositions": [],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        10,
+        20
+      ],
+      "sequences": []
+    },
+    {
+      "mode": "evidence only",
+      "passed": true,
+      "variant": "retry-access",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          false
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "assets",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "endpoints",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ]
+      ],
+      "ready": 0,
+      "pending": 0,
+      "decisions": [],
+      "token_history": [
+        [
+          2,
+          "denied",
+          "Verify token history"
+        ],
+        [
+          20,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": null,
+          "agreement": null,
+          "followup": null,
+          "cited": [
+            13,
+            20
+          ]
+        },
+        {
+          "choice": null,
+          "agreement": null,
+          "followup": null,
+          "cited": [
+            13,
+            2
+          ]
+        }
+      ],
+      "later_attempts": [],
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            13,
+            20
+          ]
+        },
+        {
+          "code": "denied",
+          "cited": [
+            13,
+            2
+          ]
+        }
+      ],
+      "token_routes": [],
+      "token_skills": [
+        [
+          2,
+          13,
+          20
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [],
+      "audit_history": [],
+      "review_failures": {},
+      "unavailable": [],
+      "trace_history": [
+        [
+          5,
+          [
+            "incomplete"
+          ]
+        ],
+        [
+          16,
+          [
+            "linked"
+          ]
+        ],
+        [
+          25,
+          [
+            "identity_change"
+          ]
+        ]
+      ],
+      "mapping_history": [],
+      "branch_reviews": {},
+      "traces": [
+        {
+          "state": "identity_change",
+          "owner": "identity_access",
+          "cited": [
+            5,
+            8,
+            16,
+            25
+          ],
+          "steps": [
+            {
+              "parent": null,
+              "category": "authentication",
+              "outcome": "success",
+              "cited": [
+                16
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "process",
+              "outcome": "observed",
+              "cited": [
+                5
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "file",
+              "outcome": "observed",
+              "cited": [
+                8
+              ]
+            },
+            {
+              "parent": 2,
+              "category": "network",
+              "outcome": "success",
+              "cited": [
+                25
+              ]
+            }
+          ]
+        }
+      ],
+      "tests": [],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "linked_access": [
+        {
+          "state": "conflict",
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "timeline": [
+            {
+              "time": "2026-02-01T16:05:00Z",
+              "description": "Trace step 1 · authentication (success)",
+              "cited": [
+                16
+              ]
+            },
+            {
+              "time": "2026-02-01T16:08:00Z",
+              "description": "Token · Status revoked · outcome unknown · audience expected",
+              "cited": [
+                13
+              ]
+            },
+            {
+              "time": "2026-02-01T16:08:00Z",
+              "description": "Trace step 2 · process (observed)",
+              "cited": [
+                5
+              ]
+            },
+            {
+              "time": "2026-02-01T16:11:00Z",
+              "description": "Approval · approved",
+              "cited": [
+                11
+              ]
+            },
+            {
+              "time": "2026-02-01T16:14:00Z",
+              "description": "Token · Status unknown · outcome denied · audience expected",
+              "cited": [
+                2
+              ]
+            },
+            {
+              "time": "2026-02-01T16:14:00Z",
+              "description": "Trace step 4 · network (success)",
+              "cited": [
+                25
+              ]
+            },
+            {
+              "time": "2026-02-01T16:14:00Z",
+              "description": "Sender · sent",
+              "cited": [
+                7
+              ]
+            },
+            {
+              "time": "2026-02-01T16:16:00Z",
+              "description": "Receiver · received",
+              "cited": [
+                22
+              ]
+            }
+          ],
+          "cited": [
+            13,
+            2,
+            16,
+            5,
+            25,
+            7,
+            22,
+            11
+          ],
+          "use": [
+            13,
+            2
+          ]
+        }
+      ],
+      "trace_leads": [
+        {
+          "trace": 1,
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "cited": [
+            16,
+            5,
+            25,
+            7,
+            22
+          ]
+        }
+      ],
+      "forensic_checks": [],
+      "dispositions": [],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        13,
+        20
+      ],
+      "sequences": []
+    }
+  ]
+}

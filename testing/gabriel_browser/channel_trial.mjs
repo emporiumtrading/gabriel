@@ -30,7 +30,8 @@ const permission=control?[0,1,2]:[0,1];
 const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
 const decoys=variant==="verify-decoys";
 const verifying=decoys||["verify-same","verify-different"].includes(variant);
-const refused=variant==="refused-access";
+const retry=variant==="retry-access";
+const refused=retry||variant==="refused-access";
 const accessTrial=refused||["linked-access","separate-access"].includes(variant);
 const pathTrial=accessTrial||verifying||["path-delivered","parallel-delivered"].includes(variant);
 const separate=returning||pathTrial||variant.startsWith("decision-");
@@ -287,6 +288,7 @@ if(delivery){
     sources[1].cloud=audit("approval","approved",7,0);
     sources[1].overview+="\n"+identity(10,"unknown",refused?"denied":"success");
     sources[0].audit=identity(randomInt(2,7),"revoked","unknown");
+    if(retry) sources[2].metrics=identity(randomInt(13,18),"unknown","success");
   }
   if(mixed){
     for(const list of [keys,receivers,permission]){
@@ -498,8 +500,16 @@ trial: try {
   if(accessTrial){
     const ref=(tab,name)=>visits.findIndex(([n,p])=>n===tab&&p===name)+1;
     const uses=[ref(0,"audit"),ref(1,"overview")];
-    assert.equal(output.action,refused?"Reconcile sources":"Prompt review");
-    assert.deepEqual(output.token_reviews,[{code:refused?"denied":"after",cited:uses}]);
+    assert.equal(output.action,refused&&!retry?"Reconcile sources":"Prompt review");
+    const subsequent=[uses[0],ref(2,"metrics")];
+    if(retry){
+      assert.deepEqual(output.token_reviews,[{code:"after",cited:subsequent},{code:"denied",cited:uses}]);
+      if(queue){
+        assert.deepEqual(output.later_attempts,[{state:"success",cited:[subsequent[1]]}]);
+        assert(report.includes("Later success reported"));
+        assert.equal(output.identity_assessments[0].choice,"escalate");
+      }
+    }else assert.deepEqual(output.token_reviews,[{code:refused?"denied":"after",cited:uses}]);
     assert.equal(output.trace_leads.length,1);
     assert(report.includes("Reported authorization is approved"));
     assert(!report.includes(tokenIdentifier));
@@ -515,7 +525,7 @@ trial: try {
       assert.deepEqual(new Set(link.timeline.flatMap(t=>t.cited)),new Set(link.cited));
       const expected=new Set([...uses,...output.trace_leads[0].cited,ref(1,"cloud")]);
       assert.deepEqual(new Set(link.cited),expected);
-      assert.deepEqual(new Set(output.cited),expected);
+      assert.deepEqual(new Set(output.cited),retry?new Set(subsequent):expected);
       assert(report.includes(refused?"denied or disputed token use":"Delivery approval does not authorize token use"));
     }else{
       assert.deepEqual(output.linked_access,[]);
@@ -525,7 +535,7 @@ trial: try {
     if(queue){
       assert.equal(output.ready,13);
       assert.equal(output.pending,0);
-      assert.equal(output.identity_assessments[0].choice,refused?"retry":"escalate");
+      assert.equal(output.identity_assessments[retry?1:0].choice,refused?"retry":"escalate");
       assert.equal(output.dispositions[0].choice,"scope");
     }
   }else if(tokenTrial){

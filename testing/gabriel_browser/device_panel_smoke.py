@@ -241,6 +241,7 @@ def run():
         ))
         tokens.append(dict(
             summary="Verify the reported revocation.", evidence=[target, REF],
+            later_attempt=dict(summary="Later success reported.", evidence=[REF]),
             model_review="The model and evidence checks disagree.",
             timeline=[
                 dict(time="12:01", description="Status revoked", evidence=[target]),
@@ -256,7 +257,7 @@ def run():
         decision = page.get_by_text("Field verification at capture", exact=False)
         assert "threat hunting" in decision.inner_text()
         assert decision.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF
-        for text, ref in [("Status revoked",target), ("Use succeeded",REF)]:
+        for text, ref in [("Status revoked",target), ("Use succeeded",REF),("Later success reported.",REF)]:
             link = page.get_by_text(text, exact=False).locator("a")
             assert link.get_attribute("href") == "/cases/synthetic/evidence/" + ref
         disagreement=page.get_by_text("model and evidence checks disagree",exact=False)
@@ -273,6 +274,7 @@ def run():
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
         assert not disagreement.count()
+        assert not page.get_by_text("Later success reported.",exact=False).count()
         assert not page.get_by_text("Token history", exact=True).count()
         assert not blocked.count() and not rows.count() and not candidate.count()
         feed.update(

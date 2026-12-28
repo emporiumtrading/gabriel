@@ -107,6 +107,8 @@ def build(run_id, samples, report, recorded):
             lines.append(f'{n}. {item["summary"]} {cite(item["evidence"])}')
             if item.get("model_review"):
                 lines.append(f'  {item["model_review"]} {cite(item["evidence"])}')
+            if attempt := item.get("later_attempt"):
+                lines.append(f'  {attempt["summary"]} {cite(attempt["evidence"])}')
             for step in item["timeline"]:
                 lines.append(f'  {step["time"]} · {step["description"]} {cite(step["evidence"])}')
         if report["token_reviews_omitted"]:

@@ -266,9 +266,63 @@ def decide(samples, ask, cancelled):
     return decisions or None
 
 
+def later_attempts(samples, requests):
+    """Answer reviewer questions from retained observations, independent of arrival order."""
+    if not requests:
+        return
+    histories = defaultdict(lambda: defaultdict(list))
+    for sample in samples:
+        for fact in sample["facts"]:
+            if fact["type"] != "identity_token":
+                continue
+            key = fact["entity_id"], fact["data"]["token_id"]
+            if key in requests:
+                at = datetime.fromisoformat(fact["event_time"].replace("Z", "+00:00"))
+                histories[key][at].append(fact)
+
+    for key, moments in histories.items():
+        success = denial = None
+        for at in sorted(moments, reverse=True):
+            # Answer before indexing this instant. Tied observations cannot be retries.
+            if at in requests[key]:
+                item = requests[key][at]
+                if success or denial:
+                    item["later_attempt"] = success or denial
+                else:
+                    item["later_attempt"] = dict(
+                        state="open", evidence=item["evidence"],
+                        summary="No later attempt matched in retained records. Coverage remains partial.",
+                    )
+            rows = moments[at]
+            outcomes = {f["data"]["outcome"] for f in rows} - {"unknown"}
+            if not outcomes:
+                continue
+            states = {f["data"]["state"] for f in rows} - {"unknown"}
+            targets = {f["data"]["audience"] for f in rows
+                       if f["data"]["outcome"] == "success"} - {"unknown"}
+            disputed = len(outcomes) > 1 or len(states) > 1 or len(targets) > 1
+            state = "conflict" if disputed else next(iter(outcomes))
+            message = {
+                "success": "Later success reported for the same subject and token. Verify authorization.",
+                "denied": "Later denial reported for the same subject and token. Further use remains possible.",
+                "conflict": "Later attempt has conflicting records. Reconcile the original sources.",
+            }[state]
+            result = dict(
+                state=state,
+                summary=at.isoformat().replace("+00:00", "Z") + " · " + message,
+                evidence=list(dict.fromkeys(f["evidence_id"] for f in rows)),
+            )
+            # Preserve the first subsequent clear success despite intervening denials.
+            if state == "success":
+                success = result
+            elif state == "conflict" or not denial or denial["state"] != "conflict":
+                denial = result
+
+
 def replay(samples, deliveries=(), traces=()):
     findings = assess(samples, private=True)
     uses = {}
+    requests = defaultdict(dict)
     for item in findings:
         use = item.pop("_use", None)
         if use:
@@ -317,11 +371,15 @@ def replay(samples, deliveries=(), traces=()):
                 + ". "
                 + followup,
             )
+            if use and reply["question"] == "later attempts":
+                key, instant = use
+                requests[key][instant] = item
             if not item["agreement"]:
                 item[
                     "model_review"
                 ] += " The model and evidence checks disagree. Request analyst review."
             break
+    later_attempts(samples, requests)
     if deliveries and uses:
         link_deliveries(samples, deliveries, uses, traces)
     return findings

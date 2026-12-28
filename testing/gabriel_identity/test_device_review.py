@@ -629,3 +629,35 @@ def test_changed_packet_supersedes_work_even_with_same_evidence(tmp_path):
     assert worker.matching(changed)[role]["step"] == device.options(role)[2]
     worker.cancel()
     assert not list(tmp_path.iterdir())
+
+
+def test_unavailable_review_diagnostics_are_fixed_and_do_not_accept_late_results(monkeypatch, tmp_path):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room, ids = review_case()
+    queue = room.reviews
+    (role, (path, _, deadline)), (other, (bad, _, _)) = list(queue.pending.items())[:2]
+    device.publish(bad.with_suffix(".advice"), "private untrusted text")
+    results = queue.snapshot()["results"]
+    assert results[other] == dict(state="unavailable", reason="invalid_reply")
+    device.publish(path.with_suffix(".advice"), 0)
+    monkeypatch.setattr(device, "monotonic", lambda: deadline + 1)
+    results = queue.snapshot()["results"]
+    assert results[role] == dict(state="unavailable", reason="deadline")
+    assert "private" not in str(results)
+    room.close()
+
+
+def test_generation_preflight_fails_closed_without_printing_model_output(monkeypatch):
+    import subprocess
+    from testing.gabriel_browser.channel_trial_mac import check_generation
+    from tooling.scripts import gabriel_device_review as reviewer
+
+    def failure(model, prompt):
+        raise subprocess.CalledProcessError(3, [model], stderr="sensitive")
+
+    monkeypatch.setattr(reviewer, "decide", failure)
+    with pytest.raises(SystemExit, match="on-device generation failed") as exc:
+        check_generation("local")
+    assert "sensitive" not in str(exc.value)
+    monkeypatch.setattr(reviewer, "decide", lambda model, prompt: 0)
+    assert check_generation("local") is None

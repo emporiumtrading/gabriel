@@ -439,6 +439,7 @@ async function casePicker(expected,selectedId) {
           for (const item of r.token_reviews) {
             cite(node(panel,"strong",item.summary),item.evidence);
             if (item.model_review) cite(node(panel,"p",item.model_review),item.evidence);
+            if (item.later_attempt) cite(node(panel,"p",item.later_attempt.summary),item.later_attempt.evidence);
             for (const step of item.timeline)
               cite(node(panel,"p",step.time+" · "+step.description),step.evidence);
           }

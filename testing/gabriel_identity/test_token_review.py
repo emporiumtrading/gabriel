@@ -235,3 +235,89 @@ def test_cancel_review_and_deduplicate_identical_observations():
     assert len(calls) == 1 and len({s["binding"] for s in saved}) == 2
     assert token_review.decide(room.samples, ask, lambda: len(calls) > 1) is None
     room.close()
+
+
+def test_retry_review_reopens_only_contributing_routes_and_rechecks_evidence(monkeypatch):
+    from gabriel.identity import browser_review
+
+    room = LocalRoom(uuid4())
+    room.queue = "isolated"
+    key = "Case-" + uuid4().hex
+    for lease, text in [("issuer", entry(key, 1, "revoked")), ("other", "Inventory")]:
+        values = capture(room, key, 1, "Observed")
+        values.update(lease=lease, content=text)
+        room.record(room.case, **values)
+    args = capture(room, key, 3, "Observed")
+    args["content"] = entry(key, 3, outcome="denied")
+
+    def reviewer(root, packet, cancelled):
+        if "identity_observation" in packet:
+            return dict(packet["identity_observation"], recommendation="retry",
+                        question="later attempts")
+        return None
+
+    monkeypatch.setattr(hermes_dispatch, "request", reviewer)
+    args["orientation"]["supervision"] = room.plan(room.case, [], **args)
+    room.record(room.case, **args)
+    traffic = args["orientation"]["read_only_candidates"][2]
+
+    def result():
+        return next(t["later_attempt"] for t in room.report["token_reviews"]
+                    if "later_attempt" in t)
+
+    assert result()["state"] == "open"
+    assert room.pending_routes("issuer") == [traffic]
+    assert room.pending_routes("other") == []
+
+    def observe(number, text):
+        return record(room, "history", text, page=f"events/{number}")
+
+    observe(1, entry(key, 5, outcome="success", entity="user-79"))
+    observe(2, entry(key.upper(), 5, outcome="success"))
+    observe(3, entry(key, 2, outcome="success"))
+    assert result()["state"] == "open"
+    late = observe(4, entry(key, 9, outcome="success"))
+    assert result()["evidence"] == [late]
+    assert room.pending_routes("issuer") == []
+    observe(5, entry(key, 4, outcome="denied"))
+    first = observe(6, entry(key, 6, outcome="success"))
+    assert result()["state"] == "success" and result()["evidence"] == [first]
+    for output in (render(room), browser_review.render("/case", room.report, 8)):
+        assert "Later success reported" in output and key not in output
+    observe(7, entry(key, 6, outcome="denied"))
+    assert result()["evidence"] == [late]
+    observe(8, entry(key, 9, outcome="denied"))
+    assert result()["state"] == "conflict"
+    assert room.pending_routes("issuer") == [traffic]
+    assert coordinate(room.case, room.samples)["token_reviews"] == room.report["token_reviews"]
+    observe(9, entry(key, 3, outcome="success"))
+    assert not any("later_attempt" in t for t in room.report["token_reviews"])
+    assert room.pending_routes("issuer") == []
+    room.close()
+
+
+def test_later_attempt_can_be_routine_without_generating_another_alert(monkeypatch):
+    room = LocalRoom(uuid4())
+    room.queue = "isolated"
+    key = uuid4().hex
+    args = capture(room, key, 3, "Observed")
+    args["content"] = entry(key, 3, "active", "denied")
+
+    def reviewer(root, packet, cancelled):
+        if "identity_observation" in packet:
+            return dict(packet["identity_observation"], recommendation="retry",
+                        question="later attempts")
+        return None
+
+    monkeypatch.setattr(hermes_dispatch, "request", reviewer)
+    args["orientation"]["supervision"] = room.plan(room.case, [], **args)
+    room.record(room.case, **args)
+    ref = record(room, 1, entry(key, 4, "active", "denied"))
+    answer = next(t["later_attempt"] for t in room.report["token_reviews"] if "later_attempt" in t)
+    assert answer["state"] == "denied" and answer["evidence"] == [ref]
+    success = record(room, 2, entry(key, 8, "active", "success"))
+    assert [t["code"] for t in room.report["token_reviews"]] == ["denied", "denied"]
+    answer = next(t["later_attempt"] for t in room.report["token_reviews"] if "later_attempt" in t)
+    assert answer["state"] == "success" and answer["evidence"] == [success]
+    assert room.report["incident_brief"]["action"] == "Verify token history"
+    room.close()

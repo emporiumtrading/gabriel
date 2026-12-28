@@ -447,7 +447,7 @@ class Reviews:
                 self.pending[role] = path, refs, monotonic() + 120
                 self.in_flight[role] = binding
             except OSError:
-                self.results[role] = dict(state="unavailable")
+                self.results[role] = dict(state="unavailable", reason="queue_write")
 
     def snapshot(self):
         for role, (path, refs, deadline) in list(self.pending.items()):
@@ -464,8 +464,12 @@ class Reviews:
                 self.results[role] = dict(
                     state="ready", step=options(role)[index], evidence=refs
                 )
-            except (OSError, ValueError, RecursionError):
-                self.results[role] = dict(state="unavailable")
+            except TimeoutError:
+                self.results[role] = dict(state="unavailable", reason="deadline")
+            except OSError:
+                self.results[role] = dict(state="unavailable", reason="queue_read")
+            except (ValueError, RecursionError):
+                self.results[role] = dict(state="unavailable", reason="invalid_reply")
             discard(path)
             del self.pending[role]
             del self.in_flight[role]
