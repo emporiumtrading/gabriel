@@ -13,10 +13,51 @@ BINDINGS = {
 }
 
 
+def _record_key(event):
+    subjects = event["subjects"]
+    for field in ("trace_id", "logon_id"):
+        if field in subjects and "account" in subjects and "span_id" not in subjects:
+            return (
+                event.get("reported_host", event["entity"]),
+                field,
+                subjects[field],
+                subjects["account"],
+                event["time"],
+            )
+
+
+def references(samples):
+    """Only explicitly labeled activity can challenge a tentative interpretation."""
+    records = defaultdict(list)
+    if any(s.get("provisional_events") for s in samples):
+        for sample in samples:
+            for event in sample.get("reported_events", ()):
+                key = _record_key(event)
+                if key and not event.get("transfer"):
+                    records[key].append(
+                        (sample["evidence"], event["category"], event["outcome"])
+                    )
+    return records
+
+
+def activities(sample, records):
+    yield from sample.get("reported_events", ())
+    for event in sample.get("provisional_events", ()):
+        matches = []
+        differs = False
+        for ref, kind, outcome in records.get(_record_key(event), ()):
+            if ref == sample["evidence"]:
+                continue
+            matches.append(ref)
+            differs |= (kind, outcome) != (event["category"], event["outcome"])
+        yield dict(event, matched=matches, differs=differs)
+
+
 def reconstruct(samples, *, include_scope=False, include_witnesses=False):
     streams = defaultdict(list)
+    records = references(samples)
     for sample in samples:
-        for number, event in enumerate(sample.get("reported_events", ()), 1):
+        for number, event in enumerate(activities(sample, records), 1):
             if "span_id" in event["subjects"]:
                 # Respect explicit branches instead of assuming a linear session.
                 continue
@@ -30,7 +71,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                             at(event["time"]),
                             sample["tab"],
                             sample["evidence"],
-                            dict(event, position=number),
+                            dict(event, position=event.get("row_number", number)),
                         )
                     )
                     break
@@ -86,7 +127,10 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
             extra["witnesses"] = [
                 (sig[1], sig[2], refs) for sig, refs in by_observation.items()
             ]
-        if include_scope:
+        inference = ordered[0][3].get("inference")
+        if inference:
+            extra["inferred"] = True
+        if include_scope and not inference:
             # Only the report renderer can see the join keys. Never publish
             # these identifiers in the API or the exported report.
             scope = [("host", host)]
@@ -107,6 +151,23 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
             if single
             else ""
         )
+        if inference:
+            checks = [e for _, _, _, e in ordered]
+            refs = list(
+                dict.fromkeys([*refs, *(r for e in checks for r in e["matched"])])
+            )
+            if any(e["differs"] for e in checks):
+                extra["mapping_check"] = "conflict"
+                reason = "Explicitly labeled activity disagrees with the inferred sequence. Reconcile the original records."
+            elif all(e["matched"] for e in checks):
+                extra["mapping_check"] = "consistent"
+                caution += "A labeled capture agrees on every step. Both views may mirror one source. "
+            elif any(e["matched"] for e in checks):
+                extra["mapping_check"] = "partial"
+                caution += "A labeled capture agrees on some steps only. "
+            else:
+                extra["mapping_check"] = "unverified"
+            caution = inference + " " + caution
         if reason:
             findings.append(
                 dict(
@@ -146,7 +207,11 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
             dict(
                 binding=BINDINGS[field],
                 **extra,
-                state="ordered" if explicit else "label_only",
+                state="provisional"
+                if inference
+                else "ordered"
+                if explicit
+                else "label_only",
                 steps=steps[:12],
                 omitted=max(0, len(steps) - 12),
                 detail=caution + detail,
@@ -155,6 +220,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
         )
     findings.sort(
         key=lambda f: (
+            bool(f.get("inferred")),
             f["state"] != "disputed",
             f["state"] == "label_only",
             -len(f["steps"]),
@@ -165,6 +231,14 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
 
 def questions(findings):
     for finding in findings:
+        if finding.get("inferred"):
+            yield dict(
+                owner="telemetry_health",
+                state="check_scope",
+                summary=finding["detail"],
+                evidence=finding["evidence"],
+            )
+            continue
         disputed = finding["state"] == "disputed"
         yield dict(
             owner="incident_scoping" if disputed else "threat_hunting",
@@ -184,7 +258,13 @@ def questions(findings):
 def brief(findings, priorities, conflicts, traces=(), deliveries=()):
     # Never infer an attack or clear a case from event order alone.
     prompt = [q for q in priorities if q["state"] == "prompt_review"]
-    blocked = [f for f in findings if f["state"] == "disputed"]
+    confirmed_fields = [f for f in findings if not f.get("inferred")]
+    blocked = [
+        f
+        for f in findings
+        if f["state"] == "disputed"
+        and (not f.get("inferred") or f.get("mapping_check") == "conflict")
+    ]
     gaps = [q for q in priorities if q["state"] == "gap"]
     if prompt:
         action = "Prompt review"
@@ -227,9 +307,13 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=()):
         action = "Review cross-system trace"
         text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."
         basis = [t for t in traces if t["steps"]]
-    elif findings:
+    elif confirmed_fields:
         action = "Investigate sequence"
         text = "Compare the reported event order with authorized activity. Timing alone cannot establish causation or data loss."
+        basis = confirmed_fields
+    elif findings:
+        action = "Verify field mapping"
+        text = "Check the inferred columns against the source schema before relying on this chronology."
         basis = findings
     elif gaps:
         action = "Verify coverage"

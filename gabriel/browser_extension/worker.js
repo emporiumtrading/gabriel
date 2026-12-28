@@ -390,7 +390,9 @@ async function casePicker(expected,selectedId) {
             if (view.overview.highlights.length) node(panel,"p",view.overview.highlights.join(" · "));
           }
           if (view.table_stats && (view.table_stats.accepted || view.table_stats.skipped))
-            node(panel,"p",view.table_stats.accepted+" visible table rows interpreted · "+view.table_stats.skipped+" unsupported or over budget");
+            node(panel,"p",view.table_stats.accepted+" visible table rows interpreted · "+view.table_stats.skipped+" excluded from validated results");
+          if (view.table_stats?.provisional)
+            node(panel,"p",view.table_stats.provisional+" rows examined provisionally. Verify inferred columns before use.");
           const text=[...view.capabilities,...view.leads,...view.counts.map(([code,n])=>"Code "+code+" × "+n)].map(name).join(", ");
           const routes=view.routing;
           const coverage=routes ? routes.observed+" links seen · "+routes.eligible+" eligible destinations" : view.links+" candidate links";
@@ -424,7 +426,7 @@ async function casePicker(expected,selectedId) {
             for (const step of group.steps) {
               cite(node(panel,"p",step.time+" · "+step.category+" ("+step.outcome+")"),step.evidence);
               for (const [ref,rows] of Object.entries(step.activity_rows || {}))
-                cite(node(panel,"p","Validated activity rows "+rows.join(", ")),[ref]);
+                cite(node(panel,"p",(group.inferred?"Provisional table rows ":"Validated activity rows ")+rows.join(", ")),[ref]);
             }
             if (group.omitted) node(panel,"p",group.omitted+" additional event times omitted.");
           }

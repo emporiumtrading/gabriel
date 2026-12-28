@@ -225,8 +225,9 @@ def render(base, report, count):
                 body += "<ol>"
                 for step in group["steps"]:
                     body += f'<li>{escape(step["time"])} · {escape(step["category"])} ({escape(step["outcome"])}) {cites(step["evidence"])}'
+                    row_label = "Provisional table rows" if group.get("inferred") else "Validated activity rows"
                     for ref, numbers in step.get("activity_rows", {}).items():
-                        body += f'<br>Validated activity rows {", ".join(map(str, numbers))} {cites([ref])}'
+                        body += f'<br>{row_label} {", ".join(map(str, numbers))} {cites([ref])}'
                     body += "</li>"
                 body += "</ol>"
                 if group["omitted"]:

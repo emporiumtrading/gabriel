@@ -574,6 +574,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     time=utc,
                     entity=entity,
                     subjects=subjects,
+                    **({"transfer": True} if reported_kind == "transfer_record" else {}),
                     category=data["category"],
                     outcome=data["outcome"],
                 )
@@ -647,6 +648,9 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         keys.update(aliases)
         fact_keys[facts[-1]["id"]] = set(aliases)
         table_stats["accepted"] += 1
+    provisional = list(browser_table_facts.provisional_tables(case, evidence, content, when))
+    if provisional:
+        table_stats["provisional"] = len(provisional)
     if table_stats["accepted"]:
         caps.append("visible_table")
     lines = [
@@ -781,6 +785,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         transfer_gap=transfer_gap,
         incomplete_transfers=sorted(incomplete_transfers),
         reported_events=reported_events,
+        provisional_events=provisional,
         span_gap=span_gap,
         incomplete_traces=sorted(incomplete_traces),
         has_spans=bool(incomplete_traces)

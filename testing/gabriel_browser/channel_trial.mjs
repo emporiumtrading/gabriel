@@ -8,7 +8,9 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching","siblings","separate-parents"].includes(variant);
-const solo=variant==="ledger-solo";
+const challengeFields=variant==="field-challenge";
+const anonymous=challengeFields||variant==="field-discovery";
+const solo=anonymous||variant==="ledger-solo";
 const oneTable=solo||["ledger","ledger-conflict"].includes(variant);
 const timing=oneTable||["sync","retry","shuffled","reordered"].includes(variant);
 const control=variant==="audit-control";
@@ -121,6 +123,21 @@ if(oneTable){
   rows.splice(1,0,event("Network",3,"Success").split("\n")[1].replace(trace,randomUUID().replaceAll("-","")));
   if(variant==="ledger-conflict")rows.push(event("Process",minutes.process,"Success").split("\n")[1]);
   sources[0].reference=[observation("file").split("\n")[0],...rows].join("\n");
+}
+if(anonymous){
+  const columns=[0,1,2,3,4,5];
+  for(let i=5;i>0;i--){
+    const j=randomInt(i+1);
+    [columns[i],columns[j]]=[columns[j],columns[i]];
+  }
+  const heading=["Device","Field"+randomInt(100,200),"User","Field"+randomInt(200,300),"Field"+randomInt(300,400),"TraceId"];
+  const records=sources[0].reference.split("\n").slice(1).map(line=>line.slice(1).split("\t"));
+  sources[0].reference=[heading,...records].map((values,i)=>
+    (i?"\t":"\t\t")+columns.map(n=>values[n]).join("\t")).join("\n");
+  if(challengeFields){
+    sources[0].metrics=sources[0].reference;
+    sources[0].reference=event("Process",minutes.process,"Success");
+  }
 }
 if(solo){
   // The only approved console must expose the activity table through a second-level view.
@@ -445,7 +462,17 @@ try {
       assert(!report.includes("from step"));
       if(variant==="collision")assert(output.trace_history.some(([,states])=>states.includes("identity_change")));
     }
-  }else if(variant==="ledger-conflict"){
+  }else if(challengeFields||variant==="ledger-conflict"){
+    if(challengeFields){
+      const [before,after]=output.mapping_history;
+      assert.equal(before.state,"unverified");
+      assert.equal(before.steps,4);
+      if(queue)assert(before.tests>0);
+      assert.equal(after.state,"conflict");
+      assert.equal(after.steps+after.tests,0);
+      assert.deepEqual(after.cited,[before.view,after.view]);
+      assert(report.includes("Explicitly labeled activity disagrees"));
+    }
     if(queue)assert.equal(output.ready,13);
     assert.equal(output.tests.length,0);
     assert.deepEqual(output.sequences,[{state:"disputed",events:[]}]);
@@ -454,10 +481,15 @@ try {
   }else if(timing){
     if(oneTable){
       assert(report.includes("One tab only."));
-      assert(report.includes("Validated activity rows 5"));
+      if(anonymous){
+        assert(report.includes("Inferred columns"));
+        assert(report.includes("Provisional table rows 5"));
+        assert(!report.includes("Provisional table rows 2"));
+        assert.equal(output.action,"Verify field mapping");
+      }else assert(report.includes("Validated activity rows 5"));
       assert(!report.includes("Validated activity rows 2 "));
       const order=Object.keys(minutes).sort((a,b)=>minutes[a]-minutes[b]);
-      assert.deepEqual(output.sequences,[{state:"ordered",events:order.map(k=>[k,k===blocked?"blocked":k==="file"?"observed":"success"])}]);
+      assert.deepEqual(output.sequences,[{state:anonymous?"provisional":"ordered",events:order.map(k=>[k,k===blocked?"blocked":k==="file"?"observed":"success"])}]);
     }
     if(queue){
       assert.equal(output.ready,13);

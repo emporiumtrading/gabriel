@@ -807,3 +807,15 @@ With one tab, the chronology requires an explicit trace or logon identifier, a h
 * The subsequent one-tab trial reached 21 views, including the table at capture 18. All 13 roles returned. Gabriel retained two failed timing tests. Digital Forensics checked anonymized event order and proposed a third comparison. The records showed authentication followed by file activity 12 minutes later, within the proposed 900 seconds. The separate blocked process remained visible. Gabriel recommended investigating the sequence and left incident status unknown.
 
 The model trials simulate browser transport and approval. A separate HTTPS integration test drives a disposable Workbench through 21 consecutive captures, places the only event table on page 21, checks Stop and verifies the downloaded report after disconnection. This test uses generated extension requests without the model. Neither exercise qualifies live navigation, establishes malicious intent or trains model weights.
+
+### Checking an unfamiliar activity table against later evidence
+
+The offline exercises [field-discovery and field-challenge](../../testing/gabriel_browser/exams/device_followups/field-discovery.json) randomize the column order, numbered headings, timestamps and session identifiers. Both use generated evidence and simulated browser transport and permissions. Each reached 21 views on one console with 13 specialist reviews returned and none pending.
+
+* In field-discovery, capture 20 had five rows. Gabriel excluded the unrelated session, put the remaining four events in timestamp order and recommended verifying the field mapping. The process was blocked. Timing alone cannot establish a successful action.
+* In field-challenge, capture 17 produced a tentative four-step sequence and three timing checks. Capture 18 explicitly labeled the same process outcome as successful. Gabriel withdrew all four steps and all three checks, cited both views and requested reconciliation. Incident status remained unknown.
+* Two separate HTTPS tests covered the labeled and provisional versions of the 21st view, denied feed access after Stop and checked the persisted report. The mobile panel test verified row links and removal of withdrawn steps.
+
+The local parser requires six columns with explicit device, account and trace or logon identifiers. Only numbered placeholders for time, category and outcome are eligible. Exactly one assignment must fit every visible row, with at least three rows and two activity categories. The supervisor can propose timing tests on that interpretation. Telemetry Health receives the verification question. Even full agreement with another capture leaves the mapping provisional because views can duplicate the same underlying data. Inferred rows stay outside validated activity and affected-entity counts.
+
+These are randomized variations of a known exercise. They measure reconstruction and correction, not general interface discovery, independent case detection or the accuracy of every specialist. No model weights changed. The original blind incident remains unevaluated by these trials.

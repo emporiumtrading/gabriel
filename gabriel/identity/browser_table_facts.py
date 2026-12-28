@@ -417,3 +417,102 @@ def event_questions(samples):
                     )
             previous = moment, category, outcome, rows
     return questions
+
+
+def provisional_tables(case, evidence, content, when):
+    """Infer only anonymous columns. Keep each hypothesis local to one table."""
+    from itertools import permutations
+    from hashlib import sha256
+
+    lines = content.splitlines()
+    if len(lines) > 1024:
+        return
+    remaining = 64
+    number = 0
+    for start, line in enumerate(lines):
+        if not line.startswith("\t\t") or line.startswith("\t\t\t"):
+            continue
+        number += 1
+        if len(line) > 1024:
+            continue
+        cells = [x.strip().lower().replace(" ", "_") for x in line[2:].split("\t")]
+        names = [EVENT_COLUMNS.get(x, x) for x in cells]
+        fields = {"event_time", "category", "outcome"}
+        keys = {"host", "account"}
+        session = {"trace_id", "logon_id"} & set(names)
+        if (
+            len(names) != 6
+            or len(set(names)) != 6
+            or len(session) != 1
+            or not keys <= set(names)
+        ):
+            continue
+        unknown = set(names) - keys - session - fields
+        if not unknown or not all(
+            re.fullmatch(r"(?:col(?:umn)?|field|attr(?:ibute)?)[_.-]?[0-9]{1,4}", x)
+            for x in unknown
+        ):
+            continue
+        rows = []
+        for i in range(start + 1, len(lines)):
+            raw = lines[i]
+            if raw.startswith("\t\t\t"):
+                rows = []
+                break
+            if not raw.startswith("\t") or raw.startswith("\t\t"):
+                break
+            values = [x.strip() for x in raw[1:].split("\t")]
+            if (
+                len(raw) > 1024
+                or len(values) != len(names)
+                or len(rows) >= remaining
+                or any(not x or len(x) > 160 or not x.isprintable() for x in values)
+            ):
+                rows = []
+                break
+            rows.append(values)
+        if len(rows) < 3:
+            continue
+        candidates = []
+        for order in permutations(sorted(fields - set(names))):
+            mapping = dict(zip(sorted(unknown), order))
+            labels = [mapping.get(x, x) for x in names]
+            events = []
+            try:
+                for values in rows:
+                    row = dict(zip(labels, values))
+                    for field in fields:
+                        row[field] = row[field].lower()
+                    utc, host, subjects, data = event_row(case, row, when)
+                    # A guessed field must never join a verified trace or another table.
+                    entity = str(uuid5(UUID(evidence), f"provisional/{number}/{host}"))
+                    host_key = sha256((case + "|host|" + host).encode()).hexdigest()
+                    events.append(
+                        dict(
+                            time=utc,
+                            entity=entity,
+                            subjects=subjects,
+                            reported_host=str(uuid5(UUID(case), host_key)),
+                            row_number=len(events) + 1,
+                            category=data["category"],
+                            outcome=data["outcome"],
+                        )
+                    )
+            except (ValueError, InvalidIdentityInput, OverflowError):
+                continue
+            candidates.append((labels, events))
+        if len(candidates) != 1:
+            continue
+        labels, events = candidates[0]
+        if len({e["category"] for e in events}) < 2:
+            continue
+        description = ", ".join(
+            f"{i} as {label.replace('_',' ')}"
+            for i, label in enumerate(labels, 1)
+            if names[i - 1] in unknown
+        )
+        note = f"Table {number} · Inferred columns {description}. Verify the field definitions."
+        for event in events:
+            event["inference"] = note
+        remaining -= len(events)
+        yield from events

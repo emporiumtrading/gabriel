@@ -42,6 +42,8 @@ def main():
             "orphan",
             "ledger",
             "ledger-solo",
+            "field-discovery",
+            "field-challenge",
             "ledger-conflict",
             "sync",
             "retry",

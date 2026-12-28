@@ -187,7 +187,7 @@ def build(run_id, samples, report, recorded):
             "No supported cross-tab sequence. Obtain independent timestamps and identifiers."
         )
     for i, group in enumerate(sequences, 1):
-        scope = ", ".join(labels[k][v] for k, v in group["scope"])
+        scope = "Provisional table" if group.get("inferred") else ", ".join(labels[k][v] for k, v in group["scope"])
         lines.append(
             f'{i}. {scope} · {group["binding"]} · {group["state"].replace("_", " ")} {cite(group["evidence"])}'
         )
@@ -201,8 +201,9 @@ def build(run_id, samples, report, recorded):
             lines.append(
                 f'  {step["time"]} · {step["category"]} ({step["outcome"]}) {cite(step["evidence"])}'
             )
+            row_label = "Provisional table rows" if group.get("inferred") else "Validated activity rows"
             for ref, numbers in step.get("activity_rows", {}).items():
-                lines.append(f'    Validated activity rows {", ".join(map(str, numbers))} {cite([ref])}')
+                lines.append(f'    {row_label} {", ".join(map(str, numbers))} {cite([ref])}')
         if group["omitted"]:
             lines.append(
                 f'{group["omitted"]} further event times omitted. Inspect the cited views.'
@@ -243,5 +244,6 @@ def build(run_id, samples, report, recorded):
         ref = s["evidence"]
         lines.append(
             f'[{refs[ref]}] {UUID(ref)} · captured {s["when"]} · {s["table_stats"]["skipped"]} table rows skipped'
+            + (f' ({s["table_stats"]["provisional"]} examined provisionally)' if s["table_stats"].get("provisional") else "")
         )
     return "\n".join(lines) + "\n"

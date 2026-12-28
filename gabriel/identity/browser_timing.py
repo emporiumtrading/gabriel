@@ -163,10 +163,12 @@ def revise(model, menu, plan, band, check):
 
 
 def streams(samples):
-    # Keep the strongest binding, exactly as in browser_sequences.
+    from gabriel.identity.browser_sequences import activities, references
+
+    records = references(samples)
     groups = defaultdict(list)
     for sample in samples:
-        for event in sample.get("reported_events", ()):
+        for event in activities(sample, records):
             if "span_id" in event["subjects"]:
                 # Respect explicit branches instead of assuming a linear session.
                 continue
@@ -179,6 +181,8 @@ def streams(samples):
             ).hexdigest()
             groups[key].append((sample["tab"], sample["evidence"], event))
     for key, rows in groups.items():
+        if any(e.get("differs") for _, _, e in rows):
+            continue
         if len({r[0] for r in rows}) == 1 and any(
             "account" not in e["subjects"] for _, _, e in rows
         ):
@@ -462,6 +466,9 @@ def measure(test, rows):
         f"Gabriel tested {first} before {last} within {window} {unit} on the same device and {field}. "
         + GUIDANCE[state]
     )
+    provisional = any(e.get("inference") for _, _, e in rows)
+    if provisional:
+        summary += " Inferred columns require source verification."
     if single:
         summary += " One tab only. Verify with an independent source."
     return dict(
@@ -469,7 +476,9 @@ def measure(test, rows):
         band=next(b for b, limit in zip(BANDS, WINDOWS) if closest <= limit),
         summary=summary,
         evidence=sorted(matches or refs),
-        owner={
+        owner="telemetry_health"
+        if provisional
+        else {
             "observed": "identity_access",
             "interrupted": "threat_hunting",
             "unsupported": "dfir_evidence",

@@ -3458,8 +3458,9 @@ def test_imported_hunt_review(cases,tenant,server):
     assert not prior(case)
 
 
+@pytest.mark.parametrize("provisional", [False, True])
 def test_extended_room_reaches_twenty_first_view_and_replays_table(
-    cases, tenant, server, context, payload
+    cases, tenant, server, context, payload, provisional
 ):
     """Walk one approved link at a time via the actual HTTPS gateway."""
     from testing.gabriel_identity.test_browser_gateway_integration import (
@@ -3499,6 +3500,9 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
         f"\n\tnode-07\t{trace}\t2025-01-01T00:03:00Z\tNetwork\tBlocked\tstaff-35"
         f"\n\tnode-07\t{trace}\t2025-01-01T00:01:00Z\tProcess\tObserved\tstaff-35"
     )
+    if provisional:
+        table = table.replace("Category", "Field12").replace("Outcome", "Col3")
+        table += f"\n\tnode-07\t{uuid4().hex}\t2025-01-01T00:02:00Z\tFile\tObserved\tstaff-35"
     for number in range(1, 22):
         observation = request(
             "observe",
@@ -3540,6 +3544,7 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     report = json.loads(data)["report"]
     assert report["revision"] == 21
     (group,) = report["incident_brief"]["sequences"]
+    assert bool(group.get("inferred")) == provisional
     assert group["single_tab"] and [s["category"] for s in group["steps"]] == [
         "process",
         "network",
@@ -3550,7 +3555,9 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     index = call(server, history, cookie=cookie)[1]
     link = re.search(history + r"/[a-f0-9-]{36}", index)[0]
     code, text, _ = call(server, link + "/report", cookie=cookie)
-    assert (
-        code == 200 and "One tab only" in text and "Validated activity rows 2" in text
-    )
+    label = "Provisional table rows" if provisional else "Validated activity rows"
+    assert code == 200 and "One tab only" in text and label + " 2" in text
+    assert label + " 3" not in text
+    if provisional:
+        assert "Verify field mapping" in text and "Inferred columns" in text
     assert trace not in text and "staff-35" not in text

@@ -222,6 +222,12 @@ def run():
             == "/cases/synthetic/evidence/" + target
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        summary["sequences"][0]["inferred"] = True
+        summary["provisional"] = True
+        candidate = page.get_by_text("Provisional table rows 3, 5", exact=False)
+        candidate.wait_for(timeout=8000)
+        assert not rows.count()
+        assert candidate.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + target
         summary.update(
             action="Reconcile sources",
             detail="Resolve conflicting reports.",
@@ -229,7 +235,7 @@ def run():
         )
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
-        assert not blocked.count() and not rows.count()
+        assert not blocked.count() and not rows.count() and not candidate.count()
         feed.update(
             handoffs=[
                 dict(question, evidence=[REF, target]),

@@ -14,6 +14,7 @@ def serve(room):
     refs = []
     leads = []
     trace_history = []
+    mapping_history = []
     audit_history = []
     for line in sys.stdin:
         req = json.loads(line)
@@ -49,6 +50,17 @@ def serve(room):
                 orientation["supervision"] = plan
                 leads.append([plan["focus"], plan["lead"]])
             result = dict(investigation_views=room.record(room.case, **args))
+            brief = room.report["incident_brief"] or {}
+            for group in brief.get("sequences", []):
+                if not group.get("inferred"):
+                    continue
+                state = group["mapping_check"]
+                if not mapping_history or mapping_history[-1]["state"] != state:
+                    mapping_history.append(dict(
+                        view=len(refs), state=state, steps=len(group["steps"]),
+                        tests=len(room.report["timing_checks"]),
+                        cited=[refs.index(r)+1 for r in group["evidence"]],
+                    ))
             checks = [x["state"] for x in room.report["authorization_checks"]]
             if (checks or audit_history) and (
                 not audit_history or audit_history[-1][1] != checks
@@ -139,6 +151,7 @@ def serve(room):
                     if x["state"] != "ready"
                 ],
                 trace_history=trace_history,
+                mapping_history=mapping_history,
                 branch_reviews={
                     role: dict(checks=binding[0]["checks"],
                                cited=[refs.index(r)+1 for r in advice["results"][role]["evidence"]])
