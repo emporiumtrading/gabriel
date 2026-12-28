@@ -8,6 +8,7 @@ from gabriel.identity.console_orientation import RUN_PREFIX, VERSION
 from gabriel.identity.evidence_store import EvidenceError
 from gabriel.identity.local_investigation import (
     coordinate,
+    ViewCoverage,
     interpret,
     update_views,
     has_review,
@@ -48,7 +49,7 @@ def read_view(service, conn, p, row):
                      raw.decode("utf-8"), value, dict(title="", headings=[]))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None):
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None):
     # Only verified evidence from the most recent distinct run in this case.
     scope = (p.organization_id, case)
     latest = conn.execute("SELECT e.source_label" + BOUND +
@@ -63,8 +64,11 @@ def previous_gaps(service, conn, p, case, run, *, pending=None):
     if not rows or len(rows)>256:
         return []
     samples = []
+    coverage = ViewCoverage()
     for row in rows:
-        samples = update_views(samples, read_view(service, conn, p, row))
+        item = read_view(service, conn, p, row)
+        coverage.add(item)
+        samples = update_views(samples, item)
     report = coordinate(str(case), samples)
     if pending is not None:
         # Carry only unresolved domains. The new run must find its own
@@ -77,7 +81,10 @@ def previous_gaps(service, conn, p, case, run, *, pending=None):
         if report["alert_conflicts"]:
             roles.append("alert_triage")
         pending.extend(role for role in dict.fromkeys(roles) if role not in pending)
-    return [role for role,v in report["roles"].items() if not has_review(v)]
+    gaps = [role for role, v in report["roles"].items() if not has_review(v)]
+    if unvisited is not None and pending is not None:
+        unvisited.extend(coverage.summary()["roles"])
+    return gaps
 
 
 def history(service, token, case_id, run_id, *, download=False):
@@ -118,14 +125,18 @@ def history(service, token, case_id, run_id, *, download=False):
                 raise AccessDenied("browser_report_limit")
             return body + "<p>Review exceeds the 256 capture limit.</p>"
         samples = []
+        coverage = ViewCoverage()
         try:
             for row in rows:
-                samples = update_views(samples, read_view(service, conn, p, row))
+                item = read_view(service, conn, p, row)
+                coverage.add(item)
+                samples = update_views(samples, item)
         except EvidenceError:
             if download:
                 raise AccessDenied("browser_report_unavailable") from None
             return body + "<p>Review unavailable. A required record could not be verified.</p>"
         report = coordinate(str(case["id"]), samples)
+        report["view_coverage"] = coverage.summary()
         if download:
             from gabriel.identity.investigation_report import build
 
@@ -151,6 +162,10 @@ def render(base, report, count):
             f'<p>{len(ids)} views selected from {count} recorded captures. '
             'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
             'Source authenticity and compromise remain unverified.</p>')
+    if coverage := report.get("view_coverage"):
+        from gabriel.identity.investigation_report import coverage_text
+
+        body += f"<p>{escape(coverage_text(coverage))}</p>"
     if brief := report.get("incident_brief"):
         body += "<h3>Investigation summary</h3>"
         body += f'<p><strong>{escape(brief["action"])}</strong> · {escape(brief["detail"])} {cites(brief["evidence"])}</p>'
@@ -180,6 +195,8 @@ def render(base, report, count):
                 body += "<p>Reviewed routing preference considered · " + escape(plan["reviewed_preference"].replace("_"," ")) + "</p>"
             label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]
                      else "Gabriel · local rules used for this view")
+            if plan.get("focus") == "none":
+                label = "Gabriel · No specialist task identified for this view"
             if plan.get("pending"):
                 label += " · Prior questions for " + ", ".join(role.replace("_"," ") for role in plan["pending"])
             body += f'<p>{escape(label)} · {len(plan["prior"])} previous gaps · {len(plan["gaps"])} current gaps {cites([view["evidence"]])}</p>'

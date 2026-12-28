@@ -397,7 +397,7 @@ async function casePicker(expected,selectedId) {
           cite(node(panel,"p",view.when+" · "+(text||"No recognized signals")+" · "+coverage),[view.evidence]);
           const plan=routes?.supervision;
           if (plan) node(panel,"p",(plan.lead ? "Gabriel · "+name(plan.lead)+" → "+name(plan.recipient) :
-            "Gabriel · local rules used for this view")+" · "+plan.prior.length+" previous gaps · "+plan.gaps.length+" current gaps");
+            plan.focus==="none" ? "Gabriel · No specialist task identified for this view" : "Gabriel · local rules used for this view")+" · "+plan.prior.length+" previous gaps · "+plan.gaps.length+" current gaps");
           if (routes?.alert_history)
             node(panel,"p","Review priority at capture · check alert history because two tabs reported different states.");
           else if (routes?.missing_role)
@@ -405,6 +405,14 @@ async function casePicker(expected,selectedId) {
         }
       }
       if (r) {
+        if (r.view_coverage) {
+          const c=r.view_coverage;
+          node(panel,"h3","Linked views");
+          node(panel,"p",c.candidates+" identified across tabs · "+c.uncaptured+" without a recorded capture. Hidden controls and unseen links are excluded.");
+          const areas=Object.entries(c.roles).map(([role,n])=>name(role)+" ("+n+")");
+          if (c.unassigned) areas.push("Other views ("+c.unassigned+")");
+          if (areas.length) node(panel,"p","Remaining areas · "+areas.join(", "));
+        }
         if (r.incident_brief) {
           const brief=r.incident_brief;
           node(panel,"h3","Investigation summary");

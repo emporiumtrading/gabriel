@@ -544,3 +544,20 @@ The first run used the Mac specialist reviewer alone. The second added the local
 All four runs had thirteen ready initial reviews, thirteen requested visits, and six returns to paired questions. Three supplied additional scoped observations, two repeated observations and one concerned a different subject. The chronology placed authentication, process, network and file observations in order. The recommendation was prompt review. Neither a causal chain nor an unauthorized transfer was established. The fixtures vary identifiers, timing, order and placement within one family. Independent qualification remains open.
 
 The offline Docker checks passed 163 tests in eight files. Eight disposable Workbench integration cases passed with generated supervisor choices. The mobile panel exercise checked evidence status refresh and grouped citation links. Picker, parallel review, coverage memory and extension packaging checks passed.
+
+### Scheduled coverage beyond explicit requests
+
+The earlier cycle driver stopped when there were no more specialist requests. The [channel trials](../../testing/gabriel_browser/exams/device_followups/channel.json) use the extension's own scheduling, capture deduplication and route ordering. The driver simulates already-paired Chrome tabs, script responses, gateway transport, grants and ticks. The case room runs in network-disabled Docker. A separate Hermes container and Mac model choose roles. Local rules reconstruct timelines, choose escalation wording and generate the report. This is not a live browser or provider qualification.
+
+The three two-tab variants each recorded two starting views and fifteen linked views. Only four specialist reviews had suitable evidence in each. A second-level reference view supplied the decisive change. The denial prompted review, conflicting identities withdrew the sequence and the blocked network event retained its outcome. The three-tab vault variant recorded three starting views and twenty linked views. All thirteen initial reviews completed. The on-device supervisor returned eighteen leads and skipped five unsupported views. Capture 19 prompted review. Event order did not establish data loss.
+
+The first supervisor version repeatedly chose custody on leaf pages. The initial sibling-aware run on the disputed variant had three unavailable selections. Constraining the model to the names offered and excluding unsupported tasks yielded eleven selections and six intentional skips on replay. The blocked run preceded the final change to suppress redundant hints for already-ranked links. The trial order is randomized and the fixtures share a structure. Do not count these as independent holdouts.
+
+Run from the repository root using an existing local test image. The optional Mac command also needs the local Hermes image ID and executables compiled from the current Swift sources.
+
+```sh
+node testing/gabriel_browser/channel_trial.mjs disputed
+python3 -B -m testing.gabriel_browser.channel_trial_mac vault --image "$HERMES_IMAGE_ID" --model "$LOCAL_EXECUTABLE" --reviewer "$LOCAL_REVIEWER"
+```
+
+The targeted nine unit files passed 167 checks. The first integration run caught a missing-skill count polluted by uncaptured areas and unsolicited duplicate navigation hints. All eight unchanged Workbench checks passed after both corrections. Mobile layout, package verification, view memory, picker and parallel review checks passed.

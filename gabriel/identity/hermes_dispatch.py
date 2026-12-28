@@ -43,7 +43,11 @@ def feedback(followups):
 
 
 def validated(packet):
-    if type(packet) is not dict or set(packet) - {"pending", "returns"} != {
+    if type(packet) is not dict or set(packet) - {
+        "pending",
+        "returns",
+        "evidence_only",
+    } != {
         "options",
         "gaps",
         "prior",
@@ -67,6 +71,8 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if packet.get("evidence_only", True) is not True:
+        raise ValueError("Invalid review focus")
     statuses = packet.get("returns", [])
     if (
         type(statuses) is not list
@@ -173,6 +179,8 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("evidence_only"):
+                summary += ". Review existing evidence only. Each offered role cited the current view. There are no remaining role-specific links."
             if packet.get("returns"):
                 summary += (
                     ". Specialist returns: "

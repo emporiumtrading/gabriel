@@ -1,0 +1,111 @@
+"""Coverage is case-local and cannot authorize navigation."""
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from gabriel.identity import browser_review, hermes_dispatch
+from gabriel.identity.investigation_report import build
+from gabriel.identity.local_investigation import LocalRoom
+from gabriel.identity.service import AccessDenied
+from test_device_review import navigation
+
+
+def test_same_path_distinct_leases_and_no_untrusted_candidates():
+    room = LocalRoom(uuid4())
+    for tab in (1, 2):
+        item = navigation(
+            tab, "overview", links=["alerts", "alerts", "reference", "delete"]
+        )
+        item["orientation"]["read_only_candidates"].append(
+            "https://another.invalid/logs"
+        )
+        room.record(room.case, **item)
+    room.record(room.case, **navigation(1, "alerts"))
+    room.record(room.case, **navigation(1, "alerts"))
+    assert room.report["view_coverage"] == dict(
+        candidates=4, uncaptured=3, unassigned=2, roles={"alert_triage": 1}
+    )
+    text = build(room.run_id, room.samples, room.report, 4)
+    assert "3 without a recorded capture" in text and "alert triage (1)" in text
+    assert "desk.invalid" not in text
+    room.close()
+    assert not room.coverage.discovered and not room.coverage.visited
+
+
+def test_plan_on_leaf_only_uses_unvisited_siblings_on_matching_lease(monkeypatch):
+    room = LocalRoom(uuid4())
+    room.record(
+        room.case,
+        **navigation(1, "overview", links=["alerts", "audit", "logs", "delete"])
+    )
+    room.record(room.case, **navigation(2, "overview", links=["exposure"]))
+    room.record(room.case, **navigation(1, "logs"))
+    packets = []
+
+    def choose(root, packet, cancelled):
+        packets.append(hermes_dispatch.validated(packet))
+        return packet["options"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    item = navigation(1, "alerts")
+    item["orientation"]["supervision"] = room.plan(room.case, [], **item)
+    assert packets[0]["options"] == ["identity_access"]
+    room.record(room.case, **item)
+    assert room.pending_routes(1) == ["https://desk.invalid/audit"]
+    assert not room.pending_routes(2)
+    with pytest.raises(AccessDenied):
+        room.authorize(1, "https://desk.invalid/exposure")
+    room.record(room.case, **navigation(1, "audit"))
+    assert not room.pending_routes(1)
+
+
+def test_coverage_survives_eviction_and_missed_domain_is_an_opt_in_gap(monkeypatch):
+    room = LocalRoom(uuid4())
+    room.record(room.case, **navigation(1, "overview", links=["audit", "alerts"]))
+    room.record(room.case, **navigation(1, "alerts"))
+    for i in range(2, 8):
+        for page in ["reports", "history", "assets", "metrics", "logs"]:
+            room.record(room.case, **navigation(i, page, "MFA disabled"))
+    assert len(room.samples) == 24
+    assert room.report["view_coverage"]["roles"] == {"identity_access": 1}
+    conn = SimpleNamespace(
+        execute=lambda *args: SimpleNamespace(
+            fetchone=lambda: {"source_label": "old"}, fetchall=lambda: original
+        )
+    )
+    monkeypatch.setattr(browser_review, "read_view", lambda *args: args[-1])
+    original = []
+    prior = LocalRoom(uuid4())
+    for tab, view in [
+        (1, navigation(1, "overview", links=["audit"])),
+        (2, navigation(2, "logs", "MFA disabled")),
+    ]:
+        prior.record(prior.case, **view)
+    original.extend(prior.samples)
+    args = (None, conn, SimpleNamespace(organization_id=uuid4()), prior.case, "new")
+    assert "identity_access" not in browser_review.previous_gaps(*args)
+    unvisited = []
+    assert "identity_access" not in browser_review.previous_gaps(
+        *args, pending=[], unvisited=unvisited
+    )
+    assert unvisited == ["identity_access"]
+
+
+def test_unassigned_page_cannot_recycle_a_prior_specialty(monkeypatch):
+    room = LocalRoom(uuid4())
+    room.record(room.case, **navigation(2, "alerts", "High alert open"))
+    calls = []
+
+    def choose(root, packet, cancelled):
+        calls.append(hermes_dispatch.validated(packet))
+        return packet["options"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    plan = room.plan(room.case, [], **navigation(1, "reference", "Index of terms"))
+    assert not calls and plan["focus"] == "none" and plan["lead"] is None
+    plan = room.plan(room.case, [], **navigation(1, "details", "MFA disabled"))
+    assert calls[0]["evidence_only"] is True and plan["focus"] == "evidence"
+    assert "identity_access" in calls[0]["options"]
+    assert "dfir_evidence" not in calls[0]["options"]
+    with pytest.raises(ValueError):
+        hermes_dispatch.validated(dict(calls[0], evidence_only="arbitrary content"))

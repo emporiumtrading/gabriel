@@ -654,6 +654,11 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         facts=facts,
         counts=counts[:10],
         page=sha256(orientation["source_url"].encode()).digest(),
+        candidates={
+            sha256(url.encode()).digest(): module_role(url)
+            for url in allowed_links(orientation)
+            if url != orientation["source_url"]
+        },
         host=urlsplit(orientation["source_url"]).netloc,
         platform=labels[0] if len(labels) == 1 else "Unknown console",
         capabilities=caps,
@@ -1332,6 +1337,33 @@ def update_views(samples, item, *, supporting=()):
     return retain_views(prior + [item], supporting=supporting)
 
 
+class ViewCoverage:
+    """Per-lease coverage survives working-set eviction. No link grants or raw URLs."""
+
+    def __init__(self):
+        self.discovered = {}
+        self.visited = defaultdict(set)
+
+    def add(self, item):
+        tab = item["tab"]
+        self.visited[tab].add(item["page"])
+        for digest, role in item.get("candidates", {}).items():
+            self.discovered[tab, digest] = role
+
+    def summary(self):
+        remaining = Counter(
+            role
+            for (tab, digest), role in self.discovered.items()
+            if digest not in self.visited[tab]
+        )
+        return dict(
+            candidates=len(self.discovered),
+            uncaptured=sum(remaining.values()),
+            unassigned=remaining.pop(None, 0),
+            roles=dict(sorted(remaining.items())),
+        )
+
+
 class LocalRoom:
     """Session-only evidence selection. Raw text stays in evidence storage."""
 
@@ -1354,6 +1386,7 @@ class LocalRoom:
         self.report = None
         self.revision = 0
         self.closed = False
+        self.coverage = ViewCoverage()
         self.routes = defaultdict(set)
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
@@ -1478,6 +1511,8 @@ class LocalRoom:
             if item["evidence"] in self.decisions:
                 return self.decisions[item["evidence"]]
             revision = self.tab_versions[item["tab"]]
+            earlier = sorted(self.routes.get(item["tab"], ()))
+            seen = self.coverage.visited.get(item["tab"], set()) | {item["page"]}
             samples = self._select_views(item)
             last = next(
                 (
@@ -1489,7 +1524,6 @@ class LocalRoom:
             )
         report = coordinate(self.case, samples)
         gaps = [k for k, v in report["roles"].items() if not has_review(v)]
-        seen = {s["page"] for s in samples if s["tab"] == item["tab"]}
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
@@ -1501,7 +1535,7 @@ class LocalRoom:
         options = list(
             dict.fromkeys(
                 module_role(link)
-                for link in links
+                for link in [*links, *earlier]
                 if module_role(link) and sha256(link.encode()).digest() not in seen
             )
         )
@@ -1523,8 +1557,22 @@ class LocalRoom:
         preferred = recommendation(lessons, last, options) if not relevant and not report["alert_conflicts"] else None
         if preferred:
             options = [preferred] + [r for r in options if r != preferred]
+        focus = "route"
         if not options:
-            options = [role for role in ROLES if role not in gaps] or list(ROLES)
+            # A capture receipt by itself is never a reason to delegate to DFIR.
+            kinds = {
+                fact["type"] for fact in item["facts"] if fact["type"] != "artifact"
+            }
+            options = [
+                role
+                for role, row in report["roles"].items()
+                if kinds.intersection(rules.ROLE_TYPES[role])
+                and any(
+                    run["executed"] and item["evidence"] in run["evidence"]
+                    for run in [row["skill"], *row["additional_skills"]]
+                )
+            ]
+            focus = "evidence" if options else "none"
         packet = dict(
             options=options,
             gaps=gaps,
@@ -1532,15 +1580,21 @@ class LocalRoom:
             last=[last] if last else [],
             conflict=bool(report["alert_conflicts"]),
         )
+        if focus == "evidence":
+            packet["evidence_only"] = True
         if relevant:
             packet["pending"] = relevant
         outcomes = hermes_dispatch.feedback(projected.values())
         if outcomes:
             packet["returns"] = outcomes
-        lead = hermes_dispatch.request(
-            self.queue,
-            packet,
-            lambda: self.closed or self.tab_versions[item["tab"]] != revision,
+        lead = (
+            hermes_dispatch.request(
+                self.queue,
+                packet,
+                lambda: self.closed or self.tab_versions[item["tab"]] != revision,
+            )
+            if options
+            else None
         )
         with self.lock:
             if self.closed:
@@ -1576,6 +1630,7 @@ class LocalRoom:
             decision = dict(
                 lead=lead,
                 recipient=TRANSFER.get(lead),
+                focus=focus,
                 gaps=gaps,
                 prior=prior,
                 conflict=packet["conflict"],
@@ -1664,7 +1719,10 @@ class LocalRoom:
             self.revision += 1
             self.tab_versions[item["tab"]] += 1
             self.samples = samples
-            self.report = dict(report, revision=self.revision)
+            self.coverage.add(item)
+            self.report = dict(
+                report, revision=self.revision, view_coverage=self.coverage.summary()
+            )
             if self.reviews:
                 self.inquiries.submit(self.report)
                 self.reviews.submit(self.report)
@@ -1720,10 +1778,10 @@ class LocalRoom:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
             routes = self.routes.get(tab)
-            if not self.reviews or not self.report or not routes:
+            if not self.report or not routes:
                 return []
             questions, _ = self._questions(self.report, self.samples, arrival=False)
-            seen = {s["page"] for s in self.samples if s["tab"] == tab}
+            seen = self.coverage.visited.get(tab, set())
             # Do not expose a different lease's routes, questions or evidence.
             available = [
                 url for url in sorted(routes)
@@ -1741,23 +1799,30 @@ class LocalRoom:
                 for url in available:
                     if module_role(url) == q["recipient"]:
                         offered.setdefault(url, []).append(q)
-            if offered:
-                # A late specialist answer can change the queue. Honor the
-                # latest lead only among still-supported requests on this tab.
-                latest = next(
-                    (s for s in reversed(self.samples) if s["tab"] == tab), None
-                )
-                if latest:
-                    lead = (
-                        (latest.get("routing") or {}).get("supervision", {}).get("lead")
-                    )
-                    if lead:
-                        offered = dict(
-                            sorted(
-                                offered.items(),
-                                key=lambda entry: module_role(entry[0]) != lead,
-                            )
+            latest = next((s for s in reversed(self.samples) if s["tab"] == tab), None)
+            if latest:
+                decision = (latest.get("routing") or {}).get("supervision", {})
+                lead = decision.get("lead")
+                if lead:
+                    # A leaf page can nominate a previously discovered sibling.
+                    # Do not resurrect an evidence-dependent request after withdrawal.
+                    if self.decisions.get(
+                        latest["evidence"]
+                    ) == decision and lead not in decision.get("pending", ()):
+                        for url in available:
+                            if (
+                                module_role(url) == lead
+                                and sha256(url.encode()).digest()
+                                not in latest["candidates"]
+                            ):
+                                offered.setdefault(url, [])
+                    offered = dict(
+                        sorted(
+                            offered.items(),
+                            key=lambda entry: module_role(entry[0]) != lead,
                         )
+                    )
+            if offered:
                 self.tick_questions[tab] = offered
             return list(offered)
 
@@ -1783,6 +1848,7 @@ class LocalRoom:
             self.planned_questions.clear()
             self.tick_questions.clear()
             self.routes.clear()
+            self.coverage = ViewCoverage()
             self.decisions.clear()
             self.samples = []
             self.report = None

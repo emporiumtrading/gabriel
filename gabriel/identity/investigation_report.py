@@ -5,6 +5,21 @@ from uuid import UUID
 from gabriel.identity import browser_sequences
 
 
+def coverage_text(coverage):
+    count = coverage["candidates"]
+    missing = coverage["uncaptured"]
+    details = [
+        f"{name.replace('_',' ')} ({n})" for name, n in coverage["roles"].items()
+    ]
+    if coverage["unassigned"]:
+        details.append(f'other views ({coverage["unassigned"]})')
+    return (
+        f"{count} linked views identified across tabs. {missing} without a recorded capture."
+        + (" Remaining areas include " + ", ".join(details) + "." if details else "")
+        + " Unseen links and hidden controls are outside this count."
+    )
+
+
 def build(run_id, samples, report, recorded):
     refs = {s["evidence"]: i for i, s in enumerate(samples, 1)}
 
@@ -24,6 +39,8 @@ def build(run_id, samples, report, recorded):
         "",
         "Assessment and escalation",
     ]
+    if "view_coverage" in report:
+        lines.insert(4, coverage_text(report["view_coverage"]))
     concerns = defaultdict(set)
     for name, role in report["roles"].items():
         for concern in role.get("concerns", ()):

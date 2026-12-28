@@ -1,0 +1,92 @@
+"""Synthetic-only line protocol for channel_trial.mjs. No browser or provider."""
+import json
+import sys
+from hashlib import sha256
+from uuid import uuid4
+
+from gabriel.identity.console_orientation import orient
+from gabriel.identity.investigation_report import build
+from gabriel.identity.local_investigation import LocalRoom
+
+
+def serve(room):
+    refs = []
+    leads = []
+    for line in sys.stdin:
+        req = json.loads(line)
+        tab = req["tab"]
+        op = req["op"]
+        if op == "review":
+            content = req["content"]
+            digest = sha256(content.encode()).hexdigest()
+            ref = str(uuid4())
+            refs.append(ref)
+            orientation = orient(
+                req["survey"],
+                case_id=room.case,
+                evidence_id=ref,
+                evidence_digest=digest,
+                source_url=req["url"],
+                automatic=True,
+            )
+            args = dict(
+                lease=tab,
+                evidence=ref,
+                digest=digest,
+                when="2026-02-01T17:00:00Z",
+                content=content,
+                orientation=orientation,
+                survey=req["survey"],
+            )
+            if room.queue:
+                plan = room.plan(room.case, [], **args)
+                orientation["supervision"] = plan
+                leads.append([plan["focus"], plan["lead"]])
+            result = dict(investigation_views=room.record(room.case, **args))
+        elif op == "hints":
+            result = room.pending_routes(tab)
+        elif op == "authorize":
+            room.authorize(tab, req["url"])
+            result = True
+        elif op == "report":
+            report = room.read(room.case, refs)
+            advice = report.get("device_reviews", {})
+            brief = report["incident_brief"] or {}
+            result = dict(
+                ready=sum(
+                    x["state"] == "ready" for x in advice.get("results", {}).values()
+                ),
+                pending=sum(
+                    advice.get(k, 0)
+                    for k in (
+                        "pending",
+                        "inquiry_pending",
+                        "challenge_pending",
+                        "handoff_pending",
+                    )
+                ),
+                decisions=leads,
+                coverage=report["view_coverage"],
+                action=brief.get("action"),
+                status=report["attack_status"],
+                cited=[refs.index(r) + 1 for r in brief.get("evidence", [])],
+                sequences=[
+                    dict(
+                        state=g["state"],
+                        events=[(s["category"], s["outcome"]) for s in g["steps"]],
+                    )
+                    for g in brief.get("sequences", [])
+                ],
+                report=build(room.run_id, room.samples, report, len(refs)),
+            )
+        else:
+            raise ValueError("Unexpected operation")
+        print(json.dumps(result), flush=True)
+
+
+if __name__ == "__main__":
+    room = LocalRoom(uuid4())
+    try:
+        serve(room)
+    finally:
+        room.close()

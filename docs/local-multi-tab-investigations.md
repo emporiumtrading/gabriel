@@ -434,3 +434,11 @@ Gabriel keeps the first distinct pair of unambiguous cross-tab observations as t
 The supervisor receives only a fixed role and outcome for each distinct return status. Its most recent choice can reorder supported, unvisited routes within the approved tab. A shared review of the same returned view and identical categorical inputs can support several paths. Each path keeps its own evidence links. Replacing the original evidence withdraws dependent work. Stop clears live questions and pending requests.
 
 The run report rebuilds source comparisons for approval, delivery and artifact records from retained views, with separate citation lists for each state. It does not preserve draft model prose. The chronology section withholds ordering for disputed sessions.
+
+### Checking linked-view coverage
+
+The case room, history and downloaded report show how many distinct supported links were identified and how many lack a recorded capture. The same destination on two approved tabs counts twice. Repeat visits on one tab count once. Coverage survives eviction from the working set and is rebuilt from verified orientation records on replay. Counts exclude links the current rules cannot interpret, links beyond the orientation candidate limit and hidden controls. Zero remaining links does not establish full platform coverage.
+
+A page with no onward links may still have eligible siblings discovered earlier on that tab. The supervisor can rank those siblings. The extension can only reorder its own unvisited queue. When no role-specific destination remains, Gabriel offers reviewers with a check citing the current observation. It skips delegation for an empty view. Local scheduling continues even if there is no model choice.
+
+When same-case memory is enabled for an investigation, an uncaptured area can supply a pending role on the next run. It must match a newly offered destination. Missing primary skills and uncaptured links are counted separately. No prior URL becomes a navigation grant. Performance tests and blind runs do not import these route hints.

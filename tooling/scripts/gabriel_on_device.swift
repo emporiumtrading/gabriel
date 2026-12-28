@@ -72,6 +72,32 @@ struct Supervisor {
             print(String(decoding: data, as: UTF8.self))
             return
         }
+        if line.contains("Choose a lead for a read-only evidence review.") {
+            // Restrict generation itself to the roles offered for this turn.
+            guard let tail = line.components(separatedBy: " Options: ").last else { exit(4) }
+            var roles: [String] = []
+            for (index, entry) in tail.components(separatedBy: "; ").enumerated() {
+                let prefix = "\(index): delegate "
+                guard entry.hasPrefix(prefix) else { exit(4) }
+                let role = String(entry.dropFirst(prefix.count))
+                guard role.range(of: "^[a-z ]{3,40}$", options: .regularExpression) != nil,
+                      !roles.contains(role), index < 13 else { exit(4) }
+                roles.append(role)
+            }
+            let choice = DynamicGenerationSchema(name: "AvailableRole", anyOf: roles)
+            let selection = DynamicGenerationSchema(name: "Delegation", properties: [
+                .init(name: "lead", description: "Responsible specialist for the most useful remaining check", schema: choice)
+            ])
+            let analyst = LanguageModelSession(instructions:
+                "Choose an offered defensive reviewer. Prioritize current conflicts and unanswered questions, then evidence gaps. A previous lead alone is not a reason to choose that role again.")
+            guard let schema = try? GenerationSchema(root: selection, dependencies: []),
+                  let answer = try? await analyst.respond(to: line, schema: schema,
+                      options: GenerationOptions(sampling: .greedy)),
+                  let role = try? answer.content.value(String.self, forProperty: "lead"),
+                  let index = roles.firstIndex(of: role) else { exit(3) }
+            print(index)
+            return
+        }
         let session = LanguageModelSession(instructions:
             "You are Gabriel, the defensive blue team lead coordinating 13 specialists in read-only review. Choose one numbered option to reduce uncertainty. Prefer missing evidence for pending specialist questions. Never invent an option.")
         guard let result = try? await session.respond(to: line, generating: Decision.self,

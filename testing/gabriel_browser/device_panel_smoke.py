@@ -35,6 +35,12 @@ def run():
                         report=dict(
                             revision=1 + len(summary),
                             incident_brief=summary or None,
+                            view_coverage=dict(
+                                candidates=9,
+                                uncaptured=3,
+                                roles=dict(identity_access=2),
+                                unassigned=1,
+                            ),
                             roles={},
                             exchanges=[],
                             correlations=[],
@@ -56,6 +62,10 @@ def run():
         page.goto(URL)
         page.evaluate("(" + picker + ")(location.href)")
         page.get_by_text("1 pending", exact=False).wait_for(timeout=5000)
+        assert (
+            page.get_by_text("3 without a recorded capture", exact=False).count() == 1
+        )
+        assert page.get_by_text("Other views (1)", exact=False).count() == 1
         feed.update(
             pending=0,
             results=dict(

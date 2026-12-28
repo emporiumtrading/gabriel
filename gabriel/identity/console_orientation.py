@@ -164,6 +164,7 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None,remem
             evidence_digest=artifact['digest'],source_url=context['page_url'],automatic=room is not None)
         case_id=lease['case_id'];parent_id=artifact['id']
         pending=[]
+        unvisited = []
         if room is not None and room.queue and remember:
             prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
             from gabriel.identity.browser_review import previous_gaps
@@ -174,7 +175,9 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None,remem
                 case_id,
                 room.run_id,
                 pending=pending if prior_permissions else None,
+                unvisited=unvisited if prior_permissions else None,
             )
+            pending.extend(role for role in unvisited if role not in pending)
         else:
             prior=[]
     if room is not None and room.queue:
