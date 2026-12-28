@@ -161,10 +161,10 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
                 reason = "Explicitly labeled activity disagrees with the inferred sequence. Reconcile the original records."
             elif all(e["matched"] for e in checks):
                 extra["mapping_check"] = "consistent"
-                caution += "A labeled capture agrees on every step. Both views may mirror one source. "
+                caution += "Labeled records agree on every step. Multiple views may mirror one source. "
             elif any(e["matched"] for e in checks):
                 extra["mapping_check"] = "partial"
-                caution += "A labeled capture agrees on some steps only. "
+                caution += "Labeled records agree on some steps only. "
             else:
                 extra["mapping_check"] = "unverified"
             caution = inference + " " + caution
@@ -329,3 +329,20 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=()):
         omitted=max(0, len(findings) - 8),
         coverage_gap=bool(gaps),
     )
+
+
+def mapping_request(report, tab):
+    here = {s["evidence"] for s in report["sources"] if s["tab"] == tab}
+    groups = (report.get("incident_brief") or {}).get("sequences", ())
+    # Cross-tab matches are citations, not authority to direct a different tab.
+    for state in ("conflict", "partial", "unverified"):
+        refs = tuple(
+            tuple(g["evidence"])
+            for g in groups
+            if g.get("inferred")
+            and g["evidence"][0] in here
+            and g.get("mapping_check") == state
+        )
+        if refs:
+            return state, refs
+    return None

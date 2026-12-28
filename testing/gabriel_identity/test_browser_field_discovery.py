@@ -134,3 +134,86 @@ def test_late_challenge_and_replay(monkeypatch):
     assert finding(room)["mapping_check"] == "partial"
     assert ref not in finding(room)["evidence"]
     room.close()
+
+
+@pytest.mark.parametrize(
+    "lead,path", [("dfir_evidence", "evidence"), ("threat_hunting", "logs")]
+)
+def test_select_an_observed_sibling_and_retire_the_request(monkeypatch, lead, path):
+    from gabriel.identity import browser_review
+
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    origin = "https://other.invalid/"
+    first = capture(room, trace, 1, "Observed")
+    first["content"] = hidden(table(trace))
+    first["orientation"].update(
+        read_only_candidates=[origin + p for p in ("alerts", "logs", "evidence")]
+    )
+    requests = []
+
+    def choose(root, packet, cancelled):
+        hermes_dispatch.validated(packet)
+        if "options" not in packet:
+            return None
+        requests.append(packet)
+        assert trace not in str(packet) and origin not in str(packet)
+        return lead if lead in packet["options"] else packet["options"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+
+    def plan(args):
+        decision = room.plan(room.case, [], **args)
+        args["orientation"]["supervision"] = decision
+        return room.record(room.case, **args)
+
+    assert plan(first)[1] == origin + path
+    assert requests[-1]["mapping"] == "unverified"
+    assert set(requests[-1]["options"]) == {"dfir_evidence", "threat_hunting"}
+    assert "Field verification at capture" in browser_review.render(
+        "/case", room.report, 1
+    )
+    second = capture(room, trace, 1, "Observed")
+    second["content"] = row("File", 6, trace)
+    second["orientation"].update(
+        source_url=origin + path, read_only_candidates=[], read_only_candidate_count=0
+    )
+    plan(second)
+    assert requests[-1]["mapping"] == "partial"
+    other = "logs" if path == "evidence" else "evidence"
+    assert room.pending_routes("tab-two") == [origin + other]
+    assert room.pending_routes("tab-three") == []
+    # A separate lease adds a new citation without changing the overall
+    # grade. The stale decision cannot direct a later navigation.
+    record(room, 3, row("File", 6, trace))
+    assert finding(room)["mapping_check"] == "partial"
+    assert not room.pending_routes("tab-two")
+    record(room, 3, table(trace))
+    assert finding(room)["mapping_check"] == "consistent"
+    assert not room.pending_routes("tab-two")
+    room.close()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(mapping="arbitrary"),
+        dict(mapping=[]),
+        dict(evidence_only=True),
+        dict(options=["alert_triage"]),
+        dict(mapping="conflict"),
+        dict(conflict=True),
+    ],
+)
+def test_constrain_mapping_context(change):
+    packet = dict(
+        options=["dfir_evidence"],
+        gaps=[],
+        last=[],
+        prior=[],
+        conflict=False,
+        mapping="partial",
+    )
+    hermes_dispatch.validated(packet)
+    with pytest.raises(ValueError):
+        hermes_dispatch.validated(dict(packet, **change))

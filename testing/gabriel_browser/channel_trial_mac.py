@@ -44,6 +44,8 @@ def main():
             "ledger-solo",
             "field-discovery",
             "field-challenge",
+            "field-pivot",
+            "field-dispute",
             "ledger-conflict",
             "sync",
             "retry",

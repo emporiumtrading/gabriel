@@ -1,0 +1,745 @@
+{
+  "scope": "Generated 21-view exercises, on-device models with simulated browser and permissions. Fresh room receives question codes and role gaps only. Mapping history test counts include checks on separate labeled records.",
+  "runs": [
+    {
+      "variant": "field-dispute",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          false
+        ],
+        [
+          0,
+          "monitoring",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "statistics",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "dfir_evidence"
+        ],
+        [
+          "route",
+          "telemetry_health"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [
+        8
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [],
+      "mapping_history": [
+        {
+          "view": 1,
+          "state": "unverified",
+          "steps": 4,
+          "tests": 3,
+          "cited": [
+            1
+          ]
+        },
+        {
+          "view": 2,
+          "state": "partial",
+          "steps": 4,
+          "tests": 3,
+          "cited": [
+            1,
+            2
+          ]
+        },
+        {
+          "view": 4,
+          "state": "conflict",
+          "steps": 0,
+          "tests": 4,
+          "cited": [
+            1,
+            3,
+            4,
+            2
+          ]
+        }
+      ],
+      "branch_reviews": {},
+      "traces": [],
+      "tests": [
+        {
+          "result": "unsupported",
+          "revision": false,
+          "followup": "tested",
+          "peer": "verified",
+          "reviewer": null,
+          "summary": "Gabriel tested file before process within 900 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source. Gabriel left the prediction open. Digital forensics proposed a separate check.",
+          "cited": [
+            2,
+            4
+          ]
+        },
+        {
+          "result": "observed",
+          "revision": true,
+          "followup": null,
+          "peer": null,
+          "reviewer": "dfir_evidence",
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested process before file within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. One tab only. Verify with an independent source.",
+          "cited": [
+            2,
+            4
+          ]
+        },
+        {
+          "result": "unsupported",
+          "revision": false,
+          "followup": "tested",
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested file before network within 900 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source.",
+          "cited": [
+            2,
+            3
+          ]
+        },
+        {
+          "result": "observed",
+          "revision": true,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested network before file within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. One tab only. Verify with an independent source.",
+          "cited": [
+            2,
+            3
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [],
+      "forensic_checks": [
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [],
+      "deliveries": [],
+      "action": "Reconcile sources",
+      "status": "unknown",
+      "cited": [
+        1,
+        3,
+        4,
+        2
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "network",
+              "success"
+            ],
+            [
+              "process",
+              "success"
+            ],
+            [
+              "file",
+              "observed"
+            ]
+          ]
+        },
+        {
+          "state": "disputed",
+          "events": []
+        }
+      ],
+      "resumed": {
+        "lead": "dfir_evidence",
+        "pending": [
+          "dfir_evidence"
+        ],
+        "check": "activityRecord",
+        "first": "evidence"
+      },
+      "minutes": {
+        "network": 2,
+        "file": 14,
+        "process": 8,
+        "authentication": 1
+      },
+      "blocked": "process"
+    },
+    {
+      "variant": "field-pivot",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          false
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "statistics",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "dfir_evidence"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "path_returns": [],
+      "fields": [],
+      "path_inquiries": [],
+      "identity_citations": [
+        5
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [],
+      "mapping_history": [
+        {
+          "view": 1,
+          "state": "unverified",
+          "steps": 4,
+          "tests": 3,
+          "cited": [
+            1
+          ]
+        },
+        {
+          "view": 2,
+          "state": "partial",
+          "steps": 4,
+          "tests": 5,
+          "cited": [
+            1,
+            2
+          ]
+        },
+        {
+          "view": 3,
+          "state": "consistent",
+          "steps": 4,
+          "tests": 6,
+          "cited": [
+            1,
+            3,
+            2
+          ]
+        }
+      ],
+      "branch_reviews": {},
+      "traces": [],
+      "tests": [
+        {
+          "result": "observed",
+          "revision": false,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before file within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. One tab only. Verify with an independent source.",
+          "cited": [
+            3
+          ]
+        },
+        {
+          "result": "unsupported",
+          "revision": false,
+          "followup": "tested",
+          "peer": "verified",
+          "reviewer": null,
+          "summary": "Gabriel tested network before process within 900 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source. Gabriel left the prediction open. Digital forensics proposed a separate check.",
+          "cited": [
+            2
+          ]
+        },
+        {
+          "result": "interrupted",
+          "revision": true,
+          "followup": null,
+          "peer": null,
+          "reviewer": "dfir_evidence",
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested process before network within 900 seconds on the same device and account. An event in the proposed sequence failed or was blocked. Check for a different path. One tab only. Verify with an independent source.",
+          "cited": [
+            2
+          ]
+        },
+        {
+          "result": "unsupported",
+          "revision": false,
+          "followup": "tested",
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before file within 1 second on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. Inferred columns require source verification. One tab only. Verify with an independent source.",
+          "cited": [
+            1
+          ]
+        },
+        {
+          "result": "unsupported",
+          "revision": true,
+          "followup": "tested",
+          "peer": "verified",
+          "reviewer": null,
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested file before authentication within 60 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. Inferred columns require source verification. One tab only. Verify with an independent source. Gabriel left the prediction open. Digital forensics proposed a separate check.",
+          "cited": [
+            1
+          ]
+        },
+        {
+          "result": "observed",
+          "revision": true,
+          "followup": null,
+          "peer": null,
+          "reviewer": "dfir_evidence",
+          "summary": "Follow-up after an unsupported prediction. Gabriel tested authentication before file within 60 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. Inferred columns require source verification. One tab only. Verify with an independent source.",
+          "cited": [
+            1
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 20,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [],
+      "forensic_checks": [
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [],
+      "deliveries": [],
+      "action": "Investigate sequence",
+      "status": "unknown",
+      "cited": [
+        3,
+        2
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "process",
+              "blocked"
+            ],
+            [
+              "network",
+              "success"
+            ]
+          ]
+        },
+        {
+          "state": "provisional",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "process",
+              "blocked"
+            ],
+            [
+              "network",
+              "success"
+            ]
+          ]
+        }
+      ],
+      "resumed": {
+        "lead": "incident_scoping",
+        "pending": [],
+        "check": null,
+        "first": "timeline"
+      },
+      "minutes": {
+        "network": 16,
+        "file": 2,
+        "process": 5,
+        "authentication": 1
+      },
+      "blocked": "process"
+    }
+  ]
+}

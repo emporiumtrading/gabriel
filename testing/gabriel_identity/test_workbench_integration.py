@@ -3561,3 +3561,19 @@ def test_extended_room_reaches_twenty_first_view_and_replays_table(
     if provisional:
         assert "Verify field mapping" in text and "Inferred columns" in text
     assert trace not in text and "staff-35" not in text
+
+    from gabriel.identity.browser_review import previous_gaps
+    from gabriel.identity.browser_navigation import BrowserNavigationService
+    from gabriel.identity.service import connection
+
+    pending, comparisons = [], []
+    with connection(cases._dsn) as conn:
+        actor = cases._human(conn, tenant.token, content=True)
+        browser = BrowserNavigationService(tenant.db.app, cases.store)
+        previous_gaps(browser, conn, actor, case["id"], str(uuid4()),
+                      pending=pending, comparisons=comparisons)
+    if provisional:
+        assert {"dfir_evidence", "telemetry_health", "threat_hunting"} <= set(pending)
+        assert set(comparisons) == {"activitySchema", "activityRecord", "activityLog"}
+    else:
+        assert not comparisons

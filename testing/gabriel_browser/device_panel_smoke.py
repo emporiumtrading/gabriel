@@ -21,6 +21,7 @@ def run():
         page = context.new_page()
         feed = dict(pending=1, results={})
         summary = {}
+        tabs, sources = [], []
         timing = []
         traces = []
         checks = []
@@ -41,7 +42,7 @@ def run():
             elif route.request.url == URL + "/feed":
                 route.fulfill(
                     json=dict(
-                        tabs=[],
+                        tabs=tabs,
                         report=dict(
                             revision=1
                             + len(summary)
@@ -56,6 +57,7 @@ def run():
                                 unassigned=1,
                             ),
                             roles={},
+                            sources=sources,
                             exchanges=[],
                             correlations=[],
                             device_reviews=feed,
@@ -222,11 +224,24 @@ def run():
             == "/cases/synthetic/evidence/" + target
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        sources.append(dict(
+            tab="test", evidence=REF, capabilities=[], leads=[], counts=[], when="12:00",
+            routing=dict(observed=4, eligible=2, supervision=dict(
+                lead="threat_hunting", recipient="dfir_evidence", prior=[], gaps=[],
+                mapping="partial",
+            )),
+        ))
+        tabs.append(dict(id="test", current=True, captures=1, expires="12:30"))
         summary["sequences"][0]["inferred"] = True
         summary["provisional"] = True
         candidate = page.get_by_text("Provisional table rows 3, 5", exact=False)
         candidate.wait_for(timeout=8000)
         assert not rows.count()
+        decision = page.get_by_text("Field verification at capture", exact=False)
+        assert "threat hunting" in decision.inner_text()
+        assert decision.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + REF
+        tabs.clear()
+        sources.clear()
         assert candidate.locator("a").get_attribute("href") == "/cases/synthetic/evidence/" + target
         summary.update(
             action="Reconcile sources",

@@ -161,6 +161,9 @@ def test_resume_across_unrelated_runs_requires_new_routes_and_current_evidence(m
 
 
 @pytest.mark.parametrize("code,owner,page", [
+    ("activityRecord", "dfir_evidence", "evidence"),
+    ("activitySchema", "telemetry_health", "monitoring"),
+    ("activityLog", "threat_hunting", "logs"),
     ("receiptObject", "dfir_evidence", "evidence"),
     ("networkOperation", "incident_scoping", "timeline"),
     ("authorizationRequest", "identity_access", "audit"),

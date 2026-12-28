@@ -400,6 +400,8 @@ async function casePicker(expected,selectedId) {
           const plan=routes?.supervision;
           if (plan) node(panel,"p",(plan.lead ? "Gabriel · "+name(plan.lead)+" → "+name(plan.recipient) :
             plan.focus==="none" ? "Gabriel · No specialist task identified for this view" : "Gabriel · local rules used for this view")+" · "+plan.prior.length+" previous gaps · "+plan.gaps.length+" current gaps");
+          if (plan?.mapping)
+            cite(node(panel,"p","Field verification at capture · "+name(plan.mapping)+" · Gabriel requested labeled records from "+name(plan.lead)+"."),[view.evidence]);
           if (routes?.alert_history)
             node(panel,"p","Review priority at capture · check alert history because two tabs reported different states.");
           else if (routes?.missing_role)

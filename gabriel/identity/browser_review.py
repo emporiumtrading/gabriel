@@ -4,6 +4,7 @@ import json
 from uuid import uuid5
 
 from gabriel.identity.cases import iso
+from gabriel.identity.field_review import MAPPING_GUIDANCE, open_fields
 from gabriel.identity.console_orientation import RUN_PREFIX, VERSION
 from gabriel.identity.evidence_store import EvidenceError
 from gabriel.identity.local_investigation import (
@@ -63,14 +64,20 @@ def pending_roles(report):
         )
     if report["alert_conflicts"]:
         roles.append("alert_triage")
+    roles.extend(owner for owner, _, _ in open_fields(report).values())
     return list(dict.fromkeys(roles))
 
 
 def pending_checks(report, addressed=()):
-    return list(dict.fromkeys(
+    checks = [
         q["comparison"] for group in report["deliveries"]
         if (q := group.get("open_comparison")) and q["owner"] not in addressed
-    ))
+    ]
+    checks.extend(
+        code for code, (owner, _, _) in open_fields(report).items()
+        if owner not in addressed
+    )
+    return list(dict.fromkeys(checks))
 
 
 def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None):
@@ -276,6 +283,8 @@ def render(base, report, count):
     for view in report["sources"]:
         plan = (view.get("routing") or {}).get("supervision")
         if plan:
+            if plan.get("mapping") in MAPPING_GUIDANCE:
+                body += f'<p>Field verification at capture · {MAPPING_GUIDANCE[plan["mapping"]]} {cites([view["evidence"]])}</p>'
             if plan.get("reviewed_preference"):
                 body += "<p>Reviewed routing preference considered · " + escape(plan["reviewed_preference"].replace("_"," ")) + "</p>"
             label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]

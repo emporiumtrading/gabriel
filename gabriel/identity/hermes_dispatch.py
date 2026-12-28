@@ -6,7 +6,7 @@ import re
 import time
 import subprocess
 from uuid import uuid4
-from gabriel.identity import browser_timing, browser_traces, browser_delivery
+from gabriel.identity import browser_timing, browser_traces, browser_delivery, field_review
 
 ROLES = frozenset(
     "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
@@ -86,6 +86,7 @@ def validated(packet):
     if type(packet) is not dict or set(packet) - {
         "pending",
         "resume_check",
+        "mapping",
         "returns",
         "transfer",
         "trace_state",
@@ -115,14 +116,24 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "mapping" in packet:
+        if (
+            type(packet["mapping"]) is not str
+            or packet["mapping"] not in field_review.MAPPING_GUIDANCE
+            or "evidence_only" in packet
+            or "resume_check" in packet
+            or not set(packet["options"]).issubset(field_review.MAPPING_ROLES)
+            or (packet["mapping"] == "conflict") != packet["conflict"]
+        ):
+            raise ValueError("Invalid field verification")
     if "resume_check" in packet:
-        from gabriel.identity.device_inquiries import PATH_FIELDS
+        from gabriel.identity.device_inquiries import RESUME_CHECKS
 
         code = packet["resume_check"]
         if (
             type(code) is not str
-            or code not in PATH_FIELDS
-            or PATH_FIELDS[code][0] not in packet.get("pending", ())
+            or code not in RESUME_CHECKS
+            or RESUME_CHECKS[code][0] not in packet.get("pending", ())
             or packet["conflict"]
             or "evidence_only" in packet
         ):
@@ -287,6 +298,8 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("mapping"):
+                summary += ". " + field_review.MAPPING_GUIDANCE[packet["mapping"]]
             if packet.get("timing"):
                 summary += ". " + browser_timing.GUIDANCE[packet["timing"]]
             if packet.get("trace_state"):
@@ -309,9 +322,9 @@ def serve(root, supervisor, stop):
                     "Question owners among the available specialists: " + labels("pending") + "."
                 )
             if "resume_check" in packet:
-                from gabriel.identity.device_inquiries import PATH_FIELDS
+                from gabriel.identity.device_inquiries import RESUME_CHECKS
 
-                owner, source, field = PATH_FIELDS[packet["resume_check"]]
+                owner, source, field = RESUME_CHECKS[packet["resume_check"]]
                 summary += (
                     f" Prior review left a specific {field} comparison open on the {source}."
                     f" Prioritize {owner.replace('_', ' ')} to collect fresh evidence."

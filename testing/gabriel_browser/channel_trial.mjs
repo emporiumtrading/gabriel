@@ -9,8 +9,11 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching","siblings","separate-parents"].includes(variant);
 const challengeFields=variant==="field-challenge";
-const anonymous=challengeFields||variant==="field-discovery";
-const solo=anonymous||variant==="ledger-solo";
+const dispute=variant==="field-dispute";
+const pivot=dispute||variant==="field-pivot";
+const anonymous=pivot||challengeFields||variant==="field-discovery";
+const changedGrant=variant==="grant-change";
+const solo=changedGrant||anonymous||variant==="ledger-solo";
 const oneTable=solo||["ledger","ledger-conflict"].includes(variant);
 const timing=oneTable||["sync","retry","shuffled","reordered"].includes(variant);
 const control=variant==="audit-control";
@@ -143,6 +146,23 @@ if(solo){
   // The only approved console must expose the activity table through a second-level view.
   const all=Object.assign({},...sources);
   all.overview=sources.map(source=>source.overview).join("\n");
+  if(pivot){
+    all.overview+="\n"+all.reference;
+    all.reference="Data inventory";
+    const pair=(a,b)=>observation(a)+"\n"+observation(b).split("\n")[1];
+    [all.logs,all.evidence]=[pair("process","network"),pair("file","authentication")];
+    if(randomInt(2))[all.logs,all.evidence]=[all.evidence,all.logs];
+    if(dispute){
+      all.monitoring=observation("network");
+      all.logs=observation("file");
+      all.evidence=event("Process",minutes.process,"Success");
+      if(randomInt(2))[all.logs,all.evidence]=[all.evidence,all.logs];
+      delete all.details;
+    }
+    delete all.traffic;
+    all.statistics=all.events;
+    delete all.events;
+  }
   sources.splice(0,sources.length,all);
 }
 const challenge=[];
@@ -309,7 +329,7 @@ globalThis.fetch=async(url,options)=>{
   switch(op){
     case "navigation-plan":
       tab.hints=await rpc(id,"hints");
-      result={id:"plan",contract_version:"operator-discovered-readonly-v1",destinations:[origin(id)+"overview"],max_moves:1000,monitoring_approved:true,sharing_approved:true,expires_at:expiry,pending_views:tab.hints};
+      result={id:changedGrant&&visits.length?"replacement":"plan",contract_version:"operator-discovered-readonly-v1",destinations:[origin(id)+"overview"],max_moves:1000,monitoring_approved:true,sharing_approved:true,expires_at:expiry,pending_views:tab.hints};
       break;
     case "navigation-prepare":
       await rpc(id,"authorize",{url:body.destination_url});
@@ -330,7 +350,7 @@ globalThis.fetch=async(url,options)=>{
   }
   return {ok:true,text:async()=>JSON.stringify({status:"ok",result})};
 };
-try {
+trial: try {
   for (const [id,source] of sources.entries()){
     const doc=randomUUID(),pages=Object.keys(source).slice(1);
     for(let i=pages.length-1;i>0;i--){const j=randomInt(i+1);[pages[i],pages[j]]=[pages[j],pages[i]];}
@@ -352,6 +372,16 @@ try {
     await api.handle({operation:"monitor-start",mode:"discover",approved:true,
       ...(solo?{approvedViews:32,expectedLease:data.session.lease_id}:{})});
     assert.equal(data.monitoring.approvedViews,solo?32:20);
+  }
+  if(changedGrant){
+    const tab=tabs.get(0);
+    await tab.api.tick();
+    assert.match(tab.data.monitoring.error,/Automatic scope changed/);
+    assert.equal(visits.length,1);
+    assert.equal(tab.page,"overview");
+    assert.equal(tab.data.monitoring.enabled,false);
+    console.log("Changed grant stopped navigation after one view");
+    break trial;
   }
   for(let tick=0;tick<12;tick++){
     const pending=[...tabs.values()].filter(t=>t.data.monitoring.captures<Object.keys(sources[t.id]).length);
@@ -390,7 +420,7 @@ try {
       await new Promise(resolve=>setTimeout(resolve,250));
     }while(Date.now()<end);
   }
-  if(verifying&&queue)output.resumed=await rpc(0,"resume");
+  if((verifying||pivot)&&queue)output.resumed=await rpc(0,"resume");
   const {report,captures,...evidence}=output;
   if(labeled){
     const roles=new Set(Object.values(surveys).flatMap(s=>s.link_roles||[]).filter(Boolean));
@@ -462,6 +492,40 @@ try {
       assert(!report.includes("from step"));
       if(variant==="collision")assert(output.trace_history.some(([,states])=>states.includes("identity_change")));
     }
+  }else if(dispute){
+    if(queue){
+      assert.equal(output.resumed.check,"activityRecord");
+      assert.equal(output.resumed.lead,"dfir_evidence");
+      assert.equal(output.resumed.first,"evidence");
+      assert.equal(output.ready,13);
+      const owners={logs:"threat_hunting",evidence:"dfir_evidence",monitoring:"telemetry_health"};
+      assert.deepEqual(visits.slice(1,4).map(v=>v[1]).sort(),Object.keys(owners).sort());
+      for(const i of [1,2,3]){
+        assert.equal(output.decisions[i-1][1],owners[visits[i][1]]);
+        if(i>1)assert(visits[i][2]);
+      }
+    }
+    const conflict=output.mapping_history.at(-1);
+    assert.equal(conflict.state,"conflict");
+    assert.equal(conflict.steps,0);
+    assert(output.tests.every(t=>!t.cited.includes(1)));
+    assert.equal(output.action,"Reconcile sources");
+    assert(output.sequences.some(g=>g.state==="disputed"&&!g.events.length));
+    assert(!output.sequences.some(g=>g.state==="provisional"));
+    assert(report.includes("Explicitly labeled activity disagrees"));
+  }else if(pivot){
+    if(queue){
+      assert.equal(output.resumed.check,null);
+      assert.equal(output.ready,13);
+      const owners={logs:"threat_hunting",evidence:"dfir_evidence"};
+      assert.deepEqual(visits.slice(1,3).map(v=>v[1]).sort(),["evidence","logs"]);
+      for(const i of [1,2]) assert.equal(output.decisions[i-1][1],owners[visits[i][1]]);
+      assert(visits[2][2]);
+      assert.deepEqual(output.mapping_history.map(h=>[h.view,h.state]),[[1,"unverified"],[2,"partial"],[3,"consistent"]]);
+    }
+    assert(report.includes("Labeled records agree on every step"));
+    assert(output.sequences.some(g=>g.state==="provisional"&&g.events.length===4));
+    assert.equal(output.action,"Investigate sequence");
   }else if(challengeFields||variant==="ledger-conflict"){
     if(challengeFields){
       const [before,after]=output.mapping_history;

@@ -94,6 +94,7 @@ def serve(room):
                 capture["orientation"]["supervision"] = plan
                 order = fresh.record(room.case, **capture)
                 assert not fresh.report["deliveries"] and not fresh.report["priorities"]
+                assert not fresh.report["incident_brief"] and not fresh.report["timing_checks"]
                 assert all(ref not in json.dumps(fresh.report) for ref in refs)
                 result = dict(lead=plan["lead"], pending=plan.get("pending", []),
                               check=plan.get("resume_check"),

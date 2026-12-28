@@ -8,6 +8,7 @@ from gabriel.identity import (
     browser_delivery,
     browser_timing,
     browser_sequences,
+    field_review,
     browser_traces,
     browser_comparisons,
 )
@@ -1634,6 +1635,7 @@ class LocalRoom:
         self.extended_leases = set()
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
+        self.mapping_bindings = {}
         self.tab_versions = defaultdict(int)
         self.followups = {}
         self.planned_questions = {}
@@ -1888,13 +1890,32 @@ class LocalRoom:
             for test in current_tests:
                 if test["owner"] in options and test["owner"] not in relevant:
                     relevant.append(test["owner"])
+        mapping = browser_sequences.mapping_request(report, item["tab"])
+        if (
+            mapping
+            and focus == "route"
+            and not any(q.get("inquiry") for q in offered)
+            and not packet["conflict"]
+            and not report["deliveries"]
+            and not report["traces"]
+            and not any(q["state"] == "prompt_review" for q in report["priorities"])
+        ):
+            destinations = [r for r in options if r in field_review.MAPPING_ROLES]
+            if destinations:
+                packet["mapping"] = mapping[0]
+                packet["conflict"] = mapping[0] == "conflict"
+                packet["options"] = destinations
+                relevant = destinations
+                # Routine referrals remain queued. Only the current mapping
+                # drives this decision, so do not bind it to unrelated reviews.
+                offered = []
         if relevant:
             packet["pending"] = relevant
-        if comparisons and focus == "route" and not packet["conflict"] and not offered:
-            from gabriel.identity.device_inquiries import PATH_FIELDS
+        if comparisons and "mapping" not in packet and focus == "route" and not packet["conflict"] and not offered:
+            from gabriel.identity.device_inquiries import RESUME_CHECKS
 
             for code in comparisons:
-                if code in PATH_FIELDS and PATH_FIELDS[code][0] in relevant:
+                if code in RESUME_CHECKS and RESUME_CHECKS[code][0] in relevant:
                     packet["resume_check"] = code
                     break
         outcomes = hermes_dispatch.feedback(projected.values())
@@ -1935,7 +1956,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (outcomes or timing_test or "timing" in packet)
+                (outcomes or timing_test or "timing" in packet or "mapping" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -1966,12 +1987,16 @@ class LocalRoom:
                 decision["timing_test"] = timing_test
             if "resume_check" in packet and not stale() and relevant:
                 decision["resume_check"] = packet["resume_check"]
+            if "mapping" in packet and not stale() and lead in packet["options"]:
+                decision["mapping"] = packet["mapping"]
             if preferred:
                 decision["reviewed_preference"] = preferred
             if relevant:
                 decision["pending"] = relevant
             if len(self.decisions) >= 256:
                 raise AccessDenied("investigation_view_limit")
+            if "mapping" in decision and item["evidence"] not in self.decisions:
+                self.mapping_bindings[item["evidence"]] = mapping
             if offered and item["evidence"] not in self.decisions:
                 self.planned_questions[item["evidence"]] = offered
             return self.decisions.setdefault(item["evidence"], decision)
@@ -2008,7 +2033,10 @@ class LocalRoom:
             questions, followups = self._questions(report, samples)
             orientation = values["orientation"]
             offered = self.planned_questions.pop(item["evidence"], ())
-            if not all(q in questions for q in offered):
+            binding = self.mapping_bindings.get(item["evidence"])
+            if (binding and binding != browser_sequences.mapping_request(report, item["tab"])) or not all(
+                q in questions for q in offered
+            ):
                 orientation = dict(orientation, supervision={})
                 item["routing"] = None
                 samples[-1] = dict(samples[-1], routing=None)
@@ -2152,9 +2180,15 @@ class LocalRoom:
                 if lead:
                     # A leaf page can nominate a previously discovered sibling.
                     # Do not resurrect an evidence-dependent request after withdrawal.
-                    if self.decisions.get(
-                        latest["evidence"]
-                    ) == decision and lead not in decision.get("pending", ()):
+                    live_mapping = (
+                        decision.get("mapping")
+                        and lead in field_review.MAPPING_ROLES
+                        and self.mapping_bindings.get(latest["evidence"])
+                        == browser_sequences.mapping_request(self.report, tab)
+                    )
+                    if self.decisions.get(latest["evidence"]) == decision and (
+                        live_mapping or lead not in decision.get("pending", ())
+                    ):
                         for url in available:
                             if (
                                 roles[url] == lead
@@ -2223,5 +2257,6 @@ class LocalRoom:
             self.extended_leases.clear()
             self.coverage = ViewCoverage()
             self.decisions.clear()
+            self.mapping_bindings.clear()
             self.samples = []
             self.report = None

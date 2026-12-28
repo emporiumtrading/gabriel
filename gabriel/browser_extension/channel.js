@@ -348,6 +348,17 @@ async function handle(message) {
       let processed=0;
       for (let index=start;index<queue.length;index++) {
         if (discovery && processed>=2) break;
+        // The first capture in a tick can change the supervisor's next
+        // request. Refresh the order without adding destinations or grants.
+        if (discovery && processed && session.local_investigation && !session.ai_review_enabled) {
+          stillCurrent(revision);
+          await current(selected);
+          const next=await request(session,"navigation-plan",{context:wireContext(selected)});
+          stillCurrent(revision);
+          if (validatePlan(next,selected)!==signature || next.monitoring_approved!==true)
+            throw new Error("Automatic scope changed.");
+          applyReviewHints(queue,index,layouts,next.pending_views);
+        }
         const destination=queue[index];
         stillCurrent(revision);
         if (Date.parse(plan.expires_at) <= Date.now()) throw new Error("Navigation grant expired. Stop and pair again.");
