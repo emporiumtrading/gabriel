@@ -39,3 +39,59 @@ SKILL_INPUTS = {
     "recovery_learning": ("review_recovery_baselines", "recovery"),
     "malware_memory_exploit": ("review_malware_memory_artifacts", "forensic_artifact"),
 }
+
+
+# Distinguish the evidence needed for a referral from the job that raised it.
+REFERRAL_DUTIES = {
+    "telemetry_health": "collector availability, signal loss, sensor intervals, parser drift, service validation and log delivery",
+    "alert_triage": "alarm and ticket deduplication, duplicate notifications, grouping, escalation and alert history",
+    "incident_scoping": "incident boundaries, impacted systems, earliest and latest events, session timing, order and duration",
+    "threat_intelligence": "external indicator validity and independent indicator records",
+    "threat_hunting": "observed behavior compared with a normal baseline, independent sources for timelines, authentication and recurrence",
+    "dfir_evidence": "custody transfers, acquisition digests, collection date, publisher provenance, receipts and acquisition integrity",
+    "detection_engineering": "expected versus observed rule matches, positive and negative controls, maintenance exception logic",
+    "exposure_vulnerability": "installed versus affected versions, inventory, shared hosting, reachability and asset severity",
+    "identity_access": "principal enrollment, entity identifiers, grants, expiry, planned changes and authorization records",
+    "cloud_supply_chain": "build provenance, release components, project boundaries and deployment manifests",
+    "response_remediation": "proposed action targets, service dependencies before isolation, containment and compensating controls",
+    "recovery_learning": "restored state, trusted recovery baselines, rollback and restore points",
+    "malware_memory_exploit": "sample comparison with known references and memory artifact interpretation",
+}
+
+# State the missing context when the short question could describe different records.
+REFERRAL_CONTEXT = {
+    "Verify any planned interruption": "Check whether the change had prior authorization.",
+    "Compare severity with the affected asset": "Determine the exposure of the asset.",
+    "Verify which entities share an identifier": "Resolve the principal and its enrolled device.",
+    "Compare scope with the approved project": "Check the deployment manifest for the project.",
+    "Request a second source for the timeline": "Look for independent behavioral observations.",
+    "Verify publisher and collection date": "Establish the provenance of the original collection.",
+    "Check for reassignment or shared hosting": "Verify current asset reachability and inventory.",
+    "Verify the administrative task and scope": "Confirm the operator had the required grant.",
+    "Check for authorized repackaging": "Check who had permission to make this change.",
+    "Compare source timestamps with ingestion time": "Reconstruct event order and duration for the affected systems.",
+    "Check for parser or rule drift": "Establish whether a sensor stopped delivering correctly parsed events before assessing rule quality.",
+    "Check rollback readiness": "Check whether a tested restore point can return the service to its trusted baseline.",
+    "Verify the approved restore point": "Identify the baseline for service recovery and validate the restored state.",
+    "Verify approved exception scope": "Check the authority and expiry of the exception grant.",
+    "Request an independent authentication record": "Look for a second behavioral source and repeat activity.",
+    "Request control plane audit records": "Confirm which principal exercised the privilege.",
+    "Verify legitimate instrumentation": "Check the authorization record for the operator.",
+    "Verify the proposed target and dependencies": "Check dependencies before containment.",
+    "Request service validation results": "Check whether the service resumed sending sensor records.",
+}
+
+
+def referral_prompt(options, question):
+    """Use fixed question text only, validated at the local queue boundary."""
+    duties = "; ".join(
+        role.replace("_", " ") + " handles " + REFERRAL_DUTIES[role]
+        for role in options
+    )
+    return (
+        "Choose a lead for a read-only evidence review. "
+        "Match the subject of the current question to the specialist duties. "
+        "Ignore prior assignments. Duties: " + duties
+        + ". Current question: " + question + ". "
+        + REFERRAL_CONTEXT.get(question, "") + " Who owns this task?"
+    )

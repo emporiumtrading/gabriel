@@ -115,6 +115,9 @@ def build(run_id, samples, report, recorded):
             lines.append(f'{report["token_reviews_omitted"]} additional token checks omitted.')
     for view in report["sources"]:
         plan = (view.get("routing") or {}).get("supervision", {})
+        if plan.get("specialist_question"):
+            from gabriel.identity.device_review import assignment_text
+            lines.append(f'{assignment_text(plan)} {cite([view["evidence"]])}')
         if plan.get("resume_question"):
             lines.append(f'Prior case question · {plan["resume_question"]} {cite([view["evidence"]])}')
     lines.extend(["", "Reported observations and open questions"])

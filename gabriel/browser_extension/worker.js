@@ -400,6 +400,11 @@ async function casePicker(expected,selectedId) {
           const plan=routes?.supervision;
           if (plan) node(panel,"p",(plan.lead ? "Gabriel · "+name(plan.lead)+" → "+name(plan.recipient) :
             plan.focus==="none" ? "Gabriel · No specialist task identified for this view" : "Gabriel · local rules used for this view")+" · "+plan.prior.length+" previous gaps · "+plan.gaps.length+" current gaps");
+          if (plan?.specialist_question) {
+            const q=plan.specialist_question;
+            const alternative=plan.lead&&plan.lead!==q.recipient ? " Gabriel also suggested "+name(plan.lead)+"." : "";
+            cite(node(panel,"p",name(q.sender)+" asked "+name(q.recipient)+" · "+q.step+"."+alternative),[view.evidence]);
+          }
           if (plan?.resume_question)
             cite(node(panel,"p","Prior case question · "+plan.resume_question),[view.evidence]);
           if (plan?.mapping)

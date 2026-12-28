@@ -307,6 +307,9 @@ def render(base, report, count):
         if plan:
             if plan.get("mapping") in MAPPING_GUIDANCE:
                 body += f'<p>Field verification at capture · {MAPPING_GUIDANCE[plan["mapping"]]} {cites([view["evidence"]])}</p>'
+            if plan.get("specialist_question"):
+                from gabriel.identity.device_review import assignment_text
+                body += f'<p>{escape(assignment_text(plan))} {cites([view["evidence"]])}</p>'
             if plan.get("resume_question"):
                 body += f'<p>Prior case question · {escape(plan["resume_question"])} {cites([view["evidence"]])}</p>'
             if plan.get("reviewed_preference"):

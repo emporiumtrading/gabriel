@@ -89,6 +89,7 @@ def validated(packet):
     if type(packet) is not dict or set(packet) - {
         "pending",
         "resume_check",
+        "question",
         "mapping",
         "token_review",
         "linked_use",
@@ -121,6 +122,16 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "question" in packet:
+        from gabriel.identity.device_review import QUESTION_OWNERS
+
+        if (
+            type(packet["question"]) is not str
+            or QUESTION_OWNERS.get(packet["question"]) not in packet.get("pending", ())
+            or packet["conflict"]
+            or packet.keys() - {"options", "prior", "gaps", "pending", "last", "conflict", "question"}
+        ):
+            raise ValueError("Invalid specialist question")
     if "linked_use" in packet and (
         type(packet["linked_use"]) is not str
         or packet["linked_use"] not in token_review.LINK_GUIDANCE
@@ -348,6 +359,10 @@ def serve(root, supervisor, stop):
                     "An open question is a routing priority only and requires fresh evidence. "
                     "Question owners among the available specialists: " + labels("pending") + "."
                 )
+            if "question" in packet:
+                from gabriel.identity.role_lessons import referral_prompt
+
+                summary = referral_prompt(options, packet["question"])
             if "resume_check" in packet:
                 from gabriel.identity.device_inquiries import RESUME_CHECKS
 

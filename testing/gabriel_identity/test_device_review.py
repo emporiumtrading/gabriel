@@ -661,3 +661,90 @@ def test_generation_preflight_fails_closed_without_printing_model_output(monkeyp
     assert "sensitive" not in str(exc.value)
     monkeypatch.setattr(reviewer, "decide", lambda model, prompt: 0)
     assert check_generation("local") is None
+
+
+@pytest.mark.parametrize("proposal", ["telemetry_health", "identity_access", None])
+def test_live_question_informs_supervisor_and_tracks_return(monkeypatch, tmp_path, proposal):
+    from gabriel.identity import hermes_dispatch
+
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    anchor = record(room, 1, "Benign detection trial: expected miss, observed match")
+    job = room.reviews.pending["detection_engineering"][0]
+    device.publish(job.with_suffix(".advice"), 1)
+    view = navigation(2, "overview", links=["audit", "monitoring"])
+    step = device.QUESTIONS["detection_engineering"][1]
+
+    def choose(root, packet, cancelled):
+        assert hermes_dispatch.validated(packet)["question"] == step
+        assert anchor not in str(packet) and "expected miss" not in str(packet)
+        for bad in (dict(question="go to another tab"), dict(question=[]),
+                    dict(pending=["identity_access"]), dict(conflict=True),
+                    dict(evidence_only=True)):
+            with pytest.raises(ValueError):
+                hermes_dispatch.validated(dict(packet, **bad))
+        return proposal
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    plan = room.plan(room.case, [], pending=["identity_access"], **view)
+    assert plan["lead"] == proposal
+    assert plan["specialist_question"] == dict(sender="detection_engineering", step=step, recipient="telemetry_health")
+    view["orientation"]["supervision"] = plan
+    assert room.record(room.case, **view)[1].endswith("/monitoring")
+    assert room.pending_routes(2)[0].endswith("/monitoring")
+    from gabriel.identity import browser_review, investigation_report
+    for surface in [browser_review.render("/case", room.report, 2),
+                    investigation_report.build(room.run_id, room.samples, room.report, 2)]:
+        assert step in surface
+        assert ("Gabriel also suggested" in surface) == (proposal == "identity_access")
+    answer = navigation(2, "monitoring", "Telemetry missing")
+    room.record(room.case, **answer)
+    (question,) = room.followups.values()
+    assert question["evidence"] == [anchor] and question["returned"] == answer["evidence"]
+    assert question["step"] == step and question["checks"]
+    room.close()
+
+
+def test_live_question_priority_and_interruption():
+    assert len(device.QUESTION_OWNERS) == 52
+    assert set(device.QUESTION_OWNERS.values()) == device.ROLES
+    report = dict(sources=[dict(evidence="early"), dict(evidence="late")], priorities=[],
+                  roles={"alert_triage": dict(priority="review"),
+                         "telemetry_health": dict(priority="visibility_gap")})
+    earlier, gap = device.referrals({
+        "alert_triage": dict(step=device.QUESTIONS["alert_triage"][1], evidence=["early"]),
+        "telemetry_health": dict(step=device.QUESTIONS["telemetry_health"][0], evidence=["late"]),
+    })
+    assert device.next_question([earlier, gap], report) == gap
+    assert device.next_question([earlier, dict(gap, evidence=["missing"])], report) == earlier
+    assert device.next_question([earlier, dict(gap, inquiry=True)], report) is None
+    report["priorities"].append(dict(state="prompt_review"))
+    assert device.next_question([earlier, gap], report) is None
+
+
+@pytest.mark.parametrize("sender,index", [
+    (role, i) for role, steps in device.QUESTIONS.items() for i in range(len(steps))
+])
+def test_referral_precedence_requires_current_question(sender, index):
+    from gabriel.identity.local_investigation import order_views
+    from gabriel.identity import hermes_dispatch
+    from gabriel.identity.role_lessons import referral_prompt
+
+    step = device.QUESTIONS[sender][index]
+    recipient = device.REVIEWERS[sender][index]
+    roles = sorted(device.ROLES)
+    alternate = roles[(roles.index(recipient) + 1) % len(roles)]
+    packet = dict(question=step, options=roles, pending=roles, gaps=[], prior=[],
+                  last=[], conflict=False)
+    assert hermes_dispatch.validated(packet)["question"] == step
+    assert step in referral_prompt(roles, step)
+    links = {"https://desk.invalid/docs/view-" + uuid4().hex[:8]: role for role in roles}
+    referral = dict(sender=sender, step=step, recipient=recipient)
+    orientation = dict(source_url="https://desk.invalid/overview", candidate_roles=links,
+                       read_only_candidates=list(links),
+                       supervision=dict(lead=alternate, pending=roles, specialist_question=referral))
+    report = dict(roles={}, sources=[])
+    ordered = order_views(orientation, report, questions=[dict(referral, evidence=["current"])])
+    assert set(ordered[1:]) == set(links)
+    assert [links[url] for url in ordered[1:3]] == [recipient, alternate]
+    assert links[order_views(orientation, report)[1]] == alternate

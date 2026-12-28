@@ -7,7 +7,55 @@ from uuid import uuid4
 from gabriel.identity.local_investigation import LocalRoom, ROLES
 
 
+def specialist_questions():
+    """Same candidates and gaps. Only the question changes between assignments."""
+    import os
+    from gabriel.identity.hermes_dispatch import request
+    from gabriel.identity.device_review import QUESTION_OWNERS
+    from gabriel.identity.local_investigation import order_views
+
+    tasks = {
+        "Check the last complete interval on each sensor": "telemetry_health",
+        "Group duplicate notifications by source ID": "alert_triage",
+        "Compare earliest and latest verified events": "incident_scoping",
+        "Check the indicator validity period": "threat_intelligence",
+        "Compare observed behavior with a normal baseline": "threat_hunting",
+        "Trace custody transitions": "dfir_evidence",
+        "Compare expected and observed matches": "detection_engineering",
+        "Compare installed and affected versions": "exposure_vulnerability",
+        "Verify the access grant and expiry": "identity_access",
+        "Compare build provenance with the release": "cloud_supply_chain",
+        "Verify the proposed target and dependencies": "response_remediation",
+        "Compare restored state with a trusted baseline": "recovery_learning",
+        "Compare the sample with a known reference": "malware_memory_exploit",
+    }
+    assert set(tasks.values()) == set(ROLES)
+    if sys.argv[1:] == ["--remaining"]:
+        tasks = {q: owner for q, owner in QUESTION_OWNERS.items() if q not in tasks}
+        assert len(tasks) == 39
+    options, questions = sorted(ROLES), list(tasks)
+    SystemRandom().shuffle(options)
+    SystemRandom().shuffle(questions)
+    base = "https://desk.invalid/"
+    links = {base + "docs/view-" + uuid4().hex[:8]: role for role in options}
+    results = []
+    for question in questions:
+        assert QUESTION_OWNERS[question] == tasks[question]
+        packet = dict(options=options, pending=options, gaps=options, prior=[],
+                      last=[], conflict=False, question=question)
+        lead = request(os.environ["GABRIEL_HERMES_QUEUE"], packet, lambda: False)
+        orientation = dict(source_url=base + "overview", read_only_candidates=list(links),
+                           candidate_roles=links, supervision=dict(lead=lead, pending=options))
+        views = order_views(orientation, dict(roles={}, sources=[]))
+        assert set(views[1:]) == set(links)
+        results.append(dict(question=question, expected=tasks[question], lead=lead, first=links[views[1]]))
+    print(json.dumps(dict(options=options, decisions=results)))
+    assert all(r["expected"] == r["lead"] == r["first"] for r in results)
+
+
 def trial():
+    if sys.argv[1:] in (["--questions"], ["--remaining"]):
+        return specialist_questions()
     roles = sorted(ROLES)
     full_team = sys.argv[1:] == ["--team"]
     identity = full_team or sys.argv[1:] == ["--identity"]

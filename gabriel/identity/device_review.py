@@ -181,6 +181,47 @@ REVIEWERS = {
 }
 
 
+QUESTION_OWNERS = {
+    step: REVIEWERS[sender][index]
+    for sender, steps in QUESTIONS.items()
+    for index, step in enumerate(steps)
+}
+
+
+def assignment_text(plan):
+    question = plan["specialist_question"]
+    sender = question["sender"].replace("_", " ").title()
+    recipient = question["recipient"].replace("_", " ").title()
+    text = f'{sender} asked {recipient} · {question["step"]}.'
+    if plan.get("lead") and plan["lead"] != question["recipient"]:
+        text += f' Gabriel also suggested {plan["lead"].replace("_", " ").title()}.'
+    return text
+
+
+def next_question(offered, report):
+    """Keep active investigations ahead of ordinary specialist referrals."""
+    if not offered or any(
+        q.get("inquiry") or q.get("challenge") or q.get("handoff") for q in offered
+    ):
+        return None
+    if any(item["state"] == "prompt_review" for item in report["priorities"]):
+        return None
+    by_ref = {s["evidence"]: i for i, s in enumerate(report["sources"])}
+    candidates = [
+        q for q in offered
+        if q["step"] in QUESTIONS.get(q["sender"], ())
+        and QUESTION_OWNERS[q["step"]] == q["recipient"]
+        and q["evidence"] and set(q["evidence"]) <= by_ref.keys()
+    ]
+    if candidates:
+        return min(candidates, key=lambda q: (
+            {"urgent_review": 0, "visibility_gap": 1, "review": 2}.get(
+                report["roles"][q["sender"]]["priority"], 3
+            ),
+            min(by_ref[ref] for ref in q["evidence"]),
+        ))
+
+
 def referrals(ready):
     for sender, answer in ready.items():
         index = QUESTIONS[sender].index(answer["step"])

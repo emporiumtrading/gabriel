@@ -60,6 +60,10 @@ def main():
             "resume-checks",
             "resume-identity",
             "resume-team",
+            "live-questions",
+            "remaining-questions",
+            "new-assignments",
+            "transfer-assignments",
             "audit-approved",
             "audit-denied",
             "audit-unrelated",
@@ -128,6 +132,9 @@ def main():
         TemporaryDirectory() as memory,
         Supervisor(args.image, args.model, memory, uuid4().hex, ["workbench"]) as agent,
     ):
+        if args.variant in {"new-assignments", "transfer-assignments"}:
+            from testing.gabriel_browser.assignment_exam import evaluate
+            return evaluate(agent, transfer=args.variant == "transfer-assignments")
         stop = Event()
         thread = Thread(target=serve, args=(Path(priority), agent, stop))
         service = subprocess.Popen(
@@ -141,11 +148,13 @@ def main():
         )
         try:
             thread.start()
-            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team"}:
+            if args.variant in {"resume-routes", "resume-checks", "resume-identity", "resume-team", "live-questions", "remaining-questions"}:
                 modes = {
                     "resume-checks": ["--checks"],
                     "resume-identity": ["--identity"],
                     "resume-team": ["--team"],
+                    "live-questions": ["--questions"],
+                    "remaining-questions": ["--remaining"],
                 }.get(args.variant, args.role_order)
                 subprocess.run([
                     "docker", "run", "--rm", "--pull=never", "--network=none",

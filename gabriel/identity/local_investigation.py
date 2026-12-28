@@ -143,6 +143,12 @@ def order_views(orientation, report, tab=None, *, questions=()):
     }
 
     inquiries = {q["recipient"] for q in questions if q.get("inquiry")}
+    question = plan.get("specialist_question")
+    # Require the live referral too. A cached routing decision alone is insufficient.
+    target = next((
+        q["recipient"] for q in questions
+        if question and all(q.get(key) == question[key] for key in ("sender", "step", "recipient"))
+    ), None)
 
     def priority(link):
         role = hinted_role(link, orientation.get("candidate_roles", {}))
@@ -152,6 +158,8 @@ def order_views(orientation, report, tab=None, *, questions=()):
             return -1
         if role in inquiries:
             return -0.875 if role == lead else -0.75
+        if target and role == target:
+            return -0.625
         if lead and role == lead:
             return -0.5
         if role in delegated:
@@ -1656,6 +1664,7 @@ class LocalRoom:
         self.mapping_bindings = {}
         self.token_bindings = {}
         self.link_bindings = {}
+        self.referral_bindings = {}
         self.tab_versions = defaultdict(int)
         self.followups = {}
         self.planned_questions = {}
@@ -1974,6 +1983,15 @@ class LocalRoom:
         outcomes = hermes_dispatch.feedback(projected.values())
         if outcomes:
             packet["returns"] = outcomes
+        referral = None
+        if offered and focus == "route" and not packet["conflict"] and not (
+            packet.keys() - {"options", "prior", "gaps", "pending", "last", "conflict"}
+        ):
+            from gabriel.identity.device_review import next_question
+
+            referral = next_question(offered, report)
+            if referral:
+                packet["question"] = referral["step"]
         lead = (
             hermes_dispatch.request(
                 self.queue,
@@ -2009,7 +2027,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (outcomes or timing_test or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
+                (referral or outcomes or timing_test or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -2030,6 +2048,11 @@ class LocalRoom:
                 and self.audit_visits.get(item["tab"]) == inquiry
             ):
                 decision["transfer_inquiry"] = inquiry
+            if referral and referral in offered and not stale():
+                decision["specialist_question"] = dict(
+                    sender=referral["sender"], step=referral["step"],
+                    recipient=referral["recipient"],
+                )
             if questions and not stale():
                 choices = browser_comparisons.path_choices(questions)
                 if choices:
@@ -2063,6 +2086,8 @@ class LocalRoom:
                 self.token_bindings[item["evidence"]] = token
             if "mapping" in decision and item["evidence"] not in self.decisions:
                 self.mapping_bindings[item["evidence"]] = mapping
+            if "specialist_question" in decision and item["evidence"] not in self.decisions:
+                self.referral_bindings[item["evidence"]] = referral
             if offered and item["evidence"] not in self.decisions:
                 self.planned_questions[item["evidence"]] = offered
             return self.decisions.setdefault(item["evidence"], decision)
@@ -2250,7 +2275,10 @@ class LocalRoom:
             if latest:
                 decision = (latest.get("routing") or {}).get("supervision", {})
                 lead = decision.get("lead")
-                if lead:
+                requested = self.referral_bindings.get(latest["evidence"])
+                if requested not in questions or not decision.get("specialist_question"):
+                    requested = None
+                if lead or requested:
                     # A leaf page can nominate a previously discovered sibling.
                     # Do not resurrect an evidence-dependent request after withdrawal.
                     live_mapping = (
@@ -2259,7 +2287,11 @@ class LocalRoom:
                         and self.mapping_bindings.get(latest["evidence"])
                         == browser_sequences.mapping_request(self.report, tab)
                     )
-                    if decision.get("linked_use"):
+                    if decision.get("specialist_question"):
+                        current = bool(requested and lead)
+                        if not current:
+                            lead = None
+                    elif decision.get("linked_use"):
                         binding = self.link_bindings.get(latest["evidence"])
                         current = binding and any(d.get("identity_link")==binding for d in self.report["deliveries"])
                     elif decision.get("token_review"):
@@ -2279,6 +2311,7 @@ class LocalRoom:
                             offered.items(),
                             key=lambda entry: (
                                 not any(q.get("inquiry") for q in entry[1]),
+                                requested not in entry[1],
                                 roles[entry[0]] != lead,
                             ),
                         )
@@ -2338,5 +2371,6 @@ class LocalRoom:
             self.mapping_bindings.clear()
             self.token_bindings.clear()
             self.link_bindings.clear()
+            self.referral_bindings.clear()
             self.samples = []
             self.report = None
