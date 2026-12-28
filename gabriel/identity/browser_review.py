@@ -189,6 +189,16 @@ def render(base, report, count):
             body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
         if report["deliveries_omitted"]:
             body += f'<p>{report["deliveries_omitted"]} additional transfer groups omitted.</p>'
+    if report.get("traces"):
+        body += "<h3>Reported system traces</h3><p>Verify service dependencies and clocks before inferring movement.</p>"
+        for i, trace in enumerate(report["traces"], 1):
+            body += f'<p>Trace {i} · {escape(trace["summary"])} {cites(trace["evidence"])}</p>'
+            for step in trace["steps"]:
+                body += (
+                    f'<p>{escape(step["description"])} {cites(step["evidence"])}</p>'
+                )
+        if report["traces_omitted"]:
+            body += f'<p>{report["traces_omitted"]} additional traces omitted.</p>'
     if report.get("timing_checks"):
         body += "<h3>Timing hypotheses</h3><p>A timing match alone does not establish cause or intent.</p>"
         for entry in report["timing_checks"]:

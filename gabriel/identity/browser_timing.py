@@ -167,6 +167,9 @@ def streams(samples):
     groups = defaultdict(list)
     for sample in samples:
         for event in sample.get("reported_events", ()):
+            if "span_id" in event["subjects"]:
+                # Respect explicit branches instead of assuming a linear session.
+                continue
             subjects = event["subjects"]
             field = next((f for f in ("trace_id", "logon_id") if f in subjects), None)
             if not field:

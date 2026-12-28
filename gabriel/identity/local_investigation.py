@@ -8,6 +8,7 @@ from gabriel.identity import (
     browser_delivery,
     browser_timing,
     browser_sequences,
+    browser_traces,
     browser_comparisons,
 )
 from gabriel.identity.role_lessons import SKILL_INPUTS
@@ -200,6 +201,13 @@ def visible_rows(content):
         row = line.lstrip("\t")
         prefix = len(line) - len(row)
         if prefix not in (1, 2) or len(row) > 1024:
+            if (
+                header
+                and kind == "console_activity"
+                and "span_id" in header
+                and prefix == 1
+            ):
+                yield "span_gap", {}
             if header and kind == "transfer_record" and prefix == 1:
                 yield "transfer_gap", {}
             header = None
@@ -208,6 +216,13 @@ def visible_rows(content):
         if not 2 <= len(cells) <= 16 or any(
             not x or len(x) > 160 or not x.isprintable() for x in cells
         ):
+            if (
+                header
+                and kind == "console_activity"
+                and "span_id" in header
+                and prefix == 1
+            ):
+                yield "span_gap", {}
             if header and kind == "transfer_record" and prefix == 1:
                 yield "transfer_gap", {}
             header = None
@@ -228,6 +243,13 @@ def visible_rows(content):
             kind = None
             names = [COLUMN_ALIASES.get(x, x) for x in cells]
             header = names if len(names) == len(set(names)) else None
+        elif (
+            header
+            and kind == "console_activity"
+            and "span_id" in header
+            and len(cells) != len(header)
+        ):
+            yield "span_gap", {}
         elif header and kind == "transfer_record" and len(cells) != len(header):
             yield "transfer_gap", {}
         elif header and len(cells) == len(header):
@@ -425,7 +447,22 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     comparison_claims = []
     transfers = []
     transfer_gap = False
+    span_gap = False
+    incomplete_traces = set()
+
+    def missing_span(row):
+        nonlocal span_gap
+        if "span_id" in row:
+            try:
+                incomplete_traces.add(browser_table_facts.trace_key(case, row))
+            except ValueError:
+                span_gap = True
+
     for reported_kind, row in visible_rows(content):
+        if reported_kind == "span_gap":
+            span_gap = True
+            table_stats["skipped"] += 1
+            continue
         if reported_kind == "transfer_gap":
             transfer_gap = True
             table_stats["skipped"] += 1
@@ -446,6 +483,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                         case, row, when
                     )
             except (ValueError, InvalidIdentityInput, OverflowError):
+                missing_span(row)
                 transfer_gap |= reported_kind == "transfer_record"
                 table_stats["skipped"] += 1
                 continue
@@ -461,6 +499,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 id=str(uuid5(UUID(evidence), "activity/" + str(len(facts)))),
             )
             if not append(fact):
+                missing_span(row)
                 transfer_gap |= reported_kind == "transfer_record"
                 table_stats["skipped"] += 1
                 continue
@@ -675,6 +714,10 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         transfers=transfers,
         transfer_gap=transfer_gap,
         reported_events=reported_events,
+        span_gap=span_gap,
+        incomplete_traces=sorted(incomplete_traces),
+        has_spans=bool(incomplete_traces)
+        or any("span_id" in e["subjects"] for e in reported_events),
         comparison_claims=comparison_claims,
         table_states=table_states,
         alert_rows=alert_rows,
@@ -1262,10 +1305,12 @@ def coordinate(case, samples):
     findings = browser_sequences.reconstruct(samples, include_witnesses=True)
     comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
+    traces = browser_traces.assess(samples)
     deliveries = browser_delivery.assess(samples)
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))
+        + list(browser_traces.questions(traces[:4]))
         # Preserve both measurements for replay while delegating the current question.
         + browser_timing.open_questions(timing_checks)[:4]
         + [
@@ -1283,6 +1328,8 @@ def coordinate(case, samples):
     )[:16]
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
+        traces=traces[:16],
+        traces_omitted=max(0, len(traces) - 16),
         timing_checks=timing_checks,
         deliveries=deliveries[:32],
         deliveries_omitted=max(0, len(deliveries) - 32),
@@ -1293,11 +1340,13 @@ def coordinate(case, samples):
             priorities,
             conflicts
             + [d for d in deliveries if d["state"] == "disputed"]
+            + [t for t in traces if t["state"] == "disputed"]
             + [
                 c
                 for c in comparisons
                 if c["state"] == "disputed" and c["owner"] != "incident_scoping"
             ],
+            traces=traces,
         ),
         priorities=priorities,
         roles=roles,
@@ -1372,7 +1421,12 @@ def retain_views(samples, *, supporting=()):
         unique = sum(occurrences[x] == 1 for x in features[i])
         linked = any(len(sites[k]) > 1 for k in sample["keys"])
         return (
-            bool(sample.get("transfers") or sample.get("transfer_gap")),
+            bool(
+                sample.get("transfers")
+                or sample.get("transfer_gap")
+                or sample.get("has_spans")
+                or sample.get("span_gap")
+            ),
             unique,
             sample["evidence"] in supporting,
             linked,
@@ -1385,6 +1439,8 @@ def retain_views(samples, *, supporting=()):
     retained = samples[:victim] + samples[victim + 1 :]
     # A lost contradiction must never upgrade a delivery into a match.
     lost = samples[victim]
+    if lost.get("has_spans") or lost.get("span_gap") or lost.get("span_evicted"):
+        retained[-1] = dict(retained[-1], span_evicted=True)
     if (
         lost.get("transfers")
         or lost.get("transfer_gap")
@@ -1397,6 +1453,8 @@ def retain_views(samples, *, supporting=()):
 def update_views(samples, item, *, supporting=()):
     key = item["tab"], item["page"]
     prior = [s for s in samples if (s["tab"], s["page"]) != key]
+    if any(s.get("span_evicted") for s in samples):
+        item = dict(item, span_evicted=True)
     if any(s.get("transfer_evicted") for s in samples):
         item = dict(item, transfer_evicted=True)
     return retain_views(prior + [item], supporting=supporting)
@@ -1675,6 +1733,11 @@ class LocalRoom:
         ]
         if current_tests:
             packet["timing"] = current_tests[0]["result"]
+        for group in report["traces"]:
+            if item["evidence"] in group["evidence"]:
+                packet["trace_state"] = group["state"]
+                packet["conflict"] |= group["state"] == "disputed"
+                break
         for group in report.get("deliveries", ()):
             if item["evidence"] in group["evidence"]:
                 packet["transfer"] = group["state"]

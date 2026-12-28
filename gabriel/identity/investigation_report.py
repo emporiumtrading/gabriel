@@ -159,7 +159,17 @@ def build(run_id, samples, report, recorded):
 
     lines.extend(["", "Event reconstruction and competing explanations"])
     sequences = browser_sequences.reconstruct(samples, include_scope=True)
-    if not sequences:
+    if report.get("traces"):
+        lines.append(
+            "Reported system traces · Verify service dependencies and clocks before inferring movement."
+        )
+        for i, trace in enumerate(report["traces"], 1):
+            lines.append(f'Trace {i} · {trace["summary"]} {cite(trace["evidence"])}')
+            for step in trace["steps"]:
+                lines.append(f'  {step["description"]} {cite(step["evidence"])}')
+        if report["traces_omitted"]:
+            lines.append(f'{report["traces_omitted"]} additional traces omitted.')
+    if not sequences and not report.get("traces"):
         lines.append(
             "No supported cross-tab sequence. Obtain independent timestamps and identifiers."
         )

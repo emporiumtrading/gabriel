@@ -7,9 +7,10 @@ import {once} from "node:events";
 import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
+const distributed=["relay","collision","orphan","branching"].includes(variant);
 const timing=["sync","retry","shuffled","reordered"].includes(variant);
 const delivery=["delivered","mismatch","refused","permitted"].includes(variant);
-assert(timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
+assert(distributed||timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
 for(const [dir,name] of [[queue,"DEVICE"],[priority,"HERMES"]]) {
   if(!dir) continue;
@@ -48,7 +49,7 @@ const sources=[
   {overview:"Warehouse inventory",assets:"Current holdings",audit:change+"Yes",history:event("Authentication",1,"Success"),reports:"Weekly summary",details:"Source inventory",traffic:"Overview",alerts:"Overview",trends:"Quarterly chart",metrics:"Archive index",reference:finalRecord},
   {overview:"Batch processing",logs:event("File",6),events:event("Process",4),cloud:"Overview",policies:"Overview",devices:"Overview"}
 ];
-if (variant==="vault"||delivery||timing){
+if (variant==="vault"||delivery||timing||distributed){
   const archive="unit-"+randomUUID().slice(0,8);
   const source="\t\tHost\tLog source\tCoverage\n\t"+archive+"\tJournal\t";
   sources[0].overview+="\n"+source+"Available";
@@ -95,6 +96,41 @@ if(timing){
   sources[1].events="Application inventory";
   sources[0].traffic="Throughput review";
   sources[0].reference=observation("authentication");
+}
+const challenge=[];
+const spans=Array.from({length:7},()=>randomUUID().replaceAll("-","").slice(0,16));
+const services=Array.from({length:7},()=>"svc-"+randomUUID().slice(0,8));
+if(distributed){
+  // A job coordinator fans out to workers. Arrival order differs from event time.
+  function span(id,parent,category,minute,outcome="Observed"){
+    const stamp="2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z";
+    return "\t\ttrace.id\tspan.id\tParentSpanId\tHostname\tAccount\tTimestamp\tCategory\tOutcome\n\t"+
+       [trace,spans[id],parent===null?"root":spans[parent],services[id],id===3?"operator-81":"job-90",stamp,category,outcome].join("\t");
+  }
+  if(variant==="branching"){
+    // Build the expected tree before any captures. Only event rows reach the room.
+    const sites=[[0,"reference"],[1,"events"],[1,"logs"],[0,"history"],[0,"traffic"],[1,"overview"],[0,"overview"]];
+    const kinds=["Process","File","Network","Authentication"];
+    const blocked=Boolean(randomInt(2));
+    for(let id=0;id<7;id++){
+      const [tab,page]=sites.splice(id===6?0:randomInt(sites.length-1),1)[0];
+      const parent=id?randomInt(id):null;
+      const kind=kinds[randomInt(kinds.length)];
+      const outcome=id===6&&blocked?"Blocked":"Observed";
+      challenge.push({tab,page,parent:parent===null?null:parent+1,category:kind.toLowerCase(),outcome:outcome.toLowerCase()});
+      const row=span(id,parent,kind,id+1,outcome);
+      sources[tab][page]=page==="overview"?sources[tab][page]+"\n"+row:row;
+    }
+  }else{
+    sources[0].overview+="\n"+span(3,1,"Network",10);
+    sources[1].overview+="\n"+span(2,0,"File",6);
+    sources[2].overview+="\n"+span(0,null,"Authentication",1,"Success");
+    sources[0].history="Quarterly totals";
+    sources[0].traffic="Service directory";
+    sources[1].logs=variant==="collision"?span(1,0,"Process",3):"Batch log";
+    sources[1].events="Worker utilization";
+    sources[0].reference=variant==="orphan"?span(1,4,"Process",3):span(1,0,"Process",3,variant==="collision"?"Blocked":"Observed");
+  }
 }
 const job=randomUUID();
 if(delivery){
@@ -199,11 +235,40 @@ try {
   console.log(JSON.stringify({variant,visits,...evidence,...(timing?{minutes,blocked}:{})}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
-  assert.deepEqual(output.coverage,{candidates:delivery?22:(timing||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
+  assert.deepEqual(output.coverage,{candidates:delivery?22:(timing||distributed||variant==="vault")?20:15,uncaptured:0,unassigned:0,roles:{}});
   const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
-  if(timing){
+  if(distributed){
+    if(queue) assert.equal(output.ready,13);
+    assert.equal(output.pending,0);
+    assert.deepEqual(output.trace_history[0],[1,["incomplete"]]);
+    assert(![...services,...spans,"operator-81","job-90"].some(x=>report.includes(x)));
+    const [group]=output.traces;
+    assert.equal(output.traces.length,1);
+    assert(group.cited.includes(decisive));
+    assert(report.includes("Reported system traces"));
+    if(variant==="branching"){
+      const interrupted=challenge.at(-1).outcome==="blocked";
+      assert.equal(group.state,interrupted?"interrupted":"identity_change");
+      assert.equal(group.owner,interrupted?"threat_hunting":"identity_access");
+      assert.deepEqual(group.steps,challenge.map(({tab,page,...step})=>({
+        ...step,cited:[visits.findIndex(([t,p])=>t===tab&&p===page)+1]
+      })));
+    }else if(variant==="relay"){
+      assert.equal(group.state,"identity_change");
+      assert.equal(group.owner,"identity_access");
+      assert.deepEqual(group.steps.map(x=>x.parent),[null,1,1,2]);
+      assert.deepEqual(group.steps.map(x=>x.category),["authentication","process","file","network"]);
+      assert.deepEqual(group.steps.map(x=>x.cited),[[3],[decisive],[2],[1]]);
+      assert(report.includes("4. from step 2"));
+    }else{
+      assert.equal(group.state,variant==="orphan"?"incomplete":"disputed");
+      assert.equal(group.steps.length,0);
+      assert(!report.includes("from step"));
+      if(variant==="collision")assert(output.trace_history.some(([,states])=>states.includes("identity_change")));
+    }
+  }else if(timing){
     if(queue){
       assert.equal(output.ready,13);
       assert(output.tests.length>=1);

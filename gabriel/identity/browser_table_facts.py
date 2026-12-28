@@ -244,6 +244,11 @@ EVENT_COLUMNS = {
     "process_name": "program",
     "process.name": "program",
     "processname": "program",
+    "span.id": "span_id",
+    "spanid": "span_id",
+    "parent.span.id": "parent_span_id",
+    "parent_span.id": "parent_span_id",
+    "parentspanid": "parent_span_id",
     "trace.id": "trace_id",
     "traceid": "trace_id",
     "logonid": "logon_id",
@@ -265,11 +270,22 @@ def event_header(cells):
     if (
         len(names) == len(set(names))
         and required <= set(names)
-        and set(names) <= required | {"account", "program", "trace_id", "logon_id"}
+        and set(names)
+        <= required
+        | {"account", "program", "trace_id", "logon_id", "span_id", "parent_span_id"}
+        and ("parent_span_id" not in names or "span_id" in names)
+        and ("span_id" not in names or {"trace_id", "parent_span_id"} <= set(names))
         and not {"trace_id", "logon_id"} <= set(names)
     ):
         return names
     return None
+
+
+def trace_key(case, row):
+    trace = row.get("trace_id", "").lower()
+    if not re.fullmatch(r"[0-9a-f]{32}", trace) or not int(trace, 16):
+        raise ValueError("Invalid trace identifier")
+    return alias(case, "trace_id", trace)
 
 
 def event_row(case, row, when):
@@ -318,10 +334,15 @@ def event_row(case, row, when):
     # Accept only telemetry identifiers. Generic browser sessions and tokens
     # are not valid correlation keys.
     if "trace_id" in row:
-        trace = row["trace_id"].lower()
-        if not re.fullmatch(r"[0-9a-f]{32}", trace) or not int(trace, 16):
-            raise ValueError("Invalid trace identifier")
-        subjects["trace_id"] = alias(case, "trace_id", trace)
+        subjects["trace_id"] = trace_key(case, row)
+    for field in ("span_id", "parent_span_id"):
+        if field in row:
+            value = row[field].lower()
+            if field == "parent_span_id" and value == "root":
+                continue
+            if not re.fullmatch(r"[0-9a-f]{16}", value) or not int(value, 16):
+                raise ValueError("Invalid span identifier")
+            subjects[field] = alias(case, "span_id", value)
     if "logon_id" in row:
         logon = row["logon_id"].lower()
         if not re.fullmatch(r"0x[0-9a-f]{1,16}", logon) or int(logon, 16) in {

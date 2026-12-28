@@ -17,6 +17,9 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False):
     streams = defaultdict(list)
     for sample in samples:
         for event in sample.get("reported_events", ()):
+            if "span_id" in event["subjects"]:
+                # Respect explicit branches instead of assuming a linear session.
+                continue
             for field in BINDINGS:
                 if field in event["subjects"]:
                     # A row belongs to one stream. An account or program
@@ -156,7 +159,7 @@ def questions(findings):
         )
 
 
-def brief(findings, priorities, conflicts):
+def brief(findings, priorities, conflicts, traces=()):
     # Never infer an attack or clear a case from event order alone.
     prompt = [q for q in priorities if q["state"] == "prompt_review"]
     blocked = [f for f in findings if f["state"] == "disputed"]
@@ -169,6 +172,10 @@ def brief(findings, priorities, conflicts):
         action = "Reconcile sources"
         text = "Resolve competing records before extending the timeline."
         basis = blocked + conflicts
+    elif any(t["steps"] for t in traces):
+        action = "Review cross-system trace"
+        text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."
+        basis = [t for t in traces if t["steps"]]
     elif findings:
         action = "Investigate sequence"
         text = "Compare the reported event order with authorized activity. Timing alone cannot establish causation or data loss."

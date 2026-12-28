@@ -434,6 +434,15 @@ async function casePicker(expected,selectedId) {
             cite(node(panel,"p",item.summary),item.evidence);
           if (r.deliveries_omitted) node(panel,"p",r.deliveries_omitted+" additional transfer groups omitted.");
         }
+        if (r.traces?.length) {
+          node(panel,"h3","Reported system traces");
+          node(panel,"p","Verify service dependencies and clocks before inferring movement.");
+          for(const [i,trace] of r.traces.entries()){
+            cite(node(panel,"strong","Trace "+(i+1)+" · "+trace.summary),trace.evidence);
+            for(const step of trace.steps) cite(node(panel,"p",step.description),step.evidence);
+          }
+          if(r.traces_omitted) node(panel,"p",r.traces_omitted+" additional traces omitted.");
+        }
         if (r.timing_checks?.length) {
           node(panel,"h3","Timing hypotheses");
           node(panel,"p","A timing match alone does not establish cause or intent.");
@@ -452,7 +461,7 @@ async function casePicker(expected,selectedId) {
         node(panel,"h3","Across tabs");
         for (const c of r.alert_conflicts||[]) cite(node(panel,"p",c.challenge),c.evidence);
         if (r.comparisons_omitted) node(panel,"p",r.comparisons_omitted+" additional comparisons omitted.");
-        if (!r.correlations.length && !r.comparisons?.length && !r.deliveries?.length && !r.timing_checks?.length) node(panel,"p","No shared identifiers observed yet.");
+        if (!r.correlations.length && !r.comparisons?.length && !r.deliveries?.length && !r.timing_checks?.length && !r.traces?.length) node(panel,"p","No shared identifiers observed yet.");
         for (const c of r.correlations) cite(node(panel,"p",c.distinct_sites+" sites · "+c.challenge),c.evidence);
         if (r.device_reviews) {
           const {pending,results}=r.device_reviews;

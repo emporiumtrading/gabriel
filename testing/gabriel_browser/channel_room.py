@@ -12,6 +12,7 @@ from gabriel.identity.local_investigation import LocalRoom
 def serve(room):
     refs = []
     leads = []
+    trace_history = []
     for line in sys.stdin:
         req = json.loads(line)
         tab = req["tab"]
@@ -43,6 +44,10 @@ def serve(room):
                 orientation["supervision"] = plan
                 leads.append([plan["focus"], plan["lead"]])
             result = dict(investigation_views=room.record(room.case, **args))
+            if room.report["traces"]:
+                states = [x["state"] for x in room.report["traces"]]
+                if not trace_history or trace_history[-1][1] != states:
+                    trace_history.append([len(refs), states])
         elif op == "hints":
             result = room.pending_routes(tab)
         elif op == "authorize":
@@ -66,6 +71,24 @@ def serve(room):
                     )
                 ),
                 decisions=leads,
+                trace_history=trace_history,
+                traces=[
+                    dict(
+                        state=t["state"],
+                        owner=t["owner"],
+                        cited=[refs.index(r) + 1 for r in t["evidence"]],
+                        steps=[
+                            dict(
+                                parent=s["parent"],
+                                category=s["category"],
+                                outcome=s["outcome"],
+                                cited=[refs.index(r) + 1 for r in s["evidence"]],
+                            )
+                            for s in t["steps"]
+                        ],
+                    )
+                    for t in report["traces"]
+                ],
                 tests=[
                     dict(
                         result=x["result"],

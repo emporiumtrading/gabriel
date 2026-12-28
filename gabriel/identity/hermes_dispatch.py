@@ -6,7 +6,7 @@ import re
 import time
 import subprocess
 from uuid import uuid4
-from gabriel.identity import browser_timing
+from gabriel.identity import browser_timing, browser_traces
 
 ROLES = frozenset(
     "telemetry_health alert_triage incident_scoping threat_intelligence threat_hunting dfir_evidence detection_engineering exposure_vulnerability identity_access cloud_supply_chain response_remediation recovery_learning malware_memory_exploit".split()
@@ -53,6 +53,15 @@ TRANSFER_GUIDANCE = {
 
 
 def validated(packet):
+    if (
+        type(packet) is dict
+        and "trace_state" in packet
+        and (
+            type(packet["trace_state"]) is not str
+            or packet["trace_state"] not in browser_traces.GUIDANCE
+        )
+    ):
+        raise ValueError("Unknown trace state")
     if type(packet) is dict and set(packet) == {"revise", "original", "band"}:
         browser_timing.revision_options(
             packet["revise"], packet["original"], packet["band"]
@@ -74,6 +83,7 @@ def validated(packet):
         "pending",
         "returns",
         "transfer",
+        "trace_state",
         "timing",
         "evidence_only",
     } != {
@@ -250,6 +260,8 @@ def serve(root, supervisor, stop):
             )
             if packet.get("timing"):
                 summary += ". " + browser_timing.GUIDANCE[packet["timing"]]
+            if packet.get("trace_state"):
+                summary += ". " + browser_traces.GUIDANCE[packet["trace_state"]][1]
             if packet.get("transfer"):
                 summary += ". " + TRANSFER_GUIDANCE[packet["transfer"]]
             if packet.get("evidence_only"):

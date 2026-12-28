@@ -3022,14 +3022,15 @@ def generated_supervisor(tmp_path,monkeypatch,request):
 
 
 @pytest.mark.parametrize("purpose",["investigation","performance_test"])
-@pytest.mark.parametrize("include_trace,include_delivery,peer_review",[(False,False,False),(True,False,False),(False,True,False),(True,False,True)])
-def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace,include_delivery,peer_review):
+@pytest.mark.parametrize("include_trace,include_delivery,peer_review,distributed",[(False,False,False,False),(True,False,False,False),(False,True,False,False),(True,False,True,False),(False,False,False,True)])
+def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace,include_delivery,peer_review,distributed):
     case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])+'/connect-tab'
     csrf={'csrf':csrf_token}
     transfer_refs = {}
+    span_refs = {}
     peers=[]
     assert call(server,path+'/feed',cookie=cookie)[0]==403
     status,html,_=call(server,path,cookie=cookie)
@@ -3062,6 +3063,11 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                if not index else
                '\n\t\tHost\tResponse check\tPassed\n\tfixture-01\tDependencies\tNo'
                '\n\t\tHost\tRecovery check\tResult\tBaseline\n\tfixture-01\tRestore\tFail\tStale')
+        if distributed:
+            parent="ad"*8 if index else "root"
+            span="cd"*8 if index else "ad"*8
+            text += "\n\t\tHost\tTraceId\tSpanId\tParentSpanId\tTimestamp\tCategory\tOutcome\tAccount"
+            text += f'\n\tserver-{index}\t{"cb"*16}\t{span}\t{parent}\t2025-01-01T00:0{index}:00Z\tProcess\tObserved\taccount-{index}'
         if include_delivery:
             side = 'receiver\treceived' if index else 'sender\tsent'
             text += ('\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes'
@@ -3072,6 +3078,8 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                 text += f'\n\tfixture-01\t{"ba"*16}\t2025-01-01T00:0{minute}:00Z\t{category}\tObserved\toperator-42'
         code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
         assert code==200
+        if distributed:
+            span_refs[index]=response["result"]["evidence_id"]
         if include_delivery:
             transfer_refs["Receiver" if index else "Sender"] = response["result"]["evidence_id"]
         dest=tab['page_url'].replace('/security','/alerts')
@@ -3120,7 +3128,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
         assert "ba"*16 not in data
     else:
-        assert all(view['table_stats']['accepted']==3+int(include_delivery) for view in report['sources'])
+        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(distributed) for view in report['sources'])
     for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
         assert report['roles'][role]['skill']['executed']
     handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
@@ -3164,6 +3172,17 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                 assert "Follow-up after an unsupported prediction" in surface
                 assert [x["result"] for x in report["timing_checks"]]==["unsupported","observed"]
             assert "operator-42" not in surface and "timing_test" not in surface
+    if distributed:
+        trace,=report["traces"]
+        assert trace["state"]=="identity_change"
+        assert [step["evidence"] for step in trace["steps"]]==[[span_refs[0]],[span_refs[1]]]
+        for surface in (data,review,download):
+            assert "2. from step 1" in surface
+            assert all(raw not in surface for raw in ("cb"*16,"ad"*8,"cd"*8,"server-0","server-1","account-0","account-1"))
+        for i in range(2):
+            step=next(line for line in download.splitlines() if line.startswith(f"  {i+1}. "))
+            number=re.search(r"\[(\d+)\]$",step)[1]
+            assert f"\n[{number}] {span_refs[i]} · captured" in download
     if include_delivery:
         assert report["deliveries"][0]["state"] == "reported_delivery"
         for surface in (data,review,download):

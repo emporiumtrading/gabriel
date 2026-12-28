@@ -22,6 +22,7 @@ def run():
         feed = dict(pending=1, results={})
         summary = {}
         timing = []
+        traces = []
         followup = dict(
             owner="threat_hunting",
             reviewer="dfir_evidence",
@@ -41,7 +42,7 @@ def run():
                     json=dict(
                         tabs=[],
                         report=dict(
-                            revision=1 + len(summary) + len(timing),
+                            revision=1 + len(summary) + len(timing) + len(traces),
                             incident_brief=summary or None,
                             view_coverage=dict(
                                 candidates=9,
@@ -53,6 +54,7 @@ def run():
                             exchanges=[],
                             correlations=[],
                             device_reviews=feed,
+                            traces=traces,
                             timing_checks=timing,
                             priorities=[
                                 *timing[1:],
@@ -262,6 +264,30 @@ def run():
         )
         timing.clear()
         page.get_by_text("Timing hypotheses", exact=True).wait_for(
+            state="detached", timeout=8000
+        )
+        traces.append(
+            dict(
+                summary="Check service delegation.",
+                evidence=[target, REF],
+                steps=[
+                    dict(description="1. start · Host 1", evidence=[REF]),
+                    dict(description="2. from step 1 · Host 2", evidence=[target]),
+                ],
+            )
+        )
+        page.get_by_text("Reported system traces", exact=True).wait_for(timeout=8000)
+        for label, ref in (
+            ("1. start · Host 1", REF),
+            ("2. from step 1 · Host 2", target),
+        ):
+            assert (
+                page.get_by_text(label, exact=False).locator("a").get_attribute("href")
+                == "/cases/synthetic/evidence/" + ref
+            )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        traces.clear()
+        page.get_by_text("Reported system traces", exact=True).wait_for(
             state="detached", timeout=8000
         )
         browser.close()
