@@ -99,7 +99,46 @@ def cited_checks(report, evidence):
                    and check["name"] != "audit_provenance" and catalog_checks().get(check["name"]) == owner})
 
 
+# Only enumerated result categories can reach routing. Never forward the
+# underlying findings, free text, identifiers, source references or counts.
+STATUS_LABELS = {
+    "reported_integrity_mismatch": "reported artifact integrity mismatch",
+    "reported_custody_gap": "reported custody gap",
+    "reported_source_missing": "reported missing artifact source",
+    "reported_assertions_conflict_unresolved": "disagreement between artifact reports",
+    "reported_control_gap": "reported control gap",
+    "reported_posture_gap": "reported posture gap",
+    "reported_write_exposure": "reported storage write exposure",
+    "readiness_evidence_incomplete": "incomplete recovery readiness evidence",
+    "reported_check_failed": "reported failed recovery check",
+    "conflicting_assertions": "conflicting source assertions",
+    "conflicting_observations": "conflicting observations",
+    "expired_assertion": "expired intelligence assertion",
+    "stale_observation": "stale observation",
+    "reported_unauthorized_activity": "reported unauthorized activity",
+    "reported_activity_authority_unknown": "activity authorization unresolved",
+    "unauthorized_source_assertion": "source use reported unauthorized",
+}
+
+
+def routing_metrics(result):
+    metrics = {k: v for k, v in result.items() if type(v) is int and k.endswith("_count")}
+    for field in ("status_counts", "path_status_counts"):
+        counts = result.get(field, {})
+        for status, count in counts.items():
+            if type(count) is not int or count <= 0:
+                continue
+            if status in STATUS_LABELS:
+                metrics[status + "_count"] = count
+            if status in {"source_integrity_unverified", "source_verification_unavailable"}:
+                metrics["verification_incomplete"] = 1
+    if result["status"] in {"case_verification_unavailable", "incomplete_local_verification"}:
+        metrics["verification_incomplete"] = 1
+    return metrics
+
+
 SIGNALS = {
+    **{status + "_count": label for status, label in STATUS_LABELS.items()},
     "reported_unresolved_high_or_critical_count": "unresolved high severity alert",
     "reported_adverse_state_count": "degraded telemetry source health",
     "reported_outside_tolerance_count": "source outside tolerance",
@@ -140,6 +179,58 @@ def valid_signals(group):
     return (type(group) is list and len(group) <= len(SIGNALS)
             and all(type(code) is str and code in SIGNALS for code in group)
             and group == sorted(set(group)))
+
+
+def review_decision(root, packet, cancelled):
+    """Prioritize only current issue owners without discarding the other destinations."""
+    validated(packet)
+    owners = catalog_checks()
+    active = {role for role, codes in packet.get("role_signals", {}).items() if codes}
+    active.update(owners[name] for name, codes in packet.get("check_signals", {}).items() if codes)
+    if cancelled():
+        return None, None
+    if len(packet["options"]) == 1:
+        return packet["options"][0], "registered owner"
+    if len(active) == 1:
+        return next(iter(active)), "sole reporting specialist"
+    query = packet
+    if active:
+        query = dict(packet, options=sorted(active))
+        if "role_signals" in packet:
+            query["role_signals"] = {role: packet["role_signals"][role] for role in query["options"]}
+        else:
+            query["cited_checks"] = [name for name in packet["cited_checks"] if owners[name] in active]
+            query["check_signals"] = {name: codes for name, codes in packet["check_signals"].items()
+                                      if owners[name] in active}
+    lead = request(root, query, cancelled)
+    if cancelled() or lead not in query["options"]:
+        return None, None
+    return lead, "local model priority"
+
+
+def check_prompt(options, packet):
+    from gabriel.identity.role_lessons import describe
+
+    grouped = packet.get("role_signals")
+    if grouped is None:
+        owners = catalog_checks()
+        grouped = {role: sorted({code for name, codes in packet["check_signals"].items()
+                                 if owners[name] == role for code in codes}) for role in options}
+    issues = [role.replace("_", " ") + " reports " + ", ".join(SIGNALS[key] for key in grouped[role])
+              for role in options if grouped[role]]
+    intro = "Choose a lead for a read-only evidence review. "
+    if issues:
+        return (intro + "Assign follow-up to the specialist who reported the finding. "
+                "If several specialists raised issues, triage an unresolved high severity alert first. "
+                "Otherwise prioritize reported unauthorized activity over expired or stale leads. "
+                "Other issues remain open for review. "
+                "A report alone does not establish compromise. Current findings: "
+                + "; ".join(issues) + ". Select the first priority for triage.")
+    duties = "; ".join(describe(role) + " checked " + ", ".join(
+        name.replace("_", " ") for name in packet["cited_checks"] if owners[name] == role
+    ) for role in options) if "cited_checks" in packet else "; ".join(map(describe, options))
+    return (intro + "No specific issue was supplied. Check names do not establish outcomes. "
+            "Choose a verification step based on these duties: " + duties)
 
 
 def validated(packet):
@@ -505,25 +596,9 @@ def serve(root, supervisor, stop):
                     "An open question is a routing priority only and requires fresh evidence. "
                     "Question owners among the available specialists: " + labels("pending") + "."
                 )
-            if "role_signals" in packet:
+            if "role_signals" in packet or "cited_checks" in packet:
                 options = sorted(options)
-                observations = "; ".join(role.replace("_", " ") + " reports " +
-                    (", ".join(SIGNALS[code] for code in packet["role_signals"][role]) or "routine review")
-                    for role in options)
-                summary = ("Choose a lead for a read-only evidence review. Prioritize reported issues "
-                           "over routine checks. Current reviews: " + observations)
-            if "cited_checks" in packet:
-                from gabriel.identity.role_lessons import describe
-                duties = "; ".join(describe(role) + " checked " + ", ".join(
-                    name.replace("_", " ") for name in packet["cited_checks"] if catalog_checks()[name] == role
-                ) for role in options)
-                issues = sorted({catalog_checks()[name].replace("_", " ") + " reports " + SIGNALS[key]
-                                 for name, codes in packet["check_signals"].items() for key in codes})
-                summary = ("Choose a lead for a read-only evidence review. Several specialists checked "
-                           "this capture. A check name describes work performed, not its outcome. Prioritize the specialist reporting an issue over routine verification. "
-                           "No check alone proves compromise. Available reviews: " + duties
-                           + ". Current issues: " + ("; ".join(issues) or "no specific issue supplied")
-                           + ". Who should investigate first?")
+                summary = check_prompt(options, packet)
             if "transfer_context" in packet:
                 observations = packet["transfer_context"]
                 if (not packet.keys() & {"returns", "linked_use", "mapping", "token_review", "timing", "trace_state", "evidence_only"}

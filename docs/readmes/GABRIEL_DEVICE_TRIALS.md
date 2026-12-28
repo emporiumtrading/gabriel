@@ -1033,3 +1033,13 @@ The [offline record](../../testing/gabriel_browser/exams/device_followups/skill-
 * The Mac queue probe varied which of two specialists reported an issue across five roles. The first run missed one of ten decisions. After clarifying the difference between a check and a finding, the probe passed all 20 directions across ten pairs. This used generated queue inputs. Docker storage errors prevented a full rerun through the room after adding issue flags. Run the skill-routing trial and the identity regression tests after recovery.
 
 These exercises reuse synthetic schemas and do not qualify the specialists on unseen incidents.
+
+## Prioritizing competing specialist findings
+
+A completed check and a reported issue have different meanings. Gabriel now retains selected nested status counts, including custody gaps, disputed artifact reports, storage write exposure and incomplete recovery evidence. Only enumerated issue categories enter the local routing prompt. Missing categories do not clear a finding. The original report and other eligible destinations remain available.
+
+If just one specialist reports an issue on the current capture, Gabriel routes that review directly. With multiple reporting specialists the model chooses among them. With no specific issues it can choose a verification step among the eligible check owners. A changed case revision invalidates a pending choice. The triage guidance prioritizes unresolved high-severity alerts, then reported unauthorized activity over expired leads. This guidance chooses review order and does not authorize action or establish compromise.
+
+The [Mac trial record](../../testing/gabriel_browser/exams/device_followups/skill-competition.json) preserves development errors. The final exercise used 39 direct assignments and 16 model decisions. Twelve compared a high-severity alert with one other issue. Two offered all 13 reporting roles in opposite input orders. Two exchanged the stale and current concerns between hunting and intelligence. The input order is normalized before inference. These exercises test the specified priority rules on generated skill outputs.
+
+A separate probe executed 38 hunting and intelligence checks with fresh case identifiers. Each ran with current and expired evidence, both with and without simulated local receipts. All 152 returned the expected category. A missing receipt retained an integrity gap regardless of freshness. This probe does not establish that browser evidence has verified provenance. The full Workbench run remains outstanding because Docker could not read its local test image.

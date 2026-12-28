@@ -1,0 +1,227 @@
+{
+  "scope": "Offline Mac queue with generated skill outputs. Direct decisions are deterministic. Model decisions use the on-device model with explicit priority instructions. No browser sessions or database.",
+  "development": [
+    {
+      "cases": 39,
+      "incorrect": [
+        [
+          "recovery_learning",
+          "identity_access"
+        ],
+        [
+          "recovery_learning",
+          "exposure_vulnerability"
+        ],
+        [
+          "telemetry_health",
+          "exposure_vulnerability"
+        ],
+        [
+          "incident_scoping",
+          "alert_triage"
+        ]
+      ]
+    },
+    {
+      "cases": 39,
+      "incorrect": [
+        [
+          "threat_hunting",
+          "threat_intelligence"
+        ],
+        [
+          "threat_hunting",
+          "alert_triage"
+        ]
+      ]
+    },
+    {
+      "cases": 39,
+      "incorrect": [
+        [
+          "incident_scoping",
+          "malware_memory_exploit"
+        ],
+        [
+          "identity_access",
+          "response_remediation"
+        ],
+        [
+          "threat_hunting",
+          "dfir_evidence"
+        ],
+        [
+          "incident_scoping",
+          "dfir_evidence"
+        ],
+        [
+          "threat_intelligence",
+          "dfir_evidence"
+        ],
+        [
+          "recovery_learning",
+          "identity_access"
+        ],
+        [
+          "alert_triage",
+          "dfir_evidence"
+        ]
+      ]
+    }
+  ],
+  "final": {
+    "single_reporting_specialist": 39,
+    "model": [
+      {
+        "choices": [
+          "alert_triage",
+          "cloud_supply_chain"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "detection_engineering"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "identity_access"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "exposure_vulnerability"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "dfir_evidence"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "threat_intelligence"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "telemetry_health"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "malware_memory_exploit"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "incident_scoping"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "recovery_learning"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "threat_hunting"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "alert_triage",
+          "response_remediation"
+        ],
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": "all reporting",
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": "all reporting",
+        "issue": "alert_triage",
+        "lead": "alert_triage",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "threat_hunting",
+          "threat_intelligence"
+        ],
+        "issue": "threat_hunting",
+        "lead": "threat_hunting",
+        "basis": "local model priority"
+      },
+      {
+        "choices": [
+          "threat_hunting",
+          "threat_intelligence"
+        ],
+        "issue": "threat_intelligence",
+        "lead": "threat_intelligence",
+        "basis": "local model priority"
+      }
+    ],
+    "incorrect": 0
+  },
+  "source_probe": {
+    "skills": 38,
+    "per_skill": [
+      "current verified",
+      "expired verified",
+      "current unverified",
+      "expired unverified"
+    ],
+    "fixture_origin": "Generated facts and simulated local receipts"
+  },
+  "workbench": "Pending Docker storage recovery"
+}

@@ -1136,19 +1136,7 @@ def run_skill(name, doc, inputs):
     from gabriel.identity import grounded_skills
 
     result = grounded_skills.evaluate(name, dict(doc, facts=inputs))
-    metrics = {
-        k: v for k, v in result.items() if type(v) is int and k.endswith("_count")
-    }
-    unavailable = sum(
-        result.get(field, {}).get(reason, 0)
-        for field in ("status_counts", "path_status_counts")
-        for reason in ("source_integrity_unverified", "source_verification_unavailable")
-    )
-    if unavailable or result["status"] in {
-        "case_verification_unavailable",
-        "incomplete_local_verification",
-    }:
-        metrics["verification_incomplete"] = 1
+    metrics = hermes_dispatch.routing_metrics(result)
     return dict(
         name=name,
         executed=True,
@@ -2180,16 +2168,13 @@ class LocalRoom:
             if checks:
                 hermes_dispatch.bind_checks(packet, checks, report, item["evidence"])
         routed = "cited_checks" in packet or "role_signals" in packet
-        direct = routed and len(packet["options"]) == 1
-        lead = packet["options"][0] if direct else (
-            hermes_dispatch.request(
-                self.queue,
-                packet,
+        if routed:
+            lead, check_basis = hermes_dispatch.review_decision(self.queue, packet, stale)
+        else:
+            lead = hermes_dispatch.request(
+                self.queue, packet,
                 lambda: self.closed or self.tab_versions[item["tab"]] != revision,
-            )
-            if options
-            else None
-        )
+            ) if options else None
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
@@ -2279,7 +2264,7 @@ class LocalRoom:
             if "mapping" in packet and not stale() and lead in packet["options"]:
                 decision["mapping"] = packet["mapping"]
             if routed and lead in packet["options"] and not stale():
-                decision["check_routing"] = "registered owner" if direct else "local model priority"
+                decision["check_routing"] = check_basis
                 decision["check_owners"] = packet["options"]
             if preferred and not routed:
                 decision["reviewed_preference"] = preferred
