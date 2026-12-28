@@ -783,3 +783,15 @@ After the first three tabs had been reviewed, a fourth supplied an overview with
 In each run the supervisor recommended escalation for a separately documented delivery against a denial. The decision check agreed. Incident status stayed unknown. Agreement on a single field cannot establish independent provenance, permission or data theft.
 
 The model selected the receipt comparison in all three trials. Tests with supplied choices exercised all six supported comparisons. Local code checks the retained structured records and recomputes matches when evidence changes. Incomplete coverage withholds a match, and conflicting values reopen the question. The Workbench, extension and report show evidence references. These are development trials within one incident family. They establish neither generalization to unfamiliar platforms nor completion of the blind incident exam. No model weights changed.
+
+### Carrying an open comparison into another investigation
+
+The [restart and routing trials](../../testing/gabriel_browser/exams/device_followups/resume-checks.json) distinguish a general provenance review from a specific field check. A matching object can close the latter while Digital Forensics still needs to review whether the sources are independent.
+
+When a specialist selects a supported comparison, a subsequent capture plan records the choice against the two cited observations and their transfer record positions. Replay regenerates the question from the allowed comparison and checks the evidence binding again. A changed path can withdraw it. A missing comparison stays open and a field match closes just that question. The report and case review cite the supporting records. A reply arriving after the last capture plan has no saved choice.
+
+On a new approved investigation, verified history from the same case can supply a comparison code to the local supervisor. It requires an eligible, unvisited destination for the owner. Current conflicts and active specialist requests take precedence. The code supplies a routing hint. The new room must collect fresh evidence. Performance tests exclude these prior questions.
+
+* Three generated four-tab trials each returned 13 reviews. A fresh room received the receipt object check after the unrelated and conflicting returns. The matching return cleared the check. All three routed to Digital Forensics, including the match. This alone does not demonstrate a change in model behavior.
+* In the separate `resume-checks` trial, two roles remained pending and the same two neutral links stayed available. Changing the supplied comparison changed the selected owner. All 12 decisions chose the expected lead and placed its page first. This covers six typed checks shared among Digital Forensics, Identity and Access, and Incident Scoping.
+* The model trials used simulated transport and replayed retained samples. Separate HTTPS Workbench tests used a disposable database and generated decisions. An object match left a different destination comparison open in the saved review, download and verified case history. These tests do not establish live navigation or full incident qualification.

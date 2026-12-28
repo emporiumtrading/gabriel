@@ -434,6 +434,8 @@ async function casePicker(expected,selectedId) {
             cite(node(panel,"p",item.summary),item.evidence);
             if (item.trace_lead) cite(node(panel,"p",item.trace_lead.summary),item.trace_lead.evidence);
             for (const check of item.field_checks || []) cite(node(panel,"p",check.summary),check.evidence);
+            const question=item.open_comparison;
+            if (question) cite(node(panel,"p","Open comparison · "+name(question.owner)+" · "+question.question),question.evidence);
             for (const [ref, positions] of Object.entries(item.positions || {}))
               cite(node(panel,"p","Validated transfer records "+positions.join(", ")),[ref]);
           }

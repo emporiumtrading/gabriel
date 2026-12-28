@@ -49,7 +49,31 @@ def read_view(service, conn, p, row):
                      raw.decode("utf-8"), value, dict(title="", headings=[]))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None):
+def pending_roles(report):
+    roles = [
+        q["owner"] for q in report["priorities"]
+        if q["state"] in {"check_scope", "gap", "prompt_review"}
+    ]
+    for delivery in report["deliveries"]:
+        if question := delivery.get("open_comparison"):
+            roles.append(question["owner"])
+        roles.extend(
+            check["owner"] for check in delivery.get("field_checks", ())
+            if check["state"] in {"conflict", "ambiguous"}
+        )
+    if report["alert_conflicts"]:
+        roles.append("alert_triage")
+    return list(dict.fromkeys(roles))
+
+
+def pending_checks(report, addressed=()):
+    return list(dict.fromkeys(
+        q["comparison"] for group in report["deliveries"]
+        if (q := group.get("open_comparison")) and q["owner"] not in addressed
+    ))
+
+
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None):
     # Replay whole runs newest first. Keep the existing total read budget,
     # including one sentinel row to detect a partial oldest run.
     rows = conn.execute(
@@ -90,12 +114,11 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None):
             gaps = [role for role in report["roles"] if role not in reviewed]
         if pending is None:
             break
-        roles = [
-            q["owner"] for q in report["priorities"]
-            if q["state"] in {"check_scope", "gap", "prompt_review"}
-        ]
-        if report["alert_conflicts"]:
-            roles.append("alert_triage")
+        if comparisons is not None:
+            for code in pending_checks(report, addressed):
+                if code not in comparisons:
+                    comparisons.append(code)
+        roles = pending_roles(report)
         for role in roles:
             if role not in addressed and role not in pending:
                 pending.append(role)
@@ -215,6 +238,8 @@ def render(base, report, count):
                 body += f'<p>{escape(lead["summary"])} {cites(lead["evidence"])}</p>'
             for check in entry.get("field_checks", ()):
                 body += f'<p>{escape(check["summary"])} {cites(check["evidence"])}</p>'
+            if question := entry.get("open_comparison"):
+                body += f'<p>Open comparison · {escape(question["question"])} {cites(question["evidence"])}</p>'
             for ref, positions in entry.get("positions", {}).items():
                 body += f'<p>Validated transfer records {", ".join(map(str, positions))} {cites([ref])}</p>'
         for followup in report.get("authorization_checks", ()):

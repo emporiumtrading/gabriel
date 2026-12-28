@@ -63,6 +63,7 @@ def run():
                             deliveries=[
                                 dict(
                                     summary="Matching delivery.",
+                                    open_comparison=dict(owner="dfir_evidence", question="Does the receipt agree?", evidence=[REF, target]),
                                     evidence=[REF, target],
                                     positions={REF: [2], target: [1]},
                                 )
@@ -332,6 +333,9 @@ def run():
         )
         followup = page.get_by_text("Identity follow-up", exact=False)
         followup.wait_for(timeout=8000)
+        comparison = page.get_by_text("Open comparison", exact=False)
+        assert "Does the receipt agree?" in comparison.inner_text()
+        assert comparison.locator("a").count() == 2
         assert followup.locator("a").evaluate_all(
             "nodes=>nodes.map(a=>a.getAttribute('href'))"
         ) == ["/cases/synthetic/evidence/" + r for r in (REF, target)]
@@ -345,6 +349,7 @@ def run():
             )
         checks.clear()
         followup.wait_for(state="detached", timeout=8000)
+        assert not comparison.count()
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

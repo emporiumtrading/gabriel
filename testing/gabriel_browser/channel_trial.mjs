@@ -352,6 +352,7 @@ try {
       await new Promise(resolve=>setTimeout(resolve,250));
     }while(Date.now()<end);
   }
+  if(verifying&&queue)output.resumed=await rpc(0,"resume");
   const {report,captures,...evidence}=output;
   if(labeled){
     const roles=new Set(Object.values(surveys).flatMap(s=>s.link_roles||[]).filter(Boolean));
@@ -521,6 +522,12 @@ try {
           if(decoys)assert(!/reported value (matches|differs)/.test(report));
           else assert(report.includes(result==="field_match"?"reported value matches":"reported value differs"));
           if(queue){
+            assert.equal(report.includes("Open comparison"),result!=="field_match");
+            if(result!=="field_match"){
+              assert.equal(output.resumed.check,"receiptObject");
+              assert.equal(output.resumed.lead,"dfir_evidence");
+              assert.equal(output.resumed.first,"evidence");
+            }else assert.equal(output.resumed.check,null);
             assert.equal(returned,view(3,"overview")+1);
             assert.deepEqual(output.path_returns,[{owner:"dfir_evidence",result,returned}]);
           }

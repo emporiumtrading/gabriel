@@ -1216,6 +1216,7 @@ def public_routing(routing):
         "timing_test",
         "transfer_review",
         "transfer_inquiry",
+        "path_choices",
     }.intersection(routing.get("supervision", {})):
         return routing
     return dict(
@@ -1223,7 +1224,7 @@ def public_routing(routing):
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "transfer_review", "transfer_inquiry"}
+            if k not in {"timing_test", "transfer_review", "transfer_inquiry", "path_choices"}
         },
     )
 
@@ -1384,6 +1385,7 @@ def coordinate(case, samples):
     traces = browser_traces.assess(samples, deliveries=deliveries)
     browser_delivery.verify_paths(deliveries[:32], samples)
     browser_delivery.replay(deliveries, samples)
+    browser_comparisons.replay_choices(deliveries, samples)
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))
@@ -1741,7 +1743,7 @@ class LocalRoom:
                     supporting.update(chain)
         return update_views(self.samples, item, supporting=supporting)
 
-    def plan(self, case, prior, *, pending=(), lessons=(), **values):
+    def plan(self, case, prior, *, pending=(), comparisons=(), lessons=(), **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -1874,6 +1876,13 @@ class LocalRoom:
                     relevant.append(test["owner"])
         if relevant:
             packet["pending"] = relevant
+        if comparisons and focus == "route" and not packet["conflict"] and not offered:
+            from gabriel.identity.device_inquiries import PATH_FIELDS
+
+            for code in comparisons:
+                if code in PATH_FIELDS and PATH_FIELDS[code][0] in relevant:
+                    packet["resume_check"] = code
+                    break
         outcomes = hermes_dispatch.feedback(projected.values())
         if outcomes:
             packet["returns"] = outcomes
@@ -1933,10 +1942,16 @@ class LocalRoom:
                 and self.audit_visits.get(item["tab"]) == inquiry
             ):
                 decision["transfer_inquiry"] = inquiry
+            if questions and not stale():
+                choices = browser_comparisons.path_choices(questions)
+                if choices:
+                    decision["path_choices"] = choices
             if transfer_review and not stale():
                 decision["transfer_review"] = transfer_review
             if timing_test and not stale():
                 decision["timing_test"] = timing_test
+            if "resume_check" in packet and not stale() and relevant:
+                decision["resume_check"] = packet["resume_check"]
             if preferred:
                 decision["reviewed_preference"] = preferred
             if relevant:

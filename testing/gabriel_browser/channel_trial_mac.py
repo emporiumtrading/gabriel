@@ -21,6 +21,7 @@ def main():
             "audit-labels",
             "audit-control",
             "resume-routes",
+            "resume-checks",
             "audit-approved",
             "audit-denied",
             "audit-unrelated",
@@ -85,14 +86,15 @@ def main():
         )
         try:
             thread.start()
-            if args.variant == "resume-routes":
+            if args.variant in {"resume-routes", "resume-checks"}:
+                modes = ["--checks"] if args.variant == "resume-checks" else args.role_order
                 subprocess.run([
                     "docker", "run", "--rm", "--pull=never", "--network=none",
                     "--read-only", "--cap-drop=ALL", "--user", f"{os.getuid()}:{os.getgid()}",
                     "-v", priority + ":/queue", "-e", "GABRIEL_HERMES_QUEUE=/queue",
                     "-v", str(Path.cwd()) + ":/src:ro", "-w", "/src", "-e", "PYTHONPATH=/src",
                     "--entrypoint", "python", "gabriel-identity-tests:dev", "-B",
-                    "testing/gabriel_browser/resume_routes.py", *args.role_order,
+                    "testing/gabriel_browser/resume_routes.py", *modes,
                 ], check=True)
                 return
             subprocess.run(

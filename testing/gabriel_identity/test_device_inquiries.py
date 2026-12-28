@@ -389,13 +389,38 @@ def test_path_question_drives_only_matching_approved_route(
     assert order_views(extra, room.report, "11", questions=questions)[1] == selected
     room.authorize(8, selected)
     unrelated = navigation(8, destination, "Unrelated report")
+    from gabriel.identity import hermes_dispatch, browser_review
+    from gabriel.identity.local_investigation import coordinate
+    from test_investigation_report import render
+
+    monkeypatch.setattr(hermes_dispatch, "request", lambda *args: None)
+    plan = room.plan(room.case, [], **unrelated)
+    assert list(plan["path_choices"].values()) == [choice]
+    unrelated["orientation"]["supervision"] = plan
     room.record(room.case, **unrelated)
+    rebuilt = coordinate(room.case, room.samples)
+    question = rebuilt["deliveries"][0]["open_comparison"]
+    assert question["owner"] == inquiries.PATH_FIELDS[choice][0]
+    assert question["owner"] in browser_review.pending_roles(rebuilt)
+    assert question["question"] in render(room)
+    assert browser_review.pending_checks(rebuilt) == [choice]
+    assert not browser_review.pending_checks(rebuilt, {question["owner"]})
+    assert "path_choices" not in str(rebuilt["sources"])
+    damaged = dict(
+        room.samples[-1],
+        routing=dict(supervision=dict(plan, path_choices={"unknown": choice})),
+    )
+    assert (
+        "open_comparison"
+        not in coordinate(room.case, [*room.samples[:-1], damaged])["deliveries"][0]
+    )
     (followup,) = room.followups.values()
     assert followup["returned"] == unrelated["evidence"]
     assert followup["return_review"] == dict(state="unlinked")
     assert room.report["attack_status"] == "unknown"
     record(room, 7, span(trace, 4, 1, 3, "Network", "Success", "actor-19", "node-52"))
     assert not room.followups and not room.pending_routes(8)
+    assert not any("open_comparison" in d for d in room.report["deliveries"])
     room.close()
 
 

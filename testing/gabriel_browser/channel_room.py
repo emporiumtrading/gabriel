@@ -55,6 +55,36 @@ def serve(room):
                 states = [x["state"] for x in room.report["traces"]]
                 if not trace_history or trace_history[-1][1] != states:
                     trace_history.append([len(refs), states])
+        elif op == "resume":
+            from gabriel.identity.browser_review import pending_roles, pending_checks
+            from gabriel.identity.local_investigation import coordinate, has_review
+
+            prior = coordinate(room.case, room.samples)
+            gaps = [role for role, row in prior["roles"].items() if not has_review(row)]
+            pending = pending_roles(prior)
+            room.close()
+            fresh = LocalRoom(room.case)
+            try:
+                origin = "https://next.invalid/"
+                links = [origin + "timeline", origin + "evidence"]
+                capture = dict(
+                    lease=str(uuid4()), evidence=str(uuid4()), digest="a" * 64,
+                    when="2026-02-02T17:00:00Z", content="Overview",
+                    orientation=dict(source_url=origin+"overview",
+                                     reported_page_candidates=[],
+                                     read_only_candidates=links, read_only_candidate_count=2),
+                    survey=dict(title="Index", headings=[]),
+                )
+                plan = fresh.plan(room.case, gaps, pending=pending, comparisons=pending_checks(prior), **capture)
+                capture["orientation"]["supervision"] = plan
+                order = fresh.record(room.case, **capture)
+                assert not fresh.report["deliveries"] and not fresh.report["priorities"]
+                assert all(ref not in json.dumps(fresh.report) for ref in refs)
+                result = dict(lead=plan["lead"], pending=plan.get("pending", []),
+                              check=plan.get("resume_check"),
+                              first=order[1].split("/")[-1])
+            finally:
+                fresh.close()
         elif op == "hints":
             result = room.pending_routes(tab)
         elif op == "authorize":

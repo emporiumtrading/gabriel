@@ -85,6 +85,7 @@ def validated(packet):
         raise ValueError("Unknown timing result")
     if type(packet) is not dict or set(packet) - {
         "pending",
+        "resume_check",
         "returns",
         "transfer",
         "trace_state",
@@ -114,6 +115,18 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "resume_check" in packet:
+        from gabriel.identity.device_inquiries import PATH_FIELDS
+
+        code = packet["resume_check"]
+        if (
+            type(code) is not str
+            or code not in PATH_FIELDS
+            or PATH_FIELDS[code][0] not in packet.get("pending", ())
+            or packet["conflict"]
+            or "evidence_only" in packet
+        ):
+            raise ValueError("Invalid resumed comparison")
     if packet.get("evidence_only", True) is not True:
         raise ValueError("Invalid review focus")
     if "transfer" in packet and (
@@ -294,6 +307,14 @@ def serve(root, supervisor, stop):
                     "unanswered question before filling general coverage gaps. "
                     "An open question is a routing priority only and requires fresh evidence. "
                     "Question owners among the available specialists: " + labels("pending") + "."
+                )
+            if "resume_check" in packet:
+                from gabriel.identity.device_inquiries import PATH_FIELDS
+
+                owner, source, field = PATH_FIELDS[packet["resume_check"]]
+                summary += (
+                    f" Prior review left a specific {field} comparison open on the {source}."
+                    f" Prioritize {owner.replace('_', ' ')} to collect fresh evidence."
                 )
             index = supervisor.choose(
                 ["delegate " + role for role in options], summary, check

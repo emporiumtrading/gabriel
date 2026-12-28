@@ -186,6 +186,7 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
         case_id=lease['case_id'];parent_id=artifact['id']
         pending=[]
         unvisited = []
+        comparisons = []
         if room is not None and room.queue and remember:
             prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
             from gabriel.identity.browser_review import previous_gaps
@@ -197,6 +198,7 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
                 room.run_id,
                 pending=pending if prior_permissions else None,
                 unvisited=unvisited if prior_permissions else None,
+                comparisons=comparisons if prior_permissions else None,
             )
             pending.extend(role for role in unvisited if role not in pending)
         else:
@@ -207,7 +209,7 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
         if remember and prior_permissions:
             from gabriel.identity.route_learning import examples
             lessons=examples(service.retrieve_memory(human,case_id),case_id)
-        value["supervision"]=room.plan(case_id,prior,pending=pending,lessons=lessons,lease=str(lease["id"]),evidence=str(parent_id),
+        value["supervision"]=room.plan(case_id,prior,pending=pending,comparisons=comparisons,lessons=lessons,lease=str(lease["id"]),evidence=str(parent_id),
             digest=artifact["digest"],when=iso(observation["observed_at"]).replace("+00:00","Z"),
             content=verified.decode("utf-8"),orientation=value,survey=snapshot)
         with connection(service._dsn) as conn:

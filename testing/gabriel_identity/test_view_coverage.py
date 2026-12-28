@@ -158,3 +158,37 @@ def test_resume_across_unrelated_runs_requires_new_routes_and_current_evidence(m
     # The oldest run straddles the read budget. Never use its partial contents.
     rows.extend([rows[-1]] * (257 - len(rows)))
     assert "telemetry_health" not in resume()[1]
+
+
+@pytest.mark.parametrize("code,owner,page", [
+    ("receiptObject", "dfir_evidence", "evidence"),
+    ("networkOperation", "incident_scoping", "timeline"),
+    ("authorizationRequest", "identity_access", "audit"),
+])
+def test_specific_comparison_requires_fresh_route_and_pending_owner(monkeypatch, code, owner, page):
+    calls = []
+
+    def choose(root, packet, cancelled):
+        calls.append(hermes_dispatch.validated(packet))
+        return packet["options"][0]
+
+    monkeypatch.setattr(hermes_dispatch, "request", choose)
+    fresh = LocalRoom(uuid4())
+    args = navigation(8, "overview", links=[page, "backups"])
+    plan = fresh.plan(fresh.case, [], pending=[owner], comparisons=[code], **args)
+    assert calls[0]["resume_check"] == plan["resume_check"] == code
+    for changes in [
+        dict(resume_check="untrusted"),
+        dict(resume_check=[]),
+        dict(conflict=True),
+        dict(pending=[]),
+        dict(evidence_only=True),
+    ]:
+        with pytest.raises(ValueError):
+            hermes_dispatch.validated(dict(calls[0], **changes))
+
+    for links, pending in [(["backups"], [owner]), ([page], [])]:
+        args = navigation(9, "overview", links=links)
+        plan = fresh.plan(fresh.case, [], pending=pending, comparisons=[code], **args)
+        assert "resume_check" not in calls[-1] and "resume_check" not in plan
+    fresh.close()

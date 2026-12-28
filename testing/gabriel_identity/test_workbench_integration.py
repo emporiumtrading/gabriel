@@ -3160,6 +3160,14 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[],link_roles=[])),token)
             assert code==200 and "transfer_inquiry" not in str(answer)
         if siblings and index == 0 and not delayed:
+            if generated_supervisor and purpose == "investigation":
+                import os
+                from pathlib import Path
+                from gabriel.identity.device_inquiries import PATH_MATCH
+                from gabriel.identity.hermes_dispatch import publish, read
+                queue = Path(os.environ["GABRIEL_DEVICE_QUEUE"])
+                job, = (p for p in queue.glob("*.inquiry") if read(p)["observations"][0] == PATH_MATCH)
+                publish(job.with_suffix(".advice"), dict(permission="unknown", comparison="receiptDestination"))
             item = "object-61" if generated_supervisor else "object-72"
             text = ("\t\tVerification source\tOrigin host\tTransfer ID\tTraceId\tAccount\tTimestamp\tObject ID"
                     f'\n\treceipt\tserver-2\tmove-93\t{"cb"*16}\taccount-0\t2025-01-01T00:04:00Z\t{item}')
@@ -3167,7 +3175,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             assert code==200
             transfer_refs["comparison"]=obs["result"]["evidence_id"]
             code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[])),token)
-            assert code==200
+            assert code==200 and "path_choices" not in str(answer)
         assert extension_call(server,'ai-review',{},token)[0]==403
     if follow_audit or siblings:
         capture(1)
@@ -3253,6 +3261,8 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             else:
                 assert lead is None
             for surface in (json.dumps(report, ensure_ascii=False),review,download):
+                assert "path_choices" not in surface
+                assert ("Does the independent receipt show the same destination as the sender record?" in surface) is (generated_supervisor and purpose == "investigation")
                 assert "Successful steps 3" in surface and "account change from step 1 to step 2" in surface
                 assert "server-2" not in surface and "ef"*8 not in surface
                 assert "matching delivery (external scope)" in surface
@@ -3303,6 +3313,18 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     # Matching a label is insufficient without the gateway's audit binding.
     cases.acquire(tenant.token,case['id'],uuid4(),'{}','Local browser review / '+link.rsplit('/',1)[1],approved=True)
     assert f'{count} views selected' in call(server,link,cookie=cookie)[1]
+    if siblings and purpose == "investigation":
+        from gabriel.identity.browser_review import previous_gaps
+        from gabriel.identity.browser_navigation import BrowserNavigationService
+        from gabriel.identity.service import connection
+        pending = []
+        with connection(cases._dsn) as conn:
+            actor = cases._human(conn, tenant.token, content=True)
+            browser = BrowserNavigationService(tenant.db.app, cases.store)
+            comparisons = []
+            previous_gaps(browser, conn, actor, case["id"], str(uuid4()), pending=pending, comparisons=comparisons)
+        assert "dfir_evidence" in pending
+        assert comparisons == (["receiptDestination"] if generated_supervisor else [])
     # A fresh approval can use verified prior gaps for prioritization only.
     # No previous lease, source, or finding can become current evidence.
     code,html,_=call(server,path+'/start',dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)

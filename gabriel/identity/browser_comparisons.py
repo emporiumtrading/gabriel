@@ -1,6 +1,7 @@
 """Compare typed claims in retained views without granting new browser access."""
 from collections import defaultdict
 from hashlib import sha256
+import json
 import re
 
 
@@ -120,6 +121,85 @@ def _anchors(rows, tabs):
                 )
         seen.append(ref)
     return dict(pair=None, observations={})
+
+
+def _binding(observations, sources, positions):
+    payload = json.dumps([observations, sources, positions], sort_keys=True)
+    return sha256(payload.encode()).hexdigest()
+
+
+def path_choices(questions):
+    """Keep a closed choice tied to both observations, without the model prose."""
+    from gabriel.identity.device_inquiries import (
+        PATH_FIELDS,
+        PATH_PERMISSIONS,
+        path_answer,
+    )
+
+    choices = {}
+    for q in questions:
+        if "observation_evidence" not in q:
+            continue
+        pair = q["observations"]
+        for state, permission in PATH_PERMISSIONS.items():
+            if pair[1] != permission:
+                continue
+            for code in PATH_FIELDS:
+                answer = path_answer(pair, dict(permission=state, comparison=code))
+                if (
+                    answer["question"] == q["step"]
+                    and answer["recipient"] == q["recipient"]
+                ):
+                    key = _binding(
+                        pair, q["observation_evidence"], q["transfer_positions"]
+                    )
+                    choices[key] = code
+    return choices
+
+
+def replay_choices(groups, samples):
+    # Recompute against the final retained records. A replaced source,
+    # changed permission or ambiguous trace invalidates the original question.
+    saved = {}
+    for sample in samples:
+        decision = (sample.get("routing") or {}).get("supervision", {})
+        choices = decision.get("path_choices")
+        if isinstance(choices, dict):
+            saved.update(choices)
+    if not saved:
+        return
+    from gabriel.identity.device_inquiries import (
+        PATH_MATCH,
+        PATH_PERMISSIONS,
+        path_answer,
+    )
+
+    for group in groups:
+        lead = group.get("trace_lead")
+        if not lead or group["state"] != "reported_delivery":
+            continue
+        pair = [PATH_MATCH, PATH_PERMISSIONS[group["authority"]]]
+        sources = [lead["evidence"], group["evidence"]]
+        key = _binding(pair, sources, group.get("positions", {}))
+        code = saved.get(key)
+        answer = path_answer(pair, dict(permission=group["authority"], comparison=code))
+        if not answer:
+            continue
+        check = next(
+            (c for c in group.get("field_checks", ()) if c["comparison"] == code), None
+        )
+        if check and check["state"] == "field_match":
+            continue
+        group["open_comparison"] = dict(
+            comparison=code,
+            owner=answer["recipient"],
+            question=answer["question"],
+            evidence=list(
+                dict.fromkeys(
+                    sources[0] + sources[1] + (check["evidence"] if check else [])
+                )
+            ),
+        )
 
 
 def path_result(q, report):

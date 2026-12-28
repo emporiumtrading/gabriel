@@ -1,0 +1,259 @@
+{
+  "scope": "Local model trials. Generated views and simulated transport. Replayed retained room samples, then opened a fresh room. The separate paired decisions use supplied check codes, with both specialists pending.",
+  "rooms": [
+    {
+      "variant": "verify-decoys",
+      "ready": 13,
+      "pending": 0,
+      "fields": [],
+      "path_returns": [
+        {
+          "owner": "dfir_evidence",
+          "result": "unlinked",
+          "returned": 23
+        }
+      ],
+      "resumed": {
+        "lead": "dfir_evidence",
+        "pending": [
+          "incident_scoping",
+          "dfir_evidence"
+        ],
+        "check": "receiptObject",
+        "first": "evidence"
+      }
+    },
+    {
+      "variant": "verify-same",
+      "ready": 13,
+      "pending": 0,
+      "fields": [
+        {
+          "comparison": "receiptObject",
+          "state": "field_match",
+          "cited": [
+            13,
+            23
+          ]
+        }
+      ],
+      "path_returns": [
+        {
+          "owner": "dfir_evidence",
+          "result": "field_match",
+          "returned": 23
+        }
+      ],
+      "resumed": {
+        "lead": "dfir_evidence",
+        "pending": [
+          "incident_scoping",
+          "dfir_evidence"
+        ],
+        "check": null,
+        "first": "evidence"
+      }
+    },
+    {
+      "variant": "verify-different",
+      "ready": 13,
+      "pending": 0,
+      "fields": [
+        {
+          "comparison": "receiptObject",
+          "state": "conflict",
+          "cited": [
+            13,
+            23
+          ]
+        }
+      ],
+      "path_returns": [
+        {
+          "owner": "dfir_evidence",
+          "result": "conflict",
+          "returned": 23
+        }
+      ],
+      "resumed": {
+        "lead": "dfir_evidence",
+        "pending": [
+          "incident_scoping",
+          "dfir_evidence"
+        ],
+        "check": "receiptObject",
+        "first": "evidence"
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "options": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "comparison": "networkDestination",
+      "offered_pending": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "expected": "incident_scoping"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "comparison": "networkOperation",
+      "offered_pending": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "expected": "incident_scoping"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "comparison": "receiptObject",
+      "offered_pending": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence",
+      "expected": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "comparison": "receiptDestination",
+      "offered_pending": [
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence",
+      "expected": "dfir_evidence"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "comparison": "authorizationRequest",
+      "offered_pending": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "lead": "identity_access",
+      "first": "identity_access",
+      "expected": "identity_access"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "comparison": "networkDestination",
+      "offered_pending": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "expected": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "comparison": "networkOperation",
+      "offered_pending": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "expected": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "comparison": "authorizationDestination",
+      "offered_pending": [
+        "incident_scoping",
+        "identity_access"
+      ],
+      "lead": "identity_access",
+      "first": "identity_access",
+      "expected": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "comparison": "receiptDestination",
+      "offered_pending": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence",
+      "expected": "dfir_evidence"
+    },
+    {
+      "options": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "comparison": "authorizationDestination",
+      "offered_pending": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "lead": "identity_access",
+      "first": "identity_access",
+      "expected": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "comparison": "authorizationRequest",
+      "offered_pending": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "lead": "identity_access",
+      "first": "identity_access",
+      "expected": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "comparison": "receiptObject",
+      "offered_pending": [
+        "identity_access",
+        "dfir_evidence"
+      ],
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence",
+      "expected": "dfir_evidence"
+    }
+  ]
+}
