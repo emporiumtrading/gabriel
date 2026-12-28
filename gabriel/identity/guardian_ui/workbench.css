@@ -171,6 +171,8 @@ summary{cursor:pointer;color:var(--blue)}
 #local-alerts p,.run-controls p,#live-updates-status,#live-updates-checked{font-size:13px;margin:0}
 #local-alerts button,.run-controls button,.guardian-audio button{padding:8px 12px;background:#152b42;color:var(--blue);border:1px solid #47627d;font-size:13px;margin:0;border-radius:5px}
 #live-updates[aria-pressed=true],#guardian-listen[aria-pressed=true]{background:var(--mint);color:#08121e}
+/* Switching between light-on-dark and dark-on-light must not fade through low contrast. */
+#live-updates,#guardian-listen{transition-property:box-shadow}
 .guardian-center{justify-content:flex-start}
 .guardian-center .guardian-caption{border-top:0;border-bottom:1px solid var(--line);text-align:left;padding:13px 16px;overflow-wrap:anywhere}
 .guardian-sources details:first-child{border-bottom:1px solid var(--line);padding-bottom:12px}
