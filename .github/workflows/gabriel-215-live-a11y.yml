@@ -1,4 +1,4 @@
-name: Exact R1 live accessibility semantics, contrast and complete keyboard focus diagnostic
+name: Exact R1 live accessibility, keyboard traversal and painted focus sample
 on:
   push:
     branches: ['qa/frozen-upgrade-fa74281']
@@ -335,10 +335,137 @@ jobs:
             return restored;
           })()"""
           QA_FOCUS="(() => {\n  // Diagnostics only: keyboard focus and sampled hit-test visibility.\n  // No DOM text, names, selectors, coordinates, screenshot pixels or input values returned.\n  const q = window.__gabrielFocusProbe;\n  const e = document.activeElement;\n  if (!e || e === document.body || e === document.documentElement)\n    return {end:true};\n  const cs = getComputedStyle(e);\n  const rects = [...e.getClientRects()].filter(r=>r.width>0&&r.height>0);\n  let points=0, hits=0;\n  for (const r of rects) {\n    const left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);\n    const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);\n    if(right<=left||bottom<=top)continue;\n    for (const fx of [.15,.5,.85]) for (const fy of [.15,.5,.85]) {\n      const h=document.elementFromPoint(left+(right-left)*fx,top+(bottom-top)*fy);\n      points++;if(h&&(h===e||e.contains(h)))hits++;\n    }\n  }\n  const seen=q.seen.includes(e);\n  if(!seen)q.seen.push(e);\n  const kind=e.matches('a')?'link':e.matches('button')?'button':e.matches('input,select,textarea')?'form':e.matches('summary')?'summary':'other';\n  const color=cs.outlineColor.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);\n  const width=parseFloat(cs.outlineWidth),offset=parseFloat(cs.outlineOffset);\n  // For explicitly solid opaque outside outlines only. A computed outline is neither\n  // evidence of pixel painting nor proof of WCAG focus appearance/contrast.\n  const explicit=cs.outlineStyle==='solid'&&width>0&&offset>=0&&!!color;\n  return {end:false,repeat:seen,kind,focus_visible:e.matches(':focus-visible'),points,hits,\n    outline:explicit?'solid_opaque_outside':cs.outlineStyle==='none'||width===0?'no_computed_outline':'other_outline',\n    shadow:cs.boxShadow!=='none',inventory_visited:q.inventory.includes(e),inventory_index:q.inventory.indexOf(e),\n    outline_width:explicit?width:null,outline_offset:explicit?offset:null};\n})()\n"
-          def qa_keyboard_probe(cdp,session):
+          # Counterfactual outline-only compositor diagnostic. Screenshots and sample RGB
+          # remain transient within the isolated, generated-data browser lab.
+          import math
+          PAINT_GEOM=r"""(() => {
+            const e=document.activeElement,s=getComputedStyle(e);
+            const m=s.outlineColor.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+            const w=parseFloat(s.outlineWidth),o=parseFloat(s.outlineOffset);
+            const rects=[...e.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>[r.left,r.top,r.right,r.bottom]);
+            const W=innerWidth,H=innerHeight,points=new Map();
+            if(m&&s.outlineStyle==='solid'&&w>0&&o>=0){
+              for(const [l,t,r,b] of rects)for(const f of [.25,.5,.75]){
+                const d=o+w/2, x=l+(r-l)*f,y=t+(b-t)*f;
+                for(const [a,c] of [[x,t-d],[x,b+d],[l-d,y],[r+d,y]]){
+                  const ix=Math.floor(a),iy=Math.floor(c);
+                  if(ix>=0&&iy>=0&&ix<W&&iy<H)points.set(ix+','+iy,[ix,iy]);
+                }
+              }
+            }
+            return {width:W,height:H,dpr:devicePixelRatio,rects,scroll:[scrollX,scrollY],
+              active:e!==document.body&&e.matches(':focus-visible'),outline:m&&s.outlineStyle==='solid'&&w>0&&o>=0,
+              color:m?m.slice(1).map(Number):null,points:[...points.values()],w,o};
+          })()"""
+          PAINT_HIDE="""(() => {
+            const e=document.activeElement;
+            if(window.__gabrielPaintProbe)return false;
+            window.__gabrielPaintProbe={e,style:e.getAttribute('style')};
+            e.style.setProperty('outline-color','transparent','important');
+            return document.activeElement===e&&getComputedStyle(e).outlineColor==='rgba(0, 0, 0, 0)';
+          })()"""
+          PAINT_RESTORE="""(() => {
+            const q=window.__gabrielPaintProbe;if(!q)return false;
+            if(q.style===null)q.e.removeAttribute('style');else q.e.setAttribute('style',q.style);
+            const ok=document.activeElement===q.e&&q.e.getAttribute('style')===q.style;
+            delete window.__gabrielPaintProbe;return ok;
+          })()"""
+          PAINT_WAIT="new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))"
+          def qa_rgb_samples(cdp,session,geom):
+              # Full viewport pixels, no scrolling, no page-content or screenshot output.
+              shot=cdp.send("Page.captureScreenshot",{"format":"png","captureBeyondViewport":False,"fromSurface":True},session)["data"]
+              w,h=geom["width"],geom["height"]
+              expr="""(async()=>{
+                const bytes=Uint8Array.from(atob(%s),x=>x.charCodeAt(0));
+                const img=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+                if(img.width!==%d||img.height!==%d){img.close();return null;}
+                const c=new OffscreenCanvas(img.width,img.height),ctx=c.getContext('2d',{willReadFrequently:true});
+                ctx.drawImage(img,0,0);img.close();
+                return %s.map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+              })()"""%(json.dumps(shot),w,h,json.dumps(geom["points"]))
+              return cdp.evaluate(session,expr)
+          def qa_lum(rgb):
+              def f(x):
+                  u=x/255
+                  return u/12.92 if u<=.04045 else ((u+.055)/1.055)**2.4
+              return sum(w*f(x) for w,x in zip((.2126,.7152,.0722),rgb[:3]))
+          def qa_paint_ratio(a,b):
+              x,y=qa_lum(a),qa_lum(b)
+              return (max(x,y)+.05)/(min(x,y)+.05)
+          def qa_paint_scores(a,b,color):
+              if (not isinstance(a,list) or not isinstance(b,list) or len(a)!=len(b) or
+                  any(not isinstance(x,list) or len(x)!=4 or x[3]!=255 or any(type(t) is not int or not 0<=t<=255 for t in x) for x in a+b)):
+                  return None
+              pairs=[(x,y) for x,y in zip(a,b) if max(abs(u-v) for u,v in zip(x[:3],color))<=4]
+              ratios=[qa_paint_ratio(x,y) for x,y in pairs]
+              return dict(matched=len(pairs),changed=sum(x[:3]!=y[:3] for x,y in pairs),contrasting=sum(r>=3 for r in ratios),max_ratio=max(ratios,default=1.0))
+          def qa_paint(cdp,session,idx):
+              out=dict(inventory_index=idx,points=0,matched=0,changed=0,contrasting=0,max_ratio=1.0,stable=False,restored=True,status="capture_error")
+              try:
+                  g=cdp.evaluate(session,PAINT_GEOM)
+                  if not g["outline"]:
+                      out.update(status="no_outline",stable=True);return out
+                  if not g["active"] or g["dpr"]!=1 or not g["points"] or len(g["points"])>120:
+                      out.update(status="unsupported_geometry",points=len(g["points"]));return out
+                  out["points"]=len(g["points"])
+                  a=qa_rgb_samples(cdp,session,g)
+                  attempted=False
+                  try:
+                      attempted=True
+                      out["restored"]=False
+                      hidden=cdp.evaluate(session,PAINT_HIDE)
+                      cdp.evaluate(session,PAINT_WAIT)
+                      h=cdp.evaluate(session,PAINT_GEOM)
+                      b=qa_rgb_samples(cdp,session,g)
+                  finally:
+                      if attempted:
+                          out["restored"]=cdp.evaluate(session,PAINT_RESTORE)
+                          cdp.evaluate(session,PAINT_WAIT)
+                  end=cdp.evaluate(session,PAINT_GEOM)
+                  stable=bool(hidden and not h["outline"] and h["active"] and all(h[k]==g[k] for k in ("width","height","dpr","rects","scroll","w","o")) and end==g)
+                  out["stable"]=stable
+                  if not stable or not out["restored"]:
+                      out["status"]="unstable";return out
+                  if a is None or b is None or len(a)!=out["points"] or len(b)!=out["points"]:
+                      return out
+                  scores=qa_paint_scores(a,b,g["color"])
+                  if scores is None:return out
+                  out.update(scores)
+                  out["status"]="contrasting_sample" if scores["contrasting"] else "no_contrasting_sample"
+              except Exception:
+                  # Do not serialize exception content, images, geometry, DOM or pixel values.
+                  out["status"]="capture_error"
+              return out
+
+          def qa_paint_fixture(cdp,family,tab,output):
+              html="""<!doctype html><html lang=en><title>Generated paint method</title>
+              <style>body{background:#101010;color:white}
+              button{margin:20px;padding:12px}
+              button:focus-visible{outline:3px solid #80dfc9;outline-offset:3px}
+              #low:focus-visible{outline-color:#202020}
+              #none:focus-visible{outline:0;box-shadow:none}
+              .frame{position:relative;width:240px;height:100px}
+              .occluder{position:absolute;inset:0;background:#101010;z-index:4}</style>
+              <main><button>Visible</button><button id=low>Low contrast</button><button id=none>No outline</button>
+              <div class=frame><button>Covered</button><div class=occluder aria-hidden=true></div></div></main>"""
+              target=cdp.send("Target.createTarget",{"url":"data:text/html;base64,"+base64.b64encode(html.encode()).decode()})["targetId"]
+              try:
+                  s=cdp.attach(target)
+                  cdp.send("Target.activateTarget",{"targetId":target})
+                  cdp.send("Emulation.setDeviceMetricsOverride",{"width":768,"height":900,"deviceScaleFactor":1,"mobile":False},s)
+                  wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
+                  assert cdp.evaluate(s,"(() => {window.__paintActivations=0;document.addEventListener('click',()=>window.__paintActivations++);document.querySelector('.frame button').focus();return document.activeElement===document.querySelector('.frame button')})()")
+                  p,paint=qa_keyboard_probe(cdp,s,paint=True,all_paint=True)
+                  clean=cdp.evaluate(s,"({no_activation:window.__paintActivations===0,no_mutation:!window.__gabrielPaintProbe&&[...document.querySelectorAll('button')].every(e=>!e.hasAttribute('style')),seed_restored:document.activeElement===document.querySelector('.frame button')})")
+                  (output/(family+"-paint-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="paint-fixture",probe=p,paint=paint,clean=clean),indent=2)+"\n")
+              finally:
+                  cdp.send("Target.closeTarget",{"targetId":target})
+                  cdp.send("Target.activateTarget",{"targetId":tab})
+
+          def qa_keyboard_probe(cdp,session,paint=False,all_paint=False):
               start=cdp.evaluate(session,FOCUS_INIT)
               baseline=start["inventory"]
-              rows=[];termination="bound"
+              rows=[];termination="bound";paint_rows=[];paint_kinds=set()
               try:
                   for _ in range(min(120,max(12,baseline+8))):
                       keyboard_press(cdp,session,'Tab','Tab',9)
@@ -348,11 +475,15 @@ jobs:
                           termination="end";break
                       if z["repeat"]:
                           termination="repeat";break
+                      if paint and (all_paint or z["kind"] not in paint_kinds or z["inventory_index"]==baseline-1):
+                          paint_rows.append(qa_paint(cdp,session,z["inventory_index"]))
+                      paint_kinds.add(z["kind"])
                       rows.append(z)
                   final=cdp.evaluate(session,FOCUS_RESULT)
               finally:
                   restored=cdp.evaluate(session,FOCUS_RESET)
-              return dict(inventory=baseline,termination=termination,records=rows,initial_index=start["initial_index"],anchored=start["anchored"],final_inventory=final["final_inventory"],stable=final["stable"],restored=restored)
+              result=dict(inventory=baseline,termination=termination,records=rows,initial_index=start["initial_index"],anchored=start["anchored"],final_inventory=final["final_inventory"],stable=final["stable"],restored=restored)
+              return (result,paint_rows) if paint else result
 
           def qa_keyboard_fixture(cdp,family,tab,output):
               html="""<!doctype html><html lang=en><title>Generated focus method</title>
@@ -376,6 +507,7 @@ jobs:
               finally:
                   cdp.send("Target.closeTarget",{"targetId":target})
                   cdp.send("Target.activateTarget",{"targetId":tab})
+              qa_paint_fixture(cdp,family,tab,output)
 
           def qa_live(cdp,family,session,output,name,widths=(390,768,1280),expected_status=False):
               mark(family+":live-a11y-"+name)
@@ -402,8 +534,8 @@ jobs:
                         running_infinite:document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.getTiming().iterations===Infinity).length}))()""")
                       checks["reduced_motion_preference"]=motion["preference"]
                       checks["no_running_infinite_animation_when_reduced"]=motion["running_infinite"]==0
-                      focus=qa_keyboard_probe(cdp,session)
-                      rows.append(dict(width=width,style=style,ax=ax,motion=motion,checks=checks,keyboard_focus=focus))
+                      focus,paint=qa_keyboard_probe(cdp,session,paint=True)
+                      rows.append(dict(width=width,style=style,ax=ax,motion=motion,checks=checks,keyboard_focus=focus,keyboard_paint=paint))
                   finally:
                       cdp.send("Emulation.setEmulatedMedia",{"features":[]},session)
                       cdp.send("Emulation.clearDeviceMetricsOverride",session=session)
@@ -461,7 +593,7 @@ jobs:
           stages=("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence","reminders","activity-live","consent","stopped","session-expired")
           categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,"navigation_checks":18,"checks":25,"workbench_checks":42}
           dest.mkdir(parents=True,exist_ok=True)
-          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast and keyboard focus hit-test diagnostic including legacy linear/radial gradient intervals and native form text styles; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
+          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast, keyboard focus hit-test and bounded compositor outline sample including legacy linear/radial gradient intervals and native form text styles; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
           def read_one(filename):
               paths=list(root.rglob(filename))
               return json.loads(paths[0].read_text()) if len(paths)==1 else None
@@ -566,6 +698,38 @@ jobs:
           focus_ok=True;focus_full=True
           focus_totals=Counter();focus_findings=[]
 
+          # Exact receipt schema and deterministic selection; no screenshot/RGB/DOM data.
+          PAINT_STATUSES={"contrasting_sample","no_contrasting_sample","no_outline","unsupported_geometry","unstable","capture_error"}
+          def valid_paint(x):
+              if not isinstance(x,dict) or set(x)!={"inventory_index","points","matched","changed","contrasting","max_ratio","stable","restored","status"}:return False
+              if type(x["inventory_index"]) is not int or x["inventory_index"]<0 or any(type(x[k]) is not int for k in ("points","matched","changed","contrasting")):return False
+              if not 0<=x["contrasting"]<=x["changed"]<=x["matched"]<=x["points"]<=120:return False
+              if type(x["max_ratio"]) not in (float,int) or not math.isfinite(x["max_ratio"]) or not 1<=x["max_ratio"]<=21.000001:return False
+              if any(type(x[k]) is not bool for k in ("stable","restored")) or x["status"] not in PAINT_STATUSES:return False
+              if x["status"] in ("contrasting_sample","no_contrasting_sample"):
+                  return bool(x["points"] and x["stable"] and x["restored"] and (x["contrasting"]>0)==(x["max_ratio"]>=3)==(x["status"]=="contrasting_sample"))
+              if x["status"]=="no_outline":return x["points"]==x["matched"]==x["changed"]==x["contrasting"]==0 and x["max_ratio"]==1 and x["stable"] and x["restored"]
+              return x["matched"]==x["changed"]==x["contrasting"]==0 and x["max_ratio"]==1
+          def selected_ids(p,all_paint=False):
+              kinds=set();ids=[]
+              for r in p["records"]:
+                  if all_paint or r["kind"] not in kinds or r["inventory_index"]==p["inventory"]-1:ids.append(r["inventory_index"])
+                  kinds.add(r["kind"])
+              return ids
+          def valid_paint_set(p,records,all_paint=False):
+              return (complete_focus_probe(p) and isinstance(records,list) and bool(records) and all(valid_paint(x) for x in records)
+                      and [x["inventory_index"] for x in records]==selected_ids(p,all_paint))
+          paint_fixture=read_one(family+"-paint-fixture.json")
+          report["paint_fixture"]=paint_fixture
+          p=paint_fixture.get("probe") if paint_fixture else None
+          pp=paint_fixture.get("paint") if paint_fixture else None
+          check("paint_fixture_controls",pinned(paint_fixture,"paint-fixture") and valid_paint_set(p,pp,True) and len(pp)==4 and
+                [x["inventory_index"] for x in pp]==[0,1,2,3] and
+                [x["status"] for x in pp]==["contrasting_sample","no_contrasting_sample","no_outline","no_contrasting_sample"] and
+                pp[1]["matched"]>0 and pp[1]["changed"]>0 and 1<pp[1]["max_ratio"]<3 and pp[3]["matched"]==0 and
+                paint_fixture["clean"]=={"no_activation":True,"no_mutation":True,"seed_restored":True})
+          paint_ok=True;paint_totals=Counter();paint_findings=[]
+
           for stage in stages:
               r=read_one(family+"-a11y-"+stage+".json")
               report["stages"][stage]=r
@@ -600,6 +764,19 @@ jobs:
                           if x["outline"]=="no_computed_outline" and not x["shadow"]:reasons.append("no_computed_outline_or_shadow")
                           if reasons:focus_findings.append(dict(stage=stage,width=row["width"],ordinal=i,kind=x["kind"],reasons=reasons))
 
+                  paint=row.get("keyboard_paint")
+                  this_paint_ok=valid_paint_set(p,paint)
+                  paint_ok=paint_ok and this_paint_ok
+                  if this_paint_ok:
+                      paint_totals["state_widths"]+=1
+                      paint_totals["selected"]+=len(paint)
+                      for x in paint:
+                          paint_totals[x["status"]]+=1
+                          paint_totals["points"]+=x["points"]
+                          paint_totals["matched"]+=x["matched"]
+                          paint_totals["changed"]+=x["changed"]
+                          paint_totals["contrasting"]+=x["contrasting"]
+                          if x["status"]!="contrasting_sample":paint_findings.append(dict(stage=stage,width=row["width"],**x))
                   style=row["style"];g=style.get("gradient",{})
                   expected_count=style["unsupported_reasons"].get("image_or_gradient",0)
                   gradient_rows_ok=valid_gradient(g,expected_count,"proved") and gradient_rows_ok
@@ -622,6 +799,9 @@ jobs:
           check("keyboard_focus_probe_accounting",focus_ok and focus_totals["state_widths"]==39 and focus_totals["visited"]>0 and focus_totals["inventory_visited"]<=focus_totals["inventory_occurrences"])
           check("keyboard_focus_complete_inventory",focus_full and focus_totals["complete_state_widths"]==39 and focus_totals["inventory_visited"]==focus_totals["inventory_occurrences"])
           check("keyboard_focus_sampled_indicator_and_visibility",not focus_findings)
+          report["paint_totals"]=dict(paint_totals);report["paint_findings"]=paint_findings
+          check("keyboard_paint_selection_accounted",paint_ok and paint_totals["state_widths"]==39 and paint_totals["selected"]>0)
+          check("keyboard_paint_sampled_contrast",paint_ok and paint_totals["contrasting_sample"]==paint_totals["selected"]>0 and not paint_findings)
           original=read_one(family+".json")
           check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
           if original:
