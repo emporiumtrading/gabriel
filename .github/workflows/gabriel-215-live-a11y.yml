@@ -166,8 +166,56 @@ jobs:
                 findings.get(key).count++;
               }
             }
+            // Inventory every visible native form control, independently of DOM text walking.
+            // No value, placeholder, label, ID, selector, or DOM text is returned.
+            const forms={visible:0,records:[]};
+            const controlText=(el,cs,pseudo)=>{
+              const fail=reason=>({status:'unsupported',reason});
+              let background=[0,0,0,0];
+              for(let a=el;a;a=a.parentElement){
+                const s=getComputedStyle(a);
+                if(s.opacity!=='1'||s.filter!=='none'||s.mixBlendMode!=='normal'||s.backdropFilter!=='none'||(s.maskImage&&s.maskImage!=='none'))return fail('compositing');
+                if(background[3]===1)continue;
+                if(s.backgroundImage!=='none')return fail('image_or_gradient');
+                if(!['border-box','padding-box'].includes(s.backgroundClip))return fail('background_clip');
+                const c=rgb(s.backgroundColor);
+                if(!validColor(c))return fail('background_color');
+                background=over(background,c);
+              }
+              if(background[3]!==1)return fail('unresolved_background');
+              const fg=rgb(cs.color),size=parseFloat(cs.fontSize),weight=parseFloat(cs.fontWeight);
+              if(!validColor(fg)||cs.textShadow!=='none'||(cs.webkitTextFillColor&&cs.webkitTextFillColor!==cs.color)||!Number.isFinite(size)||!Number.isFinite(weight))return fail('foreground');
+              // Placeholder opacity belongs to the pseudo-element and composites over its field.
+              const opacity=pseudo?Number(cs.opacity):1;
+              if(!Number.isFinite(opacity)||opacity<0||opacity>1)return fail('placeholder_opacity');
+              const paint=over(fg.slice(0,3).concat(fg[3]*opacity),background),a=lum(paint),b=lum(background);
+              const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+              const threshold=size>=24||(size>=18.6666667&&weight>=700)?3:4.5;
+              return {status:ratio>=threshold?'proved':'below',ratio,threshold};
+            };
+            for(const el of document.querySelectorAll('input,textarea,select')){
+              const cs=getComputedStyle(el),rect=el.getBoundingClientRect();
+              if(cs.visibility!=='visible'||!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true})||rect.width<=0||rect.height<=0)continue;
+              const kind=el.tagName==='INPUT'?'input:'+el.type:el.tagName.toLowerCase();
+              forms.visible++;
+              let role;
+              if(el.closest(':disabled,[aria-disabled="true"]'))role='disabled';
+              else if(el.tagName==='SELECT'){
+                if(el.multiple||el.size>1)role='native_widget';
+                else role=el.selectedIndex>=0?'selected':'empty';
+              }else if(el.tagName==='TEXTAREA'||['text','search','password','email','url','tel','number'].includes(el.type)){
+                // Determine presence only; never retain or expose actual text. Empty field not counted as rendered text.
+                if(el.matches(':placeholder-shown'))role='placeholder';
+                else role=el.value.length?'value':'empty';
+              }else if(['button','submit','reset'].includes(el.type)){
+                // Browser default labels need a native reviewer rather than pretending an empty value is visible text.
+                role=el.value.length?'value':'native_widget';
+              }else role='native_widget';
+              if(['disabled','native_widget','empty'].includes(role))forms.records.push({kind,role,status:'excluded'});
+              else forms.records.push({kind,role,...controlText(el,role==='placeholder'?getComputedStyle(el,'::placeholder'):cs,role==='placeholder')});
+            }
             const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
-            return {counts,gradient,unsupported_reasons:reasons,findings:[...findings.values()],viewport:innerWidth,
+            return {counts,gradient,forms,unsupported_reasons:reasons,findings:[...findings.values()],viewport:innerWidth,
               document_width:document.documentElement.scrollWidth,unique_ids:ids.length===new Set(ids).size,
               landmarks:document.querySelectorAll('main#main').length===1&&document.querySelectorAll('main h1').length===1&&!!document.documentElement.lang,
               no_positive_tabindex:![...document.querySelectorAll('[tabindex]')].some(e=>e.tabIndex>0),
@@ -229,7 +277,22 @@ jobs:
                       ("nonlegacy_rejected","linear-gradient(90deg in oklab, rgb(0,0,0), rgb(20,20,20))","rgb(255,255,255)")):
                       cdp.evaluate(s,"(()=>{const e=document.querySelector('.gradient');e.style.background="+json.dumps(bg)+";e.style.color="+json.dumps(color)+";return true})()")
                       controls[label]=cdp.evaluate(s,QA_JS)["gradient"]
-                  r=dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="fixture",checks=checks,style=data,ax=ax,gradient_controls=controls)
+                  # Append the native-control method fixture only after prior six assertions are captured.
+                  # All text is generated and no values escape the page.
+                  cdp.evaluate(s,"""(()=>{const box=document.createElement('div');box.innerHTML=`
+                      <style>#qa-form input,#qa-form textarea,#qa-form select{background:rgb(0,0,0);color:rgb(255,255,255);font:16px Arial;text-shadow:none}
+                      #qa-form input::placeholder{color:rgb(255,255,255);opacity:1}
+                      #qa-form .bad{color:rgb(10,10,10)}#qa-form .badp::placeholder{opacity:.02}
+                      #qa-form .unsupported{background:linear-gradient(#000,#fff)}</style>
+                      <div id="qa-form"><input value="ok" aria-label="value">
+                      <input placeholder="ok" aria-label="placeholder"><input class="bad" value="low" aria-label="low">
+                      <input class="badp" placeholder="low" aria-label="low placeholder"><input class="unsupported" value="unknown" aria-label="gradient">
+                      <textarea aria-label="textarea">ok</textarea><select aria-label="select"><option>ok</option></select>
+                      <input aria-label="empty"><input disabled value="disabled" aria-label="disabled"><input type="checkbox" aria-label="checkbox">
+                      <input type="hidden" value="hidden"><input style="display:none" value="hidden" aria-label="hidden"></div>`;
+                      document.querySelector('main').append(box);return true})()""")
+                  form_controls=cdp.evaluate(s,QA_JS)["forms"]
+                  r=dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="fixture",checks=checks,style=data,ax=ax,gradient_controls=controls,form_controls=form_controls)
                   (output/(family+"-a11y-fixture.json")).write_text(json.dumps(r,indent=2)+"\n")
                   assert all(checks.values()),"a11y test method fixture failed"
               finally:
@@ -319,7 +382,7 @@ jobs:
           stages=("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence","reminders","activity-live","consent","stopped","session-expired")
           categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,"navigation_checks":18,"checks":25,"workbench_checks":42}
           dest.mkdir(parents=True,exist_ok=True)
-          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast diagnostic including legacy linear and radial gradient intervals; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
+          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast diagnostic including legacy linear/radial gradient intervals and native form text styles; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
           def read_one(filename):
               paths=list(root.rglob(filename))
               return json.loads(paths[0].read_text()) if len(paths)==1 else None
@@ -350,6 +413,39 @@ jobs:
           check("gradient_fixture_controls",set(controls)==set(expected_controls) and all(valid_gradient(controls[k],1,v) for k,v in expected_controls.items()))
           gradient_totals={k:0 for k in ("target","proved","below","inconclusive","unsupported")}
           gradient_rows_ok=True
+          from collections import Counter
+          import math
+          def valid_forms(f):
+              if not isinstance(f,dict) or type(f.get("visible")) is not int or f["visible"]<0:return False
+              records=f.get("records")
+              if not isinstance(records,list) or len(records)!=f["visible"]:return False
+              kinds={"textarea","select"}|{"input:"+x for x in ("text","search","password","email","url","tel","number","button","submit","reset","checkbox","radio","file","date","datetime-local","month","week","time","color","range","image","hidden")}
+              for x in records:
+                  if x.get("kind") not in kinds:return False
+                  role,status=x.get("role"),x.get("status")
+                  if role in ("disabled","native_widget","empty"):
+                      if status!="excluded" or set(x)!={"kind","role","status"}:return False
+                  elif role in ("value","placeholder","selected"):
+                      if status=="unsupported":
+                          if set(x)!={"kind","role","status","reason"} or not x["reason"]:return False
+                      else:
+                          if set(x)!={"kind","role","status","ratio","threshold"}:return False
+                          a,t=x["ratio"],x["threshold"]
+                          if not math.isfinite(a) or not 1<=a<=21.000001 or t not in (3,4.5):return False
+                          if status!=("proved" if a>=t else "below"):return False
+                  else:return False
+              return True
+          def count_forms(f):
+              return Counter((x["kind"],x["role"],x["status"]) for x in f["records"])
+          fixture_forms=fixture.get("form_controls") if fixture else None
+          fixture_expected=Counter({
+              ("input:text","value","proved"):1,("input:text","placeholder","proved"):1,
+              ("input:text","value","below"):1,("input:text","placeholder","below"):1,
+              ("input:text","value","unsupported"):1,("textarea","value","proved"):1,
+              ("select","selected","proved"):1,("input:text","empty","excluded"):1,
+              ("input:text","disabled","excluded"):1,("input:checkbox","native_widget","excluded"):1})
+          check("native_form_fixture_controls",valid_forms(fixture_forms) and count_forms(fixture_forms)==fixture_expected)
+          form_rows_ok=True;form_totals=Counter();form_roles=Counter();form_kinds=Counter();form_below=[];form_unsupported=[]
           for stage in stages:
               r=read_one(family+"-a11y-"+stage+".json")
               report["stages"][stage]=r
@@ -359,8 +455,20 @@ jobs:
                   expected_count=style["unsupported_reasons"].get("image_or_gradient",0)
                   gradient_rows_ok=valid_gradient(g,expected_count,"proved") and gradient_rows_ok
                   for k in gradient_totals:gradient_totals[k]+=g.get(k,0)
+                  f=style.get("forms")
+                  form_rows_ok=valid_forms(f) and form_rows_ok
+                  if valid_forms(f):
+                      form_totals["visible"]+=f["visible"]
+                      for x in f["records"]:
+                          form_totals[x["status"]]+=1;form_roles[x["role"]]+=1;form_kinds[x["kind"]]+=1
+                          if x["status"]=="below":form_below.append(dict(stage=stage,width=row["width"],**x))
+                          if x["status"]=="unsupported":form_unsupported.append(dict(stage=stage,width=row["width"],**x))
           report["gradient_totals"]=gradient_totals
           check("gradient_all_original_omissions_proved",gradient_rows_ok and gradient_totals["target"]==33 and gradient_totals["proved"]==33)
+          report["form_totals"]=dict(form_totals);report["form_roles"]=dict(form_roles);report["form_kinds"]=dict(form_kinds)
+          report["form_below"]=form_below;report["form_unsupported"]=form_unsupported
+          check("native_form_all_visible_accounted",form_rows_ok and form_totals["visible"]==sum(form_totals[k] for k in ("proved","below","unsupported","excluded")) and all(form_roles[k]>0 for k in ("value","placeholder","selected")))
+          check("native_form_supported_text_pass",not form_below and not form_unsupported and form_totals["proved"]>0)
           original=read_one(family+".json")
           check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
           if original:
