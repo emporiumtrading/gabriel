@@ -1,4 +1,4 @@
-name: Exact R1 live accessibility semantics and contrast diagnostic
+name: Exact R1 live accessibility semantics, contrast and keyboard focus diagnostic
 on:
   push:
     branches: ['qa/frozen-upgrade-fa74281']
@@ -12,7 +12,7 @@ jobs:
       matrix:
         browser: [chrome, brave]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout exact combined candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -299,6 +299,64 @@ jobs:
                   cdp.send("Target.closeTarget",{"targetId":fixture})
                   cdp.send("Target.activateTarget",{"targetId":tab})
           
+          import json
+          FOCUS_INIT="""(() => {
+            const inventory=[...document.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')]
+              .filter(e=>e.tabIndex>=0&&!e.matches(':disabled')&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true})&&[...e.getClientRects()].some(r=>r.width>0&&r.height>0));
+            const scrolls=[...document.querySelectorAll('*')].filter(e=>e.scrollTop||e.scrollLeft).map(e=>[e,e.scrollLeft,e.scrollTop]);
+            window.__gabrielFocusProbe={active:document.activeElement,scrolls,x:scrollX,y:scrollY,inventory,seen:[]};
+            document.activeElement?.blur();
+            // Start with the document, not a particular product control. No activation.
+            return inventory.length;
+          })()"""
+          FOCUS_RESET="""(() => {
+            const q=window.__gabrielFocusProbe;if(!q)return false;
+            if(q.active&&q.active!==document.body&&q.active.isConnected)q.active.focus({preventScroll:true});
+            else document.activeElement?.blur();
+            // Clear scroll offsets introduced by tabbing, then restore the originals.
+            for(const e of document.querySelectorAll('*'))if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}
+            for(const [e,x,y] of q.scrolls)if(e.isConnected){e.scrollLeft=x;e.scrollTop=y}
+            scrollTo(q.x,q.y);
+            delete window.__gabrielFocusProbe;
+            return true;
+          })()"""
+          QA_FOCUS="(() => {\n  // Diagnostics only: keyboard focus and sampled hit-test visibility.\n  // No DOM text, names, selectors, coordinates, screenshot pixels or input values returned.\n  const q = window.__gabrielFocusProbe;\n  const e = document.activeElement;\n  if (!e || e === document.body || e === document.documentElement)\n    return {end:true};\n  const cs = getComputedStyle(e);\n  const rects = [...e.getClientRects()].filter(r=>r.width>0&&r.height>0);\n  let points=0, hits=0;\n  for (const r of rects) {\n    const left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);\n    const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);\n    if(right<=left||bottom<=top)continue;\n    for (const fx of [.15,.5,.85]) for (const fy of [.15,.5,.85]) {\n      const h=document.elementFromPoint(left+(right-left)*fx,top+(bottom-top)*fy);\n      points++;if(h&&(h===e||e.contains(h)))hits++;\n    }\n  }\n  const seen=q.seen.includes(e);\n  if(!seen)q.seen.push(e);\n  const kind=e.matches('a')?'link':e.matches('button')?'button':e.matches('input,select,textarea')?'form':e.matches('summary')?'summary':'other';\n  const color=cs.outlineColor.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);\n  const width=parseFloat(cs.outlineWidth),offset=parseFloat(cs.outlineOffset);\n  // For explicitly solid opaque outside outlines only. A computed outline is neither\n  // evidence of pixel painting nor proof of WCAG focus appearance/contrast.\n  const explicit=cs.outlineStyle==='solid'&&width>0&&offset>=0&&!!color;\n  return {end:false,repeat:seen,kind,focus_visible:e.matches(':focus-visible'),points,hits,\n    outline:explicit?'solid_opaque_outside':cs.outlineStyle==='none'||width===0?'no_computed_outline':'other_outline',\n    shadow:cs.boxShadow!=='none',inventory_visited:q.inventory.includes(e),\n    outline_width:explicit?width:null,outline_offset:explicit?offset:null};\n})()\n"
+          def qa_keyboard_probe(cdp,session):
+              baseline=cdp.evaluate(session,FOCUS_INIT)
+              rows=[];termination="bound"
+              try:
+                  for _ in range(min(120,max(12,baseline+8))):
+                      keyboard_press(cdp,session,'Tab','Tab',9)
+                      cdp.evaluate(session,"new Promise(r=>requestAnimationFrame(()=>r(true)))")
+                      z=cdp.evaluate(session,QA_FOCUS)
+                      if z["end"]:
+                          termination="end";break
+                      if z["repeat"]:
+                          termination="repeat";break
+                      rows.append(z)
+              finally:
+                  assert cdp.evaluate(session,FOCUS_RESET)
+              return dict(inventory=baseline,termination=termination,records=rows)
+
+          def qa_keyboard_fixture(cdp,family,tab,output):
+              html="""<!doctype html><html lang=en><title>Generated focus method</title>
+              <style>body{background:#101010;color:white}button{margin:16px;padding:12px}
+              button:focus-visible{outline:3px solid #80dfc9;outline-offset:3px}
+              #none:focus-visible{outline:0;box-shadow:none}
+              .frame{position:relative;width:180px}.occluder{position:absolute;inset:0;background:#101010;z-index:4}</style>
+              <main><button>Visible</button><button id=none>No outline</button>
+              <div class=frame><button>Covered</button><div class=occluder aria-hidden=true></div></div></main>"""
+              target=cdp.send("Target.createTarget",{"url":"data:text/html;base64,"+base64.b64encode(html.encode()).decode()})["targetId"]
+              try:
+                  s=cdp.attach(target)
+                  cdp.send("Target.activateTarget",{"targetId":target})
+                  wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
+                  out=qa_keyboard_probe(cdp,s)
+                  (output/(family+"-focus-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="focus-fixture",probe=out),indent=2)+"\n")
+              finally:
+                  cdp.send("Target.closeTarget",{"targetId":target})
+                  cdp.send("Target.activateTarget",{"targetId":tab})
+
           def qa_live(cdp,family,session,output,name,widths=(390,768,1280),expected_status=False):
               mark(family+":live-a11y-"+name)
               rows=[]
@@ -324,7 +382,8 @@ jobs:
                         running_infinite:document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.getTiming().iterations===Infinity).length}))()""")
                       checks["reduced_motion_preference"]=motion["preference"]
                       checks["no_running_infinite_animation_when_reduced"]=motion["running_infinite"]==0
-                      rows.append(dict(width=width,style=style,ax=ax,motion=motion,checks=checks))
+                      focus=qa_keyboard_probe(cdp,session)
+                      rows.append(dict(width=width,style=style,ax=ax,motion=motion,checks=checks,keyboard_focus=focus))
                   finally:
                       cdp.send("Emulation.setEmulatedMedia",{"features":[]},session)
                       cdp.send("Emulation.clearDeviceMetricsOverride",session=session)
@@ -346,7 +405,7 @@ jobs:
           t=lab.read_text()
           anchor="def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):"
           t=once(t,anchor,helper+"\n"+anchor)
-          t=once(t,"            visual_check('claim')\n","            qa_fixture(cdp,family,tab,output)\n            visual_check('claim')\n")
+          t=once(t,"            visual_check('claim')\n","            qa_fixture(cdp,family,tab,output)\n            qa_keyboard_fixture(cdp,family,tab,output)\n            visual_check('claim')\n")
           for name in ("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence"):
               a="            visual_check("+repr(name)+")\n"
               t=once(t,a,a+"            qa_live(cdp,family,session,output,"+repr(name)+")\n")
@@ -382,7 +441,7 @@ jobs:
           stages=("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence","reminders","activity-live","consent","stopped","session-expired")
           categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,"navigation_checks":18,"checks":25,"workbench_checks":42}
           dest.mkdir(parents=True,exist_ok=True)
-          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast diagnostic including legacy linear/radial gradient intervals and native form text styles; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
+          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast and keyboard focus hit-test diagnostic including legacy linear/radial gradient intervals and native form text styles; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
           def read_one(filename):
               paths=list(root.rglob(filename))
               return json.loads(paths[0].read_text()) if len(paths)==1 else None
@@ -446,11 +505,63 @@ jobs:
               ("input:text","disabled","excluded"):1,("input:checkbox","native_widget","excluded"):1})
           check("native_form_fixture_controls",valid_forms(fixture_forms) and count_forms(fixture_forms)==fixture_expected)
           form_rows_ok=True;form_totals=Counter();form_roles=Counter();form_kinds=Counter();form_below=[];form_unsupported=[]
+          # Scope: sequential keyboard tab observations, not screen-reader/paint acceptance.
+          def valid_focus_probe(p):
+              if not isinstance(p,dict) or set(p)!={"inventory","termination","records"}:return False
+              if type(p["inventory"]) is not int or p["inventory"]<0 or p["termination"] not in ("end","repeat","bound"):return False
+              rr=p["records"]
+              if not isinstance(rr,list) or len(rr)>min(120,max(12,p["inventory"]+8)):return False
+              for x in rr:
+                  if set(x)!={"end","repeat","kind","focus_visible","points","hits","outline","shadow","inventory_visited","outline_width","outline_offset"}:return False
+                  if x["end"] is not False or x["repeat"] is not False:return False
+                  if any(type(x[k]) is not bool for k in ("focus_visible","shadow","inventory_visited")):return False
+                  if x["kind"] not in ("link","button","form","summary","other"):return False
+                  if type(x["hits"]) is not int or type(x["points"]) is not int or not 0<=x["hits"]<=x["points"]:return False
+                  if x["outline"] not in ("solid_opaque_outside","no_computed_outline","other_outline"):return False
+                  if x["outline"]=="solid_opaque_outside":
+                      if not all(type(x[k]) in (int,float) and math.isfinite(x[k]) for k in ("outline_width","outline_offset")):return False
+                      if x["outline_width"]<=0 or x["outline_offset"]<0:return False
+                  elif x["outline_width"] is not None or x["outline_offset"] is not None:return False
+              return True
+
+          focus_fixture=read_one(family+"-focus-fixture.json")
+          report["focus_fixture"]=focus_fixture
+          fp=focus_fixture.get("probe") if focus_fixture else None
+          check("keyboard_focus_fixture",pinned(focus_fixture,"focus-fixture") and valid_focus_probe(fp) and fp["inventory"]==3 and fp["termination"] in ("end","repeat") and len(fp["records"])==3 and
+              all(x["focus_visible"] for x in fp["records"]) and fp["records"][0]["hits"]>0 and fp["records"][0]["outline"]=="solid_opaque_outside" and
+              fp["records"][1]["hits"]>0 and fp["records"][1]["outline"]=="no_computed_outline" and not fp["records"][1]["shadow"] and
+              fp["records"][2]["points"]>0 and fp["records"][2]["hits"]==0)
+          focus_ok=True
+          focus_totals=Counter();focus_findings=[]
+
           for stage in stages:
               r=read_one(family+"-a11y-"+stage+".json")
               report["stages"][stage]=r
               check(stage,pinned(r,stage) and [x["width"] for x in r.get("rows",[])]==[390,768,1280] and all(len(x["checks"])==(11 if stage in ("reminders","activity-live") else 10) and all(type(v) is bool and v for v in x["checks"].values()) for x in r["rows"]))
               for row in r.get("rows",[]) if r else []:
+                  p=row.get("keyboard_focus")
+                  focus_ok=valid_focus_probe(p) and focus_ok
+                  if valid_focus_probe(p):
+                      rr=p["records"]
+                      focus_totals["state_widths"]+=1
+                      focus_totals["inventory_occurrences"]+=p["inventory"]
+                      focus_totals["visited"]+=len(rr)
+                      focus_totals["inventory_visited"]+=sum(x["inventory_visited"] for x in rr)
+                      focus_totals["focus_visible"]+=sum(x["focus_visible"] for x in rr)
+                      focus_totals["visible_hit"]+=sum(x["hits"]>0 for x in rr)
+                      focus_totals["solid_outline"]+=sum(x["outline"]=="solid_opaque_outside" for x in rr)
+                      focus_totals["no_computed_outline"]+=sum(x["outline"]=="no_computed_outline" for x in rr)
+                      focus_totals["other_outline"]+=sum(x["outline"]=="other_outline" for x in rr)
+                      focus_totals["termination_"+p["termination"]]+=1
+                      if not rr or p["termination"]=="bound":
+                          focus_findings.append(dict(stage=stage,width=row["width"],reason="empty_or_bound"))
+                      for i,x in enumerate(rr):
+                          reasons=[]
+                          if not x["focus_visible"]:reasons.append("focus_visible_false")
+                          if not x["hits"]:reasons.append("no_sampled_target_hit")
+                          if x["outline"]=="no_computed_outline" and not x["shadow"]:reasons.append("no_computed_outline_or_shadow")
+                          if reasons:focus_findings.append(dict(stage=stage,width=row["width"],ordinal=i,kind=x["kind"],reasons=reasons))
+
                   style=row["style"];g=style.get("gradient",{})
                   expected_count=style["unsupported_reasons"].get("image_or_gradient",0)
                   gradient_rows_ok=valid_gradient(g,expected_count,"proved") and gradient_rows_ok
@@ -469,6 +580,9 @@ jobs:
           report["form_below"]=form_below;report["form_unsupported"]=form_unsupported
           check("native_form_all_visible_accounted",form_rows_ok and form_totals["visible"]==sum(form_totals[k] for k in ("proved","below","unsupported","excluded")) and all(form_roles[k]>0 for k in ("value","placeholder","selected")))
           check("native_form_supported_text_pass",not form_below and not form_unsupported and form_totals["proved"]>0)
+          report["focus_totals"]=dict(focus_totals);report["focus_findings"]=focus_findings
+          check("keyboard_focus_probe_accounting",focus_ok and focus_totals["state_widths"]==39 and focus_totals["visited"]>0 and focus_totals["inventory_visited"]<=focus_totals["inventory_occurrences"])
+          check("keyboard_focus_sampled_indicator_and_visibility",not focus_findings)
           original=read_one(family+".json")
           check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
           if original:
@@ -514,3 +628,4 @@ jobs:
           path: ${{ runner.temp }}/a11y-receipt/*-a11y-summary.json
           if-no-files-found: error
           retention-days: 14
+
