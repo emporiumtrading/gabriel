@@ -17,8 +17,9 @@ const keys=[0,1,2];
 const receivers=[1,2,0];
 const permission=control?[0,1,2]:[0,1];
 const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
-const separate=returning||variant.startsWith("decision-");
-const exercise=separate?variant.slice(9):variant;
+const pathTrial=["path-delivered","parallel-delivered"].includes(variant);
+const separate=returning||pathTrial||variant.startsWith("decision-");
+const exercise=pathTrial?"delivered":separate?variant.slice(9):variant;
 const delivery=returning||["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
 assert(distributed||timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
@@ -110,14 +111,20 @@ if(timing){
 const challenge=[];
 const spans=Array.from({length:7},()=>randomUUID().replaceAll("-","").slice(0,16));
 const services=Array.from({length:7},()=>"svc-"+randomUUID().slice(0,8));
-if(distributed){
+if(distributed||pathTrial){
   // A job coordinator fans out to workers. Arrival order differs from event time.
   function span(id,parent,category,minute,outcome="Observed"){
     const stamp="2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z";
     return "\t\ttrace.id\tspan.id\tParentSpanId\tHostname\tAccount\tTimestamp\tCategory\tOutcome\n\t"+
        [trace,spans[id],parent===null?"root":spans[parent],services[id],id===3?"operator-81":"job-90",stamp,category,outcome].join("\t");
   }
-  if(variant==="siblings"||variant==="separate-parents"){
+  if(pathTrial){
+    sources[0].history=span(0,null,"Authentication",1,"Success");
+    sources[1].events=span(1,0,"Process",4);
+    sources[1].logs=span(2,0,"File",5);
+    sources[0].reference=span(3,1,"Network",10,"Success").replace(services[3],host);
+    if(variant==="parallel-delivered")sources[0].reference+="\n"+span(4,1,"Network",10,"Success").replace(services[4],host).replace("job-90","operator-81");
+  }else if(variant==="siblings"||variant==="separate-parents"){
     for(const source of sources)source.overview=source.overview.replace(/unit-[a-f0-9]{8}/,"unit-"+randomUUID().slice(0,8));
     sources[0].overview+="\n"+span(3,variant==="siblings"?1:0,"Network",randomInt(9,14),"Success");
     sources[1].overview+="\n"+span(2,1,"Network",randomInt(5,9),"Blocked");
@@ -165,8 +172,9 @@ if(delivery){
       ["2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z",host,job,"bundle-"+offset,"store-"+offset,"external",side,result,bytes,trace].join("\t");
   }
   sources[0].traffic=audit("sender",exercise==="refused"?"blocked":"sent",10,size);
+  if(pathTrial)sources[0].traffic=sources[0].traffic.replace("trace.id\n","trace.id\tAccount\n")+"\toperator-81";
   sources[1].cloud=exercise==="unverified"?"No authorization record":audit("approval",exercise==="permitted"?"approved":"denied",7,0);
-  sources[0].reference="Archive retention";
+  if(!pathTrial)sources[0].reference="Archive retention";
   sources[2].metrics="Receipt index";
   sources[2].reference=audit("receiver",exercise==="refused"?"rejected":"received",12,exercise==="mismatch"?size+1:size);
   if(mixed){
@@ -462,6 +470,16 @@ try {
       const expected={delivered:"Prompt review",mismatch:"Reconcile sources",refused:"Check for retries",permitted:"Verify approved scope",unverified:"Verify authorization"};
       assert.equal(output.action,expected[exercise]);
       const sender=visits.findIndex(([tab,page])=>tab===0&&page==="traffic")+1;
+      if(pathTrial){
+        const unique=variant==="path-delivered";
+        const view=(tab,name)=>visits.findIndex(([t,p])=>t===tab&&p===name)+1;
+        assert.deepEqual(output.trace_leads,unique?[{trace:1,steps:[1,2,4],cited:[
+          view(0,"history"),view(1,"events"),view(0,"reference"),sender,decisive
+        ]}]:[]);
+        assert.equal(report.includes("Trace 1, path 1 → 2 → 4"),unique);
+        if(queue)assert.equal(output.forensic_checks.includes("matched_trace_and_delivery"),unique);
+        assert(![...services,...spans,"operator-81","job-90"].some(x=>report.includes(x)));
+      }
       const approval=visits.findIndex(([tab,page])=>tab===1&&page==="cloud")+1;
       assert.deepEqual(output.cited.slice().sort((a,b)=>a-b),
         [sender,decisive,...(exercise==="unverified"?[]:[approval])].sort((a,b)=>a-b));

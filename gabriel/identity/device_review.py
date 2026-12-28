@@ -196,6 +196,8 @@ def options(role):
     return QUESTIONS[role]
 
 
+TRACE_DELIVERY = "matched_trace_and_delivery"
+
 BRANCH_CHECKS = {
     "threat_hunting": "shared_parent_with_failed_and_successful_operations",
     "incident_scoping": "successful_sibling_requires_independent_scope_review",
@@ -259,6 +261,7 @@ def valid(packet):
                 c in CHECKS
                 or c == SKILL_INPUTS[role][0]
                 or c == BRANCH_CHECKS.get(role)
+                or (role == "dfir_evidence" and c == TRACE_DELIVERY)
                 or (role == "identity_access" and c in DELIVERY_CHECKS.values())
             )
             for c in checks
@@ -336,6 +339,23 @@ class Reviews:
                             ),
                         )
             authority = next((k for k, name in DELIVERY_CHECKS.items() if name in measured), None)
+            if role == "dfir_evidence":
+                links = [
+                    (d["trace_lead"], d.get("positions", {}))
+                    for d in report.get("deliveries", ()) if "trace_lead" in d
+                ]
+                if links:
+                    measured[TRACE_DELIVERY] = dict(
+                        evidence=list(dict.fromkeys(
+                            ref for link, _ in links for ref in link["evidence"]
+                        )),
+                        support=frozenset(
+                            (link["trace"], tuple(link["steps"]), tuple(
+                                (ref, tuple(positions.get(ref, ()))) for ref in link["evidence"]
+                            ))
+                            for link, positions in links
+                        ),
+                    )
             measured.update(branch_support(report, role))
             by_name = {**measured, **by_name}
             if not by_name:

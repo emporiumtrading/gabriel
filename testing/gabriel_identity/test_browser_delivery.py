@@ -678,3 +678,103 @@ def test_scoped_corruption_preserves_unrelated_denial_but_not_ambiguous_evidence
     record(room, 5, row("receiver", "received", 5, "oops", "redacted"))
     assert {d["state"] for d in room.report["deliveries"]} == {"incomplete"}
     assert room.report["incident_brief"]["action"] != "Prompt review"
+
+
+def connected_trace(
+    room,
+    trace,
+    *,
+    actor="actor-19",
+    host="node-52",
+    minute=3,
+    result="Success",
+    sender_trace=None,
+):
+    from test_browser_traces import span
+
+    root = record(room, 1, span(trace, 1, 0, 1, "Authentication", "Success"))
+    sibling = record(room, 2, span(trace, 2, 1, 2, "File"))
+    operation = record(
+        room, 3, span(trace, 3, 1, minute, "Network", result, actor, host)
+    )
+    sender = (
+        row("sender", "sent")
+        .replace("T09:", "T07:")
+        .replace("AccountName\n", "AccountName\tTraceId\n")
+    )
+    sent = record(room, 4, sender + "\t" + (sender_trace or trace))
+    receipt = record(room, 5, row("receiver", "received", 4).replace("T09:", "T07:"))
+    return root, sibling, operation, sent, receipt
+
+
+def test_path_to_delivery_lead_is_precise_private_and_retractable():
+    from test_browser_traces import span
+    from gabriel.identity.local_investigation import coordinate
+    from gabriel.identity.device_review import Reviews, valid
+    import json
+
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    root, sibling, operation, sent, receipt = connected_trace(room, trace)
+    (group,) = room.report["deliveries"]
+    lead = group["trace_lead"]
+    assert lead["steps"] == [1, 3] and lead["trace"] == 1
+    assert lead["evidence"] == [root, operation, sent, receipt]
+    assert sibling not in lead["evidence"]
+    assert group["authority"] == "unknown"
+    assert room.report["attack_status"] == "unknown"
+    assert room.report["incident_brief"]["action"] == "Verify authorization"
+    assert "Trace 1, path 1 → 3" in render(room)
+    assert coordinate(room.case, room.samples)["deliveries"] == [group]
+    assert any(
+        q["owner"] == "dfir_evidence" and q["evidence"] == lead["evidence"]
+        for q in room.report["event_questions"]
+    )
+    packet, refs, support = dict(Reviews.inputs(room.report))["dfir_evidence"]
+    assert valid(packet) and "matched_trace_and_delivery" in packet["checks"]
+    assert set(lead["evidence"]) <= set(refs)
+    for private in [trace, "actor-19", "node-52", "job45"]:
+        assert (
+            private not in json.dumps(room.report).lower()
+            and private not in render(room).lower()
+        )
+    record(room, 6, span(trace, 4, 1, 3, "Network", "Success", "actor-19", "node-52"))
+    assert "trace_lead" not in room.report["deliveries"][0]
+    assert "Trace 1, path" not in render(room)
+    assert (
+        "matched_trace_and_delivery"
+        not in dict(Reviews.inputs(room.report))["dfir_evidence"][0]["checks"]
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"actor": "actor-28"},
+        {"host": "node-55"},
+        {"minute": 4},
+        {"result": "Observed"},
+        {"result": "Blocked"},
+        {"sender_trace": "cd" * 16},
+    ],
+)
+def test_partial_matches_cannot_extend_delivery_to_trace(change):
+    room = LocalRoom(uuid4())
+    connected_trace(room, uuid4().hex, **change)
+    (group,) = room.report["deliveries"]
+    assert group["state"] == "reported_delivery" and "trace_lead" not in group
+
+
+def test_competing_sender_suppresses_association_even_without_second_receipt():
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    connected_trace(room, trace)
+    assert "trace_lead" in room.report["deliveries"][0]
+    other = (
+        row("sender", "sent", key="batch-02")
+        .replace("T09:", "T07:")
+        .replace("AccountName\n", "AccountName\tTraceId\n")
+    )
+    record(room, 6, other + "\t" + trace)
+    assert len(room.report["deliveries"]) == 2
+    assert all("trace_lead" not in d for d in room.report["deliveries"])

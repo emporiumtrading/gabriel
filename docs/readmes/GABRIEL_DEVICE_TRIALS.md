@@ -747,3 +747,13 @@ The Mac launcher accepts `siblings` and `separate-parents`. The [two recorded tr
 All 13 local reviews returned in each trial. The on-device reviewers receive normalized check names and choose follow-up questions. The Workbench matches reported span identifiers locally and binds evidence to each check. Citations on the complete specialist return can include other checks. No raw identifiers or citations are needed by the model. A changed account can reflect authorized delegation. Separate operations may involve different targets. Neither a retry nor containment follows from these observations alone. Incident status remained unknown.
 
 These are generated development cases with randomized identifiers, timings and page orders. Browser transport and permissions were simulated. The trials do not establish independent discovery of an unfamiliar incident.
+
+### Linking reported delivery to a system trace
+
+The Mac launcher accepts `path-delivered` and `parallel-delivered`. The [recorded results](../../testing/gabriel_browser/exams/device_followups/path-delivery.json) use simulated browser transport, permissions and incident evidence. Both trials returned all 13 local specialist reviews and covered 25 views across three tabs.
+
+In the first trial, Gabriel reconstructed authentication, process and network steps from captures 25, 11 and 19. Capture 14 was a file operation on a different branch. The system linked the network step to the sender in 13 and the matching receipt in 22 as a lead for Digital Forensics. The account, originating host, trace identifier and normalized time matched. The forensic reviewer received a fixed check name with no identifiers. The analyst can inspect the cited path and check whether the operation and destination match.
+
+The second trial added another network span with the same fields. Gabriel withheld the path and removed that check from the forensic inputs. In both trials the model recommended escalation based on the denied delivery. The local decision check agreed. The decision cited the permission record, sender and receiver separately from the proposed path. Incident status remained unknown.
+
+This association requires a complete cross-system trace with a single matching network operation reporting success, a unique sender transfer for that host, trace and instant, and a matching recipient record. It is limited to retained structured evidence. A shared timestamp could still reflect concurrent work. The model selects follow-ups and a disposition using minimized observations. Local code performs the joins. These paired exercises do not establish general incident discovery.

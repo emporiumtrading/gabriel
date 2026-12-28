@@ -3089,6 +3089,11 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             if siblings and index:
                 text = text.replace("Process\tObserved\taccount-1", "Network\tBlocked\taccount-1")
                 text += f'\n\tserver-2\t{"cb"*16}\t{"ef"*8}\t{parent}\t2025-01-01T00:02:00Z\tNetwork\tSuccess\taccount-0'
+        if siblings and not delayed:
+            side = "receiver\treceived" if index else "sender\tsent"
+            actor = "account-0" if purpose == "investigation" else "account-9"
+            text += ("\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes\tAccount\tTraceId"
+                     f'\n\t2025-01-01T00:0{2+index}:00Z\tserver-2\tmove-93\tobject-61\tstore-04\texternal\t{side}\t800\t{actor}\t{"cb"*16}')
         if include_delivery:
             side = 'receiver\treceived' if index else 'sender\tsent'
             text += ('\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes'
@@ -3174,7 +3179,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
         assert "ba"*16 not in data
     else:
-        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(bool(distributed))+int(follow_audit)+int(siblings and view['evidence']==span_refs[1]) for view in report['sources'][:2])
+        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(bool(distributed))+int(follow_audit)+int(siblings)+int(siblings and view['evidence']==span_refs[1]) for view in report['sources'][:2])
         if follow_audit:
             assert report['sources'][2]['table_stats']['accepted']==2
             assert [x['state'] for x in report['authorization_checks']]==['denied','approved']
@@ -3230,9 +3235,17 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert trace["state"]==("mixed_outcomes" if siblings else "identity_change")
         assert [step["evidence"] for step in trace["steps"]]==[[span_refs[0]],[span_refs[1]]] + ([[span_refs[1]]] if siblings else [])
         if siblings:
-            for surface in (data,review,download):
+            lead = report["deliveries"][0].get("trace_lead")
+            if purpose == "investigation":
+                assert lead["steps"] == [1,3] and set(lead["evidence"]) == set(span_refs.values())
+            else:
+                assert lead is None
+            for surface in (json.dumps(report, ensure_ascii=False),review,download):
                 assert "Successful steps 3" in surface and "account change from step 1 to step 2" in surface
                 assert "server-2" not in surface and "ef"*8 not in surface
+                assert "matching delivery (external scope)" in surface
+                assert ("Trace 1, path 1 → 3" in surface) is (purpose == "investigation")
+                assert not any(x in surface for x in ("move-93", "object-61", "store-04", "account-9"))
         for surface in (data,review,download):
             assert "2. from step 1" in surface
             assert all(raw not in surface for raw in ("cb"*16,"ad"*8,"cd"*8,"server-0","server-1","account-0","account-1"))

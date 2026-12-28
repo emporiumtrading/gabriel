@@ -211,6 +211,8 @@ def render(base, report, count):
         body += "<h3>Transfer review</h3><p>Separate tabs may mirror one source. Verify provenance before concluding data loss.</p>"
         for entry in report["deliveries"]:
             body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
+            if lead := entry.get("trace_lead"):
+                body += f'<p>{escape(lead["summary"])} {cites(lead["evidence"])}</p>'
             for ref, positions in entry.get("positions", {}).items():
                 body += f'<p>Validated transfer records {", ".join(map(str, positions))} {cites([ref])}</p>'
         for followup in report.get("authorization_checks", ()):

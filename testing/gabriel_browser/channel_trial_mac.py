@@ -30,6 +30,8 @@ def main():
             "vault",
             "branching",
             "siblings",
+            "path-delivered",
+            "parallel-delivered",
             "separate-parents",
             "relay",
             "collision",

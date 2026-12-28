@@ -248,6 +248,10 @@ def questions(results):
             evidence=item["evidence"],
         )
 
+        if lead := item.get("trace_lead"):
+            yield dict(owner="dfir_evidence", state="check_scope",
+                       summary=lead["summary"], evidence=lead["evidence"])
+
 
 # The model receives observations only. The policy check is recomputed on replay.
 ACTIONS = {

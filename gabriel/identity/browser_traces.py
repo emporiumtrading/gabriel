@@ -35,7 +35,7 @@ GUIDANCE = {
 }
 
 
-def assess(samples):
+def assess(samples, *, deliveries=()):
     traces = defaultdict(list)
     gaps = []
     scoped = defaultdict(list)
@@ -54,16 +54,73 @@ def assess(samples):
             subjects = event["subjects"]
             if "span_id" in subjects:
                 traces[subjects["trace_id"]].append((event, sample["evidence"]))
-    results = [
-        reconstruct(rows, labels, gaps + scoped.get(trace, []))
-        for trace, rows in traces.items()
-    ]
+    results = []
+    network = defaultdict(list)
+    for trace, rows in traces.items():
+        results.append(reconstruct(rows, labels, gaps + scoped.get(trace, []), network))
     for trace, refs in scoped.items():
         if trace not in traces:
             results.append(finding("incomplete", refs + gaps))
     if gaps and not results:
         results.append(finding("incomplete", gaps))
-    return sorted(results, key=lambda group: list(GUIDANCE).index(group["state"]))
+    results.sort(key=lambda group: list(GUIDANCE).index(group["state"]))
+    if network and deliveries:
+        correlate(samples, network, results[:16], deliveries[:32])
+    return results
+
+
+def correlate(samples, network, traces, deliveries):
+    """Attach a review lead only to a unique observed operation and transfer."""
+    from gabriel.identity.browser_delivery import records_for
+
+    # Include even disputed and unpublished sender claims in collision checks.
+    def identity(row):
+        return row["subjects"].get("trace_id"), row.get("entity"), row["time"]
+
+    senders = defaultdict(set)
+    for sample in samples:
+        for row in sample.get("transfers", ()):
+            if row["role"] == "sender":
+                senders[identity(row)].add(row["key"])
+
+    for group in deliveries:
+        if group["state"] != "reported_delivery":
+            continue
+        rows = [row for row in records_for(group, samples) if row["role"] == "sender"]
+        keys = {identity(row) for row in rows}
+        accounts = {row["subjects"].get("account") for row in rows}
+        if len(keys) != 1 or len(accounts) != 1 or None in accounts:
+            continue
+        key = keys.pop()
+        matches = network.get(key, ())
+        if len(matches) != 1 or len(senders[key]) != 1:
+            continue
+        account, step = matches[0]
+        if account not in accounts or step["outcome"] != "success":
+            continue
+        for number, trace in enumerate(traces, 1):
+            if not any(s is step for s in trace["steps"]):
+                continue
+            path = [step]
+            while path[-1]["parent"]:
+                path.append(trace["steps"][path[-1]["parent"] - 1])
+            path.reverse()
+            refs = [ref for s in path for ref in s["evidence"]]
+            group["trace_lead"] = dict(
+                trace=number,
+                steps=[s["number"] for s in path],
+                evidence=list(
+                    dict.fromkeys(
+                        refs + group["sides"]["sender"] + group["sides"]["receiver"]
+                    )
+                ),
+                summary=f"Trace {number}, path "
+                + " → ".join(str(s["number"]) for s in path)
+                + ". The sender matches one successful network step by trace, host, account and time. "
+                "Check operation identifiers and the destination to distinguish related activity from concurrent work. "
+                "This match does not establish cause or data loss.",
+            )
+            break
 
 
 def finding(state, refs, steps=()):
@@ -77,7 +134,7 @@ def finding(state, refs, steps=()):
     )
 
 
-def reconstruct(rows, labels, gaps):
+def reconstruct(rows, labels, gaps, network=None):
     refs = [ref for _, ref in rows]
     if gaps:
         return finding("incomplete", refs + gaps)
@@ -137,6 +194,9 @@ def reconstruct(rows, labels, gaps):
                 evidence=list(dict.fromkeys(witnesses[key])),
             )
         )
+        if network is not None and event["category"] == "network":
+            binding = subjects["trace_id"], event["entity"], event["time"]
+            network[binding].append((subjects.get("account"), steps[-1]))
     for step in steps:
         parent = "start" if step["parent"] is None else f'from step {step["parent"]}'
         step[

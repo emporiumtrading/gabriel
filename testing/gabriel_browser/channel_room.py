@@ -146,6 +146,13 @@ def serve(room):
                     for d in report["deliveries"]
                     if "positions" in d
                 ],
+                trace_leads=[
+                    dict(trace=d["trace_lead"]["trace"], steps=d["trace_lead"]["steps"],
+                         cited=[refs.index(r)+1 for r in d["trace_lead"]["evidence"]])
+                    for d in report["deliveries"] if "trace_lead" in d
+                ],
+                forensic_checks=room.reviews.origins["dfir_evidence"][0]["checks"]
+                    if room.reviews and "dfir_evidence" in room.reviews.origins else [],
                 dispositions=[
                     dict(choice=d["recommendation"], agreement=d["agreement"])
                     for d in report["deliveries"]

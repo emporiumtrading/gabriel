@@ -520,6 +520,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 continue
             key = sha256((case + "|host|" + host).encode()).digest()
             entity = str(uuid5(UUID(case), key.hex()))
+            if reported_kind == "transfer_record":
+                claim["entity"] = entity
             fact = dict(
                 type="activity",
                 data=data,
@@ -1346,8 +1348,8 @@ def coordinate(case, samples):
     findings = browser_sequences.reconstruct(samples, include_witnesses=True)
     comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
-    traces = browser_traces.assess(samples)
     deliveries = browser_delivery.assess(samples)
+    traces = browser_traces.assess(samples, deliveries=deliveries)
     browser_delivery.replay(deliveries, samples)
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
