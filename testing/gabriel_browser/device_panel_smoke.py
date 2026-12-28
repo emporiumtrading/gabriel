@@ -21,6 +21,14 @@ def run():
         page = context.new_page()
         feed = dict(pending=1, results={})
         summary = {}
+        timing = []
+        followup = dict(
+            owner="threat_hunting",
+            reviewer="dfir_evidence",
+            result="interrupted",
+            summary="The process was blocked.",
+            evidence=[REF],
+        )
 
         def handle(route):
             if route.request.url == URL:
@@ -33,7 +41,7 @@ def run():
                     json=dict(
                         tabs=[],
                         report=dict(
-                            revision=1 + len(summary),
+                            revision=1 + len(summary) + len(timing),
                             incident_brief=summary or None,
                             view_coverage=dict(
                                 candidates=9,
@@ -45,12 +53,14 @@ def run():
                             exchanges=[],
                             correlations=[],
                             device_reviews=feed,
+                            timing_checks=timing,
                             priorities=[
+                                *timing[1:],
                                 dict(
                                     owner="identity_access",
                                     summary="Approval is unknown.",
                                     evidence=[REF],
-                                )
+                                ),
                             ],
                         ),
                     )
@@ -232,6 +242,28 @@ def run():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         feed.update(inquiries=[])
         label.wait_for(state="detached", timeout=8000)
+        timing.extend(
+            [dict(summary="Original prediction unsupported.", evidence=[REF]), followup]
+        )
+        page.get_by_text("Timing hypotheses", exact=True).wait_for(timeout=8000)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.get_by_text("The process was blocked.", exact=False).count() == 1
+        assert (
+            page.get_by_text(
+                "Digital forensics · The process was blocked.", exact=False
+            )
+            .locator("a")
+            .get_attribute("href")
+            == "/cases/synthetic/evidence/" + REF
+        )
+        assert (
+            page.get_by_text("Original prediction unsupported.", exact=False).count()
+            == 1
+        )
+        timing.clear()
+        page.get_by_text("Timing hypotheses", exact=True).wait_for(
+            state="detached", timeout=8000
+        )
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

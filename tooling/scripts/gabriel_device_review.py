@@ -19,6 +19,7 @@ from gabriel.identity.device_review import (
     REVIEWERS,
 )
 from gabriel.identity.team_instruction import LESSONS
+from gabriel.identity.browser_timing import validate_forensic
 from gabriel.identity.device_handoffs import TEAM, valid_handoff
 from gabriel.identity.role_lessons import CHARTERS
 from gabriel.identity.device_inquiries import valid_packet, valid_answer
@@ -184,6 +185,32 @@ def decide(model, prompt, require_return=False):
     return index
 
 
+def forensic(model, packet):
+    earlier, later = validate_forensic(packet)["events"]
+    # Keep the model's display order fixed, independent of the source clocks.
+    # Never pass labels, raw timestamps, categories or the initial prediction.
+    times = {earlier: "earlier", later: "later"}
+    answers = [
+        "A is earlier, test A before B",
+        "B is earlier, test B before A",
+        "Verify clocks if timing conflicts",
+        "Seek linkage if session labels differ",
+    ]
+    prompt = dict(
+        task="Digital forensics. The records are listed alphabetically. Choose the test that starts with the EARLIER event. Read the timestamp labels before choosing. Gap in seconds: "
+        + packet["band"]
+        + ". Shared device, session and "
+        + packet["binding"]
+        + ".",
+        observations=[
+            dict(index=i, content=f"Event {key} timestamp: {times[key]}")
+            for i, key in enumerate("AB")
+        ],
+        options=[dict(index=i, answer=answer) for i, answer in enumerate(answers)],
+    )
+    return decide(model, prompt)
+
+
 def serve(root, model):
     if (
         root.is_symlink()
@@ -194,13 +221,15 @@ def serve(root, model):
         raise ValueError("Use an owner-only queue directory")
     while True:
         for path in (
-            sorted(root.glob("*.inquiry"))
+            sorted(root.glob("*.forensic"))
+            + sorted(root.glob("*.inquiry"))
             + sorted(root.glob("*.specialist"))
             + sorted(root.glob("*.challenge"))
             + sorted(root.glob("*.handoff"))
         ):
             if not re.fullmatch(
-                r"[a-f0-9]{32}\.(?:specialist|challenge|handoff|inquiry)", path.name
+                r"[a-f0-9]{32}\.(?:specialist|challenge|handoff|inquiry|forensic)",
+                path.name,
             ):
                 continue
             reply = path.with_suffix(".advice")
@@ -208,6 +237,7 @@ def serve(root, model):
                 continue
             try:
                 review = {
+                    ".forensic": forensic,
                     ".inquiry": inquiry,
                     ".challenge": challenge,
                     ".specialist": advise,

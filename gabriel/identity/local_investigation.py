@@ -1605,6 +1605,9 @@ class LocalRoom:
                 self.queue, packet, cancelled
             ),
             stale,
+            forensic=(lambda packet, cancelled: browser_timing.ask_forensic(
+                self.reviews.root, packet, cancelled
+            )) if self.reviews else None,
         )
         if timing_test:
             item["routing"] = dict(supervision=dict(timing_test=timing_test))

@@ -2967,6 +2967,7 @@ def generated_supervisor(tmp_path,monkeypatch,request):
     monkeypatch.setenv('GABRIEL_HERMES_QUEUE',str(queue))
     monkeypatch.setenv('GABRIEL_DEVICE_QUEUE',str(queue))
     stop=Event()
+    peer=request.node.callspec.params["peer_review"]
     def propose(model, menu, pairs, check):
         check()
         assert model == "fixture"
@@ -2977,7 +2978,7 @@ def generated_supervisor(tmp_path,monkeypatch,request):
             ["process", [1]],
         ]
         assert [0, 3, 1] in pairs
-        if request.node.callspec.params["purpose"]=="investigation":
+        if peer or request.node.callspec.params["purpose"]=="investigation":
             return dict(earlier=3,later=0,binding=1,seconds=900)
         return dict(earlier=0, later=3, binding=1, seconds=70)
 
@@ -2985,6 +2986,8 @@ def generated_supervisor(tmp_path,monkeypatch,request):
         check()
         assert model=="fixture" and plan==dict(earlier=3,later=0,binding=1,seconds=900)
         assert band=="0–60"
+        if peer:
+            return "unresolved"
         return dict(earlier=0,later=3,binding=1,seconds=60)
 
     monkeypatch.setattr(hermes_dispatch.browser_timing,"revise",revise)
@@ -2996,18 +2999,31 @@ def generated_supervisor(tmp_path,monkeypatch,request):
             check()
             return 0
     worker=Thread(target=hermes_dispatch.serve,args=(queue,Generated(),stop))
+    def peer_service():
+        while not stop.wait(0.02):
+            for job in queue.glob("*.forensic"):
+                reply=job.with_suffix(".advice")
+                if not reply.exists():
+                    assert hermes_dispatch.read(job)==dict(events=["A","B"],binding="account",band="0–60")
+                    hermes_dispatch.publish(reply,0)
+    specialist=Thread(target=peer_service)
+    if peer:
+        specialist.start()
     worker.start()
     try:
         yield True
     finally:
         stop.set()
+        if peer:
+            specialist.join(3)
+            assert not specialist.is_alive()
         worker.join(3)
         assert not worker.is_alive()
 
 
 @pytest.mark.parametrize("purpose",["investigation","performance_test"])
-@pytest.mark.parametrize("include_trace,include_delivery",[(False,False),(True,False),(False,True)])
-def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace,include_delivery):
+@pytest.mark.parametrize("include_trace,include_delivery,peer_review",[(False,False,False),(True,False,False),(False,True,False),(True,False,True)])
+def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace,include_delivery,peer_review):
     case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
@@ -3138,9 +3154,12 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     if include_trace:
         assert 'Host 1' in download and 'trace identifier' in download
         for surface in (data, review, download):
-            seconds=60 if purpose=="investigation" else 70
+            seconds=60 if peer_review or purpose=="investigation" else 70
             assert (f"Gabriel tested authentication before process within {seconds} seconds" in surface) is generated_supervisor
-            if generated_supervisor and purpose=="investigation":
+            if generated_supervisor and peer_review:
+                assert "Digital forensics proposed a separate check" in surface
+                assert report["timing_checks"][1]["reviewer"]=="dfir_evidence"
+            if generated_supervisor and (peer_review or purpose=="investigation"):
                 assert "Gabriel tested process before authentication within 900 seconds" in surface
                 assert "Follow-up after an unsupported prediction" in surface
                 assert [x["result"] for x in report["timing_checks"]]==["unsupported","observed"]

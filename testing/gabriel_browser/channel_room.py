@@ -71,6 +71,8 @@ def serve(room):
                         result=x["result"],
                         revision=x.get("revision", False),
                         followup=x.get("followup"),
+                        peer=x.get("peer"),
+                        reviewer=x.get("reviewer"),
                         summary=x["summary"],
                         cited=[refs.index(r) + 1 for r in x["evidence"]],
                     )

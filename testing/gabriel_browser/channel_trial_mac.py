@@ -23,6 +23,7 @@ def main():
             "sync",
             "retry",
             "shuffled",
+            "reordered",
             "delivered",
             "mismatch",
             "refused",

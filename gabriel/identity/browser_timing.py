@@ -206,7 +206,98 @@ def streams(samples):
             yield key, menu, rows
 
 
-def design(samples, request, cancelled):
+def validate_forensic(packet):
+    if (
+        type(packet) is not dict
+        or set(packet) != {"events", "band", "binding"}
+        or packet["band"] not in BANDS
+        or packet["binding"] not in FIELDS
+        or packet["events"] not in (["A", "B"], ["B", "A"])
+    ):
+        raise ValueError("Invalid forensic review")
+    return packet
+
+
+def ask_forensic(root, packet, cancelled, timeout=15):
+    """Single-use private specialist exchange. Stop can discard an in-flight answer."""
+    from time import monotonic, sleep
+    from uuid import uuid4
+    from gabriel.identity.device_review import discard
+    from gabriel.identity.hermes_dispatch import publish, read
+
+    job = root / (uuid4().hex + ".forensic")
+    reply = job.with_suffix(".advice")
+    deadline = monotonic() + timeout
+    try:
+        if cancelled():
+            return None
+        publish(job, validate_forensic(packet))
+        while not cancelled() and monotonic() < deadline:
+            if reply.exists():
+                answer = read(reply)
+                if type(answer) is int and answer in range(4) and not cancelled():
+                    return answer
+                break
+            sleep(0.05)
+    except (ValueError, OSError):
+        pass
+    finally:
+        discard(job)
+    return None
+
+
+def audit_options(test, rows, band):
+    # Compute each direction independently. Interleaved events may support
+    # both, in which case a single direction would erase an alternative.
+    plan = test["plan"]
+    a, b = sorted((plan["earlier"], plan["later"]))
+    checks = []
+    for first, last in ((a, b), (b, a)):
+        candidate = dict(plan, earlier=first, later=last, seconds=WINDOWS[-1])
+        result = measure(dict(test, plan=candidate), rows)
+        if result and result["result"] != "unsupported":
+            checks.append(
+                (int(first == b), dict(candidate, seconds=WINDOWS[BANDS.index(band)]))
+            )
+    return checks
+
+
+def challenge(test, rows, band, forensic, cancelled):
+    checks = audit_options(test, rows, band)
+    if len(checks) != 1:
+        test["peer"] = "ambiguous"
+        return
+    expected, proposal = checks[0]
+    packet = dict(
+        events=["B", "A"] if expected else ["A", "B"],
+        binding=FIELDS[test["plan"]["binding"]],
+        band=band,
+    )
+    answer = forensic(packet, cancelled)
+    if cancelled():
+        return
+    if type(answer) is not int or answer not in range(4):
+        test["peer"] = "unavailable"
+    elif answer in (2, 3):
+        test["peer"] = "clock" if answer == 2 else "sources"
+    elif answer != expected:
+        test["peer"] = "disagreed"
+    else:
+        test["revision"] = validate_revision(test["menu"], test["plan"], band, proposal)
+        test.update(peer="verified", revision_band=band, followup="tested")
+
+
+PEER_NOTES = {
+    "verified": "Gabriel left the prediction open. Digital forensics proposed a separate check.",
+    "clock": "Digital forensics requested a clock check.",
+    "sources": "Digital forensics requested more records.",
+    "ambiguous": "The records support competing orders. Verify session continuity.",
+    "disagreed": "The specialist's order disagreed with the records. Check source clocks.",
+    "unavailable": "No valid forensic review was returned.",
+}
+
+
+def design(samples, request, cancelled, forensic=None):
     latest = samples[-1]["evidence"]
     for key, menu, rows in streams(samples):
         if not any(ref == latest for _, ref, _ in rows):
@@ -266,6 +357,8 @@ def design(samples, request, cancelled):
                 )
                 if revised == "unresolved":
                     test["followup"] = "unresolved"
+                    if forensic and not cancelled():
+                        challenge(test, rows, measurement["band"], forensic, cancelled)
                 elif revised is None:
                     test["followup"] = "unavailable"
                 elif not cancelled():
@@ -355,7 +448,22 @@ def replay(samples):
                 seen.add(signature)
                 if result["result"] == "unsupported" and test.get("followup"):
                     result["followup"] = test["followup"]
-                    if test["followup"] == "unresolved":
+                    if test.get("peer") in PEER_NOTES:
+                        peer = test["peer"]
+                        if peer == "verified":
+                            options = audit_options(test, rows, result["band"])
+                            if len(options) != 1 or options[0][1] != test.get(
+                                "revision"
+                            ):
+                                result.update(followup="unresolved", peer="withdrawn")
+                                result[
+                                    "summary"
+                                ] += " The evidence changed. Recheck the forensic comparison."
+                                yield result
+                                continue
+                        result["peer"] = peer
+                        result["summary"] += " " + PEER_NOTES[peer]
+                    elif test["followup"] == "unresolved":
                         result["summary"] += " Gabriel left this comparison open."
                     elif test["followup"] == "unavailable":
                         result["summary"] += " No valid follow-up was returned."
@@ -370,6 +478,8 @@ def replay(samples):
                     alternative = measure(dict(test, plan=plan), rows)
                     if alternative:
                         alternative["revision"] = True
+                        if test.get("peer") == "verified":
+                            alternative["reviewer"] = "dfir_evidence"
                         alternative["summary"] = (
                             "Follow-up after an unsupported prediction. "
                             + alternative["summary"]

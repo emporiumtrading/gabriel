@@ -7,7 +7,7 @@ import {once} from "node:events";
 import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
-const timing=["sync","retry","shuffled"].includes(variant);
+const timing=["sync","retry","shuffled","reordered"].includes(variant);
 const delivery=["delivered","mismatch","refused","permitted"].includes(variant);
 assert(timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
@@ -67,6 +67,15 @@ if (variant==="vault"||delivery||timing){
 }
 const minutes={network:variant==="sync"?1:6,file:5,process:8,authentication:12};
 const blocked=variant==="sync"?null:variant==="retry"?"network":"process";
+if(variant==="reordered"){
+  // A blocked background process precedes the interactive session. Leave the
+  // relationship between file and network events variable.
+  minutes.process=randomInt(1,4);
+  minutes.authentication=randomInt(11,16);
+  minutes.network=randomInt(4,7);
+  minutes.file=randomInt(7,11);
+  if(randomInt(2))[minutes.file,minutes.network]=[minutes.network,minutes.file];
+}
 if(variant==="shuffled"){
   // Draw a fresh chronology independently of the page discovery order.
   const clock=[1,2,randomInt(5,9),randomInt(13,17)];
@@ -198,6 +207,10 @@ try {
     if(queue){
       assert.equal(output.ready,13);
       assert(output.tests.length>=1);
+      if(variant==="reordered"){
+        assert(output.tests.some(t=>t.reviewer==="dfir_evidence" && t.result==="interrupted"),
+          "Expected a verified specialist return on the interrupted sequence");
+      }
       const seen=new Set();
       let previous;
       for(const test of output.tests){
@@ -207,6 +220,12 @@ try {
         if(test.revision){
           assert(previous && previous.key===key && previous.result==="unsupported" && !previous.revision);
           assert(previous.a!==a || Number(seconds)>previous.seconds);
+          if(test.reviewer){
+            assert.equal(test.reviewer,"dfir_evidence");
+            assert.equal(previous.peer,"verified");
+            assert.notEqual(test.result,"unsupported");
+            assert(report.includes("Digital forensics"));
+          }
         }else{
           assert(!seen.has(key));
           seen.add(key);

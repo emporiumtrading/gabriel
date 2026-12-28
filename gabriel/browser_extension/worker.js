@@ -434,15 +434,25 @@ async function casePicker(expected,selectedId) {
             cite(node(panel,"p",item.summary),item.evidence);
           if (r.deliveries_omitted) node(panel,"p",r.deliveries_omitted+" additional transfer groups omitted.");
         }
-        if (r.priorities?.length) {
+        if (r.timing_checks?.length) {
+          node(panel,"h3","Timing hypotheses");
+          node(panel,"p","A timing match alone does not establish cause or intent.");
+          for (const item of r.timing_checks) {
+            const label=item.reviewer==="dfir_evidence"?"Digital forensics · ":"";
+            cite(node(panel,"p",label+item.summary),item.evidence);
+          }
+        }
+        const priorities=(r.priorities||[]).filter(item=>!item.result ||
+          !r.timing_checks?.some(test=>test.summary===item.summary));
+        if (priorities.length) {
           node(panel,"h3","Review priorities");
-          for (const item of r.priorities)
+          for (const item of priorities)
             cite(node(panel,"p",name(item.owner)+" · "+item.summary),item.evidence);
         }
         node(panel,"h3","Across tabs");
         for (const c of r.alert_conflicts||[]) cite(node(panel,"p",c.challenge),c.evidence);
         if (r.comparisons_omitted) node(panel,"p",r.comparisons_omitted+" additional comparisons omitted.");
-        if (!r.correlations.length && !r.comparisons?.length && !r.deliveries?.length) node(panel,"p","No shared identifiers observed yet.");
+        if (!r.correlations.length && !r.comparisons?.length && !r.deliveries?.length && !r.timing_checks?.length) node(panel,"p","No shared identifiers observed yet.");
         for (const c of r.correlations) cite(node(panel,"p",c.distinct_sites+" sites · "+c.challenge),c.evidence);
         if (r.device_reviews) {
           const {pending,results}=r.device_reviews;

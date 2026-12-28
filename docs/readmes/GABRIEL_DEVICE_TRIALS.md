@@ -618,3 +618,23 @@ The original and revised comparisons appear together in the report. The current 
 | Shuffled B | 1 | 1 | 1 | One left open |
 
 The model chose 900 seconds for every initial comparison. When file before network failed, Gabriel tested network before file within 300 seconds and found a timing match. Both unsupported authentication-before-process predictions remained open. The simulator had evidence for reverse-order checks in both cases. The measured follow-through rate on these three unsuccessful predictions was one in three. That small sample does not establish general performance. The trials preceded the final queue change that removes superseded predictions from pending work. The updated queue was checked separately with generated model choices.
+
+### Digital forensics follow-up on an open prediction
+
+With both on-device queues enabled, an explicit decision by Gabriel to leave a failed timing prediction open can now trigger a digital forensics review. An unavailable supervisor produces no such request. The case room checks both directions on the same bound records. When the records support both directions, the question stays open for a session continuity check.
+
+For a single supported direction the reviewer gets two anonymous labels, relative order, a separation band and the common label type. The model sees A and B alphabetically with earlier and later labels. It receives no category names, raw timestamps, identifiers or initial prediction. It can request another source or a clock check. Only a proposed test agreeing with the records runs. The room rechecks it for a blocked or failed event. A changed or conflicting timeline can withdraw the result. Stop cancels the pending exchange. The live panel and saved report retain the failed prediction alongside a cited follow-up.
+
+This is an independent model session over an order already normalized by the case room. The model selects a comparison. It does not discover timestamps, establish clock reliability or contribute independent source evidence. In small development probes one named order was wrong in four attempts. An alternative baseline-offset prompt always selected the first option. The final alphabetical format selected the matching order in six of six probes. Those probes guided development and are excluded from scoring.
+
+[Three runs with the final prompt](../../testing/gabriel_browser/exams/device_followups/forensic.json) exercised the extension scheduler, local supervisor and specialist queue against simulated browser and gateway responses. Each covered 20 linked views plus three initial views and returned 13 ready reviews. The driver checked the measured results and capture references against its own chronology. The two generated clocks are related variants of the regression family.
+
+| Trial | Unsupported predictions | Gabriel follow-ups | Forensic follow-ups | Results of follow-ups |
+|---|---:|---:|---:|---|
+| Sync regression | 2 | 1 | 1 | 2 timing matches |
+| Reordered, blocked process | 3 | 1 | 2 | 1 timing match and 2 interrupted |
+| Shuffled | 2 | 1 | 1 | 1 timing match and 1 interrupted |
+
+All seven unsupported predictions received follow-ups. Gabriel itself still left four open. The initial model still favored 900 seconds. These results measure the team’s follow-through within a synthetic family. No attack verdict, independent qualification or model weight update follows from them. Use the Mac commands above with `sync`, `reordered` and `shuffled` to repeat the exercises with new identifiers and generated times.
+
+Offline verification included 210 distinct tests in eleven targeted files and 16 temporary Workbench integration cases with generated choices. Mobile panel refresh and citation checks, package verification, picker, view memory and parallel channel checks passed.
