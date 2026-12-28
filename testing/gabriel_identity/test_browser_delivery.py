@@ -387,3 +387,179 @@ def test_new_receipt_redirects_only_contributing_tabs_until_withdrawal(monkeypat
     record(room, 4, row("sender", "failed"))
     assert room.pending_routes("one") == []
     assert "followup_owner" not in room.report["deliveries"][0]
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        "denied",
+        "approved",
+        "unknown",
+        "unrelated",
+        "empty",
+        "conflict",
+        "wrong_page",
+        "no_hint",
+        "stale",
+    ],
+)
+def test_authorization_question_closes_only_on_bound_audit(monkeypatch, result):
+    from gabriel.identity import hermes_dispatch
+    from gabriel.identity.local_investigation import coordinate
+    from test_browser_timing import capture
+
+    room = LocalRoom(uuid4())
+
+    def visit(tab, content, page="security"):
+        values = capture(room, "unused", 4, "Observed")
+        values.update(lease=tab, content=content)
+        orientation = values["orientation"]
+        orientation["source_url"] = (
+            orientation["source_url"].rsplit("/", 1)[0] + "/" + page
+        )
+        orientation["supervision"] = room.plan(room.case, [], **values)
+        room.record(room.case, **values)
+        return values["evidence"]
+
+    def request(root, packet, cancelled):
+        if "disposition" in packet:
+            return {"approved": "scope", "denied": "escalate", "unknown": "authority"}[
+                packet["disposition"]["approval"]
+            ]
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+    start = visit("first", row("sender", "sent"))
+    end = visit("second", row("receiver", "received", 5))
+    audit = capture(room, "x", 1, "Observed")["orientation"]["read_only_candidates"][0]
+    if result != "no_hint":
+        assert audit in room.pending_routes("first")
+    if result == "stale":
+        record(room, 5, row("sender", "blocked"))
+    room.authorize("first", audit)
+    value = row(
+        "approval", result if result in ("approved", "unknown") else "denied", 1, "0"
+    )
+    if result == "unrelated":
+        value = value.replace("Job45", "Job49")
+    if result == "empty":
+        value = "Audit overview"
+    returned = visit("first", value, "traffic" if result == "wrong_page" else "audit")
+    if result in ("no_hint", "wrong_page", "stale"):
+        assert room.report["authorization_checks"] == []
+        return
+    if result == "conflict":
+        conflict = record(room, 5, row("approval", "approved", 1, "0"))
+    checks = room.report["authorization_checks"]
+    assert coordinate(room.case, room.samples)["authorization_checks"] == checks
+    (check,) = checks
+    assert check["requested"] == [start, end] and check["returned"] == returned
+    assert check["state"] == {
+        "approved": "approved",
+        "denied": "denied",
+        "conflict": "withheld",
+    }.get(result, "unanswered")
+    if result == "conflict":
+        assert conflict in check["evidence"]
+    if result in ("unrelated", "empty"):
+        assert returned not in room.report["incident_brief"]["evidence"]
+    assert "Identity follow-up" in render(room)
+    assert "transfer_inquiry" not in str(room.report)
+    assert not coordinate(room.case, room.samples[1:])["authorization_checks"]
+
+
+def test_earliest_discovery_survives_busy_room_and_replay(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from gabriel.identity.local_investigation import coordinate, update_views
+    from test_browser_timing import capture
+
+    room = LocalRoom(uuid4())
+    history = []
+
+    def visit(tab, page, content, links=()):
+        values = capture(room, "unused", 4, "Observed")
+        values.update(lease=tab, content=content)
+        orientation = values["orientation"]
+        origin = orientation["source_url"].rsplit("/", 1)[0] + "/"
+        orientation.update(
+            source_url=origin + page,
+            read_only_candidates=[origin + x for x in links],
+            read_only_candidate_count=len(links),
+        )
+        orientation["supervision"] = room.plan(room.case, [], **values)
+        room.record(room.case, **values)
+        history.append(room.samples[-1])
+        return origin
+
+    def request(root, packet, cancelled):
+        if "disposition" in packet:
+            return {"approved": "scope", "denied": "escalate", "unknown": "authority"}[
+                packet["disposition"]["approval"]
+            ]
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+    origin = visit("one", "alerts", "Overview", ["audit"])
+    visit("one", "traffic", row("sender", "sent"))
+    visit("two", "events", row("receiver", "received", 5))
+    assert room.pending_routes("one") == [origin + "audit"]
+    room.authorize("one", origin + "audit")
+    visit("one", "audit", row("approval", "denied", 1, "0"))
+    assert room.report["authorization_checks"][0]["state"] == "denied"
+    for i in range(24):
+        visit("one", f"detail{i}", "Overview")
+    rebuilt = []
+    for sample in history:
+        rebuilt = update_views(rebuilt, sample)
+    assert len(rebuilt) == 24
+    checks = coordinate(room.case, rebuilt)["authorization_checks"]
+    assert (
+        checks == room.report["authorization_checks"] and checks[0]["state"] == "denied"
+    )
+
+
+def test_identity_worker_reassesses_authority_on_exact_receipts(tmp_path):
+    from gabriel.identity.device_review import Reviews, valid
+    from gabriel.identity.hermes_dispatch import publish
+
+    room = LocalRoom(uuid4())
+    worker = Reviews(tmp_path)
+    sender = record(room, 1, row("sender", "sent"))
+    worker.submit(room.report)
+    assert "identity_access" not in worker.bindings
+    receiver = record(room, 2, row("receiver", "received", 5))
+    worker.submit(room.report)
+    role = "identity_access"
+    packet, refs, _ = worker.bindings[role]
+    assert packet["checks"] == ["matched_delivery_permission_unknown"]
+    assert refs == [sender, receiver]
+    assert valid(packet) and not valid(dict(packet, role="threat_hunting"))
+    publish(worker.pending[role][0].with_suffix(".advice"), 2)
+    assert worker.snapshot()["results"][role]["evidence"] == refs
+    decision = record(room, 3, row("approval", "denied", 1, "0"))
+    worker.submit(room.report)
+    assert role not in worker.results
+    new, refs, _ = worker.bindings[role]
+    assert new["checks"] == ["matched_delivery_permission_denied"]
+    assert new["priority"] == "urgent_review" and new["basis"] == "prompt_review"
+    assert refs == [sender, receiver, decision]
+    record(room, 4, row("receiver", "received", 5, "145"))
+    worker.submit(room.report)
+    assert role not in worker.bindings and role not in worker.pending
+    worker.cancel()
+
+
+def test_approval_does_not_suppress_separate_urgent_identity_question():
+    from gabriel.identity.device_review import Reviews
+
+    room = LocalRoom(uuid4())
+    record(room, 1, row("sender", "sent"))
+    record(room, 2, row("receiver", "received", 5))
+    record(room, 3, row("approval", "approved", 1, "0"))
+    record(
+        room,
+        4,
+        "\t\tHost\tIncident ID\tIdentity event\tAuthorized\n\tclient-88\tgrant-99\tPrivilege grant\tNo",
+    )
+    packet, _, _ = dict(Reviews.inputs(room.report))["identity_access"]
+    assert packet["basis"] == "prompt_review"
+    assert packet["priority"] == "urgent_review"
+    assert "matched_delivery_permission_approved" in packet["checks"]

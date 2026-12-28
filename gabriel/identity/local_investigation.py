@@ -1143,16 +1143,18 @@ def review_packets(sequence, document, samples):
 
 
 def public_routing(routing):
-    if not routing or not {"timing_test", "transfer_review"}.intersection(
-        routing.get("supervision", {})
-    ):
+    if not routing or not {
+        "timing_test",
+        "transfer_review",
+        "transfer_inquiry",
+    }.intersection(routing.get("supervision", {})):
         return routing
     return dict(
         routing,
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "transfer_review"}
+            if k not in {"timing_test", "transfer_review", "transfer_inquiry"}
         },
     )
 
@@ -1336,6 +1338,7 @@ def coordinate(case, samples):
         traces=traces[:16],
         traces_omitted=max(0, len(traces) - 16),
         timing_checks=timing_checks,
+        authorization_checks=list(browser_delivery.audit_returns(deliveries, samples)),
         deliveries=deliveries[:32],
         deliveries_omitted=max(0, len(deliveries) - 32),
         comparisons=comparisons[:32],
@@ -1398,6 +1401,12 @@ def retain_views(samples, *, supporting=()):
     # tab, then evict the oldest redundant view from a well-represented tab.
     if len(samples) <= 24:
         return samples
+    # Keep the discovery view and its return together in live and saved reviews.
+    audit_pages = {
+        (s["tab"], s["page"])
+        for s in samples
+        if (s.get("routing") or {}).get("supervision", {}).get("transfer_inquiry")
+    }
     latest = {s["tab"]: i for i, s in enumerate(samples)}
     tabs = Counter(s["tab"] for s in samples)
     features = []
@@ -1433,6 +1442,12 @@ def retain_views(samples, *, supporting=()):
                 or sample.get("transfer_gap")
                 or sample.get("has_spans")
                 or sample.get("span_gap")
+                or (sample["tab"], sample["page"]) in audit_pages
+                or any(
+                    tab == sample["tab"]
+                    and sample.get("candidates", {}).get(page) == "identity_access"
+                    for tab, page in audit_pages
+                )
             ),
             unique,
             sample["evidence"] in supporting,
@@ -1527,6 +1542,8 @@ class LocalRoom:
         self.followups = {}
         self.planned_questions = {}
         self.tick_questions = {}
+        self.audit_hints = {}
+        self.audit_visits = {}
 
     def _questions(self, report, samples, *, arrival=True):
         # Project the return before ranking the next page. Planning may be
@@ -1645,6 +1662,7 @@ class LocalRoom:
                 return self.decisions[item["evidence"]]
             review_revision = self.revision
             revision = self.tab_versions[item["tab"]]
+            inquiry = self.audit_visits.get(item["tab"])
             earlier = sorted(self.routes.get(item["tab"], ()))
             seen = self.coverage.visited.get(item["tab"], set()) | {item["page"]}
             samples = self._select_views(item)
@@ -1817,6 +1835,13 @@ class LocalRoom:
                 prior=prior,
                 conflict=packet["conflict"],
             )
+            if (
+                inquiry
+                and not stale()
+                and inquiry["page"] == item["page"].hex()
+                and self.audit_visits.get(item["tab"]) == inquiry
+            ):
+                decision["transfer_inquiry"] = inquiry
             if transfer_review and not stale():
                 decision["transfer_review"] = transfer_review
             if timing_test and not stale():
@@ -1901,6 +1926,7 @@ class LocalRoom:
             )
             report["sources"][-1]["routing"] = public_routing(item["routing"])
             self.revision += 1
+            self.audit_visits.pop(item["tab"], None)
             self.tab_versions[item["tab"]] += 1
             self.samples = samples
             self.coverage.add(item)
@@ -1959,6 +1985,7 @@ class LocalRoom:
         tab = str(lease)
         with self.lock:
             self.tick_questions.pop(tab, None)
+            self.audit_hints.pop(tab, None)
             if self.closed:
                 raise AccessDenied("investigation_stopped")
             routes = self.routes.get(tab)
@@ -2016,6 +2043,15 @@ class LocalRoom:
                         )
                     )
             if offered:
+                binding = browser_delivery.audit_request(
+                    self.report.get("deliveries", ()), self.samples, tab
+                )
+                if binding:
+                    self.audit_hints[tab] = {
+                        url: binding
+                        for url in offered
+                        if module_role(url) == "identity_access"
+                    }
                 self.tick_questions[tab] = offered
             return list(offered)
 
@@ -2024,6 +2060,18 @@ class LocalRoom:
             if self.closed or url not in self.routes.get(str(lease), ()):
                 raise AccessDenied("investigation_route_not_observed")
             tab = str(lease)
+            self.audit_visits.pop(tab, None)
+            binding = self.audit_hints.get(tab, {}).pop(url, None)
+            if (
+                binding
+                and browser_delivery.audit_request(
+                    self.report["deliveries"], self.samples, tab
+                )
+                == binding
+            ):
+                self.audit_visits[tab] = dict(
+                    page=sha256(url.encode()).hexdigest(), binding=binding
+                )
             offered = self.tick_questions.get(tab, {}).pop(url, [])
             if offered:
                 current, _ = self._questions(self.report, self.samples, arrival=False)
@@ -2040,6 +2088,8 @@ class LocalRoom:
             self.followups.clear()
             self.planned_questions.clear()
             self.tick_questions.clear()
+            self.audit_hints.clear()
+            self.audit_visits.clear()
             self.routes.clear()
             self.coverage = ViewCoverage()
             self.decisions.clear()

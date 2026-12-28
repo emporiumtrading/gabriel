@@ -80,6 +80,9 @@ def build(run_id, samples, report, recorded):
                 f'{report["deliveries_omitted"]} additional transfer groups omitted.'
             )
 
+    for followup in report.get("authorization_checks", ()):
+        lines.append(f'Identity follow-up · {followup["summary"]} {cite(followup["evidence"])}')
+
     if report.get("timing_checks"):
         lines.extend(["", "Timing hypotheses", "A timing match alone does not establish cause or intent."])
         for test in report["timing_checks"]:

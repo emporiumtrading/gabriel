@@ -676,3 +676,17 @@ python3 -B -m testing.gabriel_browser.transfer_matrix_mac --model "$work/supervi
 ```
 
 The model considers at most one eligible group per new capture. Mixed-job pages, ambiguous outcomes and incomplete evidence can remain under rules-only review. Distinct tabs can mirror one source. Approval scope, independent provenance and actual data loss still require investigation.
+
+### Did the requested audit page answer Gabriel’s question?
+
+[Three local trials](../../testing/gabriel_browser/exams/device_followups/authorization.json) put sender and receipt records on separate tabs. Neither included permission. A later view on the sender’s tab exposed a read-only audit link. Gabriel requested an authorization check, visited the link and compared the returned record with the original transfer. Use the following variants with the Mac trial launcher. Each run processed 25 captures over three simulated tabs. All 13 local specialist reviews returned a question in each run.
+
+| Variant | Evidence before visit | Audit capture | Evidence cited by identity reviewer | Result |
+|---|---|---|---|---|
+| audit-denied | 1, 3 | 7 | 1, 3, 7 | Prompt review |
+| audit-approved | 1, 3 | 7 | 1, 3, 7 | Verify approved scope |
+| audit-unrelated | 1, 3 | 10 | 1, 3 | Verify authorization |
+
+The unrelated denial remains visible as a follow-up that failed to answer the question. Its capture is excluded from the incident decision. The first development run lost the link discovery record and returned 12 reviews. After testing an extra identity event during diagnosis, we removed that event. The final runs used the matched transfer itself to trigger identity review. The case room now prioritizes the discovery view and its return during evidence selection. If the original question cannot be verified from retained evidence, Gabriel withholds the attribution.
+
+The browser transport and permissions were simulated. The scheduler could eventually have visited the audit page through ordinary coverage. These results demonstrate a recorded request, visit and reassessment. They do not isolate acceleration from the hint or establish general navigation ability. The identity specialist receives a fixed description of the measured permission check and chooses a follow-up question. Local code verifies the relationship and binds the citations. A separate Workbench test uses generated supervisor answers for database replay, permission checks and reporting.

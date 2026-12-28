@@ -2993,6 +2993,9 @@ def generated_supervisor(tmp_path,monkeypatch,request):
     def transfer_choice(model, observations, check):
         check()
         assert model == "fixture"
+        if observations.get("approval") == "denied":
+            assert observations == dict(sender="sent", receiver="received", approval="denied", bytes="same")
+            return "escalate"
         assert observations == dict(sender="sent", receiver="received", approval="unknown", bytes="same")
         return "authority" if request.node.callspec.params["purpose"] == "investigation" else "scope"
 
@@ -3036,6 +3039,8 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])+'/connect-tab'
     csrf={'csrf':csrf_token}
+    follow_audit = include_delivery and generated_supervisor and purpose == "investigation"
+    count = 3 if follow_audit else 2
     transfer_refs = {}
     span_refs = {}
     peers=[]
@@ -3089,7 +3094,8 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             span_refs[index]=response["result"]["evidence_id"]
         if include_delivery:
             transfer_refs["Receiver" if index else "Sender"] = response["result"]["evidence_id"]
-        dest=tab['page_url'].replace('/security','/alerts')
+        returning = follow_audit and index == 0 and not delayed
+        dest=tab['page_url'].replace('/security','/audit' if returning else '/alerts')
         def prepare(url):
             return extension_call(server,'navigation-prepare',dict(context=tab,request_id=str(uuid4()),destination_url=url),token)
         assert prepare(dest)[0]==403
@@ -3114,19 +3120,34 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                 publish(job.with_suffix(".advice"), 1)
                 assert plan()["pending_views"] == [dest]
         assert prepare(dest+'?filter=all')[0]==403
-        assert prepare(dest.replace('alerts','traffic'))[0]==403
+        assert prepare(tab['page_url'].replace('/security','/traffic'))[0]==403
+        if returning:
+            code,plan,_=extension_call(server,"navigation-plan",dict(context=tab),token)
+            assert code==200 and dest in plan["result"]["pending_views"]
         code,intent,_=prepare(dest)
         assert code==200
         updated=dict(tab,page_url=dest,document_id=str(uuid4()))
         assert extension_call(server,'navigation-complete',dict(context=updated,intent_id=intent['result']['id']),token)[0]==200
+        if returning:
+            text = ("\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes"
+                    "\n\t2024-12-31T23:59:00Z\tfixture-01\tbatch-77\tpackage-96\tdepot-45\tinternal\tapproval\tdenied\t0")
+            code,obs,_=extension_call(server,"observe",dict(payload,sequence=2,content=text,context=updated,request_id=str(uuid4())),token)
+            assert code==200
+            transfer_refs["Approval"]=obs["result"]["evidence_id"]
+            code,answer,_=extension_call(server,"orientation-review",dict(context=updated,observation_id=obs["result"]["observation_id"],snapshot=dict(snapshot,links=[])),token)
+            assert code==200 and "transfer_inquiry" not in str(answer)
         assert extension_call(server,'ai-review',{},token)[0]==403
-    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(capture,range(2)))
+    if follow_audit:
+        capture(1)
+        capture(0)
+    else:
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(capture,range(2)))
     code,data,headers=call(server,path+'/feed',cookie=cookie)
     assert code==200 and 'fixture-01' not in data, headers.get('X-Gabriel-Test-Location')
     report=json.loads(data)['report']
     status,html,_=call(server,path,cookie=cookie)
     assert status==200 and 'id="local-room"' in html and 'Stop all case connections' in html
-    assert report['revision']==2 and len(report['roles'])==13
+    assert report['revision']==count and len(report['roles'])==13
     assert len(report['alert_conflicts'])==1 and len(report['alert_conflicts'][0]['evidence'])==2
     assert 'case-91' not in data
     if include_trace:
@@ -3135,7 +3156,10 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
         assert "ba"*16 not in data
     else:
-        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(distributed) for view in report['sources'])
+        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(distributed) for view in report['sources'][:2])
+        if follow_audit:
+            assert report['sources'][2]['table_stats']['accepted']==1
+            assert report['authorization_checks'][0]['state']=='denied'
     for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
         assert report['roles'][role]['skill']['executed']
     handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
@@ -3153,10 +3177,10 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert extension_call(server,'heartbeat',dict(context=tab),token)[0]==403
     history=path.removesuffix('/connect-tab')+'/browser-reviews'
     code,index,_=call(server,history,cookie=cookie)
-    assert code==200 and '2 recorded views' in index, index[:180]
+    assert code==200 and f'{count} recorded views' in index, index[:180]
     link=re.search(history+r'/[a-f0-9-]{36}',index)[0]
     code,review,headers=call(server,link,cookie=cookie)
-    assert code==200 and '2 views selected' in review, headers.get('X-Gabriel-Test-Location')
+    assert code==200 and f'{count} views selected' in review, headers.get('X-Gabriel-Test-Location')
     assert 'fixture-01' not in review and 'case-91' not in review
     assert 'same device and alert ID' in review
     assert 'Investigation summary' in review and 'Prompt review' in review
@@ -3196,7 +3220,11 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             assert "matching delivery (internal scope)" in surface
             assert ("Local model recommendation" in surface) is generated_supervisor
             assert ("Model disagreement" in surface) is (generated_supervisor and purpose == "performance_test")
-            assert "transfer_review" not in surface
+            assert "transfer_review" not in surface and "transfer_inquiry" not in surface
+            if surface == data:
+                assert bool(report["authorization_checks"]) is follow_audit
+            else:
+                assert ("Identity follow-up" in surface) is follow_audit
             assert all(x not in surface for x in ("batch-77","package-96","depot-45"))
         for side, ref in transfer_refs.items():
             number = re.search(rf"  {side} \[(\d+)\]", download)[1]
@@ -3217,7 +3245,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert call(server,link.replace(str(case['id']),str(other['id']))+'/report',cookie=cookie)[0]==403
     # Matching a label is insufficient without the gateway's audit binding.
     cases.acquire(tenant.token,case['id'],uuid4(),'{}','Local browser review / '+link.rsplit('/',1)[1],approved=True)
-    assert '2 views selected' in call(server,link,cookie=cookie)[1]
+    assert f'{count} views selected' in call(server,link,cookie=cookie)[1]
     # A fresh approval can use verified prior gaps for prioritization only.
     # No previous lease, source, or finding can become current evidence.
     code,html,_=call(server,path+'/start',dict(csrf,extension_id=ORIGIN.rsplit('/',1)[1]),cookie=cookie)

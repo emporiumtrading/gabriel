@@ -23,6 +23,7 @@ def run():
         summary = {}
         timing = []
         traces = []
+        checks = []
         followup = dict(
             owner="threat_hunting",
             reviewer="dfir_evidence",
@@ -42,7 +43,11 @@ def run():
                     json=dict(
                         tabs=[],
                         report=dict(
-                            revision=1 + len(summary) + len(timing) + len(traces),
+                            revision=1
+                            + len(summary)
+                            + len(timing)
+                            + len(traces)
+                            + len(checks),
                             incident_brief=summary or None,
                             view_coverage=dict(
                                 candidates=9,
@@ -55,6 +60,12 @@ def run():
                             correlations=[],
                             device_reviews=feed,
                             traces=traces,
+                            deliveries=[
+                                dict(summary="Matching delivery.", evidence=[REF])
+                            ]
+                            if checks
+                            else [],
+                            authorization_checks=checks,
                             timing_checks=timing,
                             priorities=[
                                 *timing[1:],
@@ -290,6 +301,20 @@ def run():
         page.get_by_text("Reported system traces", exact=True).wait_for(
             state="detached", timeout=8000
         )
+        checks.append(
+            dict(
+                summary="No matching authorization decision was validated on the selected audit page.",
+                evidence=[REF, target],
+            )
+        )
+        followup = page.get_by_text("Identity follow-up", exact=False)
+        followup.wait_for(timeout=8000)
+        assert followup.locator("a").evaluate_all(
+            "nodes=>nodes.map(a=>a.getAttribute('href'))"
+        ) == ["/cases/synthetic/evidence/" + r for r in (REF, target)]
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        checks.clear()
+        followup.wait_for(state="detached", timeout=8000)
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

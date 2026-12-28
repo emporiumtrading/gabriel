@@ -9,9 +9,10 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching"].includes(variant);
 const timing=["sync","retry","shuffled","reordered"].includes(variant);
-const separate=variant.startsWith("decision-");
+const returning=["audit-approved","audit-denied","audit-unrelated"].includes(variant);
+const separate=returning||variant.startsWith("decision-");
 const exercise=separate?variant.slice(9):variant;
-const delivery=["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
+const delivery=returning||["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
 assert(distributed||timing||delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
 for(const [dir,name] of [[queue,"DEVICE"],[priority,"HERMES"]]) {
@@ -151,6 +152,15 @@ if(delivery){
   sources[0].reference="Archive retention";
   sources[2].metrics="Receipt index";
   sources[2].reference=audit("receiver",exercise==="refused"?"rejected":"received",12,exercise==="mismatch"?size+1:size);
+  if(returning){
+    sources[0].overview+="\n"+sources[0].traffic;
+    sources[0].traffic="Transfer totals";
+    sources[2].overview+="\n"+sources[2].reference;
+    sources[2].reference="Archive retention";
+    sources[1].cloud="Policy records";
+    const approval=audit("approval",variant==="audit-approved"?"approved":"denied",7,0);
+    sources[0].audit=variant==="audit-unrelated"?approval.replace(job,randomUUID()):approval;
+  }
 }
 const tabs=new Map(),visits=[];
 const expiry=new Date(Date.now()+600000).toISOString();
@@ -159,7 +169,9 @@ const leaf=url=>new URL(url).pathname.slice(1);
 function links(tab){
   const pages=tab.pages;
   // The last record is hidden behind a second level and has no role-specific URL.
-  const visible=tab.page==="overview"?pages.filter(x=>x!=="reference"):tab.page==="metrics"?["reference"]:[];
+  const visible=returning&&tab.id===0&&tab.page==="overview"?["alerts"]:
+    returning&&tab.id===0&&tab.page==="alerts"?pages.filter(p=>!["alerts","reference"].includes(p)):
+    tab.page==="overview"?pages.filter(x=>x!=="reference"):tab.page==="metrics"?["reference"]:[];
   return [...visible.map(p=>origin(tab.id)+p),origin(tab.id)+"delete","https://other.invalid/audit"];
 }
 globalThis.chrome={
@@ -309,6 +321,20 @@ try {
         assert.deepEqual(test.cited.sort((a,b)=>a-b),[a,b].map(x=>({network:1,file:2,process:3,authentication:decisive})[x]).sort((a,b)=>a-b));
       }
     }
+  }else if(returning){
+    const visit=visits.findIndex(([id,page])=>id===0&&page==="audit");
+    assert(visit>2);
+    assert.equal(output.ready,13);
+    assert.equal(output.pending,0);
+    assert(visits[visit][2]);
+    const state=variant==="audit-unrelated"?"unanswered":variant.slice(6);
+    assert.deepEqual(output.authorization_checks,[{state,requested:[1,3],returned:visit+1}]);
+    assert(report.includes("Identity follow-up"));
+    assert.deepEqual(output.identity_citations.slice().sort((a,b)=>a-b),state==="unanswered"?[1,3]:[1,3,visit+1]);
+    assert(!report.includes(job));
+    assert.equal(output.action,{denied:"Prompt review",approved:"Verify approved scope",unanswered:"Verify authorization"}[state]);
+    assert.deepEqual(output.cited,state==="unanswered"?[1,3]:[1,3,visit+1]);
+    assert.equal(output.dispositions[0].choice,{denied:"escalate",approved:"scope",unanswered:"authority"}[state]);
   }else if(delivery){
     assert(!report.includes(job));
     if(queue) assert.equal(output.ready,13);

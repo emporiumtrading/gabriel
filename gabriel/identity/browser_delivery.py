@@ -404,3 +404,95 @@ def replay(groups, samples):
                 )
             group["summary"] += " " + question
             break
+
+
+def audit_request(groups, samples, tab):
+    """Return a local binding, never an identifier or a browser destination."""
+    for group in groups:
+        if group.get("followup_owner") != "identity_access":
+            continue
+        if not any(
+            s["tab"] == tab and s["evidence"] in group["evidence"] for s in samples
+        ):
+            continue
+        values = observations(group, samples)
+        if (
+            values
+            and group.get("recommendation") == "authority"
+            and group.get("agreement")
+        ):
+            return fingerprint(group, values)
+
+
+def audit_returns(groups, samples):
+    """Recheck both the original question and the current evidence on every read."""
+    for index, sample in enumerate(samples):
+        request = (
+            (sample.get("routing") or {}).get("supervision", {}).get("transfer_inquiry")
+        )
+        if not isinstance(request, dict) or request.get("page") != sample["page"].hex():
+            continue
+        prior = samples[:index]
+        tab = sample["tab"]
+        if not any(
+            s["tab"] == tab and s["candidates"].get(sample["page"]) == "identity_access"
+            for s in prior
+        ):
+            continue
+        previous = assess(prior)
+        replay(previous, prior)
+        binding = request.get("binding")
+        if not binding or audit_request(previous, prior, tab) != binding:
+            continue
+        original = next(
+            g
+            for g in previous
+            if g.get("followup_owner") == "identity_access"
+            and fingerprint(g, observations(g, prior)) == binding
+        )
+        refs = original["evidence"]
+        key = next(
+            row["key"] for s in prior if s["evidence"] in refs for row in s["transfers"]
+        )
+        matches = [
+            r
+            for r in sample["transfers"]
+            if r["key"] == key and r["role"] == "approval"
+        ]
+        current = next((g for g in groups if set(refs) <= set(g["evidence"])), None)
+        if not current:
+            continue
+        if not matches:
+            state = "unanswered"
+            detail = "No matching authorization decision was validated on the selected audit page."
+        elif current["state"] != "reported_delivery":
+            state = "withheld"
+            detail = "The authorization check cannot be relied on while transfer records conflict or remain incomplete."
+        elif current["authority"] in {"approved", "denied"} and all(
+            r["state"] == current["authority"] for r in matches
+        ):
+            state = current["authority"]
+            detail = (
+                "The audit page reports "
+                + state
+                + " authorization for the matching delivery. Verify the source and scope."
+            )
+        else:
+            state = "unanswered"
+            detail = "The audit page did not establish an authorization decision."
+        yield dict(
+            owner="identity_access",
+            state=state,
+            summary=detail,
+            requested=list(refs),
+            returned=sample["evidence"],
+            evidence=list(
+                dict.fromkeys(
+                    [
+                        *refs,
+                        sample["evidence"],
+                        *(current["evidence"] if state == "withheld" else []),
+                    ]
+                )
+            ),
+        )

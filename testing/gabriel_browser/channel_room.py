@@ -13,6 +13,7 @@ def serve(room):
     refs = []
     leads = []
     trace_history = []
+    audit_history = []
     for line in sys.stdin:
         req = json.loads(line)
         tab = req["tab"]
@@ -44,6 +45,11 @@ def serve(room):
                 orientation["supervision"] = plan
                 leads.append([plan["focus"], plan["lead"]])
             result = dict(investigation_views=room.record(room.case, **args))
+            checks = [x["state"] for x in room.report["authorization_checks"]]
+            if (checks or audit_history) and (
+                not audit_history or audit_history[-1][1] != checks
+            ):
+                audit_history.append([len(refs), checks])
             if room.report["traces"]:
                 states = [x["state"] for x in room.report["traces"]]
                 if not trace_history or trace_history[-1][1] != states:
@@ -71,6 +77,18 @@ def serve(room):
                     )
                 ),
                 decisions=leads,
+                identity_citations=[
+                    refs.index(r) + 1
+                    for r in advice.get("results", {})
+                    .get("identity_access", {})
+                    .get("evidence", [])
+                ],
+                audit_history=audit_history,
+                unavailable=[
+                    role
+                    for role, x in advice.get("results", {}).items()
+                    if x["state"] != "ready"
+                ],
                 trace_history=trace_history,
                 traces=[
                     dict(
@@ -102,6 +120,14 @@ def serve(room):
                     for x in report["timing_checks"]
                 ],
                 coverage=report["view_coverage"],
+                authorization_checks=[
+                    dict(
+                        state=x["state"],
+                        requested=[refs.index(r) + 1 for r in x["requested"]],
+                        returned=refs.index(x["returned"]) + 1,
+                    )
+                    for x in report["authorization_checks"]
+                ],
                 dispositions=[
                     dict(choice=d["recommendation"], agreement=d["agreement"])
                     for d in report["deliveries"]

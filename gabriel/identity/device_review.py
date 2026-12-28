@@ -196,6 +196,15 @@ def options(role):
     return QUESTIONS[role]
 
 
+# The room measures this check directly by comparing sender, recipient and
+# approval records. A delivery is not a privileged-access change.
+DELIVERY_CHECKS = {
+    "denied": "matched_delivery_permission_denied",
+    "unknown": "matched_delivery_permission_unknown",
+    "approved": "matched_delivery_permission_approved",
+}
+
+
 def valid(packet):
     if type(packet) is not dict or set(packet) != {
         "role",
@@ -217,7 +226,12 @@ def valid(packet):
         and type(checks) is list
         and 1 <= len(checks) <= 4
         and all(
-            type(c) is str and (c in CHECKS or c == SKILL_INPUTS[role][0])
+            type(c) is str
+            and (
+                c in CHECKS
+                or c == SKILL_INPUTS[role][0]
+                or (role == "identity_access" and c in DELIVERY_CHECKS.values())
+            )
             for c in checks
         )
         and len(set(checks)) == len(checks)
@@ -265,6 +279,24 @@ class Reviews:
                     SKILLS.get(r["name"]) == role or r["name"] == SKILL_INPUTS[role][0]
                 )
             }
+            # Bind the identity question to a single matched delivery. A new
+            # decision or a withdrawn match invalidates the old model response.
+            delivery = None
+            if role == "identity_access":
+                delivery = next(
+                    (
+                        d
+                        for d in report.get("deliveries", ())
+                        if d["state"] == "reported_delivery"
+                        and d["sides"].get("sender")
+                        and d["sides"].get("receiver")
+                        and d["evidence"]
+                    ),
+                    None,
+                )
+                if delivery:
+                    name = DELIVERY_CHECKS[delivery["authority"]]
+                    by_name = {name: delivery, **by_name}
             if not by_name:
                 continue
             checks = list(by_name)[:4]
@@ -282,6 +314,17 @@ class Reviews:
                 ),
                 conflict=bool(row.get("peer_review", {}).get("disputed")),
             )
+            if delivery:
+                if delivery["authority"] == "denied":
+                    packet["priority"] = "urgent_review"
+                elif packet["priority"] not in ("urgent_review", "visibility_gap"):
+                    packet["priority"] = "review"
+                if packet["basis"] != "prompt_review":
+                    packet["basis"] = {
+                        "denied": "prompt_review",
+                        "unknown": "check_scope",
+                        "approved": "reported_approved",
+                    }[delivery["authority"]]
             if not valid(packet):
                 continue
             refs = list(
