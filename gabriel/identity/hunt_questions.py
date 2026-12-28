@@ -10,21 +10,33 @@ QUESTIONS = {
     ("access", "share_event"): ("smb_lateral_movement", "access"),
     ("access", "remote_login"): ("remote_access", "authentication"),
     ("resources", "archive"): ("data_staging_exfiltration", "staging"),
+    ("window", "task"): ("scheduled_task", "execution"),
+    ("window", "share"): ("smb_lateral_movement", "access"),
+    ("window", "dns"): ("dns_tunneling", "network"),
     ("signals", "registry"): ("registry_persistence", "persistence"),
 }
-FIELDS = {"access": "access", "resources": "category", "signals": "signal"}
+FIELDS = {
+    "window": "eventclass",
+    "access": "access",
+    "resources": "category",
+    "signals": "signal",
+}
 
 
 def reviews(case, receipts, samples, valid_device):
     # A separate bounded document avoids displacing any primary analyst facts.
     facts = []
     refs = {}
+    seen = set()
     for receipt, sample in zip(receipts, samples, strict=True):
         stage = receipt["stage"]
+        if stage.startswith("follow_"):
+            stage = "window"
         if stage not in FIELDS:
             continue
         at = datetime.fromisoformat(sample["when"].replace("Z", "+00:00"))
-        seen = set()
+        # Bound the typed document by deduplicating hypotheses across all
+        # receipts. The chronology and row comparisons retain every source.
         for index, row in enumerate(receipt["rows"], 1):
             question = QUESTIONS.get((stage, row.get(FIELDS[stage])))
             if (

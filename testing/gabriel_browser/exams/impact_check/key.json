@@ -1,0 +1,29 @@
+{
+  "batch": "cc068c8e6712a806ae6a6f08cbbc8a9bc08545da48f7a5a22d18dfdbde25871d",
+  "answers": [
+    {
+      "lead": "recovery_learning",
+      "label": "gap"
+    },
+    {
+      "lead": "threat_hunting",
+      "label": "attack"
+    },
+    {
+      "lead": "response_remediation",
+      "label": "benign"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "gap"
+    },
+    {
+      "lead": "identity_access",
+      "label": "attack"
+    },
+    {
+      "lead": "incident_scoping",
+      "label": "attack"
+    }
+  ]
+}

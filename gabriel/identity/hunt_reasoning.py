@@ -323,6 +323,16 @@ def restore_focus(packet, receipts, blocked):
     evidence = observations(report)
     if packet["binding"] != _binding(prefix, evidence):
         raise ValueError("review scope changed")
+    refs = observation_rows(report)
+    if any(type(v) is not str or v not in refs for v in packet["selected"].values()):
+        raise ValueError("unknown observation")
+    return {role: refs[ref] for role, ref in packet["selected"].items()}
+
+
+def observation_rows(report):
+    """Resolve verified observations to exact evidence rows for routing."""
+    prefix = report["receipts"]
+    evidence = observations(report)
     rows_by_label = {label: set(rows) for label, rows in evidence.items()}
     for q in prefix:
         if q["stage"] == "inventory":
@@ -344,9 +354,7 @@ def restore_focus(packet, receipts, blocked):
                 if isinstance(ref, str) and re.fullmatch(r"Q[0-9]+ row [0-9]+", ref)
             )
     refs = {f"E{i}": rows for i, rows in enumerate(rows_by_label.values(), 1)}
-    if any(type(v) is not str or v not in refs for v in packet["selected"].values()):
-        raise ValueError("unknown observation")
-    return {role: refs[ref] for role, ref in packet["selected"].items()}
+    return refs
 
 
 def supporting_roles(focus, target):

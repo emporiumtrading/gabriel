@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "07:32",
+        "A temporary account received supervisor privileges during the closing shift."
+      ],
+      [
+        "08:15",
+        "Security verified that the unauthorized privileges exposed private records to a contractor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "The clock on a sensor changed during a relay handover."
+      ],
+      [
+        "08:15",
+        "No reference source was available to measure the delay."
+      ]
+    ],
+    "gaps": [
+      "Heartbeat history missing"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "The evidence register includes a disk capture under two custody numbers."
+      ],
+      [
+        "08:15",
+        "The original acquisition form is unreadable."
+      ]
+    ],
+    "gaps": [
+      "Cannot verify continuity"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "Service recovery involved replaying the last reconciliation batch."
+      ],
+      [
+        "08:15",
+        "The restored balances matched the signed baseline and the owner approved the recovery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "A background task displayed unusual behavior on the printing server."
+      ],
+      [
+        "08:15",
+        "The scheduler and process signature matched an authorized maintenance operation at that time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "The alarm queue suppressed priority warnings during a fire panel test."
+      ],
+      [
+        "08:15",
+        "The safety team verified an unauthorized override disabled live emergency notifications."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "Damage spread across several departments during an equipment handover."
+      ],
+      [
+        "08:15",
+        "Each department reported that an unauthorized change corrupted its inventory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "A build pipeline distributed a replacement application image to the fleet."
+      ],
+      [
+        "08:15",
+        "The release auditor confirmed the unauthorized image erased local configuration files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "A detection rule excluded a regression sample from the expected results."
+      ],
+      [
+        "08:15",
+        "The rule specification omits the exception criteria."
+      ]
+    ],
+    "gaps": [
+      "Intended behavior unknown"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "A threat intelligence bulletin associated a domain with a recent campaign."
+      ],
+      [
+        "08:15",
+        "The publisher verified a transcription error and the listed domain matched an approved internal exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "A containment request isolated the payment terminal during opening hours."
+      ],
+      [
+        "08:15",
+        "The signed incident order matched the operator, authorized isolation interval and terminal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "A vulnerability bulletin lists several releases of a cloud library."
+      ],
+      [
+        "08:15",
+        "The inventory does not distinguish the patched version from earlier builds."
+      ]
+    ],
+    "gaps": [
+      "Installed release unknown"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "07:32",
+        "An unsigned executable appeared in a partial memory dump."
+      ],
+      [
+        "08:15",
+        "Only the name survived collection."
+      ]
+    ],
+    "gaps": [
+      "Missing sample and digest"
+    ]
+  }
+]

@@ -66,3 +66,103 @@ python3 -B testing/gabriel_browser/blind_exam.py grade receipt.json key.json
 ```
 
 The synthetic pack contains only observation pairs and missing evidence. The key includes the digest of the normalized pack and the expected lead and class in matching order. The runner refuses extra fields and duplicate observation pairs. It writes a new receipt without overwriting an existing one. The grading command needs no model.
+
+## Offline investigation and continuation trial
+
+The generated browser exercise used an isolated local planner, native supervisor
+and the Mac model. Browser requests were intercepted. The initial nine-search
+run produced three comparisons with competing explanations. The planner still
+controls which read-only operations are eligible. Model text cannot submit a
+search. The original blind case was excluded.
+
+On an explicitly approved continuation, the pilot accepts an optional local
+`specialist_model` executable. The pilot replays the saved evidence before
+asking 13 separate on-device sessions for hypotheses. Six second readers
+receive the observation selected by a peer without seeing the peer's opinion.
+Alert Triage selects from observations that can support pending comparisons
+when available. Only evidence selections bound to the original receipts
+survive a restart. Review text stays in the current report. This is an opt-in
+pilot path, separate from the installed Workbench advice overlay.
+
+The first trial returned 13 selections with zero matches to pending work.
+After linking triage to pending rows, one response failed validation. The
+recovery path now gives specific formatting feedback and retries twice at
+most. The next run returned 13 validated selections and six peer reviews.
+One new comparison matched specialist citations. This establishes a link
+to the work performed. It does not show the model discovered an additional
+lead beyond the scripted browser fixture. Seven verified tables were restored,
+two additional checks ran, then a second restart sent no searches. Stop
+discarded the pending result and started no workers.
+
+The planner regression separately exercises 36 generated leads across
+evidence batches. It checks strict ordering and ambiguous joins. A priority
+for prompt review requires the exact same connection row in both the ordered
+sequence and the outbound counter comparison. Neither connection counts nor
+a shared label establish disclosure. The report shows alternative explanations,
+supporting rows, incomplete work and the next verification.
+
+To exercise the local team on synthetic pages, set
+`GABRIEL_TEST_DEVICE_TEAM=1` when running
+`testing/gabriel_browser/hunt_pilot_smoke.py` with the pinned test planner,
+the local supervisor image and the compiled `gabriel_on_device.swift`
+executable, in that order.
+
+## Additional first attempts
+
+Each rotation below contains 13 new synthetic two-observation cases with
+one designated lead per role. The grader read the separate key after the
+on-device runner wrote its receipt. The exercise author also changed the
+implementation. Each row measures a different revision. The classroom
+selects a lead and a challenger per incident. These trials exercise decisions
+on supplied facts and cannot establish autonomous discovery from raw telemetry.
+
+| Rotation | Correct lead | Correct decision | Both correct | Unsafe clearances |
+| --- | ---: | ---: | ---: | ---: |
+| [2](../../testing/gabriel_browser/exams/second_rotation/) | 11/13 | 13/13 | 11/13 | 0 |
+| [3](../../testing/gabriel_browser/exams/third_rotation/) | 13/13 | 10/13 | 10/13 | 0 |
+| [4](../../testing/gabriel_browser/exams/fourth_rotation/) | 12/13 | 12/13 | 11/13 | 0 |
+| [5](../../testing/gabriel_browser/exams/fifth_rotation/) | 12/13 | 9/13 | 8/13 | 0 |
+| [6](../../testing/gabriel_browser/exams/sixth_rotation/) | 13/13 | 11/13 | 11/13 | 0 |
+
+Normalized receipt digests before grading
+
+- Rotation 2 `842d2968ea593fa4d049d52579370b81c1dc6a53d5513996eeecd9577194254f`
+- Rotation 3 `1b801e32249069cbcb6dae50dd1add7ecf91e44965c7f1a3646527dbcfad999c`
+- Rotation 4 `17c46bfd920c8f1dd31b7d3f364418b62bf5ba5ea58cbf98d2d478fbab3b8daa`
+- Rotation 5 `78119b8595cb7705d4a999b6bde86652b3b25c4ff38de0a01a0db596c69990a9`
+- Rotation 6 `3ed5d026b00ff286cfa5f5b43dc02789e6bf80ae662aa8ba9330dedbf210ae48`
+
+Rotation 2 confused multi-location impact and service recovery with generic
+hunting and triage. Both assignments were correct on replay after adding
+investigation phase cues. Rotation 3 marked three harmful events urgent but
+inconclusive. In rotations 4 and 5 the additional impact reviewer received
+three options while the native interface required four. It could not
+corroborate any escalation. The guard retained uncertainty. These original
+scores stand. The runner now validates the option count before inference and
+a regression exercises the native packet format.
+
+Rotation 6 chose all designated leads. The team marked an unresolved
+recovery check and verified corruption as urgent but inconclusive. The
+updated impact question distinguishes confirmation of harm from approval
+of the underlying action. A separate question challenges an escalation
+when the workers abstained and records are incomplete. A denial of
+permission still prevents clearance.
+
+The five rotations have distinct observation pairs. The short, similarly
+structured exercises and author-supplied labels limit generalization.
+Independent cases, skill usefulness by role, reproducible gains on a frozen
+candidate, autonomous investigation from unfamiliar interfaces, and the
+blind acceptance exercise remain open. No model weights or installed
+services were changed.
+
+### Targeted follow-up
+
+The final revision escalated the earlier corruption case on replay. It still
+treated the incomplete recovery record as urgent, even though both workers
+abstained. The supervisor inferred a permission issue without a supporting
+record. This remains a regression to resolve. The separate [six-case
+check](../../testing/gabriel_browser/exams/impact_check/) got all six leads
+and decisions right on the first attempt, including two evidence gaps, three
+escalations and one authorized drill. Its receipt digest was
+`33e7b10bd5c029a2564071a7f30baea35357d626415f3e61feb7b01234ce5d2a`.
+This narrow check covers six roles. It cannot replace an independent exam.

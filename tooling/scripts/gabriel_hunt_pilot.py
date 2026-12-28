@@ -314,6 +314,7 @@ def run(
     open_review=False,
     resume_from=None,
     priorities=None,
+    specialist_model=None,
 ):
     if (
         approved is not True
@@ -391,14 +392,10 @@ def run(
         raise Halt("Choose a plain HTTPS page on the approved site")
     if search_approved is True:
         identify_search(source, origin)
-    if archive is not None:
-        retain_verifier(image)
-        if prior:
-            archive.begin(
-                origin, image, blocked, inherited=len(prior), priorities=priorities
-            )
-        else:
-            archive.begin(origin, image, blocked)
+    if specialist_model and (not prior or priorities is not None):
+        raise Halt(
+            "Device review requires a verified continuation without existing priorities"
+        )
     display = (
         PANEL
         if search_approved is True
@@ -428,6 +425,43 @@ def run(
         """()=>{const b=document.querySelector('#stop');b.onclick=()=>{b.disabled=true;b.innerText='Stopped';document.querySelector('#status').innerText='Stopped'}}"""
     )
     panel.bring_to_front()
+    reviews = []
+    if specialist_model:
+        from tooling.scripts.gabriel_local_supervisor import specialist_round
+        from gabriel.identity.hunt_reasoning import observations
+
+        def check():
+            guard(panel, source, deadline)
+            if not same_site(origin, source.url):
+                raise Halt("Source moved during review")
+
+        def progress(role, ok):
+            panel.locator("#status").evaluate(
+                "(n,t)=>n.textContent=t",
+                role.replace("_", " ").title()
+                + (" · reviewed" if ok else " · unavailable"),
+            )
+
+        check()
+        snapshot = resume_from.replay(image, include_pending=True)
+        if snapshot["receipts"] != prior:
+            raise Halt("Continuation changed during review")
+        priorities, reviews = specialist_round(
+            specialist_model,
+            snapshot,
+            check,
+            progress,
+            pending=snapshot["pending_refs"],
+        )
+        check()
+    if archive is not None:
+        retain_verifier(image)
+        if prior:
+            archive.begin(
+                origin, image, blocked, inherited=len(prior), priorities=priorities
+            )
+        else:
+            archive.begin(origin, image, blocked)
     memory = SurfaceMemory(memory_root, case, origin) if memory_root else None
     views = []
 
@@ -622,6 +656,11 @@ def run(
                     report["routing_model"] = (
                         "Apple on-device via native Hermes" if supervisor.log else None
                     )
+                if reviews:
+                    report["specialist_opinions"] = reviews
+                    report["specialist_sources"] = observations(snapshot)
+                    report["specialist_model_used"] = True
+                    report["model_used"] = True
                 report["interruption"] = failure
                 if archive is not None:
                     archive.finish(report)

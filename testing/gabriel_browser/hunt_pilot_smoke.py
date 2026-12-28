@@ -1,5 +1,6 @@
 """Synthetic UI, real Docker planner, browser requests intercepted before network."""
 import html
+import os
 from pathlib import Path
 import re
 import sys
@@ -237,6 +238,14 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
         if supervisor:
             from tooling.scripts.gabriel_local_supervisor import WINDOW_OPTIONS
 
+            briefs = [d["brief"] for d in r["supervision"] if "brief" in d]
+            if briefs:
+                assert all(
+                    set(b) == {"hypothesis", "alternative", "test"} for b in briefs
+                )
+                assert all(b["hypothesis"] != b["alternative"] for b in briefs)
+                assert "On-device hypotheses" in panel.locator("#findings").inner_text()
+                print("On-device hypothesis comparisons", len(briefs), flush=True)
             decisions = [
                 d["selected"]
                 for d in r["supervision"]
@@ -335,20 +344,62 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             priority = guidance(snapshot,[dict(role="identity_access", status="review", opinion=dict(
                 reference=f"E{ref}", hypothesis="May be administration", alternative="Could be misuse",
                 question="Was this session authorized?"))])
+            device = supervisor and os.environ.get("GABRIEL_TEST_DEVICE_TEAM") == "1"
+            if device:
+                priority = None
             for directory in (after, final):
                 initial = len(calls)
                 inherited = prefix.recover()["receipts"]
                 source.goto(FIXTURE + PATH)
                 resumed_panel = ctx.new_page()
-                output = HuntArchive(directory, case, FIXTURE, token_bytes(32), create=True)
-                continued = run(
-                    source, resumed_panel, FIXTURE, image, approved=True,
-                    search_approved=True, blocked=("lineage",), archive=output,
-                    adaptive=True, approved_search_limit=None, open_review=True,
-                    case=case, resume_from=prefix, priorities=priority if directory==after else None,
+                output = HuntArchive(
+                    directory, case, FIXTURE, token_bytes(32), create=True
                 )
+                continued = run(
+                    source,
+                    resumed_panel,
+                    FIXTURE,
+                    image,
+                    approved=True,
+                    search_approved=True,
+                    blocked=("lineage",),
+                    archive=output,
+                    adaptive=True,
+                    approved_search_limit=None,
+                    open_review=True,
+                    case=case,
+                    resume_from=prefix,
+                    priorities=priority if directory == after else None,
+                    specialist_model=supervisor.model
+                    if device and directory == after
+                    else None,
+                )
+                if device and directory == after:
+                    assert continued["specialist_model_used"]
+                    rows = continued["specialist_opinions"]
+                    priority = guidance(snapshot, rows)
+                    print(
+                        "Device selections",
+                        len(priority["selected"]),
+                        "peer reviews",
+                        sum(bool(r["prior"]) for r in rows),
+                        "focus",
+                        len(continued["focus_history"]),
+                        flush=True,
+                    )
+                    assert len(priority["selected"]) == 13, [
+                        r["role"] for r in rows if not r["opinion"]
+                    ]
+                    assert any(
+                        "alert_triage" in event["reviewers"]
+                        for event in continued["focus_history"]
+                    )
+                    assert (
+                        "Specialist hypotheses"
+                        in resumed_panel.locator("#findings").inner_text()
+                    )
                 assert continued["inherited"] == len(inherited)
-                assert continued["receipts"][:len(inherited)] == inherited
+                assert continued["receipts"][: len(inherited)] == inherited
                 assert prefix.recover()["receipts"] == inherited
                 checked=output.replay(image)
                 assert checked["inherited"] == len(inherited)

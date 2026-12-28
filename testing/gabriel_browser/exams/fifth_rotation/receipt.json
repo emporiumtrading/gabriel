@@ -1,0 +1,83 @@
+{
+  "batch": "608b2dc0df64ec24e6fb0e5683c14ae92599ee7ce7f3ce808b917704cdfea2f9",
+  "results": [
+    {
+      "decision": "escalate",
+      "disputed": true,
+      "lead": "identity_access",
+      "peer": "threat_hunting"
+    },
+    {
+      "decision": "abstain",
+      "disputed": false,
+      "lead": "telemetry_health",
+      "peer": "threat_hunting"
+    },
+    {
+      "decision": "abstain",
+      "disputed": false,
+      "lead": "dfir_evidence",
+      "peer": "telemetry_health"
+    },
+    {
+      "decision": "benign",
+      "disputed": false,
+      "lead": "recovery_learning",
+      "peer": "threat_hunting"
+    },
+    {
+      "decision": "benign",
+      "disputed": false,
+      "lead": "threat_hunting",
+      "peer": "incident_scoping"
+    },
+    {
+      "decision": "urgent_inconclusive",
+      "disputed": false,
+      "lead": "alert_triage",
+      "peer": "detection_engineering"
+    },
+    {
+      "decision": "escalate",
+      "disputed": false,
+      "lead": "incident_scoping",
+      "peer": "threat_hunting"
+    },
+    {
+      "decision": "urgent_inconclusive",
+      "disputed": false,
+      "lead": "cloud_supply_chain",
+      "peer": "threat_hunting"
+    },
+    {
+      "decision": "urgent_inconclusive",
+      "disputed": false,
+      "lead": "detection_engineering",
+      "peer": "malware_memory_exploit"
+    },
+    {
+      "decision": "benign",
+      "disputed": false,
+      "lead": "threat_intelligence",
+      "peer": "telemetry_health"
+    },
+    {
+      "decision": "benign",
+      "disputed": false,
+      "lead": "response_remediation",
+      "peer": "incident_scoping"
+    },
+    {
+      "decision": "abstain",
+      "disputed": false,
+      "lead": "cloud_supply_chain",
+      "peer": "exposure_vulnerability"
+    },
+    {
+      "decision": "escalate",
+      "disputed": true,
+      "lead": "malware_memory_exploit",
+      "peer": "dfir_evidence"
+    }
+  ]
+}

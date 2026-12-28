@@ -7,6 +7,7 @@ import subprocess
 from urllib.parse import urlsplit
 
 from gabriel.identity.hermes_dispatch import ROLES
+from gabriel.identity.hunt_reasoning import OBSERVATIONS
 from gabriel.identity.surface_memory import SurfaceMemory
 from gabriel.identity.page_context import SECTIONS, section
 from gabriel.hermes.local_supervisor import REVISION
@@ -162,6 +163,26 @@ class Supervisor:
                 timeout=45,
                 check=True,
             ).stdout.strip()
+            brief = None
+            if answer.startswith("{") and summary.startswith("Investigation brief."):
+                brief = json.loads(answer)
+                if type(brief) is not dict or set(brief) != {
+                    "index",
+                    "hypothesis",
+                    "alternative",
+                    "test",
+                }:
+                    raise ValueError("Invalid investigation brief")
+                selected = brief.pop("index")
+                if type(selected) is not int or any(
+                    type(line) is not str
+                    or not line.strip()
+                    or len(line) > 500
+                    or not line.isprintable()
+                    for line in brief.values()
+                ):
+                    raise ValueError("Invalid investigation brief")
+                answer = str(selected)
             if not re.fullmatch("[0-9]{1,2}", answer) or int(answer) >= len(options):
                 raise ValueError("Invalid on-device selection")
         except BaseException:
@@ -180,6 +201,8 @@ class Supervisor:
         choice = options[int(answer)]
         if self.origins != ("workbench",):
             self.log.append(dict(selected=choice, options=options))
+            if brief:
+                self.log[-1]["brief"] = brief
         if choice.startswith("delegate "):
             return int(answer)
         self.history = (self.history + [choice])[-32:]
@@ -233,6 +256,22 @@ class Supervisor:
             or len(cited) != len(set(cited))
         ):
             raise ValueError("Invalid cited comparison")
+        facts = packet.get("observations", [])
+        if (
+            type(facts) is not list
+            or any(type(f) is not str or f not in OBSERVATIONS for f in facts)
+            or len(facts) != len(set(facts))
+        ):
+            raise ValueError("Invalid observation vocabulary")
+        context = (
+            (
+                "Investigation brief. Observed summaries: "
+                + "; ".join(facts)
+                + ". Treat each as a separate sample. "
+            )
+            if facts
+            else ""
+        )
         if len(choices) == 1:
             return choices[0]
         prefix = (
@@ -262,7 +301,11 @@ class Supervisor:
                         stage[len(prefix) :].replace("_", " ")
                         + ": "
                         + ", ".join(map(str, values))
-                        + (" (specialist cited a related observation)" if stage in cited else "")
+                        + (
+                            " (specialist cited a related observation)"
+                            if stage in cited
+                            else ""
+                        )
                     )
                 summary = (
                     " Nearby tables with the same label on the device, prior windows on that device, previous checks by this role, new matches from those checks respectively. "
@@ -272,7 +315,8 @@ class Supervisor:
             return choices[
                 self.choose(
                     options,
-                    "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, triage follows flagged programs, and DFIR compares available outbound counters with public connections."
+                    context
+                    + "Choose the next unresolved comparison. Options are ranked by new device coverage and evidence. Identity checks earlier activity, scoping checks later activity, hunting compares files and DNS before public connections, malware checks network after resources, triage follows flagged programs, and DFIR compares available outbound counters with public connections."
                     + summary,
                     check,
                 )
@@ -281,7 +325,8 @@ class Supervisor:
             return choices[
                 self.choose(
                     WINDOW_OPTIONS,
-                    "One identity review remains. Choose which destination has the best evidence for checking later activity. The share observation may coincide with the login.",
+                    context
+                    + "One identity review remains. Choose which destination has the best evidence for checking later activity. The share observation may coincide with the login.",
                     check,
                 )
             ]
@@ -303,7 +348,7 @@ class Supervisor:
                     "inspect resource groups for file activity",
                     "inspect access groups for identity activity",
                 ],
-                summary,
+                context + summary,
                 check,
             )
         ]
@@ -341,6 +386,119 @@ def workbench():
     ) as agent:
         print("Gabriel is ready for local Workbench delegation.", flush=True)
         serve(args.queue, agent, Event())
+
+
+def specialist_round(model, report, check, progress=None, *, pending=()):
+    """Use fresh native sessions. Only the cited observation travels to a peer."""
+    from gabriel.identity.hunt_reasoning import FOCUS, observations, guidance, opinion
+
+    if report.get("replayed") is not True:
+        raise ValueError("Verified replay required")
+    evidence = observations(report)
+    facts = list(evidence)
+    if not facts or not set(facts) <= OBSERVATIONS:
+        raise ValueError("No supported observations")
+    from gabriel.identity.hunt_reasoning import observation_rows, supporting_roles
+
+    refs = observation_rows(report)
+    actionable = sorted(
+        {
+            int(ref[1:]) - 1
+            for target in pending
+            for ref in supporting_roles(refs, target)
+        }
+    )
+    results = []
+    # Independent reviewers select a relevant observation. The second member
+    # of each pair tests the same evidence without seeing the first opinion.
+    for i, (role, question) in enumerate(FOCUS.items()):
+        check()
+        preceding = results[-1] if i % 2 else None
+        prior = None
+        if preceding and preceding["opinion"]:
+            prior = [preceding["role"], preceding["opinion"]["reference"]]
+        indexes = [int(prior[1][1:]) - 1] if prior else list(range(len(facts)))
+        if role == "alert_triage" and actionable:
+            # Triage owns pending comparisons. Other leads review the full sample.
+            indexes = actionable
+        challenge = (
+            " Challenge the evidence selected by " + prior[0].replace("_", " ") + "."
+            if prior
+            else ""
+        )
+        options = "; ".join(f"{n}: {facts[j]}" for n, j in enumerate(indexes))
+        task = (
+            f"Investigation brief. Your specialty is {role.replace('_', ' ')}. "
+            f"{question}{challenge} Select the observation to investigate. "
+            "Use tentative language. Ask a defensive question. "
+            f"Do not assume details beyond the sample. Options: {options}"
+        )
+        data = None
+        failure = None
+        for attempt in range(3):
+            check()
+            try:
+                raw = subprocess.run(
+                    [model],
+                    input=task + "\n",
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                    timeout=45,
+                )
+                value = json.loads(raw.stdout)
+                if type(value) is not dict or set(value) != {
+                    "index",
+                    "hypothesis",
+                    "alternative",
+                    "test",
+                }:
+                    raise ValueError("Malformed response")
+                selected = value["index"]
+                if type(selected) is not int or not 0 <= selected < len(indexes):
+                    raise ValueError("Invalid reference")
+                packet = dict(
+                    reference=f"E{indexes[selected]+1}",
+                    hypothesis=value["hypothesis"],
+                    alternative=value["alternative"],
+                    question=value["test"],
+                )
+                data = opinion(
+                    dict(
+                        finish_reason="stop", message=dict(content=json.dumps(packet))
+                    ),
+                    facts,
+                )
+                break
+            except (ValueError, subprocess.SubprocessError, OSError) as error:
+                failure = {
+                    "unsupported certainty": "Use may or might and avoid statements of fact.",
+                    "duplicate explanations": "Give distinct possible causes.",
+                    "Invalid reference": "Select only a listed option number.",
+                }.get(str(error), "Use two short tentative sentences and one question.")
+                task = (
+                    f"Investigation brief. As {role.replace('_', ' ')}, {question} "
+                    f"{failure} The option index must be from 0 to {len(indexes)-1}. "
+                    "Avoid these words in explanations: confirmed, verified, observed, "
+                    "established, proves, proven, demonstrates. "
+                    + ("Begin with a possible benign explanation. " if attempt else "")
+                    + "Options: "
+                    + options
+                )
+        check()
+        results.append(
+            dict(
+                role=role,
+                provider="local",
+                model="On-device",
+                prior=prior,
+                status="review" if data else "unavailable",
+                opinion=data,
+            )
+        )
+        if progress:
+            progress(role, data is not None)
+    return guidance(report, results), results
 
 
 if __name__ == "__main__":

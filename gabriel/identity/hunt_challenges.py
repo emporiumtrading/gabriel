@@ -265,6 +265,8 @@ def assessment(challenges, requests):
             continue
         if check["name"] == "test_ordered_resource_and_network_groups":
             leads.append("flagged program, resource and network sequence")
+        if check["name"] == "check_account_activity_sequence":
+            leads.append("ordered activity under shared account and device labels")
         if (
             check["name"] == "compare_outbound_counters"
             and "positive outbound counters for an observed destination" not in leads
@@ -835,4 +837,157 @@ def interleaved_resources(groups, timing):
         question="Which resource groups fall strictly between recurring network observations under the same device and program labels?",
         finding=f"{len(links)} intervening resource groups. " + " ".join(details),
         challenge="An updater can write files while polling. A path fragment cannot establish a registry change or persistence. The groups lack a verified process instance, intent and transfer contents.",
+    )
+
+
+def context_sequence(receipts):
+    """Test strict order across verified windows without merging unrelated row pairs."""
+    from bisect import bisect_left
+    from datetime import datetime
+    from gabriel.identity.hunt_pivots import actor, valid
+
+    arrivals, actions, departures = defaultdict(dict), defaultdict(dict), {}
+    sources = {}
+    for receipt in receipts:
+        stage = receipt["stage"]
+        if stage != "window" and not stage.startswith("follow_"):
+            continue
+        for index, row in enumerate(receipt["rows"], 1):
+            kind = row.get("eventclass")
+            if kind not in {"authentication", "file", "share", "task", "network"}:
+                continue
+            account = actor(row)
+            if (
+                not account
+                or row["endtime"]
+                > datetime.fromisoformat(
+                    receipt["at"].replace("Z", "+00:00")
+                ).timestamp()
+            ):
+                continue
+            key = row["device"].lower(), account
+            span = row["starttime"], row["endtime"]
+            citation = f"{receipt['ref']} row {index}"
+            program = row["program"].lower()
+            if kind == "authentication":
+                bucket = arrivals[key]
+            elif not valid(program):
+                continue
+            elif kind == "network":
+                bucket = departures
+            else:
+                bucket = actions[(*key, program)]
+            # A repeated projection cannot create a second witness.
+            bucket.setdefault((key, program, kind, span), citation)
+            sources[receipt["ref"]] = None
+
+    if not departures or not actions or not arrivals:
+        return None
+
+    def index_by_end(buckets):
+        return {
+            key: sorted(
+                (span[1], span[0], kind, ref)
+                for (_, _, kind, span), ref in rows.items()
+            )
+            for key, rows in buckets.items()
+        }
+
+    def preceding(rows, start):
+        end = bisect_left(rows, (start,))
+        first = bisect_left(rows, (start - 900,))
+        return rows[end - 1] if end > first else None, end - first
+
+    arrivals, actions = index_by_end(arrivals), index_by_end(actions)
+    links, examples = [], []
+    ambiguous = disconnected = 0
+    for (key, program, _, span), ref in departures.items():
+        action, count = preceding(actions.get((*key, program), ()), span[0])
+        if count != 1:
+            ambiguous += int(count > 1)
+            disconnected += int(not count)
+            continue
+        login, count = preceding(arrivals.get(key, ()), action[1])
+        if count != 1:
+            ambiguous += int(count > 1)
+            disconnected += int(not count)
+            continue
+        links.append([login[3], action[3], ref])
+        if len(examples) < 5:
+            examples.append(
+                f"{login[3]} authentication → {action[3]} {action[2]} after {action[1]-login[0]}s"
+                f" → {ref} network after {span[0]-action[0]}s."
+            )
+
+    return dict(
+        name="check_account_activity_sequence",
+        role="incident_scoping",
+        question="Do ordered authentication, resource or task activity, and network groups share a device and account?",
+        evidence=list(sources),
+        links=links,
+        metrics=dict(
+            ordered_paths=len(links), ambiguous=ambiguous, disconnected=disconnected
+        ),
+        finding=f"{len(links)} candidate paths with a shared program on the final two groups. "
+        f"{ambiguous} ambiguous and {disconnected} disconnected network groups. "
+        + " ".join(examples),
+        challenge="An authentication group may include failures. Scheduled jobs and shared accounts can produce the same order. Verify session IDs, process identity, destination and authorization. These labels establish neither causality nor data transfer.",
+    )
+
+
+def disposition(checks, *, incomplete):
+    """Prioritize analyst review, without asserting the contents of traffic."""
+    counters = defaultdict(list)
+    sequences = []
+    context = []
+    for check in checks:
+        paths = check["links"]
+        if check["name"] == "compare_outbound_counters":
+            for connection, counter in paths:
+                counters[connection].append(counter)
+        elif check["name"] == "test_ordered_resource_and_network_groups":
+            sequences.extend(paths)
+        elif check["name"] == "check_account_activity_sequence":
+            context.extend(paths)
+
+    # Receipt overlap is insufficient. The exact connection row must also
+    # have passed the outbound counter comparison's endpoint and time checks.
+    joined = [
+        list(path) + [counters[path[-1]][0]]
+        for path in sequences
+        if path[-1] in counters
+    ]
+    if joined:
+        level = "prompt_review"
+        basis = "A flagged program, resource activity and an initiated connection are ordered. The same connection row also has positive outbound counter evidence."
+        alternative = "Scheduled synchronization or a managed update may account for this sequence. Counters can include unrelated traffic."
+        action = "Verify the change record, destination owner, file access audit and transferred object identity before judging impact."
+        paths = joined
+    elif sequences or context or counters:
+        level = "investigate"
+        paths = (
+            list(sequences)
+            + list(context)
+            + [[key, values[0]] for key, values in counters.items()]
+        )
+        basis = "The cited groups support follow-up. Separate paths may involve unrelated activity."
+        alternative = "Shared account and program labels, approved tasks and routine service traffic can overlap."
+        action = "Check session identifiers, source clocks, program identity and change approvals for each path separately."
+    else:
+        level = "insufficient_evidence"
+        paths = []
+        basis = "No qualifying ordered path or positive outbound comparison in the available sample."
+        alternative = "The activity may be absent or the necessary sources and fields may be missing."
+        action = (
+            "Check the coverage and unanswered questions before drawing a conclusion."
+        )
+    return dict(
+        priority=level,
+        basis=basis,
+        alternative=alternative,
+        next_step=action,
+        incomplete=incomplete,
+        paths=paths[:5],
+        path_count=len(paths),
+        impact="Unconfirmed. These observations do not establish compromise or identify transferred content.",
     )

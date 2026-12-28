@@ -267,3 +267,104 @@ def test_generic_point_has_no_owner():
         "incident_scoping",
     )
     assert team == ("recovery_learning", "incident_scoping")
+
+
+@pytest.mark.parametrize(
+    "event, detail, proposed, expected",
+    [
+        (
+            "Damage across separate offices",
+            "One session was implicated",
+            "threat_hunting",
+            "incident_scoping",
+        ),
+        (
+            "A restored service repeated a test",
+            "Checks matched the service baseline",
+            "alert_triage",
+            "recovery_learning",
+        ),
+        (
+            "Login from two sites",
+            "The user enrolled a second device",
+            "identity_access",
+            "identity_access",
+        ),
+    ],
+)
+def test_assign_by_investigation_phase(event, detail, proposed, expected):
+    from gabriel.identity.team_instruction import select_team
+
+    lead, peer = select_team([("01:00", event), ("02:00", detail)], proposed)
+    assert lead == expected and peer != lead
+
+
+@pytest.mark.parametrize(
+    "text,citation,decision",
+    [
+        (
+            "Manager denied approval for the change that disabled dispatch.",
+            1,
+            "escalate",
+        ),
+        (
+            "Manager denied approval for the change that disabled dispatch.",
+            0,
+            "urgent_inconclusive",
+        ),
+        ("An unauthorized change caused no damage.", 1, "urgent_inconclusive"),
+        (
+            "A drill simulated disruption from an unauthorized change.",
+            1,
+            "urgent_inconclusive",
+        ),
+        (
+            "An unauthorized request was blocked. An unrelated outage followed.",
+            1,
+            "urgent_inconclusive",
+        ),
+    ],
+)
+def test_independent_impact_check(monkeypatch, text, citation, decision):
+    monkeypatch.setattr(lab, "infer", lambda *args: (0, citation))
+    assert (
+        lab.verify_disposition("local", "abstain", [ROWS[0], ("02", text)], [])
+        == decision
+    )
+
+
+def test_positive_word_verifying_harm_does_not_clear(monkeypatch):
+    votes = iter([(1, 1), (0, 1)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    rows = [ROWS[0], ("02", "Staff verified unauthorized access destroyed data.")]
+    assert lab.verify_disposition("local", "benign", rows, []) == "escalate"
+
+
+def test_version_assessment_is_not_a_dependency_review():
+    rows = [
+        ("01", "Vulnerability inventory lists a cloud component."),
+        ("02", "The bulletin applies only to one edition."),
+    ]
+    assert lab.select_team(rows, "cloud_supply_chain")[0] == "exposure_vulnerability"
+
+
+def test_impact_question_matches_native_contract(monkeypatch):
+    def check(argv, **kw):
+        payload = json.loads(kw["input"])
+        assert len(payload["options"]) == 4
+        return SimpleNamespace(stdout="0 1")
+
+    monkeypatch.setattr(lab.subprocess, "run", check)
+    rows = [ROWS[0], ("02", "An unauthorized operation erased data.")]
+    assert lab.corroborate_impact("local", rows)
+
+
+@pytest.mark.parametrize(
+    "reason,expected",
+    [(0, "abstain"), (1, "urgent_inconclusive"), (None, "urgent_inconclusive")],
+)
+def test_challenge_missing_assurance(monkeypatch, reason, expected):
+    votes = iter([(0, 0), (reason, 1)])
+    monkeypatch.setattr(lab, "infer", lambda *args: next(votes))
+    rows = [("01", "Verification pending."), ("02", "Records missing.")]
+    assert lab.verify_disposition("local", "abstain", rows, ["outcome"]) == expected

@@ -117,6 +117,39 @@ def select_team(observations, proposed):
     opening = terms(observations[0][1])
     context = terms(" ".join(line for _, line in observations[1:])) - opening
 
+    # A process lead, an impact spanning several locations, and a return
+    # to service can all mention a service or session. Route by work phase.
+    first = observations[0][1].lower()
+    if re.search(
+        r"\b(?:across|multiple|several|two|three|four|both|many|\d{2,}|[2-9]) "
+        r"(?:distinct |different |separate )?(?:branches|offices|sites|departments|regions|tenants|facilities)\b",
+        first,
+    ) and re.search(
+        r"\b(?:loss|damage|affected|spread|impact|unauthori[sz]ed|compromised|disruption)\b",
+        first,
+    ):
+        opening.add("boundary")
+        opening.add("reach")
+    if opening & {"vulnerability", "patch"} and (opening | context) & {
+        "edition",
+        "version",
+        "lifecycle",
+        "bulletin",
+        "affected",
+    }:
+        opening.update({"patch", "version", "vulnerability", "lifecycle"})
+    if opening & {"restore", "recovery"} and (opening | context) & {
+        "baseline",
+        "reconciliation",
+        "validation",
+        "acceptance",
+        "verification",
+        "integrity",
+        "replay",
+    }:
+        opening.add("acceptance")
+        opening.add("verification")
+
     def relevance(role):
         return sum(
             (2 if t in opening else 1) / frequency[t]

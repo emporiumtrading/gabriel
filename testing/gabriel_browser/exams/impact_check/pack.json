@@ -1,0 +1,84 @@
+[
+  {
+    "observations": [
+      [
+        "16:11",
+        "Recovery verification for the library catalog was postponed."
+      ],
+      [
+        "17:26",
+        "The librarian has no reconciliation report."
+      ]
+    ],
+    "gaps": [
+      "Restoration outcome missing"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "16:11",
+        "An unusual process changed laboratory equipment settings."
+      ],
+      [
+        "17:26",
+        "Technicians verified that the unauthorized adjustments damaged three instruments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:11",
+        "A containment exercise disconnected two training machines."
+      ],
+      [
+        "17:26",
+        "The approved drill plan matched the operator, isolation targets and interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:11",
+        "The log collection heartbeat is missing for a new sensor."
+      ],
+      [
+        "17:26",
+        "The startup checklist was not retained."
+      ]
+    ],
+    "gaps": [
+      "Activation state unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "16:11",
+        "A login session granted a temporary user access to resident files."
+      ],
+      [
+        "17:26",
+        "The privacy officer confirmed an unauthorized grant disclosed restricted data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:11",
+        "Loss affected both offices during overnight processing."
+      ],
+      [
+        "17:26",
+        "The audit team verified an unauthorized import erased all reservation data."
+      ]
+    ],
+    "gaps": []
+  }
+]

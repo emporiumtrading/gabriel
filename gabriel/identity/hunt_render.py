@@ -74,6 +74,33 @@ def render_findings(report):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    if decision := report.get("disposition"):
+        out.append(
+            "<h2>Review priority · "
+            + e(decision["priority"].replace("_", " "))
+            + "</h2>"
+        )
+        if decision["incomplete"]:
+            out.append(
+                "<p>Investigation incomplete. Unanswered questions may change this assessment.</p>"
+            )
+        out.append("<p>" + e(decision["basis"]) + "</p>")
+        for path in decision["paths"]:
+            out.append("<p>Linked evidence · " + e(" · ".join(path)) + "</p>")
+        if decision["path_count"] > len(decision["paths"]):
+            out.append(
+                "<p>Showing five of "
+                + e(decision["path_count"])
+                + " candidate paths.</p>"
+            )
+        for field, label in (
+            ("alternative", "Alternative explanation"),
+            ("impact", "Impact"),
+            ("next_step", "Next verification"),
+        ):
+            out.append(
+                "<p><strong>" + label + "</strong> " + e(decision[field]) + "</p>"
+            )
     out.append(adaptive_skills.render(report))
     if report.get("inherited"):
         out.append(
@@ -149,6 +176,19 @@ def render_findings(report):
                 + str(len(decision["options"]))
                 + " options</p>"
             )
+            if brief := decision.get("brief"):
+                out.append(
+                    "<details><summary>On-device hypotheses · unverified</summary>"
+                )
+                for field, label in (
+                    ("hypothesis", "Hypothesis"),
+                    ("alternative", "Alternative"),
+                    ("test", "Question"),
+                ):
+                    out.append(
+                        "<p><strong>" + label + "</strong> " + e(brief[field]) + "</p>"
+                    )
+                out.append("</details>")
     if report.get("replayed"):
         out.append(
             "<p>Offline replay of saved receipts. No new search was submitted.</p>"
@@ -385,5 +425,11 @@ def render_findings(report):
             + "</p><small>"
             + e(q["digest"])
             + "</small></details>"
+        )
+    if report.get("specialist_opinions"):
+        from .hunt_reasoning import render_opinions
+
+        out.append(
+            render_opinions(report["specialist_sources"], report["specialist_opinions"])
         )
     return "".join(out)

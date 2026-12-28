@@ -150,7 +150,7 @@ class HuntArchive:
             raise ValueError("Incomplete finalized archive")
         return dict(**scope, receipts=receipts, terminal=end)
 
-    def replay(self, image):
+    def replay(self, image, *, include_pending=False):
         """Rebuild from authenticated local tables. No browser or credentials."""
         import subprocess
 
@@ -163,7 +163,7 @@ class HuntArchive:
             raise ValueError("Missing receipts or incorrect pinned planner")
         script = (
             "import json,sys;from gabriel.identity.hunt_session import replay;"
-            "data=json.load(sys.stdin);print(json.dumps(replay(data['receipts'],data['blocked'])))"
+            "data=json.load(sys.stdin);result=replay(data['receipts'],data['blocked'])"
         )
         if data.get("inherited"):
             args = ",priorities=data['priorities']" if "priorities" in data else ""
@@ -171,8 +171,16 @@ class HuntArchive:
                 "import json,sys;from gabriel.identity.hunt_session import resume_review;"
                 "data=json.load(sys.stdin);"
                 f"report=resume_review(data['receipts'],data['blocked']{args}).report();"
-                "print(json.dumps(dict(report,replayed=True)))"
+                "result=dict(report,replayed=True)"
             )
+        if include_pending:
+            script += (
+                ";from gabriel.identity.hunt_session import resume_review;"
+                "h=resume_review(data['receipts'],data['blocked']);"
+                "result['pending_refs']=[{k:t[k] for k in ('path','source','coverage') if k in t} "
+                "for t in h.ranked_options().values()]"
+            )
+        script += ";print(json.dumps(result))"
         run = subprocess.run(
             [
                 "docker",

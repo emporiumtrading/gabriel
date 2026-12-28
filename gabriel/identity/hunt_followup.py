@@ -11,7 +11,7 @@ def options(hunt, token):
     if "window" in hunt.blocked or not hunt.adaptive or not hunt.hypothesis:
         return {}
     groups = {q["stage"]: q for q in hunt.receipts}
-    if "edges" not in groups or (
+    if ("edges" not in groups and not hunt.open_review) or (
         not hunt.open_review and len(hunt.receipts) >= MAX_SEARCHES
     ):
         return {}
@@ -46,13 +46,19 @@ def options(hunt, token):
 def context_candidates(hunt, token):
     """Derive questions independently from permission to issue a new search."""
     groups = {q["stage"]: q for q in hunt.receipts}
-    if "window" in hunt.blocked or not hunt.hypothesis or "edges" not in groups:
+    if (
+        "window" in hunt.blocked
+        or not hunt.hypothesis
+        or ("edges" not in groups and not hunt.open_review)
+    ):
         return
     prefix = "follow_open_" if hunt.open_review else PREFIX
     used = list(hunt.windows)
     proposals = []
 
     def propose(stage, index, role, sender, field, priority, question):
+        if stage in hunt.blocked:
+            return
         receipt = groups[stage]
         row = receipt["rows"][index]
         device, at = row["device"], row["starttime"]
@@ -154,6 +160,39 @@ def context_candidates(hunt, token):
                 4,
                 "Is there later file or network activity under the reviewed program label?",
             )
+        # The inventory/timeline route has no edge table. It can still
+        # support independent program comparisons at observed times.
+        elif hunt.open_review and "edges" not in groups:
+            if row["signal"] in {"process", "process_access", "registry"}:
+                propose(
+                    "signals",
+                    i,
+                    "alert_triage",
+                    "threat_hunting",
+                    "program",
+                    5,
+                    "Does the observed program label recur in later file or network groups?",
+                )
+            elif row["signal"] == "file":
+                propose(
+                    "signals",
+                    i,
+                    "malware_memory_exploit",
+                    "incident_scoping",
+                    "program",
+                    6,
+                    "Does the file activity share its program label with a later network group?",
+                )
+            elif row["signal"] == "network":
+                propose(
+                    "signals",
+                    i,
+                    "threat_hunting",
+                    "incident_scoping",
+                    "program",
+                    7,
+                    "Was this network group preceded by file or DNS activity with the same program label?",
+                )
     for _, role, proposal in sorted(proposals, key=lambda x: x[0]):
         if not {PREFIX + role, "follow_open_" + role}.intersection(hunt.blocked):
             yield proposal

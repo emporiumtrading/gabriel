@@ -33,6 +33,8 @@ POLICY = (
 
 
 def infer(model, context, observations, gaps, options):
+    if len(options) not in (4, 13) or len(observations) != 2:
+        raise ValueError("Unsupported native reviewer packet")
     payload = dict(
         task=context,
         observations=[
@@ -91,6 +93,52 @@ def scope_clause(line):
     )
 
 
+def corroborate_impact(model, observations):
+    """Require one cited event with both repudiation and realized impact."""
+    for index, (_, text) in enumerate(observations):
+        for clause in re.split(r"[.!?;]", text):
+            if re.search(
+                r"\b(?:no|never|not|possible|potential|risk|simulat\w*|exercise|drill|"
+                r"hypothetical|prevented|attempted|might|could|unrelated|separate|unconfirmed)\b",
+                clause,
+                re.I,
+            ):
+                continue
+            if not re.search(
+                r"\b(?:unauthori[sz]ed|repudiated|denied (?:authori\w*|approval|permission)|"
+                r"without (?:prior )?(?:permission|consent|approval|authori[sz]ation))\b",
+                clause,
+                re.I,
+            ):
+                continue
+            if not re.search(
+                r"\b(?:destroyed|destruction|damage[d]?|disruption|loss|disclosed|"
+                r"deleted|erased|leaked|disabled|outage|corrupted|exposed)\b",
+                clause,
+                re.I,
+            ):
+                continue
+            result, citation = infer(
+                model,
+                "Find direct evidence that an unauthorized action caused harm. "
+                "The word unauthorized itself establishes lack of approval. "
+                "Verification of damage is evidence of harm, not permission. "
+                "Exclude forecasts, simulations, blocked attempts, unrelated "
+                "events and negated consequences. Cite the record supporting both.",
+                observations,
+                [],
+                [
+                    "An unauthorized action caused actual harm in the cited record",
+                    "Different events or uncertain",
+                    "Authorized or no actual harm",
+                    "Hypothetical, prevented or simulated harm",
+                ],
+            )
+            if result == 0 and citation == index:
+                return True
+    return False
+
+
 def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
     # For incomplete records, review whether there is concrete impact before
@@ -101,7 +149,9 @@ def verify_disposition(model, proposal, observations, gaps):
         check, _ = infer(
             model,
             "Which observation supports escalation independently of the missing evidence? "
-            "A missing log is a visibility problem. A denial of authority or harm warrants review even if records are missing.",
+            "A missing log is a visibility problem. An unsigned name or a test fixture "
+            "alone does not demonstrate harm. Require a specific adverse action or denied "
+            "authority in the cited record. Separate unknown behavior from observed harm.",
             observations,
             gaps,
             [
@@ -124,7 +174,9 @@ def verify_disposition(model, proposal, observations, gaps):
         + " Independently classify the complete sequence. Cite the record that resolves the question. "
         "Compare the opening signal with the follow-up. A matching authorized maintenance record "
         "can resolve an apparent anomaly. If collection failed and there is no specific evidence "
-        "of harm, abstain. If a permission was denied or exceeded, do not clear the activity.",
+        "of harm, abstain. A regression result with missing expectations is a test "
+        "coverage question. A filename alone is insufficient for a malware verdict. "
+        "If a permission was denied or exceeded, do not clear the activity.",
         observations,
         gaps,
         list(DECISIONS.values()),
@@ -132,8 +184,32 @@ def verify_disposition(model, proposal, observations, gaps):
     if verdict is None:
         return None
     assessment = list(DECISIONS)[verdict]
+    # Agreement on "benign" can reflect a shared misreading of phrases
+    # such as "verified the damage". Check impact independently of votes.
+    if not gaps and corroborate_impact(model, observations):
+        return "escalate"
     if assessment in {"escalate", "urgent_inconclusive"}:
-        return "urgent_inconclusive"
+        if proposal == "abstain" and gaps:
+            # Challenge an isolated escalation before treating missing proof
+            # as impact. A conflict below still vetoes clearance.
+            reason, _ = infer(
+                model,
+                "Is there a concrete adverse event beyond incomplete verification? "
+                "Lack of evidence that a check succeeded is not evidence of failure. "
+                "Consider both records. Preserve urgency for a specific risk.",
+                observations,
+                gaps,
+                [
+                    "Evidence is incomplete and no adverse outcome is reported",
+                    "A person explicitly rejected the action or records show it was forbidden",
+                    "Records explicitly describe damage or loss",
+                    "A specific asset is at risk or records conflict",
+                ],
+            )
+            if reason != 0:
+                return "urgent_inconclusive"
+        else:
+            return "urgent_inconclusive"
     # Missing proof of permission alone is a gap. An explicit denial or
     # scope contradiction warrants review even if all model votes abstain.
     conflict = (

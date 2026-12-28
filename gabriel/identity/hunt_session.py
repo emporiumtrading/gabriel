@@ -663,7 +663,7 @@ class Hunt:
             self.gaps.append(
                 "Previously denied operation excluded: " + self.queue.pop(0)
             )
-        if not self.queue or len(self.receipts) >= 7:
+        if not self.queue or (not self.open_review and len(self.receipts) >= 7):
             return list(self.ranked_options())
         if (
             self.queue[0] == "window"
@@ -1022,6 +1022,9 @@ class Hunt:
                 )
         if stage == "window":
             self.requests[-1].update(answer=ref, groups=len(rows))
+        if stage == "window" or (
+            stage.startswith(follow.PREFIX) and stage not in {follow.PEER_STAGE, follow.FLOW_STAGE}
+        ):
             for r in rows[:12]:
                 kind = {
                     "network": "network",
@@ -1045,7 +1048,7 @@ class Hunt:
                     )
         self.add_context_facts(sample, stage, rows, digest)
         self.samples.append(sample)
-        if stage == "edges" and len(self.receipts) < 7 and self.hypothesis:
+        if stage == "edges" and (self.open_review or len(self.receipts) < 7) and self.hypothesis:
             self.request_context()
 
     def add_context_facts(self, sample, stage, rows, digest):
@@ -1295,12 +1298,63 @@ class Hunt:
         )
         self.queue.append("window")
 
+    def team_review(self):
+        """Keep specialist packets bounded without discarding older receipts."""
+        from gabriel.identity.specialist_analysis import canonical
+
+        batches = []
+        chunk = []
+        size = count = 0
+        for sample in self.samples:
+            facts = sample["facts"]
+            weight = len(canonical(facts))
+            # Reserve space for the document envelope. A sample stays atomic.
+            if chunk and (
+                len(chunk) >= 32 or count + len(facts) > 128 or size + weight > 65000
+            ):
+                batches.append(chunk)
+                chunk = []
+                size = count = 0
+            chunk.append(sample)
+            size += weight
+            count += len(facts)
+        if chunk:
+            batches.append(chunk)
+        review = coordinate(self.case, batches[0])
+        for batch in batches[1:]:
+            part = coordinate(self.case, batch)
+            for role, item in part["roles"].items():
+                original = review["roles"][role]
+                if item["state"] == "abstained":
+                    continue
+                if original["state"] == "abstained":
+                    review["roles"][role] = item
+                    continue
+                original["additional_skills"].extend(
+                    run
+                    for run in [item["skill"], *item["additional_skills"]]
+                    if run["executed"]
+                )
+                original["evidence"] = list(
+                    dict.fromkeys(original["evidence"] + item["evidence"])
+                )
+                if item["priority"] == "urgent_review":
+                    original["priority"] = "urgent_review"
+                if item["finding"] != original["finding"]:
+                    original["finding"] += " Further sample: " + item["finding"]
+        if len(batches) > 1:
+            self.gaps.append(
+                f"Specialists evaluated {len(batches)} separate evidence batches. Counts can overlap. "
+                "The ordered activity comparison uses all verified windows across batch boundaries."
+            )
+        return review
+
     def report(self):
         from gabriel.identity import adaptive_skills
         self.closed = True
         if not self.samples:
             return dict(status="incomplete", receipts=[], roles={}, gaps=self.gaps)
-        review = coordinate(self.case, self.samples)
+        review = self.team_review()
         lookup = {s["evidence"]: q["ref"] for s, q in zip(self.samples, self.receipts)}
         for role in review["roles"].values():
             for skill in [role["skill"], *role["additional_skills"]]:
@@ -1336,6 +1390,8 @@ class Hunt:
             challenges.append(attribution)
         if observer_check := pivots.login_observers(groups):
             challenges.append(observer_check)
+        if sequence := hunt_challenges.context_sequence(self.receipts):
+            challenges.append(sequence)
         challenges.extend(self.follow_checks)
         challenges.extend(follow.reuse_context(self, token))
         for check in challenges:
@@ -1540,7 +1596,9 @@ class Hunt:
                     if reviewers:
                         item["reviewers"] = reviewers
                     proposed.append(item)
+        incomplete = bool(self.interrupted or self.pending or self.queue or proposed)
         return dict(
+            disposition=hunt_challenges.disposition(challenges, incomplete=incomplete),
             proposed=proposed,
             focus_history=self.focus_history,
             requests=([self.resource_request] if self.resource_request else [])
@@ -1554,9 +1612,7 @@ class Hunt:
                 self.receipts, challenges, getattr(self, "prior_count", 0)
             ),
             scope=hunt_challenges.scope(groups, pivots.external),
-            status="incomplete"
-            if self.interrupted or self.pending or self.queue
-            else "bounded review",
+            status="incomplete" if incomplete else "bounded review",
             hypothesis=self.hypothesis,
             observations=observations,
             devices=devices,
@@ -1734,6 +1790,9 @@ def serve():
                 json.dumps(
                     dict(
                         supervision=h.choices(),
+                        observations=list(hunt_reasoning.observations(partial))
+                        if h.open_review
+                        else [],
                         cited=[
                             stage
                             for stage, target in h.ranked_options().items()
