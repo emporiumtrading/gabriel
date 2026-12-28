@@ -405,6 +405,20 @@ async function casePicker(expected,selectedId) {
         }
       }
       if (r) {
+        if (r.incident_brief) {
+          const brief=r.incident_brief;
+          node(panel,"h3","Investigation summary");
+          cite(node(panel,"p",brief.action+" · "+brief.detail),brief.evidence);
+          if (brief.coverage_gap) node(panel,"p","Some telemetry is missing or stale. The timeline may be incomplete.");
+          for (const [i,group] of brief.sequences.entries()) {
+            node(panel,"strong","Group "+(i+1)+" · Same host and "+group.binding);
+            cite(node(panel,"p",group.detail),group.evidence);
+            for (const step of group.steps)
+              cite(node(panel,"p",step.time+" · "+step.category+" ("+step.outcome+")"),step.evidence);
+            if (group.omitted) node(panel,"p",group.omitted+" additional event times omitted.");
+          }
+          if (brief.omitted) node(panel,"p",brief.omitted+" additional groups omitted.");
+        }
         if (r.priorities?.length) {
           node(panel,"h3","Review priorities");
           for (const item of r.priorities)

@@ -167,7 +167,14 @@ def process(service,human,peer,context,observation_id,snapshot,*,room=None,remem
         if room is not None and room.queue and remember:
             prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
             from gabriel.identity.browser_review import previous_gaps
-            prior=previous_gaps(service,conn,p,case_id,room.run_id,pending=pending)
+            prior = previous_gaps(
+                service,
+                conn,
+                p,
+                case_id,
+                room.run_id,
+                pending=pending if prior_permissions else None,
+            )
         else:
             prior=[]
     if room is not None and room.queue:

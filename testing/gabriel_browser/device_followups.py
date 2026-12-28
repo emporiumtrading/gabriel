@@ -1,6 +1,7 @@
 """Exercise all on-device questions in a synthetic case, then follow observed links."""
 import json
 import os
+import sys
 from pathlib import Path
 from random import SystemRandom
 from time import monotonic, sleep
@@ -11,7 +12,7 @@ from gabriel.identity.device_review import ROLES, referrals
 from gabriel.identity.local_investigation import LocalRoom, module_role
 
 
-def run(room):
+def run(room, *, interleaved=False):
     random = SystemRandom()
     label = "unit-" + uuid4().hex[:8]
     archive = "Memory dump SHA256: " + uuid4().hex + uuid4().hex
@@ -61,8 +62,49 @@ def run(room):
 
     lines = list(views.values())
     random.shuffle(lines)
+    extra = [""] * 3
+    if interleaved:
+        first, second = uuid4().hex, uuid4().hex
+        t = random.randrange(0, 40)
+
+        def event(trace, minute, kind, outcome="Observed"):
+            return (
+                "\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome"
+                f"\n\t{label}\t{trace}\t2026-01-01T04:{minute:02}:00Z\t{kind}\t{outcome}"
+            )
+
+        extra[0] = event(first, t + 7, "Network") + event(second, t + 2, "Process")
+        extra[1] = (
+            event(second, t + 6, "Network")
+            + event(first, t, "Authentication")
+            + event(first, t + 5, "File")
+        )
+        extra[2] = event(first, t + 3, "Process") + event(
+            second, t + 4, "File", "Blocked"
+        )
+        independent["audit"] += event(first, t + 7, "Network", "Blocked")
     for i in range(3):
-        capture(i, "security", "Host: " + label + "\n" + "\n".join(lines[i::3]))
+        capture(
+            i, "security", "Host: " + label + "\n" + "\n".join(lines[i::3]) + extra[i]
+        )
+    if interleaved:
+        brief = room.read(room.case, refs)["incident_brief"]
+        assert brief["action"] == "Investigate sequence"
+        ordered, survivor = brief["sequences"]
+        assert [s["category"] for s in ordered["steps"]] == [
+            "authentication",
+            "process",
+            "file",
+            "network",
+        ]
+        assert [s["evidence"] for s in ordered["steps"]] == [
+            [refs[i]] for i in (1, 2, 1, 0)
+        ]
+        assert [s["outcome"] for s in survivor["steps"]] == [
+            "observed",
+            "blocked",
+            "observed",
+        ]
     deadline = monotonic() + 125
     while True:
         feed = room.read(room.case, refs)["device_reviews"]
@@ -182,9 +224,22 @@ def run(room):
     assert any("Same host and account" in q["summary"] for q in report["priorities"])
     assert any(q["state"] == "reported_approved" for q in report["priorities"])
     assert any(q["state"] == "gap" for q in report["priorities"])
+    if interleaved:
+        revised = report["incident_brief"]
+        assert revised["action"] == "Reconcile sources"
+        disputed, remaining = revised["sequences"]
+        assert (
+            remaining == survivor
+            and disputed["state"] == "disputed"
+            and not disputed["steps"]
+        )
+        assert refs[-5:][selected.index("audit")] in disputed["evidence"]
+        for identifier in (label, first, second):
+            assert identifier not in json.dumps(report)
     print(
         json.dumps(
             dict(
+                interleaved=interleaved,
                 answers=len(targets),
                 challenged=len(final["challenges"]),
                 unavailable=final["challenge_unavailable"],
@@ -209,7 +264,7 @@ if __name__ == "__main__":
     root = Path(os.environ["GABRIEL_DEVICE_QUEUE"])
     room = LocalRoom(uuid4())
     try:
-        run(room)
+        run(room, interleaved="--interleaved" in sys.argv)
     finally:
         room.close()
     assert not list(root.glob("*.specialist")) and not list(root.glob("*.challenge"))

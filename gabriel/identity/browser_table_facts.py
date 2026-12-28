@@ -244,6 +244,9 @@ EVENT_COLUMNS = {
     "process_name": "program",
     "process.name": "program",
     "processname": "program",
+    "trace.id": "trace_id",
+    "traceid": "trace_id",
+    "logonid": "logon_id",
     "activity": "category",
     "event_category": "category",
     "event_type": "category",
@@ -262,7 +265,8 @@ def event_header(cells):
     if (
         len(names) == len(set(names))
         and required <= set(names)
-        and set(names) <= required | {"account", "program"}
+        and set(names) <= required | {"account", "program", "trace_id", "logon_id"}
+        and not {"trace_id", "logon_id"} <= set(names)
     ):
         return names
     return None
@@ -311,6 +315,23 @@ def event_row(case, row, when):
             if value.lower() in {"anonymous", "system", "n/a", "service", "default"}:
                 raise ValueError("Unusable binding")
             subjects[field] = alias(case, field, value)
+    # Accept only telemetry identifiers. Generic browser sessions and tokens
+    # are not valid correlation keys.
+    if "trace_id" in row:
+        trace = row["trace_id"].lower()
+        if not re.fullmatch(r"[0-9a-f]{32}", trace) or not int(trace, 16):
+            raise ValueError("Invalid trace identifier")
+        subjects["trace_id"] = alias(case, "trace_id", trace)
+    if "logon_id" in row:
+        logon = row["logon_id"].lower()
+        if not re.fullmatch(r"0x[0-9a-f]{1,16}", logon) or int(logon, 16) in {
+            0,
+            0x3E4,
+            0x3E5,
+            0x3E7,
+        }:
+            raise ValueError("Unusable logon identifier")
+        subjects["logon_id"] = alias(case, "logon_id", hex(int(logon, 16)))
     return utc, host, subjects, dict(category=category, outcome=outcome, count=1)
 
 
@@ -321,6 +342,10 @@ def event_questions(samples):
     streams = defaultdict(lambda: defaultdict(list))
     for sample in samples:
         for event in sample.get("reported_events", ()):
+            if event["subjects"].keys() & {"trace_id", "logon_id"}:
+                # Stronger identifiers are evaluated as a whole in the case
+                # chronology. Do not bypass disagreement via a shared label.
+                continue
             for field, subject in event["subjects"].items():
                 key = field, event["entity"], subject
                 streams[key][rules.at(event["time"])].append(
@@ -339,8 +364,14 @@ def event_questions(samples):
             if previous:
                 earlier, kind, result, prior = previous
                 seconds = (moment - earlier).total_seconds()
+                accounts = {
+                    event["subjects"]["account"]
+                    for event, _, _ in prior + rows
+                    if "account" in event["subjects"]
+                }
                 if (
-                    seconds <= 900
+                    len(accounts) <= 1
+                    and seconds <= 900
                     and kind != category
                     and {t for _, _, t in prior}.isdisjoint(t for _, _, t in rows)
                 ):

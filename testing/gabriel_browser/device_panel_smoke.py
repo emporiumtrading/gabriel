@@ -20,6 +20,7 @@ def run():
         )
         page = context.new_page()
         feed = dict(pending=1, results={})
+        summary = {}
 
         def handle(route):
             if route.request.url == URL:
@@ -32,7 +33,8 @@ def run():
                     json=dict(
                         tabs=[],
                         report=dict(
-                            revision=1,
+                            revision=1 + len(summary),
+                            incident_brief=summary or None,
                             roles={},
                             exchanges=[],
                             correlations=[],
@@ -107,6 +109,50 @@ def run():
             for ref in (REF, REF, REF, target, REF, target)
         ]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        summary.update(
+            action="Investigate sequence",
+            detail="Verify the clocks.",
+            evidence=[REF, target],
+            coverage_gap=True,
+            omitted=0,
+            sequences=[
+                dict(
+                    binding="trace identifier",
+                    detail="Review event order.",
+                    evidence=[REF, target],
+                    omitted=0,
+                    steps=[
+                        dict(
+                            time="2026-01-01T04:02:00Z",
+                            category="process",
+                            outcome="observed",
+                            evidence=[REF],
+                        ),
+                        dict(
+                            time="2026-01-01T04:05:00Z",
+                            category="network",
+                            outcome="blocked",
+                            evidence=[target],
+                        ),
+                    ],
+                )
+            ],
+        )
+        blocked = page.get_by_text("network (blocked)", exact=False)
+        blocked.wait_for(timeout=8000)
+        assert (
+            blocked.locator("a").get_attribute("href")
+            == "/cases/synthetic/evidence/" + target
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        summary.update(
+            action="Reconcile sources",
+            detail="Resolve conflicting reports.",
+            revision=2,
+        )
+        summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
+        page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
+        assert not blocked.count()
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

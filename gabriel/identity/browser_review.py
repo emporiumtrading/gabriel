@@ -6,7 +6,12 @@ from uuid import uuid5
 from gabriel.identity.cases import iso
 from gabriel.identity.console_orientation import RUN_PREFIX, VERSION
 from gabriel.identity.evidence_store import EvidenceError
-from gabriel.identity.local_investigation import coordinate, interpret, update_views, has_review, review_priorities
+from gabriel.identity.local_investigation import (
+    coordinate,
+    interpret,
+    update_views,
+    has_review,
+)
 from gabriel.identity.service import AccessDenied, _audit, connection, identifier
 
 # A user-supplied evidence label alone must never grant membership in a run.
@@ -61,6 +66,17 @@ def previous_gaps(service, conn, p, case, run, *, pending=None):
     for row in rows:
         samples = update_views(samples, read_view(service, conn, p, row))
     report = coordinate(str(case), samples)
+    if pending is not None:
+        # Carry only unresolved domains. The new run must find its own
+        # evidence and independently authorize every destination.
+        roles = [
+            q["owner"]
+            for q in report["priorities"]
+            if q["state"] in {"check_scope", "gap", "prompt_review"}
+        ]
+        if report["alert_conflicts"]:
+            roles.append("alert_triage")
+        pending.extend(role for role in dict.fromkeys(roles) if role not in pending)
     return [role for role,v in report["roles"].items() if not has_review(v)]
 
 
@@ -104,7 +120,6 @@ def history(service, token, case_id, run_id):
         except EvidenceError:
             return body + "<p>Review unavailable. A required record could not be verified.</p>"
         report = coordinate(str(case["id"]), samples)
-        report["priorities"] = review_priorities(samples)
         _audit(conn, "browser.local_review_rebuilt", p, case["id"])
         return body + render(base, report, len(rows))
 
@@ -123,6 +138,23 @@ def render(base, report, count):
             f'<p>{len(ids)} views selected from {count} recorded captures. '
             'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
             'Source authenticity and compromise remain unverified.</p>')
+    if brief := report.get("incident_brief"):
+        body += "<h3>Investigation summary</h3>"
+        body += f'<p><strong>{escape(brief["action"])}</strong> · {escape(brief["detail"])} {cites(brief["evidence"])}</p>'
+        if brief["coverage_gap"]:
+            body += "<p>Some telemetry is missing or stale. The timeline may be incomplete.</p>"
+        for i, group in enumerate(brief["sequences"], 1):
+            body += f'<h4>Group {i} · Same host and {escape(group["binding"])}</h4>'
+            body += f'<p>{escape(group["detail"])} {cites(group["evidence"])}</p>'
+            if group["steps"]:
+                body += "<ol>"
+                for step in group["steps"]:
+                    body += f'<li>{escape(step["time"])} · {escape(step["category"])} ({escape(step["outcome"])}) {cites(step["evidence"])}</li>'
+                body += "</ol>"
+                if group["omitted"]:
+                    body += f'<p>{group["omitted"]} additional event times omitted.</p>'
+        if brief["omitted"]:
+            body += f'<p>{brief["omitted"]} additional groups omitted.</p>'
     if report.get("priorities"):
         body += "<h3>Review priorities</h3>"
         for entry in report["priorities"]:

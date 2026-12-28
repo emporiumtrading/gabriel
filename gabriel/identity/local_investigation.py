@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import json
 import os
-from gabriel.identity import hermes_dispatch, browser_table_facts
+from gabriel.identity import hermes_dispatch, browser_table_facts, browser_sequences
 from gabriel.identity.role_lessons import SKILL_INPUTS
 from hashlib import sha256
 import re
@@ -1195,14 +1195,23 @@ def coordinate(case, samples):
                 evidence=list(dict.fromkeys(a["evidence"] + refs)),
             )
         )
+    findings = browser_sequences.reconstruct(samples)
+    conflicts = list(conflicting_alerts(samples))
+    event_questions = (
+        list(browser_sequences.questions(findings))
+        + browser_table_facts.event_questions(samples)
+    )[:16]
+    priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
+        incident_brief=browser_sequences.brief(findings, priorities, conflicts),
+        priorities=priorities,
         roles=roles,
         catalog=adaptive_skills.coverage(roles),
         packet_count=packet_count,
         adaptive_skills=adaptive_skills.browser_rules(samples),
         correlations=links[:16],
-        alert_conflicts=list(conflicting_alerts(samples)),
-        event_questions=browser_table_facts.event_questions(samples)[:16],
+        alert_conflicts=conflicts,
+        event_questions=event_questions,
         exchanges=exchanges,
         attack_status="unknown",
         model_used=any(
@@ -1312,9 +1321,6 @@ class LocalRoom:
             return [], {}
         from gabriel.identity.device_review import referrals
 
-        report["priorities"] = review_priorities(
-            samples, event_questions=report["event_questions"]
-        )
         ready = list(referrals(self.reviews.matching(report)))
         active = {s["evidence"] for s in samples}
         item = samples[-1]
@@ -1556,10 +1562,6 @@ class LocalRoom:
             self.revision += 1
             self.tab_versions[item["tab"]] += 1
             self.samples = samples
-            if "priorities" not in report:
-                report["priorities"] = review_priorities(
-                    samples, event_questions=report["event_questions"]
-                )
             self.report = dict(report, revision=self.revision)
             if self.reviews:
                 self.reviews.submit(self.report)

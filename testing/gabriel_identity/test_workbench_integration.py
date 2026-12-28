@@ -2981,7 +2981,8 @@ def generated_supervisor(tmp_path,monkeypatch,request):
 
 
 @pytest.mark.parametrize("purpose",["investigation","performance_test"])
-def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose):
+@pytest.mark.parametrize("include_trace",[False,True])
+def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace):
     case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
@@ -3019,6 +3020,10 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                if not index else
                '\n\t\tHost\tResponse check\tPassed\n\tfixture-01\tDependencies\tNo'
                '\n\t\tHost\tRecovery check\tResult\tBaseline\n\tfixture-01\tRestore\tFail\tStale')
+        if include_trace:
+            text+='\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome'
+            for minute,category in ([(1,"Process"),(4,"Network")] if index else [(2,"File"),(0,"Authentication")]):
+                text+=f'\n\tfixture-01\t{"ba"*16}\t2025-01-01T00:0{minute}:00Z\t{category}\tObserved'
         code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
         assert code==200
         dest=tab['page_url'].replace('/security','/alerts')
@@ -3046,7 +3051,13 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert report['revision']==2 and len(report['roles'])==13
     assert len(report['alert_conflicts'])==1 and len(report['alert_conflicts'][0]['evidence'])==2
     assert 'case-91' not in data
-    assert all(view['table_stats']['accepted']==3 for view in report['sources'])
+    if include_trace:
+        assert all(view['table_stats']['accepted']==5 for view in report['sources'])
+        sequence,=report["incident_brief"]["sequences"]
+        assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
+        assert "ba"*16 not in data
+    else:
+        assert all(view['table_stats']['accepted']==3 for view in report['sources'])
     for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
         assert report['roles'][role]['skill']['executed']
     handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
@@ -3070,6 +3081,11 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert code==200 and '2 views selected' in review, headers.get('X-Gabriel-Test-Location')
     assert 'fixture-01' not in review and 'case-91' not in review
     assert 'same device and alert ID' in review
+    assert 'Investigation summary' in review and 'Prompt review' in review
+    if include_trace:
+        assert "ba"*16 not in review and 'Same host and trace identifier' in review
+        for step in sequence["steps"]:
+            assert step["time"] in review
     for source in report['sources']:
         assert '/evidence/'+source['evidence'] in review
     assert call(server,history+'/'+str(uuid4()),cookie=cookie)[0]==403
@@ -3102,6 +3118,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     decision=fresh['sources'][0]['routing'].get('supervision')
     if generated_supervisor:
         assert set(decision['prior'])==(missing if purpose=='investigation' else set())
+        assert decision.get("pending",[])==(["alert_triage"] if purpose=="investigation" else [])
     else:
         assert decision is None
     assert fresh['model_used'] is generated_supervisor and fresh['revision']==1 and not fresh['alert_conflicts']

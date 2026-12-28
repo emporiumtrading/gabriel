@@ -484,3 +484,11 @@ python3 -B testing/gabriel_browser/challenge_exam.py grade "$EXAM"
 ```
 
 The selected 13 Docker test files passed 940 checks. The mobile extension exercise verified six evidence links and the panel width. Picker, parallel review and reproducible packaging checks also passed.
+
+### Concurrent events and a late contradiction
+
+The offline Mac exercise in `testing/gabriel_browser/device_followups.py --interleaved` used generated views with two overlapping sequences on one host. The case room received 14 initial module visits and five further visits. All 13 senders received a cited response. One extra counts-only return had no support. Six first requests crossed specialist roles. All 13 challenges received cited returns across four review domains. See [the run receipt](../../testing/gabriel_browser/exams/device_followups/interleaved.json).
+
+The late audit observation disputed one sequence. The summary withdrew its steps, retained the other sequence including a blocked action, and changed the recommendation to reconcile sources. The model selected structured questions. Local rules ordered the records and chose the recommendation. The harness supplied synthetic module views directly. This measures collaboration under those constraints. It does not establish independent incident discovery, autonomous browsing, or model qualification.
+
+Two additional batches of 32 generated cases passed in `test_browser_sequences.py` with GABRIEL_SEQUENCE_SEED values 87746546 and 772286653. Each mixed two to four traces across tables and then introduced a conflicting account. The grader checked ordered evidence and outcomes before and after the correction. These are variations of one exercise family, separate from the Mac model trial. The first fixture design exceeded the eight-tab limit and was replaced with multi-row tables. The limit remains in force.
