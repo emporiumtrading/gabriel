@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "16:00",
+        "A temporary role appeared on a service account in the payroll directory."
+      ],
+      [
+        "16:49",
+        "Investigators confirmed the account used the role for payroll changes and the role grant was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:00",
+        "A new directory permission allowed an auditor to view travel expenses."
+      ],
+      [
+        "16:49",
+        "The access owner verified the auditor used the permission only within the approved review window and exact approved scope."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:00",
+        "An audit collector stopped sending billing events during an unplanned restart."
+      ],
+      [
+        "16:49",
+        "Although source counts are missing, vault records independently establish unauthorized deletion of the stored originals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:00",
+        "A message broker restarted while forwarding authentication logs."
+      ],
+      [
+        "16:49",
+        "Source totals are unavailable for one region and completeness there cannot be measured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:00",
+        "An image promotion job changed the release selected for remote offices."
+      ],
+      [
+        "16:49",
+        "Release management confirmed an unauthorized artifact was distributed to clients in three offices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:00",
+        "The staging pipeline reported a blocked release during a release rehearsal."
+      ],
+      [
+        "16:49",
+        "The test owner verified the approved exercise prevented the simulated unauthorized package from reaching users and matched the approved manifest."
+      ]
+    ],
+    "gaps": []
+  }
+]

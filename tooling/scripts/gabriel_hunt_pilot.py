@@ -811,17 +811,9 @@ def run(
                         report["specialist_model_used"] = True
                         report["model_used"] = True
                 report["interruption"] = failure
-                if archive is not None:
-                    archive.finish(report)
-                if (
-                    (reviews or (saved_focus and specialist_model and jobs))
-                    and not failure
-                    and (
-                        report.get("focus_history")
-                        or referrals(report.get("comparison_review", {}))
-                    )
-                ):
+                if (reviews or (saved_focus and specialist_model and jobs)) and not failure:
                     from tooling.scripts.gabriel_local_supervisor import review_returns
+                    from tooling.scripts.gabriel_closing_review import close_review
 
                     def guard_return():
                         verify_tabs(source)
@@ -836,11 +828,20 @@ def run(
                         )
 
                     try:
-                        report["returned_reviews"] = review_returns(
-                            specialist_model, report, guard_return, returning
+                        if report.get("focus_history") or referrals(report.get("comparison_review", {})):
+                            report["returned_reviews"] = review_returns(
+                                specialist_model, report, guard_return, returning
+                            )
+                        report["closing_review"] = close_review(
+                            specialist_model, report, guard_return,
+                            lambda role: returning(role, True),
                         )
                     except Halt as exc:
                         failure = report["interruption"] = str(exc)
+                    finally:
+                        archive.finish(report)
+                elif archive is not None:
+                    archive.finish(report)
                 if not panel.is_closed():
                     show(panel, report)
                     panel.locator("#status").evaluate(

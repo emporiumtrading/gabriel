@@ -31,11 +31,29 @@ struct TemporalComparison: Codable {
     var seconds: Int
 }
 
+@Generable
+struct ClosingDecision {
+    @Guide(description: "Number of ordered connections with a positive counter for that exact connection, from measured intersections")
+    var corroborated: Int
+    @Guide(description: "Is there at least one individual lead, even if it lacks corroboration?")
+    var hasLead: Bool
+    @Guide(description: "Zero-based option matching those measurements. Urgent review requires corroboration. An individual lead needs targeted investigation.")
+    var index: Int
+}
+
 @main
 struct Supervisor {
     static func main() async {
         guard SystemLanguageModel.default.isAvailable, let line = readLine(),
               line.utf8.count <= 7000 else { exit(2) }
+        if line.hasPrefix("Closing evidence review.") {
+            let reviewer = LanguageModelSession(instructions:
+                "Act as the assigned defensive reviewer. Evaluate the existing evidence, without planning new collection. Read the measured intersection count before selecting an option. Zero means there is no corroborated path. A lead can be real even while attribution and impact remain unknown.")
+            guard let response = try? await reviewer.respond(to: line, generating: ClosingDecision.self,
+                options: GenerationOptions(sampling: .greedy)) else { exit(3) }
+            print(response.content.index)
+            return
+        }
         if line.hasPrefix("Design local comparison.") {
             let analyst = LanguageModelSession(instructions:
                 "You are a defensive analyst. Compose a temporal test from the supplied categories. Use only available indexes and a common binding listed for both categories. Seek new evidence. No commands.")

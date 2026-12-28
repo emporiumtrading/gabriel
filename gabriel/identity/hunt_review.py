@@ -52,18 +52,25 @@ def validate(raw, case):
             raise ValueError
         data = json.loads(raw, object_pairs_hook=unique)
         fields = {"version", "case", "purpose", "run", "receipts"}
-        discussed = data["version"] == "aggregate-review-v6"
+        closed = data["version"] == "aggregate-review-v7"
+        if closed:
+            fields.add("closing")
+        discussed = data["version"] == "aggregate-review-v6" or (
+            closed and "handoffs" in data
+        )
         compared = data["version"] == "aggregate-review-v5" or (
-            discussed and "comparisons" in data
+            (discussed or closed) and "comparisons" in data
         )
         if discussed:
             fields.add("handoffs")
             if type(data.get("handoffs")) is not list or not data["handoffs"]:
                 raise ValueError
         continued = data["version"] == "aggregate-review-v3" or (
-            (compared or discussed) and "inherited" in data
+            (compared or discussed or closed) and "inherited" in data
         )
-        focused = data["version"] == "aggregate-review-v4" or compared or discussed
+        focused = (
+            data["version"] == "aggregate-review-v4" or compared or discussed or closed
+        )
         if compared:
             fields.add("comparisons")
         if focused:
@@ -82,6 +89,7 @@ def validate(raw, case):
                 "aggregate-review-v4",
                 "aggregate-review-v5",
                 "aggregate-review-v6",
+                "aggregate-review-v7",
             }
             or data["case"] != str(case["id"])
             or data["purpose"] != case["purpose"]
@@ -153,6 +161,10 @@ def validate(raw, case):
                 raise ValueError("Unbound comparison")
             report["local_comparisons"] = results
             report["comparison_review"] = reassess(report["receipts"], results)
+        if closed:
+            from gabriel.identity.hunt_brief import restore
+
+            report["closing_review"] = restore(report, data["closing"])
         body = render_findings(report)
         return data, body, report
     except (

@@ -938,13 +938,18 @@ def context_sequence(receipts):
 def disposition(checks, *, incomplete):
     """Prioritize analyst review, without asserting the contents of traffic."""
     counters = defaultdict(list)
+    shared = []
     sequences = []
     context = []
     for check in checks:
         paths = check["links"]
         if check["name"] == "compare_outbound_counters":
             for connection, counter in paths:
-                counters[connection].append(counter)
+                alternatives = check.get("conflicts", {}).get(counter)
+                if alternatives:
+                    shared.append([connection, *alternatives, counter])
+                else:
+                    counters[connection].append(counter)
         elif check["name"] == "test_ordered_resource_and_network_groups":
             sequences.extend(paths)
         elif check["name"] == "check_account_activity_sequence":
@@ -972,6 +977,8 @@ def disposition(checks, *, incomplete):
             [[key, values[0]] for key, values in counters.items() if key not in paired],
         ),
     ]
+    if shared:
+        groups.append(("shared_counter", shared))
     # Reserve one example per family before showing more of the same kind.
     examples = [(name, rows[0]) for name, rows in groups if rows]
     for name, rows in groups:
@@ -981,7 +988,7 @@ def disposition(checks, *, incomplete):
         basis = "A flagged program, resource activity and an initiated connection are ordered. The same connection row also has positive outbound counter evidence."
         alternative = "Scheduled synchronization or a managed update may account for this sequence. Counters can include unrelated traffic."
         action = "Verify the change record, destination owner, file access audit and transferred object identity before judging impact."
-    elif sequences or context or counters:
+    elif sequences or context or counters or shared:
         level = "investigate"
         basis = "The cited groups support follow-up. Separate paths may involve unrelated activity."
         alternative = "Shared account and program labels, approved tasks and routine service traffic can overlap."

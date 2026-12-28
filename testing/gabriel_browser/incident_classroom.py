@@ -148,7 +148,13 @@ def corroborate_impact(model, observations, gaps=()):
                 re.I,
             ):
                 continue
-            if not re.search(
+            completed = re.search(
+                r"\b(?:(?:package|release|artifact|update|software) (?:was |has been )?(?:shipped|distributed|delivered) to (?:customers|users|clients)|"
+                r"(?:successful use of|exercised|used) (?:that |the |this )?(?:role|privilege|permission|grant))\b",
+                clause,
+                re.I,
+            )
+            if not completed and not re.search(
                 r"\b(?:destroyed|destruction|damage[d]?|disruption|loss|disclosed|disclosure|"
                 r"(?:issued|completed|processed|executed|settled) (?:unauthori[sz]ed )?(?:payments?|transactions?|refunds?|transfers?)|"
                 r"deleted|deletion|erased|leaked|disabled|outage|corrupted|exposed|(?:sent|transmitted|exported) (?:private|confidential|protected|sensitive))\b",
@@ -158,11 +164,19 @@ def corroborate_impact(model, observations, gaps=()):
                 continue
             result, citation = infer(
                 model,
-                "Find direct evidence that an unauthorized action caused harm. "
+                (
+                    f"Completion audit. Examine record {index} for actual delivery to recipients or actual use of a privilege. "
+                    "Does this same record describe the item or privilege as unauthorized? "
+                    "Cite the record. Confirmation that something happened is separate from approval."
+                )
+                if completed
+                else "Find direct evidence that an unauthorized action caused harm. "
                 "Judge whether harm occurred separately from attribution. Missing session "
                 "or device identifiers may prevent naming the actor. They cannot erase "
                 "a separately documented harmful event. Cite it without linking the actor. "
                 "The word unauthorized itself establishes lack of approval. "
+                "Confirmed delivery of unauthorized software or actual use of an unauthorized "
+                "privilege is impact. An unused grant or a staged release alone is insufficient. "
                 "Verification of damage is evidence of harm, not permission. "
                 "Exclude forecasts, simulations, blocked attempts, unrelated "
                 "events and negated consequences. Cite the record supporting both. "
@@ -171,7 +185,9 @@ def corroborate_impact(model, observations, gaps=()):
                 observations,
                 list(gaps),
                 [
-                    "An unauthorized action caused actual harm in the cited record",
+                    "The unauthorized software reached recipients or the unauthorized privilege was used"
+                    if completed
+                    else "An unauthorized action caused actual harm in the cited record",
                     "Different events or uncertain",
                     "Authorized or no actual harm",
                     "Hypothetical, prevented or simulated harm",
@@ -542,6 +558,13 @@ def investigate(model, observations, gaps):
         if re.search(
             r"\b(?:sampling|filtering|aggregation) (?:rate|settings?|configuration|policy)\b"
             r".{0,24}\b(?:unknown|missing|unavailable|discarded|not retained)\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: measurement coverage unknown")
+        if re.search(
+            r"\b(?:source|collector|event|ingestion) (?:totals?|counts?)\b.{0,24}"
+            r"\b(?:never retained|not retained|unavailable|missing|unknown)\b",
             line,
             re.I,
         ):

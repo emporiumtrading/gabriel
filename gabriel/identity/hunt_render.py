@@ -95,6 +95,15 @@ def render_paths(decision):
         stages = labels.get(kind, ())
         counter = kind in ("program_with_counter", "connection_counter")
         refs = [html.escape(str(ref)) for ref in path]
+        if kind == "shared_counter":
+            parts.append(
+                "<p>Counter "
+                + refs[-1]
+                + " overlaps multiple connections · "
+                + ", ".join(refs[:-1])
+                + ". It cannot corroborate one program path.</p>"
+            )
+            continue
         if not stages or len(refs) != len(stages) + int(counter):
             parts.append("<p>Linked evidence · " + " · ".join(refs) + "</p>")
             continue
@@ -115,12 +124,88 @@ def render_paths(decision):
     return "".join(parts)
 
 
+def closing_summary(report):
+    from .hunt_brief import PRIORITIES, citation
+
+    if not report.get("closing_review"):
+        if "closing_review" in report:
+            return "<p>Closing review unavailable. Use the evidence checks below.</p>"
+        return ""
+    e = lambda text: html.escape(str(text))
+    views = report["closing_review"]["selections"]
+    chosen = views["decision"]
+    out = ["<h2>Gabriel · closing review</h2>"]
+    if report.get("replayed"):
+        out.append(
+            "<p>Recorded recommendations are advisory. The tables support the citations but cannot verify who made the selections.</p>"
+        )
+    out.append("<p><strong>" + e(PRIORITIES[chosen["priority"]]) + "</strong></p>")
+    if (
+        report["disposition"]["priority"] == "prompt_review"
+        and chosen["priority"] != "prompt_review"
+    ):
+        out.append(
+            "<p>The evidence still warrants prompt review despite the recommendation.</p>"
+        )
+    elif (
+        chosen["priority"] == "prompt_review"
+        and report["disposition"]["priority"] != "prompt_review"
+    ):
+        out.append(
+            "<p>The evidence checks do not corroborate this escalation. Verify the connection and its timing.</p>"
+        )
+    elif (
+        chosen["priority"] == "verify_source"
+        and report["disposition"]["priority"] == "investigate"
+    ):
+        out.append(
+            "<p>The targeted investigation remains open while the source is checked.</p>"
+        )
+    out.append("<p>" + e(chosen["finding"]) + ".</p><ul>")
+    for ref in chosen["references"]:
+        out.append("<li>" + e(citation(report, ref)) + "</li>")
+    out.append(
+        "</ul><p><strong>Alternative explanation</strong> "
+        + e(chosen["alternative"])
+        + "</p>"
+    )
+    out.append(
+        "<p><strong>"
+        + e(chosen["owner"].replace("_", " ").title())
+        + "</strong> · "
+        + e(chosen["action"])
+        + "</p>"
+    )
+    out.append("<details><summary>Independent specialist recommendations</summary>")
+    for speaker, label in (
+        ("lead", "Incident Scoping"),
+        ("challenge", "DFIR Evidence"),
+    ):
+        view = views[speaker]
+        out.append(
+            "<p><strong>"
+            + label
+            + "</strong> · "
+            + e(PRIORITIES[view["priority"]])
+            + " · "
+            + e(", ".join(view["references"]))
+            + "</p><p>"
+            + e(view["alternative"])
+            + " "
+            + e(view["action"])
+            + "</p>"
+        )
+    out.append("</details>")
+    return "".join(out)
+
+
 def render_findings(report):
     from gabriel.identity import adaptive_skills
     def e(x):
         return html.escape(str(x))
 
     out = ["<h2>Assessment · " + e(report.get("assessment", "Incomplete")) + "</h2>"]
+    out.append(closing_summary(report))
     if decision := report.get("disposition"):
         out.append(
             "<h2>Review priority · "

@@ -148,6 +148,13 @@ class HuntArchive:
             from tooling.scripts.gabriel_handoff import verified
 
             terminal["handoffs_v1"] = verified(report, report["live_handoffs"])
+        if report.get("closing_review"):
+            from gabriel.identity.hunt_brief import restore
+
+            closing = report["closing_review"]
+            if restore(report, closing["saved"]) != closing:
+                raise ValueError("Closing review changed")
+            terminal["closing_v1"] = closing["saved"]
         self._save("end", terminal)
         self.writable = False
 
@@ -266,6 +273,10 @@ class HuntArchive:
             from tooling.scripts.gabriel_handoff import verified
 
             report["live_handoffs"] = verified(report, data["terminal"]["handoffs_v1"])
+        if data["terminal"] and "closing_v1" in data["terminal"]:
+            from gabriel.identity.hunt_brief import restore
+
+            report["closing_review"] = restore(report, data["terminal"]["closing_v1"])
         if data.get("inherited"):
             report["inherited"] = data["inherited"]
         if data["terminal"] is None or data["terminal"]["status"] == "incomplete":
@@ -295,6 +306,7 @@ class HuntArchive:
             priorities=scope.get("priorities"),
             comparisons=(scope.get("terminal") or {}).get("comparisons_v1"),
             handoffs=report.get("live_handoffs"),
+            closing=(scope.get("terminal") or {}).get("closing_v1"),
         )
 
 
@@ -308,6 +320,7 @@ def encode_bundle(
     priorities=None,
     comparisons=None,
     handoffs=None,
+    closing=None,
 ):
     """Store column names once per table when repeated keys would exceed intake."""
     data = dict(
@@ -327,7 +340,8 @@ def encode_bundle(
 
         check_priorities(priorities, inherited or len(receipts))
     if (
-        handoffs is None
+        closing is None
+        and handoffs is None
         and comparisons is None
         and priorities is None
         and not inherited
@@ -365,6 +379,10 @@ def encode_bundle(
             version="aggregate-review-v6",
             handoffs=[dict(size=t["size"], requests=t["requests"]) for t in handoffs],
         )
+    if closing is not None:
+        if not priorities:
+            raise ValueError("Closing review requires specialist priorities")
+        data.update(version="aggregate-review-v7", closing=closing)
     raw = dump()
     if len(raw) > 128 * 1024:
         raise ValueError(

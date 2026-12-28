@@ -16,6 +16,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
     fresh = bool(
         transfer and supervisor and os.environ.get("GABRIEL_TEST_FRESH_TEAM") == "1"
     )
+    counter = fresh and os.environ.get("GABRIEL_TEST_COUNTER") == "1"
     branching = fresh and os.environ.get("GABRIEL_TEST_BRANCHING") == "1"
     ctx = browser.new_context(service_workers="block")
     source = ctx.new_page()
@@ -76,6 +77,18 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 category="routine",
                 object="sample",
             )
+            if counter:
+                if "outrows" in columns:
+                    values["endtime"] = "1760000500"
+                if "peer" in columns:
+                    values["peer"] = "8.8.8.8"
+                if "pairkey" in columns:
+                    from hashlib import sha256
+
+                    pair = sha256(b"test-71~8.8.8.8").hexdigest()
+                    assert pair in spl and "8.8.8.8" not in spl
+                    values.update(pairkey=pair, counter="bytes_out", band="MiB+",
+                                  starttime="1760000130", endtime="1760000131", count="1")
             if "signal" in columns:
                 values["signal"] = "process_review"
                 rows.append(dict(values, device="test-82", signal="process"))
@@ -248,13 +261,17 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             )
             if fresh:
                 packet = reopened.recover()["priorities"]
-                assert bundle["version"] == (
-                    "aggregate-review-v6"
-                    if r.get("live_handoffs")
-                    else "aggregate-review-v5"
-                    if r.get("local_comparisons")
-                    else "aggregate-review-v4"
-                )
+                assert r["closing_review"]
+                assert bundle["version"] == "aggregate-review-v7"
+                assert "Gabriel · closing review" in panel.locator("#findings").inner_text()
+                print("Closing recommendations", {
+                    k: (v["priority"], v["owner"], v["references"])
+                    for k,v in r["closing_review"]["selections"].items()
+                }, flush=True)
+                if counter:
+                    assert r["disposition"]["priority"] == "prompt_review"
+                    assert r["closing_review"]["selections"]["decision"]["priority"] == "prompt_review"
+                    assert "MiB+" in panel.locator("#findings").inner_text()
                 if r.get("local_comparisons"):
                     import subprocess
 
@@ -282,7 +299,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                             "import sys,json; from gabriel.identity.hunt_review import validate; "
                             "raw=sys.stdin.read(); case=dict(id=sys.argv[1],purpose='performance_test'); "
                             "_,body,report=validate(raw,case); assert 'Gabriel · on-device comparisons' in body; "
-                            "print(json.dumps([report['local_comparisons'],report['comparison_review'],report['live_handoffs']]))",
+                            "print(json.dumps([report['local_comparisons'],report['comparison_review'],report['live_handoffs'],report['closing_review']]))",
                             target,
                         ],
                         input=json.dumps(bundle),
@@ -295,6 +312,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                         r["local_comparisons"],
                         r["comparison_review"],
                         r["live_handoffs"],
+                        r["closing_review"],
                     ]
                 assert bundle["priorities"] == packet
                 assert "inherited" not in bundle
@@ -358,6 +376,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 )
             rebuilt = reopened.replay(image)
             assert rebuilt["focus_history"] == r["focus_history"]
+            assert rebuilt.get("closing_review") == r.get("closing_review")
             assert rebuilt.get("live_handoffs") == r.get("live_handoffs")
             assert rebuilt.get("comparison_review") == r.get("comparison_review")
             assert rebuilt.get("local_comparisons") == r.get("local_comparisons")
@@ -438,10 +457,15 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             in panel.locator("#findings").inner_text()
         )
         assert "Handoffs" in panel.locator("#findings").inner_text()
+        expected_link = "matching rows" if counter else "missing inputs"
         assert (
-            "Detection Engineering → Alert Triage · missing inputs"
+            "Detection Engineering → Alert Triage · " + expected_link
             in panel.locator("#findings").inner_text()
         )
+        if counter:
+            item = next(x for x in r["exchanges"] if x["sender"] == "detection_engineering"
+                        and x["recipient"] == "alert_triage")
+            assert ["Q2 row 1", "Q2 row 2", "Q3 row 1"] in item["links"]
         assert "Sent · Q2" in panel.locator("#findings").text_content()
         assert "Competing explanations" in panel.locator("#findings").inner_text()
         assert "Devices and account labels" in panel.locator("#findings").inner_text()
@@ -488,6 +512,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     status="incomplete",
                     receipts=r["receipts"][:cutoff],
                     live_handoffs=previous,
+                    closing_review=None,
                     local_comparisons=[
                         c for c in r["local_comparisons"] if c["checkpoint"] < cutoff
                     ],
@@ -612,7 +637,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 assert "previously verified tables" in resumed_panel.locator("#findings").inner_text()
                 sent = calls[initial:]
                 assert len(sent) == len(continued["receipts"]) - len(inherited)
-                assert all("eventclass" in spl for spl in sent)
+                assert all("eventclass" in spl or (counter and "pairkey" in spl) for spl in sent)
                 assert bool(sent) == (directory == after)
                 print("Continuation", len(inherited), "saved,", len(sent), "new searches", flush=True)
                 prefix = output

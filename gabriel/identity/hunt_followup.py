@@ -569,6 +569,14 @@ def flow_questions(hunt, token):
             field="peer",
             role="dfir_evidence",
             source=source,
+            competing=[
+                (f"{connections['ref']} row {j}", other["starttime"], other["endtime"])
+                for j, other in enumerate(connections["rows"], 1)
+                if j != i and other != row
+                and other["device"].lower() == device.lower()
+                and other["peer"].lower() == peer.lower()
+                and other["starttime"] <= end and other["endtime"] >= start
+            ],
             coverage=coverage,
             key=key,
             request=dict(
@@ -644,6 +652,16 @@ def check_flow_rows(plan, rows):
 
 
 def flow_result(target, rows, ref):
+    # A counter lacks a port and process identity. Another connection
+    # covering the same measurement makes attribution ambiguous.
+    conflicts = {}
+    for i, row in enumerate(rows, 1):
+        competing = [
+            label for label, start, end in target.get("competing", ())
+            if start <= row["endtime"] and end >= row["starttime"]
+        ]
+        if competing:
+            conflicts[f"{ref} row {i}"] = competing
     links = [[target["source"], f"{ref} row {i}"] for i in range(1, len(rows) + 1)]
     details = " ".join(
         f"{ref} row {i} · {r['counter']} · {r['count']} positive records, highest counter band {r['band']}."
@@ -652,6 +670,7 @@ def flow_result(target, rows, ref):
     return dict(
         name="compare_outbound_counters",
         role="dfir_evidence",
+        conflicts=conflicts,
         evidence=target["request"]["evidence"] + [ref],
         question=target["request"]["question"],
         links=links,
@@ -663,5 +682,6 @@ def flow_result(target, rows, ref):
             details
             or "No matching positive counter in this sample. Transfer remains unresolved."
         ),
-        challenge="Counters may be cumulative, duplicated, or routine traffic. Device, destination and time alone cannot identify the program, account, file contents or theft. Missing fields or sample limits can hide activity.",
+        challenge=("Other connections overlap the same counter interval. " if conflicts else "")
+        + "Counters may be cumulative, duplicated, or routine traffic. Device, destination and time alone cannot identify the program, account, file contents or theft. Missing fields or sample limits can hide activity.",
     )

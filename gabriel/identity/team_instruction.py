@@ -3,7 +3,7 @@
 LESSONS = {
     "telemetry_health": (
         "sensor log source ingestion coverage collector heartbeat outage clock delay",
-        "Separate a gap in monitoring from silence in a healthy stream. Check approved maintenance scope and replay continuity before declaring loss. A green dashboard alone cannot rule out a gap. Check sampling and filtering before comparing totals. Count differences alone cannot establish deliberate loss.",
+        "Separate a gap in monitoring from silence in a healthy stream. Check approved maintenance scope and replay continuity before declaring loss. A green dashboard alone cannot rule out a gap. Check sampling and filtering before comparing totals. Count differences alone cannot establish deliberate loss. Test whether independent reconciliation after replay accounts for the whole interval.",
     ),
     "alert_triage": (
         "alert suppression grouping repeated alarms exception severity notification",
@@ -47,7 +47,7 @@ LESSONS = {
     ),
     "recovery_learning": (
         "restore backup recovery recurrence acceptance verification improvement",
-        "Require recovery checks on the affected service. A completed copy alone cannot establish restoration.",
+        "Require recovery checks on the affected service. A completed copy alone cannot establish restoration. Missing checks after recovery leave a gap unless active disruption or loss is documented.",
     ),
     "malware_memory_exploit": (
         "memory malware binary unsigned executable suspicious sample artifact persistence",
@@ -135,6 +135,18 @@ def select_team(observations, proposed):
     # Route by the control being examined even when its failure produces
     # generic symptoms (lost data, transfers, or an unfamiliar application).
     combined = opening | context
+    if re.search(
+        r"\b(?:blast radius|scope of impact|extent of (?:spread|impact))\b", first
+    ):
+        opening.update({"boundary", "reach", "affected", "duration"})
+    if opening & {"advisory", "cve"} and combined & {
+        "component",
+        "package",
+        "library",
+        "version",
+        "firmware",
+    }:
+        opening.update({"vulnerability", "patch", "mitigation", "lifecycle"})
     if opening & {"relay", "forwarder", "pipeline"} and re.search(
         r"\b(?:logs?|events?|telemetry|audit|monitoring)\b", first
     ):

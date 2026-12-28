@@ -718,3 +718,34 @@ def test_shared_exit_is_not_a_clearance(monkeypatch, extra, ref, expected):
         )
         == expected
     )
+
+
+@pytest.mark.parametrize(
+    "statement,actual",
+    [
+        ("An unauthorized update was delivered to users.", True),
+        (
+            "The grant was unauthorized and an audit proved successful use of the privilege.",
+            True,
+        ),
+        ("An unauthorized update was never shipped to customers.", False),
+        ("An unauthorized release was staged.", False),
+        (
+            "A drill simulated successful use of that role after an unauthorized grant.",
+            False,
+        ),
+    ],
+)
+def test_realized_impact_requires_matching_citation(monkeypatch, statement, actual):
+    records = [ROWS[0], ("02", statement)]
+    for citation in (0, 1):
+        monkeypatch.setattr(lab, "infer", lambda *args: (0, citation))
+        assert lab.corroborate_impact("local", records) == (actual and citation == 1)
+
+
+def test_primary_question_wins_over_background_terms():
+    for text, expected in [
+        ("Identify the extent of spread after an alert.", "incident_scoping"),
+        ("Assess a firmware advisory on a library.", "exposure_vulnerability"),
+    ]:
+        assert lab.select_team([("01", text), ROWS[1]], "alert_triage")[0] == expected

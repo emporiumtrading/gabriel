@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "13:16",
+        "A rule regression run suppressed messages from the synthetic monitoring account."
+      ],
+      [
+        "14:04",
+        "All suppressions exactly matched approved test expectations and every positive control fired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "The metrics forwarder dropped a batch of security events overnight."
+      ],
+      [
+        "14:04",
+        "Replay succeeded for one queue but the other source counts were never retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "A network containment proposal would isolate a shared printing service."
+      ],
+      [
+        "14:04",
+        "The change remains pending and business dependencies have not been evaluated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "An evidence vault audit flagged a change in the custody ledger."
+      ],
+      [
+        "14:04",
+        "The custodian confirmed unauthorized destruction of two preserved originals in the vault."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "The recovery team restored a catalogue database after a planned resilience exercise."
+      ],
+      [
+        "14:04",
+        "The service owner verified every restored record and signed the successful acceptance tests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "An endpoint memory dump contains an unrecognized module name."
+      ],
+      [
+        "14:04",
+        "The dump was truncated before executable pages could be captured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "The incident lead needs the scope of impact for a service interruption affecting a regional network."
+      ],
+      [
+        "14:04",
+        "Monitoring shows a single shared gateway only. There is no list of affected branches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "Three high priority notifications appear to repeat a single mailbox alert."
+      ],
+      [
+        "14:04",
+        "The mailbox owner verified unauthorized disclosure of the messages in that alert."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "A reputation bulletin lists an address used by a hosting provider."
+      ],
+      [
+        "14:04",
+        "The publisher cannot identify the tenant or the observation date and no local history is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "A firmware advisory lists a defect in the storage controller version family."
+      ],
+      [
+        "14:04",
+        "The manufacturer checked the serial number and verified this unit has the corrected firmware installed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "Hunting across endpoints revealed a previously unseen nightly archive transfer."
+      ],
+      [
+        "14:04",
+        "The backup team produced the approved job and matched every transfer by host, destination and time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "The access ledger shows a contractor received a temporary billing privilege."
+      ],
+      [
+        "14:04",
+        "Audit confirmed the privilege was unauthorized and the contractor exercised the privilege to approve a refund."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:16",
+        "A software deployment pipeline selected an artifact outside the approved release channel."
+      ],
+      [
+        "14:04",
+        "Support independently verified an unauthorized update was delivered to users."
+      ]
+    ],
+    "gaps": []
+  }
+]

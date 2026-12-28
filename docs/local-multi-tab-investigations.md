@@ -331,3 +331,22 @@ The pilot records a handoff only after the successor table has been accepted. A 
 Workbench bundles with these requests use `aggregate-review-v6`. For each request round, only the checkpoint and advisory role preferences are imported. The verifier regenerates the available choices, recipients, number of matches and actual successor from the verified tables. It rejects out-of-order checkpoints, unsupported options, incorrect reviewer sets and extra fields. Valid preferences are still untrusted statements about what reviewers requested. Neither model authorship nor a causal effect on the next assignment can be proved from imported data.
 
 The isolated browser exercise accepts `GABRIEL_TEST_BRANCHING=1` alongside `GABRIEL_TEST_FRESH_TEAM=1` and `GABRIEL_TEST_COMPOSE=1` to introduce extra devices and competing follow-ups. Set `GABRIEL_TEST_RESTART=1` as well to test a separate supervisor starting from a finalized prefix. All browser traffic is intercepted by the synthetic test harness.
+
+### Closing review in the supervised local pilot
+
+Recompile `tooling/scripts/gabriel_on_device.swift` and rebuild the local planner and Workbench from the same source before using this feature. Incident Scoping and DFIR each consider the evidence independently. Gabriel receives their choices and makes a separate recommendation. The model sees fixed evidence descriptions, relative timing, alternatives, candidate checks and measured overlap counts. Identifying labels and absolute event times are resolved locally for the report. Unavailable or invalid responses cannot become a recommendation.
+
+The report distinguishes a sequence of observations from proof of compromise. A positive outbound counter overlapping multiple plausible connections cannot establish which program sent bytes. Matching counters say nothing about contents. The evidence checks remain visible when a reviewer overstates or understates urgency. A reviewer cannot authorize action. The proposed next check can require evidence that the pilot cannot collect.
+
+An `aggregate-review-v7` bundle adds three advisory selections and a binding to the receipt sequence, candidate paths and incomplete coverage flag. Workbench reconstructs the menu, citations and report wording. The binding detects mismatched inputs. It cannot authenticate an individual's vote. Only one example of each path type enters the closing discussion. Other paths remain in the evidence report.
+
+For the generated browser exercise add `GABRIEL_TEST_COUNTER=1` to the branching fresh-team exercise above. The narrower closing exercise can run separately with a pinned planner image and the compiled on-device executable. Substitute `transfer` for `generate` to include competing account evidence.
+
+```sh
+set -o pipefail
+docker run --rm -i --network none --read-only --cap-drop ALL \
+  --entrypoint python "$PLANNER" -B - generate < testing/gabriel_browser/closing_exam.py |
+  python3 -B testing/gabriel_browser/closing_exam.py "$REVIEWER"
+```
+
+The [classroom](readmes/GABRIEL_DEVICE_TRIALS.md) uses a separate executable built from `gabriel_local_reviewer.swift`. It requires a decision and citation. The browser pilot executable returns a single option for closing review.

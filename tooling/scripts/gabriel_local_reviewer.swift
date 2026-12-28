@@ -17,6 +17,18 @@ struct Review {
     var choice: Int
 }
 
+@Generable
+struct CompletionAudit {
+    @Guide(description: "Record describing the outcome, starting at zero", .range(0...1))
+    var citation: Int
+    @Guide(description: "Does the cited record explicitly state that the grant or distributed software lacked authorization?")
+    var unauthorized: Bool
+    @Guide(description: "Does the cited record document actual use of that very privilege or delivery of that very software to recipients?")
+    var completed: Bool
+    @Guide(description: "Is that outcome disputed, negated, hypothetical, prevented, simulated or unrelated?")
+    var excluded: Bool
+}
+
 @main
 struct LocalReviewer {
     static func main() async {
@@ -43,6 +55,13 @@ struct LocalReviewer {
                 return
             }
             guard options.count == 4 else { exit(4) }
+            if let task = packet["task"] as? String, task.hasPrefix("Completion audit.") {
+                let result = try await session.respond(to: prompt, generating: CompletionAudit.self,
+                    options: GenerationOptions(sampling: .greedy)).content
+                let supported = result.unauthorized && result.completed && !result.excluded
+                print(supported ? 0 : 1, result.citation)
+                return
+            }
             let result = try await session.respond(to: prompt, generating: Review.self,
                  options: GenerationOptions(sampling: .greedy))
             print(result.content.choice, result.content.citation)
