@@ -27,7 +27,16 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
           python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$RUNNER_TEMP/inventory.json"
           pin="$(sha256sum "$RUNNER_TEMP/inventory.json" | cut -d' ' -f1)"
-          test "$pin" = "81158e81f428d257c35cdd2fa887ed1b74c8fcd53b84c0c151a760e4ae51872c"
+          test "$pin" = "1bf113b5660619e912a88f7098fd43f7ca8c99d2fb477532ad03841d7fa8c687"
+          python3 - "$RUNNER_TEMP/inventory.json" <<'PIN'
+          import hashlib,json,sys
+          review=json.load(open(sys.argv[1]))
+          expected="81158e81f428d257c35cdd2fa887ed1b74c8fcd53b84c0c151a760e4ae51872c"
+          assert review["source_commit"]=="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f"
+          assert review["source_inventory_sha256"]==expected==hashlib.sha256(json.dumps(review["files"],sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          assert len(review["files"])==4571 and len(review["requirements"])==68 and review["review_status"]=="STATIC_INPUTS_ONLY" and not review["production_admitted"]
+          print("Verified canonical file inventory SHA-256", expected)
+          PIN
           echo "pin=$pin" >> "$GITHUB_OUTPUT"
           printf 'Verified source inventory SHA-256 %s\n' "$pin"
   capacity:
