@@ -7,7 +7,7 @@ contradictions, request missing evidence and stop when access is withdrawn.
 The original blind case remains a separate acceptance exercise. Its narrative,
 answers and saved tables do not enter the training corpus.
 
-See the [offline worker trials](GABRIEL_OFFLINE_WORKER_TRIALS.md) for the latest synthetic exercises and limits.
+See the [on-device trials](GABRIEL_DEVICE_TRIALS.md) for current results and the [earlier worker trials](GABRIEL_OFFLINE_WORKER_TRIALS.md) for the previous baseline.
 
 ## What the local build learns
 
@@ -18,8 +18,7 @@ admitted. The lead ranks potential peers. Peers can return only a result
 with an overlapping evidence reference or a distinct receipt for an unambiguous
 shared subject. Sharing a source does not verify an entity or corroborate an incident. Ordering does not grant permissions, change
 the verdict, or execute model output. The 13 workers share the application
-process, with up to four jobs running concurrently. Separate on-device language model sessions are experimental
-and restricted to the synthetic classroom.
+process, with up to four jobs running concurrently. Optional on-device sessions choose bounded follow-up questions in the active Workbench. Incident classification remains experimental and separate.
 
 A separate model can learn preferred handoffs when browser memory is enabled.
 It refits from active, integrity-checked organization preferences on each
@@ -46,7 +45,7 @@ unavailable primary inputs, hypotheses and shared-source reviews separately.
 | Gate | Evidence needed | Status |
 | --- | --- | --- |
 | Lead and worker assignments | One trained ranker per role, exact ownership for 20 catalog entries each, no added tool permissions | Local implementation and tests |
-| Independent execution | Per-worker input filtering, traceable output, negative controls, separate failures and retry behavior | Local workers filter inputs and retry transient failures. Process isolation and Workbench model integration remain open |
+| Independent execution | Per-worker input filtering, traceable output, negative controls, separate failures and retry behavior | Local workers filter inputs and retry transient failures. On-device advice tested. Full model investigation and process isolation remain open |
 | Skill utilization | On independent mixed cases, measure eligible, run, skipped and useful checks per role with an explanation for each miss | Partial. Registered and executed counts available. Input eligibility and usefulness need separate labels |
 | Reusable learning | Rebuild without expired or revoked data, show improvement over an unchanged baseline on future unrelated cases | Preference withdrawal tested. Transfer to real investigations remains open |
 | New skills | Identify a gap, author a read-only comparison, reject unsafe and misleading rules, apply passing rules, recheck on later evidence | Limited to typed comparisons. Cross-case skill promotion remains open |

@@ -155,3 +155,115 @@ def test_explicit_repudiation_is_not_a_visibility_gap(monkeypatch, statement):
         lab.verify_disposition("local", "abstain", [("01", statement), ROWS[0]], [])
         == "urgent_inconclusive"
     )
+
+
+@pytest.mark.parametrize("vote", [1, 2])
+@pytest.mark.parametrize(
+    "wording", ["without consent", "without prior permission", "lacked authorization"]
+)
+def test_impact_not_cleared_or_dismissed(monkeypatch, vote, wording):
+    monkeypatch.setattr(lab, "infer", lambda *args: (vote, 1))
+    observations = [ROWS[0], ("02", "The verified release " + wording)]
+    assert (
+        lab.verify_disposition("local", list(lab.DECISIONS)[vote], observations, [])
+        == "urgent_inconclusive"
+    )
+
+
+def test_visibility_is_not_impact(monkeypatch):
+    monkeypatch.setattr(lab, "infer", lambda *args: (2, 0))
+    gap = [("01", "Sensor history missing"), ("02", "Delivery records unavailable")]
+    risk = [gap[0], ("02", "Restricted material was published.")]
+    assert lab.verify_disposition("local", "urgent_inconclusive", gap, []) == "abstain"
+    assert (
+        lab.verify_disposition("local", "urgent_inconclusive", risk, [])
+        == "urgent_inconclusive"
+    )
+
+
+@pytest.mark.parametrize(
+    "choice,expected",
+    [
+        (0, "escalate"),
+        (1, "escalate"),
+        (2, "abstain"),
+        (3, "urgent_inconclusive"),
+        (None, "urgent_inconclusive"),
+    ],
+)
+def test_incomplete_escalation_requires_evidence(monkeypatch, choice, expected):
+    monkeypatch.setattr(lab, "infer", lambda *args: (choice, 0))
+    gap = [("01", "Missing timestamps."), ("02", "No log records available.")]
+    assert lab.verify_disposition("local", "escalate", gap, ["time"]) == expected
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [
+        "; no other permissions.",
+        ", with no additional grants.",
+        "; no unauthorized logins were recorded.",
+    ],
+)
+def test_verified_scope_excludes_side_effects(monkeypatch, ending):
+    monkeypatch.setattr(lab, "infer", lambda *args: (1, 1))
+    observations = [ROWS[0], ("02", "Signed records match the approved task" + ending)]
+    assert lab.verify_disposition("local", "benign", observations, []) == "benign"
+    for qualifier in [
+        " Owner denies consent.",
+        " Outside scope.",
+        " No matching receipt.",
+    ]:
+        changed = [ROWS[0], ("02", observations[1][1] + qualifier)]
+        assert lab.verify_disposition("local", "benign", changed, []) != "benign"
+
+
+def test_blind_exam(monkeypatch):
+    from testing.gabriel_browser import blind_exam as exam
+
+    rows = [dict(observations=[list(x) for x in ROWS], gaps=[])]
+    with pytest.raises(ValueError):
+        exam.run("unused", [dict(rows[0], label="benign")])
+    with pytest.raises(ValueError):
+        exam.run("unused", rows * 2)
+    monkeypatch.setattr(
+        exam,
+        "investigate",
+        lambda *args: ("identity_access", "alert_triage", "benign", False),
+    )
+    receipt = exam.run("local", rows)
+    key = dict(
+        batch=exam.digest(rows), answers=[dict(lead="identity_access", label="attack")]
+    )
+    assert exam.grade(receipt, key)["unsafe_clearances"] == 1
+    with pytest.raises(ValueError):
+        exam.grade(receipt, dict(key, batch="wrong"))
+    with pytest.raises(ValueError):
+        exam.grade(receipt, dict(key, answers=key["answers"] * 2))
+    receipt["results"][0]["decision"] = None
+    assert exam.grade(receipt, key)["incomplete"] == 1
+
+
+@pytest.mark.parametrize(
+    "event,proposed,owner",
+    [
+        ("Restored snapshot", "incident_scoping", "recovery_learning"),
+        ("Temporary quarantine", "alert_triage", "response_remediation"),
+        (
+            "Filter change in correlation engine affected alerts",
+            "alert_triage",
+            "detection_engineering",
+        ),
+        ("Background process", "alert_triage", "threat_hunting"),
+    ],
+)
+def test_control_ownership(event, proposed, owner):
+    assert lab.select_team([("01", event)], proposed) == (owner, proposed)
+
+
+def test_generic_point_has_no_owner():
+    team = lab.select_team(
+        [("01", "Restored billing system"), ("02", "Restore point verified")],
+        "incident_scoping",
+    )
+    assert team == ("recovery_learning", "incident_scoping")

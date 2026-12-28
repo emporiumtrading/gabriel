@@ -1,0 +1,11 @@
+# Optional local-only specialist advice for the active browser investigation.
+services:
+  workbench:
+    environment:
+      GABRIEL_DEVICE_QUEUE: /run/gabriel-device-review
+    volumes:
+      - type: bind
+        source: ${GABRIEL_DEVICE_QUEUE:?Set a dedicated private directory}
+        target: /run/gabriel-device-review
+        bind:
+          create_host_path: false

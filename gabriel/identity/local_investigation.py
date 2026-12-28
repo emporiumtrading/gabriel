@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import json
 import os
 from gabriel.identity import hermes_dispatch
+from gabriel.identity.role_lessons import SKILL_INPUTS
 from hashlib import sha256
 import re
 from threading import Lock
@@ -550,26 +551,6 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
 
 # Each invocation runs only on a projection of admissible, typed case facts.
 # Do not attach a source-verification claim or pass a synthetic custody chain.
-SKILL_INPUTS = {
-    "telemetry_health": ("assess_visibility_gaps", "coverage"),
-    "alert_triage": ("prioritize_escalation_queue", "alert"),
-    "incident_scoping": (
-        "review_incident_evidence_gaps",
-        "activity alert identity cloud",
-    ),
-    "threat_intelligence": ("review_indicator_freshness", "intelligence"),
-    "threat_hunting": ("summarize_hunt_hypotheses", "activity identity cloud"),
-    "dfir_evidence": ("validate_evidence_provenance", "artifact"),
-    "detection_engineering": ("review_detection_regression", "detection"),
-    "exposure_vulnerability": ("review_exposure_context", "exposure"),
-    "identity_access": ("review_privileged_access_changes", "identity"),
-    "cloud_supply_chain": ("review_cloud_change_assertions", "cloud"),
-    "response_remediation": ("review_response_dependencies", "response_check"),
-    "recovery_learning": ("review_recovery_baselines", "recovery"),
-    "malware_memory_exploit": ("review_malware_memory_artifacts", "forensic_artifact"),
-}
-
-
 # Local analysis only. A data field never becomes a callable or a command.
 # Match a closed catalog discriminator *and* its role and fact type.
 def additional_skills(role, doc, *, rank=None):
@@ -860,6 +841,36 @@ def conflicting_alerts(samples):
             )
 
 
+def review_priorities(samples):
+    """Separate missing authorization, reported denial and visibility loss."""
+    groups = defaultdict(list)
+    for sample in samples:
+        for fact in sample["facts"]:
+            kind, data = fact["type"], fact["data"]
+            if kind == "identity" and data["event"] in {"privilege_grant", "mfa_disabled"}:
+                owner = "identity_access"
+                activity = data["event"].replace("_", " ")
+            elif kind == "cloud" and data["state"] == "present":
+                owner = "cloud_supply_chain"
+                activity = data["finding"].replace("_", " ")
+            elif kind == "coverage" and data["state"] != "available":
+                groups["telemetry_health", "gap", "Collection is incomplete. Confirm the missing interval before inferring inactivity."].append(fact["evidence_id"])
+                continue
+            else:
+                continue
+            state, message = {
+                "yes": ("reported_approved", "Reported as approved. Verify the actor, time and scope before clearing."),
+                "unknown": ("check_scope", "Approval is unknown. Check the change record before assigning intent."),
+                "no": ("prompt_review", "Reported as unauthorized. Preserve the record and verify impact promptly."),
+            }[data["authorized"]]
+            groups[owner, state, activity.capitalize() + " · " + message].append(fact["evidence_id"])
+    order = ["prompt_review", "check_scope", "gap", "reported_approved"]
+    return [
+        dict(owner=role, state=state, summary=message, evidence=list(dict.fromkeys(groups[role, state, message])))
+        for role, state, message in sorted(groups, key=lambda item: order.index(item[1]))
+    ]
+
+
 def coordinate(case, samples):
     from gabriel.identity import adaptive_skills
     routing = samples[-1].get("routing") or {}
@@ -1099,6 +1110,10 @@ class LocalRoom:
     def __init__(self, case):
         self.case = str(case)
         self.run_id = str(uuid4())
+        self.reviews = None
+        if root := os.getenv("GABRIEL_DEVICE_QUEUE"):
+            from gabriel.identity.device_review import Reviews
+            self.reviews = Reviews(root)
         self.lock = Lock()
         self.samples = []
         self.report = None
@@ -1234,7 +1249,9 @@ class LocalRoom:
             self.revision += 1
             self.tab_versions[item["tab"]] += 1
             self.samples = samples
-            self.report = dict(report, revision=self.revision)
+            self.report = dict(report, revision=self.revision, priorities=review_priorities(samples))
+            if self.reviews:
+                self.reviews.submit(self.report)
             return [link for link in ordered if link in routes]
 
     def read(self, case, available):
@@ -1245,6 +1262,10 @@ class LocalRoom:
                 or any(s["evidence"] not in available for s in self.samples)
             ):
                 raise AccessDenied("investigation_source_unavailable")
+            if self.report and self.reviews:
+                advice = self.reviews.snapshot()
+                used = any(row["state"] == "ready" for row in advice["results"].values())
+                return dict(self.report, device_reviews=advice, model_used=used or self.report["model_used"])
             return self.report
 
     def authorize(self, lease, url):
@@ -1255,6 +1276,8 @@ class LocalRoom:
     def close(self):
         with self.lock:
             self.closed = True
+            if self.reviews:
+                self.reviews.cancel()
             self.routes.clear()
             self.decisions.clear()
             self.samples = []

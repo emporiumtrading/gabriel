@@ -1,0 +1,85 @@
+"""Serve only the Workbench's fixed specialist packets on the local Mac."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from gabriel.identity.device_review import valid, options, publish, read
+from gabriel.identity.team_instruction import LESSONS
+
+
+def advise(model, packet):
+    if not valid(packet):
+        raise ValueError
+    role = packet["role"]
+    prompt = dict(
+        task="Select the next defensive question for "
+        + role
+        + ". "
+        + LESSONS[role][1]
+        + " Select the specific follow-up best suited to the completed checks. A shared visibility gap may affect other sources. Prioritize resolving any conflict. Do not infer compromise.",
+        observations=[
+            dict(index=0, content="Checks completed: " + ", ".join(packet["checks"])),
+            dict(
+                index=1,
+                content="Review priority: "
+                + packet["priority"]
+                + ". Review context: "
+                + packet["basis"]
+                + ". Peer conflict: "
+                + str(packet["conflict"]),
+            ),
+        ],
+        options=[dict(index=i, answer=s) for i, s in enumerate(options(role))],
+    )
+    result = subprocess.run(
+        [model],
+        input=json.dumps(prompt) + "\n",
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    index, ref = map(int, result.stdout.split())
+    if index not in range(4) or ref not in (0, 1):
+        raise ValueError
+    return index
+
+
+def serve(root, model):
+    if (
+        root.is_symlink()
+        or not root.is_dir()
+        or root.stat().st_uid != os.getuid()
+        or root.stat().st_mode & 0o077
+    ):
+        raise ValueError("Use an owner-only queue directory")
+    while True:
+        for path in sorted(root.glob("*.specialist")):
+            if not re.fullmatch(r"[a-f0-9]{32}\.specialist", path.name):
+                continue
+            reply = path.with_suffix(".advice")
+            if reply.exists():
+                continue
+            try:
+                choice = advise(model, read(path))
+            except (OSError, ValueError, subprocess.SubprocessError, RecursionError):
+                choice = None
+            if path.exists():
+                publish(reply, choice)
+                if not path.exists():
+                    reply.unlink(missing_ok=True)
+        time.sleep(0.2)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("reviewer", type=Path)
+    args = parser.parse_args()
+    serve(args.directory, args.reviewer.resolve(strict=True))

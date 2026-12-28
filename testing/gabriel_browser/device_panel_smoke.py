@@ -1,0 +1,79 @@
+"""Render the extension panel on a synthetic Workbench feed with no network."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+URL = "https://browser.invalid/cases/synthetic/connect-tab"
+REF = "f07b29b5-5d6d-4126-95c2-78fda2593d25"
+
+
+def run():
+    script = (
+        Path(__file__).resolve().parents[2] / "gabriel/browser_extension/worker.js"
+    ).read_text()
+    picker = script[script.index("async function casePicker(") :]
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            chromium_sandbox=True, args=["--disable-background-networking"]
+        )
+        context = browser.new_context(
+            service_workers="block", viewport={"width": 390, "height": 844}
+        )
+        page = context.new_page()
+        feed = dict(pending=1, results={})
+
+        def handle(route):
+            if route.request.url == URL:
+                route.fulfill(
+                    content_type="text/html",
+                    body='<main id="local-room"><p id="room-status"></p><section id="room-results"></section></main>',
+                )
+            elif route.request.url == URL + "/feed":
+                route.fulfill(
+                    json=dict(
+                        tabs=[],
+                        report=dict(
+                            revision=1,
+                            roles={},
+                            exchanges=[],
+                            correlations=[],
+                            device_reviews=feed,
+                            priorities=[
+                                dict(
+                                    owner="identity_access",
+                                    summary="Approval is unknown.",
+                                    evidence=[REF],
+                                )
+                            ],
+                        ),
+                    )
+                )
+            else:
+                route.abort()
+
+        context.route("**/*", handle)
+        page.goto(URL)
+        page.evaluate("(" + picker + ")(location.href)")
+        page.get_by_text("1 pending", exact=False).wait_for(timeout=5000)
+        feed.update(
+            pending=0,
+            results=dict(
+                identity_access=dict(
+                    state="ready",
+                    step="Verify the access grant and expiry",
+                    evidence=[REF],
+                )
+            ),
+        )
+        page.get_by_text("Verify the access grant", exact=False).wait_for(timeout=8000)
+        assert page.locator("a").count() == 2
+        assert all(
+            a.get_attribute("href") == "/cases/synthetic/evidence/" + REF
+            for a in page.locator("a").all()
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        browser.close()
+        print("Mobile panel updated on same revision with two correct evidence links")
+
+
+if __name__ == "__main__":
+    run()

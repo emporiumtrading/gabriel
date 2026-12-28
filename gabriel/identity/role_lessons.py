@@ -19,3 +19,23 @@ CHARTERS = {
 
 def describe(role):
     return role.replace("_", " ") + " (" + CHARTERS[role] + ")"
+
+
+SKILL_INPUTS = {
+    "telemetry_health": ("assess_visibility_gaps", "coverage"),
+    "alert_triage": ("prioritize_escalation_queue", "alert"),
+    "incident_scoping": (
+        "review_incident_evidence_gaps",
+        "activity alert identity cloud",
+    ),
+    "threat_intelligence": ("review_indicator_freshness", "intelligence"),
+    "threat_hunting": ("summarize_hunt_hypotheses", "activity identity cloud"),
+    "dfir_evidence": ("validate_evidence_provenance", "artifact"),
+    "detection_engineering": ("review_detection_regression", "detection"),
+    "exposure_vulnerability": ("review_exposure_context", "exposure"),
+    "identity_access": ("review_privileged_access_changes", "identity"),
+    "cloud_supply_chain": ("review_cloud_change_assertions", "cloud"),
+    "response_remediation": ("review_response_dependencies", "response_check"),
+    "recovery_learning": ("review_recovery_baselines", "recovery"),
+    "malware_memory_exploit": ("review_malware_memory_artifacts", "forensic_artifact"),
+}

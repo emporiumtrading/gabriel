@@ -375,7 +375,7 @@ async function casePicker(expected,selectedId) {
       const line=current+" of "+tabs.length+" connections current · "+(r?.revision||0)+" views processed · "+(r?.model_used?"Gabriel · on-device coordination":"local rules only")+
         (roles.length?" · "+active.length+" of "+roles.length+" specialists ran evidence-linked skills ("+calls+" calls)":"");
       if (status.textContent!==line) status.textContent=line;
-      const signature=JSON.stringify([tabs,r?.revision]);
+      const signature=JSON.stringify([tabs,r?.revision,r?.device_reviews]);
       if (last===signature) return;
       const panel=document.createDocumentFragment();
       node(panel,"p","Partial coverage. Platform names come from page labels. Confidence is unqualified. Check the evidence before acting.");
@@ -405,10 +405,24 @@ async function casePicker(expected,selectedId) {
         }
       }
       if (r) {
+        if (r.priorities?.length) {
+          node(panel,"h3","Review priorities");
+          for (const item of r.priorities)
+            cite(node(panel,"p",name(item.owner)+" · "+item.summary),item.evidence);
+        }
         node(panel,"h3","Across tabs");
         for (const c of r.alert_conflicts||[]) cite(node(panel,"p",c.challenge),c.evidence);
         if (!r.correlations.length) node(panel,"p","No shared identifiers observed yet.");
         for (const c of r.correlations) cite(node(panel,"p",c.distinct_sites+" sites · "+c.challenge),c.evidence);
+        if (r.device_reviews) {
+          const {pending,results}=r.device_reviews;
+          node(panel,"h3","On-device specialist advice");
+          node(panel,"p",pending+" pending · Suggestions only. Evidence and authority still require review.");
+          for (const [role,advice] of Object.entries(results)) {
+            const line=node(panel,"p",name(role)+" · "+(advice.step || "On-device review unavailable"));
+            if (advice.evidence) cite(line,advice.evidence);
+          }
+        }
         node(panel,"h3","Specialist handoffs");
         if (!r.exchanges.length) node(panel,"p","Waiting for supported evidence.");
         for (const x of r.exchanges) {

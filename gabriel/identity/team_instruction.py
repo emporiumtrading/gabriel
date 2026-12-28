@@ -62,15 +62,40 @@ def select_team(observations, proposed):
     from collections import Counter
     from gabriel.identity.role_lessons import CHARTERS
 
+    # Canonicalize common incident vocabulary before comparing role charters.
+    aliases = {
+        "restored": "restore",
+        "restoring": "restore",
+        "restoration": "restore",
+        "recovered": "recovery",
+        "recovering": "recovery",
+        "quarantine": "isolation",
+        "quarantined": "isolation",
+        "isolated": "isolation",
+        "contain": "containment",
+        "contained": "containment",
+        "correlator": "correlation",
+        "filter": "rule",
+        "filtering": "rule",
+        "execution": "process",
+        "executed": "process",
+        "executing": "process",
+    }
+
     def terms(text):
         return {
-            word.removesuffix("s")
+            aliases.get(
+                word, word.removesuffix("s") if not word.endswith("ss") else word
+            )
             for word in re.findall("[a-z]{4,}", text.lower())
             if word
             not in {
                 "with",
                 "from",
                 "and",
+                "system",
+                "systems",
+                "point",  # Shared by restore point, entry point and access point.
                 "other",
                 "this",
                 "that",
