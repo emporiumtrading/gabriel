@@ -1,8 +1,14 @@
 """Rebuild open checks from the current verified views, never a prior model vote."""
+from collections import defaultdict
+from datetime import datetime
+
 from gabriel.identity.hermes_dispatch import SIGNALS, catalog_checks
 
 
 QUESTIONS = {
+    "check_backfill": "Were missing events backfilled? A later healthy reading cannot verify earlier coverage.",
+    "check_disposition": "Does the resolution refer to the original alert ID? Matching summaries cannot establish closure.",
+    "check_measurement_conflict": "Which source can independently reconcile these simultaneous readings?",
     "reported_integrity_mismatch_count": "Does a second copy match the original digest and collection record?",
     "reported_custody_gap_count": "Which transfer of custody lacks a receipt?",
     "reported_source_missing_count": "Can another authorized source account for the missing artifact?",
@@ -31,6 +37,63 @@ QUESTIONS = {
 }
 
 
+def _changes(samples, eligible):
+    """Only compare validated rows on the same tab with the same subject and measurement."""
+    groups = defaultdict(list)
+    for sample in samples:
+        ref = sample["evidence"]
+        if ref not in eligible:
+            continue
+        for fact in sample.get("facts", ()):
+            kind = fact["type"]
+            if (kind not in {"telemetry_metric", "triage_signal"} or kind not in sample["table_kinds"]
+                    or not fact.get("entity_id") or fact.get("evidence_id") != ref):
+                continue
+            data = fact["data"]
+            if kind == "telemetry_metric":
+                fields = ("unit", "source_kind", "expected", "tolerance", "window_seconds", "authorized")
+                outside = abs(data["expected"] - data["observed"]) > data["tolerance"]
+                issue = data["state"] in {"degraded", "unavailable"} or outside
+                normal = data["state"] == "healthy" and not outside
+                seconds = data["window_seconds"]
+            else:
+                if data["severity"] not in {"high", "critical"}:
+                    continue
+                fields = ("severity", "count", "baseline_count", "linked", "authorized", "confidence")
+                issue = data["state"] == "open"
+                normal = data["state"] == "resolved"
+                seconds = 0
+            key = (sample["tab"], fact["entity_id"], kind, data["check"], tuple(data[k] for k in fields))
+            instant = datetime.fromisoformat(fact["event_time"].replace("Z", "+00:00"))
+            groups[key].append((instant, ref, issue, normal, seconds))
+
+    for (_, _, kind, name, _), rows in groups.items():
+        if len(rows) < 2:
+            continue
+        latest = max(row[0] for row in rows)
+        final = [row for row in rows if row[0] == latest]
+        good = [row[1] for row in final if row[3]]
+        if not good:
+            continue
+        if any(row[2] for row in final):
+            yield name, "check_measurement_conflict", tuple(sorted({row[1] for row in final}))
+            continue
+        if not all(row[3] for row in final):
+            continue
+        prior = [row for row in rows if row[2]]
+        if not prior:
+            continue
+        at = max(row[0] for row in prior)
+        before = [row for row in rows if row[0] == at]
+        if not all(row[2] for row in before) or (latest - at).total_seconds() < final[0][4]:
+            continue
+        earlier = sorted({row[1] for row in before})
+        if set(earlier).intersection(good):
+            continue
+        code = "check_backfill" if kind == "telemetry_metric" else "check_disposition"
+        yield name, code, tuple(earlier + sorted(set(good)))
+
+
 def open_checks(samples, roles):
     eligible = set()
     for sample in samples:
@@ -42,16 +105,22 @@ def open_checks(samples, roles):
         return []
     owners = catalog_checks()
     checks = set()
+    reviewed = defaultdict(set)
     for owner, result in roles.items():
         for check in result["additional_skills"]:
             refs = tuple(dict.fromkeys(check["evidence"]))
             if (not check["executed"] or not refs or not eligible.issuperset(refs)
                     or owners.get(check["name"]) != owner):
                 continue
+            reviewed[check["name"]].update(refs)
             for code in QUESTIONS:
                 value = check["metrics"].get(code)
                 if type(value) is int and value > 0:
                     checks.add((owner, code, refs))
+    # The same skill can execute separately on successive evidence batches.
+    for name, code, sources in _changes(samples, eligible):
+        if reviewed[name].issuperset(sources):
+            checks.add((owners[name], code, sources))
     return [dict(owner=owner, signal=code, summary=SIGNALS[code], question=QUESTIONS[code],
                  evidence=list(refs)) for owner, code, refs in sorted(checks)]
 

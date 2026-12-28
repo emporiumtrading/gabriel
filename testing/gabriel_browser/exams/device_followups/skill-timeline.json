@@ -1,0 +1,206 @@
+{
+  "scope": "Synthetic local catalog pairs and simulated routing. No provider, live Workbench, or blind incident.",
+  "paired": [
+    {
+      "metric": "verify_log_source_integrity",
+      "alert": "deduplicate_alert_clusters",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "diagnose_siem_ingestion_pipeline",
+      "alert": "correlate_multiple_alerts",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "validate_log_parsing_normalization",
+      "alert": "recalibrate_alert_severity",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "detect_missing_events",
+      "alert": "assess_behavioral_anomalies",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "detect_event_timestamp_drift",
+      "alert": "score_contextual_risk",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "monitor_log_retention_expiration",
+      "alert": "recognize_known_good_activity",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "monitor_endpoint_heartbeat_anomalies",
+      "alert": "analyze_alert_fatigue",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "analyze_network_sensor_health",
+      "alert": "correlate_attack_chain_alerts",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "monitor_edr_agent_health",
+      "alert": "identify_multi_stage_incidents",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "monitor_security_connector_authentication",
+      "alert": "assess_business_asset_criticality",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "detect_telemetry_volume_anomalies",
+      "alert": "analyze_user_behavior_deviation",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "detect_log_tampering_deletion",
+      "alert": "assess_geolocation_anomalies",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "identify_duplicate_events",
+      "alert": "triage_suspicious_administrative_activity",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "assess_event_correlation_quality",
+      "alert": "correlate_malware_alerts",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "discover_monitoring_blind_spots",
+      "alert": "investigate_phishing_alerts",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "verify_cloud_audit_logging_coverage",
+      "alert": "identify_ransomware_precursors",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "reconcile_security_control_status",
+      "alert": "review_alert_suppression_effectiveness",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "assess_telemetry_outage_impact",
+      "alert": "match_historical_incident_similarity",
+      "disposition": false,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "metric": "report_monitoring_service_levels",
+      "alert": "calibrate_alert_confidence",
+      "disposition": true,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    }
+  ],
+  "resolved_only_direct_assignments": 19,
+  "simulated_sequence": [
+    {
+      "remaining": 13,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 12,
+      "lead": "identity_access",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 11,
+      "lead": "exposure_vulnerability",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 10,
+      "lead": "cloud_supply_chain",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 9,
+      "lead": "dfir_evidence",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 8,
+      "lead": "threat_intelligence",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 7,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 6,
+      "lead": "malware_memory_exploit",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 5,
+      "lead": "detection_engineering",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 4,
+      "lead": "incident_scoping",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 3,
+      "lead": "recovery_learning",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 2,
+      "lead": "response_remediation",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 1,
+      "lead": "telemetry_health",
+      "basis": "registered owner"
+    }
+  ]
+}

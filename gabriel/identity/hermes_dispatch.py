@@ -138,6 +138,9 @@ def routing_metrics(result):
 
 
 SIGNALS = {
+    "check_backfill": "later sensor window reported healthy after an exception",
+    "check_disposition": "later resolution reported for a similar high severity alert",
+    "check_measurement_conflict": "conflicting readings at the same reported time",
     **{status + "_count": label for status, label in STATUS_LABELS.items()},
     "reported_unresolved_high_or_critical_count": "unresolved high severity alert",
     "reported_adverse_state_count": "degraded telemetry source health",

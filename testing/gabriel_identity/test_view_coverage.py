@@ -372,3 +372,21 @@ def test_stale_continuation_is_discarded_before_record():
     assert not room.samples[-1]["routing"]
     assert not room.pending_routes("1")
     room.close()
+
+
+def test_recovery_question_requires_both_views():
+    from test_browser_table_facts import HEADER, ROW
+
+    room = LocalRoom(uuid4())
+    healthy = ROW.replace("01:00:00", "02:00:00").replace("degraded", "healthy").replace("\t900\t5", "\t30\t5")
+    for page, row in (("overview", ROW), ("details", healthy)):
+        room.record(room.case, **navigation(1, page, HEADER + row))
+    for count in (2, 3):
+        if count == 3:
+            room.record(room.case, **navigation(1, "overview", "Inventory"))
+        for text in (build(room.run_id, room.samples, room.report, count),
+                     browser_review.render("/case", room.report, count)):
+            assert ("Were missing events backfilled?" in text) == (count == 2)
+            assert ("A missing finding does not establish resolution" in text) == (count == 3)
+            assert "Edge-51" not in text
+    room.close()

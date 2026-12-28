@@ -126,3 +126,9 @@ def test_nested_result_counts_must_be_positive_integers():
     assert dispatch.routing_metrics(dict(status="review_required",
                                          path_status_counts={"reported_write_exposure": 2, "raw": 3})
                                     ) == {"reported_write_exposure_count": 2}
+
+
+def test_timeline_controls():
+    from testing.gabriel_browser.skill_timeline_probe import controls
+
+    assert controls()["owners"] == ["alert_triage", "telemetry_health"]

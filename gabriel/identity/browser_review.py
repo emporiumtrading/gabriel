@@ -244,6 +244,8 @@ def render(base, report, count):
             f'<p>{len(ids)} views selected from {count} recorded captures. '
             'Rebuilt with current local rules. Coverage is partial and the run may still be active. '
             'Source authenticity and compromise remain unverified.</p>')
+    if count > len(ids):
+        body += "<p>Earlier views were replaced or omitted. A missing finding does not establish resolution.</p>"
     if coverage := report.get("view_coverage"):
         from gabriel.identity.investigation_report import coverage_text
 

@@ -39,6 +39,8 @@ def build(run_id, samples, report, recorded):
         "",
         "Assessment and escalation",
     ]
+    if recorded > len(samples):
+        lines.insert(4, "Earlier views were replaced or omitted. A missing finding does not establish resolution.")
     if "view_coverage" in report:
         lines.insert(4, coverage_text(report["view_coverage"]))
     concerns = defaultdict(set)
@@ -176,7 +178,7 @@ def build(run_id, samples, report, recorded):
         lines.append(f'{report["comparisons_omitted"]} additional comparisons omitted.')
     for conflict in report["alert_conflicts"]:
         lines.append(f'{conflict["challenge"]} {cite(conflict["evidence"])}')
-    if not concerns and not report["priorities"] and not report["alert_conflicts"]:
+    if not concerns and not report["priorities"] and not report["alert_conflicts"] and not report.get("specialist_followups"):
         lines.append(
             "No specific review priority was derived. Check coverage and source scope."
         )
