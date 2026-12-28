@@ -57,7 +57,26 @@ def infer(model, context, observations, gaps, options):
             timeout=45,
         )
         choice, ref = map(int, r.stdout.split())
+    except subprocess.CalledProcessError as exc:
+        reason = {
+            2: "model unavailable or input too large",
+            4: "invalid request",
+            5: "model safety refusal",
+            6: "context capacity",
+            7: "rate limit",
+            8: "model busy",
+            9: "decoding failed",
+        }.get(exc.returncode, "generation failed")
+        print("Offline review incomplete · " + reason, file=sys.stderr)
+        return None, None
+    except subprocess.TimeoutExpired:
+        print("Offline review incomplete · timeout", file=sys.stderr)
+        return None, None
     except (OSError, ValueError, subprocess.SubprocessError):
+        print(
+            "Offline review incomplete · invalid reply or process error",
+            file=sys.stderr,
+        )
         return None, None
     if not 0 <= choice < len(options) or not 0 <= ref < len(observations):
         return None, None
@@ -82,6 +101,12 @@ def scope_clause(line):
         return line
     if not re.search(r"\bmatch(?:es|ed)?\b", line, re.I):
         return line
+    line = re.sub(
+        r"\s+without (?:additional|extra) (?:events|duplicates)\.?\s*$",
+        "",
+        line,
+        flags=re.I,
+    )
     return re.sub(
         r"[,;.]\s*(?:with )?no (?:"
         r"(?:extra|additional|other) (?:privileged )?(?:changes|actions|permissions|groups|accounts|roles|grants)"
@@ -99,7 +124,7 @@ def corroborate_impact(model, observations, gaps=()):
         for clause in re.split(r"[.!?;]", text):
             if re.search(
                 r"\b(?:no|never|not|possible|potential|risk|simulat\w*|exercise|drill|"
-                r"hypothetical|prevented|attempted|might|could|unrelated|separate|unconfirmed)\b",
+                r"hypothetical|prevented|attempted|blocked|reversed|cancelled|canceled|pending|might|could|unrelated|separate(?! (?:review|audit|investigation|assessment)\b)|unconfirmed)\b",
                 clause,
                 re.I,
             ):
@@ -113,6 +138,7 @@ def corroborate_impact(model, observations, gaps=()):
                 continue
             if not re.search(
                 r"\b(?:destroyed|destruction|damage[d]?|disruption|loss|disclosed|disclosure|"
+                r"(?:issued|completed|processed|executed|settled) (?:unauthori[sz]ed )?(?:payments?|transactions?|refunds?|transfers?)|"
                 r"deleted|deletion|erased|leaked|disabled|outage|corrupted|exposed|(?:sent|transmitted|exported) (?:private|confidential|protected|sensitive))\b",
                 clause,
                 re.I,
@@ -187,7 +213,7 @@ def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
     # For incomplete records, review whether there is concrete impact before
     # treating the coverage gap itself as an emergency.
-    if proposal == "escalate" and not gaps:
+    if proposal in {"escalate", "abstain", "urgent_inconclusive"} and not gaps:
         # Reports repeating an expired or undated source can be a single lead.
         text = " ".join(line for _, line in observations)
         if (
@@ -254,6 +280,8 @@ def verify_disposition(model, proposal, observations, gaps):
             ):
                 return "abstain"
     if proposal == "escalate" and gaps:
+        if corroborate_impact(model, observations, gaps):
+            return proposal
         # Retain urgency unless a separate reader can find only a collection
         # issue. Never infer normal operation from an incomplete record.
         check, citation = infer(
@@ -452,6 +480,18 @@ def investigate(model, observations, gaps):
             re.I,
         ):
             gaps.append(f"Record {index}: reference outcomes unavailable")
+        if re.search(
+            r"\b(?:without|missing|unavailable|unknown) (?:clock |time |session )?(?:offsets?|identifiers?|time zones?)\b",
+            line,
+            re.I,
+        ) and re.search(r"\b(?:clock|session|timestamp|time zone)\b", line, re.I):
+            gaps.append(f"Record {index}: uncertain time or session correlation")
+        if re.search(
+            r"\bneither\b.{0,32}\b(?:digest|signature|manifest|attestation)\b.{0,28}\bnor\b.{0,48}\b(?:available|retained|present)\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: artifact provenance unavailable")
     roles = list(CHARTERS)
     choice, _ = infer(
         model,

@@ -138,6 +138,12 @@ class HuntArchive:
         terminal = dict(count=self.position, status=report["status"])
         if (self.path / "focus").exists():
             terminal["focused"] = True
+        if report.get("local_comparisons"):
+            from gabriel.identity.hunt_comparison import freeze
+
+            terminal["comparisons_v1"] = freeze(
+                report["receipts"], report["local_comparisons"]
+            )
         self._save("end", terminal)
         self.writable = False
 
@@ -207,7 +213,7 @@ class HuntArchive:
             script += (
                 ";from gabriel.identity.hunt_session import resume_review;"
                 "h=resume_review(data['receipts'],data['blocked']);"
-                "result['pending_refs']=[{k:t[k] for k in ('path','source','coverage') if k in t} "
+                "result['pending_refs']=[{k:t[k] for k in ('path','source','coverage','role') if k in t} "
                 "for t in h.ranked_options().values()]"
             )
         script += ";print(json.dumps(result))"
@@ -243,6 +249,12 @@ class HuntArchive:
         report = json.loads(run.stdout)
         if report["receipts"] != data["receipts"]:
             raise ValueError("Replay mismatch")
+        if data["terminal"] and "comparisons_v1" in data["terminal"]:
+            from gabriel.identity.hunt_comparison import rebuild
+
+            report["local_comparisons"] = rebuild(
+                report["receipts"], data["terminal"]["comparisons_v1"]
+            )
         if data.get("inherited"):
             report["inherited"] = data["inherited"]
         if data["terminal"] is None or data["terminal"]["status"] == "incomplete":
@@ -270,10 +282,13 @@ class HuntArchive:
             scope.get("run", self.case),
             inherited=scope.get("inherited", 0),
             priorities=scope.get("priorities"),
+            comparisons=(scope.get("terminal") or {}).get("comparisons_v1"),
         )
 
 
-def encode_bundle(receipts, case, purpose, run, *, inherited=0, priorities=None):
+def encode_bundle(
+    receipts, case, purpose, run, *, inherited=0, priorities=None, comparisons=None
+):
     """Store column names once per table when repeated keys would exceed intake."""
     data = dict(
         version="aggregate-review-v1",
@@ -291,7 +306,7 @@ def encode_bundle(receipts, case, purpose, run, *, inherited=0, priorities=None)
         from gabriel.identity.hunt_reasoning import check_priorities
 
         check_priorities(priorities, inherited or len(receipts))
-    if priorities is None and not inherited and len(raw) <= 128 * 1024:
+    if comparisons is None and priorities is None and not inherited and len(raw) <= 128 * 1024:
         return raw
     packed = []
     for receipt in receipts:
@@ -313,6 +328,10 @@ def encode_bundle(receipts, case, purpose, run, *, inherited=0, priorities=None)
             data["priorities"] = priorities
     elif priorities is not None:
         data.update(version="aggregate-review-v4", priorities=priorities)
+    if comparisons is not None:
+        if not priorities or not comparisons:
+            raise ValueError("Comparison history needs specialist priorities")
+        data.update(version="aggregate-review-v5",comparisons=comparisons)
     raw = dump()
     if len(raw) > 128 * 1024:
         raise ValueError(

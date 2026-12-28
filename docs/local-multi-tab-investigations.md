@@ -297,3 +297,15 @@ Use `GABRIEL_TEST_FRESH_TEAM=1` with the three-argument
 `GABRIEL_TEST_DEVICE_TEAM=1` for the separate continuation exercise.
 Both flags are for the synthetic fixture. Neither enables a running
 Workbench installation.
+
+### On-device comparison design and replay
+
+The local companion can give a reviewer the categories of events already captured and the kinds of labels they share. The reviewer proposes two different event types, a common program or account label on one device, and a maximum separation of 1–900 seconds. This interval measures the relationship between events. It does not limit the investigation's duration. The reviewer sees the minimum feasible delay for each relationship, without seeing any names, identifiers, timestamps, URLs, search text or raw events. The same label need not match for the question to be offered.
+
+Gabriel verifies the proposed fields and timing, compares only strictly ordered intervals and ignores unknown subjects and events after the capture. Repeated projections of the same label and interval on a device count once. A competing predecessor within 15 minutes keeps a match ambiguous even if the reviewer chose a narrower interval. A single match is a lead. A missing match cannot establish absence of activity. The next model comparison receives up to three preceding results as summaries. The supervisor receives a comparison summary when choosing among eligible follow-ups. The comparison cannot add a search, bypass a blocked operation, change case disposition or authorize a response.
+
+The device team can cite additional program, registry, resource, file and network observations. Gabriel prioritizes unresolved questions with matching source rows when sharing work between specialists. Earlier observation numbers stay intact. The expanded vocabulary is local to the device review.
+
+Finalized archives with comparisons retain the numeric choices bound to their exact evidence checkpoints. Offline replay recomputes every count and example. For these runs, Workbench import uses the packed `aggregate-review-v5` format with specialist priorities and an optional inherited count. Older formats remain supported. Imported plans do not prove model authorship. The verifier rejects supplied counts, unknown fields and invalid receipt bindings. Ordinary capture and access constraints still apply.
+
+Use `GABRIEL_TEST_COMPOSE=1` alongside `GABRIEL_TEST_FRESH_TEAM=1` with the updated on-device executable and a test image containing the comparison verifier. This exercises synthetic pages, encrypted recovery and Workbench validation without writing to an installed case.

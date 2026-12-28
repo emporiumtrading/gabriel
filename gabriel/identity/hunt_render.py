@@ -221,6 +221,32 @@ def render_findings(report):
                 + "</p>"
             )
     out.append(coverage_summary(report))
+    if report.get("local_comparisons"):
+        out.append(
+            "<h2>Gabriel · on-device comparisons</h2><p>Gabriel chose the event types, shared label and time window. Counts describe possible predecessors on the same device. Competing matches within 15 minutes count as ambiguous even for a narrower test. These labels cannot establish identity or causation.</p>"
+        )
+        for result in report["local_comparisons"]:
+            out.append(
+                "<p><strong>After Q"
+                + e(result["checkpoint"])
+                + "</strong> · "
+                + e(result["earlier"])
+                + " → "
+                + e(result["later"])
+                + " within "
+                + e(result["seconds"])
+                + " seconds by "
+                + e(result["field"])
+                + " · "
+                + e(result["matched"])
+                + " unique, "
+                + e(result["ambiguous"])
+                + " ambiguous, "
+                + e(result["unmatched"])
+                + " unmatched.</p>"
+            )
+            for pair in result["examples"]:
+                out.append("<p>" + e(" → ".join(pair)) + "</p>")
     if report.get("supervision"):
         out.append(
             "<h2>Gabriel · investigation decisions</h2><p>Gabriel prioritizes approved views and checks. Specialists evaluate the evidence locally.</p>"

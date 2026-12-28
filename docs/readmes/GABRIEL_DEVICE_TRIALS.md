@@ -259,3 +259,31 @@ The [schema audit](../../testing/gabriel_identity/browser_skill_audit.py) conver
 In an intercepted synthetic browser run, the supervisor made three hypothesis comparisons. All 13 roles returned opinions. Two reviewers received an identity follow-up after the first seven searches. Recovery resumed with two new searches and a second continuation repeated none. The browser used a bounded planner and local model. The report now distinguishes program sequences, account activity and outbound counters. Separate paths remain separate, even when one merits prompt review. The later report revision was tested separately from the on-device run.
 
 Graduation remains open. The team still needs an independent full investigation with unfamiliar telemetry, model-directed evidence collection, correct entity links, justified escalation and a validated final report. No original scenario facts, live browser tabs or remote providers were used.
+
+## Temporal comparisons and specialist feedback
+
+The same synthetic browser route previously produced one cited follow-up and two reassessments. With row-specific process and resource observations, the next run produced two cited follow-ups and four reassessments. Identity Access and Threat Hunting reviewed the eighth search. Alert Triage and Incident Scoping reviewed the ninth. This is a regression comparison on the same route.
+
+The first model-composed comparison selected two categories with no feasible order on one device. In a separate eight-case temporal exercise the native reviewer reversed displayed rows and one narrow interval hid a competing match. Only one of eight passed initially. After introducing chronological presentation, device and time eligibility checks and a wider ambiguity check, all eight passed on replay. All eight fresh [distractor exercises](../../testing/gabriel_browser/comparison_transfer.py) passed with duplicated projections and unrelated earlier records. These small exercises measure temporal interpretation. They do not measure broad incident understanding.
+
+In the final synthetic browser run, all 13 specialists supplied opinions. After seven searches the model tested whether resource activity followed flagged program groups within 40 seconds. Two pairs matched. After eight it compared explicit credential use with later resource activity by account within 29 seconds. One relationship was ambiguous and another unmatched. The model received the first comparison summary before selecting a delegation. The second check ran with one remaining eligible follow-up. The test does not establish that the model would have chosen a different action without this context.
+
+The encrypted archive and the isolated Workbench import verifier reproduced both results. The review completed nine searches. Recovery from seven repeated none of the first seven and recovery from nine issued no further searches. The stop fixture recorded no result after the stop request. These runs used intercepted synthetic pages. They did not exercise a live installation or establish original scenario acceptance.
+
+## Offline rotations 14–15 and targeted checks
+
+These exercises used new synthetic observations for each first attempt. Expected leads and dispositions stayed in separate grading files. The author also developed the review logic. Similar incident families recur across rounds. This is developmental evidence, with different revisions used across the four groups.
+
+| First attempt | Cases | Intended lead | Correct decision | Both correct | Incomplete |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Rotation 14](../../testing/gabriel_browser/exams/fourteenth_rotation/receipt.json) | 13 | 12 | 11 | 10 | 0 |
+| [Clock and authorization](../../testing/gabriel_browser/exams/clock_transfer/receipt.json) | 6 | 5 | 6 | 5 | 0 |
+| [Rotation 15](../../testing/gabriel_browser/exams/fifteenth_rotation/receipt.json) | 13 | 12 | 9 | 8 | 1 |
+| [Source provenance](../../testing/gabriel_browser/exams/provenance_transfer/receipt.json) | 6 | 6 | 5 | 5 | 0 |
+| Total | 38 | 35 | 31 | 28 | 1 |
+
+No case graded harmful or insufficiently supported was marked benign. Rotation 14 exposed confusion between uncertain chronology and actual unauthorized financial impact. The next six cases resolved all six dispositions but one access grant went to Threat Hunting. Rotation 15 still showed failures under conflicting source information, including a model safety refusal on a synthetic threat-hunting record. That case remains incomplete. The native reviewer now distinguishes refusals, timeouts and decoding failures without printing evidence. An incomplete worker does not count as a successful review.
+
+The last six cases tested missing build provenance, conflicting reputation reports, authorized maintenance and actual harm. One confirmed disclosure remained urgent but inconclusive. The review logic has since been adjusted to distinguish independent verification from unrelated harm. All first attempts above retain their original scores. Independent investigation qualification remains open.
+
+The [source provenance replay](../../testing/gabriel_browser/exams/provenance_transfer/replay.json) returned six correct leads and six correct decisions. It is excluded from the first-attempt total.

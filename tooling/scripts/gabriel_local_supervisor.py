@@ -234,7 +234,7 @@ class Supervisor:
             options, "Choose an unvisited view for telemetry coverage.", check
         )
 
-    def stage(self, packet, check):
+    def stage(self, packet, check, *, comparison=None):
         check()
         if (
             set(packet["skills"]) != ROLES
@@ -272,6 +272,14 @@ class Supervisor:
             if facts
             else ""
         )
+        if comparison:
+            from tooling.scripts.gabriel_comparison import summary as describe_test
+
+            context += (
+                " Local comparison: "
+                + describe_test(comparison)
+                + ". Shared labels are tentative. Seek a disconfirming check. "
+            )
         if len(choices) == 1:
             return choices[0]
         prefix = (
@@ -390,27 +398,36 @@ def workbench():
 
 def specialist_round(model, report, check, progress=None, *, pending=()):
     """Use fresh native sessions. Only the cited observation travels to a peer."""
-    from gabriel.identity.hunt_reasoning import FOCUS, observations, guidance
+    from gabriel.identity.hunt_reasoning import (
+        FOCUS,
+        local_observations,
+        LOCAL_OBSERVATIONS,
+        guidance,
+    )
 
     if report.get("replayed") is not True:
         raise ValueError("Verified replay required")
-    evidence = observations(report)
+    evidence = local_observations(report)
     facts = list(evidence)
-    if not facts or not set(facts) <= OBSERVATIONS:
+    if not facts or not set(facts) <= LOCAL_OBSERVATIONS:
         raise ValueError("No supported observations")
     from gabriel.identity.hunt_reasoning import observation_rows, supporting_roles
 
-    refs = observation_rows(report)
-    actionable = sorted(
-        {
-            int(ref[1:]) - 1
-            for target in pending
-            for ref in supporting_roles(refs, target)
-        }
-    )
+    refs = observation_rows(report, local=True)
+    # One group can support several questions. Allocate work by exact overlap,
+    # and retire a question only after a worker actually cites its source.
+    outstanding = []
+    for target in pending:
+        indexes = {int(ref[1:]) - 1 for ref in supporting_roles(refs, target)}
+        owner = target.get("role")
+        if owner is not None and owner not in FOCUS:
+            raise ValueError("Unknown pending specialist")
+        if indexes:
+            outstanding.append((owner, indexes))
     results = []
     # Independent reviewers select a relevant observation. The second member
     # of each pair tests the same evidence without seeing the first opinion.
+    roles = list(FOCUS)
     for i, (role, question) in enumerate(FOCUS.items()):
         check()
         preceding = results[-1] if i % 2 else None
@@ -418,9 +435,17 @@ def specialist_round(model, report, check, progress=None, *, pending=()):
         if preceding and preceding["opinion"]:
             prior = [preceding["role"], preceding["opinion"]["reference"]]
         indexes = [int(prior[1][1:]) - 1] if prior else list(range(len(facts)))
-        if role == "alert_triage" and actionable:
-            # Triage owns pending comparisons. Other leads review the full sample.
-            indexes = actionable
+        if not prior and outstanding:
+            partner = roles[i + 1] if i % 2 == 0 and i + 1 < len(roles) else None
+            relevant = [
+                pool
+                for owner, pool in outstanding
+                if owner and owner in (role, partner)
+            ]
+            if relevant:
+                indexes = sorted(set.union(*relevant))
+            elif role != "telemetry_health" and i % 2 == 0:
+                indexes = sorted(set.union(*(pool for _, pool in outstanding)))
         challenge = (
             " Challenge the evidence selected by " + prior[0].replace("_", " ") + "."
             if prior
@@ -428,9 +453,14 @@ def specialist_round(model, report, check, progress=None, *, pending=()):
         )
         row = _review(model, role, question, challenge, facts, indexes, prior, check)
         results.append(row)
+        if row["opinion"] and not prior:
+            cited = int(row["opinion"]["reference"][1:]) - 1
+            outstanding = [
+                (owner, pool) for owner, pool in outstanding if cited not in pool
+            ]
         if progress:
             progress(role, row["opinion"] is not None)
-    return guidance(report, results), results
+    return guidance(report, results, local=True), results
 
 
 def _review(model, role, question, challenge, facts, indexes, prior, check):

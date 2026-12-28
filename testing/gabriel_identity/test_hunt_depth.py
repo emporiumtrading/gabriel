@@ -393,3 +393,86 @@ def test_priority_path_does_not_hide_independent_candidates():
     assert (
         render_paths({"paths": [["<old>"]]}) == "<p>Linked evidence · &lt;old&gt;</p>"
     )
+
+
+def test_device_routes_distinct_questions_and_replays_exact_rows(monkeypatch):
+    from gabriel.identity import hunt_reasoning as reasoning
+    from tooling.scripts import gabriel_local_supervisor as local
+
+    h = generated(6)
+    saved = replay(h.receipts)
+    pending = list(h.ranked_options().values())
+    assert len(pending) == 3
+    inputs = []
+
+    def review(model, role, question, challenge, facts, indexes, prior, check):
+        inputs.append([facts[i] for i in indexes])
+        return dict(
+            role=role,
+            status="review",
+            prior=prior,
+            opinion=dict(
+                reference=f"E{indexes[0]+1}",
+                hypothesis="Could be misuse",
+                alternative="May be scheduled work",
+                question="Was it authorized?",
+            ),
+        )
+
+    monkeypatch.setattr(local, "_review", review)
+    packet, rows = local.specialist_round(
+        "device", saved, lambda: None, pending=pending
+    )
+    assert len(inputs) == 13
+    assert not any("station-" in label for options in inputs for label in options)
+    selected = reasoning.restore_focus(packet, h.receipts, [])
+    assert all(reasoning.supporting_roles(selected, t) for t in pending)
+    assert not set(reasoning.observations(saved)).intersection(
+        {"program execution group", "network activity group", "file activity group"}
+    )
+    assert len({tuple(x) for x in inputs if len(x) == 1}) >= 3
+    resumed = resume_review(h.receipts, [], priorities=packet)
+    while resumed.choices():
+        observe(resumed)
+    assert len(resumed.focus_history) == 6
+    assert len({item["recipient"] for item in resumed.focus_history}) == 3
+    assert (
+        replay(resumed.receipts, priorities=packet)["focus_history"]
+        == resumed.focus_history
+    )
+    # A reference valid only under the expanded vocabulary must not resolve
+    # against an old archive, even when the underlying receipts are identical.
+    old = reasoning.observations(saved)
+    legacy = dict(packet, binding=reasoning._binding(h.receipts, old))
+    with pytest.raises(ValueError, match="unknown observation"):
+        reasoning.restore_focus(legacy, h.receipts, [])
+
+
+def test_local_signal_labels_are_closed_and_row_specific():
+    from gabriel.identity import hunt_reasoning as reasoning
+
+    report = dict(
+        challenges=[],
+        receipts=[
+            dict(
+                ref="Q1",
+                stage="signals",
+                rows=[
+                    dict(signal="process_review"),
+                    dict(signal="invented"),
+                    dict(signal="file"),
+                ],
+            ),
+            dict(
+                ref="Q2",
+                stage="resources",
+                rows=[dict(category="archive"), dict(category="file")],
+            ),
+        ],
+    )
+    assert reasoning.observations(report) == {}
+    assert reasoning.local_observations(report) == {
+        "program group flagged for review": ["Q1 row 1"],
+        "file activity group": ["Q1 row 3"],
+        "archive resource group": ["Q2 row 1"],
+    }

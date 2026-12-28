@@ -225,7 +225,48 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             )
             if fresh:
                 packet = reopened.recover()["priorities"]
-                assert bundle["version"] == "aggregate-review-v4"
+                assert bundle["version"] == (
+                    "aggregate-review-v5"
+                    if r.get("local_comparisons")
+                    else "aggregate-review-v4"
+                )
+                if r.get("local_comparisons"):
+                    import subprocess
+
+                    validation = subprocess.run(
+                        [
+                            "docker",
+                            "run",
+                            "--rm",
+                            "--pull=never",
+                            "-i",
+                            "--network",
+                            "none",
+                            "--read-only",
+                            "--cap-drop",
+                            "ALL",
+                            "--security-opt",
+                            "no-new-privileges",
+                            "--memory=384m",
+                            "--cpus=1",
+                            "--entrypoint",
+                            "python",
+                            image,
+                            "-B",
+                            "-c",
+                            "import sys,json; from gabriel.identity.hunt_review import validate; "
+                            "raw=sys.stdin.read(); case=dict(id=sys.argv[1],purpose='performance_test'); "
+                            "_,body,report=validate(raw,case); assert 'Gabriel · on-device comparisons' in body; "
+                            "print(json.dumps(report['local_comparisons']))",
+                            target,
+                        ],
+                        input=json.dumps(bundle),
+                        text=True,
+                        check=True,
+                        capture_output=True,
+                        timeout=90,
+                    )
+                    assert json.loads(validation.stdout) == r["local_comparisons"]
                 assert bundle["priorities"] == packet
                 assert "inherited" not in bundle
                 assert len(packet["selected"]) == len(r["specialist_opinions"]) == 13
@@ -246,6 +287,17 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     "Specialist reassessments"
                     in panel.locator("#findings").inner_text()
                 )
+                if os.environ.get("GABRIEL_TEST_COMPOSE") == "1":
+                    comparisons = r["local_comparisons"]
+                    assert all(
+                        c["checkpoint"] < len(r["receipts"]) for c in comparisons
+                    )
+                    assert (
+                        "Gabriel · on-device comparisons"
+                        in panel.locator("#findings").inner_text()
+                    )
+                    assert len({e["recipient"] for e in r["focus_history"]}) >= 2
+                    print("Model comparisons", comparisons, flush=True)
                 print("On-device reassessments", len(returned), flush=True)
                 print(
                     "Fresh device review",
@@ -263,6 +315,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                 )
             rebuilt = reopened.replay(image)
             assert rebuilt["focus_history"] == r["focus_history"]
+            assert rebuilt.get("local_comparisons")==r.get("local_comparisons")
             snapshot = offline_report(rebuilt)
             assert "Offline replay" in snapshot and "<button" not in snapshot
             assert "Gabriel" in snapshot and "Hermes" not in snapshot

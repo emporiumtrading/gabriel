@@ -52,8 +52,13 @@ def validate(raw, case):
             raise ValueError
         data = json.loads(raw, object_pairs_hook=unique)
         fields = {"version", "case", "purpose", "run", "receipts"}
-        continued = data["version"] == "aggregate-review-v3"
-        focused = data["version"] == "aggregate-review-v4"
+        compared = data["version"] == "aggregate-review-v5"
+        continued = data["version"] == "aggregate-review-v3" or (
+            compared and "inherited" in data
+        )
+        focused = data["version"] == "aggregate-review-v4" or compared
+        if compared:
+            fields.add("comparisons")
         if focused:
             fields.add("priorities")
         if continued:
@@ -68,6 +73,7 @@ def validate(raw, case):
                 "aggregate-review-v2",
                 "aggregate-review-v3",
                 "aggregate-review-v4",
+                "aggregate-review-v5",
             }
             or data["case"] != str(case["id"])
             or data["purpose"] != case["purpose"]
@@ -125,6 +131,13 @@ def validate(raw, case):
             report = replay(receipts, ("lineage",))
         if encode(receipts) != encode(report["receipts"]):
             raise ValueError
+        if compared:
+            from gabriel.identity.hunt_comparison import rebuild
+
+            results = rebuild(report["receipts"], data["comparisons"])
+            if not results or results[0]["checkpoint"] < data["priorities"]["size"]:
+                raise ValueError("Unbound comparison")
+            report["local_comparisons"] = results
         body = render_findings(report)
         return data, body, report
     except (

@@ -543,3 +543,57 @@ def test_missing_expectations_travel_with_review(monkeypatch):
     assert not original and all(
         g == ["Record 1: reference outcomes unavailable"] for g in seen
     )
+
+
+@pytest.mark.parametrize(
+    "status,expected",
+    [("issued", True), ("blocked", False), ("attempted", False), ("simulated", False)],
+)
+def test_transaction_requires_actual_impact(monkeypatch, status, expected):
+    rows = [
+        ("01", "A transaction record arrived."),
+        ("02", f"The account {status} unauthorized payments."),
+    ]
+    monkeypatch.setattr(lab, "infer", lambda *a: (0, 1))
+    assert lab.corroborate_impact("local", rows) == expected
+
+
+def test_changed_authority_precedes_business_impact():
+    rows = [
+        ("01", "An account acquired the right to approve orders."),
+        ("02", "A disputed order followed."),
+    ]
+    assert lab.select_team(rows, "threat_hunting")[0] == "identity_access"
+
+
+def test_native_refusal_remains_incomplete_and_private(monkeypatch, capsys):
+    calls = []
+
+    def refuse(*args, **kwargs):
+        calls.append(1)
+        raise lab.subprocess.CalledProcessError(5, "private", output="sensitive")
+
+    monkeypatch.setattr(lab.subprocess, "run", refuse)
+    assert lab.investigate("offline", ROWS, []) == (None, None, None, None)
+    assert len(calls) == 1
+    assert (
+        capsys.readouterr().err == "Offline review incomplete · model safety refusal\n"
+    )
+
+
+def test_signed_delivery_scope_does_not_remove_adverse_clauses():
+    line = "The approved replay matches every record without extra events."
+    assert lab.scope_clause(line).endswith("record")
+    for suffix in [" Access denied.", " The transaction caused an outage."]:
+        assert lab.scope_clause(line + suffix) == line + suffix
+
+
+def test_separate_review_is_not_separate_harm(monkeypatch):
+    monkeypatch.setattr(lab, "infer", lambda *a: (0, 1))
+    rows = [
+        ("01", "A record is missing."),
+        ("02", "A separate audit confirmed unauthorized disclosure of records."),
+    ]
+    assert lab.corroborate_impact("local", rows)
+    rows[1] = ("02", "An unauthorized request coincided with a separate disclosure.")
+    assert not lab.corroborate_impact("local", rows)

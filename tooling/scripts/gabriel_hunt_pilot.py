@@ -431,9 +431,15 @@ def run(
     )
     panel.bring_to_front()
     reviews = []
+    comparisons = []
+    if prior:
+        from gabriel.identity.hunt_comparison import rebuild
+
+        terminal = resume_from.recover()["terminal"]
+        comparisons = rebuild(prior, terminal.get("comparisons_v1", []))
     if specialist_model:
         from tooling.scripts.gabriel_local_supervisor import specialist_round
-        from gabriel.identity.hunt_reasoning import observations
+        from gabriel.identity.hunt_reasoning import local_observations
 
         def check():
             guard(panel, source, deadline)
@@ -644,7 +650,33 @@ def run(
                         )
                         engine.stdin.flush()
                         continue
-                    stage = supervisor.stage(msg, check)
+                    comparison = None
+                    if (
+                        reviews
+                        and specialist_model
+                        and msg["supervision"]
+                        and all(
+                            stage.startswith("follow_open_")
+                            for stage in msg["supervision"]
+                        )
+                    ):
+                        from tooling.scripts.gabriel_comparison import design
+
+                        saved = archive.recover()["receipts"]
+                        if (
+                            len(saved) != msg["receipts"]
+                            or saved[: len(snapshot["receipts"])]
+                            != snapshot["receipts"]
+                        ):
+                            raise Halt("Specialist checkpoint changed")
+                        comparison = design(specialist_model, saved, check, comparisons)
+                        if comparison:
+                            comparisons.append(dict(comparison, checkpoint=len(saved)))
+                    stage = (
+                        supervisor.stage(msg, check, comparison=comparison)
+                        if comparison
+                        else supervisor.stage(msg, check)
+                    )
                     check()
                     active = [
                         name.replace("_", " ") for name, n in msg["skills"].items() if n
@@ -693,9 +725,11 @@ def run(
                     report["routing_model"] = (
                         "Apple on-device via native Hermes" if supervisor.log else None
                     )
+                if comparisons:
+                    report["local_comparisons"] = comparisons
                 if reviews:
                     report["specialist_opinions"] = reviews
-                    report["specialist_sources"] = observations(snapshot)
+                    report["specialist_sources"] = local_observations(snapshot)
                     report["specialist_model_used"] = True
                     report["model_used"] = True
                 report["interruption"] = failure

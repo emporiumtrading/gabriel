@@ -35,15 +35,29 @@ struct LocalReviewer {
         guard let packet = try? JSONSerialization.jsonObject(with: Data(prompt.utf8)) as? [String: Any],
               let observations = packet["observations"] as? [Any], observations.count == 2,
               let options = packet["options"] as? [Any] else { exit(4) }
-        if options.count == 13 {
-            guard let assignment = try? await session.respond(to: prompt, generating: Assignment.self,
-                    options: GenerationOptions(sampling: .greedy)) else { exit(3) }
-            print(assignment.content.choice, assignment.content.citation)
-            return
+        do {
+            if options.count == 13 {
+                let assignment = try await session.respond(to: prompt, generating: Assignment.self,
+                        options: GenerationOptions(sampling: .greedy))
+                print(assignment.content.choice, assignment.content.citation)
+                return
+            }
+            guard options.count == 4 else { exit(4) }
+            let result = try await session.respond(to: prompt, generating: Review.self,
+                 options: GenerationOptions(sampling: .greedy))
+            print(result.content.choice, result.content.citation)
+        } catch LanguageModelSession.GenerationError.guardrailViolation {
+            exit(5)
+        } catch LanguageModelSession.GenerationError.exceededContextWindowSize {
+            exit(6)
+        } catch LanguageModelSession.GenerationError.rateLimited {
+            exit(7)
+        } catch LanguageModelSession.GenerationError.concurrentRequests {
+            exit(8)
+        } catch LanguageModelSession.GenerationError.decodingFailure {
+            exit(9)
+        } catch {
+            exit(3)
         }
-        guard options.count == 4 else { exit(4) }
-        guard let result = try? await session.respond(to: prompt, generating: Review.self,
-             options: GenerationOptions(sampling: .greedy)) else { exit(3) }
-        print(result.content.choice, result.content.citation)
     }
 }

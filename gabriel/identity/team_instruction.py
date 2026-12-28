@@ -11,7 +11,7 @@ LESSONS = {
     ),
     "incident_scoping": (
         "incident boundary initial access timeline reach affected systems duration",
-        "Test event order on distinct entities. Similar names alone cannot establish lateral movement.",
+        "Check clock alignment and session bindings before inferring simultaneous use. Unresolved time order alone is an evidence gap. Similar names alone cannot establish lateral movement.",
     ),
     "threat_intelligence": (
         "external reputation indicator feed domain infrastructure attribution",
@@ -35,7 +35,7 @@ LESSONS = {
     ),
     "identity_access": (
         "user login privilege account credential token session password authentication sign-in role",
-        "Compare the principal, device and time with access approvals. A new device supported by matching enrollment records can be routine.",
+        "Compare the principal, device and time with access approvals. Distinguish completed unauthorized transactions from pending or rejected requests. A new device supported by matching enrollment records can be routine.",
     ),
     "cloud_supply_chain": (
         "cloud workload service storage build pipeline library dependency image bucket deployment",
@@ -141,6 +141,23 @@ def select_team(observations, proposed):
         "stale",
     }:
         opening.update({"reputation", "indicator", "feed"})
+    if "response" in opening and opening & {
+        "order",
+        "disconnect",
+        "disconnected",
+        "isolate",
+        "rollback",
+        "containment",
+    }:
+        opening.update({"containment", "response", "action"})
+    # Changes in what a principal may do belong to access review even
+    # when the second observation describes downstream business impact.
+    if opening & {"account", "user", "principal", "employee", "member"} and re.search(
+        r"\b(?:gained|granted|received|assigned|acquired|lost)\b.{0,30}"
+        r"\b(?:ability|permission|right|access|privilege|entitlement|role)s?\b",
+        first,
+    ):
+        opening.update({"privilege", "account", "role"})
     if "process" in opening and opening & {"chain", "tree", "sequence", "parent"}:
         opening.update({"behavioral", "process", "execution"})
     if "collector" in opening and opening & {
@@ -150,6 +167,9 @@ def select_team(observations, proposed):
         "delivery",
         "archive",
         "ingestion",
+        "volume",
+        "sequence",
+        "replay",
     }:
         opening.update({"telemetry", "ingestion", "retention"})
     # Artifact collection and preservation own the evidence handoff,

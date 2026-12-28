@@ -87,6 +87,49 @@ def observations(report):
     return result
 
 
+# Local routing only. Do not expand the approved provider vocabulary.
+LOCAL_GROUPS = {
+    "signals": (
+        "signal",
+        {
+            "process_review": "program group flagged for review",
+            "process": "program execution group",
+            "process_access": "process access group",
+            "registry": "registry activity group",
+            "file": "file activity group",
+            "network": "network activity group",
+        },
+    ),
+    "resources": (
+        "category",
+        {
+            "archive": "archive resource group",
+            "download_path": "resource in a download location",
+            "autorun_path": "resource in a startup location",
+            "executable_or_script": "executable or script resource group",
+        },
+    ),
+}
+LOCAL_OBSERVATIONS = OBSERVATIONS | {
+    label for _, mapping in LOCAL_GROUPS.values() for label in mapping.values()
+}
+
+
+def local_observations(report):
+    """Append evidence without renumbering earlier observations."""
+    result = observations(report)
+    for receipt in report["receipts"]:
+        schema = LOCAL_GROUPS.get(receipt["stage"])
+        if not schema:
+            continue
+        field, mapping = schema
+        for index, row in enumerate(receipt["rows"], 1):
+            label = mapping.get(row.get(field))
+            if label:
+                result.setdefault(label, []).append(f"{receipt['ref']} row {index}")
+    return result
+
+
 def messages(role, facts, prior=None):
     if (
         role not in FOCUS
@@ -259,9 +302,9 @@ def _binding(receipts, evidence):
     return sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
 
 
-def guidance(report, results):
+def guidance(report, results, *, local=False):
     """Retain only a validated observation selection per role. No provider text."""
-    evidence = observations(report)
+    evidence = local_observations(report) if local else observations(report)
     selected = {}
     for result in results:
         if result["status"] != "review":
@@ -322,19 +365,21 @@ def restore_focus(packet, receipts, blocked):
     check_priorities(packet, len(receipts))
     prefix = receipts[: packet["size"]]
     report = replay(prefix, blocked)
-    evidence = observations(report)
-    if packet["binding"] != _binding(prefix, evidence):
+    # Older archives were bound to the smaller observation vocabulary.
+    # Never resolve a new reference under an older binding.
+    local = packet["binding"] == _binding(prefix, local_observations(report))
+    if not local and packet["binding"] != _binding(prefix, observations(report)):
         raise ValueError("review scope changed")
-    refs = observation_rows(report)
+    refs = observation_rows(report, local=local)
     if any(type(v) is not str or v not in refs for v in packet["selected"].values()):
         raise ValueError("unknown observation")
     return {role: refs[ref] for role, ref in packet["selected"].items()}
 
 
-def observation_rows(report):
+def observation_rows(report, *, local=False):
     """Resolve verified observations to exact evidence rows for routing."""
     prefix = report["receipts"]
-    evidence = observations(report)
+    evidence = local_observations(report) if local else observations(report)
     rows_by_label = {label: set(rows) for label, rows in evidence.items()}
     for q in prefix:
         if q["stage"] == "inventory":
