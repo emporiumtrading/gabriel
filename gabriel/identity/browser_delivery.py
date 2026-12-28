@@ -419,6 +419,11 @@ def compare(rows, incomplete, evicted):
 
 def linked_questions(results):
     for item in results:
+        operation = item.get("operation_link")
+        if operation and operation["authorization"] == "denial_record":
+            yield dict(owner="incident_scoping", state="prompt_review", outcome_change="delivery_scope",
+                       summary="Verify the scope of the delivered object and the recipient after the unauthorized network operation.",
+                       evidence=operation["evidence"])
         if linked := item.get("identity_link"):
             yield dict(
                 owner=linked["owner"],
@@ -788,3 +793,52 @@ def audit_returns(groups, samples):
                     )
                 ),
             )
+
+
+def link_operations(groups, samples, paths):
+    """Match an observed network success to a single corroborated transfer."""
+    if not paths:
+        return
+
+    def key(row):
+        return (row.get("entity"), row["subjects"].get("trace_id"), row["subjects"].get("account"),
+                row.get("operation_id"), row["time"])
+
+    # A second sender using the same binding prevents unique attribution,
+    # including when its delivery is disputed or outside the preview.
+    senders = defaultdict(set)
+    for sample in samples:
+        for row in sample.get("transfers", ()):
+            if row["role"] == "sender":
+                senders[key(row)].add(row["key"])
+    from gabriel.identity.browser_sequences import REVIEW_TEXT
+
+    for group in groups:
+        if group["state"] != "reported_delivery":
+            continue
+        rows = list(records_for(group, samples))
+        matches = {key(row) for row in rows if row["role"] == "sender"}
+        if len(matches) != 1:
+            continue
+        match = matches.pop()
+        if match not in paths or len(senders[match]) != 1:
+            continue
+        if any(row.get("operation_id", match[3]) != match[3] for row in rows):
+            continue
+        path, end, code, decision_refs = paths[match]
+        prefix = path[:end]
+        timeline = list(prefix)
+        for side, label in (("sender", "Sender reports dispatch"), ("receiver", "Recipient reports receipt")):
+            row = next(r for r in rows if r["role"] == side)
+            timeline.append(dict(time=row["time"], description=label, evidence=group["sides"][side]))
+        summary = (
+            "The sender matches a successful network operation by operation ID, trace, host, account and time. "
+            + REVIEW_TEXT.get(code, "The network operation has no matching authorization record.")
+            + f' Transfer authorization is {group["authority"]}. '
+            "Verify the object and recipient independently. Shared records do not establish intent or data loss."
+        )
+        refs = [ref for step in prefix for ref in step["evidence"]]
+        group["operation_link"] = dict(
+            timeline=timeline, summary=summary, authorization=code or "unknown",
+            evidence=list(dict.fromkeys(refs + decision_refs + group["evidence"])),
+        )

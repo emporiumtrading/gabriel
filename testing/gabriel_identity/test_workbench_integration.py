@@ -3893,3 +3893,34 @@ def test_resume_exact_operation_after_stop(cases, tenant, server, context, paylo
     assert "blocked at" not in text and "op-AZ841" not in text
     final, _ = run(4, [operation()])
     assert not final["incident_brief"]
+
+
+@pytest.mark.parametrize("match", [True, False])
+def test_operation_chain_survives_stop(cases, tenant, server, context, payload, match):
+    from testing.gabriel_browser.operation_chain import observations
+
+    case = cases.create_case(tenant.token, "Generated activity and delivery")
+    cookie, csrf, _ = connect(server)
+    base = f"/cases/{case['id']}"
+    path = base + "/connect-tab"
+    records, sender, identifiers = observations()
+    operation = identifiers[3] if match else uuid4().hex
+    records.insert(1, sender + "\t" + operation + "\t" + identifiers[2])
+    report = capture_review_tabs(server, context, payload, path, cookie, csrf, records)
+    assert report["incident_brief"]["action"] == "Prompt review"
+    assert ("operation_link" in report["deliveries"][0]) == match
+    assert report["deliveries"][0]["authority"] == "approved"
+    assert call(server, path + "/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
+    assert call(server, path + "/feed", cookie=cookie)[0] == 403
+    history = base + "/browser-reviews"
+    index = call(server, history, cookie=cookie)[1]
+    saved = re.search(history + r"/[a-f0-9-]{36}", index)[0]
+    for suffix in ("", "/report"):
+        code, output, _ = call(server, saved + suffix, cookie=cookie)
+        assert code == 200 and "Prompt review" in output
+        assert ("sender matches a successful network operation" in output) == match
+        assert not any(value in output for value in identifiers)
+    if match:
+        assert "Recipient reports receipt [5]" in output
+        assert "Sender reports dispatch [2]" in output
+        assert "[1, 2, 3, 4, 5, 6]" in output

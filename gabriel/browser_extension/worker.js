@@ -460,8 +460,8 @@ async function casePicker(expected,selectedId) {
           node(panel,"p","Separate tabs may mirror one source. Verify provenance before concluding data loss.");
           for (const item of r.deliveries) {
             cite(node(panel,"p",item.summary),item.evidence);
-            if (item.identity_link) {
-              const link=item.identity_link;
+            for (const link of [item.identity_link,item.operation_link]) {
+              if (!link) continue;
               cite(node(panel,"p",link.summary),link.evidence);
               node(panel,"p","Linked observations · Equal timestamps do not establish order.");
               for (const step of link.timeline)

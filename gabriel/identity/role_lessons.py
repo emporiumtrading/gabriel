@@ -99,6 +99,7 @@ def referral_prompt(options, question):
 
 
 OUTCOME_CHECKS = {
+    "delivery_scope": ("incident_scoping", "Establish incident boundaries and impacted systems by comparing earliest and latest events with delivery time."),
     "approval_record": ("dfir_evidence", "Verify the provenance and acquisition integrity of the authorization record."),
     "denial_record": ("alert_triage", "Assess alert urgency and escalation for the reported unauthorized success."),
     "conflicting_records": ("incident_scoping", "Establish incident boundaries by comparing earliest and latest events and affected systems."),

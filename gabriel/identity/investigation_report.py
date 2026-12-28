@@ -73,7 +73,9 @@ def build(run_id, samples, report, recorded):
         )
         for i, entry in enumerate(report["deliveries"], 1):
             lines.append(f'{i}. {entry["summary"]} {cite(entry["evidence"])}')
-            if link := entry.get("identity_link"):
+            for link in (entry.get("identity_link"), entry.get("operation_link")):
+                if not link:
+                    continue
                 lines.append(f'  {link["summary"]} {cite(link["evidence"])}')
                 lines.append("  Linked observations · Equal timestamps do not establish order.")
                 for step in link["timeline"]:

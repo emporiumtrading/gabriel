@@ -165,7 +165,27 @@ def outcome_checks(moments, index=None, operation_states=None):
     return list(latest.values())
 
 
-def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False, operation_states=None):
+def collect_paths(paths, moments, reviews):
+    """Index only unambiguous, ordered observations. Join keys remain private."""
+    prefix = []
+    for group in moments.values():
+        event = group[0][1]
+        account = event["subjects"].get("account")
+        if not account or any(
+            row.get("transfer") or row.get("inference") or row["subjects"] != event["subjects"]
+            or row.get("operation") != event.get("operation") for _, row in group
+        ):
+            prefix = []
+            continue
+        prefix.append(dict(time=event["time"], description=f'{event["category"]} ({event["outcome"]})',
+                           evidence=list(dict.fromkeys(ref for ref, _ in group))))
+        if event["category"] == "network" and event["outcome"] == "success" and event.get("operation"):
+            code, refs = review_success(group, reviews)
+            key = (event["entity"], event["subjects"]["trace_id"], account, event["operation"], event["time"])
+            paths[key] = (prefix, len(prefix), code, refs)
+
+
+def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False, operation_states=None, operation_paths=None):
     streams = defaultdict(list)
     records = references(samples)
     reviews = operation_index(samples)
@@ -197,6 +217,12 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
                     break
     findings = []
     for (host, field, _), rows in streams.items():
+        # Sender projections count as activity for skills. A sent record at
+        # the same instant as a typed network operation is a different claim,
+        # not another measurement of the operation's result.
+        network_times = {t for t, _, _, e in rows if e.get("operation") and e["category"] == "network"}
+        if network_times:
+            rows = [r for r in rows if not (r[0] in network_times and r[3].get("sender_state") == "sent")]
         single = len({tab for _, tab, _, _ in rows}) == 1
         if single and (
             field not in {"trace_id", "logon_id"}
@@ -307,6 +333,8 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
                 )
             )
             continue
+        if operation_paths is not None and field == "trace_id" and not inference:
+            collect_paths(operation_paths, moments, reviews)
         if explicit and not inference and checks:
             if operation_states is not None:
                 operation_states.update(unresolved)
@@ -409,6 +437,9 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
             text = "Preserve the identity records and verify effective access promptly. Token misuse is unconfirmed."
         if any(d.get("identity_link", {}).get("state") == "urgent" for d in deliveries):
             text = "Verify token enforcement and delivery scope promptly. A shared token and timestamp do not establish unauthorized data loss."
+        if any(q.get("outcome_change") == "delivery_scope" for q in prompt):
+            text = ("A reported delivery matches a successful network operation marked unauthorized. "
+                    "Verify the object, recipient and impact promptly. Transfer permission is a separate decision.")
         basis = prompt
     elif blocked or conflicts or any(t["code"] == "conflict" for t in tokens):
         action = "Reconcile sources"

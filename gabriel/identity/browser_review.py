@@ -278,7 +278,9 @@ def render(base, report, count):
         body += "<h3>Transfer review</h3><p>Separate tabs may mirror one source. Verify provenance before concluding data loss.</p>"
         for entry in report["deliveries"]:
             body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
-            if link := entry.get("identity_link"):
+            for link in (entry.get("identity_link"), entry.get("operation_link")):
+                if not link:
+                    continue
                 body += f'<p>{escape(link["summary"])} {cites(link["evidence"])}</p>'
                 body += "<p>Linked observations · Equal timestamps do not establish order.</p><ul>"
                 for step in link["timeline"]:

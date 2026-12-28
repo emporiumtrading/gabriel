@@ -581,7 +581,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                         case, row, when
                     )
                     if "operation_id" in row:
-                        operation = browser_table_facts.alias(case, "operation", row["operation_id"])
+                        operation = browser_table_facts.alias(case, "operation_id", row["operation_id"])
                         if "authorized" in row and (
                             row["authorized"] not in {"yes", "no", "unknown"}
                             or data["outcome"] != "success" or len(operation_reviews) >= 64
@@ -629,7 +629,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     entity=entity,
                     subjects=subjects,
                     **({"operation": operation} if operation else {}),
-                    **({"transfer": True} if reported_kind == "transfer_record" else {}),
+                    **({"transfer": True, "sender_state": claim["state"]} if reported_kind == "transfer_record" else {}),
                     category=data["category"],
                     outcome=data["outcome"],
                 )
@@ -1485,10 +1485,14 @@ def coordinate(case, samples, *, operation_states=None):
                 evidence=list(dict.fromkeys(a["evidence"] + refs)),
             )
         )
-    findings = browser_sequences.reconstruct(samples, include_witnesses=True, operation_states=operation_states)
+    operation_paths = {}
+    findings = browser_sequences.reconstruct(
+        samples, include_witnesses=True, operation_states=operation_states, operation_paths=operation_paths
+    )
     comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
     deliveries = browser_delivery.assess(samples)
+    browser_delivery.link_operations(deliveries, samples, operation_paths)
     traces = browser_traces.assess(samples, deliveries=deliveries)
     browser_delivery.verify_paths(deliveries[:32], samples)
     browser_delivery.replay(deliveries, samples)
@@ -1496,7 +1500,10 @@ def coordinate(case, samples, *, operation_states=None):
     tokens = token_review.replay(samples, deliveries, traces)
     # Bring urgent links into the visible report even behind routine approvals.
     # Keep transfer authorization separate from token enforcement.
-    deliveries.sort(key=lambda d: d.get("identity_link", {}).get("state") != "urgent")
+    deliveries.sort(key=lambda d: not (
+        d.get("identity_link", {}).get("state") == "urgent"
+        or d.get("operation_link", {}).get("authorization") == "denial_record"
+    ))
     timing_checks = list(browser_timing.replay(samples))
     event_questions = (
         list(browser_delivery.questions(deliveries[:8]))

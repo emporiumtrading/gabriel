@@ -66,6 +66,10 @@ def run():
                             deliveries=[
                                 dict(
                                     summary="Matching delivery.",
+                                    operation_link=dict(
+                                        summary="Verify the delivered object.", evidence=[REF, target],
+                                        timeline=[dict(time="10:02", description="Network operation", evidence=[target])],
+                                    ),
                                     identity_link=dict(
                                         summary="Check reported access.", evidence=[target, REF],
                                         timeline=[
@@ -418,7 +422,7 @@ def run():
                 .get_attribute("href")
                 == "/cases/synthetic/evidence/" + ref
             )
-        for label, ref in (("Sender · sent",REF), ("Receiver · received",target)):
+        for label, ref in (("Sender · sent",REF), ("Receiver · received",target), ("Network operation", target)):
             link = page.get_by_text(label, exact=False).locator("a")
             assert link.get_attribute("href") == "/cases/synthetic/evidence/" + ref
         checks.clear()
