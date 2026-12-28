@@ -7,7 +7,7 @@ import {once} from "node:events";
 import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
-const distributed=["relay","collision","orphan","branching"].includes(variant);
+const distributed=["relay","collision","orphan","branching","siblings","separate-parents"].includes(variant);
 const timing=["sync","retry","shuffled","reordered"].includes(variant);
 const control=variant==="audit-control";
 const labeled=control||variant==="audit-labels";
@@ -117,7 +117,17 @@ if(distributed){
     return "\t\ttrace.id\tspan.id\tParentSpanId\tHostname\tAccount\tTimestamp\tCategory\tOutcome\n\t"+
        [trace,spans[id],parent===null?"root":spans[parent],services[id],id===3?"operator-81":"job-90",stamp,category,outcome].join("\t");
   }
-  if(variant==="branching"){
+  if(variant==="siblings"||variant==="separate-parents"){
+    for(const source of sources)source.overview=source.overview.replace(/unit-[a-f0-9]{8}/,"unit-"+randomUUID().slice(0,8));
+    sources[0].overview+="\n"+span(3,variant==="siblings"?1:0,"Network",randomInt(9,14),"Success");
+    sources[1].overview+="\n"+span(2,1,"Network",randomInt(5,9),"Blocked");
+    sources[2].overview+="\n"+span(0,null,"Authentication",1,"Success");
+    sources[0].reference=span(1,0,"Process",randomInt(2,5));
+    sources[0].history="Event index";
+    sources[0].traffic="Service directory";
+    sources[1].logs="Batch log";
+    sources[1].events="Worker utilization";
+  }else if(variant==="branching"){
     // Build the expected tree before any captures. Only event rows reach the room.
     const sites=[[0,"reference"],[1,"events"],[1,"logs"],[0,"history"],[0,"traffic"],[1,"overview"],[0,"overview"]];
     const kinds=["Process","File","Network","Authentication"];
@@ -317,7 +327,29 @@ try {
     assert.equal(output.traces.length,1);
     assert(group.cited.includes(decisive));
     assert(report.includes("Reported system traces"));
-    if(variant==="branching"){
+    if(variant==="separate-parents"){
+      assert.equal(group.state,"interrupted");
+      assert.deepEqual(group.steps.map(x=>x.parent),[null,1,2,1]);
+      assert.equal(output.action,"Review cross-system trace");
+      assert(!report.includes("Successful steps"));
+      assert(!output.branch_reviews.threat_hunting&&!output.branch_reviews.incident_scoping);
+      if(queue)assert(output.branch_reviews.identity_access);
+    }else if(variant==="siblings"){
+      const refs=[0,1,2].map(id=>visits.findIndex(([t,p])=>t===id&&p==="overview")+1);
+      assert.equal(group.state,"mixed_outcomes");
+      if(queue){
+        for(const role of ["identity_access","threat_hunting","incident_scoping"]){
+          const review=output.branch_reviews[role];
+          assert(review?.cited.includes(decisive)&&review.cited.includes(refs[0]));
+          if(role!=="identity_access")assert(review.cited.includes(refs[1]));
+        }
+      }
+      assert.deepEqual(group.steps.map(x=>x.parent),[null,1,2,2]);
+      assert.deepEqual(group.steps.map(x=>x.cited),[[refs[2]],[decisive],[refs[1]],[refs[0]]]);
+      assert.equal(output.action,"Verify successful branches");
+      assert.deepEqual(output.cited.slice().sort((a,b)=>a-b),[refs[0],refs[1],decisive].sort((a,b)=>a-b));
+      assert(report.includes("Successful steps 4")&&report.includes("account change from step 2 to step 4"));
+    }else if(variant==="branching"){
       const interrupted=challenge.at(-1).outcome==="blocked";
       assert.equal(group.state,interrupted?"interrupted":"identity_change");
       assert.equal(group.owner,interrupted?"threat_hunting":"identity_access");

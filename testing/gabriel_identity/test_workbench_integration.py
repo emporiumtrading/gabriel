@@ -3035,13 +3035,14 @@ def generated_supervisor(tmp_path,monkeypatch,request):
 
 
 @pytest.mark.parametrize("purpose",["investigation","performance_test"])
-@pytest.mark.parametrize("include_trace,include_delivery,peer_review,distributed",[(False,False,False,False),(True,False,False,False),(False,True,False,False),(True,False,True,False),(False,False,False,True)])
+@pytest.mark.parametrize("include_trace,include_delivery,peer_review,distributed",[(False,False,False,False),(True,False,False,False),(False,True,False,False),(True,False,True,False),(False,False,False,True),(False,False,False,"siblings")])
 def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace,include_delivery,peer_review,distributed):
     case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])+'/connect-tab'
     csrf={'csrf':csrf_token}
+    siblings = distributed == "siblings"
     follow_audit = include_delivery and generated_supervisor and purpose == "investigation"
     count = 3 if follow_audit else 2
     transfer_refs = {}
@@ -3085,6 +3086,9 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             span="cd"*8 if index else "ad"*8
             text += "\n\t\tHost\tTraceId\tSpanId\tParentSpanId\tTimestamp\tCategory\tOutcome\tAccount"
             text += f'\n\tserver-{index}\t{"cb"*16}\t{span}\t{parent}\t2025-01-01T00:0{index}:00Z\tProcess\tObserved\taccount-{index}'
+            if siblings and index:
+                text = text.replace("Process\tObserved\taccount-1", "Network\tBlocked\taccount-1")
+                text += f'\n\tserver-2\t{"cb"*16}\t{"ef"*8}\t{parent}\t2025-01-01T00:02:00Z\tNetwork\tSuccess\taccount-0'
         if include_delivery:
             side = 'receiver\treceived' if index else 'sender\tsent'
             text += ('\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes'
@@ -3170,7 +3174,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
         assert "ba"*16 not in data
     else:
-        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(distributed)+int(follow_audit) for view in report['sources'][:2])
+        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(bool(distributed))+int(follow_audit)+int(siblings and view['evidence']==span_refs[1]) for view in report['sources'][:2])
         if follow_audit:
             assert report['sources'][2]['table_stats']['accepted']==2
             assert [x['state'] for x in report['authorization_checks']]==['denied','approved']
@@ -3223,8 +3227,12 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             assert "operator-42" not in surface and "timing_test" not in surface
     if distributed:
         trace,=report["traces"]
-        assert trace["state"]=="identity_change"
-        assert [step["evidence"] for step in trace["steps"]]==[[span_refs[0]],[span_refs[1]]]
+        assert trace["state"]==("mixed_outcomes" if siblings else "identity_change")
+        assert [step["evidence"] for step in trace["steps"]]==[[span_refs[0]],[span_refs[1]]] + ([[span_refs[1]]] if siblings else [])
+        if siblings:
+            for surface in (data,review,download):
+                assert "Successful steps 3" in surface and "account change from step 1 to step 2" in surface
+                assert "server-2" not in surface and "ef"*8 not in surface
         for surface in (data,review,download):
             assert "2. from step 1" in surface
             assert all(raw not in surface for raw in ("cb"*16,"ad"*8,"cd"*8,"server-0","server-1","account-0","account-1"))

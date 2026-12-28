@@ -734,3 +734,16 @@ Run `resume-routes` with the Mac launcher to isolate the on-device model's use o
 | Revised, fresh role pairs | 26/26 |
 
 The initial misses were Threat Intelligence and Response Remediation. The revised prompt summarizes shared gaps once and separates open questions from general coverage. The model still chooses between both options. The test supplies the role priority directly. It measures routing, separate from the database test of recall. It does not measure incident detection, specialist accuracy or independent graduation.
+
+### A block and a success on separate branches
+
+The Mac launcher accepts `siblings` and `separate-parents`. The [two recorded trials](../../testing/gabriel_browser/exams/device_followups/branches.json) use three simulated tabs, four generated systems and 23 captures per trial. Each starts with a network success and a block. A later page supplies a missing process record. Gabriel withholds the relationship until the parent records are available.
+
+| Relationship | Evidence and decision |
+|---|---|
+| Same parent and operation category | Capture 21 linked the blocked operation in 2 and success in 1. Gabriel recommended verifying the successful branch. Threat Hunting and Incident Scoping received the comparison. Identity Access received the change between 21 and 1. |
+| Different parents | Capture 23 completed the trace. Gabriel kept the cross-system review and the account change between 3 and 1. It withheld the sibling comparison. |
+
+All 13 local reviews returned in each trial. The on-device reviewers receive normalized check names and choose follow-up questions. The Workbench matches reported span identifiers locally and binds evidence to each check. Citations on the complete specialist return can include other checks. No raw identifiers or citations are needed by the model. A changed account can reflect authorized delegation. Separate operations may involve different targets. Neither a retry nor containment follows from these observations alone. Incident status remained unknown.
+
+These are generated development cases with randomized identifiers, timings and page orders. Browser transport and permissions were simulated. The trials do not establish independent discovery of an unfamiliar incident.

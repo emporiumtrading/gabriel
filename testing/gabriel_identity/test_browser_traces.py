@@ -161,3 +161,87 @@ def test_malformed_records_only_suppress_identifiable_affected_trace():
     record(room, 7, bad.replace(b, "invalid"))
     assert all(g["state"] == "incomplete" for g in room.report["traces"])
     assert "from step" not in render(room)
+
+
+@pytest.mark.parametrize("outcome", ["Blocked", "Failure"])
+def test_successful_sibling_survives_failure_and_has_scoped_citations(outcome):
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    success = record(room, 1, span(trace, 4, 2, 8, "Network", "Success", "job-79"))
+    failed = record(room, 2, span(trace, 3, 2, 6, "Network", outcome))
+    root = record(room, 3, span(trace, 1, 0, 1, "Authentication", "Success"))
+    assert room.report["traces"][0]["state"] == "incomplete"
+    parent = record(room, 4, span(trace, 2, 1, 3))
+    (group,) = room.report["traces"]
+    assert group["state"] == "mixed_outcomes"
+    scope, identity = group["checks"]
+    assert scope["steps"] == [2, 3, 4] and scope["evidence"] == [
+        parent,
+        failed,
+        success,
+    ]
+    assert identity["steps"] == [2, 4] and identity["evidence"] == [parent, success]
+    assert [q["owner"] for q in room.report["event_questions"]][:3] == [
+        "threat_hunting",
+        "incident_scoping",
+        "identity_access",
+    ]
+    brief = room.report["incident_brief"]
+    assert brief["action"] == "Verify successful branches"
+    assert root not in brief["evidence"] and set(brief["evidence"]) == {
+        parent,
+        failed,
+        success,
+    }
+    assert "Successful steps 4" in render(room) and "job-79" not in render(room)
+    assert room.report["attack_status"] == "unknown"
+    assert coordinate(room.case, room.samples)["traces"] == [group]
+    record(room, 5, span(trace, 4, 2, 8, "Network", "Failure", "job-79"))
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+    assert "Successful steps" not in render(room)
+
+
+@pytest.mark.parametrize(
+    "parent,category,outcome",
+    [(1, "Network", "Success"), (2, "File", "Success"), (2, "Network", "Observed")],
+)
+def test_do_not_infer_parallel_success_from_proximity(parent, category, outcome):
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    record(room, 1, span(trace, 1, 0, 1))
+    record(room, 2, span(trace, 2, 1, 2))
+    record(room, 3, span(trace, 3, 2, 3, "Network", "Blocked"))
+    record(room, 4, span(trace, 4, parent, 4, category, outcome))
+    assert room.report["traces"][0]["state"] == "interrupted"
+    assert "Successful steps" not in render(room)
+
+
+def test_specialist_review_binds_to_branch_and_withdraws_on_late_conflict():
+    from gabriel.identity.device_review import BRANCH_CHECKS, Reviews, valid
+
+    room = LocalRoom(uuid4())
+    trace = uuid4().hex
+    root = record(room, 1, span(trace, 1, 0, 1))
+    blocked = record(room, 2, span(trace, 2, 1, 2, "File", "Blocked"))
+    passed = record(room, 3, span(trace, 3, 1, 3, "File", "Success", "job-79"))
+    original = dict(Reviews.inputs(room.report))
+    for role, name in BRANCH_CHECKS.items():
+        packet, refs, support = original[role]
+        assert valid(packet) and packet["checks"][0] == name
+        assert not valid(dict(packet, role="recovery_learning"))
+        assert not any(
+            value in json.dumps(packet)
+            for value in (root, blocked, passed, trace, "job-79")
+        )
+        evidence = {
+            ref for branch in support[name] for step in branch for ref in step[-1]
+        }
+        assert evidence == (
+            {root, passed} if role == "identity_access" else {root, blocked, passed}
+        )
+    record(room, 4, span(trace, 3, 1, 3, "File", "Blocked", "job-79"))
+    current = dict(Reviews.inputs(room.report))
+    for role in BRANCH_CHECKS:
+        assert role not in current or not Reviews.supported(
+            original[role], current[role]
+        )

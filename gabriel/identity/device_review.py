@@ -196,6 +196,34 @@ def options(role):
     return QUESTIONS[role]
 
 
+BRANCH_CHECKS = {
+    "threat_hunting": "shared_parent_with_failed_and_successful_operations",
+    "incident_scoping": "successful_sibling_requires_independent_scope_review",
+    "identity_access": "reported_parent_child_account_change",
+}
+
+
+def branch_support(report, role):
+    if role not in BRANCH_CHECKS:
+        return {}
+    owner = "incident_scoping" if role == "threat_hunting" else role
+    refs = {}
+    support = set()
+    for trace in report.get("traces", ()):
+        for check in trace.get("checks", ()):
+            if check["owner"] != owner:
+                continue
+            refs.update(dict.fromkeys(check["evidence"]))
+            steps = (trace["steps"][n - 1] for n in check["steps"])
+            support.add(tuple(
+                (step["category"], step["outcome"], step["time"], tuple(step["evidence"]))
+                for step in steps
+            ))
+    if not support:
+        return {}
+    return {BRANCH_CHECKS[role]: dict(evidence=list(refs), support=frozenset(support))}
+
+
 # The room measures this check directly by comparing sender, recipient and
 # approval records. A delivery is not a privileged-access change.
 DELIVERY_CHECKS = {
@@ -230,6 +258,7 @@ def valid(packet):
             and (
                 c in CHECKS
                 or c == SKILL_INPUTS[role][0]
+                or c == BRANCH_CHECKS.get(role)
                 or (role == "identity_access" and c in DELIVERY_CHECKS.values())
             )
             for c in checks
@@ -306,7 +335,9 @@ class Reviews:
                                 for ref in d["evidence"]
                             ),
                         )
-                by_name = {**measured, **by_name}
+            authority = next((k for k, name in DELIVERY_CHECKS.items() if name in measured), None)
+            measured.update(branch_support(report, role))
+            by_name = {**measured, **by_name}
             if not by_name:
                 continue
             checks = list(by_name)[:4]
@@ -324,14 +355,11 @@ class Reviews:
                 ),
                 conflict=bool(row.get("peer_review", {}).get("disputed")),
             )
-            if measured:
-                authority = next(
-                    k for k, name in DELIVERY_CHECKS.items() if name in measured
-                )
+            if measured and packet["priority"] not in ("urgent_review", "visibility_gap"):
+                packet["priority"] = "review"
+            if authority:
                 if authority == "denied":
                     packet["priority"] = "urgent_review"
-                elif packet["priority"] not in ("urgent_review", "visibility_gap"):
-                    packet["priority"] = "review"
                 if packet["basis"] != "prompt_review":
                     packet["basis"] = {
                         "denied": "prompt_review",

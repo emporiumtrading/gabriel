@@ -4,6 +4,7 @@ import sys
 from hashlib import sha256
 from uuid import uuid4
 
+from gabriel.identity.device_review import BRANCH_CHECKS
 from gabriel.identity.console_orientation import orient
 from gabriel.identity.investigation_report import build
 from gabriel.identity.local_investigation import LocalRoom
@@ -90,6 +91,12 @@ def serve(room):
                     if x["state"] != "ready"
                 ],
                 trace_history=trace_history,
+                branch_reviews={
+                    role: dict(checks=binding[0]["checks"],
+                               cited=[refs.index(r)+1 for r in advice["results"][role]["evidence"]])
+                    for role,binding in (room.reviews.origins.items() if room.reviews else ())
+                    if any(c in BRANCH_CHECKS.values() for c in binding[0]["checks"])
+                },
                 traces=[
                     dict(
                         state=t["state"],

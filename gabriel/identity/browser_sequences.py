@@ -191,6 +191,13 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=()):
             "A reported interruption does not exclude a separate successful transfer."
         )
         basis = [d for d in deliveries if d["state"] == "interrupted"]
+    elif any(t["state"] == "mixed_outcomes" for t in traces):
+        action = "Verify successful branches"
+        text = "A block on one branch does not establish containment. Check the reported successes against independent activity and authorization records."
+        basis = [
+            check for trace in traces if trace["state"] == "mixed_outcomes"
+            for check in trace["checks"] if check["owner"] == "incident_scoping"
+        ]
     elif any(t["steps"] for t in traces):
         action = "Review cross-system trace"
         text = "Verify the reported parent records and expected service relationships. A trace does not establish malicious activity."

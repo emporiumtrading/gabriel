@@ -29,6 +29,8 @@ def main():
             "blocked",
             "vault",
             "branching",
+            "siblings",
+            "separate-parents",
             "relay",
             "collision",
             "orphan",

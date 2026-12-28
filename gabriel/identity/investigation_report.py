@@ -172,6 +172,8 @@ def build(run_id, samples, report, recorded):
             lines.append(f'Trace {i} · {trace["summary"]} {cite(trace["evidence"])}')
             for step in trace["steps"]:
                 lines.append(f'  {step["description"]} {cite(step["evidence"])}')
+            for check in trace.get("checks", ()):
+                lines.append(f'  {check["summary"]} {cite(check["evidence"])}')
         if report["traces_omitted"]:
             lines.append(f'{report["traces_omitted"]} additional traces omitted.')
     if not sequences and not report.get("traces"):

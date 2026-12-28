@@ -12,6 +12,10 @@ GUIDANCE = {
         "telemetry_health",
         "Trace evidence is incomplete. Retrieve missing spans or review collection coverage.",
     ),
+    "mixed_outcomes": (
+        "threat_hunting",
+        "Related branches report both failure and success. Compare operation identifiers and targets to distinguish a retry from separate work. Verify the successful branch independently.",
+    ),
     "interrupted": (
         "threat_hunting",
         "A reported trace contains a failure or block. Check for independent retries before assessing impact.",
@@ -90,7 +94,7 @@ def reconstruct(rows, labels, gaps):
     # can share a timestamp and never acquire edges through display order.
     roots = 0
     missing = False
-    changed = False
+    changes = []
     failed = {"blocked", "failure"}
     for key, event in nodes.items():
         parent = event["subjects"].get("parent_span_id")
@@ -105,7 +109,7 @@ def reconstruct(rows, labels, gaps):
             actor = event["subjects"].get("account")
             prior = previous["subjects"].get("account")
             if actor and prior and actor != prior:
-                changed = True
+                changes.append((parent, key))
     if roots > 1 or (max(times.values()) - min(times.values())).total_seconds() > 900:
         return finding("disputed", refs)
     if missing or not roots or len(nodes) > 64:
@@ -138,16 +142,54 @@ def reconstruct(rows, labels, gaps):
         step[
             "description"
         ] = f'{step["number"]}. {parent} · {step["scope"]} · {step["time"]} · {step["category"]} ({step["outcome"]})'
+    # Only compare siblings with the same reported operation category.
+    # A shared parent does not establish a shared target or a retry.
+    branches = defaultdict(list)
+    for step in steps:
+        if step["parent"] and step["outcome"] in failed | {"success"}:
+            branches[step["parent"], step["category"]].append(step)
+
+    def check(owner, text, numbers):
+        refs = dict.fromkeys(ref for n in numbers for ref in steps[n - 1]["evidence"])
+        return dict(owner=owner, summary=text, evidence=list(refs), steps=numbers)
+
+    checks = []
+    for (parent, category), children in branches.items():
+        stopped = [s["number"] for s in children if s["outcome"] in failed]
+        succeeded = [s["number"] for s in children if s["outcome"] == "success"]
+        if stopped and succeeded:
+            checks.append(
+                check(
+                    "incident_scoping",
+                    f"Compare {category} operations under step {parent}. "
+                    f"Blocked or failed steps {', '.join(map(str, stopped))}. "
+                    f"Successful steps {', '.join(map(str, succeeded))}. "
+                    "Check which systems were affected and whether the successful operation was authorized.",
+                    [parent, *stopped, *succeeded],
+                )
+            )
     state = (
-        "interrupted"
+        "mixed_outcomes"
+        if checks
+        else "interrupted"
         if any(e["outcome"] in failed for e in nodes.values())
         else "identity_change"
-        if changed
+        if changes
         else "linked"
     )
     result = finding(state, refs, steps)
-    if changed and state == "interrupted":
+    if changes and state in {"interrupted", "mixed_outcomes"}:
         result["summary"] += " " + GUIDANCE["identity_change"][1]
+        for parent, child in sorted(changes, key=lambda pair: index[pair[1]]):
+            checks.append(
+                check(
+                    "identity_access",
+                    f"Check whether the account change from step {index[parent]} to step {index[child]} was authorized.",
+                    [index[parent], index[child]],
+                )
+            )
+    if checks:
+        result["checks"] = checks
     return result
 
 
@@ -159,3 +201,23 @@ def questions(groups):
             summary=group["summary"],
             evidence=group["evidence"],
         )
+        # Keep the question budget available to other traces. Detailed
+        # branch citations stay in the report and in each review binding.
+        grouped = defaultdict(list)
+        for check in group.get("checks", ()):
+            grouped[check["owner"]].append(check)
+        for owner, checks in grouped.items():
+            yield dict(
+                owner=owner,
+                state="check_scope",
+                summary=checks[0]["summary"]
+                if len(checks) == 1
+                else (
+                    "Verify authorization for each reported account change."
+                    if owner == "identity_access"
+                    else "Check the scope and authorization of each successful sibling operation."
+                ),
+                evidence=list(
+                    dict.fromkeys(ref for c in checks for ref in c["evidence"])
+                ),
+            )

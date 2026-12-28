@@ -225,6 +225,8 @@ def render(base, report, count):
                 body += (
                     f'<p>{escape(step["description"])} {cites(step["evidence"])}</p>'
                 )
+            for check in trace.get("checks", ()):
+                body += f'<p>{escape(check["summary"])} {cites(check["evidence"])}</p>'
         if report["traces_omitted"]:
             body += f'<p>{report["traces_omitted"]} additional traces omitted.</p>'
     if report.get("timing_checks"):
