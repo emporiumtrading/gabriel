@@ -1289,8 +1289,10 @@ class LocalRoom:
         self.run_id = str(uuid4())
         self.reviews = None
         if root := os.getenv("GABRIEL_DEVICE_QUEUE"):
-            from gabriel.identity.device_review import Reviews
+            from gabriel.identity.device_review import Reviews, Challenges
+
             self.reviews = Reviews(root)
+            self.challenges = Challenges(root)
         self.lock = Lock()
         self.samples = []
         self.report = None
@@ -1324,7 +1326,7 @@ class LocalRoom:
             if "returned" not in question:
                 if key[:2] == (item["tab"], item["page"]):
                     question["returned"] = item["evidence"]
-                elif question not in ready:
+                elif not question.get("challenge") and question not in ready:
                     continue
             if "returned" in question:
                 if question["returned"] not in active:
@@ -1336,6 +1338,13 @@ class LocalRoom:
                     if run["executed"] and question["returned"] in run["evidence"]
                 ]
             followups[key] = question
+        challenges = self.challenges.snapshot(followups.values())
+        ready.extend(challenges)
+        for key, record in list(followups.items()):
+            if record.get("challenge") and not any(
+                all(record[k] == v for k, v in q.items()) for q in challenges
+            ):
+                del followups[key]
         # A page with no cited check still needs an alternative source.
         outstanding = [
             q
@@ -1355,7 +1364,7 @@ class LocalRoom:
                 continue
             for question in questions:
                 if question["recipient"] == module_role(link):
-                    key = item["tab"], page, question["sender"]
+                    key = item["tab"], page, question["sender"], question["step"]
                     self.followups.setdefault(key, dict(question))
             # Only the first unvisited candidate is being prioritized.
             break
@@ -1447,6 +1456,7 @@ class LocalRoom:
                         }
                     )
                 )
+                current.extend(self.challenges.snapshot(self.followups.values()))
                 if not all(q in current for q in offered):
                     lead = None
                     relevant = []
@@ -1553,6 +1563,7 @@ class LocalRoom:
             self.report = dict(report, revision=self.revision)
             if self.reviews:
                 self.reviews.submit(self.report)
+                self.challenges.submit(self.followups.values(), self.samples)
             return [link for link in ordered if link in routes]
 
     def read(self, case, available):
@@ -1565,6 +1576,11 @@ class LocalRoom:
                 raise AccessDenied("investigation_source_unavailable")
             if self.report and self.reviews:
                 advice = self.reviews.snapshot()
+                advice["challenges"] = self.challenges.snapshot(self.followups.values())
+                advice["challenge_pending"] = len(self.challenges.pending)
+                advice["challenge_unavailable"] = sum(
+                    v is None for v in self.challenges.results.values()
+                )
                 advice["followups"] = [dict(q) for q in self.followups.values()]
                 used = bool(self.followups) or any(
                     row["state"] == "ready" for row in advice["results"].values()
@@ -1582,6 +1598,7 @@ class LocalRoom:
             self.closed = True
             if self.reviews:
                 self.reviews.cancel()
+                self.challenges.cancel()
             self.followups.clear()
             self.planned_questions.clear()
             self.routes.clear()

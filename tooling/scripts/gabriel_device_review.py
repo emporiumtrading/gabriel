@@ -9,7 +9,15 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from gabriel.identity.device_review import valid, options, publish, read
+from gabriel.identity.device_review import (
+    valid,
+    options,
+    publish,
+    read,
+    valid_challenge,
+    CHALLENGES,
+    REVIEWERS,
+)
 from gabriel.identity.team_instruction import LESSONS
 
 
@@ -37,6 +45,37 @@ def advise(model, packet):
         ],
         options=[dict(index=i, answer=s) for i, s in enumerate(options(role))],
     )
+    return decide(model, prompt)
+
+
+def challenge(model, packet):
+    if not valid_challenge(packet):
+        raise ValueError
+    role, index = packet["sender"], packet["question"]
+    recipient = REVIEWERS[role][index]
+    prompt = dict(
+        mode="evidence_challenge",
+        task=f"Review the returned observation for {role.replace('_', ' ')}. "
+        "Choose the most directly relevant uncertainty to investigate. The initial request is background. "
+        "Assess the observed data, not the name or specialty of the worker. "
+        "Cite the returned observation.",
+        observations=[
+            dict(index=0, content="Your question: " + options(role)[index]),
+            dict(
+                index=1,
+                content=recipient.replace("_", " ")
+                + " reported "
+                + ", ".join(packet["signals"])
+                + ". Checks: "
+                + ", ".join(packet["checks"]),
+            ),
+        ],
+        options=[dict(index=i, answer=s) for i, (_, s) in enumerate(CHALLENGES)],
+    )
+    return decide(model, prompt, require_return=True)
+
+
+def decide(model, prompt, require_return=False):
     result = subprocess.run(
         [model],
         input=json.dumps(prompt) + "\n",
@@ -47,6 +86,8 @@ def advise(model, packet):
     )
     index, ref = map(int, result.stdout.split())
     if index not in range(4) or ref not in (0, 1):
+        raise ValueError
+    if require_return and ref != 1:
         raise ValueError
     return index
 
@@ -60,14 +101,17 @@ def serve(root, model):
     ):
         raise ValueError("Use an owner-only queue directory")
     while True:
-        for path in sorted(root.glob("*.specialist")):
-            if not re.fullmatch(r"[a-f0-9]{32}\.specialist", path.name):
+        for path in sorted(root.glob("*.specialist")) + sorted(
+            root.glob("*.challenge")
+        ):
+            if not re.fullmatch(r"[a-f0-9]{32}\.(?:specialist|challenge)", path.name):
                 continue
             reply = path.with_suffix(".advice")
             if reply.exists():
                 continue
             try:
-                choice = advise(model, read(path))
+                review = challenge if path.suffix == ".challenge" else advise
+                choice = review(model, read(path))
             except (OSError, ValueError, subprocess.SubprocessError, RecursionError):
                 choice = None
             if path.exists():

@@ -89,6 +89,24 @@ def run():
             == "/cases/synthetic/evidence/" + target
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        feed.update(
+            challenge_pending=0,
+            challenge_unavailable=1,
+            challenges=[
+                dict(
+                    sender="detection_engineering",
+                    recipient="identity_access",
+                    step="Verify change approval",
+                    evidence=[REF, target],
+                )
+            ],
+        )
+        page.get_by_text("Alternative explanations", exact=True).wait_for(timeout=8000)
+        assert [link.get_attribute("href") for link in page.locator("a").all()] == [
+            "/cases/synthetic/evidence/" + ref
+            for ref in (REF, REF, REF, target, REF, target)
+        ]
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

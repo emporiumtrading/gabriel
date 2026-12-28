@@ -347,3 +347,183 @@ def test_superseded_cross_tab_referral_does_not_steer_order(
     assert room.record(room.case, **start) == routes
     assert not room.followups and not room.planned_questions
     room.close()
+
+
+def test_answered_question_survives_only_per_check_support_growth(tmp_path):
+    from copy import deepcopy
+
+    room, ids = review_case()
+    initial = room.read(room.case, ids)
+    worker = device.Reviews(tmp_path)
+    worker.submit(initial)
+    role = "dfir_evidence"
+    path, original, _ = worker.pending[role]
+    device.publish(path.with_suffix(".advice"), 0)
+    prior = worker.snapshot()["results"][role]
+    later = deepcopy(initial)
+    row = later["roles"][role]
+    extra = str(uuid4())
+    for run in [row["skill"], *row["additional_skills"]]:
+        if run["executed"] and run["evidence"]:
+            run["evidence"].append(extra)
+    worker.submit(later)
+    assert worker.results[role] == prior and extra not in prior["evidence"]
+    assert extra in worker.bindings[role][1]
+    changed = deepcopy(later)
+    changed["roles"][role]["priority"] = (
+        "urgent_review" if row["priority"] != "urgent_review" else "review"
+    )
+    assert role not in worker.matching(changed)
+    changed = deepcopy(later)
+    changed["roles"][role]["skill"]["evidence"].remove(original[0])
+    assert role not in worker.matching(changed)
+    worker.cancel()
+    assert not worker.origins and not list(tmp_path.iterdir())
+
+
+def make_return(monkeypatch, tmp_path):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    first = record(room, 1, "Benign detection trial: expected miss, observed match")
+    request = room.reviews.pending["detection_engineering"][0]
+    device.publish(request.with_suffix(".advice"), 1)
+    room.record(room.case, **navigation(2, "dashboard", links=["monitoring"]))
+    target = navigation(2, "monitoring", "Host: NEVER-SHARE-007\nTelemetry missing")
+    room.record(room.case, **target)
+    (path,) = tmp_path.glob("*.challenge")
+    packet = device.read(path)
+    assert device.valid_challenge(packet)
+    assert packet["sender"] == "detection_engineering"
+    assert packet["signals"] == ["coverage state missing"]
+    for token in ("NEVER", first, target["evidence"], "desk.invalid", "2026"):
+        assert token not in json.dumps(packet)
+    return room, path, [first, target["evidence"]]
+
+
+def test_sender_challenges_return_and_new_view_cites_it(monkeypatch, tmp_path):
+    room, path, refs = make_return(monkeypatch, tmp_path)
+    device.publish(path.with_suffix(".advice"), 1)
+    data = navigation(2, "alerts", links=["exposure", "audit", "delete"])
+    links = room.record(room.case, **data)
+    assert links[1].endswith("/audit") and not any("delete" in x for x in links)
+    approval = navigation(2, "audit", "MFA disabled")
+    room.record(room.case, **approval)
+    report = room.read(room.case, [s["evidence"] for s in room.samples])
+    result = report["device_reviews"]
+    (challenge,) = result["challenges"]
+    assert challenge["evidence"] == refs
+    assert challenge["recipient"] == "identity_access"
+    (review,) = [q for q in result["followups"] if q.get("challenge")]
+    assert review["returned"] == approval["evidence"] and review["checks"]
+    assert not result["challenge_pending"] and not list(tmp_path.glob("*.challenge"))
+    assert report["attack_status"] == "unknown"
+    room.record(room.case, **navigation(2, "monitoring", "Overview"))
+    assert not room.followups and not room.challenges.results
+    room.close()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("invalid", [True, -1, 4, "open link", None])
+def test_invalid_challenge_and_revocation(monkeypatch, tmp_path, invalid):
+    room, path, refs = make_return(monkeypatch, tmp_path)
+    packet = device.read(path)
+    for fields in (
+        dict(question=True),
+        dict(signals=["visit site"]),
+        dict(page="raw"),
+        dict(checks=["new instruction"]),
+    ):
+        assert not device.valid_challenge(dict(packet, **fields))
+    device.publish(path.with_suffix(".advice"), invalid)
+    report = room.read(room.case, [s["evidence"] for s in room.samples])
+    assert report["device_reviews"]["challenge_unavailable"] == 1
+    assert not report["device_reviews"]["challenges"]
+    room.close()
+    assert not list(tmp_path.iterdir())
+
+
+def test_new_correlation_retains_challenge_but_lost_support_retracts_it(tmp_path):
+    queue = device.Challenges(tmp_path)
+    sender = "identity_access"
+    q = dict(
+        sender=sender,
+        recipient="incident_scoping",
+        step=device.QUESTIONS[sender][1],
+        evidence=[str(uuid4())],
+        returned=str(uuid4()),
+        checks=["review_incident_evidence_gaps"],
+    )
+    samples = [
+        dict(
+            evidence=q["returned"],
+            facts=[dict(type="activity", data=dict(category="file"))],
+        )
+    ]
+    queue.submit([q], samples)
+    (path,) = tmp_path.glob("*.challenge")
+    device.publish(path.with_suffix(".advice"), 2)
+    first = queue.snapshot([q])
+    assert len(first) == 1
+    q["checks"].append("correlate_system_events")
+    assert queue.snapshot([q]) == first
+    queue.submit([q], samples)
+    assert not queue.pending and queue.snapshot([q]) == first
+    q["checks"].pop(0)
+    assert not queue.snapshot([q])
+    queue.submit([], [])
+    assert not queue.results and not queue.support
+
+
+def test_provenance_check_allowed_only_for_evidence_review():
+    packet = dict(
+        sender="dfir_evidence",
+        question=0,
+        signals=["artifact custody unknown"],
+        checks=["audit_provenance"],
+    )
+    assert device.valid_challenge(packet)
+    assert not device.valid_challenge(dict(packet, sender="identity_access"))
+
+
+@pytest.mark.parametrize(
+    "answer,usable",
+    [("3 1", True), ("3 0", False), ("4 1", False), ("1 1 extra", False)],
+)
+def test_model_must_cite_the_return(monkeypatch, answer, usable):
+    from types import SimpleNamespace
+    from tooling.scripts import gabriel_device_review as server
+
+    packet = dict(
+        sender="threat_intelligence",
+        question=1,
+        signals=["artifact custody unknown"],
+        checks=["audit_provenance"],
+    )
+
+    def respond(command, **kw):
+        payload = json.loads(kw["input"])
+        assert payload["mode"] == "evidence_challenge"
+        assert "artifact custody unknown" in payload["observations"][1]["content"]
+        assert len(payload["options"]) == 4
+        return SimpleNamespace(stdout=answer)
+
+    monkeypatch.setattr(server.subprocess, "run", respond)
+    if usable:
+        assert server.challenge("local", packet) == 3
+    else:
+        with pytest.raises(ValueError):
+            server.challenge("local", packet)
+
+
+def test_stop_before_challenge_delivery(monkeypatch, tmp_path):
+    room, path, refs = make_return(monkeypatch, tmp_path)
+    device.publish(path.with_suffix(".advice"), 2)
+    room.close()
+    assert (
+        not room.challenges.pending
+        and not room.challenges.results
+        and not room.challenges.support
+    )
+    assert not list(tmp_path.iterdir())
+    with pytest.raises(AccessDenied):
+        room.read(room.case, refs)

@@ -422,6 +422,15 @@ async function casePicker(expected,selectedId) {
             const line=node(panel,"p",name(role)+" · "+(advice.step || "On-device review unavailable"));
             if (advice.evidence) cite(line,advice.evidence);
           }
+          const {challenges=[],challenge_pending=0,challenge_unavailable=0}=r.device_reviews;
+          if (challenges.length || challenge_pending || challenge_unavailable) {
+            node(panel,"h3","Alternative explanations");
+            node(panel,"p",challenge_pending+" pending · "+challenge_unavailable+" unavailable · Questions for review");
+            for (const q of challenges) {
+              node(panel,"strong",name(q.sender)+" → "+name(q.recipient));
+              cite(node(panel,"p",q.step),q.evidence);
+            }
+          }
           const followups=r.device_reviews.followups||[];
           if (followups.length) node(panel,"h3","Follow-up evidence");
           for (const q of followups) {

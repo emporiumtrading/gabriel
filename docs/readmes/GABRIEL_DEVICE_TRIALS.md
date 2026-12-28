@@ -6,7 +6,7 @@
 
 When enabled, each new approved browser capture starts a new advice cycle. The 13 local workers first run their evidence-eligible checks. Each worker with a supported check can request its own on-device follow-up. A private queue sends the role, up to four completed check names, a review priority, an authorization or coverage category and a peer disagreement flag. No raw page, URL, identifier, log line, timestamp, credential or evidence reference goes to the Mac model. Evidence links stay in the Workbench.
 
-The Mac process uses one fresh model session per request, handling the queue serially. It selects one of four predefined questions per role. The extension displays the question alongside the relevant evidence. A question can rank an already authorized read-only view in the same case. Advice cannot alter findings, issue browser commands, close cases or authorize actions. New evidence supersedes pending requests. Completed questions carry forward only when their model inputs and evidence references still match. Stop discards pending work and ignores late answers. An already running inference can finish locally. Advice expires if the Workbench reads a pending request after 120 seconds. It is session-only. Case history reconstructs the evidence priorities, not the Mac model responses.
+The Mac process uses one fresh model session per request, handling the queue serially. It selects one of four predefined questions per role. The extension displays the question alongside the relevant evidence. A question can rank an already authorized read-only view in the same case. Advice cannot alter findings, issue browser commands, close cases or authorize actions. New evidence supersedes pending requests. Completed questions can survive additional evidence while the model packet remains identical and each original check retains all its original citations. New evidence is never retroactively added to a model question. Stop discards pending work and ignores late answers. An already running inference can finish locally. Advice expires if the Workbench reads a pending request after 120 seconds. It is session-only. Case history reconstructs the evidence priorities, not the Mac model responses.
 
 The first model run returned the same generic request for all roles. The revised menu has 52 domain-specific choices. An isolated test under user 10001 received all 13 results on a five-view fixture. Identity Access chose session timing versus privilege changes. Evidence Review requested the original receipt. The model sees only the bounded context, so a sensible question does not establish that its answer is true. The isolated exercise tested the room-to-model round trip and the browser smoke checked navigation separately. A separate Chromium test rendered the actual extension panel against a simulated feed at 390 pixels wide. It refreshed without a new capture, showed both correct evidence links and stayed within the viewport. Combined live acceptance is outstanding.
 
@@ -451,6 +451,36 @@ The [offline exercise](../../testing/gabriel_browser/device_followups.py) runs t
 
 One early check incorrectly expected every answer to survive a new dashboard capture. The capture itself changed the evidence custodian's input. A later run exposed a count-only timeline with no evidence for event ordering. The exercise now checks that this page receives no credit for timing and offers a separate page with timestamped activity.
 
-In the [final run](../../testing/gabriel_browser/exams/device_followups/summary.json) all 13 workers received on-device answers. Six questions pointed to a different specialty. The room traversed 14 modules. Nine questions had returns cited by a receiving check. The other four have no credited return. New evidence can supersede a question before the relevant destination is reached. The exercise does not require the model to interpret the returned data or demonstrate an answer to each question.
+In the [first routing exercise](../../testing/gabriel_browser/exams/device_followups/summary.json) all 13 workers received on-device answers. Six questions pointed to a different specialty. The room traversed 14 modules. Nine questions had returns cited by a receiving check. The other four have no credited return. New evidence can supersede a question before the relevant destination is reached. The exercise does not require the model to interpret the returned data or demonstrate an answer to each question.
 
 For reproduction, start the existing Mac service with an empty owner-only directory and the compiled local reviewer. Mount that directory at `/queue` in the isolated test container and set `GABRIEL_DEVICE_QUEUE=/queue`. With the repository mounted read-only at `/src`, set `PYTHONPATH=/src:/src/testing/gabriel_identity` and run `python -B /src/testing/gabriel_browser/device_followups.py` under the queue owner's UID. Use a dedicated queue separate from any running Workbench. The temporary room closes after the exercise.
+
+## Independent checks of returned observations
+
+In the first exercise, custody checks acquired a new citation with every capture. Other roles gained references as more activity arrived. The original question was being discarded even when all original inputs were intact. The new room preserves question provenance separately from the latest check results. Removing a cited view, changing the model packet or taking support away from an original check invalidates reuse. A second bug discarded the proposed alternative when a correlation check joined an existing check. Additional checks now preserve the earlier basis.
+
+A cited return starts an on-device review by the sender. Its packet contains a fixed role, question index, up to four check names and up to eight categorical observations from the recipient's domain. The reviewer must cite the observation and choose which uncertainty to test. A fresh challenge can rank an observed, approved destination. It cannot change severity or authorize new activity. No further rounds are generated from a challenge. A trial exposed a rejected local custody check, which is now accepted only in the evidence review domain. The test for a count-only timeline retains unsupported returns separately from useful ones.
+
+The [two-site exercise](../../testing/gabriel_browser/exams/device_followups/second_round.json) had 13 original questions, six cross-role requests, 15 returns, 13 citing checks and two count-only returns. All 13 senders then selected an alternative explanation. All 13 alternatives received cited checks. The second site's approval record, stale source and later file event remained visible as separate leads. The exercise supplied generated pages for 14 modules on one site and five on a second after waiting for the model reviews. The harness used the case room's ordering. It bypassed real browser clicks, the supervisor model and durable case storage. Repeated handoffs can cite the same view. These counts demonstrate workflow coverage and do not measure whether the questions were answered correctly.
+
+### Selecting a competing explanation
+
+The [focused exercise](../../testing/gabriel_browser/challenge_exam.py) supplies one categorical evidence packet at a time. A separate grading step checks the preferred next domain. These are development judgments with a single preferred choice per packet. The developer wrote all four sets and the code. The last set uses fresh combinations of the same categories and is not an independent incident examination.
+
+| Exercise | First attempt | Later replay |
+| --- | --- | --- |
+| [Initial](../../testing/gabriel_browser/exams/competing_explanations/) | 6/12 | 12/12 |
+| [Revised instructions](../../testing/gabriel_browser/exams/competing_transfer/) | 7/12 | 11/12 |
+| [Named choices](../../testing/gabriel_browser/exams/competing_focus/) | 6/12 | 11/12 |
+| [Fresh mixed observations](../../testing/gabriel_browser/exams/competing_holdout/) | 11/12 | — |
+
+The final local reviewer uses separate instructions for assessing evidence and deciding disposition. It selected all four domains in the two-site exercise. Replaying the development packets scored 34/36. The remaining fresh miss was a timing question with no usable answer. A null receipt records an unavailable or invalid answer. It does not identify a specific cause. The model weights were unchanged.
+
+To reproduce a first attempt, copy only the chosen folder's cases.json and key.json to an empty directory. Compile the current Swift reviewer and run the following commands with the compiled path and the new directory. The run writes a new receipt exclusively and reads no key.
+
+```sh
+python3 -B testing/gabriel_browser/challenge_exam.py run "$EXAM" "$REVIEWER"
+python3 -B testing/gabriel_browser/challenge_exam.py grade "$EXAM"
+```
+
+The selected 13 Docker test files passed 940 checks. The mobile extension exercise verified six evidence links and the panel width. Picker, parallel review and reproducible packaging checks also passed.

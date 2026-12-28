@@ -238,6 +238,7 @@ class Reviews:
         self.pending = {}
         self.results = {}
         self.bindings = {}
+        self.origins = {}
 
     def cancel(self):
         for path, _, _ in self.pending.values():
@@ -245,6 +246,7 @@ class Reviews:
         self.pending.clear()
         self.results.clear()
         self.bindings.clear()
+        self.origins.clear()
 
     @staticmethod
     def inputs(report):
@@ -283,24 +285,36 @@ class Reviews:
             refs = list(
                 dict.fromkeys(ref for c in checks for ref in by_name[c]["evidence"])
             )
-            yield role, (packet, refs)
+            # Preserve which check cited which view, even if the union of
+            # references stays the same after an evidence reassignment.
+            support = {c: frozenset(by_name[c]["evidence"]) for c in checks}
+            yield role, (packet, refs, support)
 
     def matching(self, report):
-        """A previously answered question survives only with identical inputs."""
+        """An open question may outlive additional evidence, never its basis."""
         self.snapshot()
-        return {
-            role: self.results[role]
-            for role, binding in self.inputs(report)
-            if self.bindings.get(role) == binding
-            and self.results.get(role, {}).get("state") == "ready"
-        }
+        ready = {}
+        for role, (packet, _, support) in self.inputs(report):
+            if role not in self.origins:
+                continue
+            original, _, cited = self.origins[role]
+            if packet == original and all(
+                refs <= support[name] for name, refs in cited.items()
+            ):
+                ready[role] = self.results[role]
+        return ready
 
     def submit(self, report):
         ready = self.matching(report)
+        origins = {role: self.origins[role] for role in ready}
         self.cancel()
-        for role, (packet, refs) in self.inputs(report):
-            self.bindings[role] = packet, refs
+        self.origins = origins
+        for role, binding in self.inputs(report):
+            self.bindings[role] = binding
+            packet, refs, _ = binding
             if role in ready:
+                # The model saw the same packet. Never attach its response
+                # to material that arrived after the question was asked.
                 self.results[role] = ready[role]
                 continue
             path = self.root / (uuid4().hex + ".specialist")
@@ -321,6 +335,7 @@ class Reviews:
                 index = read(reply)
                 if type(index) is not int or not 0 <= index < 4:
                     raise ValueError
+                self.origins[role] = self.bindings[role]
                 self.results[role] = dict(
                     state="ready", step=options(role)[index], evidence=refs
                 )
@@ -329,3 +344,208 @@ class Reviews:
             discard(path)
             del self.pending[role]
         return dict(pending=len(self.pending), results=dict(self.results))
+
+
+# A second pass tests a competing explanation, never an incident verdict.
+CHALLENGES = (
+    (
+        "telemetry_health",
+        "Could missing telemetry explain the result? Check sensor coverage and delivery.",
+    ),
+    (
+        "identity_access",
+        "Could an approved change explain the result? Check authorization and scope.",
+    ),
+    (
+        "incident_scoping",
+        "Could unrelated events have been grouped together? Compare timing and session boundaries.",
+    ),
+    (
+        "dfir_evidence",
+        "Could the artifact be an unreliable copy? Verify custody, integrity and independent provenance.",
+    ),
+)
+
+# Only fixed categorical descriptions may leave the room. No strings from
+# page content, timestamps, hashes, entity identifiers or counts are forwarded.
+SIGNALS = {
+    "coverage": ("state", {"available", "missing", "stale"}),
+    "alert": ("state", {"open", "resolved", "unknown"}),
+    "activity": ("category", {"authentication", "process", "network", "file"}),
+    "artifact": ("custody", {"unknown", "complete", "gap"}),
+    "identity": ("authorized", {"yes", "no", "unknown"}),
+    "cloud": ("authorized", {"yes", "no", "unknown"}),
+    "response_check": ("passed", {"yes", "no", "unknown"}),
+    "recovery": ("result", {"pass", "fail", "unknown"}),
+    "exposure": ("reachable", {"yes", "no", "unknown"}),
+    "forensic_artifact": ("integrity", {"match", "mismatch", "unknown"}),
+}
+SIGNAL_NAMES = {
+    f"{kind} {field} {value}"
+    for kind, (field, values) in SIGNALS.items()
+    for value in values
+} | {
+    "detection matches expectation",
+    "detection differs from expectation",
+    "indicator matched",
+    "indicator did not match",
+    "no supported category",
+}
+
+
+def signals(sample, role):
+    from gabriel.identity.specialist_analysis import ROLE_TYPES
+
+    result = set()
+    for fact in sample["facts"]:
+        kind, data = fact["type"], fact["data"]
+        if kind not in ROLE_TYPES[role]:
+            continue
+        if kind in SIGNALS:
+            field, values = SIGNALS[kind]
+            value = data.get(field)
+            if value in values:
+                result.add(f"{kind} {field} {value}")
+        elif kind in ("detection", "detection_trial"):
+            result.add(
+                "detection matches expectation"
+                if data["matched"] == data["expected_match"]
+                else "detection differs from expectation"
+            )
+        elif kind == "intelligence":
+            result.add(
+                "indicator matched" if data["match"] else "indicator did not match"
+            )
+    return sorted(result)[:8] or ["no supported category"]
+
+
+def valid_challenge(packet):
+    if type(packet) is not dict or set(packet) != {
+        "sender",
+        "question",
+        "signals",
+        "checks",
+    }:
+        return False
+    role, index = packet["sender"], packet["question"]
+    if (
+        type(role) is not str
+        or role not in ROLES
+        or type(index) is not int
+        or index not in range(4)
+    ):
+        return False
+    target = REVIEWERS[role][index]
+    allowed_checks = CHECKS | {SKILL_INPUTS[target][0]}
+    if target == "dfir_evidence":
+        # Local custody review is a built-in check outside the skill catalog.
+        allowed_checks = allowed_checks | {"audit_provenance"}
+    return all(
+        type(values) is list
+        and 1 <= len(values) <= limit
+        and all(type(v) is str and v in allowed for v in values)
+        and len(set(values)) == len(values)
+        for values, allowed, limit in (
+            (packet["signals"], SIGNAL_NAMES, 8),
+            (packet["checks"], allowed_checks, 4),
+        )
+    )
+
+
+class Challenges:
+    """Retain a review only while its original and returned citations survive."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.pending = {}
+        self.results = {}
+        self.support = {}
+
+    @staticmethod
+    def key(q):
+        return (
+            q["sender"],
+            q["step"],
+            tuple(q["evidence"]),
+            q["returned"],
+        )
+
+    def submit(self, followups, samples):
+        views = {s["evidence"]: s for s in samples}
+        eligible = {
+            self.key(q): q
+            for q in followups
+            if q.get("checks") and not q.get("challenge")
+        }
+        for key, checks in list(self.support.items()):
+            if key in eligible and checks.issubset(eligible[key]["checks"]):
+                continue
+            if key in self.pending:
+                discard(self.pending.pop(key)[0])
+            self.results.pop(key, None)
+            del self.support[key]
+        for key, q in eligible.items():
+            if key in self.support:
+                continue
+            # The return is immutable. A later correlation may add a check
+            # without withdrawing the original support for this question.
+            self.support[key] = frozenset(q["checks"][:4])
+            packet = dict(
+                sender=q["sender"],
+                question=QUESTIONS[q["sender"]].index(q["step"]),
+                signals=signals(views[q["returned"]], q["recipient"]),
+                checks=q["checks"][:4],
+            )
+            if not valid_challenge(packet):
+                self.results[key] = None
+                continue
+            path = self.root / (uuid4().hex + ".challenge")
+            try:
+                publish(path, packet)
+                self.pending[key] = path, monotonic() + 120
+            except OSError:
+                self.results[key] = None
+
+    def cancel(self):
+        for path, _ in self.pending.values():
+            discard(path)
+        self.pending.clear()
+        self.results.clear()
+        self.support.clear()
+
+    def snapshot(self, followups):
+        for key, (path, deadline) in list(self.pending.items()):
+            reply = path.with_suffix(".advice")
+            try:
+                if monotonic() >= deadline:
+                    raise TimeoutError
+                if not reply.exists():
+                    continue
+                choice = read(reply)
+                if type(choice) is not int or choice not in range(len(CHALLENGES)):
+                    raise ValueError
+                self.results[key] = choice
+            except (OSError, ValueError, RecursionError):
+                self.results[key] = None
+            discard(path)
+            del self.pending[key]
+        questions = []
+        for q in followups:
+            if not q.get("checks") or q.get("challenge"):
+                continue
+            key = self.key(q)
+            if key not in self.support or not self.support[key].issubset(q["checks"]):
+                continue
+            choice = self.results.get(key)
+            if choice is not None:
+                role, step = CHALLENGES[choice]
+                questions.append(
+                    dict(
+                        sender=q["sender"],
+                        recipient=role,
+                        step=step,
+                        evidence=[*q["evidence"], q["returned"]],
+                        challenge=True,
+                    )
+                )
+        return questions

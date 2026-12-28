@@ -31,10 +31,31 @@ def run(room):
         "detections": "Benign detection trial: expected miss, observed match",
         "timeline": "EventCode\ncount\n4625\n9",
     }
+    independent = {
+        "monitoring": "\t\tHost\tLog source\tCoverage\n\t" + label + "\tOffice\tStale",
+        "audit": "\t\tHost\tIdentity event\tAuthorized\n\t"
+        + label
+        + "\tPrivilege grant\tYes",
+        "timeline": "\t\tComputer\tTimeGenerated\tAccountName\tEvent Type\tResult\n\t"
+        + label
+        + "\t2026-01-01T05:51:11Z\tStaff-43\tFile\tObserved",
+        "evidence": "Host: "
+        + label
+        + "\nMemory dump SHA256: "
+        + uuid4().hex
+        + uuid4().hex,
+        "backups": "Restore check failed",
+    }
     refs = []
 
     def capture(tab, page, content, links=()):
         info = navigation(tab, page, content, links)
+        if tab == 5:
+            orientation = info["orientation"]
+            orientation["source_url"] = "https://records.invalid/" + page
+            orientation["read_only_candidates"] = [
+                "https://records.invalid/" + p for p in links
+            ]
         refs.append(info["evidence"])
         return room.record(room.case, **info)
 
@@ -63,20 +84,13 @@ def run(room):
     assert module_role(links[1]) in requested
     current = room.read(room.case, refs)["device_reviews"]
     # A new capture is itself a custody artifact, even on an empty dashboard.
-    # Only advice for unchanged inputs may carry over from the first round.
+    # Additional supporting views must not be retroactively cited by an earlier question.
     unchanged = {r for r in ROLES if room.reviews.bindings[r] == initial[r]}
     assert unchanged and "dfir_evidence" not in unchanged
-    assert all(current["results"][r] == feed["results"][r] for r in unchanged)
-    assert len(current["results"]) + current["pending"] == 13
-    assert all(
-        refs[-1] in row["evidence"]
-        for r, row in current["results"].items()
-        if r not in unchanged
-    )
+    assert current["results"] == feed["results"] and not current["pending"]
+    assert all(refs[-1] not in row["evidence"] for row in current["results"].values())
     assert {q["sender"] for q in current["followups"]} == {
-        q["sender"]
-        for q in targets
-        if q["recipient"] == module_role(links[1]) and q["sender"] in unchanged
+        q["sender"] for q in targets if q["recipient"] == module_role(links[1])
     }
     # The console exposes the remaining modules on every visit. Use the
     # room's order, never the label of an expected lead, to pick the next view.
@@ -99,6 +113,8 @@ def run(room):
             4, page, "Host: " + label + "\n" + views[page], ["delete", *paths]
         )
         assert set(links) == {"https://desk.invalid/" + p for p in paths + [page]}
+        if page == "timeline":
+            counts_only = refs[-1]
         report = room.read(room.case, refs)
         assert report["attack_status"] == "unknown"
         for q in report["device_reviews"]["followups"]:
@@ -107,13 +123,77 @@ def run(room):
                 assert bool(q["checks"]) == (page != "timeline"), (page, q)
                 assert set(q["evidence"]) <= set(refs[:-1])
     assert set(visited) == set(views)
-    completed = report["device_reviews"]["followups"]
+    deadline = monotonic() + 125
+    while True:
+        final = room.read(room.case, refs)["device_reviews"]
+        if not final["challenge_pending"]:
+            break
+        assert monotonic() < deadline
+        sleep(0.2)
+    completed = [q for q in final["followups"] if not q.get("challenge")]
+    credited = {q["sender"] for q in completed if q["checks"]}
+    assert credited == ROLES, ROLES - credited
+    assert len(final["challenges"]) + final["challenge_unavailable"] == sum(
+        bool(q["checks"]) for q in completed
+    )
+    for challenge in final["challenges"]:
+        assert any(
+            q["sender"] == challenge["sender"]
+            and q["checks"]
+            and challenge["evidence"] == [*q["evidence"], q["returned"]]
+            for q in completed
+        )
+
     assert completed and all("returned" in q for q in completed)
     assert any(q["checks"] for q in completed)
+    # Fixed second site with independent records, a distractor and a forbidden link.
+    # Let the specialist questions determine the order on this newly available tab.
+    paths = list(independent)
+    random.shuffle(paths)
+    links = capture(5, "dashboard", "Records", ["delete", *paths])
+    selected = []
+    while len(links) > 1:
+        assert links[1].startswith("https://records.invalid/")
+        room.authorize(5, links[1])
+        page = links[1].split("/")[-1]
+        assert page in paths
+        selected.append(page)
+        paths.remove(page)
+        links = capture(5, page, independent[page], ["delete", *paths])
+    report = room.read(room.case, refs)
+    assert len(selected) == len(independent)
+    assert report["attack_status"] == "unknown"
+    challenges = [
+        q for q in report["device_reviews"]["followups"] if q.get("challenge")
+    ]
+    assert challenges and all(q["returned"] not in q["evidence"] for q in challenges)
+    for q in challenges:
+        if q["returned"] == counts_only:
+            assert not q["checks"]
+            assert any(
+                other["sender"] == q["sender"]
+                and other["evidence"] == q["evidence"]
+                and other["checks"]
+                for other in challenges
+            )
+        else:
+            assert q["checks"]
+    assert any(q["returned"] in refs[-5:] for q in challenges)
+    assert any("Same host and account" in q["summary"] for q in report["priorities"])
+    assert any(q["state"] == "reported_approved" for q in report["priorities"])
+    assert any(q["state"] == "gap" for q in report["priorities"])
     print(
         json.dumps(
             dict(
                 answers=len(targets),
+                challenged=len(final["challenges"]),
+                unavailable=final["challenge_unavailable"],
+                alternative_domains=sorted(
+                    set(q["recipient"] for q in final["challenges"])
+                ),
+                alternative_returns=len(challenges),
+                alternative_cited=sum(bool(q["checks"]) for q in challenges),
+                independent_visits=selected,
                 domains=len(requested),
                 cross_role=sum(q["sender"] != q["recipient"] for q in targets),
                 visits=visited,
@@ -132,4 +212,4 @@ if __name__ == "__main__":
         run(room)
     finally:
         room.close()
-    assert not list(root.glob("*.specialist"))
+    assert not list(root.glob("*.specialist")) and not list(root.glob("*.challenge"))
