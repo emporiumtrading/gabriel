@@ -442,6 +442,7 @@ def run(
     raised_changes = {}
     handoffs = []
     pending_handoff = None
+    check_sources = {}
     if prior:
         from gabriel.identity.hunt_comparison import rebuild
 
@@ -471,6 +472,7 @@ def run(
             if snapshot["receipts"] != prior:
                 raise Halt("Continuation changed during review")
             handoffs = list(snapshot.get("live_handoffs", []))
+            check_sources.update(snapshot.get("check_sources", {}))
             if not saved_focus:
                 priorities, reviews = specialist_round(
                     specialist_model,
@@ -688,7 +690,21 @@ def run(
                         ):
                             raise Halt("Specialist checkpoint changed")
                         if msg.get("feedback"):
-                            from tooling.scripts.gabriel_handoff import consult
+                            from tooling.scripts.gabriel_handoff import (
+                                consult,
+                                waiting_roles,
+                            )
+
+                            if msg.get("sources"):
+                                from gabriel.identity.hunt_followup import requesters
+
+                                msg["returning"] = sorted(
+                                    requesters(saved, check_sources, handoffs)
+                                )
+                                msg["waiting"] = waiting_roles(
+                                    handoffs, saved, check_sources, msg["sources"]
+                                )
+                                check_sources[f"Q{len(saved) + 1}"] = msg["sources"]
 
                             def requesting(role):
                                 panel.locator("#status").evaluate(
@@ -828,7 +844,11 @@ def run(
                         )
 
                     try:
-                        if report.get("focus_history") or referrals(report.get("comparison_review", {})):
+                        if (
+                            report.get("focus_history")
+                            or handoffs
+                            or referrals(report.get("comparison_review", {}))
+                        ):
                             report["returned_reviews"] = review_returns(
                                 specialist_model, report, guard_return, returning
                             )

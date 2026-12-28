@@ -685,3 +685,68 @@ def flow_result(target, rows, ref):
         challenge=("Other connections overlap the same counter interval. " if conflicts else "")
         + "Counters may be cumulative, duplicated, or routine traffic. Device, destination and time alone cannot identify the program, account, file contents or theft. Missing fields or sample limits can hide activity.",
     )
+
+
+def sources(offers):
+    """Identify the exact offered question by role and immutable anchor row."""
+    return {
+        target["role"]: target["path"][-2] if stage == PEER_STAGE else target["source"]
+        for stage, target in offers.items()
+    }
+
+
+def outcomes(receipts, sources_by_ref, turns):
+    """Link requests only to a later completed check of the very same source."""
+    completed = {}
+    for receipt in receipts:
+        role = receipt["stage"].removeprefix("follow_open_")
+        ref = receipt["ref"]
+        source = sources_by_ref.get(ref, {}).get(role)
+        if source:
+            completed.setdefault((role, source), []).append(ref)
+    results = {}
+    for turn in turns:
+        size = turn["size"]
+        offered = sources_by_ref.get(f"Q{size + 1}", {})
+        for role in set(turn["requests"].values()):
+            if role not in offered:
+                continue
+            source = offered[role]
+            answer = next(
+                (
+                    ref
+                    for ref in completed.get((role, source), ())
+                    if int(ref[1:]) > size
+                ),
+                None,
+            )
+            results[size, role] = (source, answer)
+    return results
+
+
+def requesters(receipts, sources_by_ref, turns):
+    """Return specialists who asked for the precise check just completed."""
+    if not turns or not receipts:
+        return set()
+    ref = receipts[-1]["ref"]
+    role = receipts[-1]["stage"].removeprefix("follow_open_")
+    source = sources_by_ref.get(ref, {}).get(role)
+    if not source:
+        return set()
+    previous = next(
+        (
+            i
+            for i in range(len(receipts) - 2, -1, -1)
+            if receipts[i]["stage"] == "follow_open_" + role
+            and sources_by_ref.get(receipts[i]["ref"], {}).get(role) == source
+        ),
+        -1,
+    )
+    return {
+        sender
+        for turn in turns
+        if previous < turn["size"] < len(receipts)
+        and sources_by_ref.get(f"Q{turn['size']+1}", {}).get(role) == source
+        for sender, request in turn["requests"].items()
+        if request == role
+    }

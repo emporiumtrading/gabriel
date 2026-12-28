@@ -147,6 +147,26 @@ def select_team(observations, proposed):
         "firmware",
     }:
         opening.update({"vulnerability", "patch", "mitigation", "lifecycle"})
+    if opening & {"threshold", "tuning", "precision"} and combined & {
+        "rule",
+        "correlation",
+        "validation",
+        "regression",
+    }:
+        opening.update({"detection", "rule", "regression", "precision"})
+    if (
+        opening & {"scanner", "antivirus", "malware"}
+        and combined & {"sample", "binary", "executable"}
+        and not combined & {"custody", "forensic", "acquisition"}
+    ):
+        opening.update({"malware", "binary", "sample", "executable"})
+    if opening & {"publisher", "signer", "signature"} and combined & {
+        "pipeline",
+        "deployment",
+        "distribution",
+        "release",
+    }:
+        opening.update({"pipeline", "deployment", "dependency", "build"})
     if opening & {"relay", "forwarder", "pipeline"} and re.search(
         r"\b(?:logs?|events?|telemetry|audit|monitoring)\b", first
     ):

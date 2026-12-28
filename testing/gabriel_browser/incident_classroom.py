@@ -240,6 +240,40 @@ def unsupported_denial(model, observations, cited):
     return decision == 1 and ref == cited
 
 
+def review_schedule(observations, ref):
+    """Separate a superseded schedule from a current authorization boundary."""
+    lines = [scope_clause(line) for _, line in observations]
+    if len(lines) != 2 or ref != 1:
+        return lines
+    # Only a terminal comparison with an old schedule can be explained here.
+    prior = re.search(
+        r"\boutside (?:the |its |their )?(?:previous|former|old) (?:schedule|shift|working hours)\.?$",
+        lines[0],
+        re.I,
+    )
+    if not prior or re.search(
+        r"\b(?:expired|pending|proposed|delayed|unrelated|different|unconfirmed|"
+        r"forbidden|withdrawn|suspended|rejected|disputed|unmatched|later|retroactive|"
+        r"unverified|afterward|prior to|before|until|but|however|extra|additional)\b",
+        " ".join(lines),
+        re.I,
+    ):
+        return lines
+    # A signed document alone does not establish the approved scope.
+    required = (
+        r"(?:manager|supervisor|owner) (?:verified|confirmed)",
+        r"(?:approved|signed|authorized) (?:shift|schedule) change",
+        r"matched",
+        r"(?:employee|user|account|operator)",
+        r"(?:permission|role|privilege)",
+        r"(?:access time|login time|time window)",
+        r"exactly",
+    )
+    if all(re.search(r"\b" + pattern + r"\b", lines[1], re.I) for pattern in required):
+        lines[0] = lines[0][: prior.start()]
+    return lines
+
+
 def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
     # For incomplete records, review whether there is concrete impact before
@@ -531,7 +565,7 @@ def verify_disposition(model, proposal, observations, gaps):
             corroborated = result == 0 and citation == other
     if gaps or assessment != "benign" or not corroborated:
         return "abstain"
-    if any(re.search(contrary, scope_clause(line), re.I) for _, line in observations):
+    if any(re.search(contrary, line, re.I) for line in review_schedule(observations, ref)):
         return "urgent_inconclusive"
     return "benign"
 
@@ -548,6 +582,16 @@ def investigate(model, observations, gaps):
             re.I,
         ):
             gaps.append(f"Record {index}: reference outcomes unavailable")
+        if re.search(
+            r"\bno (?:reference labels?|ground truth|expected outcomes?)\b", line, re.I
+        ):
+            gaps.append(f"Record {index}: reference outcomes unavailable")
+        if re.search(
+            r"\b(?:alert|event) (?:payloads?|identifiers?) (?:expired|were lost|are unavailable)\b|\bno (?:alert|event) identifiers?\b",
+            line,
+            re.I,
+        ):
+            gaps.append(f"Record {index}: alert correlation evidence unavailable")
         if re.search(
             r"\b(?:without|missing|unavailable|unknown) (?:clock |time |session )?(?:offsets?|identifiers?|time zones?)\b"
             r"|\b(?:offsets?|identifiers?|time zones?) (?:are |is |were |was )?(?:missing|unavailable|unknown|not retained)\b",

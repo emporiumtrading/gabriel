@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "06:50",
+        "An operator signed into a remote desk during an unusual weekend shift."
+      ],
+      [
+        "07:21",
+        "The access manager verified the schedule update and confirmed the session matched the approved account and interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:50",
+        "A roster system flagged an unexpected login for an account that had recently changed teams."
+      ],
+      [
+        "07:21",
+        "The previous roster and session identifiers are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:50",
+        "A temporary account accessed the team portal outside its previous shift."
+      ],
+      [
+        "07:21",
+        "The owner verified a signed shift change but documented unauthorized deletion of two records by this account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:50",
+        "The repair account was used outside the approved schedule."
+      ],
+      [
+        "07:21",
+        "The supervisor found an expired shift change and confirmed unauthorized disclosure of customer records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:50",
+        "The reception account logged in outside its former working hours."
+      ],
+      [
+        "07:21",
+        "The supervisor confirmed an approved schedule change that exactly matched the account, role and time window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:50",
+        "A login report associates a shared shift account with two concurrent sessions."
+      ],
+      [
+        "07:21",
+        "Session identifiers are missing and the original timestamps were rounded to the hour."
+      ]
+    ],
+    "gaps": []
+  }
+]

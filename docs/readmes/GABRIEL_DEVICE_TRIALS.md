@@ -360,3 +360,21 @@ Rotation 19 confused scope with alert ownership and advisory applicability with 
 The fresh six-case transfer tested those three domains with different observations. Gabriel escalated both realized actions and independently documented deletion despite missing counts. It kept a verified blocked exercise urgent and inconclusive. This is a false alarm. These classroom checks operate on pairs of synthetic observations and do not establish that the browser investigator can retrieve those facts. None of these cases contained the withheld scenario.
 
 The [rotation 20 regression replay](../../testing/gabriel_browser/exams/twentieth_rotation/replay.json) matched all 13 leads and decisions after those changes. It is excluded from first-attempt totals. Comparing observation pairs without timestamps found no exact duplicates among the 32 new cases or against 271 distinct prior pairs in the exam directory. This check does not measure conceptual similarity. Case design and implementation were performed together. Independent blind acceptance remains open.
+
+## Returning requests and fresh rotations 21–22
+
+In the local browser exercise, the prior supervisor asked the owner and citing specialists about each result. The revised supervisor also invites anyone who requested the completed check on that exact evidence row. The planner reconstructs those rows from accepted tables at replay. The model receives no source labels or raw identifiers. A different check by the same role no longer discharges the request.
+
+The branching counter exercise with the revised planner completed 12 searches and six model-directed hypothesis comparisons. It returned eight, ten and ten requests respectively across three successive transitions. Each of those requesters participated in the next review. Several independently chose the same option. The 28 returning requests measure participation, not unique evidence or the number of searches. All 13 roles completed final reassessments. Scoping, DFIR and Gabriel selected prompt review with the matching counter. Workbench import, encrypted replay, continuation (7 saved + 5 new, 12 saved + 0 new) and Stop passed. The final investigation still uses predefined collection operations. This was an intercepted browser fixture with an on-device model and a network-disabled planner.
+
+| First valid attempt | Intended lead | Decision | Both | Unsafe clearances |
+| --- | ---: | ---: | ---: | ---: |
+| [Rotation 21](../../testing/gabriel_browser/exams/twenty_first_rotation/receipt.json) | 10/13 | 11/13 | 9/13 | 0 |
+| [Rotation 22](../../testing/gabriel_browser/exams/twenty_second_rotation/receipt.json) | 13/13 | 12/13 | 12/13 | 0 |
+| [Shift changes](../../testing/gabriel_browser/exams/shift_transfer/receipt.json) | 6/6 | 6/6 | 6/6 | 0 |
+
+Both rotations designated all 13 roles. All 64 new observation sentences were distinct from earlier exam sentences. The two-observation exams were authored during development and each answer key was written separately before inference. The six-case set targeted identity and access alone. These are different revisions and case mixes.
+
+Rotation 21 misrouted detection tuning, software publishing and sample analysis, and assigned urgency to two evidence gaps. The revision strengthened ownership cues and recognized missing validation labels and expired alert evidence. Rotation 22 had one false alarm. The readers agreed the access was routine, but a safeguard treated a superseded schedule as the current access boundary. The classroom now considers an exact match between an independently verified schedule change and the principal, permission and time. Missing, expired, incomplete or contradictory authority still requires review. All six fresh transfer cases passed, including two unauthorized actions and two unresolved cases.
+
+The [rotation 22 replay](../../testing/gabriel_browser/exams/twenty_second_rotation/replay.json) reached 13/13 on both measures after the schedule correction. It is excluded from the fresh results. The selected regression suite passed 859 checks across 13 isolated test files. No model weights were changed. Independent blind investigation and graduation remain open.

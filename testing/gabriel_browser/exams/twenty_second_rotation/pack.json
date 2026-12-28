@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "17:26",
+        "A forensic disk image was delivered in a resealed evidence bag."
+      ],
+      [
+        "18:25",
+        "The courier transfer record and acquisition digest are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "An account gained access to the roster outside its previous schedule."
+      ],
+      [
+        "18:25",
+        "The department manager verified a signed shift change that matched the employee, permission and access time exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "The incident team is comparing the affected systems across two branches after a service interruption."
+      ],
+      [
+        "18:25",
+        "The only inventory is a regional rollup with no device records or duration by site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "A hunt identified a recurring archive operation on several conference room endpoints."
+      ],
+      [
+        "18:25",
+        "The records officer documented unauthorized disclosure of protected meeting transcripts through that operation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "A mirrored alert queue generated simultaneous alarms on a scheduled exercise day."
+      ],
+      [
+        "18:25",
+        "The analyst verified every message matched the same approved exercise identifier and the documented alarm schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "An antivirus scanner flagged a newly installed executable sample on a terminal."
+      ],
+      [
+        "18:25",
+        "A forensic review confirmed the binary caused unauthorized destruction of local records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "A loss of heartbeat from a log forwarder coincided with planned cable work."
+      ],
+      [
+        "18:25",
+        "The change was approved, but independent storage records establish unauthorized deletion of the retained audit logs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "A component inventory still shows the previous maintenance version after patching."
+      ],
+      [
+        "18:25",
+        "The vendor verified the installed build has the approved security backport and confirmed the defect is fixed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "Responders noticed a containment rollback on a device that was supposed to remain isolated."
+      ],
+      [
+        "18:25",
+        "The incident commander confirmed unauthorized removal of isolation and unauthorized deletion of case material on that device."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "A revised correlation threshold changed the number of expected detections in a rule replay."
+      ],
+      [
+        "18:25",
+        "An independent validation matched the approved regression expectations for every positive and negative test case."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "The deployment pipeline cannot identify the signer of a replacement container image."
+      ],
+      [
+        "18:25",
+        "The previous signing records have expired and there is no proof the image reached any workload."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "A partner reputation feed lists a network range used by hundreds of tenants."
+      ],
+      [
+        "18:25",
+        "Both reports cite the same expired bulletin with no tenant attribution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:26",
+        "The recovery checklist indicates a backup was copied into the rebuilt environment."
+      ],
+      [
+        "18:25",
+        "The service acceptance report is missing and application integrity was never tested."
+      ]
+    ],
+    "gaps": []
+  }
+]

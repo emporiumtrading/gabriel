@@ -270,6 +270,16 @@ def render_findings(report):
                 + "</p>"
             )
     if report.get("live_handoffs"):
+        from .hunt_followup import outcomes
+
+        answers = outcomes(
+            report["receipts"], report.get("check_sources", {}), report["live_handoffs"]
+        )
+        checks = {
+            c["evidence"][-1]: c
+            for c in report["challenges"]
+            if "new_matches" in c["metrics"] and c["evidence"]
+        }
         out.append("<h2>Specialist requests before each check</h2>")
         if report.get("replayed"):
             out.append(
@@ -292,6 +302,17 @@ def render_findings(report):
                     if requested
                     else "no further request"
                 )
+                if (n, requested) in answers:
+                    source, answer = answers[n, requested]
+                    text += f" for {source}"
+                    if not answer:
+                        text += " · no dedicated check recorded"
+                    elif not report["receipts"][int(answer[1:]) - 1]["rows"]:
+                        text += f" · {answer} returned no rows"
+                    else:
+                        text += f" · checked in {answer}"
+                        if answer in checks:
+                            text += f" · new matches {checks[answer]['metrics']['new_matches']}"
                 out.append(
                     "<li>"
                     + e(sender.replace("_", " ").title() + " · " + text)

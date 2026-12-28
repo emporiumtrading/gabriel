@@ -492,6 +492,7 @@ class Hunt:
         self.focus_size = 0
         self.focus_history = []
         self.live_handoffs = []
+        self.check_sources = {}
         self.follow_requests = []
         self.matched_context = set()
         self.blocked = frozenset(blocked)
@@ -578,16 +579,20 @@ class Hunt:
 
     def template(self, stage, marker, *, include_network=True, include_arrival=True):
         if stage.startswith(follow.PREFIX):
-            target = follow.options(self, token).get(stage)
+            offers = follow.options(self, token)
+            target = offers.get(stage)
             if not target:
                 raise ValueError("unavailable context")
             if stage == follow.PEER_STAGE:
-                return follow.peer_plan(target, marker, PROGRAM)
-            if stage == follow.FLOW_STAGE:
-                return follow.flow_plan(target, marker)
-            pivot = (target["device"], target["at"], "")
-            plan = query("window", marker, pivot)
-            plan.update(stage=stage, target=target, request=target["request"])
+                plan = follow.peer_plan(target, marker, PROGRAM)
+            elif stage == follow.FLOW_STAGE:
+                plan = follow.flow_plan(target, marker)
+            else:
+                pivot = (target["device"], target["at"], "")
+                plan = query("window", marker, pivot)
+                plan.update(stage=stage, target=target, request=target["request"])
+            if self.open_review:
+                plan["sources"] = follow.sources(offers)
             return plan
         if stage == "resources":
             pairs = sorted(
@@ -1001,6 +1006,8 @@ class Hunt:
                     self.focus_history.append(
                         dict(ref=ref, recipient=target["role"], reviewers=reviewers)
                     )
+            if "sources" in plan:
+                self.check_sources[ref] = plan["sources"]
             self.follow_checks.append(check)
             self.follow_requests.append(
                 dict(plan["request"], answer=ref, groups=len(rows))
@@ -1602,6 +1609,7 @@ class Hunt:
             disposition=hunt_challenges.disposition(challenges, incomplete=incomplete),
             proposed=proposed,
             focus_history=self.focus_history,
+            check_sources=self.check_sources,
             **({"live_handoffs": self.live_handoffs} if self.live_handoffs else {}),
             requests=([self.resource_request] if self.resource_request else [])
             + self.requests
@@ -1785,7 +1793,13 @@ def restore_handoff(h, choices, successor, requests):
         or successor not in choices
         or not all(stage.startswith("follow_open_") for stage in choices)
         or type(requests) is not dict
-        or set(requests) != set(event["reviewers"])
+        # Older bundles asked only the owner and original citing specialists.
+        or set(requests)
+        not in (
+            set(event["reviewers"]),
+            set(event["reviewers"])
+            | follow.requesters(h.receipts, h.check_sources, h.live_handoffs),
+        )
     ):
         raise ValueError("Invalid specialist checkpoint")
     offered = [s.removeprefix("follow_open_") for s in choices]
@@ -1854,6 +1868,9 @@ def serve():
                 json.dumps(
                     dict(
                         supervision=h.choices(),
+                        sources=follow.sources(h.ranked_options())
+                        if h.open_review and not h.queue
+                        else {},
                         feedback=last_feedback(h) if h.open_review else None,
                         observations=list(hunt_reasoning.observations(partial))
                         if h.open_review

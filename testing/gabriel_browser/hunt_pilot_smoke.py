@@ -330,6 +330,21 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     "Specialist requests before each check"
                     in panel.locator("#findings").inner_text()
                 )
+                assert all(
+                    set(t["offered"]) == set(r["check_sources"][f"Q{t['size']+1}"])
+                    for t in turns
+                )
+                prior_requests = 0
+                for earlier, later in zip(turns, turns[1:]):
+                    if later["size"] == earlier["size"] + 1:
+                        senders = {
+                            sender
+                            for sender, requested in earlier["requests"].items()
+                            if requested == earlier["selected"]
+                        }
+                        assert senders <= set(later["requests"])
+                        prior_requests += len(senders)
+                print("Returning requests", prior_requests, flush=True)
                 print("In-loop requests", turns, flush=True)
                 if branching:
                     assert any(len(t["offered"]) > 1 for t in turns)
@@ -343,7 +358,19 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
                     item["review"]["role"]
                     for item in returned
                     if item["review"]["opinion"]
-                } == expected_reviewers
+                } == expected_reviewers | {
+                    sender
+                    for t in turns
+                    for sender, role in t["requests"].items()
+                    if role
+                    and role != "unavailable"
+                    and any(
+                        q["stage"] == "follow_open_" + role
+                        and r["check_sources"][q["ref"]][role]
+                        == r["check_sources"][f"Q{t['size']+1}"][role]
+                        for q in r["receipts"][t["size"] :]
+                    )
+                }
                 assert (
                     "Specialist reassessments"
                     in panel.locator("#findings").inner_text()
@@ -378,6 +405,7 @@ def exercise(browser, image, stop=False, transfer=False, supervisor=None):
             assert rebuilt["focus_history"] == r["focus_history"]
             assert rebuilt.get("closing_review") == r.get("closing_review")
             assert rebuilt.get("live_handoffs") == r.get("live_handoffs")
+            assert rebuilt["check_sources"] == r["check_sources"]
             assert rebuilt.get("comparison_review") == r.get("comparison_review")
             assert rebuilt.get("local_comparisons") == r.get("local_comparisons")
             snapshot = offline_report(rebuilt)

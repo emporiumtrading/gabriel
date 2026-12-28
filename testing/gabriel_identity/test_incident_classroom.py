@@ -749,3 +749,69 @@ def test_primary_question_wins_over_background_terms():
         ("Assess a firmware advisory on a library.", "exposure_vulnerability"),
     ]:
         assert lab.select_team([("01", text), ROWS[1]], "alert_triage")[0] == expected
+
+
+@pytest.mark.parametrize(
+    "opening,expected",
+    [
+        (
+            "Tuning the correlation threshold during validation.",
+            "detection_engineering",
+        ),
+        ("An antivirus scanner flagged a binary sample.", "malware_memory_exploit"),
+        ("A deployment pipeline uses a different signer.", "cloud_supply_chain"),
+    ],
+)
+def test_domain_cues_precede_general_investigation(opening, expected):
+    assert (
+        lab.select_team([("01", opening), ROWS[1]], "incident_scoping")[0] == expected
+    )
+
+
+@pytest.mark.parametrize(
+    "followup",
+    [
+        "The run included no reference labels.",
+        "Event payloads expired before review.",
+    ],
+)
+def test_missing_validation_or_correlation_context(monkeypatch, followup):
+    captured = []
+
+    def stop_before_delegation(model, question, observations, gaps, options):
+        captured.extend(gaps)
+        return None, None
+
+    monkeypatch.setattr(lab, "infer", stop_before_delegation)
+    lab.investigate("offline", [ROWS[0], ("02", followup)], [])
+    assert len(captured) == 1 and captured[0].startswith("Record 1:")
+
+
+@pytest.mark.parametrize(
+    "change,expected",
+    [
+        ("verified an approved schedule change", "benign"),
+        ("verified a signed schedule change", "benign"),
+        ("verified an expired approved schedule change", "urgent_inconclusive"),
+        ("verified a pending schedule change", "urgent_inconclusive"),
+        ("verified an unrelated approved shift change", "urgent_inconclusive"),
+        ("verified a schedule change", "urgent_inconclusive"),
+        ("rejected a signed shift change", "urgent_inconclusive"),
+    ],
+)
+def test_previous_schedule_is_not_current_permission(monkeypatch, change, expected):
+    monkeypatch.setattr(lab, "infer", lambda *a: (1, 1))
+    rows = [
+        ("01", "A login occurred outside the former shift."),
+        (
+            "02",
+            f"The owner {change} that matched the user, role and login time exactly.",
+        ),
+    ]
+    assert lab.verify_disposition("local", "benign", rows, []) == expected
+    for term in ("user", "role", "login time"):
+        incomplete = [rows[0], ("02", rows[1][1].replace(term, "location"))]
+        assert lab.verify_disposition("local", "benign", incomplete, []) != "benign"
+    for boundary in ("approved schedule", "current shift", "permitted hours"):
+        active = [("01", f"A login occurred outside the {boundary}."), rows[1]]
+        assert lab.verify_disposition("local", "benign", active, []) != "benign"

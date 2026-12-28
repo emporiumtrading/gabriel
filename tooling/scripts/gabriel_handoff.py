@@ -37,6 +37,9 @@ def consult(model, packet, receipts, check, progress, *, history=()):
         or len(set(event["reviewers"])) != len(event["reviewers"])
     ):
         raise ValueError("Invalid specialist result")
+    returning = packet.get("returning", [])
+    if type(returning) is not list or any(role not in FOCUS for role in returning):
+        raise ValueError("Invalid returning specialist")
     stages = packet["supervision"]
     options = ["no specific request"]
     roles = []
@@ -57,18 +60,28 @@ def consult(model, packet, receipts, check, progress, *, history=()):
             f"{CHECKS[role]} ({counts[0]} nearby tables, {counts[1]} prior windows, "
             f"{counts[2]} prior checks by this role yielding {counts[3]} new matches)"
         )
-    waiting = deferred(history, receipts, roles)
+    waiting = (
+        packet.get("waiting")
+        if packet.get("sources")
+        else deferred(history, receipts, roles)
+    )
     for i, role in enumerate(roles, 1):
-        if role in waiting:
+        if packet.get("sources") and role in (waiting or []):
+            options[i] += " (earlier request still pending for this exact observation)"
+        elif not packet.get("sources") and role in waiting:
             options[
                 i
             ] += " (previously requested role, no subsequent check by this role)"
     requests = {}
-    for role in event["reviewers"]:
+    for role in dict.fromkeys([*event["reviewers"], *returning]):
         check()
         progress(role)
+        reminder = (
+            "This is the result of your earlier request. " if role in returning else ""
+        )
         prompt = (
-            f"You are the {role.replace('_', ' ')} specialist. {LESSONS[role][1]} "
+            reminder
+            + f"You are the {role.replace('_', ' ')} specialist. {LESSONS[role][1]} "
             f"{FOCUS[role]} The last task was to {CHECKS[event['owner']]}. "
             f"It returned {event['matches']} new matches. A match is tentative. "
             "An empty sample cannot rule out activity. Request a check to test "
@@ -129,8 +142,10 @@ def verified(report, turns):
         }
     }
     cited = {e["ref"]: e["reviewers"] for e in report["focus_history"]}
+    from gabriel.identity.hunt_followup import requesters
+
     previous = 0
-    for turn in turns:
+    for index, turn in enumerate(turns):
         if type(turn) is not dict or set(turn) != {
             "size",
             "owner",
@@ -161,7 +176,14 @@ def verified(report, turns):
             or turn["selected"] not in offered
             or receipts[size]["stage"] != PREFIX + turn["selected"]
             or type(turn["requests"]) is not dict
-            or set(turn["requests"]) != {owner, *cited.get(ref, [])}
+            or set(turn["requests"])
+            not in (
+                {owner, *cited.get(ref, [])},
+                {owner, *cited.get(ref, [])}
+                | requesters(
+                    receipts[:size], report.get("check_sources", {}), turns[:index]
+                ),
+            )
             or any(
                 r not in [None, "unavailable", *offered]
                 for r in turn["requests"].values()
@@ -184,3 +206,19 @@ def deferred(history, receipts, offered):
         if target in CHECKS and last.get(target, 0) <= turn["size"]
     }
     return [role for role in offered if role in waiting]
+
+
+def waiting_roles(history, receipts, sources_by_ref, offers):
+    """Keep row references inside the pilot. Send only role-level hints."""
+    from gabriel.identity.hunt_followup import outcomes
+
+    pending = outcomes(receipts, sources_by_ref, history)
+    return [
+        role
+        for role, source in offers.items()
+        if role in CHECKS
+        and any(
+            target == role and previous == source and answer is None
+            for (_, target), (previous, answer) in pending.items()
+        )
+    ]

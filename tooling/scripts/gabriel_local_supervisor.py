@@ -318,6 +318,11 @@ class Supervisor:
                             if stage in cited
                             else ""
                         )
+                        + (
+                            " (earlier request still pending for this exact observation)"
+                            if stage[len(prefix) :] in packet.get("waiting", [])
+                            else ""
+                        )
                     )
                 summary = (
                     " Nearby tables with the same label on the device, prior windows on that device, previous checks by this role, new matches from those checks respectively. "
@@ -570,6 +575,33 @@ def review_returns(model, report, check, progress):
                 raise ValueError("Unknown referring specialist")
             evidence = by_role.setdefault(role, {})
             evidence.setdefault(label, []).append(event["ref"])
+    if report.get("live_handoffs") and report.get("check_sources"):
+        from gabriel.identity.hunt_followup import outcomes
+
+        answers = outcomes(
+            report["receipts"], report["check_sources"], report["live_handoffs"]
+        )
+        for turn in report["live_handoffs"]:
+            for sender, requested in turn["requests"].items():
+                if sender not in FOCUS:
+                    raise ValueError("Unknown requester")
+                if requested in (None, "unavailable"):
+                    continue
+                source, answer = answers[turn["size"], requested]
+                if not answer:
+                    continue
+                result = comparisons[answer, requested]
+                if result.get("conflicts"):
+                    status = "overlapping connections complicate attribution"
+                elif not report["receipts"][int(answer[1:]) - 1]["rows"]:
+                    status = "empty sample"
+                else:
+                    status = "new matches" if result["links"] else "no new match"
+                label = f"Your requested {labels[result['name']]} returned {status}"
+                citations = by_role.setdefault(sender, {}).setdefault(label, [])
+                for ref in (source, answer):
+                    if ref not in citations:
+                        citations.append(ref)
     returned = []
     for role, evidence in by_role.items():
         check()
