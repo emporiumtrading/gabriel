@@ -2965,6 +2965,7 @@ def generated_supervisor(tmp_path,monkeypatch,request):
     queue=tmp_path/"priorities"
     queue.mkdir(mode=0o700)
     monkeypatch.setenv('GABRIEL_HERMES_QUEUE',str(queue))
+    monkeypatch.setenv('GABRIEL_DEVICE_QUEUE',str(queue))
     stop=Event()
     class Generated:
         def choose(self,options,summary,check):
@@ -3012,7 +3013,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert info['local_investigation'] and info['discovery_enabled'] and not info['ai_review_enabled']
         assert info["view_memory_allowed"] is (purpose=="investigation")
         peers.append((tab,info['token']))
-    def capture(index):
+    def capture(index, *, delayed=False):
         tab,token=peers[index]
         text='\t\tHost\tAlert ID\tSeverity\tStatus\n\tfixture-01\tcase-91\t'+('Critical\tOpen\nFailed login: 7' if not index else 'High\tResolved\nMFA disabled')
         text+=('\n\t\tHost\tSeverity\tReachable\tMitigated\n\tfixture-01\tHigh\tYes\tNo'
@@ -3035,6 +3036,20 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         body=dict(context=tab,observation_id=response['result']['observation_id'],snapshot=snapshot)
         code,review,_=extension_call(server,'orientation-review',body,token)
         assert code==200 and review['result']['investigation_views']==[tab['page_url'],dest]
+        if delayed:
+            import os
+            from pathlib import Path
+            from gabriel.identity.hermes_dispatch import publish, read
+            def plan():
+                code, result, _ = extension_call(server, "navigation-plan", dict(context=tab), token)
+                assert code == 200
+                return result["result"]
+            assert "pending_views" not in plan()
+            if generated_supervisor:
+                queue=Path(os.environ["GABRIEL_DEVICE_QUEUE"])
+                job, = (p for p in queue.glob("*.specialist") if read(p)["role"]=="alert_triage")
+                publish(job.with_suffix(".advice"), 1)
+                assert plan()["pending_views"] == [dest]
         assert prepare(dest+'?filter=all')[0]==403
         assert prepare(dest.replace('alerts','traffic'))[0]==403
         code,intent,_=prepare(dest)
@@ -3119,7 +3134,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     code,response,_=extension_call(server,'claim',claim)
     assert code==200
     peers[:]=[(tab,response['result']['token'])]
-    capture(0)
+    capture(0, delayed=True)
     missing={role for role,item in report['roles'].items() if not item['skill']['executed']}
     assert missing
     code,data,_=call(server,path+'/feed',cookie=cookie)

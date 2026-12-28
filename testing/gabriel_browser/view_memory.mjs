@@ -47,3 +47,13 @@ console.log("Coverage memory passed · restart, concurrent writes, scope, Stop, 
 const queue=["first","current","plain","visited","logs","alerts"];
 api.orderPending(queue,1,{visited:"layout"},["outside","alerts","logs","visited","first"]);
 assert.deepEqual(queue,["first","current","alerts","visited","logs","plain"]);
+
+// An answer received after the previous two-page tick may influence its successor.
+const next=["dashboard","alerts","plain","visited","logs","audit"];
+api.applyReviewHints(next,2,{visited:"layout"},["other-tab","dashboard","audit","audit","logs"]);
+assert.deepEqual(next,["dashboard","alerts","audit","visited","logs","plain"]);
+for(const bad of [null,"plain",[{}],Array(21).fill("plain")]) {
+  api.applyReviewHints(next,2,{},bad);
+  assert.deepEqual(next,["dashboard","alerts","audit","visited","logs","plain"]);
+}
+console.log("Delayed review reordered only existing unvisited slots");

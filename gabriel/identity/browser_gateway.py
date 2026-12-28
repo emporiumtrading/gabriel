@@ -182,7 +182,12 @@ class BrowserGateway:
                     raise AccessDenied('navigation_service_required')
                 if operation=='navigation-plan':
                     if set(body)!={'context'}: raise ValueError('invalid_navigation_plan_request')
-                    return self.service.navigation_plan(self._human,self._peer,body['context'])
+                    plan = self.service.navigation_plan(self._human, self._peer, body['context'])
+                    if self.local_room:
+                        hints = self.local_room.pending_routes(self.lease_id)
+                        if hints:
+                            plan = dict(plan, pending_views=hints)
+                    return plan
                 if operation=='navigation-prepare':
                     if set(body)!={'context','request_id','destination_url'} or approved_context(body['context'])!=self.context:
                         raise AccessDenied('gateway_scope_changed')

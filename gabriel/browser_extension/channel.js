@@ -80,6 +80,13 @@ export function orderPending(queue,index,layouts,ordered) {
   slots.forEach((position,i)=>{queue[position]=pending[i];});
 }
 
+// Only permute the still-unvisited portion of this tab's existing queue.
+export function applyReviewHints(queue,start,layouts,hints) {
+  if (!Array.isArray(hints) || hints.length>20 || !hints.every(x=>typeof x==="string")) return;
+  const eligible=[...new Set(hints.filter(url=>queue.includes(url)))];
+  if (eligible.length) orderPending(queue,start-1,layouts,eligible);
+}
+
 const RECOVERY = "gabriel.interruption.";
 export async function recoveryStatus(channels) {
   const active = new Set(channels.map(row => row.session?.marker));
@@ -331,6 +338,8 @@ async function handle(message) {
       const queue=discovery ? [...schedule.queue] : plan.destinations;
       if (session.local_investigation && !discovery) throw new Error("Automatic scope changed.");
       const start=discovery ? schedule.cursor % queue.length : 0;
+      if (discovery && session.local_investigation && !session.ai_review_enabled)
+        applyReviewHints(queue,start,layouts,plan.pending_views);
       let processed=0;
       for (let index=start;index<queue.length;index++) {
         if (discovery && processed>=2) break;

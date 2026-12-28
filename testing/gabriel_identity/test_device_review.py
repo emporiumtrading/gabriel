@@ -37,8 +37,10 @@ def test_revision_and_stop(monkeypatch, tmp_path):
         assert not device.valid(dict(packet, checks=["open website"]))
         assert "SAMPLE" not in json.dumps(packet)
         assert not any(ref in path.read_text() for ref in ids)
-    old = files[0].with_suffix(".advice")
-    ids.append(record(room, 7, "Low alert open"))
+    # Replace the exact source cited by the outstanding detection review.
+    old = room.reviews.pending["detection_engineering"][0].with_suffix(".advice")
+    ids.append(record(room, 3, "Low alert open"))
+    assert not old.with_suffix(".specialist").exists()
     device.publish(old, 0)
     assert not room.read(room.case, ids)["device_reviews"]["results"]
     old.unlink()
@@ -527,3 +529,103 @@ def test_stop_before_challenge_delivery(monkeypatch, tmp_path):
     assert not list(tmp_path.iterdir())
     with pytest.raises(AccessDenied):
         room.read(room.case, refs)
+
+
+def test_inflight_keeps_its_deadline_and_only_its_original_support(tmp_path):
+    from copy import deepcopy
+
+    room, ids = review_case()
+    report = room.read(room.case, ids)
+    worker = device.Reviews(tmp_path)
+    worker.submit(report)
+    role = "dfir_evidence"
+    original = worker.pending[role]
+    other = deepcopy(report)
+    extra = str(uuid4())
+    row = other["roles"][role]
+    for run in [row["skill"], *row["additional_skills"]]:
+        if run["executed"] and run["evidence"]:
+            run["evidence"].append(extra)
+    worker.submit(other)
+    assert extra in worker.bindings[role][1]
+    assert worker.pending[role] == original
+    device.publish(original[0].with_suffix(".advice"), 0)
+    assert worker.matching(other)[role]["evidence"] == original[1]
+    assert worker.matching(report)[role]["evidence"] == original[1]
+    worker.cancel()
+    assert not worker.in_flight and not list(tmp_path.iterdir())
+
+
+def test_delayed_review_steers_an_existing_route_without_recapture(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    evidence = record(room, 1, "Benign detection trial: expected miss, observed match")
+    job = room.reviews.pending["detection_engineering"]
+    dashboard = navigation(2, "dashboard", links=["audit", "monitoring", "delete"])
+    room.record(room.case, **dashboard)
+    room.record(room.case, **navigation(3, "dashboard", links=["exposure"]))
+    assert room.reviews.pending["detection_engineering"] == job
+    assert not room.pending_routes(2)
+    device.publish(job[0].with_suffix(".advice"), 1)
+    assert not room.pending_routes(3)
+    assert not room.pending_routes(99)
+    (url,) = room.pending_routes(2)
+    assert url.endswith("/monitoring")
+    with pytest.raises(AccessDenied):
+        room.authorize(3, url)
+    assert not room.followups
+    room.authorize(2, url)
+    target = navigation(2, "monitoring", "Telemetry missing")
+    room.record(room.case, **target)
+    (q,) = room.followups.values()
+    assert q["evidence"] == [evidence]
+    assert q["returned"] == target["evidence"] and q["checks"]
+    assert not room.pending_routes(2)
+    room.close()
+    with pytest.raises(AccessDenied):
+        room.pending_routes(2)
+    assert not room.tick_questions and not list(tmp_path.iterdir())
+
+
+def test_superseded_delayed_priority_cannot_claim_a_return(monkeypatch, tmp_path):
+    monkeypatch.setenv("GABRIEL_DEVICE_QUEUE", str(tmp_path))
+    room = LocalRoom(uuid4())
+    record(room, 1, "Benign detection trial: expected miss, observed match")
+    room.record(room.case, **navigation(2, "dashboard", links=["monitoring"]))
+    job = room.reviews.pending["detection_engineering"]
+    device.publish(job[0].with_suffix(".advice"), 1)
+    (url,) = room.pending_routes(2)
+    record(room, 1, "Overview")
+    room.authorize(2, url)
+    room.record(room.case, **navigation(2, "monitoring", "Telemetry missing"))
+    assert not room.followups
+    room.close()
+
+
+def test_changed_packet_supersedes_work_even_with_same_evidence(tmp_path):
+    from copy import deepcopy
+
+    room, ids = review_case()
+    report = room.read(room.case, ids)
+    worker = device.Reviews(tmp_path)
+    worker.submit(report)
+    role = "dfir_evidence"
+    old_path, original, _ = worker.pending[role]
+    changed = deepcopy(report)
+    row = changed["roles"][role]
+    row["priority"] = (
+        "review" if row["priority"] == "urgent_review" else "urgent_review"
+    )
+    worker.submit(changed)
+    new_path, refs, _ = worker.pending[role]
+    assert refs == original and new_path != old_path and not old_path.exists()
+    old_reply = old_path.with_suffix(".advice")
+    device.publish(old_reply, 0)
+    assert role not in worker.matching(changed)
+    old_reply.unlink()
+    device.publish(new_path.with_suffix(".advice"), 2)
+    assert worker.matching(changed)[role]["step"] == device.options(role)[2]
+    worker.cancel()
+    assert not list(tmp_path.iterdir())

@@ -1324,8 +1324,9 @@ class LocalRoom:
         self.tab_versions = defaultdict(int)
         self.followups = {}
         self.planned_questions = {}
+        self.tick_questions = {}
 
-    def _questions(self, report, samples):
+    def _questions(self, report, samples, *, arrival=True):
         # Project the return before ranking the next page. Planning may be
         # cancelled, so commit the projection only in record().
         if not self.reviews:
@@ -1341,7 +1342,7 @@ class LocalRoom:
                 continue
             question = dict(old)
             if "returned" not in question:
-                if key[:2] == (item["tab"], item["page"]):
+                if arrival and key[:2] == (item["tab"], item["page"]):
                     question["returned"] = item["evidence"]
                 elif not question.get("challenge") and question not in ready:
                     continue
@@ -1628,10 +1629,43 @@ class LocalRoom:
                 return dict(self.report, device_reviews=advice, model_used=used or self.report["model_used"])
             return self.report
 
+    def pending_routes(self, lease):
+        """Refresh priorities between captures without waiting for another page."""
+        tab = str(lease)
+        with self.lock:
+            self.tick_questions.pop(tab, None)
+            if self.closed:
+                raise AccessDenied("investigation_stopped")
+            routes = self.routes.get(tab)
+            if not self.reviews or not self.report or not routes:
+                return []
+            questions, _ = self._questions(self.report, self.samples, arrival=False)
+            seen = {s["page"] for s in self.samples if s["tab"] == tab}
+            # Do not expose a different lease's routes, questions or evidence.
+            available = [
+                url for url in sorted(routes)
+                if sha256(url.encode()).digest() not in seen
+            ]
+            offered = {}
+            for q in sorted(questions, key=lambda q: (
+                not q.get("handoff"), not q.get("challenge")
+            )):
+                for url in available:
+                    if module_role(url) == q["recipient"]:
+                        offered.setdefault(url, []).append(q)
+            if offered:
+                self.tick_questions[tab] = offered
+            return list(offered)
+
     def authorize(self, lease, url):
         with self.lock:
             if self.closed or url not in self.routes.get(str(lease), ()):
                 raise AccessDenied("investigation_route_not_observed")
+            tab = str(lease)
+            offered = self.tick_questions.get(tab, {}).pop(url, [])
+            if offered:
+                current, _ = self._questions(self.report, self.samples, arrival=False)
+                self._track({"tab": tab}, self.samples, [q for q in offered if q in current], [url])
 
     def close(self):
         with self.lock:
@@ -1642,6 +1676,7 @@ class LocalRoom:
                 self.handoffs.cancel()
             self.followups.clear()
             self.planned_questions.clear()
+            self.tick_questions.clear()
             self.routes.clear()
             self.decisions.clear()
             self.samples = []

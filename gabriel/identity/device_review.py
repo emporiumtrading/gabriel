@@ -239,6 +239,7 @@ class Reviews:
         self.results = {}
         self.bindings = {}
         self.origins = {}
+        self.in_flight = {}
 
     def cancel(self):
         for path, _, _ in self.pending.values():
@@ -247,6 +248,7 @@ class Reviews:
         self.results.clear()
         self.bindings.clear()
         self.origins.clear()
+        self.in_flight.clear()
 
     @staticmethod
     def inputs(report):
@@ -290,27 +292,40 @@ class Reviews:
             support = {c: frozenset(by_name[c]["evidence"]) for c in checks}
             yield role, (packet, refs, support)
 
+    @staticmethod
+    def supported(original, current):
+        packet, _, cited = original
+        return packet == current[0] and all(
+            refs <= current[2].get(name, frozenset()) for name, refs in cited.items()
+        )
+
     def matching(self, report):
         """An open question may outlive additional evidence, never its basis."""
         self.snapshot()
-        ready = {}
-        for role, (packet, _, support) in self.inputs(report):
-            if role not in self.origins:
-                continue
-            original, _, cited = self.origins[role]
-            if packet == original and all(
-                refs <= support[name] for name, refs in cited.items()
-            ):
-                ready[role] = self.results[role]
-        return ready
+        return {
+            role: self.results[role]
+            for role, binding in self.inputs(report)
+            if role in self.origins and self.supported(self.origins[role], binding)
+        }
 
     def submit(self, report):
         ready = self.matching(report)
-        origins = {role: self.origins[role] for role in ready}
-        self.cancel()
-        self.origins = origins
-        for role, binding in self.inputs(report):
-            self.bindings[role] = binding
+        bindings = dict(self.inputs(report))
+        # A busy tab must not continually restart another worker's unchanged
+        # request. Keep the original per-check support and the original deadline.
+        for role in list(self.pending):
+            if role in bindings and self.supported(
+                self.in_flight[role], bindings[role]
+            ):
+                continue
+            discard(self.pending.pop(role)[0])
+            del self.in_flight[role]
+        self.origins = {role: self.origins[role] for role in ready}
+        self.results = {}
+        self.bindings = bindings
+        for role, binding in bindings.items():
+            if role in self.pending:
+                continue
             packet, refs, _ = binding
             if role in ready:
                 # The model saw the same packet. Never attach its response
@@ -321,6 +336,7 @@ class Reviews:
             try:
                 publish(path, packet)
                 self.pending[role] = path, refs, monotonic() + 120
+                self.in_flight[role] = binding
             except OSError:
                 self.results[role] = dict(state="unavailable")
 
@@ -335,7 +351,7 @@ class Reviews:
                 index = read(reply)
                 if type(index) is not int or not 0 <= index < 4:
                     raise ValueError
-                self.origins[role] = self.bindings[role]
+                self.origins[role] = self.in_flight[role]
                 self.results[role] = dict(
                     state="ready", step=options(role)[index], evidence=refs
                 )
@@ -343,6 +359,7 @@ class Reviews:
                 self.results[role] = dict(state="unavailable")
             discard(path)
             del self.pending[role]
+            del self.in_flight[role]
         return dict(pending=len(self.pending), results=dict(self.results))
 
 

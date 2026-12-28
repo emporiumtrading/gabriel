@@ -406,3 +406,9 @@ In a case, open **Review past browser investigations**, select the run and choos
 The report separates specialist concerns and alternative explanations from the observed event order. Its numbered citations resolve to case evidence IDs and capture times in the final section. Host, account and program numbers are local to this snapshot. They cover supported event rows only. A reported association does not establish that an asset was affected. Treat the file as case material because it contains times, activity and evidence identifiers.
 
 The report is regenerated from the current selection of retained views. It can change when new captures arrive or local rules change. It cannot recover live-only model deliberations or independently establish compromise. Source limits, disputed sequences, skipped rows and unavailable checks are flagged where known.
+
+### When a specialist answers between browser checks
+
+New captures can arrive while the on-device reviewer is still working. Gabriel keeps the pending review and its original deadline if the question, priority, conflict state and original evidence for every check still hold. New supporting records never become retroactive citations. If the question changes or the underlying support disappears, the old reply cannot steer a new assignment.
+
+At the next scheduled navigation check, the gateway can suggest previously observed destinations from that tab. The extension reorders only unvisited slots already in its queue from the current cursor onward. A suggestion cannot add a destination or revive a connection. The gateway checks the question again when the tab requests navigation. A visit counts as a cited return only after a matching capture and a specialist check that cites it. If the relevant views have already been visited, pending questions can remain unanswered.
