@@ -16,6 +16,7 @@ def main():
     parser.add_argument(
         "variant",
         choices=[
+            "audit-mixed",
             "audit-approved",
             "audit-denied",
             "audit-unrelated",

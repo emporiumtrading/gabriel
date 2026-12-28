@@ -447,6 +447,15 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     comparison_claims = []
     transfers = []
     transfer_gap = False
+    incomplete_transfers = set()
+
+    def missing_transfer(row):
+        nonlocal transfer_gap
+        try:
+            incomplete_transfers.add(browser_delivery.transfer_key(case, row))
+        except ValueError:
+            transfer_gap = True
+
     span_gap = False
     incomplete_traces = set()
 
@@ -484,7 +493,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     )
             except (ValueError, InvalidIdentityInput, OverflowError):
                 missing_span(row)
-                transfer_gap |= reported_kind == "transfer_record"
+                if reported_kind == "transfer_record":
+                    missing_transfer(row)
                 table_stats["skipped"] += 1
                 continue
             key = sha256((case + "|host|" + host).encode()).digest()
@@ -500,7 +510,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             )
             if not append(fact):
                 missing_span(row)
-                transfer_gap |= reported_kind == "transfer_record"
+                if reported_kind == "transfer_record":
+                    missing_transfer(row)
                 table_stats["skipped"] += 1
                 continue
             keys.add(key)
@@ -713,6 +724,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         table_stats=table_stats,
         transfers=transfers,
         transfer_gap=transfer_gap,
+        incomplete_transfers=sorted(incomplete_transfers),
         reported_events=reported_events,
         span_gap=span_gap,
         incomplete_traces=sorted(incomplete_traces),
@@ -1439,6 +1451,7 @@ def retain_views(samples, *, supporting=()):
         return (
             bool(
                 sample.get("transfers")
+                or sample.get("incomplete_transfers")
                 or sample.get("transfer_gap")
                 or sample.get("has_spans")
                 or sample.get("span_gap")
@@ -1465,6 +1478,7 @@ def retain_views(samples, *, supporting=()):
         retained[-1] = dict(retained[-1], span_evicted=True)
     if (
         lost.get("transfers")
+        or lost.get("incomplete_transfers")
         or lost.get("transfer_gap")
         or lost.get("transfer_evicted")
     ):

@@ -2993,6 +2993,9 @@ def generated_supervisor(tmp_path,monkeypatch,request):
     def transfer_choice(model, observations, check):
         check()
         assert model == "fixture"
+        if observations.get("approval") == "approved":
+            assert observations == dict(sender="sent", receiver="received", approval="approved", bytes="same")
+            return "scope"
         if observations.get("approval") == "denied":
             assert observations == dict(sender="sent", receiver="received", approval="denied", bytes="same")
             return "escalate"
@@ -3084,6 +3087,8 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
             side = 'receiver\treceived' if index else 'sender\tsent'
             text += ('\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes'
                      f'\n\t2025-01-01T00:0{index}:00Z\tfixture-01\tbatch-77\tpackage-96\tdepot-45\tinternal\t{side}\t180')
+            if follow_audit and not delayed:
+                text += "\n" + text.splitlines()[-1].replace("batch-77","batch-82")
         if include_trace:
             text += "\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome\tAccount"
             for minute,category in ([(1,"Process"),(4,"Network")] if index else [(2,"File"),(0,"Authentication")]):
@@ -3131,6 +3136,9 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         if returning:
             text = ("\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes"
                     "\n\t2024-12-31T23:59:00Z\tfixture-01\tbatch-77\tpackage-96\tdepot-45\tinternal\tapproval\tdenied\t0")
+            header,denied = text.splitlines()
+            approved = denied.replace("batch-77","batch-82").replace("denied","approved")
+            text = "\n".join([header,approved,denied])
             code,obs,_=extension_call(server,"observe",dict(payload,sequence=2,content=text,context=updated,request_id=str(uuid4())),token)
             assert code==200
             transfer_refs["Approval"]=obs["result"]["evidence_id"]
@@ -3156,10 +3164,14 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
         assert "ba"*16 not in data
     else:
-        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(distributed) for view in report['sources'][:2])
+        assert all(view['table_stats']['accepted']==3+int(include_delivery)+int(distributed)+int(follow_audit) for view in report['sources'][:2])
         if follow_audit:
-            assert report['sources'][2]['table_stats']['accepted']==1
-            assert report['authorization_checks'][0]['state']=='denied'
+            assert report['sources'][2]['table_stats']['accepted']==2
+            assert [x['state'] for x in report['authorization_checks']]==['denied','approved']
+            assert [x['recommendation'] for x in report['deliveries']]==['escalate','scope']
+            denied,approved=report['deliveries']
+            assert denied['positions'][transfer_refs['Approval']]==[2]
+            assert approved['positions'][transfer_refs['Approval']]==[1]
     for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
         assert report['roles'][role]['skill']['executed']
     handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
@@ -3225,6 +3237,9 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                 assert bool(report["authorization_checks"]) is follow_audit
             else:
                 assert ("Identity follow-up" in surface) is follow_audit
+                if follow_audit:
+                    assert "Validated transfer records 2" in surface and "batch-82" not in surface
+                    assert "Transfer 2" in surface and "approved authorization" in surface
             assert all(x not in surface for x in ("batch-77","package-96","depot-45"))
         for side, ref in transfer_refs.items():
             number = re.search(rf"  {side} \[(\d+)\]", download)[1]

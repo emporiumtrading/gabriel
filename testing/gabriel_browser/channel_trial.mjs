@@ -9,7 +9,12 @@ import {createChannel} from "../../gabriel/browser_extension/channel.js";
 const [variant="denied",queue,priority]=process.argv.slice(2);
 const distributed=["relay","collision","orphan","branching"].includes(variant);
 const timing=["sync","retry","shuffled","reordered"].includes(variant);
-const returning=["audit-approved","audit-denied","audit-unrelated"].includes(variant);
+const mixed=variant==="audit-mixed";
+const jobs=Array.from({length:3},()=>randomUUID());
+const keys=[0,1,2];
+const receivers=[1,2,0];
+const permission=[0,1];
+const returning=mixed||["audit-approved","audit-denied","audit-unrelated"].includes(variant);
 const separate=returning||variant.startsWith("decision-");
 const exercise=separate?variant.slice(9):variant;
 const delivery=returning||["delivered","mismatch","refused","permitted","unverified"].includes(exercise);
@@ -152,6 +157,16 @@ if(delivery){
   sources[0].reference="Archive retention";
   sources[2].metrics="Receipt index";
   sources[2].reference=audit("receiver",exercise==="refused"?"rejected":"received",12,exercise==="mismatch"?size+1:size);
+  if(mixed){
+    for(const list of [keys,receivers,permission]){
+      for(let i=list.length-1;i>0;i--){const j=randomInt(i+1);[list[i],list[j]]=[list[j],list[i]];}
+    }
+    function table(rows){
+      return rows[0].split("\n")[0]+"\n"+rows.map(row=>row.split("\n")[1]).join("\n");
+    }
+    sources[0].traffic=table(keys.map(k=>sources[0].traffic.replace(job,jobs[k])));
+    sources[2].reference=table(receivers.map(k=>sources[2].reference.replace(job,jobs[k])));
+  }
   if(returning){
     sources[0].overview+="\n"+sources[0].traffic;
     sources[0].traffic="Transfer totals";
@@ -160,6 +175,7 @@ if(delivery){
     sources[1].cloud="Policy records";
     const approval=audit("approval",variant==="audit-approved"?"approved":"denied",7,0);
     sources[0].audit=variant==="audit-unrelated"?approval.replace(job,randomUUID()):approval;
+    if(mixed) sources[0].audit=approval.split("\n")[0]+"\n"+permission.map(k=>audit("approval",k?"approved":"denied",7,0).replace(job,jobs[k]).split("\n")[1]).join("\n");
   }
 }
 const tabs=new Map(),visits=[];
@@ -321,6 +337,25 @@ try {
         assert.deepEqual(test.cited.sort((a,b)=>a-b),[a,b].map(x=>({network:1,file:2,process:3,authentication:decisive})[x]).sort((a,b)=>a-b));
       }
     }
+  }else if(mixed){
+    const i=visits.findIndex(([id,page])=>id===0&&page==="audit");
+    assert(i>2&&visits[i][2]);
+    assert.equal(output.ready,13);
+    assert.equal(output.pending,0);
+    assert.equal(output.action,"Prompt review");
+    assert.deepEqual(output.cited,[1,3,i+1]);
+    assert.equal(output.transfer_records.length,3);
+    assert.deepEqual(output.authorization_checks,keys.map(k=>({state:["denied","approved","unanswered"][k],requested:[1,3],returned:i+1})));
+    for(const k of keys){
+      const record=output.transfer_records.find(r=>r.positions["1"][0]===keys.indexOf(k)+1);
+      assert.equal(record.authority,["denied","approved","unknown"][k]);
+      assert.equal(record.choice,["escalate","scope","authority"][k]);
+      assert.deepEqual(record.positions["3"],[receivers.indexOf(k)+1]);
+      if(k===2)assert.equal(record.positions[i+1],undefined);
+      else assert.deepEqual(record.positions[i+1],[permission.indexOf(k)+1]);
+      assert(!report.includes(jobs[k]));
+    }
+    assert(report.includes("Validated transfer records"));
   }else if(returning){
     const visit=visits.findIndex(([id,page])=>id===0&&page==="audit");
     assert(visit>2);

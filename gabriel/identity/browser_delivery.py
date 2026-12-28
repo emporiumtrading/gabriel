@@ -28,6 +28,23 @@ def header(cells):
         return names
 
 
+def transfer_key(case, row):
+    from gabriel.identity import browser_table_facts as tables
+
+    value = row["transfer_id"]
+    if value.lower() in {
+        "default",
+        "system",
+        "generic",
+        "na",
+        "masked",
+        "unavailable",
+        "anonymous",
+    } or not value.strip("0-"):
+        raise ValueError("Missing transfer identifier")
+    return tables.alias(case, "transfer_id", value)
+
+
 def parse(case, row, when):
     from gabriel.identity import browser_table_facts as tables
 
@@ -43,7 +60,7 @@ def parse(case, row, when):
     size = int(row["bytes"])
     if (role == "approval" and size) or (state in {"sent", "received"} and not size):
         raise ValueError("Inconsistent size")
-    for field in ("host", "object_id", "transfer_id", "destination_id"):
+    for field in ("host", "object_id", "destination_id"):
         if row[field].lower() in {
             "default",
             "system",
@@ -65,7 +82,7 @@ def parse(case, row, when):
     )
     utc, host, subjects, _ = event
     record = dict(
-        key=tables.alias(case, "transfer_id", row["transfer_id"]),
+        key=transfer_key(case, row),
         binding=(
             tables.alias(case, "host", host),
             tables.alias(case, "object_id", row["object_id"]),
@@ -84,16 +101,45 @@ def parse(case, row, when):
 def assess(samples):
     groups = defaultdict(list)
     incomplete = []
+    scoped = defaultdict(list)
     for sample in samples:
         if sample.get("transfer_gap"):
             incomplete.append(sample["evidence"])
-        for row in sample.get("transfers", ()):
+        for key in sample.get("incomplete_transfers", ()):
+            scoped[key].append(sample["evidence"])
+        records = sample.get("transfers", ())
+        shared = len({r["key"] for r in records}) > 1
+        for ordinal, row in enumerate(records, 1):
             groups[row["key"]].append(
-                dict(row, tab=sample["tab"], ref=sample["evidence"])
+                dict(
+                    row,
+                    tab=sample["tab"],
+                    ref=sample["evidence"],
+                    position=ordinal if shared else None,
+                )
             )
     evicted = any(s.get("transfer_evicted") for s in samples)
-    results = [compare(rows, incomplete, evicted) for rows in groups.values()]
-    if incomplete and not groups:
+    results = []
+    for number, (key, rows) in enumerate(groups.items(), 1):
+        group = compare(
+            rows, list(dict.fromkeys(incomplete + scoped.get(key, []))), evicted
+        )
+        # Local references count validated transfer records in capture order.
+        # A shared evidence ID alone cannot identify a particular transfer.
+        positions = defaultdict(list)
+        for row in rows:
+            if row["position"]:
+                positions[row["ref"]].append(row["position"])
+        if positions:
+            group["positions"] = dict(positions)
+            group["label"] = f"Transfer {number}"
+            group["summary"] = group["label"] + " · " + group["summary"]
+        results.append(group)
+    # Failed rows with no valid counterpart still represent a coverage gap.
+    unmatched = [
+        ref for key, refs in scoped.items() if key not in groups for ref in refs
+    ]
+    if unmatched or (incomplete and not groups):
         results.append(
             dict(
                 state="incomplete",
@@ -101,7 +147,7 @@ def assess(samples):
                 owner="telemetry_health",
                 summary="Transfer records could not be validated. Check source coverage.",
                 sides={},
-                evidence=incomplete,
+                evidence=list(dict.fromkeys(incomplete + unmatched)),
             )
         )
     return sorted(results, key=lambda x: rank(x))
@@ -236,19 +282,24 @@ FOLLOWUPS = {
 EXPECTED = {"denied": "escalate", "approved": "scope", "unknown": "authority"}
 
 
+def records_for(group, samples):
+    for sample in samples:
+        ref = sample["evidence"]
+        if not any(ref in refs for refs in group["sides"].values()):
+            continue
+        positions = group.get("positions", {}).get(ref)
+        for i, row in enumerate(sample.get("transfers", ()), 1):
+            if positions is None or i in positions:
+                yield row
+
+
 def observations(group, samples):
     if group["state"] not in {"reported_delivery", "interrupted", "disputed"}:
         return
     sides = group["sides"]
     if not {"sender", "receiver"} <= sides.keys():
         return
-    # Do not mix multiple jobs on a shared page. Only review a unique binding.
-    rows = [
-        row
-        for sample in samples
-        if sample["evidence"] in group["evidence"]
-        for row in sample.get("transfers", ())
-    ]
+    rows = list(records_for(group, samples))
     if len({row["key"] for row in rows}) != 1:
         return
     values = {}
@@ -349,22 +400,35 @@ def fingerprint(group, values):
     from hashlib import sha256
     import json
 
-    return sha256(
-        json.dumps([group["state"], group["sides"], values], sort_keys=True).encode()
-    ).hexdigest()
+    data = [group["state"], group["sides"], values]
+    if group.get("positions"):
+        data.append(group["positions"])
+    return sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def decide(groups, samples, ask, cancelled):
+    choices = {}
+    decisions = []
     for group in groups:
         if samples[-1]["evidence"] not in group["evidence"]:
             continue
         values = observations(group, samples)
         if not values:
             continue
-        choice = ask(dict(disposition=values), cancelled)
-        if type(choice) is str and choice in ACTIONS and not cancelled():
-            return dict(binding=fingerprint(group, values), choice=choice)
-        return
+        if cancelled():
+            return
+        # The model only sees these four fields. Reuse equal projections
+        # within this capture while binding each result to its own rows.
+        projection = tuple(sorted(values.items()))
+        if projection not in choices:
+            choices[projection] = ask(dict(disposition=values), cancelled)
+        choice = choices[projection]
+        if cancelled():
+            return
+        if type(choice) is str and choice in ACTIONS:
+            decisions.append(dict(binding=fingerprint(group, values), choice=choice))
+    if decisions:
+        return decisions[0] if len(decisions) == 1 else decisions
 
 
 def replay(groups, samples):
@@ -379,6 +443,15 @@ def replay(groups, samples):
                 .get("supervision", {})
                 .get("transfer_review")
             )
+            if isinstance(decision, list):
+                decision = next(
+                    (
+                        d
+                        for d in decision
+                        if isinstance(d, dict) and d.get("binding") == binding
+                    ),
+                    None,
+                )
             if (
                 not isinstance(decision, dict)
                 or decision.get("binding") != binding
@@ -406,7 +479,7 @@ def replay(groups, samples):
             break
 
 
-def audit_request(groups, samples, tab):
+def pending_audits(groups, samples, tab):
     """Return a local binding, never an identifier or a browser destination."""
     for group in groups:
         if group.get("followup_owner") != "identity_access":
@@ -421,7 +494,13 @@ def audit_request(groups, samples, tab):
             and group.get("recommendation") == "authority"
             and group.get("agreement")
         ):
-            return fingerprint(group, values)
+            yield fingerprint(group, values), group
+
+
+def audit_request(groups, samples, tab):
+    bindings = [k for k, _ in pending_audits(groups, samples, tab)]
+    if bindings:
+        return bindings[0] if len(bindings) == 1 else bindings
 
 
 def audit_returns(groups, samples):
@@ -441,58 +520,62 @@ def audit_returns(groups, samples):
             continue
         previous = assess(prior)
         replay(previous, prior)
-        binding = request.get("binding")
-        if not binding or audit_request(previous, prior, tab) != binding:
-            continue
-        original = next(
-            g
-            for g in previous
-            if g.get("followup_owner") == "identity_access"
-            and fingerprint(g, observations(g, prior)) == binding
-        )
-        refs = original["evidence"]
-        key = next(
-            row["key"] for s in prior if s["evidence"] in refs for row in s["transfers"]
-        )
-        matches = [
-            r
-            for r in sample["transfers"]
-            if r["key"] == key and r["role"] == "approval"
-        ]
-        current = next((g for g in groups if set(refs) <= set(g["evidence"])), None)
-        if not current:
-            continue
-        if not matches:
-            state = "unanswered"
-            detail = "No matching authorization decision was validated on the selected audit page."
-        elif current["state"] != "reported_delivery":
-            state = "withheld"
-            detail = "The authorization check cannot be relied on while transfer records conflict or remain incomplete."
-        elif current["authority"] in {"approved", "denied"} and all(
-            r["state"] == current["authority"] for r in matches
-        ):
-            state = current["authority"]
-            detail = (
-                "The audit page reports "
-                + state
-                + " authorization for the matching delivery. Verify the source and scope."
+        requested = request.get("binding")
+        bindings = requested if isinstance(requested, list) else [requested]
+        for binding, original in pending_audits(previous, prior, tab):
+            if binding not in bindings:
+                continue
+            key = next(records_for(original, prior))["key"]
+            refs = original["evidence"]
+            matches = [
+                r
+                for r in sample["transfers"]
+                if r["key"] == key and r["role"] == "approval"
+            ]
+            current = next(
+                (
+                    g
+                    for g in groups
+                    if set(refs) <= set(g["evidence"])
+                    and any(r["key"] == key for r in records_for(g, samples))
+                ),
+                None,
             )
-        else:
-            state = "unanswered"
-            detail = "The audit page did not establish an authorization decision."
-        yield dict(
-            owner="identity_access",
-            state=state,
-            summary=detail,
-            requested=list(refs),
-            returned=sample["evidence"],
-            evidence=list(
-                dict.fromkeys(
-                    [
-                        *refs,
-                        sample["evidence"],
-                        *(current["evidence"] if state == "withheld" else []),
-                    ]
+            if not current:
+                continue
+            if not matches:
+                state = "unanswered"
+                detail = "No matching authorization decision was validated on the selected audit page."
+            elif current["state"] != "reported_delivery":
+                state = "withheld"
+                detail = "The authorization check cannot be relied on while transfer records conflict or remain incomplete."
+            elif current["authority"] in {"approved", "denied"} and all(
+                r["state"] == current["authority"] for r in matches
+            ):
+                state = current["authority"]
+                detail = (
+                    "The audit page reports "
+                    + state
+                    + " authorization for the matching delivery. Verify the source and scope."
                 )
-            ),
-        )
+            else:
+                state = "unanswered"
+                detail = "The audit page did not establish an authorization decision."
+            yield dict(
+                owner="identity_access",
+                state=state,
+                summary=(current["label"] + " · " if "label" in current else "")
+                + detail,
+                positions=current.get("positions", {}),
+                requested=list(refs),
+                returned=sample["evidence"],
+                evidence=list(
+                    dict.fromkeys(
+                        [
+                            *refs,
+                            sample["evidence"],
+                            *(current["evidence"] if state == "withheld" else []),
+                        ]
+                    )
+                ),
+            )

@@ -73,6 +73,8 @@ def build(run_id, samples, report, recorded):
         )
         for i, entry in enumerate(report["deliveries"], 1):
             lines.append(f'{i}. {entry["summary"]} {cite(entry["evidence"])}')
+            for ref,positions in entry.get("positions",{}).items():
+                lines.append(f'  Validated transfer records {", ".join(map(str,positions))} {cite([ref])}')
             for side, side_refs in entry["sides"].items():
                 lines.append(f"  {side.title()} {cite(side_refs)}")
         if report["deliveries_omitted"]:

@@ -61,7 +61,11 @@ def run():
                             device_reviews=feed,
                             traces=traces,
                             deliveries=[
-                                dict(summary="Matching delivery.", evidence=[REF])
+                                dict(
+                                    summary="Matching delivery.",
+                                    evidence=[REF, target],
+                                    positions={REF: [2], target: [1]},
+                                )
                             ]
                             if checks
                             else [],
@@ -313,6 +317,13 @@ def run():
             "nodes=>nodes.map(a=>a.getAttribute('href'))"
         ) == ["/cases/synthetic/evidence/" + r for r in (REF, target)]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for position, ref in ((2, REF), (1, target)):
+            assert (
+                page.get_by_text(f"Validated transfer records {position}", exact=False)
+                .locator("a")
+                .get_attribute("href")
+                == "/cases/synthetic/evidence/" + ref
+            )
         checks.clear()
         followup.wait_for(state="detached", timeout=8000)
         browser.close()

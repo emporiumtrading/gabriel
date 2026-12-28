@@ -563,3 +563,118 @@ def test_approval_does_not_suppress_separate_urgent_identity_question():
     assert packet["basis"] == "prompt_review"
     assert packet["priority"] == "urgent_review"
     assert "matched_delivery_permission_approved" in packet["checks"]
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_shared_captures_preserve_transfer_identity_after_new_decisions(
+    monkeypatch, reverse
+):
+    from gabriel.identity import hermes_dispatch
+    from gabriel.identity.device_review import Reviews
+    from gabriel.identity.local_investigation import coordinate
+    from test_browser_timing import capture
+
+    room = LocalRoom(uuid4())
+    jobs = [uuid4().hex for _ in range(3)]
+    calls = []
+
+    def request(root, packet, cancelled):
+        if "disposition" in packet:
+            values = packet["disposition"]
+            calls.append(values)
+            return {"approved": "scope", "denied": "escalate", "unknown": "authority"}[
+                values["approval"]
+            ]
+
+    monkeypatch.setattr(hermes_dispatch, "request", request)
+
+    def visit(tab, page, rows):
+        values = capture(room, "unused", 4, "Observed")
+        values.update(
+            lease=tab,
+            content=rows[0].splitlines()[0]
+            + "\n"
+            + "\n".join(r.splitlines()[1] for r in rows),
+        )
+        orientation = values["orientation"]
+        orientation["source_url"] = (
+            orientation["source_url"].rsplit("/", 1)[0] + "/" + page
+        )
+        orientation["supervision"] = room.plan(room.case, [], **values)
+        room.record(room.case, **values)
+        return values["evidence"]
+
+    start = visit("one", "security", [row("sender", "sent", key=job) for job in jobs])
+    end = visit(
+        "two",
+        "security",
+        [row("receiver", "received", 5, key=job) for job in reversed(jobs)],
+    )
+    assert len(calls) == 1
+    assert len(room.report["deliveries"]) == 3
+    assert all(d["recommendation"] == "authority" for d in room.report["deliveries"])
+    audit = capture(room, "x", 1, "Observed")["orientation"]["read_only_candidates"][0]
+    assert room.pending_routes("one") == [audit]
+    room.authorize("one", audit)
+    approvals = [
+        row("approval", decision, 1, "0", job)
+        for job, decision in zip(jobs, ["approved", "denied"])
+    ]
+    approval = visit("one", "audit", approvals[::-1] if reverse else approvals)
+    assert len(calls) == 3
+    assert all(
+        not any(job in str(surface) for job in jobs)
+        for surface in (room.report, render(room), calls)
+    )
+    assert "Validated transfer records" in render(room)
+    assert room.report["incident_brief"]["action"] == "Prompt review"
+    results = room.report["authorization_checks"]
+    assert [x["state"] for x in results] == ["approved", "denied", "unanswered"]
+    assert coordinate(room.case, room.samples)["authorization_checks"] == results
+    for i, check in enumerate(results):
+        assert check["positions"][start] == [i + 1]
+        assert check["positions"][end] == [3 - i]
+        if i < 2:
+            assert check["positions"][approval] == [2 - i if reverse else i + 1]
+        else:
+            assert approval not in check["positions"]
+    packet, _, support = dict(Reviews.inputs(room.report))["identity_access"]
+    assert packet["priority"] == "urgent_review"
+    assert set(packet["checks"]) == {
+        "matched_delivery_permission_" + x for x in ("approved", "denied", "unknown")
+    }
+    assert (
+        support["matched_delivery_permission_denied"]
+        != support["matched_delivery_permission_approved"]
+    )
+    record(room, 4, row("approval", "approved", 1, "0", jobs[1]))
+    checks = room.report["authorization_checks"]
+    assert [c["state"] for c in checks] == ["approved", "withheld", "unanswered"]
+    assert room.report["incident_brief"]["action"] == "Reconcile sources"
+    assert {d.get("recommendation") for d in room.report["deliveries"]} == {
+        "scope",
+        "authority",
+        None,
+    }
+
+
+def test_scoped_corruption_preserves_unrelated_denial_but_not_ambiguous_evidence():
+    room = LocalRoom(uuid4())
+    record(room, 1, row("sender", "sent") + "\n" + row("sender", "sent", key="Job99"))
+    record(
+        room,
+        2,
+        row("receiver", "received", 5)
+        + "\n"
+        + row("receiver", "received", 5, key="Job99"),
+    )
+    approval = record(room, 3, row("approval", "denied", 1, "0"))
+    bad = record(room, 4, row("receiver", "received", 5, "oops", "Job99"))
+    denied, damaged = room.report["deliveries"]
+    assert denied["authority"] == "denied" and bad not in denied["evidence"]
+    assert damaged["state"] == "incomplete" and bad in damaged["evidence"]
+    assert approval not in damaged["evidence"]
+    assert room.report["incident_brief"]["action"] == "Prompt review"
+    record(room, 5, row("receiver", "received", 5, "oops", "redacted"))
+    assert {d["state"] for d in room.report["deliveries"]} == {"incomplete"}
+    assert room.report["incident_brief"]["action"] != "Prompt review"

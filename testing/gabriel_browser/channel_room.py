@@ -128,6 +128,17 @@ def serve(room):
                     )
                     for x in report["authorization_checks"]
                 ],
+                transfer_records=[
+                    dict(
+                        positions={
+                            str(refs.index(k) + 1): v for k, v in d["positions"].items()
+                        },
+                        authority=d["authority"],
+                        choice=d.get("recommendation"),
+                    )
+                    for d in report["deliveries"]
+                    if "positions" in d
+                ],
                 dispositions=[
                     dict(choice=d["recommendation"], agreement=d["agreement"])
                     for d in report["deliveries"]

@@ -279,24 +279,34 @@ class Reviews:
                     SKILLS.get(r["name"]) == role or r["name"] == SKILL_INPUTS[role][0]
                 )
             }
-            # Bind the identity question to a single matched delivery. A new
-            # decision or a withdrawn match invalidates the old model response.
-            delivery = None
+            # Group by measured permission outcome, retaining separate row
+            # support so a shared page cannot mask withdrawn evidence.
+            measured = {}
             if role == "identity_access":
-                delivery = next(
-                    (
+                for state, name in DELIVERY_CHECKS.items():
+                    rows = [
                         d
                         for d in report.get("deliveries", ())
                         if d["state"] == "reported_delivery"
+                        and d["authority"] == state
                         and d["sides"].get("sender")
                         and d["sides"].get("receiver")
                         and d["evidence"]
-                    ),
-                    None,
-                )
-                if delivery:
-                    name = DELIVERY_CHECKS[delivery["authority"]]
-                    by_name = {name: delivery, **by_name}
+                    ]
+                    if rows:
+                        measured[name] = dict(
+                            evidence=list(
+                                dict.fromkeys(
+                                    ref for d in rows for ref in d["evidence"]
+                                )
+                            ),
+                            support=frozenset(
+                                (ref, tuple(d.get("positions", {}).get(ref, ())))
+                                for d in rows
+                                for ref in d["evidence"]
+                            ),
+                        )
+                by_name = {**measured, **by_name}
             if not by_name:
                 continue
             checks = list(by_name)[:4]
@@ -314,8 +324,11 @@ class Reviews:
                 ),
                 conflict=bool(row.get("peer_review", {}).get("disputed")),
             )
-            if delivery:
-                if delivery["authority"] == "denied":
+            if measured:
+                authority = next(
+                    k for k, name in DELIVERY_CHECKS.items() if name in measured
+                )
+                if authority == "denied":
                     packet["priority"] = "urgent_review"
                 elif packet["priority"] not in ("urgent_review", "visibility_gap"):
                     packet["priority"] = "review"
@@ -324,7 +337,7 @@ class Reviews:
                         "denied": "prompt_review",
                         "unknown": "check_scope",
                         "approved": "reported_approved",
-                    }[delivery["authority"]]
+                    }[authority]
             if not valid(packet):
                 continue
             refs = list(
@@ -332,7 +345,12 @@ class Reviews:
             )
             # Preserve which check cited which view, even if the union of
             # references stays the same after an evidence reassignment.
-            support = {c: frozenset(by_name[c]["evidence"]) for c in checks}
+            support = {
+                c: measured[c]["support"]
+                if c in measured
+                else frozenset(by_name[c]["evidence"])
+                for c in checks
+            }
             yield role, (packet, refs, support)
 
     @staticmethod

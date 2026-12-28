@@ -430,8 +430,11 @@ async function casePicker(expected,selectedId) {
         if (r.deliveries?.length) {
           node(panel,"h3","Transfer review");
           node(panel,"p","Separate tabs may mirror one source. Verify provenance before concluding data loss.");
-          for (const item of r.deliveries)
+          for (const item of r.deliveries) {
             cite(node(panel,"p",item.summary),item.evidence);
+            for (const [ref, positions] of Object.entries(item.positions || {}))
+              cite(node(panel,"p","Validated transfer records "+positions.join(", ")),[ref]);
+          }
           for (const check of r.authorization_checks || [])
             cite(node(panel,"p","Identity follow-up · "+check.summary),check.evidence);
           if (r.deliveries_omitted) node(panel,"p",r.deliveries_omitted+" additional transfer groups omitted.");

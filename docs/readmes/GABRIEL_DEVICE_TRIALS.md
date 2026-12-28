@@ -675,7 +675,7 @@ swiftc -parse-as-library tooling/scripts/gabriel_on_device.swift -o "$work/super
 python3 -B -m testing.gabriel_browser.transfer_matrix_mac --model "$work/supervisor"
 ```
 
-The model considers at most one eligible group per new capture. Mixed-job pages, ambiguous outcomes and incomplete evidence can remain under rules-only review. Distinct tabs can mirror one source. Approval scope, independent provenance and actual data loss still require investigation.
+The initial version considered one eligible group per capture and skipped mixed transfers. The mixed-transfer trials below extend that coverage. Ambiguous outcomes and incomplete records can remain under rules-only review. Distinct tabs can mirror one source. Approval scope, independent provenance and actual data loss still require investigation.
 
 ### Did the requested audit page answer Gabriel’s question?
 
@@ -690,3 +690,16 @@ The model considers at most one eligible group per new capture. Mixed-job pages,
 The unrelated denial remains visible as a follow-up that failed to answer the question. Its capture is excluded from the incident decision. The first development run lost the link discovery record and returned 12 reviews. After testing an extra identity event during diagnosis, we removed that event. The final runs used the matched transfer itself to trigger identity review. The case room now prioritizes the discovery view and its return during evidence selection. If the original question cannot be verified from retained evidence, Gabriel withholds the attribution.
 
 The browser transport and permissions were simulated. The scheduler could eventually have visited the audit page through ordinary coverage. These results demonstrate a recorded request, visit and reassessment. They do not isolate acceleration from the hint or establish general navigation ability. The identity specialist receives a fixed description of the measured permission check and chooses a follow-up question. Local code verifies the relationship and binds the citations. A separate Workbench test uses generated supervisor answers for database replay, permission checks and reporting.
+
+### Multiple transfers on the same pages
+
+Run `audit-mixed` with the Mac trial launcher. [Two randomized runs](../../testing/gabriel_browser/exams/device_followups/mixed.json) put three transfers with matching sizes, hosts, times, objects and destinations on the same sender and receiver pages. The driver shuffles each table independently and checks the assignment against its own generated transfer identifiers. The audit page grants one transfer, denies another and omits the third.
+
+| Trial | Denied transfer positions (sender, receiver, audit) | Approved positions | Missing permission positions |
+|---|---|---|---|
+| First | 2, 1, 1 | 1, 3, 2 | 3, 2, absent |
+| Second | 1, 3, 1 | 3, 1, 2 | 2, 2, absent |
+
+Positions count validated transfer records in each capture, starting at one. They are not physical line numbers. Transfer labels are relative to the current report. The room joins records locally and passes the model only the four normalized observations. Identical inputs within a capture share an inference. Each recommendation retains its own capture and record references. The identity reviewer receives permission categories and chooses a follow-up. A late contradiction invalidates the affected recommendation. A malformed record with an identifiable transfer creates a gap for that transfer. An unidentifiable gap still prevents relying on all affected matches.
+
+Both runs returned 13 specialist reviews and 25 captures each. The urgent case recommendation was supported by the denied transfer. The other records required scope and authorization checks. These runs exercise a shared development template and simulated navigation. They do not prove generalization to unseen incidents or a model’s ability to join raw records independently. The existing reporting limit of 32 transfer groups and working set of 24 views still apply.
