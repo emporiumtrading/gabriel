@@ -923,10 +923,40 @@ def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected
             follow_case_link(chat_path+'/activity','Live activity',keyboard_tab=True)
             check_current_tab(chat_path+'/activity')
             loaded('document.getElementById("live-updates")?.hidden===false')
-            cdp.evaluate(session,'(() => { const control = document.getElementById("live-updates"); control.focus(); control.click(); return true; })()')
+            # Observe the original real toggle action for the whole former 150 ms color transition.
+            # A deterministic style gate complements paint-frame sampling on variable refresh rates.
+            def observe_activity_contrast(pressed):
+                sample=cdp.evaluate(session, """(async () => {
+                    const control=document.getElementById("live-updates");
+                    const before=control.getAttribute("aria-pressed");
+                    const checks=[];
+                    const lum=color=>{
+                        const m=color.match(/^rgb\\((\\d+), (\\d+), (\\d+)\\)$/);
+                        if(!m)throw new Error("nonopaque activity button color");
+                        return m.slice(1).map(Number).map(n=>n/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+                            .reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+                    };
+                    const frame=()=>{
+                        const s=getComputedStyle(control),a=lum(s.color),b=lum(s.backgroundColor);
+                        checks.push((Math.max(a,b)+.05)/(Math.min(a,b)+.05));
+                    };
+                    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                    const s=getComputedStyle(control);
+                    const noColorTransition=s.transitionProperty.split(',').every(x=>['none','box-shadow'].includes(x.trim()));
+                    frame();
+                    if(before==="false")control.focus();control.click();
+                    const begin=performance.now();
+                    do {await new Promise(r=>requestAnimationFrame(r));frame();} while(performance.now()-begin<250);
+                    return {before,after:control.getAttribute("aria-pressed"),no_color_transition:noColorTransition,
+                        min_ratio:Math.min(...checks),samples:checks.length};
+                })()""")
+                assert sample['before']==('false' if pressed else 'true') and sample['after']==('true' if pressed else 'false')
+                assert sample['samples']>=3 and sample['no_color_transition'] and sample['min_ratio']>=4.5, 'activity toggle transient contrast'
+                mark(family+':activity-toggle-contrast-'+('on' if pressed else 'off')+' ratio='+str(round(sample['min_ratio'],3))+' samples='+str(sample['samples']))
+            observe_activity_contrast(True)
             loaded('document.getElementById("live-updates-checked").textContent.startsWith("Last checked:")')
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="true"')
-            click(cdp,session,'live-updates')
+            observe_activity_contrast(False)
             assert cdp.evaluate(session,'document.activeElement.id==="live-updates" && document.activeElement.getAttribute("aria-pressed")==="false"')
             # Return from the focused live control via Shift+Tab, before the specialist map.
             follow_case_link(chat_path,'Chat with Gabriel',keyboard_tab=True,reverse=True)
@@ -1416,7 +1446,7 @@ def run_browser(family,executable,output):
                 'visible_tenant_case_task','unchecked_consent_denial','paused_collection_denial','receipt_inspection',
                 'encrypted_receipt','exact_bytes','stop_disconnect','browser_process_relaunch_clears_selection_pairing_preview_and_consent','abrupt_browser_group_exit_clears_authority','abrupt_exit_retains_prior_receipt_without_new_capture','browser_restart_requires_fresh_pairing_for_reselected_url','explicit_server_revocation_after_process_exit','page_has_no_extension_channel','credential_log_exclusion'],
                 'workbench_checks':['responsive_390_and_1280','form_controls_within_viewport','theme_CSP_admission','skip_navigation','current_navigation','private_claim','source_health_screen','accessible_live_activity_focus','case_chat_activity_pairing_links_390_768_1280','case_inventory_to_custody','persisted_case_form','timeline_screen','case_provenance_screen','environment_unknown_state','separate_security_compliance_states','case_assignment','persisted_question','evidence_linked_answer','persisted_telemetry_specialist','local_plan_creation','persisted_local_steps','local_receipt_link','persisted_local_plan_stop','memory_proposal','memory_review','memory_forget','spending_screen','persisted_spending_pause_and_limits','explicit_evidence_view','audit_screen','disconnect_and_cookie_denial','integrated_selected_tab_pairing','keyboard_pairing_consent','keyboard_recovery_link_and_accessibility_names','preapproval_no_upload','integrated_pause_clears_preview_and_consent','integrated_resume_requires_new_preview_and_consent','integrated_evidence_receipt','committed_capture_tls_response_truncated','receipt_reconciliation_without_resending','fresh_consent_after_reconciliation','workbench_server_revocation'],
-                'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
+                'state_contrast_transition_checks':['live_activity_on','live_activity_off'],'test_environment':'isolated generated console; container browser sandbox disabled; no production console/UAT acceptance'}
             (output/(family+'.json')).write_text(json.dumps(report,indent=2))
         except Exception:
             if cdp:
