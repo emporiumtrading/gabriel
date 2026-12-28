@@ -67,6 +67,7 @@ def serve(room):
                 ),
                 decisions=leads,
                 coverage=report["view_coverage"],
+                deliveries=[d["state"] for d in report["deliveries"]],
                 action=brief.get("action"),
                 status=report["attack_status"],
                 cited=[refs.index(r) + 1 for r in brief.get("evidence", [])],
@@ -77,6 +78,7 @@ def serve(room):
                     )
                     for g in brief.get("sequences", [])
                 ],
+                captures=refs,
                 report=build(room.run_id, room.samples, report, len(refs)),
             )
         else:

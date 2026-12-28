@@ -183,6 +183,12 @@ def render(base, report, count):
                     body += f'<p>{group["omitted"]} additional event times omitted.</p>'
         if brief["omitted"]:
             body += f'<p>{brief["omitted"]} additional groups omitted.</p>'
+    if report.get("deliveries"):
+        body += "<h3>Transfer review</h3><p>Separate tabs may mirror one source. Verify provenance before concluding data loss.</p>"
+        for entry in report["deliveries"]:
+            body += f'<p>{escape(entry["summary"])} {cites(entry["evidence"])}</p>'
+        if report["deliveries_omitted"]:
+            body += f'<p>{report["deliveries_omitted"]} additional transfer groups omitted.</p>'
     if report.get("priorities"):
         body += "<h3>Review priorities</h3>"
         for entry in report["priorities"]:

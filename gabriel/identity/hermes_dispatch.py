@@ -42,10 +42,20 @@ def feedback(followups):
     )
 
 
+TRANSFER_GUIDANCE = {
+    "disputed": "Resolve inconsistent transfer records with evidence review.",
+    "incomplete": "Check telemetry coverage for incomplete transfer records.",
+    "interrupted": "Look for independent evidence of retries after a reported interruption.",
+    "unconfirmed": "Seek a separate sender or receipt record before assessing delivery.",
+    "reported_delivery": "Check authorization and scope of reported delivery. Verify source independence.",
+}
+
+
 def validated(packet):
     if type(packet) is not dict or set(packet) - {
         "pending",
         "returns",
+        "transfer",
         "evidence_only",
     } != {
         "options",
@@ -73,6 +83,11 @@ def validated(packet):
         raise ValueError("Invalid context")
     if packet.get("evidence_only", True) is not True:
         raise ValueError("Invalid review focus")
+    if "transfer" in packet and (
+        type(packet["transfer"]) is not str
+        or packet["transfer"] not in TRANSFER_GUIDANCE
+    ):
+        raise ValueError("Invalid transfer state")
     statuses = packet.get("returns", [])
     if (
         type(statuses) is not list
@@ -179,6 +194,8 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            if packet.get("transfer"):
+                summary += ". " + TRANSFER_GUIDANCE[packet["transfer"]]
             if packet.get("evidence_only"):
                 summary += ". Review existing evidence only. Each offered role cited the current view. There are no remaining role-specific links."
             if packet.get("returns"):

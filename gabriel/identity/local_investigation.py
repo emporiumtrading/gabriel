@@ -5,6 +5,7 @@ import os
 from gabriel.identity import (
     hermes_dispatch,
     browser_table_facts,
+    browser_delivery,
     browser_sequences,
     browser_comparisons,
 )
@@ -198,15 +199,23 @@ def visible_rows(content):
         row = line.lstrip("\t")
         prefix = len(line) - len(row)
         if prefix not in (1, 2) or len(row) > 1024:
+            if header and kind == "transfer_record" and prefix == 1:
+                yield "transfer_gap", {}
             header = None
             continue
         cells = [x.strip().lower() for x in row.split("\t")]
         if not 2 <= len(cells) <= 16 or any(
             not x or len(x) > 160 or not x.isprintable() for x in cells
         ):
+            if header and kind == "transfer_record" and prefix == 1:
+                yield "transfer_gap", {}
             header = None
             continue
         if prefix == 2:
+            header = browser_delivery.header(cells)
+            if header:
+                kind = "transfer_record"
+                continue
             extended = browser_table_facts.header(cells)
             if extended:
                 kind, header = extended
@@ -218,6 +227,8 @@ def visible_rows(content):
             kind = None
             names = [COLUMN_ALIASES.get(x, x) for x in cells]
             header = names if len(names) == len(set(names)) else None
+        elif header and kind == "transfer_record" and len(cells) != len(header):
+            yield "transfer_gap", {}
         elif header and len(cells) == len(header):
             fields = dict(zip(header, cells))
             if kind:
@@ -227,7 +238,7 @@ def visible_rows(content):
                         field.endswith("_id")
                         or field == "target_entity"
                         or (
-                            kind == "console_activity"
+                            kind in {"console_activity", "transfer_record"}
                             and field in {"account", "program"}
                         )
                     ):
@@ -411,13 +422,30 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     table_stats = dict(accepted=0, skipped=0)
     reported_events = []
     comparison_claims = []
+    transfers = []
+    transfer_gap = False
     for reported_kind, row in visible_rows(content):
-        if reported_kind == "console_activity":
+        if reported_kind == "transfer_gap":
+            transfer_gap = True
+            table_stats["skipped"] += 1
+            continue
+        if reported_kind in {"console_activity", "transfer_record"}:
             try:
-                utc, host, subjects, data = browser_table_facts.event_row(
-                    case, row, when
-                )
+                if reported_kind == "transfer_record":
+                    if len(transfers) >= 64:
+                        raise ValueError("Transfer record limit")
+                    claim, event = browser_delivery.parse(case, row, when)
+                    transfers.append(claim)
+                    if claim["role"] != "sender":
+                        table_stats["accepted"] += 1
+                        continue
+                    utc, host, subjects, data = event
+                else:
+                    utc, host, subjects, data = browser_table_facts.event_row(
+                        case, row, when
+                    )
             except (ValueError, InvalidIdentityInput, OverflowError):
+                transfer_gap |= reported_kind == "transfer_record"
                 table_stats["skipped"] += 1
                 continue
             key = sha256((case + "|host|" + host).encode()).digest()
@@ -432,6 +460,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 id=str(uuid5(UUID(evidence), "activity/" + str(len(facts)))),
             )
             if not append(fact):
+                transfer_gap |= reported_kind == "transfer_record"
                 table_stats["skipped"] += 1
                 continue
             keys.add(key)
@@ -642,6 +671,8 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     return dict(
         overview=overview,
         table_stats=table_stats,
+        transfers=transfers,
+        transfer_gap=transfer_gap,
         reported_events=reported_events,
         comparison_claims=comparison_claims,
         table_states=table_states,
@@ -1219,8 +1250,10 @@ def coordinate(case, samples):
     findings = browser_sequences.reconstruct(samples, include_witnesses=True)
     comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
+    deliveries = browser_delivery.assess(samples)
     event_questions = (
-        [
+        list(browser_delivery.questions(deliveries[:8]))
+        + [
             dict(
                 owner=c["owner"],
                 state="check_scope",
@@ -1235,12 +1268,15 @@ def coordinate(case, samples):
     )[:16]
     priorities = review_priorities(samples, event_questions=event_questions)
     return dict(
+        deliveries=deliveries[:32],
+        deliveries_omitted=max(0, len(deliveries) - 32),
         comparisons=comparisons[:32],
         comparisons_omitted=max(0, len(comparisons) - 32),
         incident_brief=browser_sequences.brief(
             findings,
             priorities,
             conflicts
+            + [d for d in deliveries if d["state"] == "disputed"]
             + [
                 c
                 for c in comparisons
@@ -1319,6 +1355,7 @@ def retain_views(samples, *, supporting=()):
         unique = sum(occurrences[x] == 1 for x in features[i])
         linked = any(len(sites[k]) > 1 for k in sample["keys"])
         return (
+            bool(sample.get("transfers") or sample.get("transfer_gap")),
             unique,
             sample["evidence"] in supporting,
             linked,
@@ -1328,12 +1365,23 @@ def retain_views(samples, *, supporting=()):
         )
 
     victim = min((i for i, s in enumerate(samples) if i != latest[s["tab"]]), key=loss)
-    return samples[:victim] + samples[victim + 1 :]
+    retained = samples[:victim] + samples[victim + 1 :]
+    # A lost contradiction must never upgrade a delivery into a match.
+    lost = samples[victim]
+    if (
+        lost.get("transfers")
+        or lost.get("transfer_gap")
+        or lost.get("transfer_evicted")
+    ):
+        retained[-1] = dict(retained[-1], transfer_evicted=True)
+    return retained
 
 
 def update_views(samples, item, *, supporting=()):
     key = item["tab"], item["page"]
     prior = [s for s in samples if (s["tab"], s["page"]) != key]
+    if any(s.get("transfer_evicted") for s in samples):
+        item = dict(item, transfer_evicted=True)
     return retain_views(prior + [item], supporting=supporting)
 
 
@@ -1580,6 +1628,11 @@ class LocalRoom:
             last=[last] if last else [],
             conflict=bool(report["alert_conflicts"]),
         )
+        for group in report.get("deliveries", ()):
+            if item["evidence"] in group["evidence"]:
+                packet["transfer"] = group["state"]
+                packet["conflict"] |= group["state"] == "disputed"
+                break
         if focus == "evidence":
             packet["evidence_only"] = True
         if relevant:

@@ -2982,13 +2982,14 @@ def generated_supervisor(tmp_path,monkeypatch,request):
 
 
 @pytest.mark.parametrize("purpose",["investigation","performance_test"])
-@pytest.mark.parametrize("include_trace",[False,True])
-def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace):
+@pytest.mark.parametrize("include_trace,include_delivery",[(False,False),(True,False),(False,True)])
+def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context,payload,purpose,include_trace,include_delivery):
     case=cases.create_case(tenant.token,'Generated case fixture',purpose=purpose)
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN,call as extension_call
     cookie,csrf_token,_=connect(server)
     path='/cases/'+str(case['id'])+'/connect-tab'
     csrf={'csrf':csrf_token}
+    transfer_refs = {}
     peers=[]
     assert call(server,path+'/feed',cookie=cookie)[0]==403
     status,html,_=call(server,path,cookie=cookie)
@@ -3021,12 +3022,18 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
                if not index else
                '\n\t\tHost\tResponse check\tPassed\n\tfixture-01\tDependencies\tNo'
                '\n\t\tHost\tRecovery check\tResult\tBaseline\n\tfixture-01\tRestore\tFail\tStale')
+        if include_delivery:
+            side = 'receiver\treceived' if index else 'sender\tsent'
+            text += ('\n\t\tTimeGenerated\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes'
+                     f'\n\t2025-01-01T00:0{index}:00Z\tfixture-01\tbatch-77\tpackage-96\tdepot-45\tinternal\t{side}\t180')
         if include_trace:
             text+='\n\t\tHost\tTrace ID\tTimestamp\tCategory\tOutcome'
             for minute,category in ([(1,"Process"),(4,"Network")] if index else [(2,"File"),(0,"Authentication")]):
                 text+=f'\n\tfixture-01\t{"ba"*16}\t2025-01-01T00:0{minute}:00Z\t{category}\tObserved'
         code,response,_=extension_call(server,'observe',dict(payload,content=text,context=tab,request_id=str(uuid4())),token)
         assert code==200
+        if include_delivery:
+            transfer_refs["Receiver" if index else "Sender"] = response["result"]["evidence_id"]
         dest=tab['page_url'].replace('/security','/alerts')
         def prepare(url):
             return extension_call(server,'navigation-prepare',dict(context=tab,request_id=str(uuid4()),destination_url=url),token)
@@ -3072,7 +3079,7 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
         assert [step["category"] for step in sequence["steps"]]==["authentication","process","file","network"]
         assert "ba"*16 not in data
     else:
-        assert all(view['table_stats']['accepted']==3 for view in report['sources'])
+        assert all(view['table_stats']['accepted']==3+int(include_delivery) for view in report['sources'])
     for role in ('cloud_supply_chain','exposure_vulnerability','response_remediation','recovery_learning'):
         assert report['roles'][role]['skill']['executed']
     handoff=next(x for x in report['exchanges'] if x['sender']=='exposure_vulnerability')
@@ -3105,6 +3112,15 @@ def test_scoped_local_case_room(cases,tenant,generated_supervisor,server,context
     assert not any(secret in download for secret in ('fixture-01','case-91','ba'*16))
     if include_trace:
         assert 'Host 1' in download and 'trace identifier' in download
+    if include_delivery:
+        assert report["deliveries"][0]["state"] == "reported_delivery"
+        for surface in (data,review,download):
+            assert "matching delivery (internal scope)" in surface
+            assert all(x not in surface for x in ("batch-77","package-96","depot-45"))
+        for side, ref in transfer_refs.items():
+            number = re.search(rf"  {side} \[(\d+)\]", download)[1]
+            assert f"\n[{number}] {ref} · captured" in download
+            assert report["deliveries"][0]["sides"][side.lower()] == [ref]
     assert call(server,link+'/report',csrf,cookie=cookie)[0]==403
     if include_trace:
         assert "ba"*16 not in review and 'Same host and trace identifier' in review

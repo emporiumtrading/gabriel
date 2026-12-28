@@ -63,6 +63,23 @@ def build(run_id, samples, report, recorded):
         lines.append("  Alternative to check · " + report["roles"][name]["challenge"])
     lines.append("No containment or external notification is performed by this report.")
 
+    if report.get("deliveries"):
+        lines.extend(
+            [
+                "",
+                "Transfer review",
+                "Separate tabs may mirror one source. Verify provenance before concluding data loss.",
+            ]
+        )
+        for i, entry in enumerate(report["deliveries"], 1):
+            lines.append(f'{i}. {entry["summary"]} {cite(entry["evidence"])}')
+            for side, side_refs in entry["sides"].items():
+                lines.append(f"  {side.title()} {cite(side_refs)}")
+        if report["deliveries_omitted"]:
+            lines.append(
+                f'{report["deliveries_omitted"]} additional transfer groups omitted.'
+            )
+
     lines.extend(["", "Reported observations and open questions"])
     for item in report["priorities"]:
         owner = item["owner"].replace("_", " ").title()

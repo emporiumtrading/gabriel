@@ -7,7 +7,8 @@ import {once} from "node:events";
 import {createChannel} from "../../gabriel/browser_extension/channel.js";
 
 const [variant="denied",queue,priority]=process.argv.slice(2);
-assert(["denied","disputed","blocked","vault"].includes(variant));
+const delivery=["delivered","mismatch","refused","permitted"].includes(variant);
+assert(delivery||["denied","disputed","blocked","vault"].includes(variant));
 const extra=[];
 for(const [dir,name] of [[queue,"DEVICE"],[priority,"HERMES"]]) {
   if(!dir) continue;
@@ -46,7 +47,7 @@ const sources=[
   {overview:"Warehouse inventory",assets:"Current holdings",audit:change+"Yes",history:event("Authentication",1,"Success"),reports:"Weekly summary",details:"Source inventory",traffic:"Overview",alerts:"Overview",trends:"Quarterly chart",metrics:"Archive index",reference:finalRecord},
   {overview:"Batch processing",logs:event("File",6),events:event("Process",4),cloud:"Overview",policies:"Overview",devices:"Overview"}
 ];
-if (variant==="vault"){
+if (variant==="vault"||delivery){
   const archive="unit-"+randomUUID().slice(0,8);
   const source="\t\tHost\tLog source\tCoverage\n\t"+archive+"\tJournal\t";
   sources[0].overview+="\n"+source+"Available";
@@ -62,6 +63,19 @@ if (variant==="vault"){
     detections:"Benign detection trial: expected miss, observed match",
     endpoints:"Memory dump SHA256: "+randomUUID().replaceAll("-","").repeat(2)
   });
+}
+const job=randomUUID();
+if(delivery){
+  const size=randomInt(5000,900000);
+  function audit(side,result,minute,bytes){
+    return "\t\tEvent time\tHost\tTransfer ID\tObject ID\tDestination ID\tDestination scope\tRecord type\tOutcome\tBytes\ttrace.id\n\t"+
+      ["2026-02-01T16:"+String(offset+minute).padStart(2,"0")+":00Z",host,job,"bundle-"+offset,"store-"+offset,"external",side,result,bytes,trace].join("\t");
+  }
+  sources[0].traffic=audit("sender",variant==="refused"?"blocked":"sent",10,size);
+  sources[1].cloud=audit("approval",variant==="permitted"?"approved":"denied",7,0);
+  sources[0].reference="Archive retention";
+  sources[2].metrics="Receipt index";
+  sources[2].reference=audit("receiver",variant==="refused"?"rejected":"received",12,variant==="mismatch"?size+1:size);
 }
 const tabs=new Map(),visits=[];
 const expiry=new Date(Date.now()+600000).toISOString();
@@ -149,15 +163,27 @@ try {
     if(!output.pending)break;
     await new Promise(resolve=>setTimeout(resolve,250));
   }while(Date.now()<limit);
-  const {report,...evidence}=output;
+  const {report,captures,...evidence}=output;
   console.log(JSON.stringify({variant,visits,...evidence}));
   assert(!report.includes(host)&&!report.includes(trace));
   assert.equal(output.status,"unknown");
-  assert.deepEqual(output.coverage,{candidates:variant==="vault"?20:15,uncaptured:0,unassigned:0,roles:{}});
-  const decisive=visits.findIndex(([id,page])=>id===0&&page==="reference")+1;
+  assert.deepEqual(output.coverage,{candidates:delivery?22:variant==="vault"?20:15,uncaptured:0,unassigned:0,roles:{}});
+  const decisive=visits.findIndex(([id,page])=>id===(delivery?2:0)&&page==="reference")+1;
   assert(decisive>0);
   for(const t of tabs.values())assert.equal(t.data.monitoring.captures,Object.keys(sources[t.id]).length);
-  if(variant==="vault"){
+  if(delivery){
+    assert(!report.includes(job));
+    if(queue) assert.equal(output.ready,13);
+    assert.equal(output.pending,0);
+    assert.deepEqual(output.deliveries,[{delivered:"reported_delivery",permitted:"reported_delivery",refused:"interrupted",mismatch:"disputed"}[variant]]);
+    const receiver=report.match(/Receiver \[(\d+)\]/);
+    assert(receiver);
+    assert(report.includes("\n["+receiver[1]+"] "+captures[decisive-1]+" · captured"));
+    assert.equal(output.action==="Prompt review",variant==="delivered");
+    if(variant==="mismatch")assert.equal(output.action,"Reconcile sources");
+    if(variant==="delivered")assert(output.cited.includes(decisive));
+    if(variant==="permitted")assert(report.includes("authorization is approved"));
+  }else if(variant==="vault"){
     assert.equal(output.action,"Prompt review");
     assert(output.cited.includes(decisive));
     assert(report.includes("Sensor delivery stale"));

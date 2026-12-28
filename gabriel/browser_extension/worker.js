@@ -427,6 +427,13 @@ async function casePicker(expected,selectedId) {
           }
           if (brief.omitted) node(panel,"p",brief.omitted+" additional groups omitted.");
         }
+        if (r.deliveries?.length) {
+          node(panel,"h3","Transfer review");
+          node(panel,"p","Separate tabs may mirror one source. Verify provenance before concluding data loss.");
+          for (const item of r.deliveries)
+            cite(node(panel,"p",item.summary),item.evidence);
+          if (r.deliveries_omitted) node(panel,"p",r.deliveries_omitted+" additional transfer groups omitted.");
+        }
         if (r.priorities?.length) {
           node(panel,"h3","Review priorities");
           for (const item of r.priorities)
@@ -435,7 +442,7 @@ async function casePicker(expected,selectedId) {
         node(panel,"h3","Across tabs");
         for (const c of r.alert_conflicts||[]) cite(node(panel,"p",c.challenge),c.evidence);
         if (r.comparisons_omitted) node(panel,"p",r.comparisons_omitted+" additional comparisons omitted.");
-        if (!r.correlations.length && !r.comparisons?.length) node(panel,"p","No shared identifiers observed yet.");
+        if (!r.correlations.length && !r.comparisons?.length && !r.deliveries?.length) node(panel,"p","No shared identifiers observed yet.");
         for (const c of r.correlations) cite(node(panel,"p",c.distinct_sites+" sites · "+c.challenge),c.evidence);
         if (r.device_reviews) {
           const {pending,results}=r.device_reviews;

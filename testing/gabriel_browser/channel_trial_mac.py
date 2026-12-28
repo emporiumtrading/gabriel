@@ -13,7 +13,19 @@ from tooling.scripts.gabriel_local_supervisor import Supervisor
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("variant", choices=["denied", "disputed", "blocked", "vault"])
+    parser.add_argument(
+        "variant",
+        choices=[
+            "denied",
+            "disputed",
+            "blocked",
+            "vault",
+            "delivered",
+            "mismatch",
+            "refused",
+            "permitted",
+        ],
+    )
     parser.add_argument("--image", required=True)
     parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--reviewer", required=True, type=Path)

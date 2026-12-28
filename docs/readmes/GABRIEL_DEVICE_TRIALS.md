@@ -561,3 +561,26 @@ python3 -B -m testing.gabriel_browser.channel_trial_mac vault --image "$HERMES_I
 ```
 
 The targeted nine unit files passed 167 checks. The first integration run caught a missing-skill count polluted by uncaptured areas and unsolicited duplicate navigation hints. All eight unchanged Workbench checks passed after both corrections. Mobile layout, package verification, view memory, picker and parallel review checks passed.
+
+### Distinguishing delivery from attempted activity
+
+[Four scheduled trials](../../testing/gabriel_browser/exams/device_followups/delivery.json) used three simulated tabs, 25 captures each and the local supervisor and reviewer. All 22 linked views were captured in each run. Each produced 17 lead selections, eight captures without a lead and 13 ready specialist reviews. The recipient record was behind an index on a third tab. The harness verifies the report citation against the receipt ID, because working-set selection can change evidence numbering.
+
+| Synthetic records | Transfer assessment | Case brief |
+|---|---|---|
+| Different byte counts | Disputed | Reconcile sources |
+| Block and rejection | Interrupted | Reconcile sources |
+| Matching records with approval | Reported delivery | Reconcile sources |
+| Matching records with denial | Reported delivery | Prompt review |
+
+The shared background includes conflicting sensor coverage. Resolving the transfer alone does not resolve the case. Other specialist concerns can independently warrant prompt review in the full report. Compromise stayed unknown throughout. The model chooses among available roles using fixed state guidance. Local code compares claims, sets escalation and writes the report. The tests measure collaboration with those rules. They do not establish independent model reasoning or a true positive rate. No model weights changed.
+
+Use the same Mac command above with `mismatch`, `refused`, `permitted` or `delivered`. The labels stay in the driver. The room receives only visible synthetic evidence and ordinary navigation context. The offline test file `test_browser_delivery.py` also runs 78 permutations across six outcomes without models. All variants are now regression material.
+
+#### Supported evidence and limits
+
+The table requires Event time with zone, Host (originating workload on every side), Transfer ID, Object ID, Destination ID, Destination scope, Record type, Outcome and Bytes. Account and Trace ID are optional. Scope can be internal, external or unknown. Sender states are sent, pending, failed or blocked. Receiver states are received or rejected. Approval states are approved, denied or unknown with zero bytes. Only the sender contributes a network observation to chronology. Receipt and approval rows cannot create extra network events.
+
+A reported delivery requires matching case-local bindings, positive equal counts, distinct tab leases and a receipt within 15 minutes of sending. This interval is a conservative matching heuristic. It does not end navigation. Separate leases may mirror the same source. Contradictions, conflicting actors and approvals issued after sending require reconciliation. Missing or stale matches remain unconfirmed. A denial with a matching delivery prompts manual verification. There is no automated containment, attribution or conclusion of data loss.
+
+The room keeps 24 views. Losing a transfer view through capacity eviction or encountering invalid rows in a recognized table suppresses positive matches conservatively. Each view admits up to 64 claims. The report displays up to 32 groups with an omission count and uses up to eight groups for follow-up priorities. Unsupported layouts and invisible records remain outside coverage. A later capture of the same page replaces its earlier snapshot. Verify original evidence when assessing changes over time.
