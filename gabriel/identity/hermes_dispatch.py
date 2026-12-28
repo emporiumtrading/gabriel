@@ -1,4 +1,5 @@
 """Bounded, local-only role selection. The worker cannot supply a tool or URL."""
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -82,6 +83,65 @@ def transfer_prompt(options, observations):
     ))
 
 
+@lru_cache(maxsize=1)
+def catalog_checks():
+    # The local supervisor also runs outside the service image. Read only the
+    # packaged skill registry here, without importing database dependencies.
+    rows = json.loads(Path(__file__).with_name("skill_roadmap.json").read_bytes())["skills"]
+    return {row["accepted_implementation"].split(":")[-1]: row["owner_specialist"]
+            for row in rows if row["owner_specialist"] in ROLES}
+
+
+def cited_checks(report, evidence):
+    return sorted({check["name"] for owner, role in report["roles"].items()
+                   for check in role["additional_skills"]
+                   if check["executed"] and evidence in check["evidence"]
+                   and check["name"] != "audit_provenance" and catalog_checks().get(check["name"]) == owner})
+
+
+SIGNALS = {
+    "reported_unresolved_high_or_critical_count": "unresolved high severity alert",
+    "reported_adverse_state_count": "degraded telemetry source health",
+    "reported_outside_tolerance_count": "source outside tolerance",
+    "reported_false_negative_count": "missed positive test",
+    "conflicting_trial_count": "conflicting trial outcomes",
+    "incomplete_check_count": "incomplete response check",
+    "enabled_unused_90_day_count": "enabled dormant account",
+    "unverified_clock_count": "unverified clock",
+    "verification_incomplete": "incomplete source verification",
+}
+
+
+def check_signals(report, names, evidence):
+    # Do not ascribe a case-wide metric to the most recent page.
+    return {check["name"]: sorted(key for key in SIGNALS if check["metrics"].get(key, 0) > 0)
+            for role, result in report["roles"].items() for check in result["additional_skills"]
+            if check["name"] in names and catalog_checks()[check["name"]] == role
+            and check["executed"] and check["evidence"] == [evidence]}
+
+
+def bind_checks(packet, names, report, evidence):
+    owners = catalog_checks()
+    packet["options"] = sorted({owners[name] for name in names})
+    signals = check_signals(report, names, evidence)
+    packet.update(cited_checks=names, check_signals=signals)
+    # Keep every eligible specialist and issue in a crowded view. Use
+    # role-level summaries when named checks would exceed the local frame.
+    if len(names) > len(ROLES) or len(json.dumps(packet).encode()) > 4096:
+        packet.pop("cited_checks")
+        packet.pop("check_signals")
+        packet["role_signals"] = {
+            role: sorted({code for name, codes in signals.items() if owners[name] == role for code in codes})
+            for role in packet["options"]
+        }
+
+
+def valid_signals(group):
+    return (type(group) is list and len(group) <= len(SIGNALS)
+            and all(type(code) is str and code in SIGNALS for code in group)
+            and group == sorted(set(group)))
+
+
 def validated(packet):
     if type(packet) is dict and set(packet) == {"operation_observation"}:
         code = packet["operation_observation"]
@@ -131,6 +191,9 @@ def validated(packet):
         "returns",
         "transfer",
         "transfer_context",
+        "cited_checks",
+        "check_signals",
+        "role_signals",
         "trace_state",
         "timing",
         "evidence_only",
@@ -158,6 +221,24 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "role_signals" in packet:
+        groups = packet["role_signals"]
+        if (type(groups) is not dict or set(groups) != set(packet["options"])
+                or any(not valid_signals(group) for group in groups.values()) or packet["conflict"]
+                or packet.keys() - {"options", "prior", "gaps", "last", "conflict", "role_signals"}):
+            raise ValueError("Invalid grouped checks")
+    if "cited_checks" in packet or "check_signals" in packet:
+        names = packet.get("cited_checks")
+        signals = packet.get("check_signals")
+        if (type(names) is not list or not 1 <= len(names) <= len(ROLES)
+                or any(type(name) is not str or name not in catalog_checks() or name == "audit_provenance"
+                       for name in names)
+                or names != sorted(set(names)) or packet["conflict"]
+                or type(signals) is not dict or not set(signals).issubset(names)
+                or any(not valid_signals(group) for group in signals.values())
+                or set(packet["options"]) != {catalog_checks()[name] for name in names}
+                or packet.keys() - {"options", "prior", "gaps", "last", "conflict", "cited_checks", "check_signals"}):
+            raise ValueError("Invalid specialist checks")
     if "outcome_change" in packet:
         from gabriel.identity.role_lessons import OUTCOME_CHECKS
         category = packet["outcome_change"]
@@ -373,7 +454,7 @@ def serve(root, supervisor, stop):
                 continue
             options = packet["options"]
             # The order of links on a console is not evidence of ownership.
-            if "question" in packet or "outcome_change" in packet or "transfer_context" in packet:
+            if {"question", "outcome_change", "transfer_context", "cited_checks"}.intersection(packet):
                 options = sorted(options)
 
             def labels(key):
@@ -424,6 +505,25 @@ def serve(root, supervisor, stop):
                     "An open question is a routing priority only and requires fresh evidence. "
                     "Question owners among the available specialists: " + labels("pending") + "."
                 )
+            if "role_signals" in packet:
+                options = sorted(options)
+                observations = "; ".join(role.replace("_", " ") + " reports " +
+                    (", ".join(SIGNALS[code] for code in packet["role_signals"][role]) or "routine review")
+                    for role in options)
+                summary = ("Choose a lead for a read-only evidence review. Prioritize reported issues "
+                           "over routine checks. Current reviews: " + observations)
+            if "cited_checks" in packet:
+                from gabriel.identity.role_lessons import describe
+                duties = "; ".join(describe(role) + " checked " + ", ".join(
+                    name.replace("_", " ") for name in packet["cited_checks"] if catalog_checks()[name] == role
+                ) for role in options)
+                issues = sorted({catalog_checks()[name].replace("_", " ") + " reports " + SIGNALS[key]
+                                 for name, codes in packet["check_signals"].items() for key in codes})
+                summary = ("Choose a lead for a read-only evidence review. Several specialists checked "
+                           "this capture. A check name describes work performed, not its outcome. Prioritize the specialist reporting an issue over routine verification. "
+                           "No check alone proves compromise. Available reviews: " + duties
+                           + ". Current issues: " + ("; ".join(issues) or "no specific issue supplied")
+                           + ". Who should investigate first?")
             if "transfer_context" in packet:
                 observations = packet["transfer_context"]
                 if (not packet.keys() & {"returns", "linked_use", "mapping", "token_review", "timing", "trace_state", "evidence_only"}

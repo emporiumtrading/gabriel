@@ -342,6 +342,9 @@ def render(base, report, count):
                 body += f'<p>{escape(assignment_text(plan))} {cites([view["evidence"]])}</p>'
             if plan.get("resume_question"):
                 body += f'<p>Prior case question · {escape(plan["resume_question"])} {cites([view["evidence"]])}</p>'
+            if plan.get("check_routing"):
+                owners = ", ".join(role.replace("_", " ").title() for role in plan["check_owners"])
+                body += f'<p>Follow-up by {escape(plan["check_routing"])} · Eligible specialists · {escape(owners)} {cites([view["evidence"]])}</p>'
             if plan.get("reviewed_preference"):
                 body += "<p>Reviewed routing preference considered · " + escape(plan["reviewed_preference"].replace("_"," ")) + "</p>"
             label = (f'Gabriel · {plan["lead"].replace("_", " ").title()} → {plan["recipient"].replace("_", " ").title()}' if plan["lead"]

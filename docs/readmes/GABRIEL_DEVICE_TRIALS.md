@@ -1019,3 +1019,17 @@ The transfer-routing exercise gives the on-device supervisor 13 specialist roles
 During development the model initially sent approved deliveries to Detection Engineering. Clarifying the boundary check improved scope routing but the supervisor sometimes prioritized scope or missing authorization over a separate denial. The [trial record](../../testing/gabriel_browser/exams/device_followups/transfer-routing.json) includes the development failures. Repeated combinations after guidance changes count as regression tests.
 
 The final run passed 14 decisions across seven combinations, including the two new conditions with all permissions absent or all denied. The test checked the cited captures for each recommendation and required compromise status to remain unknown. Only three roles were expected to lead these cases. Offering all 13 choices does not qualify each specialist.
+
+## Following up on specialist checks
+
+When a typed table has no higher-priority conflict, open task or referral, Gabriel looks for completed catalog checks that cite the capture. A generic receipt does not qualify. Owners must have an available read-only destination. One eligible owner receives the follow-up directly. For competing owners the local model chooses who goes first. The activity feed and report identify how Gabriel chose the lead. A prior table with a unique, verified catalog owner can also supply a navigation hint when the same case rediscovers its URL.
+
+The model receives check names and selected issue categories. Metrics covering several captures cannot establish an issue on one page. Large sets are summarized by eligible owner and issue category to fit the local queue. Routing provides no new permission. A proposed destination does not prove the specialist has visited it.
+
+The [offline record](../../testing/gabriel_browser/exams/device_followups/skill-routing.json) separates three stages.
+
+* On 13 prepared catalog exercises with randomized columns and menu paths, unassisted role selection matched zero owners. Naming the checks improved this to one, and adding role descriptions improved it to six.
+* Registry routing reached all 13 owners and the local model chose an eligible destination in 13 mixed pairs. These trials predate the issue flags. Choosing an eligible owner alone does not establish the best priority.
+* The Mac queue probe varied which of two specialists reported an issue across five roles. The first run missed one of ten decisions. After clarifying the difference between a check and a finding, the probe passed all 20 directions across ten pairs. This used generated queue inputs. Docker storage errors prevented a full rerun through the room after adding issue flags. Run the skill-routing trial and the identity regression tests after recovery.
+
+These exercises reuse synthetic schemas and do not qualify the specialists on unseen incidents.

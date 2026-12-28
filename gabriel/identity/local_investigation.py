@@ -2170,7 +2170,18 @@ class LocalRoom:
             referral = next_question(offered, report)
             if referral:
                 packet["question"] = referral["step"]
-        lead = (
+        if (focus == "route" and not packet["conflict"] and not questions
+                and not packet.keys() - {"options", "prior", "gaps", "last", "conflict"}
+                and item["table_kinds"] and not item["table_stats"].get("skipped")
+                and not item["table_stats"].get("provisional")):
+            catalog = hermes_dispatch.catalog_checks()
+            checks = [name for name in hermes_dispatch.cited_checks(report, item["evidence"])
+                      if catalog[name] in options]
+            if checks:
+                hermes_dispatch.bind_checks(packet, checks, report, item["evidence"])
+        routed = "cited_checks" in packet or "role_signals" in packet
+        direct = routed and len(packet["options"]) == 1
+        lead = packet["options"][0] if direct else (
             hermes_dispatch.request(
                 self.queue,
                 packet,
@@ -2208,7 +2219,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (transfers or referral or outcomes or timing_test or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
+                (transfers or routed or referral or outcomes or timing_test or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -2267,7 +2278,10 @@ class LocalRoom:
                 decision["token_review"] = packet["token_review"]
             if "mapping" in packet and not stale() and lead in packet["options"]:
                 decision["mapping"] = packet["mapping"]
-            if preferred:
+            if routed and lead in packet["options"] and not stale():
+                decision["check_routing"] = "registered owner" if direct else "local model priority"
+                decision["check_owners"] = packet["options"]
+            if preferred and not routed:
                 decision["reviewed_preference"] = preferred
             if relevant:
                 decision["pending"] = relevant

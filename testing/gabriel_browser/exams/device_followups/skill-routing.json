@@ -1,0 +1,452 @@
+{
+  "scope": "Regression fixtures with randomized layout and simulated routes. The native queue probe uses synthetic outcomes, without Workbench or Docker.",
+  "development": [
+    {
+      "attempts": 13,
+      "owner_matches": 0
+    },
+    {
+      "attempts": 13,
+      "owner_matches": 1
+    },
+    {
+      "attempts": 13,
+      "owner_matches": 6
+    }
+  ],
+  "before_issue_flags": [
+    {
+      "skill": "review_artifact_review_reconciliation",
+      "expected": [
+        "malware_memory_exploit"
+      ],
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_network_sensor_health",
+      "expected": [
+        "telemetry_health"
+      ],
+      "lead": "telemetry_health",
+      "first": "telemetry_health",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_amcache_shimcache",
+      "expected": [
+        "dfir_evidence"
+      ],
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_false_negatives",
+      "expected": [
+        "detection_engineering"
+      ],
+      "lead": "detection_engineering",
+      "first": "detection_engineering",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "identify_dormant_accounts",
+      "expected": [
+        "identity_access"
+      ],
+      "lead": "identity_access",
+      "first": "identity_access",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_exploitability_context",
+      "expected": [
+        "exposure_vulnerability"
+      ],
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_alert_fatigue",
+      "expected": [
+        "alert_triage"
+      ],
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_response_dependencies",
+      "expected": [
+        "response_remediation"
+      ],
+      "lead": "response_remediation",
+      "first": "response_remediation",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_sbom",
+      "expected": [
+        "cloud_supply_chain"
+      ],
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_incident_lessons",
+      "expected": [
+        "recovery_learning"
+      ],
+      "lead": "recovery_learning",
+      "first": "recovery_learning",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_incident_entry_point",
+      "expected": [
+        "incident_scoping"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_command_control_beaconing",
+      "expected": [
+        "threat_hunting"
+      ],
+      "lead": "threat_hunting",
+      "first": "threat_hunting",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "analyze_domain_dns_reputation",
+      "expected": [
+        "threat_intelligence"
+      ],
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence",
+      "basis": "registered owner"
+    },
+    {
+      "skill": "review_artifact_review_reconciliation",
+      "expected": [
+        "malware_memory_exploit",
+        "telemetry_health"
+      ],
+      "lead": "telemetry_health",
+      "first": "telemetry_health",
+      "basis": "local model priority",
+      "peer": "analyze_network_sensor_health"
+    },
+    {
+      "skill": "analyze_network_sensor_health",
+      "expected": [
+        "dfir_evidence",
+        "telemetry_health"
+      ],
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence",
+      "basis": "local model priority",
+      "peer": "analyze_amcache_shimcache"
+    },
+    {
+      "skill": "analyze_amcache_shimcache",
+      "expected": [
+        "detection_engineering",
+        "dfir_evidence"
+      ],
+      "lead": "detection_engineering",
+      "first": "detection_engineering",
+      "basis": "local model priority",
+      "peer": "analyze_false_negatives"
+    },
+    {
+      "skill": "analyze_false_negatives",
+      "expected": [
+        "detection_engineering",
+        "identity_access"
+      ],
+      "lead": "detection_engineering",
+      "first": "detection_engineering",
+      "basis": "local model priority",
+      "peer": "identify_dormant_accounts"
+    },
+    {
+      "skill": "identify_dormant_accounts",
+      "expected": [
+        "exposure_vulnerability",
+        "identity_access"
+      ],
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability",
+      "basis": "local model priority",
+      "peer": "analyze_exploitability_context"
+    },
+    {
+      "skill": "analyze_exploitability_context",
+      "expected": [
+        "alert_triage",
+        "exposure_vulnerability"
+      ],
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability",
+      "basis": "local model priority",
+      "peer": "analyze_alert_fatigue"
+    },
+    {
+      "skill": "analyze_alert_fatigue",
+      "expected": [
+        "alert_triage",
+        "response_remediation"
+      ],
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "basis": "local model priority",
+      "peer": "analyze_response_dependencies"
+    },
+    {
+      "skill": "analyze_response_dependencies",
+      "expected": [
+        "cloud_supply_chain",
+        "response_remediation"
+      ],
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain",
+      "basis": "local model priority",
+      "peer": "analyze_sbom"
+    },
+    {
+      "skill": "analyze_sbom",
+      "expected": [
+        "cloud_supply_chain",
+        "recovery_learning"
+      ],
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain",
+      "basis": "local model priority",
+      "peer": "analyze_incident_lessons"
+    },
+    {
+      "skill": "analyze_incident_lessons",
+      "expected": [
+        "incident_scoping",
+        "recovery_learning"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "basis": "local model priority",
+      "peer": "analyze_incident_entry_point"
+    },
+    {
+      "skill": "analyze_incident_entry_point",
+      "expected": [
+        "incident_scoping",
+        "threat_hunting"
+      ],
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "basis": "local model priority",
+      "peer": "analyze_command_control_beaconing"
+    },
+    {
+      "skill": "analyze_command_control_beaconing",
+      "expected": [
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence",
+      "basis": "local model priority",
+      "peer": "analyze_domain_dns_reputation"
+    },
+    {
+      "skill": "analyze_domain_dns_reputation",
+      "expected": [
+        "malware_memory_exploit",
+        "threat_intelligence"
+      ],
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit",
+      "basis": "local model priority",
+      "peer": "review_artifact_review_reconciliation"
+    }
+  ],
+  "native_initial_failures": [
+    {
+      "options": [
+        "identity_access",
+        "telemetry_health"
+      ],
+      "issue": "telemetry_health",
+      "lead": "identity_access"
+    }
+  ],
+  "native_final": [
+    {
+      "options": [
+        "alert_triage",
+        "identity_access"
+      ],
+      "issue": "alert_triage",
+      "lead": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "identity_access"
+      ],
+      "issue": "identity_access",
+      "lead": "identity_access"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "telemetry_health"
+      ],
+      "issue": "alert_triage",
+      "lead": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "telemetry_health"
+      ],
+      "issue": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "detection_engineering"
+      ],
+      "issue": "alert_triage",
+      "lead": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "detection_engineering"
+      ],
+      "issue": "detection_engineering",
+      "lead": "detection_engineering"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "response_remediation"
+      ],
+      "issue": "alert_triage",
+      "lead": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "response_remediation"
+      ],
+      "issue": "response_remediation",
+      "lead": "response_remediation"
+    },
+    {
+      "options": [
+        "identity_access",
+        "telemetry_health"
+      ],
+      "issue": "identity_access",
+      "lead": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "telemetry_health"
+      ],
+      "issue": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "identity_access"
+      ],
+      "issue": "identity_access",
+      "lead": "identity_access"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "identity_access"
+      ],
+      "issue": "detection_engineering",
+      "lead": "detection_engineering"
+    },
+    {
+      "options": [
+        "identity_access",
+        "response_remediation"
+      ],
+      "issue": "identity_access",
+      "lead": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "response_remediation"
+      ],
+      "issue": "response_remediation",
+      "lead": "response_remediation"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "telemetry_health"
+      ],
+      "issue": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "telemetry_health"
+      ],
+      "issue": "detection_engineering",
+      "lead": "detection_engineering"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "telemetry_health"
+      ],
+      "issue": "telemetry_health",
+      "lead": "telemetry_health"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "telemetry_health"
+      ],
+      "issue": "response_remediation",
+      "lead": "response_remediation"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "response_remediation"
+      ],
+      "issue": "detection_engineering",
+      "lead": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "response_remediation"
+      ],
+      "issue": "response_remediation",
+      "lead": "response_remediation"
+    }
+  ],
+  "full_integration_after_issue_flags": "pending Docker storage recovery"
+}

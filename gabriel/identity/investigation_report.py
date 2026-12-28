@@ -119,6 +119,9 @@ def build(run_id, samples, report, recorded):
         if "prior_case_navigation_hint" in view.get("capabilities", ()):
             lines.append(f'Prior case navigation hint · Verify the contents of the rediscovered link. {cite([view["evidence"]])}')
         plan = (view.get("routing") or {}).get("supervision", {})
+        if plan.get("check_routing"):
+            owners = ", ".join(role.replace("_", " ").title() for role in plan["check_owners"])
+            lines.append(f'Follow-up by {plan["check_routing"]} · {plan["lead"].replace("_", " ").title()} · Eligible specialists · {owners} {cite([view["evidence"]])}')
         if plan.get("specialist_question"):
             from gabriel.identity.device_review import assignment_text
             lines.append(f'{assignment_text(plan)} {cite([view["evidence"]])}')

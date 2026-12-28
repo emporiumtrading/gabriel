@@ -74,6 +74,7 @@ def recommendation(rows, lead, options):
 def observed_pages(samples, report):
     """Infer a navigation hint only from a typed table a specialist checked."""
     from gabriel.identity.role_lessons import SKILL_INPUTS
+    from gabriel.identity.catalog_skills import SKILLS
 
     pages = defaultdict(set)
     for sample in samples:
@@ -83,6 +84,15 @@ def observed_pages(samples, report):
         if (not stats.get("accepted") or stats.get("skipped") or stats.get("provisional")
                 or len(kinds) != 1 or kinds != sample.get("table_kinds")):
             roles.add(None)
+            continue
+        # A specific catalog check is stronger than a generic receipt or a
+        # broad fact type shared by memory analysis and forensic collection.
+        checked = {role for role, result in report["roles"].items()
+                   for check in result["additional_skills"]
+                   if check["executed"] and sample["evidence"] in check["evidence"]
+                   and check["name"] != "audit_provenance" and SKILLS.get(check["name"]) == role}
+        if checked:
+            roles.update(checked)
             continue
         # A broad cross-domain reviewer is less informative about the page
         # than a specialist whose check consumes just this type of record.
