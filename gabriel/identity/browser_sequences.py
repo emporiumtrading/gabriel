@@ -94,7 +94,7 @@ def review_success(group, index):
 REVIEW_TEXT = {
     "conflicting_records": "Authorization records disagree on the successful operation.",
     "denial_record": "The successful operation is reported as unauthorized. Verify impact promptly.",
-    "approval_record": "Approval is reported for the successful operation only. The earlier unsuccessful operation remains unexplained.",
+    "approval_record": "Approval is reported for the successful operation only.",
     "incomplete_records": "Authorization evidence is incomplete. Do not assume approval.",
 }
 
@@ -111,7 +111,7 @@ def operation_groups(moments):
         yield from partitions.values()
 
 
-def outcome_checks(moments, index=None):
+def outcome_checks(moments, index=None, operation_states=None):
     """Compare outcomes within one verified stream, without asserting a retry."""
     previous = {}
     latest = {}
@@ -131,13 +131,23 @@ def outcome_checks(moments, index=None):
         refs = list(dict.fromkeys(ref for ref, _ in group))
         if event["outcome"] in {"blocked", "failure"}:
             previous[category] = (account, program, event, refs)
-        elif event["outcome"] == "success" and category in previous:
-            user, label, earlier, sources = previous[category]
-            if (user, label) != (account, program):
-                continue
-            if category not in OUTCOME_CHECKS:
-                continue
+        elif event["outcome"] == "success" and category in OUTCOME_CHECKS:
             review, extra = review_success(group, index)
+            resumed = any(row.get("resume_operation") for _, row in group)
+            paired = category in previous and previous[category][:2] == (account, program)
+            if not (paired or review or resumed):
+                continue
+            sources = []
+            if paired:
+                _, _, earlier, sources = previous[category]
+                detail = (f'{earlier["outcome"]} at {earlier["time"]}, success at {event["time"]}. '
+                          'The operations may differ. ')
+            else:
+                detail = f'Success reported at {event["time"]}. '
+                if resumed:
+                    detail += "Prior case question revisited using current records only. "
+            if operation_states is not None and event.get("operation"):
+                operation_states[operation_key(event)] = review in (None, "incomplete_records")
             question = review or category
             owner, task = OUTCOME_CHECKS[question]
             state = {"denial_record": "prompt_review", "approval_record": "reported_approved"}.get(
@@ -146,20 +156,28 @@ def outcome_checks(moments, index=None):
             # Keep distinct operations so a later approval cannot hide a denial.
             latest[category, event.get("operation"), review] = dict(
                 owner=owner, state=state, outcome_change=question,
-                summary=(f'{category.capitalize()} · {earlier["outcome"]} at {earlier["time"]}, '
-                         f'success at {event["time"]}. The operations may differ. '
+                **({"standalone": True} if not paired else {}),
+                **({"resumed_operation": True} if resumed and not paired else {}),
+                summary=(f'{category.capitalize()} · {detail}'
                          + (REVIEW_TEXT[review] + " " if review else "") + task),
                 evidence=list(dict.fromkeys(sources + refs + extra)),
             )
     return list(latest.values())
 
 
-def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False):
+def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=False, operation_states=None):
     streams = defaultdict(list)
     records = references(samples)
     reviews = operation_index(samples)
     for sample in samples:
+        plan = (sample.get("routing") or {}).get("supervision", {})
+        positions = plan.get("operation_positions", [])
         for number, event in enumerate(activities(sample, records), 1):
+            if event.get("operation"):
+                if operation_states is not None:
+                    operation_states.setdefault(operation_key(event), False)
+                if type(positions) is list and any(type(i) is int and i == number for i in positions):
+                    event = dict(event, resume_operation=True)
             if "span_id" in event["subjects"]:
                 # Respect explicit branches instead of assuming a linear session.
                 continue
@@ -183,7 +201,7 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
         if single and (
             field not in {"trace_id", "logon_id"}
             or any("account" not in e["subjects"] for _, _, _, e in rows)
-            or len(rows) < 2
+            or (len(rows) < 2 and not rows[0][3].get("operation"))
         ):
             continue
         ordered = sorted(rows, key=lambda row: row[0])
@@ -199,13 +217,15 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
             for group in moments.values()
         )
         explicit = field in {"trace_id", "logon_id"}
+        unresolved = {} if operation_states is not None else None
+        checks = outcome_checks(moments, reviews, unresolved) if explicit else []
         if len(accounts) > 1:
             reason = "Different accounts share this key. Verify ownership before linking the events."
         elif ambiguous:
             reason = "Records disagree or overlap at the same instant. Check the source clocks and original events."
         elif (ordered[-1][0] - ordered[0][0]).total_seconds() > 900:
             reason = "The observations span more than 15 minutes. Verify continuity and possible identifier reuse."
-        elif len(kinds) < 2 and (not explicit or not outcome_checks(moments)):
+        elif len(kinds) < 2 and not checks:
             continue
         else:
             reason = None
@@ -287,10 +307,10 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
                 )
             )
             continue
-        if explicit and not inference:
-            checks = outcome_checks(moments, reviews)
-            if checks:
-                extra["outcome_checks"] = checks
+        if explicit and not inference and checks:
+            if operation_states is not None:
+                operation_states.update(unresolved)
+            extra["outcome_checks"] = checks
         steps = []
         for group in moments.values():
             event = group[0][1]
@@ -437,8 +457,12 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         basis = [t for t in traces if t["steps"]]
     elif changes and all(q["state"] == "reported_approved" for q in changes):
         action = "Verify approval provenance"
-        text = "Reported approvals cover the later successes only. Verify the source and investigate the earlier unsuccessful operations."
+        text = "Reported approvals cover the successful operations only. Verify the source and scope before clearing."
         basis = changes
+    elif any(q.get("standalone") and q["state"] == "check_scope" for q in changes):
+        action = "Verify operation authorization"
+        text = "Obtain an audit decision for the observed success. Prior questions do not establish earlier activity."
+        basis = [q for q in changes if q["state"] == "check_scope"]
     elif changes:
         action = "Check later successes"
         text = ("An earlier failure or block was followed by a reported success in the same "

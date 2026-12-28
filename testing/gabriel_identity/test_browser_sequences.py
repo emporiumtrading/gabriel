@@ -543,3 +543,68 @@ def test_simultaneous_successes_keep_separate_audit_citations():
     assert denied["evidence"] == [first, two, no]
     assert approved["evidence"] == [first, one, yes]
     assert room.report["incident_brief"]["action"] == "Prompt review"
+
+
+@pytest.mark.parametrize("change", [
+    dict(account="Staff-08"), dict(key="op-az841"), dict(minute=8),
+    dict(trace="cd"*16), dict(host="desk-45"), dict(case=True), dict(program=True),
+])
+def test_prior_question_needs_exact_fresh_operation(change):
+    from test_device_review import navigation
+    old = LocalRoom(uuid4())
+    record(old, 1, row("Logon", 1, outcome="Blocked"))
+    record(old, 2, operation())
+    states = {}
+    report = coordinate(old.case, old.samples, operation_states=states)
+    assert list(states.values()) == [True]
+    assert "identity_access" not in browser_review.pending_roles(report)
+    old.close()
+    room = LocalRoom(uuid4() if change.get("case") else old.case)
+    if change.get("program"):
+        content = operation().replace("\n", "\tProcessName\n") + "\tviewer.exe"
+    else:
+        content = operation(**{k: v for k, v in change.items() if k != "case"})
+    view = navigation(3, "overview", content, ["backups", "audit"])
+    plan = room.plan(room.case, [], operations=set(states), **view)
+    assert "operation_positions" not in plan
+    view["orientation"]["supervision"] = plan
+    room.record(room.case, **view)
+    assert not comparisons(room) and not room.pending_routes("3")
+
+
+def test_active_operation_question_expires_with_replaced_source():
+    from test_device_review import navigation
+    old = LocalRoom(uuid4())
+    record(old, 1, row("Logon", 1, outcome="Failure"))
+    record(old, 2, operation())
+    states = {}
+    coordinate(old.case, old.samples, operation_states=states)
+    old.close()
+    room = LocalRoom(old.case)
+    routes = navigation(4, "overview", "Inventory", ["audit", "backups"])
+    room.record(room.case, **routes)
+    view = navigation(5, "events", operation())
+    view["orientation"]["supervision"] = room.plan(room.case, [], operations=set(states), **view)
+    room.record(room.case, **view)
+    assert room.pending_routes("4") == ["https://desk.invalid/audit"]
+    assert comparisons(room)[0]["evidence"] == [view["evidence"]]
+    room.record(room.case, **navigation(5, "events", operation(key="new-op")))
+    assert not comparisons(room) and not room.pending_routes("4")
+
+
+def test_audit_leaf_cannot_reopen_unrelated_route_after_dispute(monkeypatch):
+    from gabriel.identity import hermes_dispatch
+    from test_device_review import navigation
+    room = LocalRoom(uuid4())
+    record(room, 1, row("Logon", 1, outcome="Blocked"))
+    record(room, 2, operation())
+    room.record(room.case, **navigation(3, "overview", links=["audit", "backups", "alerts"]))
+    room.authorize("3", "https://desk.invalid/audit")
+    monkeypatch.setattr(hermes_dispatch, "request", lambda *args: "recovery_learning")
+    leaf = navigation(3, "audit", operation(decision="No"))
+    leaf["orientation"]["supervision"] = room.plan(room.case, [], **leaf)
+    room.record(room.case, **leaf)
+    assert comparisons(room)[0]["owner"] == "alert_triage"
+    record(room, 4, row("Logon", 7, outcome="Failure"))
+    assert not comparisons(room)
+    assert not room.pending_routes("3")

@@ -3785,7 +3785,7 @@ def test_resume_verified_referral_after_stop(
     assert code == 200 and first["evidence_id"] not in data and "referral_basis" not in data
     assert call(server, path+"/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
 
-def capture_review_tabs(server, context, payload, path, cookie, csrf, texts):
+def capture_review_tabs(server, context, payload, path, cookie, csrf, texts, *, run=0, visits=None):
     from testing.gabriel_identity.test_browser_gateway_integration import ORIGIN, call as extension_call
     for i, text in enumerate(texts):
         fields = dict(csrf=csrf)
@@ -3795,8 +3795,8 @@ def capture_review_tabs(server, context, payload, path, cookie, csrf, texts):
         code, html, _ = call(server, path + route, fields, cookie=cookie)
         assert code == 200
         ticket = re.search(r"<code>(gbc1_[A-Za-z0-9_-]{43})</code>", html)[1]
-        tab = dict(context, extension_version="0.4.1", tab_id=7+i, document_id=str(uuid4()),
-                   page_url=f"https://console-{i}.invalid/security")
+        tab = dict(context, extension_version="0.4.1", tab_id=7+i+run*10, document_id=str(uuid4()),
+                   page_url=f"https://console-{run}-{i}.invalid/security")
         claim = dict(ticket=ticket, context=tab)
         assert extension_call(server, "workbench-offer", claim)[0] == 200
         approval = dict(csrf=csrf, autonomous="yes", picker_ticket=ticket)
@@ -3807,11 +3807,15 @@ def capture_review_tabs(server, context, payload, path, cookie, csrf, texts):
         observation = dict(payload, sequence=1, context=tab, request_id=str(uuid4()), content=text)
         code, obs, _ = extension_call(server, "observe", observation, token)
         assert code == 200
-        snap = dict(title="Inventory", headings=["Summary"], links=[],
+        links = [f"https://console-{run}-{i}.invalid/{page}" for page in ("backups", "audit")]
+        snap = dict(title="Inventory", headings=["Summary"], links=links if visits is not None else [],
                     identification="page-reported, unverified",
                     coverage="partial; visible top-frame links only")
         body = dict(context=tab, snapshot=snap, observation_id=obs["result"]["observation_id"])
-        assert extension_call(server, "orientation-review", body, token)[0] == 200
+        status, reply, _ = extension_call(server, "orientation-review", body, token)
+        assert status == 200 and "operation_positions" not in str(reply)
+        if visits is not None:
+            visits.append(reply["result"]["investigation_views"])
 
     code, data, _ = call(server, path + "/feed", cookie=cookie)
     assert code == 200
@@ -3844,3 +3848,48 @@ def test_operation_opinion_survives_stop(cases, tenant, identity_queue, server, 
         assert code == 200 and "Model disagreement" in output and "Prompt review" in output
         assert "op-AZ841" not in output and "staff-08" not in output
     assert "[1, 2, 3]" in output
+
+
+@pytest.mark.parametrize("purpose", ["investigation", "performance_test"])
+def test_resume_exact_operation_after_stop(cases, tenant, server, context, payload, purpose, monkeypatch):
+    from testing.gabriel_identity.test_browser_sequences import operation, row
+
+    monkeypatch.delenv("GABRIEL_HERMES_QUEUE", raising=False)
+    case = cases.create_case(tenant.token, "Generated authorization follow-up", purpose=purpose)
+    cookie, csrf, _ = connect(server)
+    base = f"/cases/{case['id']}"
+    path = base + "/connect-tab"
+
+    def run(number, texts):
+        visits = []
+        report = capture_review_tabs(server, context, payload, path, cookie, csrf, texts,
+                                     run=number, visits=visits)
+        assert "operation_positions" not in json.dumps(report)
+        assert call(server, path + "/stop", dict(csrf=csrf), cookie=cookie)[0] == 303
+        assert call(server, path + "/feed", cookie=cookie)[0] == 403
+        return report, visits
+
+    first, _ = run(0, [row("Logon", 1, outcome="Blocked"), operation()])
+    old = first["incident_brief"]["evidence"]
+    assert len(old) == 2
+    unrelated, _ = run(1, [operation(key="op-az841")])
+    assert not unrelated["incident_brief"]
+    current, views = run(2, [operation()])
+    assert not any(ref in json.dumps(current) for ref in old)
+    assert bool(current["incident_brief"]) == (purpose == "investigation")
+    if purpose == "investigation":
+        assert current["incident_brief"]["action"] == "Verify operation authorization"
+        assert views[0][1].endswith("/audit")
+        assert len(current["incident_brief"]["evidence"]) == 1
+    answered, _ = run(3, [operation(), operation(decision="No")])
+    assert answered["incident_brief"]["action"] == "Prompt review"
+    assert len(answered["incident_brief"]["evidence"]) == 2
+    assert not any(ref in json.dumps(answered) for ref in old)
+    history = base + "/browser-reviews"
+    index = call(server, history, cookie=cookie)[1]
+    saved = re.search(history + r"/[a-f0-9-]{36}", index)[0]
+    code, text, _ = call(server, saved + "/report", cookie=cookie)
+    assert code == 200 and "Prompt review" in text and "[1, 2]" in text
+    assert "blocked at" not in text and "op-AZ841" not in text
+    final, _ = run(4, [operation()])
+    assert not final["incident_brief"]

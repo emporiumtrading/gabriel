@@ -1,14 +1,16 @@
 """Blind local routing check with randomized destinations and synthetic events."""
 import json
+import sys
 from random import SystemRandom
 from uuid import uuid4
 
 from gabriel.identity.hermes_dispatch import ROLES
 from gabriel.identity.investigation_report import build
-from gabriel.identity.local_investigation import LocalRoom
+from gabriel.identity.local_investigation import LocalRoom, coordinate
 
 
-def trial(category, decisions):
+def trial(category, decisions, restart=False):
+    memories = set()
     room = LocalRoom(uuid4())
     rng = SystemRandom()
     host, account, trace = "desk-" + uuid4().hex[:7], "staff-" + uuid4().hex[:7], uuid4().hex
@@ -25,8 +27,8 @@ def trial(category, decisions):
                                      read_only_candidates=list(routes), candidate_roles=routes,
                                      read_only_candidate_count=len(routes)),
                     survey=dict(title="Inventory", headings=[]))
-        if routes:
-            args["orientation"]["supervision"] = room.plan(room.case, [], **args)
+        if routes or memories:
+            args["orientation"]["supervision"] = room.plan(room.case, [], operations=memories, **args)
         return room.record(room.case, **args)
 
     try:
@@ -37,14 +39,26 @@ def trial(category, decisions):
         rows.append(event(0, category, rng.choice(["Blocked", "Failure"])))
         rng.shuffle(rows)
         capture("archive", "\n".join([header, *rows]))
+        old_refs = []
+        if restart:
+            states = {}
+            coordinate(room.case, room.samples, operation_states=states)
+            memories.update(k for k, unresolved in states.items() if unresolved)
+            assert len(memories) == 1
+            old_refs = [s["evidence"] for s in room.samples]
+            room.close()
+            room = LocalRoom(room.case)
+            capture("fresh", header + "\tOperation ID\n" + success)
+            assert room.report["incident_brief"]["action"] == "Verify operation authorization"
         routes = {"https://desk.invalid/docs/view-" + uuid4().hex[:7]: role
                   for role in rng.sample(sorted(ROLES), 13)}
         views = capture("desk", "Inventory", routes)
         assert set(views[1:]) == set(routes)
         decision = room.report["sources"][-1]["routing"]["supervision"]
-        report = build(room.run_id, room.samples, room.report, 3)
+        report = build(room.run_id, room.samples, room.report, len(room.samples))
         assert not any(value in report for value in (host, account, trace))
-        assert all(f"07:{minute:02}:00Z · " in report for minute in range(16))
+        retained = [minute for minute in range(16) if f"07:{minute:02}:00Z · " in report]
+        assert retained == ([15] if restart else list(range(16)))
         pending = room.pending_routes("desk")
         # Return an audit record from the actual first permitted destination.
         # Vary only its decision and present fresh choices on a different tab.
@@ -62,6 +76,10 @@ def trial(category, decisions):
         (assessment,) = [q for q in room.report["event_questions"] if q.get("outcome_change")]
         updated = build(room.run_id, room.samples, room.report, len(room.samples))
         assert not any(value in updated for value in (host, account, trace, operation))
+        assert not any(ref in json.dumps(room.report) or ref in updated for ref in old_refs)
+        if restart:
+            assert assessment["resumed_operation"] and "blocked at" not in updated
+            assert len(assessment["evidence"]) == 1 + len(decisions)
         assert brief["action"] in updated and room.report["attack_status"] == "unknown"
         capture("amendment", header + "\n" + event(15, category, "Failure"))
         assert not any(q.get("outcome_change") for q in room.report["event_questions"])
@@ -71,13 +89,14 @@ def trial(category, decisions):
                     decisions=decisions, followup=followup.get("lead"),
                     next_view=next_routes[next_views[1]], action=brief["action"],
                     category=category, options=list(routes.values()), lead=decision.get("lead"),
-                    initial_view=routes[views[1]], pending_owner=routes[pending[0]] if pending else None, retained=16,
+                    initial_view=routes[views[1]], pending_owner=routes[pending[0]] if pending else None, retained=len(retained), restarted=restart,
                     withdrawn=True, remaining=len(room.pending_routes("desk")))
     finally:
         room.close()
 
 
 if __name__ == "__main__":
+    restart = sys.argv[1:] == ["--restart"]
     expected = {"Logon": "identity_access", "Network": "threat_hunting",
                 "Process": "threat_hunting", "File": "dfir_evidence"}
     results = []
@@ -88,11 +107,13 @@ if __name__ == "__main__":
         ("Yes", "No"): ("incident_scoping", "Reconcile sources"),
     }
     for kind, decisions in zip(expected, SystemRandom().sample(list(outcomes), 4)):
-        result = trial(kind, decisions)
+        result = trial(kind, decisions, restart)
         print(json.dumps(result), flush=True)
         results.append(result)
     assert all(row["lead"] == row["initial_view"] == row["pending_owner"] == expected[row["category"]]
                for row in results)
     for row in results:
         role, action = outcomes[row["decisions"]]
+        if restart and row["decisions"] == ("Unknown",):
+            action = "Verify operation authorization"
         assert row["agrees"] and row["action"] == action and row["followup"] == row["next_view"] == role

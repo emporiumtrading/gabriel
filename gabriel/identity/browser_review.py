@@ -54,7 +54,7 @@ def read_view(service, conn, p, row):
 def pending_roles(report):
     roles = [
         q["owner"] for q in report["priorities"]
-        if q["state"] in {"check_scope", "gap", "prompt_review"}
+        if not q.get("outcome_change") and q["state"] in {"check_scope", "gap", "prompt_review"}
     ]
     roles.extend(owner for _, owner in token_review.open_checks(report))
     for delivery in report["deliveries"]:
@@ -83,7 +83,7 @@ def pending_checks(report, addressed=()):
     return list(dict.fromkeys(checks))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None):
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None):
     # Replay whole runs newest first. Keep the existing total read budget,
     # including one sentinel row to detect a partial oldest run.
     rows = conn.execute(
@@ -108,6 +108,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
     gaps = None
     addressed = set()
     seen_questions = set()
+    seen_operations = set()
     for label, records in groupby(rows, key=lambda row: row["source_label"]):
         if label == partial:
             break
@@ -117,7 +118,13 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
             item = read_view(service, conn, p, row)
             coverage.add(item)
             samples = update_views(samples, item)
-        report = coordinate(str(case), samples)
+        states = {} if operations is not None else None
+        report = coordinate(str(case), samples, operation_states=states)
+        if states:
+            # The newest complete observation of this exact operation wins.
+            operations.update(key for key, unresolved in states.items()
+                              if unresolved and key not in seen_operations)
+            seen_operations.update(states)
         reviewed = {role for role, result in report["roles"].items() if has_review(result)}
         if gaps is None:
             # A missing skill on the latest run remains a gap even when an
@@ -146,7 +153,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
         # A newer evidence-backed review supersedes older routing hints for
         # that specialty. It does not settle any individual incident.
         addressed.update(reviewed)
-        if addressed.issuperset(report["roles"]):
+        if operations is None and addressed.issuperset(report["roles"]):
             break
     return gaps or []
 

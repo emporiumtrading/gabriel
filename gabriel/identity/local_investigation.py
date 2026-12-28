@@ -1319,6 +1319,7 @@ def public_routing(routing):
         "timing_test",
         "identity_assessments",
         "operation_assessments",
+        "operation_positions",
         "transfer_review",
         "transfer_inquiry",
         "path_choices",
@@ -1330,12 +1331,12 @@ def public_routing(routing):
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "operation_assessments", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
+            if k not in {"timing_test", "operation_positions", "operation_assessments", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
         },
     )
 
 
-def coordinate(case, samples):
+def coordinate(case, samples, *, operation_states=None):
     from gabriel.identity import adaptive_skills
 
     routing = samples[-1].get("routing") or {}
@@ -1484,7 +1485,7 @@ def coordinate(case, samples):
                 evidence=list(dict.fromkeys(a["evidence"] + refs)),
             )
         )
-    findings = browser_sequences.reconstruct(samples, include_witnesses=True)
+    findings = browser_sequences.reconstruct(samples, include_witnesses=True, operation_states=operation_states)
     comparisons = browser_comparisons.compare(samples, findings)
     conflicts = list(conflicting_alerts(samples))
     deliveries = browser_delivery.assess(samples)
@@ -1916,7 +1917,7 @@ class LocalRoom:
                     supporting.update(chain)
         return update_views(self.samples, item, supporting=supporting)
 
-    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), lessons=(), **values):
+    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), operations=(), lessons=(), **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -1964,8 +1965,17 @@ class LocalRoom:
                 lambda packet, cancelled: hermes_dispatch.request(self.queue, packet, cancelled),
                 stale,
             )
-        if timing_test or identity_assessments:
+        # Bind the historical question to a row of this fresh capture. Only the
+        # row position survives in its protected orientation record.
+        positions = [
+            i for i, event in enumerate(item["reported_events"], 1)
+            if operations and event.get("operation") and event["outcome"] == "success"
+            and browser_sequences.operation_key(event) in operations
+        ]
+        if timing_test or identity_assessments or positions:
             planned = {}
+            if positions:
+                planned["operation_positions"] = positions
             if timing_test:
                 planned["timing_test"] = timing_test
             if identity_assessments:
@@ -2004,7 +2014,9 @@ class LocalRoom:
             )
         )
         # A past question may rank only an observed, unvisited destination.
-        relevant = [role for role in pending if role in options]
+        current_operations = [q["owner"] for q in report["event_questions"]
+                              if q.get("outcome_change") and q["owner"] in options]
+        relevant = list(dict.fromkeys(current_operations + [role for role in pending if role in options]))
         offered = [q for q in questions if q["recipient"] in options]
         for request in offered:
             if request["recipient"] not in relevant:
@@ -2224,6 +2236,10 @@ class LocalRoom:
                     decision["path_choices"] = choices
             if transfer_review and not stale():
                 decision["transfer_review"] = transfer_review
+            if "outcome_change" in packet:
+                decision["operation_directed"] = True
+            if positions and not stale():
+                decision["operation_positions"] = positions
             if operation_assessments and not stale():
                 decision["operation_assessments"] = operation_assessments
             if identity_assessments and not stale():
@@ -2468,6 +2484,10 @@ class LocalRoom:
                         current = binding and any(d.get("identity_link")==binding for d in self.report["deliveries"])
                     elif decision.get("token_review"):
                         current = self.token_bindings.get(latest["evidence"]) in self.report["token_reviews"]
+                    elif decision.get("operation_directed") or latest.get("operation_reviews"):
+                        # Live comparison owners were offered above. A cached model
+                        # preference on an audit page cannot nominate a sibling.
+                        current = False
                     else:
                         current = live_mapping or lead not in decision.get("pending", ())
                     if self.decisions.get(latest["evidence"]) == decision and current:
