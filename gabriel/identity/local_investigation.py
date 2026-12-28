@@ -104,6 +104,7 @@ def order_views(orientation, report, tab=None, *, questions=()):
     }
 
     requested.update(q["recipient"] for q in questions)
+    delegated = {q["recipient"] for q in questions if q.get("handoff")}
 
     def priority(link):
         role = module_role(link)
@@ -113,6 +114,8 @@ def order_views(orientation, report, tab=None, *, questions=()):
             return -1
         if lead and role == lead:
             return -0.5
+        if role in delegated:
+            return -0.375
         if role and (
             role in requested
             or role in orientation.get("supervision", {}).get("pending", [])
@@ -1241,7 +1244,7 @@ def coordinate(case, samples):
     )
 
 
-def retain_views(samples):
+def retain_views(samples, *, supporting=()):
     # Preserve the latest page of every approved
     # tab, then evict the oldest redundant view from a well-represented tab.
     if len(samples) <= 24:
@@ -1261,6 +1264,9 @@ def retain_views(samples):
                     f["data"].get("state"),
                     f["data"].get("result"),
                     f["data"].get("passed"),
+                    f["data"].get("authorized"),
+                    f["data"].get("category"),
+                    f["data"].get("outcome"),
                 )
                 for f in s["facts"]
                 if f["type"] != "artifact"
@@ -1274,6 +1280,7 @@ def retain_views(samples):
         linked = any(len(sites[k]) > 1 for k in sample["keys"])
         return (
             unique,
+            sample["evidence"] in supporting,
             linked,
             bool(features[i] or sample["counts"]),
             -tabs[sample["tab"]],
@@ -1284,10 +1291,10 @@ def retain_views(samples):
     return samples[:victim] + samples[victim + 1 :]
 
 
-def update_views(samples, item):
+def update_views(samples, item, *, supporting=()):
     key = item["tab"], item["page"]
     prior = [s for s in samples if (s["tab"], s["page"]) != key]
-    return retain_views(prior + [item])
+    return retain_views(prior + [item], supporting=supporting)
 
 
 class LocalRoom:
@@ -1300,8 +1307,11 @@ class LocalRoom:
         if root := os.getenv("GABRIEL_DEVICE_QUEUE"):
             from gabriel.identity.device_review import Reviews, Challenges
 
+            from gabriel.identity.device_handoffs import Handoffs
+
             self.reviews = Reviews(root)
             self.challenges = Challenges(root)
+            self.handoffs = Handoffs(root)
         self.lock = Lock()
         self.samples = []
         self.report = None
@@ -1345,6 +1355,7 @@ class LocalRoom:
                 ]
             followups[key] = question
         challenges = self.challenges.snapshot(followups.values())
+        challenges.extend(self.handoffs.snapshot(followups.values(), challenges))
         ready.extend(challenges)
         for key, record in list(followups.items()):
             if record.get("challenge") and not any(
@@ -1371,9 +1382,25 @@ class LocalRoom:
             for question in questions:
                 if question["recipient"] == module_role(link):
                     key = item["tab"], page, question["sender"], question["step"]
+                    if question.get("handoff"):
+                        key += (tuple(question["evidence"]),)
                     self.followups.setdefault(key, dict(question))
             # Only the first unvisited candidate is being prioritized.
             break
+
+    def _select_views(self, item):
+        # Protect the basis of an active second opinion before evicting
+        # equivalent observations. Never preserve a superseded version.
+        supporting = set()
+        for q in self.followups.values():
+            if q.get("challenge") and q.get("checks"):
+                chain = set(q["evidence"]) | {q["returned"]}
+                if not any(
+                    s["evidence"] in chain and s["tab"] == item["tab"]
+                    and s["page"] == item["page"] for s in self.samples
+                ):
+                    supporting.update(chain)
+        return update_views(self.samples, item, supporting=supporting)
 
     def plan(self, case, prior, *, pending=(), lessons=(), **values):
         if str(case) != self.case:
@@ -1385,7 +1412,7 @@ class LocalRoom:
             if item["evidence"] in self.decisions:
                 return self.decisions[item["evidence"]]
             revision = self.tab_versions[item["tab"]]
-            samples = update_views(self.samples, item)
+            samples = self._select_views(item)
             last = next(
                 (
                     s["routing"]["supervision"]["lead"]
@@ -1462,7 +1489,9 @@ class LocalRoom:
                         }
                     )
                 )
-                current.extend(self.challenges.snapshot(self.followups.values()))
+                parents = self.challenges.snapshot(self.followups.values())
+                current.extend(parents)
+                current.extend(self.handoffs.snapshot(self.followups.values(), parents))
                 if not all(q in current for q in offered):
                     lead = None
                     relevant = []
@@ -1514,7 +1543,7 @@ class LocalRoom:
                 ]
             if len({s["tab"] for s in self.samples} | {item["tab"]}) > 8:
                 raise AccessDenied("investigation_tab_limit")
-            samples = update_views(self.samples, item)
+            samples = self._select_views(item)
             report = coordinate(self.case, samples)
             routes = self.routes[item["tab"]]
             questions, followups = self._questions(report, samples)
@@ -1566,6 +1595,7 @@ class LocalRoom:
             if self.reviews:
                 self.reviews.submit(self.report)
                 self.challenges.submit(self.followups.values(), self.samples)
+                self.handoffs.submit(self.followups.values(), self.samples)
             return [link for link in ordered if link in routes]
 
     def read(self, case, available):
@@ -1579,6 +1609,13 @@ class LocalRoom:
             if self.report and self.reviews:
                 advice = self.reviews.snapshot()
                 advice["challenges"] = self.challenges.snapshot(self.followups.values())
+                advice["handoffs"] = self.handoffs.snapshot(
+                    self.followups.values(), advice["challenges"]
+                )
+                advice["handoff_pending"] = len(self.handoffs.pending)
+                advice["handoff_unavailable"] = sum(
+                    v is None for v in self.handoffs.results.values()
+                )
                 advice["challenge_pending"] = len(self.challenges.pending)
                 advice["challenge_unavailable"] = sum(
                     v is None for v in self.challenges.results.values()
@@ -1601,6 +1638,7 @@ class LocalRoom:
             if self.reviews:
                 self.reviews.cancel()
                 self.challenges.cancel()
+                self.handoffs.cancel()
             self.followups.clear()
             self.planned_questions.clear()
             self.routes.clear()

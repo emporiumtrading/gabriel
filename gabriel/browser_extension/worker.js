@@ -445,6 +445,15 @@ async function casePicker(expected,selectedId) {
               cite(node(panel,"p",q.step),q.evidence);
             }
           }
+          const {handoffs=[],handoff_pending=0,handoff_unavailable=0}=r.device_reviews;
+          if (handoffs.length || handoff_pending || handoff_unavailable) {
+            node(panel,"h3","Delegation after review");
+            node(panel,"p",handoff_pending+" pending · "+handoff_unavailable+" unavailable · Suggested checks based on new observations");
+            for (const q of handoffs) {
+              node(panel,"strong",name(q.sender)+" → "+name(q.recipient));
+              cite(node(panel,"p",q.step),q.evidence);
+            }
+          }
           const followups=r.device_reviews.followups||[];
           if (followups.length) node(panel,"h3","Follow-up evidence");
           for (const q of followups) {

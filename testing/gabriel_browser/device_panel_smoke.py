@@ -153,6 +153,13 @@ def run():
         summary["sequences"][0].update(detail="Conflicting outcomes.", steps=[])
         page.get_by_text("Conflicting outcomes.", exact=False).wait_for(timeout=8000)
         assert not blocked.count()
+        feed.update(handoffs=[dict(question, evidence=[REF, target])])
+        page.get_by_text("Delegation after review", exact=True).wait_for(timeout=8000)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        feed.update(handoffs=[])
+        page.get_by_text("Delegation after review", exact=True).wait_for(
+            state="detached", timeout=8000
+        )
         browser.close()
         print("Mobile panel refreshed pending, unsupported and cited follow-ups")
 

@@ -19,6 +19,8 @@ from gabriel.identity.device_review import (
     REVIEWERS,
 )
 from gabriel.identity.team_instruction import LESSONS
+from gabriel.identity.device_handoffs import TEAM, valid_handoff
+from gabriel.identity.role_lessons import CHARTERS
 
 
 def advise(model, packet):
@@ -75,6 +77,67 @@ def challenge(model, packet):
     return decide(model, prompt, require_return=True)
 
 
+RESPONSIBILITIES = {
+    "alert_triage": "alertTriage",
+    "cloud_supply_chain": "cloudSupplyChain",
+    "detection_engineering": "detectionEngineering",
+    "dfir_evidence": "evidenceCustody",
+    "exposure_vulnerability": "exposureVulnerability",
+    "identity_access": "identityAccess",
+    "incident_scoping": "incidentTimeline",
+    "malware_memory_exploit": "malwareMemory",
+    "recovery_learning": "recoveryVerification",
+    "response_remediation": "responseRemediation",
+    "telemetry_health": "telemetryHealth",
+    "threat_hunting": "threatHunting",
+    "threat_intelligence": "threatIntelligence",
+}
+
+
+def handoff(model, packet):
+    if not valid_handoff(packet):
+        raise ValueError
+    # Distinguish source availability from rule coverage and event ordering
+    # from anomalous behaviour. The initial worker is not the answer key.
+    domains = {
+        "coverage": "sensor log delivery",
+        "indicator": "external intelligence indicator",
+        "cloud": "cloud platform configuration",
+        "detection": "detection rule test",
+        "alert": "alert queue",
+        "activity": "event timeline",
+        "identity": "account privilege",
+        "artifact": "evidence provenance",
+        "forensic_artifact": "memory sample",
+        "response_check": "response dependency check",
+        "exposure": "vulnerability exposure",
+    }
+
+    def describe(value):
+        kind, _, rest = value.partition(" ")
+        if value in ("activity category process", "activity category network"):
+            return "behavioural observation " + rest
+        return domains.get(kind, kind) + " " + rest
+
+    prompt = dict(
+        mode="new_evidence_owner",
+        task="Delegate the newly observed evidence in record 1 to the specialist responsible for its review. Cite record 1. Record 0 is background only.",
+        observations=[
+            dict(index=0, content="Earlier context: " + ", ".join(packet["previous"])),
+            dict(
+                index=1,
+                content="New observation: "
+                + ", ".join(map(describe, packet["current"])),
+            ),
+        ],
+        options=[
+            dict(index=i, role=RESPONSIBILITIES[role], answer=CHARTERS[role])
+            for i, role in enumerate(TEAM)
+        ],
+    )
+    return decide(model, prompt, require_return=True)
+
+
 def decide(model, prompt, require_return=False):
     result = subprocess.run(
         [model],
@@ -85,7 +148,7 @@ def decide(model, prompt, require_return=False):
         timeout=30,
     )
     index, ref = map(int, result.stdout.split())
-    if index not in range(4) or ref not in (0, 1):
+    if index not in range(len(prompt["options"])) or ref not in (0, 1):
         raise ValueError
     if require_return and ref != 1:
         raise ValueError
@@ -101,16 +164,24 @@ def serve(root, model):
     ):
         raise ValueError("Use an owner-only queue directory")
     while True:
-        for path in sorted(root.glob("*.specialist")) + sorted(
-            root.glob("*.challenge")
+        for path in (
+            sorted(root.glob("*.specialist"))
+            + sorted(root.glob("*.challenge"))
+            + sorted(root.glob("*.handoff"))
         ):
-            if not re.fullmatch(r"[a-f0-9]{32}\.(?:specialist|challenge)", path.name):
+            if not re.fullmatch(
+                r"[a-f0-9]{32}\.(?:specialist|challenge|handoff)", path.name
+            ):
                 continue
             reply = path.with_suffix(".advice")
             if reply.exists():
                 continue
             try:
-                review = challenge if path.suffix == ".challenge" else advise
+                review = {
+                    ".challenge": challenge,
+                    ".specialist": advise,
+                    ".handoff": handoff,
+                }[path.suffix]
                 choice = review(model, read(path))
             except (OSError, ValueError, subprocess.SubprocessError, RecursionError):
                 choice = None

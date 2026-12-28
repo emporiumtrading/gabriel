@@ -513,7 +513,7 @@ class Challenges:
         self.results.clear()
         self.support.clear()
 
-    def snapshot(self, followups):
+    def collect(self, choices):
         for key, (path, deadline) in list(self.pending.items()):
             reply = path.with_suffix(".advice")
             try:
@@ -522,13 +522,16 @@ class Challenges:
                 if not reply.exists():
                     continue
                 choice = read(reply)
-                if type(choice) is not int or choice not in range(len(CHALLENGES)):
+                if type(choice) is not int or choice not in range(choices):
                     raise ValueError
                 self.results[key] = choice
             except (OSError, ValueError, RecursionError):
                 self.results[key] = None
             discard(path)
             del self.pending[key]
+
+    def snapshot(self, followups):
+        self.collect(len(CHALLENGES))
         questions = []
         for q in followups:
             if not q.get("checks") or q.get("challenge"):

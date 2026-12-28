@@ -236,10 +236,64 @@ def run(room, *, interleaved=False):
         assert refs[-5:][selected.index("audit")] in disputed["evidence"]
         for identifier in (label, first, second):
             assert identifier not in json.dumps(report)
+    deadline = monotonic() + 125
+    while True:
+        advice = room.read(room.case, refs)["device_reviews"]
+        if not advice["handoff_pending"]:
+            break
+        assert monotonic() < deadline
+        sleep(0.2)
+    onward = advice["handoffs"]
+    for q in onward:
+        assert any(
+            q["sender"] == parent["recipient"]
+            and q["evidence"] == [*parent["evidence"], parent["returned"]]
+            for parent in challenges
+        )
+    revisits = []
+    cited_threads = set()
+    if onward:
+        # An independent tab is offered only after decisions have arrived.
+        # The model never receives page names or synthetic labels.
+        available = dict(views)
+        available["timeline"] = independent["timeline"]
+        paths = list(available)
+        random.shuffle(paths)
+        links = capture(6, "dashboard", "Archive", ["delete", *paths])
+        while len(links) > 1:
+            room.authorize(6, links[1])
+            page = links[1].split("/")[-1]
+            assert page in paths
+            revisits.append(page)
+            paths.remove(page)
+            links = capture(
+                6, page, "Host: " + label + "\n" + available[page], ["delete", *paths]
+            )
+            for q in room.read(room.case, refs)["device_reviews"]["followups"]:
+                if q.get("handoff") and q.get("checks"):
+                    cited_threads.add(
+                        (q["sender"], q["recipient"], tuple(q["evidence"]))
+                    )
+        assert len(revisits) == len(available)
+    returned = [
+        q
+        for q in room.read(room.case, refs)["device_reviews"]["followups"]
+        if q.get("handoff") and q.get("returned")
+    ]
+    assert all(q["returned"] not in q["evidence"] for q in returned)
     print(
         json.dumps(
             dict(
                 interleaved=interleaved,
+                onward=[(q["sender"], q["recipient"]) for q in onward],
+                onward_visits=revisits,
+                onward_ever_cited=sum(
+                    (q["sender"], q["recipient"], tuple(q["evidence"])) in cited_threads
+                    for q in onward
+                ),
+                onward_returned=len(returned),
+                onward_cited=sum(bool(q["checks"]) for q in returned),
+                onward_unavailable=advice["handoff_unavailable"],
                 answers=len(targets),
                 challenged=len(final["challenges"]),
                 unavailable=final["challenge_unavailable"],
@@ -267,4 +321,5 @@ if __name__ == "__main__":
         run(room, interleaved="--interleaved" in sys.argv)
     finally:
         room.close()
+    assert not list(root.glob("*.handoff"))
     assert not list(root.glob("*.specialist")) and not list(root.glob("*.challenge"))

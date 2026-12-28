@@ -45,6 +45,21 @@ struct EvidenceChallenge {
     var focus: ReviewFocus
 }
 
+@Generable
+enum Responsibility: String {
+    case alertTriage, cloudSupplyChain, detectionEngineering, evidenceCustody
+    case exposureVulnerability, identityAccess, incidentTimeline, malwareMemory
+    case recoveryVerification, responseRemediation, telemetryHealth, threatHunting, threatIntelligence
+}
+
+@Generable
+struct NewEvidenceOwner {
+    @Guide(description: "Index of the new observation, not earlier context", .range(0...1))
+    var citation: Int
+    @Guide(description: "Responsibility matching the new fact. Choose the owner of the evidence type.")
+    var owner: Responsibility
+}
+
 @main
 struct LocalReviewer {
     static func main() async {
@@ -72,6 +87,28 @@ struct LocalReviewer {
         """
         let session = LanguageModelSession(instructions: isChallenge ? challengeInstructions : standardInstructions)
         do {
+            if packet["mode"] as? String == "new_evidence_owner" {
+                guard let roles = options as? [[String: Any]], roles.count == 13 else { exit(4) }
+                guard let fact = (observations[1] as? [String: Any])?["content"] as? String else { exit(4) }
+                let delegation = LanguageModelSession(instructions: """
+                    Match new defensive evidence to one team responsibility. Cite record 1.
+                    Detection engineering only handles rule test results. For a sensor delivery issue
+                    use telemetry health. For an alert use triage. Process and network behavior
+                    belong to hunting. Chronology belongs to incident timeline. Distinguish
+                    recovery tests from response dependencies. Credentials, login policy and
+                    privilege grants concern identity access. Cloud settings concern cloud supply
+                    chain. A reachable vulnerability concerns exposure. Threat intelligence
+                    handles external indicators. Memory sample analysis belongs to malware memory,
+                    while preserving provenance belongs to evidence custody.
+                    """)
+                let result = try await delegation.respond(to: "Record 1. " + fact, generating: NewEvidenceOwner.self,
+                    options: GenerationOptions(sampling: .greedy)).content
+                guard let index = roles.firstIndex(where: {
+                    $0["role"] as? String == result.owner.rawValue
+                }) else { exit(4) }
+                print(index, result.citation)
+                return
+            }
             if options.count == 13 {
                 let assignment = try await session.respond(to: prompt, generating: Assignment.self,
                         options: GenerationOptions(sampling: .greedy))

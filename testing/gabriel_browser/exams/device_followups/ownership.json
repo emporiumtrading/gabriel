@@ -1,0 +1,171 @@
+[
+  {
+    "input": {
+      "reviewer": "dfir_evidence",
+      "current": [
+        "activity category network"
+      ],
+      "previous": [
+        "recovery result fail"
+      ]
+    },
+    "expected": "threat_hunting",
+    "selected": "threat_hunting"
+  },
+  {
+    "input": {
+      "reviewer": "detection_engineering",
+      "current": [
+        "alert state resolved"
+      ],
+      "previous": [
+        "coverage state stale"
+      ]
+    },
+    "expected": "alert_triage",
+    "selected": "alert_triage"
+  },
+  {
+    "input": {
+      "reviewer": "identity_access",
+      "current": [
+        "coverage state missing"
+      ],
+      "previous": [
+        "recovery result fail"
+      ]
+    },
+    "expected": "telemetry_health",
+    "selected": "telemetry_health"
+  },
+  {
+    "input": {
+      "reviewer": "exposure_vulnerability",
+      "current": [
+        "activity category authentication"
+      ],
+      "previous": [
+        "identity authorized no"
+      ]
+    },
+    "expected": "incident_scoping",
+    "selected": "incident_scoping"
+  },
+  {
+    "input": {
+      "reviewer": "dfir_evidence",
+      "current": [
+        "identity authorized yes"
+      ],
+      "previous": [
+        "coverage state stale"
+      ]
+    },
+    "expected": "identity_access",
+    "selected": "identity_access"
+  },
+  {
+    "input": {
+      "reviewer": "response_remediation",
+      "current": [
+        "artifact custody complete"
+      ],
+      "previous": [
+        "coverage state stale"
+      ]
+    },
+    "expected": "dfir_evidence",
+    "selected": "dfir_evidence"
+  },
+  {
+    "input": {
+      "reviewer": "alert_triage",
+      "current": [
+        "detection matches expectation"
+      ],
+      "previous": [
+        "recovery result fail"
+      ]
+    },
+    "expected": "detection_engineering",
+    "selected": "detection_engineering"
+  },
+  {
+    "input": {
+      "reviewer": "threat_hunting",
+      "current": [
+        "exposure reachable no"
+      ],
+      "previous": [
+        "indicator matched"
+      ]
+    },
+    "expected": "exposure_vulnerability",
+    "selected": "exposure_vulnerability"
+  },
+  {
+    "input": {
+      "reviewer": "detection_engineering",
+      "current": [
+        "indicator did not match"
+      ],
+      "previous": [
+        "forensic_artifact integrity mismatch"
+      ]
+    },
+    "expected": "threat_intelligence",
+    "selected": "threat_intelligence"
+  },
+  {
+    "input": {
+      "reviewer": "threat_intelligence",
+      "current": [
+        "cloud authorized no"
+      ],
+      "previous": [
+        "forensic_artifact integrity mismatch"
+      ]
+    },
+    "expected": "cloud_supply_chain",
+    "selected": "cloud_supply_chain"
+  },
+  {
+    "input": {
+      "reviewer": "identity_access",
+      "current": [
+        "response_check passed yes"
+      ],
+      "previous": [
+        "forensic_artifact integrity mismatch"
+      ]
+    },
+    "expected": "response_remediation",
+    "selected": "response_remediation"
+  },
+  {
+    "input": {
+      "reviewer": "threat_intelligence",
+      "current": [
+        "recovery result pass"
+      ],
+      "previous": [
+        "artifact custody gap"
+      ]
+    },
+    "expected": "recovery_learning",
+    "selected": "recovery_learning"
+  },
+  {
+    "input": {
+      "reviewer": "malware_memory_exploit",
+      "current": [
+        "forensic_artifact integrity match"
+      ],
+      "previous": [
+        "activity category file"
+      ]
+    },
+    "expected": "malware_memory_exploit",
+    "selected": "malware_memory_exploit"
+  }
+]
