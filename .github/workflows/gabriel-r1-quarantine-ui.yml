@@ -35,6 +35,7 @@ jobs:
               from gabriel.identity.actions import ActionService
               from gabriel.identity.evidence_store import EvidenceError
               from gabriel.identity.service import connection
+              from gabriel.identity.reports import sanitized_case_report
               source="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f"
               expected={"chrome":"b866a2964538c825538c454de4867973b926650da57ec12dc3328807d768247b","brave":"590858ed93ab04ac6038db1903e3cece6a557deda5bb25b0e73e9be18306692d"}
               report={"source_sha":source,"source_tree":"2a960f4f551c3f46ad8428b5b0e9b36550227d5c","browser":family,"checks":{},"observations":{},"scope":"generated isolated Workbench only; not full browser or native acceptance"}
@@ -141,7 +142,7 @@ jobs:
                       def status(): return ev("performance.getEntriesByType('navigation')[0].responseStatus")
                       def safe_page():
                           html=ev("document.documentElement.outerHTML")
-                          return all(x not in html for x in (human,ticket,password,*data.values()))
+                          return all(x not in html for x in (human,ticket,password,*(value[:64] for value in data.values())))
                       def view(name):
                           obs=[]
                           for width in (390,1280):
@@ -154,9 +155,10 @@ jobs:
                               obs.append({"width":width,"image_width":w,"image_height":h,"png_sha256":sha256(shot).hexdigest(),"no_horizontal_overflow":ev("document.documentElement.scrollWidth<=innerWidth"),"main_heading":ev("!!document.querySelector('main h1')")})
                           cdp.send("Emulation.clearDeviceMetricsOverride",session=session)
                           report["observations"][name+"_visual"]=obs
+                      mark(family+":workbench-claim")
                       loaded("!!document.querySelector('input[name=ticket]')")
                       ev("document.querySelector('input[name=ticket]').value="+json.dumps(ticket))
-                      activate("form button");loaded("document.title==='Investigations · Gabriel'")
+                      activate("form[action='/claim'] button[type=submit]");loaded("document.title==='Investigations · Gabriel'")
                       check("real_claim_no_credential_exposure",safe_page() and "__Host-gabriel_workbench" not in ev("document.cookie"))
                       for state in data:
                           mark(family+":"+state+"-inventory-and-detail")
@@ -210,12 +212,16 @@ jobs:
                           # Recheck closure at service boundary after fresh evidence, no proposal.
                           check(state+"_closure_still_denied",denied(lambda:ActionService(app,store).propose_close(human,cases[state],uuid4(),"Generated post-intake diagnostic")))
                           metadata=service.case_report(human,cases[state],audit_generation=False)["snapshot"]
-                          check(state+"_metadata_report_not_content",all(v not in json.dumps(metadata) for v in data.values()) and {r["state"] for r in metadata["evidence"]}=={state,"ready"} and all(r["content_integrity"]=="not_checked" for r in metadata["evidence"]))
+                          check(state+"_metadata_report_not_content",all(v[:64] not in json.dumps(metadata) for v in data.values()) and {r["state"] for r in metadata["evidence"]}=={state,"ready"} and all(r["content_integrity"]=="not_checked" for r in metadata["evidence"]))
+                          sanitized=sanitized_case_report(service,human,cases[state])["snapshot"]
+                          check(state+"_sanitized_report_not_content",all(v[:64] not in json.dumps(sanitized) for v in data.values()) and label not in json.dumps(sanitized) and {r["state"] for r in sanitized["evidence"]}=={state,"ready"} and all(r["content_integrity"]=="not_checked" for r in sanitized["evidence"]))
                       check("original_partial_unchanged",partial["path"].stat().st_size==4096 and sha256(partial["path"].read_bytes()).hexdigest()==partial["sha"])
                       check("ready_original_preserved",service.read_evidence(human,items["ready"]).reveal()==data["ready"].encode())
                       report["status"]="PASS";report["operator_ux"]="FAIL: unavailable content and closure controls offered; generic HTTP 500 instead of specific unavailable state"
                       (output/(family+"-quarantine-summary.json")).write_text(json.dumps(report,indent=2)+"\n")
                   finally:
+                      if report.get("status")!="PASS":
+                          (output/(family+"-partial-progress.json")).write_text(json.dumps({"checks":report["checks"],"observations":report["observations"]},indent=2))
                       if cdp:cdp.close()
                       for proc in (process,server):
                           if proc.poll() is None:
@@ -278,7 +284,9 @@ jobs:
           if len(hits)!=1:
               failures=list(root.rglob("failure.json"))
               failure=json.loads(failures[0].read_text()) if len(failures)==1 else {}
-              (dest/(family+"-quarantine-summary.json")).write_text(json.dumps({"status":"FAIL","browser":family,"stage":failure.get("stage"),"error_type":failure.get("error_type"),"frames":failure.get("frames",[])},indent=2))
+              progress=list(root.rglob(family+"-partial-progress.json"))
+              safe_progress=json.loads(progress[0].read_text()) if len(progress)==1 else {}
+              (dest/(family+"-quarantine-summary.json")).write_text(json.dumps({"status":"FAIL","browser":family,"stage":failure.get("stage"),"error_type":failure.get("error_type"),"frames":failure.get("frames",[]),"partial_progress":safe_progress},indent=2))
               raise SystemExit("Supplemental diagnosis not completed")
           result=json.loads(hits[0].read_text())
           assert result["status"]=="PASS" and result["browser"]==family and all(result["checks"].values())
