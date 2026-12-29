@@ -132,8 +132,19 @@ jobs:
                           cdp.send("Page.navigate",{"url":target+path},session)
                           loaded("location.href==="+json.dumps(target+path)+"&&document.readyState==='complete'")
                       def activate(selector):
-                          p=ev("""(async()=>{const a=document.querySelector(%s);if(!a)return null;a.scrollIntoView({block:'center',inline:'center'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const b=a.getBoundingClientRect();const x=b.x+b.width/2,y=b.y+b.height/2;return b.width&&b.height&&a.contains(document.elementFromPoint(x,y))?{x,y}:null})()"""%json.dumps(selector))
-                          assert p,"visible input not hit-testable"
+                          # Real visible click; inline links may wrap across lines. Probe each actual
+                          # painted client rect instead of the union's potentially empty center.
+                          probe="""(async()=>{const a=document.querySelector(%s);if(!a)return {status:'absent'};a.scrollIntoView({block:'center',inline:'center',behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));let count=0;for(const b of a.getClientRects()){if(!b.width||!b.height)continue;count++;const x=b.x+b.width/2,y=b.y+b.height/2;if(x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&a.contains(document.elementFromPoint(x,y)))return {status:'hit',x,y,count}}return {status:'obscured',count,link:a.tagName==='A'}})()"""%json.dumps(selector)
+                          result=ev(probe)
+                          if result["status"]!="hit":
+                              report["observations"].setdefault("pointer_activation_failures",[]).append({"status":result["status"],"stage":stage,"client_rect_count":result.get("count",0),"link":result.get("link",False)})
+                              # Preserve pointer failure; a separate authentic keyboard activation lets
+                              # us inspect subsequent security behavior without pretending the click passed.
+                              assert result["status"]=="obscured" and result["link"],"visible control missing or obscured"
+                              assert ev("(()=>{const a=document.querySelector("+json.dumps(selector)+");a.focus();return document.activeElement===a})()")
+                              keyboard_press(cdp,session,"Enter","Enter",13)
+                              return
+                          p={"x":result["x"],"y":result["y"]}
                           for tp in ("mousePressed","mouseReleased"):
                               cdp.send("Input.dispatchMouseEvent",dict(p,type=tp,button="left",clickCount=1,buttons=1 if tp=="mousePressed" else 0),session)
                       def follow(path):
@@ -153,7 +164,8 @@ jobs:
                               import struct
                               w,h=struct.unpack(">II",shot[16:24])
                               obs.append({"width":width,"image_width":w,"image_height":h,"png_sha256":sha256(shot).hexdigest(),"no_horizontal_overflow":ev("document.documentElement.scrollWidth<=innerWidth"),"main_heading":ev("!!document.querySelector('main h1')")})
-                          cdp.send("Emulation.clearDeviceMetricsOverride",session=session)
+                          # Keep the tested desktop metrics stable for the following real click.
+                          ev("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
                           report["observations"][name+"_visual"]=obs
                       mark(family+":workbench-claim")
                       loaded("!!document.querySelector('input[name=ticket]')")
