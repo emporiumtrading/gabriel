@@ -1233,6 +1233,37 @@ def test_review_inbox_displays_local_proposal_without_approving_it(tenant,cases,
     assert 'Blocked: policy or requester changed' in call(server,path,cookie=cookie)[1]
 
 
+@pytest.mark.parametrize('state',['pending','quarantined'])
+def test_incomplete_evidence_blocks_only_unavailable_workbench_actions(tenant,cases,case,evidence,server,state,monkeypatch):
+    from gabriel.identity.actions import ActionService
+    from gabriel.identity.evidence_store import EvidenceError
+    ActionService(tenant.db.app,cases.store).set_policy(tenant.token,distinct_approver=True)
+    cookie,token,_=connect(server)
+    base='/cases/'+str(case['id'])
+    assert 'Propose case closure' in call(server,base,cookie=cookie)[1]
+    def interrupt(*args):
+        if state=='pending':raise RuntimeError('interrupted')
+        raise EvidenceError('evidence_object_write_failed')
+    with monkeypatch.context() as patch:
+        patch.setattr(cases,'_finish_acquisition',interrupt)
+        with pytest.raises(RuntimeError if state=='pending' else EvidenceError):
+            cases.acquire(tenant.token,case['id'],uuid4(),CONTENT,'Generated interruption',approved=True)
+    row,=[r for r in cases.get_case(tenant.token,case['id'])['evidence'] if r['state']==state]
+    detail=base+'/evidence/'+str(row['id'])
+    code,html,_=call(server,detail,cookie=cookie)
+    assert code==200 and 'Record status: '+state in html and 'acquisition_intent' in html
+    assert 'Content is unavailable' in html and 'View evidence content' not in html and CONTENT not in html
+    code,html,_=call(server,base,cookie=cookie)
+    assert code==200 and 'Case closure is unavailable' in html and 'Propose case closure' not in html
+    assert 'View evidence content' in call(server,base+'/evidence/'+str(evidence['id']),cookie=cookie)[1]
+    proposal=dict(csrf=token,request_id=str(uuid4()),rationale='Generated stale form',confirm='yes')
+    for path,fields,link in [(detail+'/content',dict(csrf=token),detail),(base+'/close/propose',proposal,base+'/evidence-inventory')]:
+        assert call(server,path,dict(fields,csrf='invalid'),cookie=cookie)[0]==403
+        code,html,_=call(server,path,fields,cookie=cookie)
+        assert code==409 and 'not ready' in html and 'href="'+link+'"' in html and CONTENT not in html
+    assert cases.get_case(tenant.token,case['id'])['case']['state']=='open'
+
+
 def test_workbench_case_closure_review_execution_and_replay(tenant,cases,case,evidence,server):
     from gabriel.identity.actions import ActionService
     actions=ActionService(tenant.db.app,cases.store)

@@ -2758,7 +2758,13 @@ class Workbench:
                 if (operation or method!='POST' or principal.role=='viewer'
                         or set(fields)!={'csrf','request_id','rationale','confirm'} or fields['confirm']!='yes'):
                     raise AccessDenied('explicit_case_closure_proposal_required')
-                proposal=actions.propose_close(self._token,case_id,fields['request_id'],fields['rationale'])
+                try:
+                    proposal=actions.propose_close(self._token,case_id,fields['request_id'],fields['rationale'])
+                except EvidenceError as exc:
+                    if str(exc)!='evidence_not_ready':raise
+                    body=('<p class="notice">Case closure is unavailable while evidence is not ready. Preserve the original records.</p>'
+                          '<p><a href="/cases/'+case_id+'/evidence-inventory">Review evidence inventory</a></p>')
+                    return '409 Conflict',self._page('Case closure unavailable',body,principal),[]
                 return '303 See Other',b'',[('Location','/cases/'+case_id+'/close/'+str(proposal['id']))]
             row=actions.get_action(self._token,target)
             if method=='POST':
@@ -3707,6 +3713,7 @@ class Workbench:
                     bundle=self.service.read_evidence(self._token,evidence_id)
                 except EvidenceError as exc:
                     messages={
+                        'evidence_not_ready':('409 Conflict','Evidence is not ready. Preserve the original record and review its status and custody.'),
                         'evidence_disposition_pending':('409 Conflict','The primary store has a pending disposition; content is blocked while it is unresolved.'),
                         'evidence_purged':('410 Gone','The primary store has a recorded disposition; this workbench cannot show the content. This does not establish the status of backups or other copies.'),
                     }
@@ -3718,9 +3725,14 @@ class Workbench:
             else:
                 if method!='GET': raise AccessDenied('workbench_route_denied')
                 chain=self.service.custody(self._token,evidence_id)
-                body='<p>Source: '+e(artifact['source_label'])+' · Storage: '+e(artifact['storage_state'])+'</p>'
+                body='<p>Source: '+e(artifact['source_label'])+' · Record status: '+e(artifact['state'])+' · Storage: '+e(artifact['storage_state'])+'</p>'
                 body+=table(['Sequence','Custody event','Server time','Event hash'],[(e(row['sequence']),e(row['event']),e(row['created_at']),e(row['event_hash'])) for row in chain])
-                if principal.role!='viewer' and artifact['storage_state']=='active': body+=self._form(path+'/content','View evidence content')
+                if artifact['state']!='ready':
+                    reason='Acquisition is pending.' if artifact['state']=='pending' else 'This record is quarantined.'
+                    body+=('<p class="notice">'+reason+' Content is unavailable. Preserve the original record. A separate intake does not clear it.</p>'
+                           '<p><a href="/cases/'+case_id+'/evidence-inventory">Review evidence inventory</a></p>')
+                elif principal.role!='viewer' and artifact['storage_state']=='active':
+                    body+=self._form(path+'/content','View evidence content')
                 if principal.role in {'owner','admin'} and artifact['storage_state']=='active':
                     body+='<h2>Primary evidence disposition</h2><p>Deletion is unavailable while the case is open, any hold is active, the retention floor has not elapsed, an export is unresolved, or the store/context changed. Removal affects only the encrypted primary object and never erases metadata or custody.</p>'
                     body+='<p><a href="/cases/'+case_id+'/governance">Review holds, requests and disposition state</a></p>'
@@ -3771,6 +3783,9 @@ class Workbench:
                 closure_policy=False
             if not closure_policy:
                 body+='<p>No local approval policy is configured. An owner or administrator must configure one in <a href="/data-governance">organization data governance</a> before closure can be proposed.</p>'
+            elif any(row['state']!='ready' for row in snapshot['evidence']):
+                body+=('<p class="notice">Case closure is unavailable while evidence is not ready. '
+                       'Preserve the original records and <a href="'+path+'/evidence-inventory">review evidence inventory</a>.</p>')
             elif snapshot['evidence']:
                 closure_fields=('<input type="hidden" name="request_id" value="'+str(uuid4())+'">'
                     '<label>Closure rationale<textarea name="rationale" maxlength="400" required></textarea></label>'
@@ -3805,7 +3820,7 @@ class Workbench:
                 '<label><input type="checkbox" name="confirm" value="yes" required> I approve storing this exact pasted text as unverified case evidence. I have removed credentials, secrets and unnecessary personal data.</label>')
             body+='<details class="setup"'+('' if snapshot['evidence'] else ' open')+'><summary>Add pasted evidence</summary>'+self._form(path+'/acquire','Acquire evidence',acquisition_fields)
             body+='<p>Manual acquisition accepts pasted UTF-8 text up to '+e(MAX_BYTES)+' bytes. Use the audited case CLI for approved file intake. The stored artifact remains unverified source evidence.</p></details>'
-        body+=table(['Artifact','Source','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['storage_state'])) for row in snapshot['evidence']]) if snapshot['evidence'] else '<p>No evidence saved yet.</p>'
+        body+=table(['Artifact','Source','Record status','Storage'],[(f'<a href="{path}/evidence/{e(row["id"])}">{e(row["id"])}</a>',e(row['source_label']),e(row['state']),e(row['storage_state'])) for row in snapshot['evidence']]) if snapshot['evidence'] else '<p>No evidence saved yet.</p>'
         text_reviews=[row for row in snapshot['evidence'] if row['source_label']=='Browser text candidate passages - unqualified']
         if text_reviews:
             body+='<h2>Browser candidate reviews</h2><p>These source-linked local reviews identify candidate passages, not confirmed incidents. Open a review to inspect its quoted evidence and limitations.</p>'+table(['Review evidence','Source','Storage'],[('<a href="'+path+'/evidence/'+e(row['id'])+'">'+e(row['id'])+'</a>',e(row['source_label']),e(row['storage_state'])) for row in text_reviews])
