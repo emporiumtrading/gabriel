@@ -1,0 +1,42 @@
+name: R1 signed package availability on pinned runtime bases
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-r1-signed-package-check.yml]
+permissions:
+  contents: read
+jobs:
+  index:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7fe69989458717e5f6bd28d2d7643a9841dd46db
+          persist-credentials: false
+      - name: Check signed indexes and exact package availability without installing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 7fe69989458717e5f6bd28d2d7643a9841dd46db
+          test "$(git rev-parse HEAD^{tree})" = ef821db6d22d42128dcde83133286267abd51a52
+          for component in identity hermes; do
+            case "$component" in
+              identity) base=$(sed -n '1s/^ARG IDENTITY_BASE=//p' gabriel/identity/Dockerfile);;
+              hermes) base=$(awk '/^FROM python@sha256:/ {print $2; exit}' gabriel/hermes/Dockerfile);;
+            esac
+            [[ $base =~ ^python(:[a-z0-9.\-]+)?@sha256:[0-9a-f]{64}$ ]]
+            docker run --rm --entrypoint /bin/sh "$base" -ec '
+              apk update >/dev/null
+              echo "INDEX $1 $(apk --print-arch) $(cat /etc/alpine-release)"
+              for p in openssl libssl3 libcrypto3 busybox busybox-binsh ssl_client sqlite-libs; do
+                v=$(apk search -x "$p")
+                test -n "$v"
+                echo "PACKAGE $1 $v"
+              done
+            ' sh "$component"
+          done
