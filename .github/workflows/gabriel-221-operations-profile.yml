@@ -1,0 +1,270 @@
+name: R1 221 Operations HTTPS lock and database profile
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-221-operations-profile.yml]
+permissions:
+  contents: read
+jobs:
+  operations-profile:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa
+      - name: Time two readers with shared and separate Workbench processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa
+          test "$(git rev-parse HEAD^{tree})" = a234ae410c56921059c2b7a52f298d9ba26c20f2
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          import json,os,secrets,sys,traceback
+          from pathlib import Path
+          from uuid import uuid4
+
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import LocalEvidenceStore,EvidenceKeys
+          from gabriel.identity.service import connection,migrate,provision_organization,AccessDenied
+          from gabriel.identity.cases import CaseService
+
+
+
+          phase=sys.argv[1]
+          root=Path('/state')
+          state=root/'fixture.json'
+          os.umask(0o077)
+          def failure(cls,exc,tb):
+              print('fixture error',phase,cls.__name__,[x.lineno for x in traceback.extract_tb(tb) if x.filename=='<stdin>'])
+          sys.excepthook=failure
+          app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+          owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+          if phase=='seed':
+              assert not state.exists()
+              (root/'objects').mkdir(mode=0o700)
+              migrate(owner)
+              data=dict(users=[])
+              for i in range(2):
+                  secret=secrets.token_urlsafe(28)
+                  org,_=provision_organization(owner,'Generated operations lab '+str(i),'owner',secret)
+                  data['users'].append([str(org),secret])
+          else:
+              data=json.loads(state.read_text())
+          from concurrent.futures import ThreadPoolExecutor
+          from threading import Barrier
+          from gabriel.identity.analyst_views import operations_overview
+          from testing.gabriel_identity.test_workbench_integration import call,connect,prepare_workbench,read_document,certificates
+          from gabriel.identity.workbench import COOKIE
+          import subprocess,time,socket,math,re
+
+          assert __debug__
+          os.environ['GABRIEL_EVIDENCE_ROOT']=str(root/'objects')
+          ring=EvidenceKeys.from_file(os.environ['GABRIEL_EVIDENCE_KEYRING_FILE'])
+          svc=CaseService(app,LocalEvidenceStore(root/'objects',ring))
+          tokens=[]
+          for i,(org,password) in enumerate(data['users']):
+              primary=svc.login(org,'owner',password).token
+              if phase=='seed':
+                  other=secrets.token_urlsafe(24)
+                  svc.create_member(primary,'second',other,'admin')
+                  data.setdefault('admins',[]).append(other)
+                  data.setdefault('cases',[]).append({})
+              secondary=svc.login(org,'second',data['admins'][i]).token
+              tokens.append([primary,secondary])
+
+          def remember(i,row):
+              ident=str(row['id'])
+              assert ident not in data['cases'][i]
+              data['cases'][i][ident]=row['title']
+
+          def fill(i):
+              for n in range(len(data['cases'][i]),1 if phase=='seed' else 99):
+                  remember(i,svc.create_case(tokens[i][0],f'GeneratedGroup{i}Item{n:03d}'))
+
+          def check(size):
+              for i,pair in enumerate(tokens):
+                  expected=data['cases'][i]
+                  assert len(expected)==size
+                  for token in pair:
+                      view=operations_overview(svc,token)
+                      assert not view['truncated'] and len(view['cases'])==size
+                      assert {x['id']:x['title'] for x in view['cases']}==expected
+                      assert {str(x['id']) for x in svc.list_cases(token)}==set(expected)
+                  with connection(app) as conn:
+                      assert conn.execute("SELECT count(*) AS n FROM gabriel_identity.cases WHERE organization_id=%s AND state='open'",(data['users'][i][0],)).fetchone()['n']==size
+
+          with ThreadPoolExecutor(max_workers=8) as pool:
+              if phase!='restart':
+                  list(pool.map(fill,range(2)))
+              if phase=='full':
+                  check(99)
+                  gate=Barrier(8,timeout=30)
+                  def compete(n):
+                      i=n//4
+                      title=f'GeneratedGroup{i}Item{100+n:03d}'
+                      rid=secrets.token_urlsafe(32)
+                      gate.wait()
+                      try:
+                          row=svc.create_case(tokens[i][n%2],title,request_id=rid)
+                      except AccessDenied as exc:
+                          assert str(exc)=='open_case_limit'
+                          return None
+                      replay=svc.create_case(tokens[i][n%2],title,request_id=rid)
+                      assert row['id']==replay['id']
+                      return row
+                  winners=list(pool.map(compete,range(8)))
+                  for i in range(2):
+                      winner,=[x for x in winners[4*i:4*i+4] if x is not None]
+                      remember(i,winner)
+          size=1 if phase=='seed' else 100
+          check(size)
+          if size==100:
+              for i,pair in enumerate(tokens):
+                  try:
+                      svc.create_case(pair[0],'Over capacity')
+                  except AccessDenied as exc:
+                      assert str(exc)=='open_case_limit'
+                  else:
+                      raise AssertionError('case limit')
+          state.write_text(json.dumps(data))
+          tlsdir=root/phase
+          tlsdir.mkdir(mode=0o700)
+          tls=certificates(tlsdir)
+          servers=[]
+          cookies=[]
+          processes=[]
+
+          tenant_index=1 if phase=='restart' else 0
+          probe='"""Disposable test process only. Do not persist request bodies, cookies, queries or parameters."""\nimport threading, time, runpy\nimport psycopg\nfrom gabriel.identity.workbench import Workbench\n\nclock=time.perf_counter_ns\nlocal=threading.local()\noriginal_init=Workbench.__init__\noriginal_call=Workbench.__call__\noriginal_route=Workbench._route\n\nclass Timed:\n    def __init__(self,lock):\n        self.lock=lock\n    def __enter__(self):\n        start=clock()\n        result=self.lock.__enter__()\n        stamp=clock()\n        row=getattr(local,\'active\',None)\n        if row is not None and not row[\'entered\']:\n            row[\'wait\']=stamp-start\n            row[\'entered\']=True\n        return result\n    def __exit__(self,*args):\n        return self.lock.__exit__(*args)\n\ndef init(self,*args,**kwargs):\n    original_init(self,*args,**kwargs)\n    self._lock=Timed(self._lock)\n\ndef timed(fn,key):\n    def wrapper(*args,**kwargs):\n        row=getattr(local,\'active\',None)\n        if row is None:\n            return fn(*args,**kwargs)\n        start=clock()\n        try:\n            return fn(*args,**kwargs)\n        finally:\n            row[key]+=clock()-start\n            row[key+\'s\']+=1\n    return wrapper\n\nnames=(\'wait\',\'handler\',\'connect\',\'execute\',\'connects\',\'executes\')\ndef measure(self,environ,start_response):\n    if environ.get(\'REQUEST_METHOD\')!=\'GET\' or environ.get(\'PATH_INFO\')!=\'/operations\':\n        return original_call(self,environ,start_response)\n    row=dict.fromkeys(names,0)\n    row.update(handlers=0,entered=False)\n    local.active=row\n    def reply(status,headers,*args):\n        if status==\'200 OK\':\n            assert row[\'entered\'] and row[\'handlers\']==1\n            headers=headers+[(\'X-Lab-Intervals\',\' \'.join(str(row[k]) for k in names))]\n        return start_response(status,headers,*args)\n    try:\n        return original_call(self,environ,reply)\n    finally:\n        local.active=None\n\nWorkbench.__init__=init\nWorkbench._route=timed(original_route,\'handler\')\nWorkbench.__call__=measure\npsycopg.connect=timed(psycopg.connect,\'connect\')\npsycopg.Connection.execute=timed(psycopg.Connection.execute,\'execute\')\nrunpy.run_module(\'gabriel.identity.workbench_cli\',run_name=\'__main__\')\n'
+
+          def sample(task):
+              i,user,barrier=task
+              if barrier:
+                  barrier.wait()
+              start=time.perf_counter_ns()
+              status,html,headers=call(servers[i],'/operations',cookie=cookies[i][user],timeout=30)
+              duration=time.perf_counter_ns()-start
+              assert status==200 and headers['Cache-Control']=='no-store'
+              assert 'Operations overview' in html and 'Showing 100 open cases.' not in html
+              assert 'Finding escalation queue unavailable' not in html and 'Candidate case links unavailable' not in html
+              assert 'could not load the local hunt queue' not in html
+              names=re.findall(r'GeneratedGroup[01]Item[0-9]{3}',html)
+              assert sorted(names)==sorted(data['cases'][tenant_index].values())
+              assert all(k not in html for k in data['cases'][1-tenant_index])
+              raw={k.lower():v for k,v in headers.items()}['x-lab-intervals']
+              wait,handler,connect_time,execute_time,nc,ne=map(int,raw.split())
+              assert 0<=wait and 0<connect_time and 0<execute_time
+              assert 0<nc<=ne and connect_time+execute_time<=handler and wait+handler<=duration
+              return duration,wait,handler,connect_time,execute_time,nc,ne
+
+          try:
+              for i in range(2):
+                  with socket.socket() as s:
+                      s.bind(('127.0.0.1',0))
+                      port=s.getsockname()[1]
+                  folder=tlsdir/str(i)
+                  target='https://localhost:'+str(port)
+                  prepare_workbench(svc,tokens[tenant_index][0],target,folder)
+                  ticket=read_document(folder/'claim.json',private=True)['ticket']
+                  boot=dict(port=port,target=target,tls=tls,ticket=ticket)
+                  process=subprocess.Popen([sys.executable,'-c',probe,'serve',
+                      '--configuration',str(folder/'workbench.json'),'--certificate',str(tls['server.pem']),
+                      '--key',str(tls['server.key']),'--bind','127.0.0.1:'+str(port)],
+                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  processes.append(process)
+                  end=time.monotonic()+24
+                  while time.monotonic()<end:
+                      assert process.poll() is None
+                      try:
+                          if call(boot,'/claim')[0]==200:break
+                      except OSError:
+                          pass
+                      time.sleep(.15)
+                  else:
+                      raise AssertionError('readiness')
+                  cookie,_,_=connect(boot)
+                  servers.append(boot)
+                  cookies.append([cookie,COOKIE+'='+tokens[tenant_index][1]])
+                  assert call(boot,'/operations')[0]==403
+                  for u in range(2):
+                      sample((i,u,None))
+              # Both clients use the same organization and the same two authenticated accounts.
+              # Equal requests per endpoint and per role. Only the placement of a pair changes.
+              times={'shared':[],'split':[]}
+              with ThreadPoolExecutor(max_workers=2) as pool:
+                  for block in range(16):
+                      for mode in (['shared','split'] if block%2==0 else ['split','shared']):
+                          for r in range(2):
+                              gate=Barrier(2,timeout=30)
+                              tasks=[((r+block+(u if mode=='split' else 0))%2,u,gate) for u in (0,1)]
+                              times[mode].extend(pool.map(sample,tasks))
+              for mode,values in times.items():
+                  assert len(values)==64 and sorted(v[5:] for v in values)==sorted(v[5:] for v in times['split'])
+                  v=sorted(values)
+                  # Units are microseconds. Means use the same samples for each component.
+                  def means(rows):
+                      return [sum(x[k] for x in rows)//(1000*len(rows)) for k in range(5)]
+                  print('PROFILE',phase,mode,len(v),v[31][0]//1000,v[60][0]//1000,v[-1][0]//1000,
+                        *means(v),*means(v[-4:]),min(x[5] for x in v),max(x[5] for x in v),min(x[6] for x in v),max(x[6] for x in v))
+          finally:
+              for p in processes:
+                  p.terminate()
+              for p in processes:
+                  assert p.wait(timeout=20)==0
+          check(size)
+          print('PASS',phase,'bounded operations')
+          FIXTURE
+          capacity() {
+            local free
+            free="$(df -Pk "$RUNNER_TEMP" | awk 'END {print $4}')"
+            [[ "$free" =~ ^[0-9]+$ ]]
+            echo "LAB-FREE-KIB $1 $free"
+            test "$free" -ge "$2"
+          }
+          capacity before 8388608
+          project="profile-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project="$project")"
+          state="$RUNNER_TEMP/generated-operations"
+          mkdir -m 700 "$state"
+          sudo chown 10001:10001 "$state"
+          (
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          compose=(docker compose -p "$project" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests
+          "${compose[@]}" up -d --wait identity-db
+          network="$(docker network ls -q --filter label=com.docker.compose.project="$project" --filter label=com.docker.compose.network=identity)"
+          test -n "$network"
+          test "$(docker network inspect -f '{{.Internal}}' "$network")" = true
+          for phase in seed full restart; do
+            if test "$phase" != seed; then
+              before="$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+              "${compose[@]}" restart identity-db
+              "${compose[@]}" up -d --wait identity-db
+              test "$before" != "$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+            fi
+            capacity "$phase" 2097152 >&3
+            "${compose[@]}" --profile test run --rm --no-deps -T -v "$state:/state" --entrypoint python identity-tests - "$phase" < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/result" 2>&1 || {
+              grep -E '^fixture error [a-z]+ [A-Za-z0-9_]+ \[[0-9, ]*\]$' "$RUNNER_TEMP/result" >&3 || true
+              exit 1
+            }
+            grep -E '^PROFILE (seed|full|restart) (shared|split) 64( [0-9]+){17}$' "$RUNNER_TEMP/result" >&3
+            test "$(grep -c "^PROFILE $phase " "$RUNNER_TEMP/result")" = 2
+            grep -Fx "PASS $phase bounded operations" "$RUNNER_TEMP/result" >&3
+          done
+          ) 3>&1 > "$RUNNER_TEMP/private.log" 2>&1
+          capacity after 2097152
+          test -z "$(git status --porcelain)"
