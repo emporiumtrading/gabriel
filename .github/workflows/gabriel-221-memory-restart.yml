@@ -1,0 +1,175 @@
+name: R1 221 reviewed memory across database and application restarts
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-221-memory-restart.yml]
+permissions:
+  contents: read
+jobs:
+  memory-restart:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa
+      - name: Exercise generated reviewed history on fresh processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa
+          test "$(git rev-parse HEAD^{tree})" = a234ae410c56921059c2b7a52f298d9ba26c20f2
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          import json,os,secrets,sys,traceback
+          from pathlib import Path
+          from uuid import uuid4
+          from copy import deepcopy
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import LocalEvidenceStore,EvidenceKeys
+          from gabriel.identity.service import connection,migrate,provision_organization,AccessDenied
+          from gabriel.identity.cases import CaseService
+          from gabriel.identity.reviewed_memory import build
+          from testing.gabriel_identity.test_specialist_analysis import CASES,document
+          
+          phase=sys.argv[1]
+          root=Path('/state')
+          state=root/'fixture.json'
+          os.umask(0o077)
+          def failure(cls,exc,tb):
+              print('fixture error',phase,cls.__name__,[x.lineno for x in traceback.extract_tb(tb) if x.filename=='<stdin>'])
+          sys.excepthook=failure
+          app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+          owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+          if phase=='seed':
+              assert not state.exists()
+              (root/'objects').mkdir(mode=0o700)
+              migrate(owner)
+              data=dict(key=secrets.token_hex(32),kid='k_'+uuid4().hex,users=[],roles=[])
+              for i in range(2):
+                  secret=secrets.token_urlsafe(28)
+                  org,_=provision_organization(owner,'Generated memory lab '+str(i),'owner',secret)
+                  data['users'].append([str(org),secret])
+          else:
+              data=json.loads(state.read_text())
+          key=data['kid']
+          svc=CaseService(app,LocalEvidenceStore(root/'objects',EvidenceKeys(key,{key:bytes.fromhex(data['key'])},1)))
+          a,b=[svc.login(org,'owner',password).token for org,password in data['users']]
+          def store(c,text):
+              return svc.acquire(a,c,uuid4(),text,'Generated memory regression',approved=True)
+          def proposal(r,version):
+              doc=deepcopy(r['doc'])
+              doc['as_of']='2026-10-19T12:00:00Z'
+              doc['facts'][0].update(id=str(uuid4()),event_time='2026-10-19T1'+str(version)+':00:00Z')
+              raw=json.dumps(doc)
+              item=store(r['case'],raw)
+              m=svc.propose_memory(a,r['case'],item['id'],uuid4(),'fact','case','generated.recall',supersedes=r.get('mid'))
+              r.update(mid=m['id'],digest=m['source_digest'],raw=raw,eid=str(item['id']))
+          def approve(r):
+              svc.review_memory(a,r['mid'],'approved',r['digest'],True)
+          def review(r,want):
+              case=r['case']
+              retrieved=svc.retrieve_memory(a,case)
+              assert len(retrieved)==int(want)
+              if want:
+                  assert retrieved[0].reveal()==r['raw'].encode() and retrieved[0].metadata['id']==r['mid']
+              for token,cid,expected in [(a,case,want),(a,data['other'],False),(b,data['foreign'],False)]:
+                  with connection(app) as conn:
+                      p=svc._human(conn,token,content=True)
+                      target=svc._case(conn,p,cid)
+                      local=deepcopy(r['doc'])
+                      local['case_id']=cid
+                      bundle=build(svc,conn,p,target,local,r['role'])
+                      info=bundle['result']
+                      assert bundle['records']==([r['mid']] if expected else [])
+                      assert not info['grants_authority'] and not info['model_training_performed']
+                      assert len(info['historical_assertions'])==int(expected)
+                      if expected:
+                          assert info['historical_assertions'][0]['event_time']==json.loads(r['raw'])['facts'][0]['event_time']
+                          assert all(v not in json.dumps(info) for v in (r['mid'],r['eid'],case))
+              try:svc.retrieve_memory(b,case)
+              except AccessDenied:pass
+              else:raise AssertionError
+              assert svc.read_evidence(a,r['eid']).reveal()==r['raw'].encode()
+          if phase=='seed':
+              data['other']=str(svc.create_case(a,'Generated other case')['id'])
+              data['foreign']=str(svc.create_case(b,'Generated remote scope')['id'])
+              for role,kind,facts,*_ in CASES:
+                  c=str(svc.create_case(a,'Generated '+role)['id'])
+                  item=store(c,'Generated source '+uuid4().hex)
+                  doc=document(kind,facts)
+                  doc['case_id']=c
+                  doc['facts'][0].update(evidence_id=str(item['id']),evidence_digest=item['digest'])
+                  r=dict(role=role,case=c,doc=doc)
+                  proposal(r,0)
+                  review(r,False)
+                  approve(r)
+                  review(r,True)
+                  data['roles'].append(r)
+          elif phase=='correct':
+              for r in data['roles']:
+                  review(r,True)
+                  r['old']=r['mid']
+                  proposal(r,1)
+                  review(r,False)
+          elif phase=='approve':
+              for r in data['roles']:
+                  review(r,False)
+                  states={m['id']:m['status'] for m in svc.list_memory(a,r['case'])['records']}
+                  assert states[r['old']]=='superseded' and states[r['mid']]=='proposed'
+                  approve(r)
+                  review(r,True)
+          elif phase=='forget':
+              for r in data['roles']:
+                  review(r,True)
+                  result=svc.forget_memory(a,r['mid'])
+                  assert result['retrieval_removed'] and not result['source_erased']
+                  review(r,False)
+          elif phase=='verify':
+              for r in data['roles']:
+                  review(r,False)
+                  states={m['id']:m['status'] for m in svc.list_memory(a,r['case'])['records']}
+                  assert states[r['mid']]=='forgotten' and states[r['old']]=='superseded'
+          else:raise AssertionError
+          assert len(data['roles'])==len({r['role'] for r in data['roles']})==13
+          state.write_text(json.dumps(data))
+          print('PASS',phase,'13 roles, case and tenant isolation, no model dispatch')
+          FIXTURE
+          project="mem-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project="$project")"
+          state="$RUNNER_TEMP/generated-memory"
+          mkdir -m 700 "$state"
+          sudo chown 10001:10001 "$state"
+          (
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          compose=(docker compose -p "$project" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests
+          "${compose[@]}" up -d --wait identity-db
+          for phase in seed correct approve forget verify; do
+            if test "$phase" != seed; then
+              before="$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+              "${compose[@]}" restart identity-db
+              "${compose[@]}" up -d --wait identity-db
+              test "$before" != "$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+            fi
+            echo "$phase" >&3
+            "${compose[@]}" --profile test run --rm --no-deps -T -v "$state:/state" --entrypoint python identity-tests - "$phase" < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/result" 2>&1 || {
+              grep -E '^fixture error [a-z]+ [A-Za-z0-9_]+ \[[0-9, ]*\]$' "$RUNNER_TEMP/result" >&3 || true
+              exit 1
+            }
+            grep -Fx "PASS $phase 13 roles, case and tenant isolation, no model dispatch" "$RUNNER_TEMP/result" >&3
+          done
+          ) 3>&1 > "$RUNNER_TEMP/private.log" 2>&1
+          test -z "$(git status --porcelain)"
