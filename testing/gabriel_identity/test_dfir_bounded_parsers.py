@@ -1,5 +1,6 @@
 """Hermetic tests for bounded, non-executing forensic parsers."""
 
+from hashlib import sha256
 from io import BytesIO
 import json
 import unittest
@@ -50,6 +51,33 @@ class DfirBoundedParserTests(unittest.TestCase):
             with self.subTest(kind=kind), self.assertRaisesRegex(
                     ArtifactParseError, "complex_binary_requires_admitted_external_tool"):
                 parse_artifact(kind, b"not interpreted")
+
+    def test_import_source_lines_include_skipped_whitespace(self):
+        fixtures = {
+            "suricata_eve_jsonl": {
+                "timestamp": "2026-12-22T08:00:00Z", "event_type": "alert",
+                "flow_id": 1, "src_ip": "192.0.2.1", "src_port": 1,
+                "dest_ip": "198.51.100.1", "dest_port": 2, "proto": "TCP",
+                "alert": {"action": "allowed", "signature_id": 1,
+                          "category": "generated", "severity": 1},
+            },
+            "zeek_jsonl": {
+                "_path": "dns", "ts": 1797926401, "uid": "generated-dns",
+                "query": "exercise.example", "qtype_name": "A", "rcode_name": "NOERROR",
+            },
+        }
+        for kind, record in fixtures.items():
+            encoded = json.dumps(record).encode()
+            for newline in (b"\n", b"\r\n"):
+                with self.subTest(kind=kind, newline=newline):
+                    payload = newline.join([b"", encoded, b" \t", b"", encoded, b""])
+                    rows = parse_artifact(kind, payload)
+                    self.assertEqual([2, 5], [row["source_line"] for row in rows])
+                    for row in rows:
+                        self.assertEqual(sha256(payload).hexdigest(), row["import_sha256"])
+                        self.assertTrue(row["passive_import"])
+                        self.assertFalse(row["external_actions_authorized"])
+                        self.assertFalse(row["detection_qualified"])
 
     def test_suricata_eve_import_is_passive_bounded_and_redacted(self):
         rows = [
