@@ -204,10 +204,10 @@ PASSIVE_BOUNDARY = {
 }
 
 
-def _json_objects(payload: bytes) -> tuple[str, list[dict]]:
+def _json_objects(payload: bytes) -> tuple[str, list[tuple[int, dict]]]:
     raw = _text(payload)
     rows = []
-    for line in raw.splitlines():
+    for line_number, line in enumerate(raw.splitlines(), 1):
         if not line.strip():
             continue
         if len(rows) >= MAX_RECORDS:
@@ -218,7 +218,7 @@ def _json_objects(payload: bytes) -> tuple[str, list[dict]]:
             raise ArtifactParseError("invalid_json_line") from error
         if type(row) is not dict or len(row) > 64:
             raise ArtifactParseError("invalid_json_record")
-        rows.append(row)
+        rows.append((line_number, row))
     if not rows:
         raise ArtifactParseError("invalid_json_record")
     return sha256(payload).hexdigest(), rows
@@ -304,7 +304,7 @@ def parse_suricata_eve(payload: bytes) -> list[dict]:
     common = {"timestamp", "event_type", "flow_id", "src_ip", "src_port",
               "dest_ip", "dest_port", "proto"}
     rows = []
-    for line, record in enumerate(source, 1):
+    for line, record in source:
         kind = record.get("event_type")
         if kind not in {"alert", "flow"}:
             raise ArtifactParseError("unsupported_suricata_event_type")
@@ -392,7 +392,7 @@ def parse_zeek_json(payload: bytes) -> list[dict]:
         },
     }
     rows = []
-    for line, record in enumerate(source, 1):
+    for line, record in source:
         kind = record.get("_path")
         if kind not in schemas:
             raise ArtifactParseError("unsupported_zeek_log_type")
