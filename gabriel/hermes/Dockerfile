@@ -16,12 +16,13 @@ RUN apk add --no-cache \
         binutils=2.45.1-r1 libmagic=5.47-r2 file=5.47-r2 libgcc-static=15.2.0-r5 \
         libgomp=15.2.0-r5 libatomic=15.2.0-r5 gmp=6.3.0-r4 isl26=0.26-r2 \
         mpfr4=4.2.2-r0 mpc1=1.3.1-r1 gcc=15.2.0-r5 libstdc++-dev=15.2.0-r5 \
-        musl-dev=1.2.6-r3 g++=15.2.0-r5 make=4.4.1-r4 fortify-headers=3.0.1-r2 \
+        musl=1.2.6-r5 musl-dev=1.2.6-r5 g++=15.2.0-r5 make=4.4.1-r4 fortify-headers=3.0.1-r2 \
         patch=2.8.1-r0 build-base=0.5-r4 brotli-libs=1.2.1-r0 c-ares=1.34.9-r0 \
         libunistring=1.4.2-r0 libidn2=2.3.8-r0 nghttp2-libs=1.70.0-r0 libpsl=0.21.5-r3 \
         libcurl=8.23.0-r0 curl=8.23.0-r0 \
         git=2.54.1-r0 tcl=8.6.17-r1 openssl=3.5.10-r0 \
         apk-tools=3.0.15-r0 libapk=3.0.15-r0 \
+    && apk info --who-owns /usr/include/stdio.h | grep -F 'musl-dev-1.2.6-r5' \
     && git init -q /tmp/sqlite-src \
     && cd /tmp/sqlite-src \
     && git remote add origin https://github.com/sqlite/sqlite.git \
