@@ -1,0 +1,342 @@
+name: Exact R1 221 generated Workbench quarantine and operator recovery
+on:
+  push:
+    branches: ['qa/frozen-upgrade-fa74281']
+    paths: ['.github/workflows/gabriel-221-quarantine-ui.yml']
+permissions:
+  contents: read
+jobs:
+  quarantine-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, brave]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact combined candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: '86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa'
+          persist-credentials: false
+      - name: Verify exact source and build supplemental read-only overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = '86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa'
+          test "$(git rev-parse HEAD^{tree})" = 'a234ae410c56921059c2b7a52f298d9ba26c20f2'
+          test -z "$(git status --porcelain)"
+          mkdir -p "$RUNNER_TEMP/quarantine-input"
+          cat > "$RUNNER_TEMP/quarantine-input/helper.py" <<'QA_EOF'
+          # Supplemental generated Workbench browser diagnosis; no external requests or providers.
+          def qa_run_browser(family,executable,output):
+              from unittest.mock import patch
+              from gabriel.identity.actions import ActionService
+              from gabriel.identity.evidence_store import EvidenceError
+              from gabriel.identity.service import connection
+              from gabriel.identity.reports import sanitized_case_report
+              source="86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa"
+              expected={"chrome":"b866a2964538c825538c454de4867973b926650da57ec12dc3328807d768247b","brave":"590858ed93ab04ac6038db1903e3cece6a557deda5bb25b0e73e9be18306692d"}
+              report={"source_sha":source,"source_tree":"a234ae410c56921059c2b7a52f298d9ba26c20f2","browser":family,"checks":{},"observations":{},"scope":"generated isolated Workbench only; not full browser or native acceptance"}
+              def check(name,result):
+                  report["checks"][name]=bool(result)
+                  assert result,name
+              def denied(call):
+                  try: call()
+                  except EvidenceError as exc: return str(exc)=="evidence_not_ready"
+                  return False
+              with tempfile.TemporaryDirectory(prefix="gabriel-quarantine-ui-") as tmp:
+                  root=Path(tmp);tls=certificates(root)
+                  nss=Path.home()/".pki"/"nssdb";nss.mkdir(mode=0o700,parents=True,exist_ok=True)
+                  if not (nss/"cert9.db").exists(): subprocess.run(["certutil","-N","-d","sql:"+str(nss),"--empty-password"],check=True,capture_output=True)
+                  subprocess.run(["certutil","-A","-d","sql:"+str(nss),"-n","gabriel-quarantine-"+family,"-t","C,,","-i",str(tls["ca.pem"])],check=True,capture_output=True)
+                  mark(family+":generated-fixtures")
+                  app=read_secret(os.environ["GABRIEL_IDENTITY_DSN_FILE"]);owner=read_secret(os.environ["GABRIEL_MIGRATION_DSN_FILE"])
+                  password=secrets.token_urlsafe(24)
+                  org,_=provision_organization(owner,"Generated Workbench recovery lab","owner",password)
+                  key="k_"+uuid4().hex;ring=EvidenceKeys(key,{key:secrets.token_bytes(32)},1)
+                  evidence_root=root/"objects";evidence_root.mkdir(mode=0o700)
+                  store=LocalEvidenceStore(evidence_root,ring)
+                  service=BrowserObservationService(app,store);human=service.login(org,"owner",password).token
+                  ActionService(app,store).set_policy(human,distinct_approver=True)
+                  data={s:("Generated fixture "+s+" "+uuid4().hex).ljust(8192,"X") for s in ("ready","pending","quarantined")}
+                  cases={s:service.create_case(human,"Generated "+s+" recovery case")["id"] for s in data}
+                  label="Generated recovery sample"
+                  items={"ready":service.acquire(human,cases["ready"],uuid4(),data["ready"],label,approved=True)["id"]}
+                  class Interrupted(BrowserObservationService):
+                      def _finish_acquisition(self,*args): raise RuntimeError("generated durable intent boundary")
+                  try: Interrupted(app,store).acquire(human,cases["pending"],uuid4(),data["pending"],label,approved=True)
+                  except RuntimeError: pass
+                  else: raise AssertionError("pending fixture not interrupted")
+                  real_fdopen=os.fdopen; partial={}
+                  class PartialStore(LocalEvidenceStore):
+                      def write(self,row,content,aad):
+                          path=self.root/self._name(row["object_id"])
+                          class CuttingStream:
+                              def __init__(self,stream): self.stream=stream
+                              def __enter__(self): self.stream.__enter__();return self
+                              def __exit__(self,*args): return self.stream.__exit__(*args)
+                              def write(self,sealed):
+                                  assert self.stream.write(sealed[:4096])==4096
+                                  self.stream.flush();os.fsync(self.stream.fileno())
+                                  partial.update(path=path,sha=sha256(sealed[:4096]).hexdigest())
+                                  raise OSError("generated partial write")
+                          def fdopen(fd,*args,**kwargs):
+                              actual=Path(os.readlink(f"/proc/self/fd/{fd}"))
+                              stream=real_fdopen(fd,*args,**kwargs)
+                              return CuttingStream(stream) if args==("wb",) and actual==path else stream
+                          with patch.object(os,"fdopen",fdopen):
+                              super().write(row,content,aad)
+                  try: BrowserObservationService(app,PartialStore(evidence_root,ring)).acquire(human,cases["quarantined"],uuid4(),data["quarantined"],label,approved=True)
+                  except EvidenceError as exc: check("real_partial_write_raised",str(exc)=="evidence_object_write_failed")
+                  else: raise AssertionError("partial write not interrupted")
+                  for state in ("pending","quarantined"):
+                      rows=service.get_case(human,cases[state])["evidence"]
+                      check(state+"_durable_state",len(rows)==1 and rows[0]["state"]==state)
+                      items[state]=rows[0]["id"]
+                      check(state+"_content_export_denied",denied(lambda:service.read_evidence(human,items[state])) and denied(lambda:service.prepare_export(human,items[state])))
+                      check(state+"_custody",[e["event"] for e in service.custody(human,items[state])]==(["acquisition_intent"] if state=="pending" else ["acquisition_intent","quarantined"]))
+                  check("partial_bytes_generated",partial["path"].stat().st_size==4096 and sha256(partial["path"].read_bytes()).hexdigest()==partial["sha"])
+                  keys=root/"keys.json";write_document(keys,dict(schema_version=1,purpose="evidence-v1",generation=1,active=key,keys={key:base64.b64encode(ring._key(key)).decode()}))
+                  env=dict(os.environ,GABRIEL_EVIDENCE_ROOT=str(evidence_root),GABRIEL_EVIDENCE_KEYRING_FILE=str(keys))
+                  # No test diagnostics headers, provider instructions, browser pairing or remote endpoint.
+                  env.pop("GABRIEL_WORKBENCH_TEST_DIAGNOSTICS",None)
+                  port=free_port();target="https://localhost:"+str(port);directory=root/"workbench"
+                  prepare_workbench(service,human,target,directory)
+                  ticket=read_document(directory/"claim.json",private=True)["ticket"]
+                  profile=root/"profile";(profile/"Default").mkdir(parents=True,mode=0o700)
+                  (profile/"Default"/"Preferences").write_text(json.dumps({"credentials_enable_service":False,"profile":{"password_manager_enabled":False}}))
+                  log=open(root/"browser.log","w+");worklog=open(root/"workbench.log","w+")
+                  server=subprocess.Popen([sys.executable,"-m","gabriel.identity.workbench_cli","serve","--configuration",str(directory/"workbench.json"),"--certificate",str(tls["server.pem"]),"--key",str(tls["server.key"]),"--bind","127.0.0.1:"+str(port)],env=env,stdout=worklog,stderr=worklog)
+                  debug=free_port();process=subprocess.Popen([executable,"--no-sandbox","--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-sync","--disable-default-apps","--disable-extensions","--user-data-dir="+str(profile),"--remote-debugging-address=127.0.0.1","--remote-debugging-port="+str(debug),"--window-size=1280,900","about:blank"],stdout=log,stderr=log,start_new_session=True)
+                  cdp=None
+                  try:
+                      def server_ready():
+                          try:
+                              with socket.create_connection(("127.0.0.1",port),timeout=.2):return True
+                          except OSError:return False
+                      wait_for(server_ready,15);cdp=CDP(debug)
+                      report["browser_version"]=cdp.send("Browser.getVersion")["product"]
+                      report["browser_binary_sha256"]=sha256(Path(executable).read_bytes()).hexdigest()
+                      check("exact_browser_binary",report["browser_binary_sha256"]==expected[family])
+                      tab=cdp.send("Target.createTarget",{"url":target+"/claim"})["targetId"];session=cdp.attach(tab)
+                      cdp.send("Page.enable",session=session);cdp.send("Target.activateTarget",{"targetId":tab})
+                      def ev(js): return cdp.evaluate(session,js)
+                      def loaded(condition):
+                          def sample():
+                              try:return ev(condition)
+                              except AssertionError:return False
+                          return wait_for(sample,20)
+                      def navigate(path):
+                          cdp.send("Page.navigate",{"url":target+path},session)
+                          loaded("location.href==="+json.dumps(target+path)+"&&document.readyState==='complete'")
+                      def activate(selector):
+                          # Real visible click; inline links may wrap across lines. Probe each actual
+                          # painted client rect instead of the union's potentially empty center.
+                          probe="""(async()=>{const a=document.querySelector(%s);if(!a)return {status:'absent'};a.scrollIntoView({block:'center',inline:'center',behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));let count=0;for(const b of a.getClientRects()){if(!b.width||!b.height)continue;count++;const x=b.x+b.width/2,y=b.y+b.height/2;if(x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&a.contains(document.elementFromPoint(x,y)))return {status:'hit',x,y,count}}return {status:'obscured',count,link:a.tagName==='A'}})()"""%json.dumps(selector)
+                          result=ev(probe)
+                          if result["status"]!="hit":
+                              report["observations"].setdefault("pointer_activation_failures",[]).append({"status":result["status"],"stage":stage,"client_rect_count":result.get("count",0),"link":result.get("link",False)})
+                              # Preserve pointer failure; a separate authentic keyboard activation lets
+                              # us inspect subsequent security behavior without pretending the click passed.
+                              assert result["status"]=="obscured" and result["link"],"visible control missing or obscured"
+                              assert ev("(()=>{const a=document.querySelector("+json.dumps(selector)+");a.focus();return document.activeElement===a})()")
+                              keyboard_press(cdp,session,"Enter","Enter",13)
+                              return
+                          p={"x":result["x"],"y":result["y"]}
+                          for tp in ("mousePressed","mouseReleased"):
+                              cdp.send("Input.dispatchMouseEvent",dict(p,type=tp,button="left",clickCount=1,buttons=1 if tp=="mousePressed" else 0),session)
+                      def follow(path,scope="main"):
+                          activate(scope+' a[href="'+path+'"]')
+                          loaded("location.href==="+json.dumps(target+path)+"&&document.readyState==='complete'")
+                      def stale(path,fields):
+                          # Submit a previously available form through the real browser without exposing its token.
+                          ev("""(()=>{const f=document.createElement('form');f.action=%s;f.method='post';
+                          const fields=%s;fields.csrf=document.querySelector('input[name=csrf]').value;
+                          for(const [k,v] of Object.entries(fields)){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i)}
+                          document.body.appendChild(f);f.requestSubmit();return true})()"""%(json.dumps(path),json.dumps(fields)))
+                          loaded("location.pathname==="+json.dumps(path)+"&&document.readyState==='complete'")
+                      def status(): return ev("performance.getEntriesByType('navigation')[0].responseStatus")
+                      def safe_page():
+                          html=ev("document.documentElement.outerHTML")
+                          return all(x not in html for x in (human,ticket,password,*(value[:64] for value in data.values())))
+                      def view(name):
+                          obs=[]
+                          for width in (390,1280):
+                              cdp.send("Emulation.setDeviceMetricsOverride",{"width":width,"height":900,"deviceScaleFactor":1,"mobile":False},session)
+                              ev("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+                              shot=base64.b64decode(cdp.send("Page.captureScreenshot",{"format":"png","captureBeyondViewport":False},session)["data"])
+                              # Screenshot pixels stay in memory. Retain dimensions and SHA only.
+                              import struct
+                              w,h=struct.unpack(">II",shot[16:24])
+                              obs.append({"width":width,"image_width":w,"image_height":h,"png_sha256":sha256(shot).hexdigest(),"no_horizontal_overflow":ev("document.documentElement.scrollWidth<=innerWidth"),"main_heading":ev("!!document.querySelector('main h1')")})
+                          # Keep the tested desktop metrics stable for the following real click.
+                          ev("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+                          report["observations"][name+"_visual"]=obs
+                      mark(family+":workbench-claim")
+                      loaded("!!document.querySelector('input[name=ticket]')")
+                      ev("document.querySelector('input[name=ticket]').value="+json.dumps(ticket))
+                      activate("form[action='/claim'] button[type=submit]");loaded("document.title==='Investigations · Gabriel'")
+                      check("real_claim_no_credential_exposure",safe_page() and "__Host-gabriel_workbench" not in ev("document.cookie"))
+                      for state in data:
+                          mark(family+":"+state+"-inventory-and-detail")
+                          base="/cases/"+str(cases[state]);inventory=base+"/evidence-inventory";detail=base+"/evidence/"+str(items[state])
+                          navigate(base)
+                          form='form[action="'+base+'/close/propose"]'
+                          check(state+"_closure_availability",ev("!!document.querySelector("+json.dumps(form)+")")==(state=="ready"))
+                          follow(inventory,"main #records + p");follow(inventory+"/"+state)
+                          check(state+"_filtered_row_and_status",ev("(()=>{const a=document.querySelector("+json.dumps('main table a[href="'+detail+'"]')+");return !!a&&a.closest('tr').cells[2].innerText.trim()==="+json.dumps(state)+"&&a.closest('tr').cells[3].innerText.trim()==='active'})()"))
+                          check(state+"_inventory_metadata_only",safe_page() and label not in ev("document.body.innerText"))
+                          view(state+"_inventory")
+                          follow(detail)
+                          check(state+"_detail_safe",safe_page())
+                          view(state+"_detail")
+                          button='form[action="'+detail+'/content"] button'
+                          offered=ev("!!document.querySelector("+json.dumps(button)+")")
+                          report["observations"][state+"_content_control_offered"]=offered
+                          check(state+"_content_availability",offered==(state=="ready"))
+                          if state=="ready":
+                              activate(button);loaded("location.pathname==="+json.dumps(detail+"/content")+"&&document.readyState==='complete'")
+                          else:
+                              reason="Acquisition is pending." if state=="pending" else "This record is quarantined."
+                              check(state+"_guidance",reason in ev("document.body.innerText") and ev("!!document.querySelector("+json.dumps('main a[href="'+inventory+'"]')+")"))
+                              stale(detail+"/content",{})
+                          response=status();report["observations"][state+"_content_http"]=response
+                          if state=="ready":
+                              check("ready_content_control_works",response==200 and ev("document.querySelector('#evidence-content').innerText")==data[state])
+                              continue
+                          check(state+"_content_not_disclosed",response==409 and safe_page() and not ev("!!document.querySelector('#evidence-content')"))
+                          report["observations"][state+"_generic_content_error"]=ev("document.title.startsWith('Gabriel could not complete this request')")
+                          check(state+"_content_recovery","Evidence is not ready" in ev("document.body.innerText") and ev("!!document.querySelector("+json.dumps('main a[href="'+detail+'"]')+")"))
+                          view(state+"_content_denied")
+                          navigate(base)
+                          activate("#management summary")
+                          form='form[action="'+base+'/close/propose"]'
+                          check(state+"_closure_guidance","Case closure is unavailable" in ev("document.body.innerText") and not ev("!!document.querySelector("+json.dumps(form)+")"))
+                          check(state+"_expanded_inventory_link",ev("!!document.querySelector("+json.dumps('#management a[href="'+inventory+'"]')+").getClientRects().length"))
+                          request=str(uuid4())
+                          stale(base+"/close/propose",{"request_id":request,"rationale":"Generated stale form","confirm":"yes"})
+                          check(state+"_closure_recovery","Case closure is unavailable" in ev("document.body.innerText") and ev("!!document.querySelector("+json.dumps('main a[href="'+inventory+'"]')+")"))
+                          report["observations"][state+"_closure_http"]=status()
+                          check(state+"_closure_denied",status()==409 and safe_page() and service.get_case(human,cases[state])["case"]["state"]=="open")
+                          with connection(app) as conn:
+                              principal=service._human(conn,human)
+                              row=conn.execute("SELECT count(*) AS n FROM gabriel_identity.action_requests WHERE organization_id=%s AND request_id=%s",(principal.organization_id,request)).fetchone()
+                              check(state+"_no_closure_proposal_admitted",row["n"]==0)
+                          report["observations"][state+"_generic_closure_error"]=ev("document.title.startsWith('Gabriel could not complete this request')")
+                          view(state+"_closure_denied")
+                          # Safe operator recovery: explicit new intake through real Workbench controls, not retry.
+                          mark(family+":"+state+"-fresh-intake")
+                          navigate(base);activate("details.setup summary")
+                          acquire='form[action="'+base+'/acquire"]'
+                          ev("document.querySelector("+json.dumps(acquire+" input[name=source_label]") + ").value='Generated fresh recovery';document.querySelector("+json.dumps(acquire+" textarea[name=content]") + ").value="+json.dumps(data[state])+";document.querySelector("+json.dumps(acquire+" input[name=confirm]") + ").checked=true")
+                          activate(acquire+" button");loaded("location.pathname.startsWith("+json.dumps(base+"/evidence/")+")&&document.readyState==='complete'")
+                          rows=service.get_case(human,cases[state])["evidence"]
+                          check(state+"_fresh_intake_preserves_original",len(rows)==2 and {r["state"] for r in rows}=={state,"ready"} and next(r for r in rows if r["state"]==state)["id"]==items[state])
+                          good=next(r for r in rows if r["state"]=="ready")
+                          check(state+"_fresh_content_exact",service.read_evidence(human,good["id"]).reveal()==data[state].encode())
+                          check(state+"_still_incomplete",not service.verify_case(human,cases[state])["complete"] and denied(lambda:service.prepare_export(human,items[state])))
+                          # Recheck closure at service boundary after fresh evidence, no proposal.
+                          check(state+"_closure_still_denied",denied(lambda:ActionService(app,store).propose_close(human,cases[state],uuid4(),"Generated post-intake diagnostic")))
+                          navigate(base)
+                          check(state+"_mixed_closure_hidden",not ev("!!document.querySelector("+json.dumps(form)+")"))
+                          metadata=service.case_report(human,cases[state],audit_generation=False)["snapshot"]
+                          check(state+"_metadata_report_not_content",all(v[:64] not in json.dumps(metadata) for v in data.values()) and {r["state"] for r in metadata["evidence"]}=={state,"ready"} and all(r["content_integrity"]=="not_checked" for r in metadata["evidence"]))
+                          sanitized=sanitized_case_report(service,human,cases[state])["snapshot"]
+                          check(state+"_sanitized_report_not_content",all(v[:64] not in json.dumps(sanitized) for v in data.values()) and label not in json.dumps(sanitized) and {r["state"] for r in sanitized["evidence"]}=={state,"ready"} and all(r["content_integrity"]=="not_checked" for r in sanitized["evidence"]))
+                      check("original_partial_unchanged",partial["path"].stat().st_size==4096 and sha256(partial["path"].read_bytes()).hexdigest()==partial["sha"])
+                      check("ready_original_preserved",service.read_evidence(human,items["ready"]).reveal()==data["ready"].encode())
+                      check("no_pointer_failures",not report["observations"].get("pointer_activation_failures"))
+                      report["status"]="PASS";report["operator_ux"]="PASS: incomplete evidence controls withheld and stale submissions explained"
+                      (output/(family+"-quarantine-summary.json")).write_text(json.dumps(report,indent=2)+"\n")
+                  finally:
+                      if report.get("status")!="PASS":
+                          (output/(family+"-partial-progress.json")).write_text(json.dumps({"checks":report["checks"],"observations":report["observations"]},indent=2))
+                      if cdp:cdp.close()
+                      for proc in (process,server):
+                          if proc.poll() is None:
+                              proc.terminate()
+                              try:proc.wait(timeout=10)
+                              except subprocess.TimeoutExpired:proc.kill();proc.wait()
+                      log.close();worklog.close()
+          QA_EOF
+          cat > "$RUNNER_TEMP/quarantine-input/overlay.py" <<'QA_EOF'
+          import ast,hashlib,sys,subprocess
+          from pathlib import Path
+          src=Path(sys.argv[1]);dst=Path(sys.argv[2]);helper=Path(sys.argv[3]).read_text()
+          def once(s,old,new):
+              assert s.count(old)==1, "unexpected source anchor"
+              return s.replace(old,new,1)
+          def blob(d):
+              b=d.read_bytes();return hashlib.sha1(f"blob {len(b)}\0".encode()+b).hexdigest()
+          lab=src/"testing/gabriel_browser/lab.py";wrapper=src/"tooling/scripts/gabriel_browser_check.sh"
+          assert (blob(lab),blob(wrapper))==("247190c442b2d6d0db766b505bed18302a548da6","05a391ae057a156343ad284e3599e1a8816d3013")
+          t=once(lab.read_text(),"def main():",helper+"\n\ndef main():")
+          t=once(t,"                run_browser(family,path,output)","                qa_run_browser(family,path,output)")
+          t=once(t,"generated-console extension/TLS/evidence journeys","generated Workbench quarantine diagnostic only")
+          ast.parse(t)
+          dst.mkdir(parents=True,exist_ok=False)
+          (dst/"lab.py").write_text(t)
+          s=once(wrapper.read_text(),'for family in chrome brave; do','for family in "${QA_BROWSER_FAMILY:?missing browser family}"; do')
+          s=once(s,'        -v "$client_dir:/evidence" browser-lab /evidence --browser "$family"','        -v "$client_dir:/evidence" -v "${QA_OVERLAY:?missing overlay}:/repo/testing/gabriel_browser/lab.py:ro" browser-lab /evidence --browser "$family"')
+          s=once(s,'"$client_dir/$family.json"','"$client_dir/$family-quarantine-summary.json"')
+          s=once(s,"result.get('browser_family')!=sys.argv[2]\n        or not result.get('monitoring_checks') or not result.get('limit_checks')","result.get('browser')!=sys.argv[2]\n        or not result.get('checks') or not all(result['checks'].values())")
+          s=once(s,"Missing required browser journey","Missing supplemental quarantine diagnosis")
+          s=once(s,"actual Chrome for Testing and Brave generated-console extension/TLS/evidence journeys","supplemental generated Workbench quarantine diagnosis; not full browser suite")
+          s=once(s,'trap cleanup EXIT','test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"\ntrap cleanup EXIT')
+          (dst/"run.sh").write_text(s)
+          subprocess.run(["bash","-n",str(dst/"run.sh")],check=True)
+          QA_EOF
+          python3 "$RUNNER_TEMP/quarantine-input/overlay.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/quarantine-overlay" "$RUNNER_TEMP/quarantine-input/helper.py"
+          test -z "$(git status --porcelain)"
+      - name: Actual browser and local generated Workbench
+        shell: bash
+        env:
+          QA_BROWSER_FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          export QA_OVERLAY="$RUNNER_TEMP/quarantine-overlay/lab.py"
+          bash "$RUNNER_TEMP/quarantine-overlay/run.sh" "$RUNNER_TEMP/quarantine-original"
+          test -z "$(git status --porcelain)"
+      - name: Validate and retain generated bounded receipts only
+        if: always()
+        shell: bash
+        env:
+          QA_BROWSER_FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/quarantine-receipt"
+          python3 - "$RUNNER_TEMP/quarantine-original" "$RUNNER_TEMP/quarantine-receipt" "$QA_BROWSER_FAMILY" <<'QA_EOF'
+          import json,sys,re
+          from pathlib import Path
+          root,dest=map(Path,sys.argv[1:3]);family=sys.argv[3]
+          hits=list(root.rglob(family+"-quarantine-summary.json"))
+          if len(hits)!=1:
+              failures=list(root.rglob("failure.json"))
+              failure=json.loads(failures[0].read_text()) if len(failures)==1 else {}
+              progress=list(root.rglob(family+"-partial-progress.json"))
+              safe_progress=json.loads(progress[0].read_text()) if len(progress)==1 else {}
+              (dest/(family+"-quarantine-summary.json")).write_text(json.dumps({"status":"FAIL","browser":family,"stage":failure.get("stage"),"error_type":failure.get("error_type"),"frames":failure.get("frames",[]),"partial_progress":safe_progress},indent=2))
+              raise SystemExit("Supplemental diagnosis not completed")
+          result=json.loads(hits[0].read_text())
+          assert result["status"]=="PASS" and result["browser"]==family and all(result["checks"].values())
+          assert result["source_sha"]==(root/"source-sha.txt").read_text().strip()
+          result["browser_image_id"]=(root/"browser-image-id.txt").read_text().strip()
+          assert re.fullmatch("sha256:[0-9a-f]{64}",result["browser_image_id"])
+          config=json.loads((root/"browser-compose.json").read_text())
+          browser=config["services"]["browser-lab"]
+          assert browser["read_only"] and not browser.get("ports")
+          assert all(config["networks"][n]["internal"] for n in browser["networks"])
+          result["isolation"]={"read_only":True,"internal_networks":True,"published_ports":0}
+          (dest/(family+"-quarantine-summary.json")).write_text(json.dumps(result,indent=2)+"\n")
+          print(json.dumps({"browser":family,"diagnostic_status":result["status"],"operator_ux":result["operator_ux"],"checks":result["checks"]}))
+          QA_EOF
+      - name: Retain safe numeric and boolean generated evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-r1-221-quarantine-ui-${{ matrix.browser }}
+          path: ${{ runner.temp }}/quarantine-receipt/*-quarantine-summary.json
+          if-no-files-found: error
+          retention-days: 14
