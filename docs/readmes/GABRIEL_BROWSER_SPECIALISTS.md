@@ -2,7 +2,7 @@
 
 Requirement scope: GAB-007, GAB-022, GAB-025, GAB-027 and GAB-028. Component acceptance is pending exact-source Docker CI. Real-console compatibility and specialist quality remain unqualified.
 
-Extension 0.3.0 can send each approved generated-console-v1 event capture through its existing attack-pattern review and a new specialists-review gateway operation. One tour consent covers the listed sections, minimized visible sharing and local reviews. Each completed snapshot produces twelve source-linked local specialist results and one append-only suite receipt. The popup reports the review and abstention counts, and the case specialist history shows each result.
+With extension 0.4.1, an approved generated-console-v1 capture can pass through attack-pattern review and the specialists-review gateway operation. Tour consent covers only the listed sections, minimized visible sharing and local reviews. A completed suite records 13 source-linked results, one per registered role, and one append-only receipt. A role can abstain when the evidence is insufficient. The popup reports the review and abstention counts. The case specialist history shows each result.
 
 ## Projection and evidence
 
@@ -16,7 +16,7 @@ The facts artifact, raw sources and result packets retain distinct IDs/digests. 
 
 The private gateway uses the existing exact extension origin, bearer pairing, original human session, case/task, account/document, sharing approval, generated adapter grant and lease checks. Prepared capture or navigation outcomes block review. There is no public provider credential or new network dispatch.
 
-Facts are acquired idempotently under an observation/version-derived ingestion ID. All twelve specialist results and the suite receipt publish in one bounded local database transaction. Saved per-role request IDs and result digests bind replay. An audit or receipt failure rolls back the entire suite; an already acquired encrypted facts artifact may remain for inspection. Retry reuses it. Actual source bytes and current authority are checked again on replay. The 128-specialist-run case quota rejects a new suite before partial publication. A ten-second wall-clock budget is checked between local operations and before publication; it cannot interrupt an individual in-progress filesystem or database call.
+Facts are acquired idempotently under an observation/version-derived ingestion ID. The server commits all 13 specialist results and the suite receipt in one bounded local database transaction. Saved per-role request IDs and result digests bind replay. An audit or receipt failure rolls back the entire suite; an already acquired encrypted facts artifact may remain for inspection. Retry reuses it. Actual source bytes and current authority are checked again on replay. The 128-specialist-run case quota rejects a new suite before partial publication. A ten-second wall-clock budget is checked between local operations and before publication; it cannot interrupt an individual in-progress filesystem or database call.
 
 Stop is terminal for the delegated browser session. A Stop already applied before the suite writer prevents new specialist results. The short suite transaction holds the organization lock; an in-progress local transaction can finish before a concurrent Stop is recorded. The gateway also serializes its requests. This protocol must not wrap long model calls or external effects. A client timeout or worker suspension reports an unconfirmed outcome and never authorizes automatic replay, recapture or new navigation.
 
