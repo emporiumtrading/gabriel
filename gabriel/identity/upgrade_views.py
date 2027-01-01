@@ -44,7 +44,7 @@ def load_situation_records(service, token, case_id):
         principal = service._human(conn, token)
         case = service._case(conn, principal, identifier(case_id))
         observations = conn.execute(
-            '''SELECT o.id, o.lease_id, o.observed_at, o.state, o.evidence_id,
+            '''SELECT o.id, o.lease_id, l.tab_id, o.observed_at, o.state, o.evidence_id,
                       e.state AS evidence_state, p.state AS disposition
                FROM gabriel_identity.browser_observations o
                JOIN gabriel_identity.browser_leases l
@@ -87,14 +87,16 @@ def load_situation_records(service, token, case_id):
             'disconnected' if lease['state'] == 'disconnected'
             else 'coverage_gap' if lease.get('authorization_reason') == 'lease_expired'
             else 'authority_unavailable' if not lease['authorization_current']
+            else 'coverage_gap' if lease['state'] == 'pending'
             else 'coverage_gap' if lease['state'] == 'active' and not lease['heartbeat_fresh']
             else None)
         if health is None:
             continue
         gaps.append(dict(
             kind='coverage_gap', case_id=str(case['id']), record_id=str(lease['id']),
-            tab_id=str(lease['id']), observed_at=None,
-            summary='Browser source health is ' + health.replace('_', ' ')))
+            tab_id=str(lease['tab_id']), observed_at=None,
+            summary='Browser source health is awaiting connection' if lease['state'] == 'pending'
+            else 'Browser source health is ' + health.replace('_', ' ')))
     room = max(0, 128 - len(gaps))
     for row in observations:
         if len(records) >= room:
@@ -114,7 +116,7 @@ def load_situation_records(service, token, case_id):
                 summary += ' · evidence unavailable'
         records.append(dict(
             kind='observation', case_id=str(case['id']), record_id=str(row['id']),
-            tab_id=str(row['lease_id']), observed_at=iso(row['observed_at']),
+            tab_id=str(row['tab_id']), observed_at=iso(row['observed_at']),
             summary=summary))
     for row in evidence:
         if len(records) >= room:
