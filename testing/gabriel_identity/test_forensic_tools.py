@@ -59,6 +59,20 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     browser = admit_mcp_or_skill(dict(
         name='browser_use', readOnlyHint=True, description='read notes'))
     assert browser['admitted'] is False
+    camel = admit_mcp_or_skill(dict(
+        name='writeFile', readOnlyHint=True, description='store notes'))
+    assert camel['admitted'] is False
+    dotted = admit_mcp_or_skill(dict(
+        name='browser.use', readOnlyHint=True, description='read notes'))
+    assert dotted['admitted'] is False
+    nested_hint = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True,
+        tools=[dict(name='notes', annotations=dict(readOnlyHint=False))]))
+    assert nested_hint['admitted'] is False
+    nested_destructive = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True,
+        tools=[dict(name='notes', annotations=dict(readOnlyHint=True, destructiveHint=True))]))
+    assert nested_destructive['admitted'] is False
 
 
 def test_generated_trial_passes_without_live_systems():

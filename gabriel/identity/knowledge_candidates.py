@@ -1,4 +1,5 @@
 """Reviewed candidate knowledge that never grants tools or deploys detections."""
+import re
 
 SPLUNK_STORIES = (
     dict(id='splunk-auth-failures', title='Repeated authentication failures',
@@ -60,23 +61,46 @@ def _walk(value):
 
 
 def _normalized(text):
-    return text.lower().replace('_', ' ').replace('-', ' ')
+    spaced = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', text)
+    folded = re.sub(r'[^a-z0-9]+', ' ', spaced.lower())
+    return ' '.join(folded.split())
 
 
 def _hint(manifest, name):
+    if not isinstance(manifest, dict):
+        return False
     if manifest.get(name) is True:
         return True
     annotations = manifest.get('annotations')
     return isinstance(annotations, dict) and annotations.get(name) is True
 
 
+def _nested_denied(value):
+    if isinstance(value, dict):
+        if value.get('readOnlyHint') is False or value.get('destructiveHint') is True:
+            return True
+        annotations = value.get('annotations')
+        if isinstance(annotations, dict) and (
+                annotations.get('readOnlyHint') is False or annotations.get('destructiveHint') is True):
+            return True
+        return any(_nested_denied(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_nested_denied(item) for item in value)
+    return False
+
+
 def admit_mcp_or_skill(manifest):
     if type(manifest) is not dict:
         raise ValueError('manifest_invalid')
     text = _normalized(' '.join(_walk(manifest)))
-    risky = any(_normalized(term) in text for term in (
-        'metasploit', 'nmap', 'nuclei', 'playwright', 'browser-use', 'exploit', 'write file'))
-    readonly = _hint(manifest, 'readOnlyHint') and not _hint(manifest, 'destructiveHint')
+    compact = text.replace(' ', '')
+    risky = any(
+        _normalized(term) in text or _normalized(term).replace(' ', '') in compact
+        for term in ('metasploit', 'nmap', 'nuclei', 'playwright', 'browser-use', 'exploit', 'write file'))
+    readonly = (
+        _hint(manifest, 'readOnlyHint')
+        and not _hint(manifest, 'destructiveHint')
+        and not _nested_denied(manifest))
     return dict(
         admitted=readonly and not risky,
         read_only_required=True,
