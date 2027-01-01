@@ -72,12 +72,12 @@ def installer_env():
 def run(command, *, env=None, timeout=600, hide=()):
     completed = subprocess.run(
         command, cwd=REPO, env=env, capture_output=True, timeout=timeout, check=False)
-    stdout = redact(completed.stdout.decode(errors='replace'), hide)
-    stderr = redact(completed.stderr.decode(errors='replace'), hide)
+    stdout = completed.stdout.decode(errors='replace')
+    stderr = completed.stderr.decode(errors='replace')
     if completed.returncode:
         raise SystemExit(
             f'command failed ({completed.returncode}): {command[0]} {command[1] if len(command) > 1 else ""}\n'
-            f'{stderr[-4000:]}\n{stdout[-2000:]}')
+            f'{redact(stderr[-4000:], hide)}\n{redact(stdout[-2000:], hide)}')
     return stdout, stderr
 
 
