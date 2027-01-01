@@ -53,7 +53,11 @@ from gabriel.identity.continuous_learning import LearningLoop
 loop = LearningLoop.open("/var/lib/gabriel-learning", "/var/lib/gabriel-learning.key")
 ```
 
-The directory must not be group- or world-writable. The key file must be owner-only. Classroom retraining, when NumPy and the local encoder are available:
+The directory must not be group- or world-writable. The key file must be owner-only. Use a local filesystem with POSIX directory locking. All writers must run the same locking implementation. An instance holds a snapshot. If a writer reports `learning_store_busy` or `learning_store_changed_reopen`, reopen the store and review the current examples, candidate and production pointer before deciding whether to repeat the operation. Reopen for fresh reads too.
+
+If the loop reports `learning_state_missing` or `learning_audit_missing`, preserve the store and restore a consistent backup including its original state, records, audit history and matching key into a separate private directory. Do not initialize over a partial restore. The writer lock prevents overlapping updates. A power loss between writes to separate files still requires recovery checks.
+
+Classroom retraining, when NumPy and the local encoder are available:
 
 ```python
 from testing.gabriel_browser.continuous_retrain import retrain
