@@ -37,3 +37,18 @@ def test_other_inputs_stay_excluded(bad):
 def test_nonregular_archive_refused():
     with pytest.raises(ValueError, match='nonregular'):
         stage_inputs(PATH, SPEC, {**FILES, ARCHIVER: dict(mode='120000')})
+
+
+def test_copy_chmod_is_a_flag_not_a_source_path():
+    source = 'gabriel/identity/workbench.py'
+    spec = SPEC.replace(
+        f'COPY {ARCHIVER} /app/gabriel/identity/report_archive.py',
+        f'COPY --chmod=0644 {source} /app/gabriel/identity/\n'
+        f'COPY --chmod=u=rwX,go=rX gabriel/identity/guardian_ui/ /app/gabriel/identity/guardian_ui/\n'
+        f'COPY {ARCHIVER} /app/gabriel/identity/report_archive.py')
+    files = {**FILES, source: dict(mode='100644'),
+             'gabriel/identity/guardian_ui/index.html': dict(mode='100644')}
+    selected = stage_inputs(PATH, spec, files)
+    assert selected[source] == {PATH+'#runtime'}
+    assert selected['gabriel/identity/guardian_ui/index.html'] == {PATH+'#runtime'}
+    assert '--chmod=0644' not in selected
