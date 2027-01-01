@@ -125,13 +125,19 @@ _MARKEXPR = {
 def run_one(path, extra):
     cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
            "--no-header", *extra, path]
+    # The 208 Workbench cases provision fresh tenants, certificates and HTTPS
+    # processes. Bound the whole file separately, preserving explicit overrides.
+    timeout = _PER_FILE_TIMEOUT
+    if (str(path).endswith("testing/gabriel_identity/test_workbench_integration.py")
+            and "REDAMON_TEST_FILE_TIMEOUT" not in os.environ):
+        timeout = 1500
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True,
-                              timeout=_PER_FILE_TIMEOUT)
+                              timeout=timeout)
     except subprocess.TimeoutExpired:
         # A hung file must not block the whole gate forever — treat it as a
         # failure so it is surfaced, not silently waited on.
-        return path, 124, f"TIMEOUT after {_PER_FILE_TIMEOUT}s (per-file cap)"
+        return path, 124, f"TIMEOUT after {timeout}s (per-file cap)"
     return path, proc.returncode, proc.stdout + proc.stderr
 
 
