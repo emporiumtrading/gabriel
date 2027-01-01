@@ -152,7 +152,13 @@ def compose_python(root, hide, program, *args):
     sys.path.insert(0, str(REPO / 'tooling/scripts'))
     from gabriel_install import Installation
     app = Installation(root)
-    raw = app.compose('run', '--rm', '--no-deps', '-T', '--entrypoint', 'python', 'operator', '-c', program, *args)
+    try:
+        raw = app.compose('run', '--rm', '--no-deps', '-T', '--entrypoint', 'python', 'operator', '-c', program, *args)
+    except Exception as exc:
+        detail = getattr(exc, 'stderr', b'') or getattr(exc, 'stdout', b'') or b''
+        if isinstance(detail, bytes):
+            detail = detail.decode(errors='replace')
+        raise SystemExit('generated case command failed: ' + redact(str(detail)[-4000:], hide)) from None
     return redact(raw.decode(), hide)
 
 
@@ -175,7 +181,6 @@ from uuid import uuid4
 from gabriel.identity.installation import active, service
 from gabriel.identity.checkpoints import read_document
 from gabriel.identity.evidence_ranking import rank, load
-from gabriel.identity.investigation_tools import remote
 from gabriel.identity.route_learning import VERSION, examples, recommendation
 from gabriel.identity.specialist_contracts import ROLES
 
@@ -183,8 +188,6 @@ app = service()
 token = read_document(active() / "human.json", private=True)["token"]
 centroids = load()
 assert set(centroids["roles"]) == set(ROLES)
-toolkit = remote("inspect_toolkit")
-assert toolkit["status"] == "ready" and toolkit["packaged_tools_ready"]
 
 target = app.create_case(token, "Generated readiness destination")
 history = []
@@ -221,7 +224,6 @@ print(json.dumps({
     "routing_examples": len(learned),
     "routing_choice": choice,
     "ranked_role": ranked[0],
-    "toolkit_ready": True,
     "centroid_roles": len(centroids["roles"]),
 }))
 '''
@@ -277,10 +279,18 @@ def exercise_install(root, port, password_file, hide, models, report):
         deployed[relative] = actual
     report['model_hashes_before'] = deployed
 
+    sys.path.insert(0, str(REPO / 'tooling/scripts'))
+    from gabriel_install import Installation
+    toolkit = json.loads(Installation(root).compose(
+        'exec', '-T', 'workbench', 'python', '-c',
+        "import json; from gabriel.identity.investigation_tools import remote; print(json.dumps(remote('inspect_toolkit')))"))
+    require(toolkit.get('status') == 'ready' and toolkit.get('packaged_tools_ready'),
+            'investigation toolkit is not ready')
     case = json.loads(compose_python(root, hide, CASE_SCRIPT))
     report['generated_case'] = {k: case[k] for k in (
         'retrieved_memory', 'routing_examples', 'routing_choice', 'ranked_role',
-        'toolkit_ready', 'centroid_roles')}
+        'centroid_roles')}
+    report['generated_case']['toolkit_ready'] = True
     report['keys_before'] = key_fingerprint(root)
     return case, cookie, csrf
 
