@@ -2,8 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://gabriel.security/vex/hermes-runtime/2026-11-25",
   "author": "Gabriel Security Review",
-  "timestamp": "2026-11-25T00:30:00Z",
-  "version": 1,
+  "timestamp": "2027-01-01T08:20:00Z",
+  "version": 2,
   "statements": [
     {
       "vulnerability": {"name": "CVE-2026-107493"},
@@ -113,6 +113,56 @@
       "justification": "vulnerable_code_not_present",
       "impact_statement": "This issue requires the SQLite .recover command-line workflow; the Hermes image contains no sqlite3 executable or recovery shell.",
       "timestamp": "2026-11-25T00:30:00Z"
+    },
+    {
+      "vulnerability": {"name": "CVE-2026-154739"},
+      "products": [
+        {"@id": "pkg:apk/alpine/sqlite-libs@3.53.4-r0?arch=x86_64&distro=alpine-3.24.4&upstream=sqlite"},
+        {"@id": "pkg:apk/alpine/sqlite-libs@3.53.4-r0?arch=aarch64&distro=alpine-3.24.4&upstream=sqlite"}
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The Hermes image removes the packaged 3.53.4 shared library and uses verified SQLite 3.54.1, which contains the fix.",
+      "timestamp": "2027-01-01T08:20:00Z"
+    },
+    {
+      "vulnerability": {"name": "CVE-2026-154740"},
+      "products": [
+        {"@id": "pkg:apk/alpine/sqlite-libs@3.53.4-r0?arch=x86_64&distro=alpine-3.24.4&upstream=sqlite"},
+        {"@id": "pkg:apk/alpine/sqlite-libs@3.53.4-r0?arch=aarch64&distro=alpine-3.24.4&upstream=sqlite"}
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The Hermes image removes the packaged 3.53.4 shared library and uses verified SQLite 3.54.1, which contains the fix.",
+      "timestamp": "2027-01-01T08:20:00Z"
+    },
+    {
+      "vulnerability": {"name": "CVE-2026-157324"},
+      "products": [
+        {"@id": "pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=alpine-3.24.4"},
+        {"@id": "pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=alpine-3.24.4&upstream=busybox"},
+        {"@id": "pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=alpine-3.24.4&upstream=busybox"},
+        {"@id": "pkg:apk/alpine/busybox@1.37.0-r35?arch=aarch64&distro=alpine-3.24.4"},
+        {"@id": "pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=aarch64&distro=alpine-3.24.4&upstream=busybox"},
+        {"@id": "pkg:apk/alpine/ssl_client@1.37.0-r35?arch=aarch64&distro=alpine-3.24.4&upstream=busybox"}
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "This issue is in BusyBox httpd CGI handling. The Hermes image starts a Python TLS gateway and never launches BusyBox httpd or CGI scripts.",
+      "timestamp": "2027-01-01T08:20:00Z"
+    },
+    {
+      "vulnerability": {"name": "CVE-2026-120664"},
+      "products": [
+        {"@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=alpine-3.24.4&upstream=openssl"},
+        {"@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=alpine-3.24.4&upstream=openssl"},
+        {"@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=aarch64&distro=alpine-3.24.4&upstream=openssl"},
+        {"@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=aarch64&distro=alpine-3.24.4&upstream=openssl"}
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The excessive RFC 3779 path-validation work requires a verify callback that accepts certificate errors. Hermes uses default TLS verification and does not install such a callback.",
+      "timestamp": "2027-01-01T08:20:00Z"
     }
   ]
 }
