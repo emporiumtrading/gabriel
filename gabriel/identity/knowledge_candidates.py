@@ -71,7 +71,9 @@ RISKY_TERMS = (
 
 
 def _normalized(text):
-    folded = unicodedata.normalize('NFKC', text)
+    folded = ''.join(
+        char for char in unicodedata.normalize('NFKC', text)
+        if unicodedata.category(char) != 'Cf')
     spaced = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', folded)
     cleaned = re.sub(r'[^A-Za-z0-9]+', ' ', spaced)
     return ' '.join(cleaned.lower().split())
@@ -95,6 +97,38 @@ def _risky(text):
     return False
 
 
+def _risky_manifest(manifest):
+    if _risky(_normalized(' '.join(_walk(manifest)))):
+        return True
+    singles = {_normalized(term).replace(' ', '') for term in RISKY_TERMS if ' ' not in _normalized(term)}
+    return any(_normalized(piece).replace(' ', '') in singles for piece in _walk(manifest))
+
+
+def _unsafe_hints(value):
+    if isinstance(value, dict):
+        if 'readOnlyHint' in value and value.get('readOnlyHint') is not True:
+            return True
+        if 'destructiveHint' in value and value.get('destructiveHint') is not False:
+            return True
+        return any(_unsafe_hints(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_unsafe_hints(item) for item in value)
+    return False
+
+
+def _tools_denied(manifest):
+    if 'tools' not in manifest:
+        return False
+    tools = manifest['tools']
+    if isinstance(tools, dict):
+        entries = list(tools.values())
+    elif isinstance(tools, list):
+        entries = tools
+    else:
+        return True
+    return any(not isinstance(tool, dict) or not _declared_readonly(tool) for tool in entries)
+
+
 def _annotations(tool):
     annotations = tool.get('annotations')
     return annotations if isinstance(annotations, dict) else {}
@@ -114,42 +148,14 @@ def _declared_readonly(tool):
     return destructive is False
 
 
-def _is_tool(value):
-    return isinstance(value, dict) and (
-        isinstance(value.get('annotations'), dict)
-        or 'readOnlyHint' in value or 'destructiveHint' in value
-        or ('name' in value and ('description' in value or 'inputSchema' in value)))
-
-
-def _nested_denied(value, root=True, tool_entry=False):
-    if isinstance(value, dict):
-        if not root and (tool_entry or _is_tool(value)) and not _declared_readonly(value):
-            return True
-        for key, item in value.items():
-            child_tools = key == 'tools'
-            if isinstance(item, dict) and child_tools:
-                if any(isinstance(tool, dict) and not _declared_readonly(tool) for tool in item.values()):
-                    return True
-                if _nested_denied(item, False):
-                    return True
-            elif isinstance(item, list) and child_tools:
-                if any(isinstance(tool, dict) and not _declared_readonly(tool) for tool in item):
-                    return True
-                if _nested_denied(item, False):
-                    return True
-            elif _nested_denied(item, False):
-                return True
-        return False
-    if isinstance(value, list):
-        return any(_nested_denied(item, False) for item in value)
-    return False
+def _nested_denied(manifest):
+    return _unsafe_hints(manifest) or _tools_denied(manifest)
 
 
 def admit_mcp_or_skill(manifest):
     if type(manifest) is not dict:
         raise ValueError('manifest_invalid')
-    text = _normalized(' '.join(_walk(manifest)))
-    risky = _non_ascii_letter(manifest) or _risky(text)
+    risky = _non_ascii_letter(manifest) or _risky_manifest(manifest)
     readonly = _declared_readonly(manifest) and not _nested_denied(manifest)
     return dict(
         admitted=readonly and not risky,

@@ -90,6 +90,24 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     lookalike = admit_mcp_or_skill(dict(
         name='ｐｌａｙｗｒｉｇｈｔ', readOnlyHint=True, description='read notes'))
     assert lookalike['admitted'] is False
+    split = admit_mcp_or_skill(dict(
+        name='play.wright', readOnlyHint=True, description='read notes'))
+    assert split['admitted'] is False
+    invisible = admit_mcp_or_skill(dict(
+        name='play\u200bwright', readOnlyHint=True, description='read notes'))
+    assert invisible['admitted'] is False
+    keyed_readonly = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True,
+        tools={'notes': dict(name='notes', description='read notes', readOnlyHint=True)}))
+    assert keyed_readonly['admitted'] is True
+    metadata = admit_mcp_or_skill(dict(
+        name='readonly-notes', readOnlyHint=True, description='read notes',
+        resources=[dict(name='alert-feed', description='generated alerts')]))
+    assert metadata['admitted'] is True
+    split_hints = admit_mcp_or_skill(dict(
+        name='notes', readOnlyHint=True, description='read notes',
+        annotations=dict(destructiveHint=False)))
+    assert split_hints['admitted'] is True
 
 
 def test_generated_trial_passes_without_live_systems():
