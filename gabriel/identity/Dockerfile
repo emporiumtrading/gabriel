@@ -44,12 +44,14 @@ COPY gabriel/identity/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY --from=extension-package /build/gabriel-browser.zip /build/gabriel-browser.json /app/gabriel/identity/
 COPY gabriel/__init__.py gabriel/capabilities.py gabriel/toolbus.py /app/gabriel/
+COPY gabriel/knowledge/ /app/gabriel/knowledge/
 COPY gabriel/identity/__init__.py gabriel/identity/service.py gabriel/identity/machine.py gabriel/identity/tasks.py gabriel/identity/cli.py gabriel/identity/vault.py gabriel/identity/vault_cli.py gabriel/identity/retention.py gabriel/identity/hunt_playbook_reviews.py gabriel/identity/actions.py gabriel/identity/cases.py gabriel/identity/evidence_store.py gabriel/identity/case_cli.py gabriel/identity/schema.sql gabriel/identity/schema_v2.sql gabriel/identity/schema_v3.sql gabriel/identity/schema_v4.sql gabriel/identity/schema_v5.sql gabriel/identity/schema_v6.sql gabriel/identity/schema_v7.sql gabriel/identity/schema_v8.sql /app/gabriel/identity/
 RUN mkdir -p /var/lib/gabriel-evidence /intake && chown 10001:10001 /var/lib/gabriel-evidence
 COPY gabriel/identity/checkpoints.py gabriel/identity/checkpoint_service.py gabriel/identity/checkpoint_policy.py gabriel/identity/schema_v9.sql /app/gabriel/identity/
 COPY gabriel/identity/evidence_crypto.py gabriel/identity/evidence_keys.py gabriel/identity/key_retirement.py gabriel/identity/schema_v10.sql /app/gabriel/identity/
 COPY gabriel/identity/browser_sessions.py gabriel/identity/browser_cli.py gabriel/identity/schema_v11.sql /app/gabriel/identity/
 COPY gabriel/identity/browser_observations.py gabriel/identity/schema_v12.sql /app/gabriel/identity/
+COPY gabriel/identity/knowledge_base.py gabriel/identity/stix_reader.py gabriel/identity/attack_mapper.py gabriel/identity/d3fend_mapper.py gabriel/identity/file_identify.py gabriel/identity/content_screen.py gabriel/identity/injection_detect.py gabriel/identity/injection_suite.py gabriel/identity/qualification_harness.py /app/gabriel/identity/
 COPY gabriel/identity/browser_navigation.py gabriel/identity/schema_v21.sql /app/gabriel/identity/
 COPY gabriel/identity/schema_v22.sql /app/gabriel/identity/
 COPY --chmod=0644 gabriel/identity/browser_gateway.py gabriel/identity/browser_review.py gabriel/identity/gateway_cli.py /app/gabriel/identity/

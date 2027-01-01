@@ -1,0 +1,1093 @@
+{
+  "domain": "mobile",
+  "label_is_vocabulary_match_not_proof": true,
+  "license": "MITRE ATT&CK terms of use",
+  "modified": "2026-12-23T17:22:15.722Z",
+  "source": "mitre-attack/attack-stix-data",
+  "tactics": [
+    {
+      "id": "TA0027",
+      "name": "Initial Access",
+      "shortname": "initial-access"
+    },
+    {
+      "id": "TA0028",
+      "name": "Persistence",
+      "shortname": "persistence"
+    },
+    {
+      "id": "TA0029",
+      "name": "Privilege Escalation",
+      "shortname": "privilege-escalation"
+    },
+    {
+      "id": "TA0030",
+      "name": "Defense Evasion",
+      "shortname": "defense-evasion"
+    },
+    {
+      "id": "TA0031",
+      "name": "Credential Access",
+      "shortname": "credential-access"
+    },
+    {
+      "id": "TA0032",
+      "name": "Discovery",
+      "shortname": "discovery"
+    },
+    {
+      "id": "TA0033",
+      "name": "Lateral Movement",
+      "shortname": "lateral-movement"
+    },
+    {
+      "id": "TA0034",
+      "name": "Impact",
+      "shortname": "impact"
+    },
+    {
+      "id": "TA0035",
+      "name": "Collection",
+      "shortname": "collection"
+    },
+    {
+      "id": "TA0036",
+      "name": "Exfiltration",
+      "shortname": "exfiltration"
+    },
+    {
+      "id": "TA0037",
+      "name": "Command and Control",
+      "shortname": "command-and-control"
+    },
+    {
+      "id": "TA0041",
+      "name": "Execution",
+      "shortname": "execution"
+    }
+  ],
+  "technique_count": 125,
+  "techniques": [
+    {
+      "id": "T1398",
+      "name": "Boot or Logon Initialization Scripts",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1404",
+      "name": "Exploitation for Privilege Escalation",
+      "subtechnique": false,
+      "tactics": [
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T1406",
+      "name": "Obfuscated Files or Information",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1406.001",
+      "name": "Steganography",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1406.002",
+      "name": "Software Packing",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1407",
+      "name": "Download New Code at Runtime",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1409",
+      "name": "Stored Application Data",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1414",
+      "name": "Clipboard Data",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1417",
+      "name": "Input Capture",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1417.001",
+      "name": "Keylogging",
+      "subtechnique": true,
+      "tactics": [
+        "collection",
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1417.002",
+      "name": "GUI Input Capture",
+      "subtechnique": true,
+      "tactics": [
+        "collection",
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1418",
+      "name": "Software Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1418.001",
+      "name": "Security Software Discovery",
+      "subtechnique": true,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1420",
+      "name": "File and Directory Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1421",
+      "name": "System Network Connections Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1422",
+      "name": "System Network Configuration Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1422.001",
+      "name": "Internet Connection Discovery",
+      "subtechnique": true,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1422.002",
+      "name": "Wi-Fi Discovery",
+      "subtechnique": true,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1423",
+      "name": "Network Service Scanning",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1424",
+      "name": "Process Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1426",
+      "name": "System Information Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1428",
+      "name": "Exploitation of Remote Services",
+      "subtechnique": false,
+      "tactics": [
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T1429",
+      "name": "Audio Capture",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1430",
+      "name": "Location Tracking",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1430.001",
+      "name": "Remote Device Management Services",
+      "subtechnique": true,
+      "tactics": [
+        "collection",
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1430.002",
+      "name": "Impersonate SS7 Nodes",
+      "subtechnique": true,
+      "tactics": [
+        "collection",
+        "discovery"
+      ]
+    },
+    {
+      "id": "T1437",
+      "name": "Application Layer Protocol",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1437.001",
+      "name": "Web Protocols",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1451",
+      "name": "SIM Card Swap",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1453",
+      "name": "Abuse Accessibility Features",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1456",
+      "name": "Drive-By Compromise",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1458",
+      "name": "Replication Through Removable Media",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access",
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T1461",
+      "name": "Lockscreen Bypass",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1464",
+      "name": "Network Denial of Service",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1471",
+      "name": "Data Encrypted for Impact",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1474",
+      "name": "Supply Chain Compromise",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1474.001",
+      "name": "Compromise Software Dependencies and Development Tools",
+      "subtechnique": true,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1474.002",
+      "name": "Compromise Hardware Supply Chain",
+      "subtechnique": true,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1474.003",
+      "name": "Compromise Software Supply Chain",
+      "subtechnique": true,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1476",
+      "name": "Deliver Malicious Application via Other Means",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1481",
+      "name": "Web Service",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1481.001",
+      "name": "Dead Drop Resolver",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1481.002",
+      "name": "Bidirectional Communication",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1481.003",
+      "name": "One-Way Communication",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1509",
+      "name": "Non-Standard Port",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1512",
+      "name": "Video Capture",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1513",
+      "name": "Screen Capture",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1516",
+      "name": "Input Injection",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion",
+        "impact"
+      ]
+    },
+    {
+      "id": "T1517",
+      "name": "Access Notifications",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1521",
+      "name": "Encrypted Channel",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1521.001",
+      "name": "Symmetric Cryptography",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1521.002",
+      "name": "Asymmetric Cryptography",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1521.003",
+      "name": "SSL Pinning",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1532",
+      "name": "Archive Collected Data",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1533",
+      "name": "Data from Local System",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1541",
+      "name": "Foreground Persistence",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1544",
+      "name": "Ingress Tool Transfer",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1575",
+      "name": "Native API",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion",
+        "execution"
+      ]
+    },
+    {
+      "id": "T1577",
+      "name": "Compromise Application Executable",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1582",
+      "name": "SMS Control",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1603",
+      "name": "Scheduled Task/Job",
+      "subtechnique": false,
+      "tactics": [
+        "execution",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1604",
+      "name": "Proxy Through Victim",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1616",
+      "name": "Call Control",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "command-and-control",
+        "impact"
+      ]
+    },
+    {
+      "id": "T1617",
+      "name": "Hooking",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1623",
+      "name": "Command and Scripting Interpreter",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1623.001",
+      "name": "Unix Shell",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1624",
+      "name": "Event Triggered Execution",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1624.001",
+      "name": "Broadcast Receivers",
+      "subtechnique": true,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1625",
+      "name": "Hijack Execution Flow",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1625.001",
+      "name": "System Runtime API Hijacking",
+      "subtechnique": true,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1626",
+      "name": "Abuse Elevation Control Mechanism",
+      "subtechnique": false,
+      "tactics": [
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T1626.001",
+      "name": "Device Administrator Permissions",
+      "subtechnique": true,
+      "tactics": [
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T1627",
+      "name": "Execution Guardrails",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1627.001",
+      "name": "Geofencing",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1628",
+      "name": "Hide Artifacts",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1628.001",
+      "name": "Suppress Application Icon",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1628.002",
+      "name": "User Evasion",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1628.003",
+      "name": "Conceal Multimedia Files",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1629",
+      "name": "Impair Defenses",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1629.001",
+      "name": "Prevent Application Removal",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1629.002",
+      "name": "Device Lockout",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1629.003",
+      "name": "Disable or Modify Tools",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1630",
+      "name": "Indicator Removal on Host",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1630.001",
+      "name": "Uninstall Malicious Application",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1630.002",
+      "name": "File Deletion",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1630.003",
+      "name": "Disguise Root/Jailbreak Indicators",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1631",
+      "name": "Process Injection",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion",
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T1631.001",
+      "name": "Ptrace System Calls",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion",
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T1632",
+      "name": "Subvert Trust Controls",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1632.001",
+      "name": "Code Signing Policy Modification",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1633",
+      "name": "Virtualization/Sandbox Evasion",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1633.001",
+      "name": "System Checks",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1634",
+      "name": "Credentials from Password Store",
+      "subtechnique": false,
+      "tactics": [
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1634.001",
+      "name": "Keychain",
+      "subtechnique": true,
+      "tactics": [
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1635",
+      "name": "Steal Application Access Token",
+      "subtechnique": false,
+      "tactics": [
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1635.001",
+      "name": "URI Hijacking",
+      "subtechnique": true,
+      "tactics": [
+        "credential-access"
+      ]
+    },
+    {
+      "id": "T1636",
+      "name": "Protected User Data",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1636.001",
+      "name": "Calendar Entries",
+      "subtechnique": true,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1636.002",
+      "name": "Call Log",
+      "subtechnique": true,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1636.003",
+      "name": "Contact List",
+      "subtechnique": true,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1636.004",
+      "name": "SMS Messages",
+      "subtechnique": true,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1636.005",
+      "name": "Accounts",
+      "subtechnique": true,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1637",
+      "name": "Dynamic Resolution",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1637.001",
+      "name": "Domain Generation Algorithms",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1638",
+      "name": "Adversary-in-the-Middle",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T1639",
+      "name": "Exfiltration Over Alternative Protocol",
+      "subtechnique": false,
+      "tactics": [
+        "exfiltration"
+      ]
+    },
+    {
+      "id": "T1639.001",
+      "name": "Exfiltration Over Unencrypted Non-C2 Protocol",
+      "subtechnique": true,
+      "tactics": [
+        "exfiltration"
+      ]
+    },
+    {
+      "id": "T1640",
+      "name": "Account Access Removal",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1641",
+      "name": "Data Manipulation",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1641.001",
+      "name": "Transmitted Data Manipulation",
+      "subtechnique": true,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1642",
+      "name": "Endpoint Denial of Service",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1643",
+      "name": "Generate Traffic from Victim",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1644",
+      "name": "Out of Band Data",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1645",
+      "name": "Compromise Client Software Binary",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1646",
+      "name": "Exfiltration Over C2 Channel",
+      "subtechnique": false,
+      "tactics": [
+        "exfiltration"
+      ]
+    },
+    {
+      "id": "T1655",
+      "name": "Masquerading",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1655.001",
+      "name": "Match Legitimate Name or Location",
+      "subtechnique": true,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1658",
+      "name": "Exploitation for Client Execution",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1660",
+      "name": "Phishing",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1661",
+      "name": "Application Versioning",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion",
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1662",
+      "name": "Data Destruction",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T1663",
+      "name": "Remote Access Software",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T1664",
+      "name": "Exploitation for Initial Access",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T1670",
+      "name": "Virtualization Solution",
+      "subtechnique": false,
+      "tactics": [
+        "defense-evasion"
+      ]
+    },
+    {
+      "id": "T1676",
+      "name": "Linked Devices",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "persistence"
+      ]
+    }
+  ],
+  "version": "20.2"
+}

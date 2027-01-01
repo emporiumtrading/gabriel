@@ -1,0 +1,924 @@
+{
+  "domain": "ics",
+  "label_is_vocabulary_match_not_proof": true,
+  "license": "MITRE ATT&CK terms of use",
+  "modified": "2026-12-23T17:21:46.466Z",
+  "source": "mitre-attack/attack-stix-data",
+  "tactics": [
+    {
+      "id": "TA0100",
+      "name": "Collection",
+      "shortname": "collection"
+    },
+    {
+      "id": "TA0101",
+      "name": "Command and Control",
+      "shortname": "command-and-control"
+    },
+    {
+      "id": "TA0102",
+      "name": "Discovery",
+      "shortname": "discovery"
+    },
+    {
+      "id": "TA0103",
+      "name": "Evasion",
+      "shortname": "evasion"
+    },
+    {
+      "id": "TA0104",
+      "name": "Execution",
+      "shortname": "execution"
+    },
+    {
+      "id": "TA0105",
+      "name": "Impact",
+      "shortname": "impact"
+    },
+    {
+      "id": "TA0106",
+      "name": "Impair Process Control",
+      "shortname": "impair-process-control"
+    },
+    {
+      "id": "TA0107",
+      "name": "Inhibit Response Function",
+      "shortname": "inhibit-response-function"
+    },
+    {
+      "id": "TA0108",
+      "name": "Initial Access",
+      "shortname": "initial-access"
+    },
+    {
+      "id": "TA0109",
+      "name": "Lateral Movement",
+      "shortname": "lateral-movement"
+    },
+    {
+      "id": "TA0110",
+      "name": "Persistence",
+      "shortname": "persistence"
+    },
+    {
+      "id": "TA0111",
+      "name": "Privilege Escalation",
+      "shortname": "privilege-escalation"
+    }
+  ],
+  "technique_count": 104,
+  "techniques": [
+    {
+      "id": "T0800",
+      "name": "Activate Firmware Update Mode",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0801",
+      "name": "Monitor Process State",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0802",
+      "name": "Automated Collection",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0806",
+      "name": "Brute Force I/O",
+      "subtechnique": false,
+      "tactics": [
+        "impair-process-control"
+      ]
+    },
+    {
+      "id": "T0809",
+      "name": "Data Destruction",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0811",
+      "name": "Data from Information Repositories",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0813",
+      "name": "Denial of Control",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0814",
+      "name": "Denial of Service",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0815",
+      "name": "Denial of View",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0816",
+      "name": "Device Restart/Shutdown",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0817",
+      "name": "Drive-by Compromise",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0819",
+      "name": "Exploit Public-Facing Application",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0820",
+      "name": "Exploitation for Evasion",
+      "subtechnique": false,
+      "tactics": [
+        "evasion"
+      ]
+    },
+    {
+      "id": "T0821",
+      "name": "Modify Controller Tasking",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T0822",
+      "name": "External Remote Services",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0823",
+      "name": "Graphical User Interface",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T0826",
+      "name": "Loss of Availability",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0827",
+      "name": "Loss of Control",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0828",
+      "name": "Loss of Productivity and Revenue",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0829",
+      "name": "Loss of View",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0830",
+      "name": "Adversary-in-the-Middle",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0831",
+      "name": "Manipulation of Control",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0832",
+      "name": "Manipulation of View",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0834",
+      "name": "Native API",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T0835",
+      "name": "Manipulate I/O Image",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0836",
+      "name": "Modify Parameter",
+      "subtechnique": false,
+      "tactics": [
+        "impair-process-control"
+      ]
+    },
+    {
+      "id": "T0837",
+      "name": "Loss of Protection",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0838",
+      "name": "Modify Alarm Settings",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0840",
+      "name": "Network Connection Enumeration",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0842",
+      "name": "Network Sniffing",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0843",
+      "name": "Program Download",
+      "subtechnique": false,
+      "tactics": [
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0843.001",
+      "name": "Download All",
+      "subtechnique": true,
+      "tactics": [
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0843.002",
+      "name": "Online Edit",
+      "subtechnique": true,
+      "tactics": [
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0843.003",
+      "name": "Program Append",
+      "subtechnique": true,
+      "tactics": [
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0845",
+      "name": "Program Upload",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0846",
+      "name": "Remote System Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0846.001",
+      "name": "Port Scan",
+      "subtechnique": true,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0846.002",
+      "name": "Broadcast Discovery",
+      "subtechnique": true,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0846.003",
+      "name": "Multicast Discovery",
+      "subtechnique": true,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0847",
+      "name": "Replication Through Removable Media",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0848",
+      "name": "Rogue Master",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0849",
+      "name": "Masquerading",
+      "subtechnique": false,
+      "tactics": [
+        "evasion"
+      ]
+    },
+    {
+      "id": "T0851",
+      "name": "Rootkit",
+      "subtechnique": false,
+      "tactics": [
+        "evasion",
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0852",
+      "name": "Screen Capture",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0858",
+      "name": "Change Operating Mode",
+      "subtechnique": false,
+      "tactics": [
+        "evasion",
+        "execution"
+      ]
+    },
+    {
+      "id": "T0859",
+      "name": "Valid Accounts",
+      "subtechnique": false,
+      "tactics": [
+        "lateral-movement",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T0860",
+      "name": "Wireless Compromise",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0861",
+      "name": "Point & Tag Identification",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0862",
+      "name": "Supply Chain Compromise",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0863",
+      "name": "User Execution",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T0864",
+      "name": "Transient Cyber Asset",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0865",
+      "name": "Spearphishing Attachment",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0866",
+      "name": "Exploitation of Remote Services",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access",
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0867",
+      "name": "Lateral Tool Transfer",
+      "subtechnique": false,
+      "tactics": [
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0868",
+      "name": "Detect Operating Mode",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0869",
+      "name": "Standard Application Layer Protocol",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T0869.001",
+      "name": "DNS",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T0869.002",
+      "name": "Publish/Subscribe Protocols",
+      "subtechnique": true,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T0871",
+      "name": "Execution through API",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T0872",
+      "name": "Indicator Removal on Host",
+      "subtechnique": false,
+      "tactics": [
+        "evasion"
+      ]
+    },
+    {
+      "id": "T0873",
+      "name": "Project File Infection",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T0873.001",
+      "name": "Siemens Project File Format",
+      "subtechnique": true,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T0874",
+      "name": "Hooking",
+      "subtechnique": false,
+      "tactics": [
+        "execution",
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T0877",
+      "name": "I/O Image",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0878",
+      "name": "Alarm Suppression",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0879",
+      "name": "Damage to Property",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0880",
+      "name": "Loss of Safety",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0881",
+      "name": "Service Stop",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0882",
+      "name": "Theft of Operational Information",
+      "subtechnique": false,
+      "tactics": [
+        "impact"
+      ]
+    },
+    {
+      "id": "T0883",
+      "name": "Internet Accessible Device",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access"
+      ]
+    },
+    {
+      "id": "T0884",
+      "name": "Connection Proxy",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T0885",
+      "name": "Commonly Used Port",
+      "subtechnique": false,
+      "tactics": [
+        "command-and-control"
+      ]
+    },
+    {
+      "id": "T0886",
+      "name": "Remote Services",
+      "subtechnique": false,
+      "tactics": [
+        "initial-access",
+        "lateral-movement"
+      ]
+    },
+    {
+      "id": "T0887",
+      "name": "Wireless Sniffing",
+      "subtechnique": false,
+      "tactics": [
+        "collection",
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0888",
+      "name": "Remote System Information Discovery",
+      "subtechnique": false,
+      "tactics": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "T0889",
+      "name": "Modify Program",
+      "subtechnique": false,
+      "tactics": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "T0890",
+      "name": "Exploitation for Privilege Escalation",
+      "subtechnique": false,
+      "tactics": [
+        "privilege-escalation"
+      ]
+    },
+    {
+      "id": "T0892",
+      "name": "Change Credential",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T0893",
+      "name": "Data from Local System",
+      "subtechnique": false,
+      "tactics": [
+        "collection"
+      ]
+    },
+    {
+      "id": "T0894",
+      "name": "System Binary Proxy Execution",
+      "subtechnique": false,
+      "tactics": [
+        "evasion"
+      ]
+    },
+    {
+      "id": "T0895",
+      "name": "Autorun Image",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1691",
+      "name": "Block Operational Technology Message",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1691.001",
+      "name": "Command Message",
+      "subtechnique": true,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1691.002",
+      "name": "Reporting Message",
+      "subtechnique": true,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1692",
+      "name": "Unauthorized Message",
+      "subtechnique": false,
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ]
+    },
+    {
+      "id": "T1692.001",
+      "name": "Command Message",
+      "subtechnique": true,
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ]
+    },
+    {
+      "id": "T1692.002",
+      "name": "Reporting Message",
+      "subtechnique": true,
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ]
+    },
+    {
+      "id": "T1693",
+      "name": "Modify Firmware",
+      "subtechnique": false,
+      "tactics": [
+        "impair-process-control",
+        "inhibit-response-function",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1693.001",
+      "name": "System Firmware",
+      "subtechnique": true,
+      "tactics": [
+        "impair-process-control",
+        "inhibit-response-function",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1693.002",
+      "name": "Module Firmware",
+      "subtechnique": true,
+      "tactics": [
+        "impair-process-control",
+        "inhibit-response-function",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1694",
+      "name": "Insecure Credentials",
+      "subtechnique": false,
+      "tactics": [
+        "lateral-movement",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1694.001",
+      "name": "Default Credentials",
+      "subtechnique": true,
+      "tactics": [
+        "lateral-movement",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1694.002",
+      "name": "Hardcoded Credentials",
+      "subtechnique": true,
+      "tactics": [
+        "lateral-movement",
+        "persistence"
+      ]
+    },
+    {
+      "id": "T1695",
+      "name": "Block Communications",
+      "subtechnique": false,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1695.001",
+      "name": "Serial COM",
+      "subtechnique": true,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1695.002",
+      "name": "Ethernet",
+      "subtechnique": true,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1695.003",
+      "name": "Wi-Fi",
+      "subtechnique": true,
+      "tactics": [
+        "inhibit-response-function"
+      ]
+    },
+    {
+      "id": "T1701",
+      "name": "Command and Scripting Interpreter",
+      "subtechnique": false,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1701.001",
+      "name": "PowerShell",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1701.002",
+      "name": "Windows Command Shell",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1701.003",
+      "name": "Unix Shell",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1701.004",
+      "name": "Visual Basic",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1701.005",
+      "name": "Python",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    },
+    {
+      "id": "T1701.006",
+      "name": "JavaScript",
+      "subtechnique": true,
+      "tactics": [
+        "execution"
+      ]
+    }
+  ],
+  "version": "20.2"
+}

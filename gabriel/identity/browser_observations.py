@@ -28,9 +28,23 @@ def envelope(value):
         raise InvalidIdentityInput('invalid_browser_content') from None
     if not 1<=len(data)<=65536 or any(ord(c)<32 and c not in '\n\t\r' for c in value['content']):
         raise InvalidIdentityInput('browser_content_limit')
-    if SECRET.search(value['content']):
+    from gabriel.identity.content_screen import screen
+    from gabriel.identity.injection_detect import detect
+    screened = screen(value['content'])
+    # PII is redacted before storage. The original secret filter stays last and fail-closed.
+    if SECRET.search(value['content']) or screened['secret_filter_hit']:
         raise AccessDenied('browser_privacy_review_required')
+    # Injection signals are review flags only; they never grant tools, URLs or scope.
+    detect(value['content'])
+    screened_content = screened['redacted_text']
+    if not 1<=len(screened_content.encode('utf-8'))<=65536:
+        raise InvalidIdentityInput('browser_content_limit')
+    value = dict(value, content=screened_content)
     normalized = dict(value,request_id=str(identifier(value['request_id'])),context=approved_context(value['context']))
+    try:
+        data = screened_content.encode('utf-8')
+    except UnicodeError:
+        raise InvalidIdentityInput('invalid_browser_content') from None
     observed = timestamp(value['observed_at'])
     return normalized,data,observed,sha256(canonical(normalized)).hexdigest()
 
