@@ -36,8 +36,9 @@ def build(case_id, records):
             state['observations'] += 1
         if record['kind'] == 'coverage_gap':
             state['gaps'] += 1
-        if record.get('observed_at'):
-            state['latest'] = record['observed_at']
+        observed = record.get('observed_at')
+        if observed and (state['latest'] is None or str(observed) > str(state['latest'])):
+            state['latest'] = observed
     contradictions = [n for n in nodes if n['kind'] == 'contradiction']
     hypotheses = [n for n in nodes if n['kind'] == 'hypothesis']
     return dict(

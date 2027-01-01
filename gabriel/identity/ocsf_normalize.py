@@ -24,6 +24,7 @@ def project(event):
         'origin_alias_is_not_a_verified_endpoint',
         'source_clock_unverified',
         'source_bytes_unverified',
+        'source_category_collapsed_to_logon_failure',
     ]
     return dict(
         schema='gabriel-ocsf-aligned-v1',
@@ -40,6 +41,9 @@ def project(event):
         native_event_id=event['native_event_id'],
         actor_alias=event['actor_alias'],
         asset_alias=event['asset_alias'],
+        source_id=event['source_id'],
+        source_product=event['source_product'],
+        source_category=event['category'],
         mapping_loss=lost,
         source_authenticated=False,
         verified_semantics=False,

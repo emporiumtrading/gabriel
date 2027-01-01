@@ -28,6 +28,9 @@ def test_ocsf_projection_keeps_mapping_loss_visible():
     assert projected['class_uid'] == 3002
     assert projected['mapping_loss']
     assert projected['verified_semantics'] is False
+    assert projected['source_category'] == 'authentication_failure'
+    assert projected['source_product'] == 'generic'
+    assert 'source_category_collapsed_to_logon_failure' in projected['mapping_loss']
 
 
 def test_situation_picture_separates_kinds_and_rejects_cross_case():
@@ -46,6 +49,13 @@ def test_situation_picture_separates_kinds_and_rejects_cross_case():
     assert picture['second_source_of_truth'] is False
     assert picture['graphiti_used'] is False
     assert picture['reviewed_memory_written'] is False
+    unordered = build(case_id, [
+        dict(kind='observation', case_id=case_id, record_id='o2', tab_id='tab-a',
+             observed_at='2026-10-24T12:02:00Z', summary='Later generated row'),
+        dict(kind='observation', case_id=case_id, record_id='o3', tab_id='tab-a',
+             observed_at='2026-10-24T12:00:00Z', summary='Earlier generated row'),
+    ])
+    assert unordered['tabs']['tab-a']['latest'] == '2026-10-24T12:02:00Z'
     with pytest.raises(ValueError):
         build(case_id, [dict(kind='observation', case_id=str(uuid4()), record_id='x')])
 
@@ -62,7 +72,13 @@ def test_export_adapters_never_go_live():
     assert zeek['live_sensor'] is False and zeek['records'] == 1
     eve = import_suricata_eve(b'{"event_type":"alert","alert":{"signature":"generated"}}\n')
     assert eve['alerts'] == 1 and eve['inline_prevention'] is False
-    query = import_osquery('[{"name":"generated"}]')
+    query = import_osquery('[{"name":"generated_processes"}]')
     assert query['live_queries'] is False
     velo = import_velociraptor('{"format":"velociraptor-export-v1","artifacts":["generated"]}')
     assert velo['hunts_triggered'] is False
+    with pytest.raises(ValueError, match='zeek_conn_schema_required'):
+        import_zeek_conn(b'{"ts":1.0,"_path":"dns","query":"generated.example.invalid"}\n')
+    with pytest.raises(ValueError, match='osquery_export_required'):
+        import_osquery('[{"name":"unapproved"}]')
+    with pytest.raises(ValueError, match='export_size_limit'):
+        import_osquery('[' + ('{"name":"generated_processes"},' * 80000) + '{"name":"generated_processes"}]')

@@ -3,14 +3,19 @@ import json
 
 MAX_LINES = 500
 MAX_BYTES = 1048576
+APPROVED_OSQUERY = frozenset({'generated_processes', 'generated_users'})
 
 
-def _lines(raw):
+def _bytes(raw):
     if isinstance(raw, str):
         raw = raw.encode('utf-8')
     if not isinstance(raw, (bytes, bytearray)) or not 1 <= len(raw) <= MAX_BYTES:
         raise ValueError('export_size_limit')
-    lines = bytes(raw).decode('utf-8').splitlines()
+    return bytes(raw)
+
+
+def _lines(raw):
+    lines = _bytes(raw).decode('utf-8').splitlines()
     if not 1 <= len(lines) <= MAX_LINES:
         raise ValueError('export_record_limit')
     return lines
@@ -23,6 +28,11 @@ def import_zeek_conn(raw):
             continue
         row = json.loads(line)
         if type(row) is not dict or 'ts' not in row:
+            raise ValueError('zeek_conn_schema_required')
+        path = row.get('_path')
+        if path not in (None, 'conn'):
+            raise ValueError('zeek_conn_schema_required')
+        if path is None and not any(key in row for key in ('uid', 'proto', 'id.orig_h')):
             raise ValueError('zeek_conn_schema_required')
         records.append(dict(ts=row['ts'], proto=row.get('proto'), service=row.get('service')))
     return dict(adapter='zeek-conn-export-v1', records=len(records), live_sensor=False,
@@ -42,15 +52,23 @@ def import_suricata_eve(raw):
 
 
 def import_osquery(raw):
-    rows = json.loads(raw if isinstance(raw, str) else raw.decode('utf-8'))
+    rows = json.loads(_bytes(raw).decode('utf-8'))
     if type(rows) is not list or len(rows) > MAX_LINES:
+        raise ValueError('osquery_export_required')
+    approved = True
+    for row in rows:
+        if type(row) is not dict or type(row.get('name')) is not str:
+            raise ValueError('osquery_export_required')
+        if row['name'] not in APPROVED_OSQUERY:
+            approved = False
+    if not approved:
         raise ValueError('osquery_export_required')
     return dict(adapter='osquery-export-v1', rows=len(rows), live_queries=False,
                 approved_query_pack_results_only=True)
 
 
 def import_velociraptor(raw):
-    doc = json.loads(raw if isinstance(raw, str) else raw.decode('utf-8'))
+    doc = json.loads(_bytes(raw).decode('utf-8'))
     if type(doc) is not dict or doc.get('format') != 'velociraptor-export-v1':
         raise ValueError('velociraptor_export_required')
     artifacts = doc.get('artifacts')
