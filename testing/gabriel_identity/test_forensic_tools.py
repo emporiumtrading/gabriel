@@ -13,6 +13,9 @@ def test_supplied_file_inspection_never_executes_or_bundles_copyleft():
     assert result['floss_emulation'] is False
     assert result['chainsaw_bundled'] is False and result['hayabusa_bundled'] is False
     assert result['volatility_bundled'] is False
+    long_run = inspect_supplied_file(b'ElfFile\x00' + b'A' * 100)
+    assert long_run['static_strings'] == ['ElfFile', 'A' * 80]
+    assert all(len(item) <= 80 for item in long_run['static_strings'])
 
 
 def test_zeek_hunt_and_timeline_stay_hypotheses():
@@ -36,6 +39,17 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     assert denied['admitted'] is False
     allowed = admit_mcp_or_skill(dict(name='readonly-notes', readOnlyHint=True, description='read notes'))
     assert allowed['admitted'] is True
+    annotated = admit_mcp_or_skill(dict(
+        name='readonly-notes', description='read notes',
+        annotations=dict(readOnlyHint=True)))
+    assert annotated['admitted'] is True
+    nested = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True,
+        tools=[dict(name='browser', description='playwright driver')]))
+    assert nested['admitted'] is False
+    destructive = admit_mcp_or_skill(dict(
+        name='notes', annotations=dict(readOnlyHint=True, destructiveHint=True)))
+    assert destructive['admitted'] is False
 
 
 def test_generated_trial_passes_without_live_systems():

@@ -7,12 +7,12 @@ import re
 from gabriel.identity.file_identify import identify
 
 MAX_BYTES = 1048576
-PRINTABLE = re.compile(rb'[\x20-\x7e]{6,80}')
+PRINTABLE = re.compile(rb'[\x20-\x7e]{6,}')
 
 
 def inspect_supplied_file(data, declared_kind=None):
     identified = identify(data, declared_kind)
-    strings = [item.decode('ascii') for item in PRINTABLE.findall(bytes(data)[:65536])][:32]
+    strings = [item.decode('ascii')[:80] for item in PRINTABLE.findall(bytes(data)[:65536])][:32]
     evtx = bytes(data).startswith(b'ElfFile\x00')
     return dict(
         identified_type=identified['identified_type'],
@@ -33,8 +33,16 @@ def inspect_supplied_file(data, declared_kind=None):
 def hunt_zeek_export(raw):
     if isinstance(raw, str):
         raw = raw.encode('utf-8')
-    lines = [json.loads(line) for line in raw.decode('utf-8').splitlines() if line and not line.startswith('#')]
-    if not 1 <= len(lines) <= 500:
+    if not isinstance(raw, (bytes, bytearray)) or not 1 <= len(raw) <= MAX_BYTES:
+        raise ValueError('zeek_hunt_limit')
+    lines = []
+    for line in bytes(raw).decode('utf-8').splitlines():
+        if not line or line.startswith('#'):
+            continue
+        if len(lines) >= 500:
+            raise ValueError('zeek_hunt_limit')
+        lines.append(json.loads(line))
+    if not lines:
         raise ValueError('zeek_hunt_limit')
     dns = Counter()
     rare = Counter()
