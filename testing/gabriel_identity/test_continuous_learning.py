@@ -140,6 +140,19 @@ def test_small_benign_flip_cannot_clear_a_forgotten_harm_case(tmp_path):
     assert [row["example_id"] for row in loop.classifier_examples()] == ["ex-4"]
 
 
+def test_stale_benign_corroboration_does_not_survive_readmission(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a", disposition="attack"))
+    loop.forget("ex-1", "reviewer-a")
+    assert loop.admit(classifier_record(2, "reviewer-b", "source-b", disposition="benign", case_id="case-1"))["reason"] == "insufficient_benign_corroboration"
+    assert loop.admit(classifier_record(3, "reviewer-c", "source-c", disposition="benign", case_id="case-1"))["reason"] == "insufficient_benign_corroboration"
+    loop.admit(classifier_record(4, "reviewer-d", "source-d", disposition="attack", case_id="case-1"))
+    loop.forget("ex-4", "reviewer-d")
+    again = classifier_record(5, "reviewer-e", "source-e", disposition="benign", case_id="case-1")
+    assert loop.admit(again)["reason"] == "insufficient_benign_corroboration"
+    assert loop.classifier_examples() == []
+
+
 def test_forget_removes_example_from_retraining(tmp_path):
     loop = _loop(tmp_path)
     loop.admit(classifier_record(1, "reviewer-a", "source-a"))
@@ -240,6 +253,10 @@ def test_holdout_reuse_and_training_overlap_are_rejected(tmp_path):
     reused["case_ids"] = holdout("holdout-once", scores, scores)["case_ids"]
     with pytest.raises(LearningError, match="holdout_already_used"):
         loop.qualify(again["id"], reused)
+    subset = holdout("holdout-subset", scores, scores)
+    subset["case_ids"] = reused["case_ids"][:9] + ["holdout-new-case"]
+    with pytest.raises(LearningError, match="holdout_already_used"):
+        loop.qualify(again["id"], subset)
     with pytest.raises(LearningError, match="holdout_overlaps_training"):
         loop.qualify(again["id"], holdout(
             "holdout-overlap", scores, scores,

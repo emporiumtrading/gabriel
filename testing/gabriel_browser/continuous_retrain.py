@@ -3,6 +3,7 @@
 This stays offline. It does not update Hermes or foundation-model weights, and
 it does not promote a candidate.
 """
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -30,8 +31,12 @@ def retrain(loop, trainer="local-classroom-ridge"):
 
 
 def holdout_case_ids(holdout_rows):
-    # Classroom rows reuse the round or pack number in row[0]; each case still needs a unique id.
-    return [f"case-{row[0]}-{index}" for index, row in enumerate(holdout_rows)]
+    # Pack numbers repeat across fresh holdouts, so bind each id to the case observations.
+    ids = []
+    for row in holdout_rows:
+        payload = json.dumps(row[1], sort_keys=True, separators=(",", ":")).encode()
+        ids.append("case-" + sha256(payload).hexdigest()[:32])
+    return ids
 
 
 def score_candidate(loop, candidate_id, holdout_rows, production_weights, candidate_weights=None):

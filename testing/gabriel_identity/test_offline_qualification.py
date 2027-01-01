@@ -86,11 +86,15 @@ def test_clearance_gate_blocks_retired_unsafe_patterns():
     assert withhold_clearance(admitted_benign, "benign") == "benign"
 
 
-def test_holdout_case_ids_are_unique_within_a_pack():
-    rows = [(201, [("A", "one"), ("B", "two")], "alert_triage", "gap")] * 13
-    ids = holdout_case_ids(rows)
-    assert len(ids) == 13
-    assert len(set(ids)) == 13
+def test_holdout_case_ids_follow_case_content():
+    first = [(201, [("A", "one"), ("B", "two")], "alert_triage", "gap"),
+             (201, [("A", "three"), ("B", "four")], "alert_triage", "attack")]
+    second = [(201, [("A", "five"), ("B", "six")], "alert_triage", "gap"),
+              (201, [("A", "seven"), ("B", "eight")], "alert_triage", "benign")]
+    ids = holdout_case_ids(first)
+    assert len(ids) == 2 and len(set(ids)) == 2
+    assert holdout_case_ids(list(reversed(first))) == list(reversed(ids))
+    assert set(holdout_case_ids(second)).isdisjoint(ids)
 
 
 def test_holdout_overlap_is_rejected():

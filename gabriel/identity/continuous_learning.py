@@ -150,6 +150,7 @@ class LearningLoop:
         if self.state_path.exists():
             self.state = self._read("state", self.state_path)
             self.state.setdefault("used_holdout_populations", [])
+            self.state.setdefault("used_holdout_cases", [])
             self.state.setdefault("benign_flips", {})
         else:
             self.state = dict(
@@ -161,6 +162,7 @@ class LearningLoop:
                 quarantined={},
                 used_holdouts=[],
                 used_holdout_populations=[],
+                used_holdout_cases=[],
                 benign_flips={},
                 admitted=[],
             )
@@ -361,6 +363,8 @@ class LearningLoop:
             item for item in self.state["forgotten"].values()
             if item["case_id"] == record["case_id"] and item["kind"] == record["kind"]
         ]
+        if record["kind"] == "classifier" and record["disposition"] != "benign":
+            self.state["benign_flips"].pop(record["case_id"], None)
         if record["kind"] == "classifier" and record["disposition"] == "benign":
             prior_harm = [
                 item for item in forgotten_case
@@ -418,6 +422,8 @@ class LearningLoop:
         )
         self.state["forgotten"][example_id] = tombstone
         self.state["admitted"] = [item for item in self.state["admitted"] if item != example_id]
+        if row["kind"] == "classifier":
+            self.state["benign_flips"].pop(row["case_id"], None)
         self._mark_candidates_stale()
         self._save_state()
         path = self._example_path(example_id)
@@ -538,7 +544,8 @@ class LearningLoop:
                 or candidate_scores["cases"] != len(case_ids)):
             raise LearningError("holdout_population_mismatch")
         population = sha256(canonical(sorted(case_ids))).hexdigest()
-        if population in self.state["used_holdout_populations"]:
+        if (population in self.state["used_holdout_populations"]
+                or set(case_ids) & set(self.state["used_holdout_cases"])):
             raise LearningError("holdout_already_used")
         reasons = []
         if candidate_scores["missing"] or production_scores["missing"]:
@@ -557,6 +564,7 @@ class LearningLoop:
         meta.update(qualified=qualified, holdout_id=holdout_id, stale=False, compared_production=compared_production)
         self.state["used_holdouts"].append(holdout_id)
         self.state["used_holdout_populations"].append(population)
+        self.state["used_holdout_cases"].extend(case_ids)
         self._write(f"candidate:{candidate_id}", self._candidate_path(candidate_id), candidate)
         self._save_state()
         self._audit("candidate.qualified" if qualified else "candidate.rejected", "qualification", dict(
