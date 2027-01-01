@@ -112,6 +112,9 @@ COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare
 # The identity tests use generated browser fixtures and offline reviewer helpers.
 # Keep these out of the runtime and signer stages.
 COPY testing/gabriel_browser/ /repo/testing/gabriel_browser/
+# blind_series.build fingerprints these paths relative to the test checkout.
+COPY tooling/scripts/gabriel_local_reviewer.swift /repo/tooling/scripts/
+COPY gabriel/identity/team_instruction.py gabriel/identity/role_lessons.py /repo/gabriel/identity/
 COPY tooling/scripts/gabriel_hunt_pilot.py tooling/scripts/gabriel_hunt_archive.py tooling/scripts/gabriel_local_supervisor.py tooling/scripts/gabriel_surface.py /repo/tooling/scripts/
 COPY tooling/scripts/gabriel_closing_review.py tooling/scripts/gabriel_comparison.py tooling/scripts/gabriel_handoff.py tooling/scripts/gabriel_native_team.py tooling/scripts/gabriel_workbench_team.py /repo/tooling/scripts/
 COPY gabriel/hermes/local_supervisor.py /app/gabriel/hermes/
@@ -132,6 +135,8 @@ RUN python -c "import ast,pathlib; [ast.parse(p.read_text(),filename=str(p)) for
 USER 10001:10001
 # Fail during the build under the suite UID, before starting database fixtures.
 RUN python -c "import gabriel_device_review; from gabriel.identity import ownership_context; from testing.gabriel_browser import operation_chain, case_recall_probe; from tooling.scripts import gabriel_hunt_pilot, gabriel_hunt_archive, gabriel_closing_review, gabriel_comparison, gabriel_handoff, gabriel_workbench_team"
+RUN python -c "from pathlib import Path; assert all((Path('/repo/gabriel/identity') / name).read_bytes() == (Path('/app/gabriel/identity') / name).read_bytes() for name in ('team_instruction.py', 'role_lessons.py'))" \
+    && python -m pytest -q -p no:cacheprovider testing/gabriel_identity/test_classroom_transfer.py::test_changed_build_cannot_reuse_results
 ENTRYPOINT ["python", "tooling/scripts/pytest_isolated.py", "all", "testing/gabriel_identity", "--strict", "--parallel", "1"]
 
 FROM ${IDENTITY_BASE} AS checkpoint-signer
