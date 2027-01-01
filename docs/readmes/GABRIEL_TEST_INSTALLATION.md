@@ -147,6 +147,25 @@ OIDC mode denies local-password workbench sign-in. Returning to local sign-in re
 Owners/admins create analyst accounts through **Team members**. Open a named member's workbench using `open --username ANALYST_USERNAME`; the member's password is prompted. Member accounts have independent local workbench sessions with their own CSRF state and logout. Owners/admins can reset analyst/viewer passwords; resetting a password revokes that member’s old sessions. `open --username ANALYST_USERNAME --ai-egress` explicitly uses the provider-connectivity overlay: the workbench has no direct outbound network and can reach only the fixed CONNECT proxy for the two reviewed provider hosts. The database stays private, and ordinary open remains private. This is separate from model qualification: the exact role configuration must still be admitted before inference. See [specialist agents](GABRIEL_SPECIALIST_AGENTS.md) for personal key setup and activation limits.
 
 
+## Automated install readiness check
+
+A generated-data readiness check proves a fresh private install can complete a first simulated trial. It builds from the checked-out source, runs `preflight`, `prepare`, `initialize` and `open` in a new temporary directory, then checks the running install. It uses no real telemetry, credentials or external AI providers. Passwords and tickets stay in private files and are redacted from the report.
+
+```bash
+python3 tooling/scripts/gabriel_install_readiness.py
+```
+
+The check fails if any of these are missing or differ:
+
+1. The packaged specialist ranking artifact `gabriel/identity/evidence_centroids.json` inside the running workbench, compared by SHA-256 with [the approved model record](../../gabriel/security/approved-models.json).
+2. The approved offline routing classifier `testing/gabriel_browser/candidate87.json`, compared by SHA-256 with the same record. That classroom artifact is not packaged into the production image; the check still requires the approved source hash.
+3. One generated investigation case: toolkit inspection, centroid ranking, reviewed case memory, and organization routing preferences across the 13 specialist roles.
+4. A quiesced backup restored into a second fresh install. Evidence and provider key fingerprints must match, reviewed memory history must still be present, restore must retire live retrieval until a new review, and the ranking artifact hash must still match.
+
+Linux CI runs this check on x86_64 and ARM64. Native Mac Docker Desktop remains an owner-operated acceptance step. The report records `production_admitted: false`.
+
+Reviewed Alpine package pins live in [alpine-pins.json](../../gabriel/security/alpine-pins.json). `python3 tooling/scripts/gabriel_alpine_pins.py` fails closed when a Dockerfile pin drifts from that record.
+
 ## Required Hermes supervisor
 
 Hermes is a required private dependency when opening the workbench. `open` builds its separately pinned upstream image; allow additional download space and a 2 GiB service memory limit. It receives no model keys, database credentials, evidence mounts or outbound network. Its own model configuration and the specialist configurations remain pending production qualification. See [Hermes setup, preflight, model access and limits](GABRIEL_HERMES.md). Local tools remain usable while AI admission is pending.
