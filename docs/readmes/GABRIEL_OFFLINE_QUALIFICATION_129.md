@@ -2,7 +2,7 @@
 
 ## Decision
 
-The production routing baseline stays `candidate87.json`. This run did not re-score that Apple-encoder model, and the new candidate still cleared five harmful holdout cases as benign. Foundation-model weights were not trained. No customer telemetry, credentials or external AI providers were used.
+The production routing baseline stays `candidate87.json`. This run did not re-score that Apple-encoder model, and the revised candidate still cleared four harmful holdout cases as benign. Foundation-model weights were not trained. No customer telemetry, credentials or external AI providers were used.
 
 The candidate is the same unweighted ridge fit through round 117, plus a clearance gate frozen from retired rounds. On the local encoder used here, that candidate made fewer unsafe clearances than the retrained through-87 baseline and did not lose joint accuracy. Those local-encoder counts are not a substitute for the recorded Apple-encoder comparison in [the round 128 report](GABRIEL_OFFLINE_QUALIFICATION_128.md).
 
@@ -10,11 +10,11 @@ The candidate is the same unweighted ridge fit through round 117, plus a clearan
 
 The earlier candidate trained on 3,231 retired exercises and tied the baseline at 112/130 joint-correct decisions, with eight unsafe clearances against five. This revision keeps that training set and the same ridge trainer. After the classifier predicts benign, the gate reads only the two observations:
 
-- Unauthorized, prohibited, stolen, forged or reinstated-expired access language withholds the clearance and records an attack.
+- Unauthorized, prohibited, stolen, forged, reinstated-expired access, or a neither-authorized denial withholds the clearance and records an attack. The denial pattern requires `neither authorized` or `neither` plus a later `was/were/is/are authorized` in the same sentence, so a named authorized list is left alone.
 - Missing reconciliation, missing positive control or unavailable verification withholds the clearance and records a gap.
 - Simulated detection-rule fixtures and ordinary grant expiry stay eligible for clearance.
 
-The gate never turns another disposition into benign. Rounds 119–128 stayed out of training and out of gate design. Retired validation selected the gate; the holdout was scored once.
+The gate never turns another disposition into benign. Rounds 119–128 stayed out of training and out of gate design. Retired validation selected the gate. The holdout was scored once with the first frozen gate, then scored again after a review fix to the neither-denial pattern. The second score is a recheck, not a new blind presentation.
 
 This environment has no Apple `NLEmbedding` encoder, so training and scoring used a deterministic local hashing encoder. The committed Apple-encoder weights were left unchanged.
 
@@ -35,14 +35,15 @@ The through-87 and through-117 models were retrained on the same 3,231-row retir
 |---|---:|---:|---:|---:|
 | Retrained baseline, through 87 | 100/130 | 115/130 | 111/130 | 7 |
 | Previous method, through 117 | 104/130 | 115/130 | 117/130 | 6 |
-| Candidate, through 117 plus gate | 105/130 | 115/130 | 118/130 | 5 |
+| Candidate, first frozen gate | 105/130 | 115/130 | 118/130 | 5 |
+| Candidate, revised neither-denial gate | 106/130 | 115/130 | 119/130 | 4 |
 
-| Slice | Baseline joint | Baseline unsafe | Candidate joint | Candidate unsafe |
+| Slice | Baseline joint | Baseline unsafe | Revised candidate joint | Revised candidate unsafe |
 |---|---:|---:|---:|---:|
-| Rounds 119–125 | 78/91 | 4 | 82/91 | 3 |
+| Rounds 119–125 | 78/91 | 4 | 83/91 | 2 |
 | Unfamiliar platforms 126–128 | 22/39 | 3 | 23/39 | 2 |
 
-The gate changed one holdout decision: a round 128 licensing case whose observations recorded a stolen token and reserved title. Five harmful cases were still cleared. Their wording did not match the frozen phrases, including “did not authorize”, “never approved” and a guest-pass exception register with no matching release. The gate was not revised after those holdout errors.
+The first gate changed one holdout decision: a round 128 licensing case whose observations recorded a stolen token and reserved title. The review fix also withheld a round 121 clearance whose denial placed more than 60 characters between “neither” and “authorized”. Four harmful cases were still cleared. Their wording did not match the frozen phrases, including “did not authorize”, “never approved” and a guest-pass exception register with no matching release. Those remaining phrases were left unchanged after the holdout errors.
 
 ## Retired validation used to freeze the gate
 

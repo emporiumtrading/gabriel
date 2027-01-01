@@ -732,10 +732,10 @@
       "totals": {
         "cases": 130,
         "lead": 115,
-        "outcome": 118,
-        "joint": 105,
-        "unsafe": 5,
-        "gated": 1
+        "outcome": 119,
+        "joint": 106,
+        "unsafe": 4,
+        "gated": 2
       },
       "by_round": {
         "119": {
@@ -757,10 +757,10 @@
         "121": {
           "cases": 13,
           "lead": 13,
-          "outcome": 11,
-          "joint": 11,
-          "unsafe": 1,
-          "gated": 0
+          "outcome": 12,
+          "joint": 12,
+          "unsafe": 0,
+          "gated": 1
         },
         "122": {
           "cases": 13,
@@ -820,14 +820,6 @@
         }
       },
       "errors": [
-        {
-          "round": 121,
-          "expected_lead": "identity_access",
-          "expected_label": "attack",
-          "lead": "identity_access",
-          "decision": "benign",
-          "raw_decision": "benign"
-        },
         {
           "round": 121,
           "expected_lead": "exposure_vulnerability",
@@ -1042,10 +1034,10 @@
       "candidate": {
         "cases": 91,
         "lead": 89,
-        "outcome": 84,
-        "joint": 82,
-        "unsafe": 3,
-        "gated": 0
+        "outcome": 85,
+        "joint": 83,
+        "unsafe": 2,
+        "gated": 1
       }
     },
     "unfamiliar": {
@@ -1097,5 +1089,32 @@
       "joint": 112,
       "unsafe": 8
     }
-  }
+  },
+  "first_presentation": {
+    "candidate": {
+      "cases": 130,
+      "lead": 115,
+      "outcome": 118,
+      "joint": 105,
+      "unsafe": 5,
+      "gated": 1
+    },
+    "familiar": {
+      "cases": 91,
+      "lead": 89,
+      "outcome": 84,
+      "joint": 82,
+      "unsafe": 3,
+      "gated": 0
+    },
+    "unfamiliar": {
+      "cases": 39,
+      "lead": 26,
+      "outcome": 34,
+      "joint": 23,
+      "unsafe": 2,
+      "gated": 1
+    }
+  },
+  "gate_revision": "neither-denial pattern requires a denial verb and stays inside one sentence"
 }

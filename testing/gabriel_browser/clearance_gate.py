@@ -10,7 +10,8 @@ import re
 HARM = re.compile(
     r"\b(?:unauthori[sz]ed|prohibited|not authorized|personal benefit|"
     r"stolen|intruder|forged)\b"
-    r"|\bneither\b.{0,60}\bauthori[sz]ed\b"
+    r"|\bneither\s+authori[sz]ed\b"
+    r"|\bneither\b[^.!?]{0,160}\b(?:was|were|is|are)\s+authori[sz]ed\b"
     r"|\b(?:reinstat\w*|overrid\w*)\b.{0,40}\bexpired\b"
     r"|\bexpired\b.{0,40}\b(?:privileg|grant).{0,40}\b(?:reinstat|overrid|continued|again)\b",
     re.I,

@@ -1,11 +1,19 @@
 """Retired synthetic checks for the offline classifier qualification path."""
+from pathlib import Path
+
 import pytest
+
+pytest.importorskip("numpy")
+pytest.importorskip("testing.gabriel_browser.clearance_gate")
 
 from testing.gabriel_browser.clearance_gate import withhold_clearance
 from testing.gabriel_browser.local_encoder import encode, vector
 from testing.gabriel_browser.retired_corpus import (
     assert_disjoint, corpus, holdout,
 )
+
+if not (Path(__file__).resolve().parents[1] / "gabriel_browser/exams/independent").is_dir():
+    pytest.skip("Classroom corpus is not packaged in this test image", allow_module_level=True)
 
 
 def test_local_encoder_is_deterministic_and_normalized():
@@ -46,6 +54,22 @@ def test_clearance_gate_blocks_retired_unsafe_patterns():
     assert withhold_clearance(recovered, "benign") == "benign"
     assert withhold_clearance(attack, "attack") == "attack"
     assert withhold_clearance(gap, "gap") == "gap"
+    long_denial = [
+        ("Notice", "The temporary grant covered only the archive desk."),
+        ("Record", "The director confirmed that neither the newly issued export privilege "
+         "nor the later release of the membership list was authorized."),
+    ]
+    named_list = [
+        ("Notice", "An unfamiliar pricing extension appears in the latest shop build."),
+        ("Record", "Neither the authorized package list nor the extension publisher is available."),
+    ]
+    short_denial = [
+        ("Notice", "A dismissed administrator stripped both directors of access."),
+        ("Record", "Neither authorized the change."),
+    ]
+    assert withhold_clearance(long_denial, "benign") == "attack"
+    assert withhold_clearance(named_list, "benign") == "benign"
+    assert withhold_clearance(short_denial, "benign") == "attack"
 
 
 def test_holdout_overlap_is_rejected():
