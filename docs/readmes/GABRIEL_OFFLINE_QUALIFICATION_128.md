@@ -1,5 +1,7 @@
 # Gabriel offline qualification after reviewer recovery
 
+A later local-encoder rerun of the standalone classifier is recorded in [GABRIEL_OFFLINE_QUALIFICATION_129.md](GABRIEL_OFFLINE_QUALIFICATION_129.md). The Apple-encoder figures below are unchanged.
+
 ## Qualification decision
 
 The requested 24 investigations are complete. The original build escalated nine of ten harmful events, recognized all seven legitimate events and kept all seven unresolved cases open. All 96 reviewer calls returned. The missed escalation involved deleted bookings, a denial of approval by their owners and affected crews being turned away.
