@@ -77,6 +77,10 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     assert listed['records'] == 1
     nested = import_intel_export('{"Event":{"Object":[{"Attribute":[{"type":"domain"}]}]}}')
     assert nested['attributes'] == 1
+    wrapped = import_intel_export('[{"Event":{"Attribute":[{"type":"domain"}]}}]')
+    assert wrapped['records'] == 1 and wrapped['attributes'] == 1
+    response = import_intel_export('{"response":[{"Event":{"Attribute":[{"type":"domain"}]}}]}')
+    assert response['records'] == 1 and response['attributes'] == 1
     camel = admit_mcp_or_skill(dict(
         name='writeFile', readOnlyHint=True, description='store notes'))
     assert camel['admitted'] is False

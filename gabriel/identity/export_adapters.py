@@ -67,6 +67,27 @@ def import_osquery(raw):
                 approved_query_pack_results_only=True)
 
 
+def _misp_events(doc):
+    if type(doc) is dict and type(doc.get('response')) is list:
+        doc = doc['response']
+    if type(doc) is list:
+        events = []
+        for item in doc:
+            if type(item) is dict and type(item.get('Event')) is dict:
+                events.append(item['Event'])
+            elif type(item) is dict and 'Attribute' in item:
+                events.append(item)
+            else:
+                raise ValueError('intel_export_required')
+        return events
+    if type(doc) is dict:
+        events = doc.get('Event')
+        if type(events) is dict:
+            return [events]
+        return events
+    return None
+
+
 def import_intel_export(raw):
     """Read a bounded offline intel export. Never performs a live lookup."""
     doc = json.loads(_bytes(raw).decode('utf-8'))
@@ -76,9 +97,7 @@ def import_intel_export(raw):
             raise ValueError('intel_export_required')
         return dict(adapter='offline-intel-export-v1', records=len(objects),
                     live_lookup=False, source_verified=False)
-    events = doc.get('Event') if type(doc) is dict else None
-    if type(events) is dict:
-        events = [events]
+    events = _misp_events(doc)
     if type(events) is not list or not 1 <= len(events) <= 64:
         raise ValueError('intel_export_required')
     attributes = 0
