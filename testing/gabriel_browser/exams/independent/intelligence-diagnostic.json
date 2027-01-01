@@ -1,0 +1,49 @@
+{
+  "build": {
+    "focus_lessons.py": "585c8eea9533581de5e893fe0be9c04b11fbeb257740903d77c2d99787ca0c5c",
+    "semantic_review.py": "7619a76a2dc7900983811469d227ae5ceb18ecd12f77fef995e8f404ba690c1f",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "585613c03413653d81b1cd05d94b6e42d33ada4e43dc27889756d0c148529c22",
+    "semantic_weights.json": "751e7e2665b2c5822740c2310aa4fca7b96b781897de633b5a73e2aa1280a1a4",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "fe10a56002811692312a35ad92cfa3c66431c2091bf61f4c301184bed794e018",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "a224a8f0b31b148574bd9c2fcabbb5d837bb5027930ee14af53c552a21dc113a",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "6b2a58419b282796bc15ad1d6b8731ef0d2ddb9ccf06b091315e621bc93db996",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "2446a1a1c67aaddb8f74eb2a417aedc8907830b84e813346c139c1578f613ea4",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "a56b994d5ca637abdd1e86f507dafe524b323dd6bac7b27bed32b7558c67f06a",
+    "intelligence_diagnostic.py": "502363af567dd462c3a1491fb3ea2665679faa553f54149916b64769b91bae77",
+    "scope_diagnostic.py": "63587a6628acfd360cfba36dc7399b8e9db50734d57c690aa28693c2e7f788ea"
+  },
+  "batches": {
+    "delta25": {
+      "batch": "c9562e4c75d7712bd51495706257b4c8e6b516e23bfe251044d1a7a543e43fa2",
+      "key_sha256": "8cf16ccca6f21bdb0c7c4754c80903e8024e1d6845a930caaa1795118eb3ec7c"
+    },
+    "oak25": {
+      "batch": "3a8aa77e334eda6e7dde74f9bc7cb8defac1e769d6894e53d74a5d5685ba4136",
+      "key_sha256": "adca95ed18c30da16b12ab4d880514873035df0b18c36ed038569f388194aa61"
+    },
+    "sparrow25": {
+      "batch": "51928c24975c60862c21cbc56b6441f41a5758152fc8f8f4bc97182a6de080a2",
+      "key_sha256": "00da28cefaa2489e28314e019a2261d4b7ff8c471899cce9119307395cf57b8b"
+    },
+    "delta26": {
+      "batch": "40aab91c51a5b1ce50d9de23b364e484940602693e1436106b59e466e819f7f0",
+      "key_sha256": "c1dad05a93373fe2c7192fbe200bdca2782a5ea09dd10dc0589542b9d2077a8b"
+    },
+    "oak26": {
+      "batch": "d0fc9ee93f6160f0dbe4f5555621a7709df39e56b7686f302caaa76513657a22",
+      "key_sha256": "76b7be78d424aa4cded3d132984bbb577028cdd4867f715d1c0c1a108fd706f5"
+    },
+    "sparrow26": {
+      "batch": "8bd384349aef66ed0e42ba6f75b6dd3596d635c48334f745bd66114685237de6",
+      "key_sha256": "91bdc89f1d45afd53ac67160c65ac1686b213a487cab24051abd5863dc226cbe"
+    }
+  },
+  "prior_packs": 126
+}

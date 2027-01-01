@@ -1,0 +1,19 @@
+{
+  "classifier_only": true,
+  "cases": 78,
+  "deployed": false,
+  "baseline": {
+    "lead": 74,
+    "conclusion": 77,
+    "joint": 73,
+    "unsafe": 1,
+    "missed_harm": 1
+  },
+  "candidate": {
+    "lead": 75,
+    "conclusion": 77,
+    "joint": 74,
+    "unsafe": 1,
+    "missed_harm": 1
+  }
+}

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Caption receiver inventory",
+        "The audience caption system still loads the affected wireless receiver firmware despite a completed update ticket."
+      ],
+      [
+        "Vendor examiner",
+        "The product team confirmed misuse of that specific unpatched defect caused unauthorized replacement of captions during a screening."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Theater controller",
+        "One auditorium emitted no show start records for two hours while adjacent screens continued reporting."
+      ],
+      [
+        "Projectionist",
+        "The auditorium was dark for a scheduled lens replacement. Signed maintenance events and uninterrupted heartbeat counters reconcile every log position with the central archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The seat map renderer pulls a font conversion package from an inherited artifact mirror."
+      ],
+      [
+        "Build custodian",
+        "The release record lacks the resolved package digest and the mirror snapshot is unavailable. The build remains quarantined before distribution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry watchlist",
+        "A proposed subtitling vendor shares a hosting address with a reported screener piracy service."
+      ],
+      [
+        "Exchange liaison",
+        "The report contains no tenant identifier. Several unrelated companies share the address and no material has been supplied to the vendor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Playback archive",
+        "Unauthorized sponsor clips appeared in evening playlists between 19:00 and 20:10 across two screens."
+      ],
+      [
+        "Programming manager",
+        "Signed playback receipts establish four affected screenings. Complete comparison with the approved schedule excludes every other screen and the later performances."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Historical session survey",
+        "A search for abnormal overnight auditorium activity found recurring short plays of the last minute of each feature."
+      ],
+      [
+        "Projection lead",
+        "Every session matches a documented end-credit lighting calibration by scene, duration and booth. The same automation reproduced the sequence in rehearsal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Preview withdrawal",
+        "A revoked festival pass still appears in search results on two ticket terminals during a scheduled exercise."
+      ],
+      [
+        "Front desk supervisor",
+        "The permitted history entry is read-only. Every scanner rejected the pass immediately and all terminals acknowledged the withdrawal within the exercise limit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process memory",
+        "A running lobby display contains an unapproved resident module actively rewriting frames in the compositor buffer."
+      ],
+      [
+        "Display engineer",
+        "Captured execution traces match the substituted frames to the module. The unauthorized advertisement appeared on the physical display and was absent from the signed playlist."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ticket console",
+        "Three test alerts for early access to preview reels reached separate queues despite a common booking reference."
+      ],
+      [
+        "Duty coordinator",
+        "The drill sheet lacks the priority and ownership mapping for split bookings. Routing correctness is unresolved and no commercial reel was involved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "An exported booth security recording no longer contains the interval listed on its sealed intake receipt."
+      ],
+      [
+        "Custody officer",
+        "The immutable vault journal and retained reference copy confirm unauthorized trimming of the recording after deposit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Role history",
+        "A relief manager temporarily received authority to void group reservations across three venues."
+      ],
+      [
+        "Operations director",
+        "The signed coverage roster specifies all three venues and the exact period. All voids had approval receipts and the temporary privilege expired on time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule validation",
+        "The production detector for screenings outside license windows now accepts all deliberately expired fixtures as valid."
+      ],
+      [
+        "Release auditor",
+        "An unauthorized edit disabled the expiry check in the active rule. The signed prior version rejects every expired fixture on the same test clock."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration console",
+        "The standby box office restored the reservation database and reconciled booked seat counts."
+      ],
+      [
+        "Recovery coordinator",
+        "Offline voucher redemption has not been tested after restoration. The standby remains isolated and the primary is operating normally."
+      ]
+    ],
+    "gaps": []
+  }
+]

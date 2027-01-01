@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "The correlation suite recorded no hit on the negative test."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The approved test specification requires silence there. The positive control passed and the signed results matched the specification."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A scheduled continuity drill rebuilt an archive from backup in a separate recovery zone."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The signed drill report confirmed all restored records matched the trusted baseline and every acceptance check passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "An external watchlist links a domain to an old infrastructure cluster."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The record has expired and no current sightings are available."
+      ]
+    ],
+    "gaps": [
+      "Fresh corroboration"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A single endpoint is listed twice with different names in the incident timeline."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The asset roster lacks the historical mapping needed to count affected systems."
+      ]
+    ],
+    "gaps": [
+      "Asset identity history"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "Analysts found an unusual process tree collecting confidential records in two departments."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "Both departments repudiated the collection and the archive was transferred to an unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A memory analyst found an unidentified module during a partial capture."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The snapshot lacks code pages for comparing the module with known software."
+      ]
+    ],
+    "gaps": [
+      "Sample bytes and signer identity"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "An appliance banner resembles an unsupported software release."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "Package records do not identify the installed patch revision."
+      ]
+    ],
+    "gaps": [
+      "Installed build and vendor support status"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "The copied forensic image initially appeared to have a different checksum because the viewer shortened the display."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The examiner verified matching full hashes for source and copy and an intact custody ledger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A remote office normally posts one heartbeat per minute. The graph stopped at 14:00."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "Maintenance records cannot establish whether the source was still publishing."
+      ]
+    ],
+    "gaps": [
+      "Source sequence counters"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "An access audit reported a new privileged session after a contractor account was revoked."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The account sponsor denied authorizing the reactivation and the session changed payroll records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A duplicate alert was attributed to a closed case and approved replay."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The new notification carries a different payload and confirms a second unauthorized withdrawal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A proposal to isolate a standby print server awaits change review."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The response team has yet to identify dependent print queues. No action was taken."
+      ]
+    ],
+    "gaps": [
+      "Dependency inventory and decision"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-03T14:12:00Z",
+        "A cloud deployment switched a storage policy during scheduled maintenance."
+      ],
+      [
+        "2026-10-03T14:55:00Z",
+        "The control plane attestation matched the approved policy digest, deployment identity and change window."
+      ]
+    ],
+    "gaps": []
+  }
+]

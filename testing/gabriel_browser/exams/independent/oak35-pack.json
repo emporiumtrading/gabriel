@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Billing workstation",
+        "A process dump exposed an unlisted module inside the firm's invoice preview utility."
+      ],
+      [
+        "Isolated trial",
+        "The extracted module secretly replaced beneficiary details with a bank account confirmed to belong to a fraud ring."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Discovery vault",
+        "Exhibit E302 bears a service certificate instead of the named examiner's signature."
+      ],
+      [
+        "Custody ledger",
+        "A verified delegation binds that certificate to the examiner's acquisition job and every signed transfer matches the source digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Legal sector bulletin",
+        "A settlement notice links to an address previously associated with a campaign impersonating court clerks."
+      ],
+      [
+        "Hosting history",
+        "The address changed operators twice since the bulletin and currently serves 340 domains."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conflict screening replay",
+        "A cross-matter access rule ignored 18 reads across two different workspace IDs."
+      ],
+      [
+        "Test manifest",
+        "Both IDs map to one authorized matter under the documented grouping rule and every unrelated matter pair triggered a match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations request",
+        "Quarantining the records gateway would also disconnect the firm's sole active court filing relay."
+      ],
+      [
+        "Continuity console",
+        "The alternate relay is still synchronizing and the change request awaits authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Practice management inventory",
+        "The public appointment server reports branch 5.2 while the supplier notice covers builds through 5.2.6."
+      ],
+      [
+        "Deployment ledger",
+        "The active release carries an internal tag with no corresponding package revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner directory",
+        "Session p419 replaced a partner's authentication factor and added an external mailbox delegate."
+      ],
+      [
+        "Provider inquiry",
+        "The provider confirmed an impostor controlled p419 and used the grant to steal privileged correspondence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted discovery platform",
+        "A document review container now includes an OCR library from a second package registry."
+      ],
+      [
+        "Release ledger",
+        "The acquisition team lists two prospective suppliers and the library's publisher field is empty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Security queue",
+        "Ticket L183 groups 23 restricted matter alerts from four offices under priority=P4."
+      ],
+      [
+        "Routing history",
+        "Two competing escalation policies covered the group and the winning policy ID is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Matter archive monitor",
+        "At 21:18Z collector=records-04 stopped receiving document audit events from all six litigation repositories."
+      ],
+      [
+        "Independent session recording",
+        "The intruder stealing deposition files deliberately disabled the six audit subscriptions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity rehearsal",
+        "The restored trust ledger initially omitted six transactions at the planned snapshot boundary."
+      ],
+      [
+        "Acceptance report",
+        "Journal replay restored all six and every client balance reconciled against the signed closing statement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Document gateway",
+        "A confirmed intruder entered through the client portal at 09:14Z and reached workspace M508 before logout at 09:29Z."
+      ],
+      [
+        "Object access ledger",
+        "All 38 stolen files belonged to M508 and the complete session trace excludes other matters."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paralegal desktop EDR",
+        "A PDF editor launched an unfamiliar text extractor each time a scanned exhibit opened."
+      ],
+      [
+        "Reference workstation",
+        "The approved accessibility add-in reproduced that exact process tree and text output on a clean desktop."
+      ]
+    ],
+    "gaps": []
+  }
+]

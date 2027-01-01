@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Rebuild report",
+        "Someone using a stolen recovery credential replaced the approved dispatch baseline with a copy carrying the original unauthorized redirect."
+      ],
+      [
+        "Shipment validation",
+        "After rebuild the redirect again sent private delivery slips to the same outsider and twenty new slips reached that mailbox."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Event map",
+        "Investigators bounded a run of disappearing carts to test shop 14 from 21:40 to 21:46 with a single initiating job."
+      ],
+      [
+        "Exercise ledger",
+        "The authorized expiry rehearsal matches the exact job, interval and cart IDs, and cross-shop reconciliation confirms no spillover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Privilege ledger",
+        "A dismissed marketplace moderator used a surviving session to grant a personal account seller approval rights."
+      ],
+      [
+        "Merchant review",
+        "The personal account exercised those rights to admit three fraudulent merchants after the moderator's departure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response console",
+        "The shift commander drained checkout lane group D before isolating its payment bridge for four minutes."
+      ],
+      [
+        "Operations review",
+        "The signed exercise authorized that commander, bridge and interval, and transaction records confirm all payments moved to the alternate bridge first."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exposure register",
+        "A discontinued address validation package appears in a list of services supporting curbside pickup."
+      ],
+      [
+        "Deployment catalog",
+        "The entry combines retired containers and live services without version or deployment dates, so current exposure cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert console",
+        "The duty analyst silenced low-priority stock refresh warnings for aisle feed F6 during the 04:00 recount."
+      ],
+      [
+        "Shift review",
+        "The signed exception covered that analyst, feed and severity for the exact recount interval, and urgent pages continued throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An intruder changed the refund velocity detector to count only declined transactions."
+      ],
+      [
+        "Coverage report",
+        "Replay proves the altered predicate excluded all successful thefts, including the nine fraudulent refunds that passed unseen during the change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Platform inventory",
+        "The product photography function now references a shared image conversion layer from another cloud account."
+      ],
+      [
+        "Build records",
+        "The old account alias was reused and no retained publication receipt links the running layer to a verified vendor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crash archive",
+        "The price display client crashed with an unfamiliar executable region beside its promotion renderer."
+      ],
+      [
+        "Vendor diagnostics",
+        "The renderer sometimes compiles templates at runtime, but the dump excludes the region's bytes and allocating thread."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit dashboard",
+        "The parcel tracking stream showed a sudden fall in event volume after the midnight retention job."
+      ],
+      [
+        "Storage metrics",
+        "The job removed both source counts and delivery checkpoints for the period, leaving quiet traffic and premature deletion indistinguishable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process hunt",
+        "A rare descendant of the catalog editor repeatedly ran a private file synchronizer on two merchandising laptops."
+      ],
+      [
+        "Transfer review",
+        "The synchronizer sent unreleased supplier price sheets to a competitor's account outside every permitted sharing destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation watch",
+        "A shopping comparison crawler contacted the storefront from a network listed in a seasonal bot campaign."
+      ],
+      [
+        "Partner verification",
+        "The registered partner verified each signed request against our approved crawl schedule, paths and rate limit, and confirmed exclusive use of that address during the run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection register",
+        "Examiner Gia acquired a read-only copy of till 66's journal and sealed it as exhibit P4 at closing."
+      ],
+      [
+        "Evidence intake",
+        "The signed warrant for internal collection names Gia, till 66 and that closing journal, and intake verified the seal, digest and uninterrupted custody."
+      ]
+    ],
+    "gaps": []
+  }
+]

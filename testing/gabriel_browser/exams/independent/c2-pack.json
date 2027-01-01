@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "2026-10-20T07:05:00Z",
+        "The quarterly entitlement report lists an old contractor group beside a reservoir dashboard."
+      ],
+      [
+        "2026-10-20T07:22:00Z",
+        "The directory export contains group descriptions only. The dashboard inventory omits effective permissions."
+      ]
+    ],
+    "gaps": [
+      "Current membership, delegated rights and contract expiry dates."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T07:47:00Z",
+        "A proposed correlation rule for duplicate dispatch approvals returned no matches in the validation window."
+      ],
+      [
+        "2026-10-20T08:04:00Z",
+        "The validation summary reports only the number of messages replayed and contains no expected outcomes."
+      ]
+    ],
+    "gaps": [
+      "Labeled examples and a record of which event fields reached the rule."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T08:29:00Z",
+        "The examiner recovered deleted work orders from a write-protected image of the water billing server. The acquisition and verification hashes agreed."
+      ],
+      [
+        "2026-10-20T08:46:00Z",
+        "The recovered transaction journal and signed customer receipts establish that a clerk erased paid orders without permission to conceal diverted refunds."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T09:11:00Z",
+        "The fraud desk confirmed a counterfeit utility payment site collected customer deposits without authorization."
+      ],
+      [
+        "2026-10-20T09:28:00Z",
+        "A bank liaison linked its recipient account and merchant identifier to a documented regional impersonation campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T09:53:00Z",
+        "A memory capture from the energy rebate workstation showed an unapproved module running inside the document viewer."
+      ],
+      [
+        "2026-10-20T10:10:00Z",
+        "A separate endpoint trace tied that module to the unauthorized encryption of forty customer forms, now unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T10:35:00Z",
+        "A perimeter report lists a newly reachable status page on the wastewater training network where a vendor warning concerns public control panels."
+      ],
+      [
+        "2026-10-20T10:52:00Z",
+        "The approved public demonstration plan identifies this address. Independent inspection confirms the page serves static sample readings with no control software or plant connection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T11:17:00Z",
+        "A low confidence page flags an unusual count of failed customer portal logins based on a single summary bucket."
+      ],
+      [
+        "2026-10-20T11:34:00Z",
+        "The portal status report shows ordinary traffic and zero lockouts for that bucket, with no breakdown by customer."
+      ]
+    ],
+    "gaps": [
+      "Underlying login results and the normal failure rate for this time slot."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T11:59:00Z",
+        "A fleet-wide search for previously unflagged periodic connections found identical nightly bursts from nine water labs."
+      ],
+      [
+        "2026-10-20T12:16:00Z",
+        "Calibration work orders and instrument receipts confirm all nine devices sent their scheduled samples to the contracted lab service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T12:41:00Z",
+        "The utility log dashboard began showing a single shared location code for every rural substation."
+      ],
+      [
+        "2026-10-20T12:58:00Z",
+        "The signed privacy change specifies regional grouping for that dashboard. A sample of original events retains each correct station code and matches the approved mapping."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T13:23:00Z",
+        "A shift handover asks which meter districts were included in a suspected billing discrepancy reported by telephone."
+      ],
+      [
+        "2026-10-20T13:40:00Z",
+        "The service desk located two calls from the same number, both missing invoice references and district codes."
+      ]
+    ],
+    "gaps": [
+      "Affected invoice samples and customer-to-district mapping."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T14:05:00Z",
+        "Following a confirmed destructive intrusion, the restored billing system reopened with 318 payment records missing."
+      ],
+      [
+        "2026-10-20T14:22:00Z",
+        "Reconciliation against bank receipts confirmed permanent loss of those entries from every retained restore point and a missed recovery target."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T14:47:00Z",
+        "Dispatch temporarily barred remote access to the outage map and revoked seven support sessions."
+      ],
+      [
+        "2026-10-20T15:04:00Z",
+        "The approved containment drill explicitly lists those seven test sessions and the access pause. Gateway receipts match the exercise window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-20T15:29:00Z",
+        "A hosted storage audit shows a partner tenant downloaded protected meter photographs through an unauthorized cross-account sharing policy."
+      ],
+      [
+        "2026-10-20T15:46:00Z",
+        "The cloud provider confirmed completed object transfers to that tenant. The data owner verified the partner had no sharing agreement or permission."
+      ]
+    ],
+    "gaps": []
+  }
+]

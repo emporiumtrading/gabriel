@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Orchestra desk",
+        "The score reader launched an unfamiliar child process between movements."
+      ],
+      [
+        "Technical notebook",
+        "The process name was truncated and no comparable rehearsal traces remain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit record",
+        "The sound desk recording bears a different identifier from its original intake receipt."
+      ],
+      [
+        "Archive ledger",
+        "A signed transfer maps both identifiers to one tape and the verified checksums agree."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tour inquiry",
+        "A thief copied private rehearsal footage first at the main theatre and later at the touring office."
+      ],
+      [
+        "File history",
+        "The theft reached both editing suites within one afternoon but stopped short of the costume archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Soprano statement",
+        "A stranger posing as the singer persuaded support to replace her recovery email."
+      ],
+      [
+        "Account journal",
+        "The impostor took over her profile and redirected her royalties without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor letter",
+        "A service warning lists the model of the theatre's lighting desk."
+      ],
+      [
+        "Inspection sheet",
+        "The serial number falls within the corrected production run explicitly excluded by the vendor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release audit",
+        "The surtitling application now includes a second text rendering package."
+      ],
+      [
+        "Signed manifest",
+        "The approved multilingual edition specifies that exact package and its installed hash matches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stage desk",
+        "A fire curtain notice appeared twice with different urgency levels."
+      ],
+      [
+        "Dispatcher record",
+        "The planned drill escalated the original test notice after its acknowledgement timer expired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Opera house console",
+        "The seat scanner feed ended halfway through the matinee."
+      ],
+      [
+        "Box office log",
+        "Neither the scanner's local count nor its last delivery receipt is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Review notebook",
+        "The complimentary ticket rule joins guest invitations to admissions by surname."
+      ],
+      [
+        "Trial summary",
+        "The reviewers lack expected outcomes for unrelated guests who share a surname."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab notes",
+        "A fragment from the rehearsal laptop's memory resembles a compressed program."
+      ],
+      [
+        "Examiner report",
+        "The fragment ends before its header is complete and no original file remains for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stage manager",
+        "Engineers took the balcony ticket readers offline shortly before doors opened."
+      ],
+      [
+        "Service order",
+        "The authorized isolation trial required that window and ushers verified the backup readers first."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ticketing association",
+        "Victims from three theatres traced stolen ticket payments to the same counterfeit booking network."
+      ],
+      [
+        "Registrar report",
+        "That network owns the exact domain selling fake seats for tonight's premiere."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Review minutes",
+        "A blackmailer resumed control of the donor portal after both restoration attempts."
+      ],
+      [
+        "Backup inspection",
+        "Each rebuild reinstated the blackmailer's concealed administrator account."
+      ]
+    ],
+    "gaps": []
+  }
+]

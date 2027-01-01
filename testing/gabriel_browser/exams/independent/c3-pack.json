@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "2026-10-30T07:05:00Z",
+        "After a planned disaster rehearsal the music library rebuilt its search index twice, exceeding the usual drill duration."
+      ],
+      [
+        "2026-10-30T07:22:00Z",
+        "The exercise plan required a repeat build to validate a prior corrective action. Both runs met the signed time target and returned identical catalog results."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T07:47:00Z",
+        "The conservation office requested the full list of vaults affected by a mass relocation of textile records."
+      ],
+      [
+        "2026-10-30T08:04:00Z",
+        "The catalog diff shows all 83 movements confined to the two vaults named in the signed reclassification order. Every item identifier matches the approved schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T08:29:00Z",
+        "The installed firmware on a public recital recorder matches a vendor bulletin for an access defect affecting private rehearsals."
+      ],
+      [
+        "2026-10-30T08:46:00Z",
+        "The vendor verified the defect in the captured transaction. Download receipts confirm an uninvited listener obtained the restricted recording."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T09:11:00Z",
+        "A sector exchange lists the phrase 'silver quay' as a possible marker of fraudulent opera touring contracts."
+      ],
+      [
+        "2026-10-30T09:28:00Z",
+        "Two participating agencies cite the same unsigned newsletter. Neither retained a contract bearing that phrase."
+      ]
+    ],
+    "gaps": [
+      "Independent reporting and authenticated examples linking the phrase to fraud."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T09:53:00Z",
+        "East Hall stage sensors reported negative delivery latency on 71 readings in the lighting dashboard."
+      ],
+      [
+        "2026-10-30T10:10:00Z",
+        "Console clock status shows local time only. The receiver export rounds timestamps to the nearest minute."
+      ]
+    ],
+    "gaps": [
+      "Clock offsets and unrounded arrival times at both ends."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T10:35:00Z",
+        "An exploratory search for previously unseen device pairs found the same abbreviated terminal name in five separate orchestra pit logs."
+      ],
+      [
+        "2026-10-30T10:52:00Z",
+        "Equipment worksheets use six-character names for several product lines. No unusual transactions appeared in the sampled shifts."
+      ]
+    ],
+    "gaps": [
+      "Full device identifiers and a historical baseline for pairings."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T11:17:00Z",
+        "Evidence locker 6 records removal of the original memory card from the gallery camera case during a preservation hold."
+      ],
+      [
+        "2026-10-30T11:34:00Z",
+        "The court-approved transfer order names the collecting examiner and card serial. A signed laboratory intake receipt verifies the unbroken seal and matching media digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T11:59:00Z",
+        "A live process snapshot from the festival design workstation shows a hidden module inside the poster editor collecting clipboard contents."
+      ],
+      [
+        "2026-10-30T12:16:00Z",
+        "Endpoint records trace the module to an unauthorized spyware installation and confirm it transmitted private commission notes outside the studio."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T12:41:00Z",
+        "Production rule history shows an unauthorized edit disabled the duplicate payout check for one royalty recipient."
+      ],
+      [
+        "2026-10-30T12:58:00Z",
+        "Independent replay of the unchanged ledger confirms the altered check suppressed eight qualifying warnings. The rule owner verified no exception had been approved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T13:23:00Z",
+        "The online print shop\u2019s deployment report shows the font bundle came from a new external package publisher."
+      ],
+      [
+        "2026-10-30T13:40:00Z",
+        "The approved foundry transfer lists the publisher\u2019s signing key. Independent provenance records match the released fonts to the licensed source archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T14:05:00Z",
+        "The youth orchestra booking system reports a guest conductor joining the group that can approve travel claims."
+      ],
+      [
+        "2026-10-30T14:22:00Z",
+        "A signed delegation names that exact account, permission and two-day term. The directory shows expiry at the approved end time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T14:47:00Z",
+        "Ticket T-88 flagged a possible double redemption when a second visitor presented the same touring pass at a different entrance."
+      ],
+      [
+        "2026-10-30T15:04:00Z",
+        "The gate supervisor confirmed both admissions went through. Camera review shows the second visitor used an unauthorized photocopy of the first visitor\u2019s nontransferable pass."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-30T15:29:00Z",
+        "A rehearsal ticket for emergency shutdown of the venue sales portal lists the standby switch as awaiting verification."
+      ],
+      [
+        "2026-10-30T15:46:00Z",
+        "The handover sheet mentions two possible fallback sites but omits which one was selected. Both report normal service."
+      ]
+    ],
+    "gaps": [
+      "Selected fallback identifier and switch acknowledgment for the exercise."
+    ]
+  }
+]

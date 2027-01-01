@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Prop-return service journal",
+        "A retired cart identifier reappears at three inventory desks just before their clocks roll to the next day. The journal drops the reader serial on midnight rollover."
+      ],
+      [
+        "Workshop dispatch book",
+        "A calibration cart circulated that week, but its tag number and the nights assigned to each desk were left blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Touring consortium bulletin",
+        "A bulletin associates an invitation-hosting domain with counterfeit festival passes. The domain also hosts invitations for several member venues, and the bulletin gives no tenant address."
+      ],
+      [
+        "Company-mail link index",
+        "A message about the Lantern Quay festival points to that host. The index retained only the domain, and the original invitation expired before a copy was saved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Venue incident order",
+        "Before the matinee, both duty officers signed order IR19 to isolate the lobby ribbon display until a clean image could be loaded, then reconnect that display after a witnessed test."
+      ],
+      [
+        "Front-of-house acceptance sheet",
+        "The house electrician witnessed the IR19 disconnect, matched the replacement image receipt to the order and signed after the named ribbon display passed its test and rejoined the foyer circuit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lantern Quay continuity calendar",
+        "A signed exercise entry calls for restoring the previous day's orchestra seating map to the teaching room and recording any seat mismatches against the retained paper plan."
+      ],
+      [
+        "Teaching room exercise return",
+        "The observer attached the restore receipt for the teaching room, checked every stand against the dated paper plan and countersigned the completed exercise at the scheduled call."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rehearsal archive access receipts",
+        "A guest-pass session received the sealed audition reel in full. Its delivery receipt identifies the pass edition and the restricted reel by their archive numbers."
+      ],
+      [
+        "Casting office pass register",
+        "That pass was issued for the public foyer loop only. The sealed-reel register records every release exception for the production and has none for this pass."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lantern Quay telemetry receiver",
+        "The surtitling booth delivered no heartbeat for eleven minutes, then sent all eleven in order with their original timestamps."
+      ],
+      [
+        "Venue switch service docket",
+        "A signed maintenance record puts the booth uplink on the replacement panel during those same eleven minutes. Its two acceptance readings bracket the missing interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Festival network inventory",
+        "The inventory lists the ticket-preview kiosk under a software family covered by a vendor fault notice. Its last scan did not collect the installed build."
+      ],
+      [
+        "Rental shop repair binder",
+        "The shop swapped two controller boards before dispatch. The correction would be present on one of them, but neither the board serial nor the receiving kiosk is on the docket."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scenery workshop endpoint record",
+        "A previously unseen process rewrote the working files for every rotating set model on the drafting station, then displayed a demand for payment to restore them."
+      ],
+      [
+        "Model shop restoration log",
+        "The model editor could open none of the rewritten files. The shop reopened the previous shift's verified copies and documented the loss of that morning's edits."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wardrobe desk alert spool",
+        "Twenty-seven red lines resolve to the same synthetic fitting-card export receipt. Between the last two is a different receipt, W81, for a full live costume-design folio."
+      ],
+      [
+        "Guest gallery custody ledger",
+        "The guest gallery took delivery of W81 and recorded six guest reads of the embargoed designs. The rights register attached to the ledger reserves that folio to the house design team through opening night."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Show-control rule history",
+        "The cue-drift rule moved from paging to recording for one closed rehearsal and resumed paging at curtain call. The change receipt refers to drill Q42."
+      ],
+      [
+        "Independent rehearsal call book",
+        "The stage manager countersigned Q42 before the call. Its score directs the crew to introduce mock cue offsets, collect rule hits silently during rehearsal and verify a page at curtain call. The verification is initialled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lantern Quay cue revision archive",
+        "Revision 608 replaced the second-act title on the touring reel after dress lock. The signed lock sheet lists revision 607 and shows no exception for either touring house."
+      ],
+      [
+        "Touring house performance returns",
+        "The recorded first-night projection at East Pier shows the substituted title from 608. West Pier's recording shows the title from 607 throughout the same act."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Projection store catalog",
+        "Two capture cases carry the same projector number and overlapping show times, with different contents. Both entered the catalog during a backlog import."
+      ],
+      [
+        "Evidence locker seal book",
+        "Two intact, differently numbered seals were logged that night. The slip linking either seal to a booth and capture time is missing from the envelope."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tour package mirror receipt",
+        "The caption renderer arrived under a new distributor name halfway through the run. The mirror retained its package digest and the publisher's transition notice."
+      ],
+      [
+        "Company release escrow",
+        "A pre-tour acceptance record signed by the production engineer names the successor distributor, the cutover performance and the exact digest now held by the mirror."
+      ]
+    ],
+    "gaps": []
+  }
+]

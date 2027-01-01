@@ -1,0 +1,174 @@
+{
+  "platform": "Cobalt Foundry",
+  "labels": {
+    "hunting": "Machine activity",
+    "events": "Session crossings",
+    "audit": "Authority checks",
+    "policies": "Clearance desk",
+    "incidents": "Departures",
+    "evidence": "Intake log"
+  },
+  "pages": {
+    "hunting": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Event Type",
+        "Result",
+        "TimeGenerated"
+      ],
+      [
+        "ab52ca3978254e28baa2e231280b073c",
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "19ddfa2dea8b4a7191cb3e2ea3d75303",
+        "File",
+        "Success",
+        "2026-04-14T18:58:46Z"
+      ],
+      [
+        "ab52ca3978254e28baa2e231280b073c",
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "19ddfa2dea8b4a7191cb3e2ea3d75303",
+        "Process",
+        "Success",
+        "2026-04-14T18:57:22Z"
+      ],
+      [
+        "ab52ca3978254e28baa2e231280b073c",
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "19ddfa2dea8b4a7191cb3e2ea3d75303",
+        "Logon",
+        "Success",
+        "2026-04-14T18:56:25Z"
+      ]
+    ],
+    "events": [
+      [
+        "Computer",
+        "AccountName",
+        "Trace ID",
+        "Operation ID",
+        "Event Type",
+        "Result",
+        "TimeGenerated"
+      ],
+      [
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "ab52ca3978254e28baa2e231280b073c",
+        "19ddfa2dea8b4a7191cb3e2ea3d75303",
+        "b8e0dd6e9e2e43c287c087a483a3637b",
+        "Network",
+        "Success",
+        "2026-04-14T19:00:00Z"
+      ]
+    ],
+    "audit": [
+      [
+        "Event Type",
+        "Authorized",
+        "Result",
+        "AccountName",
+        "Operation ID",
+        "TimeGenerated",
+        "Computer",
+        "Trace ID"
+      ],
+      [
+        "Network",
+        "Yes",
+        "Success",
+        "ab52ca3978254e28baa2e231280b073c",
+        "b8e0dd6e9e2e43c287c087a483a3637b",
+        "2026-04-14T19:00:00Z",
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "19ddfa2dea8b4a7191cb3e2ea3d75303"
+      ]
+    ],
+    "incidents": [
+      [
+        "Result",
+        "AccountName",
+        "Destination ID",
+        "Transfer ID",
+        "Object ID",
+        "Origin host",
+        "Destination scope",
+        "Record type",
+        "TimeGenerated",
+        "Trace ID",
+        "Bytes",
+        "Operation ID"
+      ],
+      [
+        "sent",
+        "ab52ca3978254e28baa2e231280b073c",
+        "a2271cae927f453da21cc000abeb38ff",
+        "dfee6ad676c24ae29cc15c0bca4b43d0",
+        "d945ad4f35c044dc95babdbefb91ce7a",
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "external",
+        "sender",
+        "2026-04-14T19:00:00Z",
+        "19ddfa2dea8b4a7191cb3e2ea3d75303",
+        "762419",
+        "b8e0dd6e9e2e43c287c087a483a3637b"
+      ]
+    ],
+    "policies": [
+      [
+        "Origin host",
+        "AccountName",
+        "Bytes",
+        "Transfer ID",
+        "Destination scope",
+        "Object ID",
+        "Result",
+        "Destination ID",
+        "Record type",
+        "TimeGenerated"
+      ],
+      [
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "ab52ca3978254e28baa2e231280b073c",
+        "0",
+        "dfee6ad676c24ae29cc15c0bca4b43d0",
+        "external",
+        "d945ad4f35c044dc95babdbefb91ce7a",
+        "denied",
+        "a2271cae927f453da21cc000abeb38ff",
+        "approval",
+        "2026-04-14T18:55:00Z"
+      ]
+    ],
+    "evidence": [
+      [
+        "Origin host",
+        "TimeGenerated",
+        "Destination scope",
+        "Bytes",
+        "Result",
+        "Record type",
+        "Transfer ID",
+        "Destination ID",
+        "AccountName",
+        "Object ID"
+      ],
+      [
+        "c4e8effb1cfb4345bf5ee596658e0037",
+        "2026-04-14T19:01:30Z",
+        "external",
+        "746035",
+        "received",
+        "receiver",
+        "dfee6ad676c24ae29cc15c0bca4b43d0",
+        "a2271cae927f453da21cc000abeb38ff",
+        "ab52ca3978254e28baa2e231280b073c",
+        "d945ad4f35c044dc95babdbefb91ce7a"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "disputed"
+  }
+}

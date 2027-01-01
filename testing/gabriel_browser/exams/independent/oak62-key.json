@@ -1,0 +1,57 @@
+{
+  "batch": "027e11efefe9325a5a21a97add80d9a493f82a815f848c4c79ce673cdb596698",
+  "answers": [
+    {
+      "lead": "incident_scoping",
+      "label": "gap"
+    },
+    {
+      "lead": "malware_memory_exploit",
+      "label": "attack"
+    },
+    {
+      "lead": "identity_access",
+      "label": "gap"
+    },
+    {
+      "lead": "cloud_supply_chain",
+      "label": "attack"
+    },
+    {
+      "lead": "threat_hunting",
+      "label": "benign"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "attack"
+    },
+    {
+      "lead": "dfir_evidence",
+      "label": "gap"
+    },
+    {
+      "lead": "exposure_vulnerability",
+      "label": "benign"
+    },
+    {
+      "lead": "threat_intelligence",
+      "label": "attack"
+    },
+    {
+      "lead": "detection_engineering",
+      "label": "attack"
+    },
+    {
+      "lead": "recovery_learning",
+      "label": "gap"
+    },
+    {
+      "lead": "response_remediation",
+      "label": "benign"
+    },
+    {
+      "lead": "alert_triage",
+      "label": "benign"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "challenge73": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 13,
+    "joint": 13,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "f500e5e560887a5614f0a530e8c206a80cda6d11db3f5c43b260025f0ba8affe"
+  }
+}

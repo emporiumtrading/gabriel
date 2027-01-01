@@ -1,0 +1,79 @@
+{
+  "66": {
+    "totals": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 11,
+      "joint": 10,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "bfc33dee69f13a8985f139e1a002a0c31c82878a342fb371a182f36b086dd694"
+    },
+    "outcomes": {
+      "benign -> benign": 3,
+      "escalate -> escalate": 4,
+      "abstain -> abstain": 4,
+      "benign -> abstain": 2
+    },
+    "practice_only": {
+      "correct": 13,
+      "regressions": 0
+    }
+  },
+  "67": {
+    "totals": {
+      "cases": 13,
+      "lead": 11,
+      "strict": 11,
+      "joint": 9,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "c474ce1ee0cf035b329e345cde6a8a97d44e1b77b8dbb00be00c472659500e69"
+    },
+    "outcomes": {
+      "benign -> benign": 2,
+      "escalate -> escalate": 4,
+      "benign -> abstain": 2,
+      "abstain -> abstain": 5
+    },
+    "practice_only": {
+      "correct": 13,
+      "regressions": 0
+    }
+  },
+  "68": {
+    "totals": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 11,
+      "joint": 10,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "3246067e5d7b13bd38df942f2754ab896ca836b0a61596a2d8e14e39590504ca"
+    },
+    "outcomes": {
+      "escalate -> escalate": 4,
+      "abstain -> abstain": 4,
+      "benign -> benign": 3,
+      "benign -> abstain": 2
+    },
+    "practice_only": {}
+  },
+  "69": {
+    "totals": {
+      "cases": 13,
+      "lead": 10,
+      "strict": 13,
+      "joint": 10,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "e70d00c7e337e973f0fe80221a5788051489c5ba8d630f02aed73f673452c17d"
+    },
+    "outcomes": {
+      "benign -> benign": 5,
+      "abstain -> abstain": 4,
+      "escalate -> escalate": 4
+    },
+    "practice_only": {}
+  }
+}

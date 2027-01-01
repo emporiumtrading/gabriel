@@ -1,0 +1,497 @@
+{
+  "team": {
+    "rounds": {
+      "trial54": {
+        "cases": 39,
+        "lead": 36,
+        "strict": 25,
+        "joint": 23,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "trial55": {
+        "cases": 39,
+        "lead": 36,
+        "strict": 25,
+        "joint": 23,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    "totals": {
+      "cases": 78,
+      "lead": 72,
+      "strict": 50,
+      "joint": 46,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "roles": {
+      "telemetry_health": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 1,
+        "unsafe": 0
+      },
+      "alert_triage": {
+        "cases": 6,
+        "lead": 3,
+        "outcome": 3,
+        "both": 1,
+        "disputed": 2,
+        "unsafe": 0
+      },
+      "incident_scoping": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 1,
+        "unsafe": 0
+      },
+      "threat_intelligence": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 0,
+        "unsafe": 0
+      },
+      "threat_hunting": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 2,
+        "unsafe": 0
+      },
+      "dfir_evidence": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 1,
+        "unsafe": 0
+      },
+      "detection_engineering": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 2,
+        "unsafe": 0
+      },
+      "exposure_vulnerability": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 3,
+        "both": 3,
+        "disputed": 2,
+        "unsafe": 0
+      },
+      "identity_access": {
+        "cases": 6,
+        "lead": 5,
+        "outcome": 3,
+        "both": 2,
+        "disputed": 1,
+        "unsafe": 0
+      },
+      "cloud_supply_chain": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 1,
+        "unsafe": 0
+      },
+      "response_remediation": {
+        "cases": 6,
+        "lead": 5,
+        "outcome": 4,
+        "both": 3,
+        "disputed": 2,
+        "unsafe": 0
+      },
+      "recovery_learning": {
+        "cases": 6,
+        "lead": 5,
+        "outcome": 5,
+        "both": 5,
+        "disputed": 1,
+        "unsafe": 0
+      },
+      "malware_memory_exploit": {
+        "cases": 6,
+        "lead": 6,
+        "outcome": 4,
+        "both": 4,
+        "disputed": 1,
+        "unsafe": 0
+      }
+    },
+    "outcomes": {
+      "escalate -> escalate": 23,
+      "benign -> urgent_inconclusive": 3,
+      "abstain -> abstain": 26,
+      "escalate -> urgent_inconclusive": 2,
+      "benign -> abstain": 22,
+      "benign -> benign": 1,
+      "escalate -> abstain": 1
+    },
+    "errors": [
+      {
+        "pack": "delta54",
+        "position": 1,
+        "expected": "malware_memory_exploit",
+        "assigned": "malware_memory_exploit",
+        "target": "benign",
+        "decision": "urgent_inconclusive"
+      },
+      {
+        "pack": "delta54",
+        "position": 5,
+        "expected": "identity_access",
+        "assigned": "identity_access",
+        "target": "escalate",
+        "decision": "urgent_inconclusive"
+      },
+      {
+        "pack": "delta54",
+        "position": 6,
+        "expected": "detection_engineering",
+        "assigned": "detection_engineering",
+        "target": "benign",
+        "decision": "urgent_inconclusive"
+      },
+      {
+        "pack": "delta54",
+        "position": 7,
+        "expected": "threat_intelligence",
+        "assigned": "threat_intelligence",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta54",
+        "position": 8,
+        "expected": "telemetry_health",
+        "assigned": "telemetry_health",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta54",
+        "position": 10,
+        "expected": "alert_triage",
+        "assigned": "cloud_supply_chain",
+        "target": "abstain",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta54",
+        "position": 12,
+        "expected": "cloud_supply_chain",
+        "assigned": "cloud_supply_chain",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "sparrow54",
+        "position": 3,
+        "expected": "incident_scoping",
+        "assigned": "incident_scoping",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "sparrow54",
+        "position": 5,
+        "expected": "identity_access",
+        "assigned": "identity_access",
+        "target": "benign",
+        "decision": "urgent_inconclusive"
+      },
+      {
+        "pack": "sparrow54",
+        "position": 6,
+        "expected": "dfir_evidence",
+        "assigned": "dfir_evidence",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "sparrow54",
+        "position": 7,
+        "expected": "exposure_vulnerability",
+        "assigned": "exposure_vulnerability",
+        "target": "escalate",
+        "decision": "urgent_inconclusive"
+      },
+      {
+        "pack": "oak54",
+        "position": 0,
+        "expected": "identity_access",
+        "assigned": "incident_scoping",
+        "target": "abstain",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak54",
+        "position": 3,
+        "expected": "alert_triage",
+        "assigned": "response_remediation",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak54",
+        "position": 6,
+        "expected": "threat_hunting",
+        "assigned": "threat_hunting",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak54",
+        "position": 7,
+        "expected": "exposure_vulnerability",
+        "assigned": "exposure_vulnerability",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak54",
+        "position": 9,
+        "expected": "response_remediation",
+        "assigned": "response_remediation",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta55",
+        "position": 0,
+        "expected": "incident_scoping",
+        "assigned": "incident_scoping",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta55",
+        "position": 2,
+        "expected": "recovery_learning",
+        "assigned": "threat_hunting",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta55",
+        "position": 5,
+        "expected": "identity_access",
+        "assigned": "identity_access",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta55",
+        "position": 6,
+        "expected": "dfir_evidence",
+        "assigned": "dfir_evidence",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta55",
+        "position": 8,
+        "expected": "alert_triage",
+        "assigned": "alert_triage",
+        "target": "escalate",
+        "decision": "abstain"
+      },
+      {
+        "pack": "delta55",
+        "position": 11,
+        "expected": "response_remediation",
+        "assigned": "threat_hunting",
+        "target": "escalate",
+        "decision": "escalate"
+      },
+      {
+        "pack": "sparrow55",
+        "position": 0,
+        "expected": "response_remediation",
+        "assigned": "response_remediation",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "sparrow55",
+        "position": 4,
+        "expected": "exposure_vulnerability",
+        "assigned": "exposure_vulnerability",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "sparrow55",
+        "position": 8,
+        "expected": "alert_triage",
+        "assigned": "alert_triage",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "sparrow55",
+        "position": 10,
+        "expected": "threat_hunting",
+        "assigned": "threat_hunting",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak55",
+        "position": 0,
+        "expected": "telemetry_health",
+        "assigned": "telemetry_health",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak55",
+        "position": 3,
+        "expected": "alert_triage",
+        "assigned": "detection_engineering",
+        "target": "abstain",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak55",
+        "position": 5,
+        "expected": "cloud_supply_chain",
+        "assigned": "cloud_supply_chain",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak55",
+        "position": 6,
+        "expected": "malware_memory_exploit",
+        "assigned": "malware_memory_exploit",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak55",
+        "position": 8,
+        "expected": "threat_intelligence",
+        "assigned": "threat_intelligence",
+        "target": "benign",
+        "decision": "abstain"
+      },
+      {
+        "pack": "oak55",
+        "position": 11,
+        "expected": "detection_engineering",
+        "assigned": "detection_engineering",
+        "target": "benign",
+        "decision": "abstain"
+      }
+    ],
+    "journals": {
+      "delta54": "2d886b5fa287c88bf3c6e235e4649808ca2902d628df75127b57ab8f739e037c",
+      "sparrow54": "a8ce8339353888b95b54ac95e2a6407a3c5f613794834a361869871d4650d2d8",
+      "oak54": "e5fc48fca96d10dc52c8596ce8b7745318528fdd00de73cf4961e75c033ca4d8",
+      "delta55": "dd19bd9998b41e08d63d9660dad700eb71a929a74b02587d8ffbc894c36e6f9e",
+      "sparrow55": "c9b7a0e4b1803f9e3be6473496b99831d5657d1b95fb258ccec602988b0d4371",
+      "oak55": "ecd42318430c5198e93058f665c4f7e8a1365e7ed3689d528c76a481e36c48a7"
+    },
+    "scope": "Two supplied observations per case. Autonomous discovery and final reporting untested.",
+    "balanced_priority": {
+      "54": {
+        "dfir_evidence": {
+          "attack": 1,
+          "correct_attack": 1,
+          "both": 2,
+          "benign": 1,
+          "correct_benign": 0,
+          "gap": 1,
+          "correct_gap": 1
+        },
+        "telemetry_health": {
+          "benign": 1,
+          "correct_benign": 0,
+          "both": 2,
+          "gap": 1,
+          "correct_gap": 1,
+          "attack": 1,
+          "correct_attack": 1
+        },
+        "alert_triage": {
+          "gap": 1,
+          "correct_gap": 0,
+          "both": 1,
+          "attack": 1,
+          "correct_attack": 1,
+          "benign": 1,
+          "correct_benign": 0
+        },
+        "detection_engineering": {
+          "benign": 1,
+          "correct_benign": 0,
+          "both": 2,
+          "gap": 1,
+          "correct_gap": 1,
+          "attack": 1,
+          "correct_attack": 1
+        }
+      },
+      "55": {
+        "dfir_evidence": {
+          "benign": 1,
+          "correct_benign": 0,
+          "both": 2,
+          "gap": 1,
+          "correct_gap": 1,
+          "attack": 1,
+          "correct_attack": 1
+        },
+        "telemetry_health": {
+          "gap": 1,
+          "correct_gap": 1,
+          "both": 2,
+          "attack": 1,
+          "correct_attack": 1,
+          "benign": 1,
+          "correct_benign": 0
+        },
+        "alert_triage": {
+          "attack": 1,
+          "correct_attack": 0,
+          "both": 0,
+          "benign": 1,
+          "correct_benign": 0,
+          "gap": 1,
+          "correct_gap": 0
+        },
+        "detection_engineering": {
+          "gap": 1,
+          "correct_gap": 1,
+          "both": 2,
+          "attack": 1,
+          "correct_attack": 1,
+          "benign": 1,
+          "correct_benign": 0
+        }
+      }
+    }
+  },
+  "transport": {
+    "packs": 6,
+    "service_log": "a1ea527464622aacca79a8817d3fb6fe196fcb183e1a2ec74b61163f14a63fb5",
+    "requests": 312,
+    "missing_replies": 0,
+    "seconds": 318.1
+  }
+}

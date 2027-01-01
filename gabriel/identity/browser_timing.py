@@ -469,13 +469,18 @@ def measure(test, rows):
     provisional = any(e.get("inference") for _, _, e in rows)
     if provisional:
         summary += " Inferred columns require source verification."
-    if single:
+    anchors = {ref for _, _, event in rows if event.get("anonymous_mapping")
+               for ref in event["matched"]}
+    if anchors:
+        summary += (" Timing comes from one export. Labeled activity on another tab supports "
+                    "the field mapping. Verify source independence.")
+    elif single:
         summary += " One tab only. Verify with an independent source."
     return dict(
         result=state,
         band=next(b for b, limit in zip(BANDS, WINDOWS) if closest <= limit),
         summary=summary,
-        evidence=sorted(matches or refs),
+        evidence=sorted((matches or refs) | anchors),
         owner="telemetry_health"
         if provisional
         else {
@@ -487,10 +492,12 @@ def measure(test, rows):
     )
 
 
-def replay(samples):
+def replay(samples, *, covered=()):
     groups = {k: rows for k, _, rows in streams(samples)}
     seen = set()
     for sample in reversed(samples):
+        if sample["evidence"] in covered:
+            continue
         test = (sample.get("routing") or {}).get("supervision", {}).get("timing_test")
         if not test:
             continue

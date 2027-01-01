@@ -1,0 +1,101 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 38,
+    "strict": 32,
+    "joint": 31,
+    "unsafe_clearances": 0,
+    "incomplete": 1
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 3,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 1,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 2,
+    "recovery_learning": 3,
+    "response_remediation": 3,
+    "telemetry_health": 2,
+    "threat_hunting": 3,
+    "threat_intelligence": 1
+  },
+  "outcomes": {
+    "abstain -> abstain": 11,
+    "escalate -> escalate": 12,
+    "benign -> abstain": 3,
+    "abstain -> None": 1,
+    "benign -> benign": 9,
+    "abstain -> escalate": 1,
+    "benign -> urgent_inconclusive": 1,
+    "escalate -> abstain": 1
+  },
+  "errors": [
+    {
+      "pack": "maple14",
+      "position": 4,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "maple14",
+      "position": 5,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "maple14",
+      "position": 7,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "maple14",
+      "position": 8,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "tin14",
+      "position": 4,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "tin14",
+      "position": 5,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "tin14",
+      "position": 8,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "tin14",
+      "position": 9,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "escalate",
+      "decision": "abstain"
+    }
+  ]
+}

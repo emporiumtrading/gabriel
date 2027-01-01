@@ -1,0 +1,15 @@
+{
+  "last_round": 115,
+  "count": 3205,
+  "data_sha256": "0513d57e980422dfb84bb5a9c7c61d26c55fa053410a82372da57f2a14e25d4c",
+  "weights": "fd7e3466f51be081776ba0f79990888dde3aacdf04527466de1023660df7ac82",
+  "encoder": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+  "trainer": "149820b6813dc739e53ab27a513703fe253b1a29fa0a1abcb68a64a4cf476b9a",
+  "deployed": false,
+  "excluded": [
+    63,
+    65,
+    94,
+    97
+  ]
+}

@@ -1,0 +1,217 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -11,7 +11,7 @@
+ ROOT = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(ROOT))
+ from gabriel.identity.role_lessons import CHARTERS, describe
+-from gabriel.identity.team_instruction import LESSONS, QUESTIONS, select_team
++from gabriel.identity.team_instruction import LESSONS, select_team
+
+ DECISIONS = {
+     "escalate": "escalate credible suspicious activity supported by specific observations",
+@@ -513,71 +513,8 @@
+     return vote == 0 and ref in missing
+
+
+-def confirmed_effect(model, observations, gaps):
+-    """Check separately cited lack of authority and realized effect across records."""
+-    text = " ".join(line for _, line in observations)
+-    if re.search(
+-        r"\b(?:drill|exercise|simulat\w*|hypothetical|potential|possible|uncertain|"
+-        r"suspected|alleged|attempted|prevented|cancelled|retracted|unrelated|false alarm|"
+-        r"test fixture|contradict\w*|disputed|mistaken|never|no impact|did not|not confirmed)\b", text, re.I
+-    ):
+-        return False
+-    authority = r"\b(?:unauthori[sz]ed|unapproved|without (?:permission|approval)|no permission|access was withdrawn|revoked (?:user|account|vendor)|confirmed destructive intrusion)\b"
+-    outcome = (r"\b(?:replacement|replaced|suppressed|downloaded|published|publication|"
+-               r"permanent (?:loss|gap)|successful deletion|completed (?:object )?transfers?|"
+-               r"removed|delivered|successful deliveries|distributed|exported|exfiltrated)\b")
+-    confirmation = r"\b(?:confirm\w*|verified|documented|recorded|receipts?|immutable|reconciliation)\b"
+-    def indexes(pattern):
+-        return {i for i, (_, line) in enumerate(observations) if re.search(pattern, line, re.I)}
+-    denials, effects = indexes(authority), indexes(outcome)
+-    if not denials or not effects or not indexes(confirmation):
+-        return False
+-    # Distinguish two reports of the same action from an unrelated denied request.
+-    for question, assertion, refs in (
+-        ("Where is there explicit proof of missing permission or confirmed destructive intrusion? "
+-         "A missing log or an unsigned object alone is insufficient.",
+-         "Explicit lack of authority or confirmed destructive incident", denials),
+-        ("Cite the actual consequence of that same incident. Count an unauthorized replacement, "
+-         "verified loss of monitoring, publication, successful disclosure or irreversible loss. "
+-         "A failed attempt, permission denial alone or unrelated routine work is insufficient.",
+-         "Completed harmful outcome linked to that unauthorized activity", effects),
+-    ):
+-        vote, ref = infer(model, question, observations, gaps, [
+-            assertion, "Only a proposal or indicator", "Unrelated or expressly authorized", "Insufficient or conflicting"])
+-        if vote != 0 or ref not in refs:
+-            return False
+-    return True
+-
+-
+-def effective_privilege(model, observations, gaps):
+-    """Separate a refused request from an effective unauthorized grant."""
+-    text = " ".join(line for _, line in observations)
+-    if not re.search(r"\b(?:rights|privileges?|permissions?|entitlements?|role)\b", text, re.I):
+-        return False
+-    if re.search(r"\b(?:simulat\w*|drill|hypothetical|retract\w*|mistaken|unrelated|prevented|blocked)\b", text, re.I):
+-        return False
+-    for index, (_, line) in enumerate(observations):
+-        if (not re.search(r"\b(?:grant|permission|privilege|role|entitlement|change) (?:took effect|became active|was applied|was activated)\b", line, re.I)
+-                or not re.search(r"\b(?:rejected|denied|unauthori[sz]ed|repudiated)\b", line, re.I)
+-                or re.search(r"\b(?:never|would|might|could|not|if|separate|different|another)\b", line, re.I)):
+-            continue
+-        vote, ref = infer(
+-            model, "Does one record confirm both that access actually became effective and that "
+-            "the owner rejected that same change? An effective unauthorized privilege is a control "
+-            "breach. Do not infer subsequent use. Cite that source.",
+-            observations, list(gaps), ["Grant active despite explicit refusal", "Requested or blocked only",
+-                                       "Different or approved action", "Unclear or conflicting"])
+-        if vote == 0 and ref == index:
+-            return True
+-    return False
+-
+-
+ def verify_disposition(model, proposal, observations, gaps):
+     """Test the strongest competing explanation. The verifier sees no votes."""
+-    if proposal and effective_privilege(model, observations, gaps):
+-        return "escalate"
+-    if proposal and proposal != "escalate" and confirmed_effect(model, observations, gaps):
+-        return "escalate"
+     # For incomplete records, review whether there is concrete impact before
+     # treating the coverage gap itself as an emergency.
+     if proposal in {"escalate", "abstain", "urgent_inconclusive"}:
+@@ -927,10 +864,6 @@
+               r"(?:session|approval|authorization|delivery|retention) (?:history|records?|ledger)|"
+               r"baseline (?:results?|measurements?)|(?:signature|checksum) validation)")
+     return bool(re.search(
+-        r"\b(?:no|missing|without) (?:confirmed|verified) (?:[a-z]+ ){0,4}labels?\b|"
+-        r"\b(?:omits?|excludes?|lacks?) (?:internal )?(?:employee|account|user|session) (?:numbers?|identifiers?|ids?)\b|"
+-        r"\b(?:no|without) breakdown by (?:customer|user|account|device|site)\b|"
+-        r"\b(?:blank|missing|absent) (?:acquisition|source|original) (?:digest|checksum|hash)\b|"
+         rf"\b{record} (?:(?:is|are|was|were|remains?) )?(?:missing|unavailable|absent|unknown|not retained|not recorded)\b"
+         rf"|\b(?:missing|unavailable|absent|without|lacks?|no access to) (?:a |an |the )?{record}\b",
+         line, re.I,
+@@ -1021,10 +954,10 @@
+     roles = list(CHARTERS)
+     choice, _ = infer(
+         model,
+-        "Which question must the lead answer? Use the initial purpose and the corroborating source. A named account or system may be incidental. Choose the most specific assignment.",
++        "Who specializes in the primary observed event? Prefer the specific domain over general case coordination.",
+         observations,
+         gaps,
+-        [r.replace("_", " ") + " — " + QUESTIONS[r] for r in roles],
++        [describe(r) for r in roles],
+     )
+     if choice is None:
+         return None, None, None, None
+--- a/gabriel/identity/team_instruction.py
++++ b/gabriel/identity/team_instruction.py
+@@ -53,25 +53,6 @@
+         "memory malware binary unsigned executable suspicious sample artifact persistence",
+         "Preserve the sample digest and consider legitimate software. Permissions and names alone cannot establish malicious behavior. Incomplete acquisition without observed execution or impact calls for more evidence.",
+     ),
+-}
+-
+-
+-# Use the object of the decision to separate similar assignments. These
+-# descriptions contain neither incident identifiers nor expected dispositions.
+-QUESTIONS = {
+-    "telemetry_health": "Which observations reached storage intact? Check sensor counts, gaps and delay.",
+-    "alert_triage": "Is this incoming page, ticket or notification real, repeated or already explained?",
+-    "incident_scoping": "How many people, sites or records were affected and over what interval?",
+-    "threat_intelligence": "Does a third-party claim, bulletin or watchlist apply here? Check source independence.",
+-    "threat_hunting": "What does a proactive search or unexplained pattern of behavior reveal?",
+-    "dfir_evidence": "Is the evidence intact? Verify acquisition, custody, timestamps and hashes.",
+-    "detection_engineering": "Did a rule, filter or threshold detect the right events on a replay?",
+-    "exposure_vulnerability": "Is a flaw reachable or fixed for this product, build and configuration?",
+-    "identity_access": "Who owns the account and was the access, delegation or permission valid?",
+-    "cloud_supply_chain": "Can we trust a package, deployment, signing source or hosted resource policy?",
+-    "response_remediation": "Did containment or remediation work? Check approval, isolation and rollback.",
+-    "recovery_learning": "Was service restored and validated? Check backups and continuity rehearsals.",
+-    "malware_memory_exploit": "What did a binary, loaded module or memory artifact do on this host?",
+ }
+
+
+@@ -379,81 +360,6 @@
+     ):
+         opening.update({"boundary", "reach", "affected", "duration"})
+
+-    # Distinguish the investigation task from the object named in a log.
+-    # Cross-source evidence can clarify an ambiguous initial observation.
+-    whole = " ".join(line.casefold() for _, line in observations)
+-    if (opening & {"retrospective", "proactive", "hypothesis", "fleet"}
+-            and combined & {"search", "pattern", "recurring", "repeated", "hunt"}):
+-        opening.update({"hunt", "hypothesis", "unusual", "behavioral", "process"})
+-    if (combined & {"containment", "isolation", "quarantine"}
+-            and combined & {"request", "order", "exercise", "commander", "proposal", "rollback", "dependency"}):
+-        opening.update({"containment", "isolation", "rollback", "response", "remediation"})
+-    if (combined & {"restored", "restore", "rebuilt", "failover"}
+-            and combined & {"rehearsal", "continuity", "drill", "recovery", "baseline"}):
+-        opening.update({"recovery", "restore", "recurrence", "backup"})
+-    if opening & {"bulletin", "watchlist", "reputation", "indicator"} and not opening & {"advisory", "patch", "vulnerability"}:
+-        opening.update({"reputation", "indicator", "intelligence", "campaign"})
+-    if (combined & {"firmware", "patch", "version"}
+-            and combined & {"defect", "applicability", "affected", "vulnerable", "vulnerability"}):
+-        opening.update({"patch", "lifecycle", "mitigation", "vulnerability"})
+-    if combined & {"rule", "correlation", "detector"} and combined & {"regression", "fixture", "replay", "precision"}:
+-        opening.update({"detection", "regression", "precision", "rule"})
+-    if ("memory" in opening and combined & {"region", "module", "binary", "executable"}
+-            and not combined & {"custody", "handover", "preservation"}):
+-        opening.update({"malware", "executable", "volatile", "sample"})
+-    if (re.search(r"\b(?:same|stolen|compromised) (?:session|credential|account|token)\b", whole)
+-            and re.search(r"\b(?:further|additional|across|elsewhere|another|multiple|other locations?)\b", whole)
+-            and not combined & {"grant", "entitlement", "factor", "permissioned"}):
+-        opening.update({"boundary", "reach", "scope", "duration", "incident", "affected"})
+-    if (re.search(r"\b\d+ (?:\w+ ){0,2}(?:messages|events|records)\b", first)
+-            and combined & {"interval", "archive", "collector", "gateway", "scheduler"}
+-            and not combined & {"alert", "malicious", "denied", "transfer"}):
+-        opening.update({"coverage", "telemetry", "ingestion", "collector"})
+-
+-    # Decide which question the sources can answer, independent of product names.
+-    if re.search(r"\b(?:estimating|determine|confirm|measure|assess|requested|calculate)\b.{0,30}\b(?:reach|extent|scope|how many|count of)\b", first):
+-        opening.update({"boundary", "reach", "duration", "affected", "incident"})
+-    if ("directory" in opening and combined & {"account", "permission", "employee", "entitlement", "affiliation"}):
+-        opening.update({"account", "privilege", "authentication", "login", "identity"})
+-    if ("log" in opening or "event" in opening) and combined & {"collector", "dashboard", "forwarder", "relay", "ingestion"}:
+-        opening.update({"telemetry", "collector", "ingestion", "coverage"})
+-    if (combined & {"memory", "dump"} and combined & {"fault", "crash", "instruction"}
+-            and not combined & {"custody", "chain", "provenance"}):
+-        opening.update({"memory", "malware", "binary", "volatile", "sample"})
+-    if combined & {"rule", "detector"} and combined & {"evaluation", "validation", "sample", "condition"}:
+-        opening.update({"detection", "regression", "precision", "correlation"})
+-    if ("tenant" in combined and combined & {"policy", "cloud", "hosted", "storage"}):
+-        opening.update({"cloud", "configuration", "platform", "dependency"})
+-    if ("isolation" in opening and combined & {"enforcement", "firewall", "block", "containment"}):
+-        opening.update({"containment", "rollback", "isolation", "response", "remediation"})
+-    if (opening & {"sampled", "search", "reviewed", "retrospective"}
+-            and combined & {"recurring", "periodic", "hunt", "unflagged", "pattern"}):
+-        opening.update({"hunt", "hypothesis", "unusual", "behavioral"})
+-    if re.search(r"\b(?:low|high|medium)[ -](?:severity|confidence|priority) (?:page|alarm|alert|notice|notification)\b", first):
+-        opening.update({"triage", "severity", "notification", "alert"})
+-
+-    # Source labels are useful when terse records omit a full investigation question.
+-    if re.match(r"^(?:alert|ticket|page|alarm|notification)\s+(?:#?\d+|[a-z]+-\d+)\b", first):
+-        opening.update({"alert", "notification", "triage", "severity"})
+-    if (combined & {"module", "binary", "executable", "payload"}
+-            and combined & {"process", "snapshot", "loaded", "memory", "runtime", "injected"}):
+-        opening.update({"malware", "sample", "executable", "volatile", "binary"})
+-    if re.search(r"\b(?:sector|partner|external|industry|regional) (?:exchange|tip|advisory|bulletin|report|warning)\b", first) and not combined & {"defect", "firmware", "patch"}:
+-        opening.update({"attribution", "reputation", "campaign", "indicator", "intelligence"})
+-    if ("defect" in combined and combined & {"exposed", "build", "version", "unpatched", "vendor"}):
+-        opening.update({"vulnerability", "patch", "lifecycle", "mitigation"})
+-    if (combined & {"deployment", "release", "package"}
+-            and combined & {"publisher", "signing", "dependency", "registry"}):
+-        opening.update({"pipeline", "build", "deployment", "dependency"})
+-    if (combined & {"delegation", "rights", "entitlement", "enrollment", "factor"}
+-            and combined & {"permission", "account", "granted", "directory", "access", "grant"}):
+-        opening.update({"authentication", "identity", "privilege", "account"})
+-    if (combined & {"custodian", "intake", "custody", "handover"}
+-            and combined & {"timestamp", "digest", "signature", "checksum", "zone", "evidence"}):
+-        opening.update({"custody", "forensic", "integrity", "preservation"})
+-    if combined & {"rehearsal", "drill", "exercise"} and combined & {"disaster", "restore", "rebuilt", "backup"}:
+-        opening.update({"recurrence", "recovery", "restore", "verification"})
+-
+     def relevance(role):
+         return sum(
+             (2 if t in opening else 1) / frequency[t]

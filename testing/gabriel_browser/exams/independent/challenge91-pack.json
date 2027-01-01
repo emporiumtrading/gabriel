@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Component inventory",
+        "A newly listed contour library appeared in the hosted stockpile viewer."
+      ],
+      [
+        "Build attestation",
+        "The signed release manifest lists that exact library digest as an approved dependency."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory review",
+        "The survey viewer held an unidentified executable region that could belong to its renderer."
+      ],
+      [
+        "Capture record",
+        "The snapshot omitted the region contents and the corresponding module list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process diary",
+        "An unfamiliar shift planner child process copied restricted royalty summaries overnight."
+      ],
+      [
+        "File monitor",
+        "The process transferred those summaries to a personal account outside the approved export service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Haul ledger",
+        "A confirmed intruder session altered the pit north dispatch queue at dawn."
+      ],
+      [
+        "Crusher journal",
+        "The same session changed the south crusher delivery order twelve minutes earlier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore drill",
+        "The rebuilt aggregate ledger reconciled every test shipment against the sealed baseline."
+      ],
+      [
+        "Shift review",
+        "Operators repeated the documented restart and verified normal totals through the next handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation bulletin",
+        "The flagged relay address belonged to a fraud campaign last winter."
+      ],
+      [
+        "Carrier register",
+        "The carrier reassigned the address to the contracted survey service before the observed scheduled map transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scale journal",
+        "The east weighbridge committed 183 ticket edits during swing shift."
+      ],
+      [
+        "Audit archive",
+        "An independent count found 126 distinct edit receipts for that bridge and shift after the delivery deadline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "A duplicate ticket regression fixture raised one alert for two submissions sharing a load number."
+      ],
+      [
+        "Acceptance sheet",
+        "The rule specifies a single alert per repeated load number within the same shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident desk",
+        "A confirmed unauthorized operator is still editing scale limits from the yard terminal."
+      ],
+      [
+        "Containment board",
+        "The shift manager authorized isolation of that terminal after dispatch moved to the standby station."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm desk",
+        "The belt outage drill produced a second high severity notification with the original event identifier."
+      ],
+      [
+        "Delivery register",
+        "The dispatcher retried the drill notification after a delayed acknowledgement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence receipt",
+        "The loader console snapshot arrived with an intact seal but no collector signature."
+      ],
+      [
+        "Custody log",
+        "The handoff before sealing has no named custodian or recorded time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Support matrix",
+        "The retired grading panel release no longer receives maintenance fixes."
+      ],
+      [
+        "Patch inventory",
+        "The quarry panel reports a product family but its installed release and patch fields are blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A terminated contractor account granted itself dispatch supervisor rights after departure."
+      ],
+      [
+        "Session audit",
+        "An independently confirmed stolen session for that account approved a haul rate change."
+      ]
+    ],
+    "gaps": []
+  }
+]

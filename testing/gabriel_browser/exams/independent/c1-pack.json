@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-10-10T07:05:00Z",
+        "West Gallery collector shows no new badge events since the hour changed."
+      ],
+      [
+        "2026-10-10T07:22:00Z",
+        "Door controller display still reports a live link. Its local event counter is absent from the status export."
+      ]
+    ],
+    "gaps": [
+      "Local swipe totals and collector delivery receipts."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T07:47:00Z",
+        "A peer museum circulated a cropped photograph of a ransom note bearing a green mask emblem."
+      ],
+      [
+        "2026-10-10T08:04:00Z",
+        "The regional bulletin indexes the same emblem under three unrelated groups and gives no source for the photograph."
+      ]
+    ],
+    "gaps": [
+      "Original artifact and independently sourced attribution evidence."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T08:29:00Z",
+        "The hosted build service signed the exhibition guide with a previously unseen certificate."
+      ],
+      [
+        "2026-10-10T08:46:00Z",
+        "The approved signing rotation names that exact fingerprint and the release attestation matches the reviewed guide digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T09:11:00Z",
+        "The catalog service reopened on a restored copy during a planned continuity exercise."
+      ],
+      [
+        "2026-10-10T09:28:00Z",
+        "The exercise controller signed off the scheduled switch after all catalog checksums and loan counts matched the reference snapshot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T09:53:00Z",
+        "A retrospective search across thirteen studios found a recurring pattern of after-hours image exports that triggered no alerts."
+      ],
+      [
+        "2026-10-10T10:10:00Z",
+        "Archive custodians matched the pattern to unauthorized transfers of unreleased portraits to private storage in four studios."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T10:35:00Z",
+        "The registrar confirmed a stolen session altered ownership fields in two sculpture records without permission."
+      ],
+      [
+        "2026-10-10T10:52:00Z",
+        "Transaction history links that session to six further unauthorized changes in the print collection across two branches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T11:17:00Z",
+        "A disk image from the orchestra office arrived in a sealed transit box marked O17."
+      ],
+      [
+        "2026-10-10T11:34:00Z",
+        "The transfer manifest lists O17 but omits the source drive identifier and original checksum."
+      ]
+    ],
+    "gaps": [
+      "Acquisition worksheet and original digest."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T11:59:00Z",
+        "A partial crash dump from a digital scenery renderer lists an unnamed executable memory region."
+      ],
+      [
+        "2026-10-10T12:16:00Z",
+        "The graphics runtime inventory includes a just-in-time compiler, but the dump lacks allocation history."
+      ]
+    ],
+    "gaps": [
+      "Region contents and thread ownership."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T12:41:00Z",
+        "A compromised print queue continued producing forged admission passes after the stop order."
+      ],
+      [
+        "2026-10-10T12:58:00Z",
+        "A second printer issued another confirmed counterfeit from the same queue while the isolation request remained pending."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T13:23:00Z",
+        "A high priority page reports a crowd of ticket refunds from kiosk K9."
+      ],
+      [
+        "2026-10-10T13:40:00Z",
+        "Signed box office reconciliation ties every flagged reversal to the approved cancellation of the matinee, with matching receipt numbers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T14:05:00Z",
+        "An usher account granted itself payroll approval rights. The access register prohibits this grant."
+      ],
+      [
+        "2026-10-10T14:22:00Z",
+        "Payroll audit confirms that account used the new rights to approve an unauthorized stipend."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T14:47:00Z",
+        "A rental inventory lists an outdated edition of the caption server affected by a vendor defect notice."
+      ],
+      [
+        "2026-10-10T15:04:00Z",
+        "The venue plan names a replacement unit but contains no commissioning date or active version."
+      ]
+    ],
+    "gaps": [
+      "Installed build and affected feature status."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-10T15:29:00Z",
+        "The new tamper rule fired twice on a single synthetic frame deletion in the projection lab."
+      ],
+      [
+        "2026-10-10T15:46:00Z",
+        "The signed test run identifies both feed copies and confirms the deletion was an approved replay on disposable media."
+      ]
+    ],
+    "gaps": []
+  }
+]

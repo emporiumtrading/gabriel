@@ -1,0 +1,89 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -11,7 +11,7 @@
+ ROOT = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(ROOT))
+ from gabriel.identity.role_lessons import CHARTERS, describe
+-from gabriel.identity.team_instruction import LESSONS, QUESTIONS, select_team
++from gabriel.identity.team_instruction import LESSONS, select_team
+
+ DECISIONS = {
+     "escalate": "escalate credible suspicious activity supported by specific observations",
+@@ -927,7 +927,6 @@
+               r"(?:session|approval|authorization|delivery|retention) (?:history|records?|ledger)|"
+               r"baseline (?:results?|measurements?)|(?:signature|checksum) validation)")
+     return bool(re.search(
+-        r"\b(?:no|missing|without) (?:confirmed|verified) (?:[a-z]+ ){0,4}labels?\b|"
+         r"\b(?:omits?|excludes?|lacks?) (?:internal )?(?:employee|account|user|session) (?:numbers?|identifiers?|ids?)\b|"
+         r"\b(?:no|without) breakdown by (?:customer|user|account|device|site)\b|"
+         r"\b(?:blank|missing|absent) (?:acquisition|source|original) (?:digest|checksum|hash)\b|"
+@@ -1021,10 +1020,10 @@
+     roles = list(CHARTERS)
+     choice, _ = infer(
+         model,
+-        "Which question must the lead answer? Use the initial purpose and the corroborating source. A named account or system may be incidental. Choose the most specific assignment.",
++        "Who specializes in the primary observed event? Prefer the specific domain over general case coordination.",
+         observations,
+         gaps,
+-        [r.replace("_", " ") + " — " + QUESTIONS[r] for r in roles],
++        [describe(r) for r in roles],
+     )
+     if choice is None:
+         return None, None, None, None
+--- a/gabriel/identity/team_instruction.py
++++ b/gabriel/identity/team_instruction.py
+@@ -53,25 +53,6 @@
+         "memory malware binary unsigned executable suspicious sample artifact persistence",
+         "Preserve the sample digest and consider legitimate software. Permissions and names alone cannot establish malicious behavior. Incomplete acquisition without observed execution or impact calls for more evidence.",
+     ),
+-}
+-
+-
+-# Use the object of the decision to separate similar assignments. These
+-# descriptions contain neither incident identifiers nor expected dispositions.
+-QUESTIONS = {
+-    "telemetry_health": "Which observations reached storage intact? Check sensor counts, gaps and delay.",
+-    "alert_triage": "Is this incoming page, ticket or notification real, repeated or already explained?",
+-    "incident_scoping": "How many people, sites or records were affected and over what interval?",
+-    "threat_intelligence": "Does a third-party claim, bulletin or watchlist apply here? Check source independence.",
+-    "threat_hunting": "What does a proactive search or unexplained pattern of behavior reveal?",
+-    "dfir_evidence": "Is the evidence intact? Verify acquisition, custody, timestamps and hashes.",
+-    "detection_engineering": "Did a rule, filter or threshold detect the right events on a replay?",
+-    "exposure_vulnerability": "Is a flaw reachable or fixed for this product, build and configuration?",
+-    "identity_access": "Who owns the account and was the access, delegation or permission valid?",
+-    "cloud_supply_chain": "Can we trust a package, deployment, signing source or hosted resource policy?",
+-    "response_remediation": "Did containment or remediation work? Check approval, isolation and rollback.",
+-    "recovery_learning": "Was service restored and validated? Check backups and continuity rehearsals.",
+-    "malware_memory_exploit": "What did a binary, loaded module or memory artifact do on this host?",
+ }
+
+
+@@ -432,28 +413,6 @@
+     if re.search(r"\b(?:low|high|medium)[ -](?:severity|confidence|priority) (?:page|alarm|alert|notice|notification)\b", first):
+         opening.update({"triage", "severity", "notification", "alert"})
+
+-    # Source labels are useful when terse records omit a full investigation question.
+-    if re.match(r"^(?:alert|ticket|page|alarm|notification)\s+(?:#?\d+|[a-z]+-\d+)\b", first):
+-        opening.update({"alert", "notification", "triage", "severity"})
+-    if (combined & {"module", "binary", "executable", "payload"}
+-            and combined & {"process", "snapshot", "loaded", "memory", "runtime", "injected"}):
+-        opening.update({"malware", "sample", "executable", "volatile", "binary"})
+-    if re.search(r"\b(?:sector|partner|external|industry|regional) (?:exchange|tip|advisory|bulletin|report|warning)\b", first) and not combined & {"defect", "firmware", "patch"}:
+-        opening.update({"attribution", "reputation", "campaign", "indicator", "intelligence"})
+-    if ("defect" in combined and combined & {"exposed", "build", "version", "unpatched", "vendor"}):
+-        opening.update({"vulnerability", "patch", "lifecycle", "mitigation"})
+-    if (combined & {"deployment", "release", "package"}
+-            and combined & {"publisher", "signing", "dependency", "registry"}):
+-        opening.update({"pipeline", "build", "deployment", "dependency"})
+-    if (combined & {"delegation", "rights", "entitlement", "enrollment", "factor"}
+-            and combined & {"permission", "account", "granted", "directory", "access", "grant"}):
+-        opening.update({"authentication", "identity", "privilege", "account"})
+-    if (combined & {"custodian", "intake", "custody", "handover"}
+-            and combined & {"timestamp", "digest", "signature", "checksum", "zone", "evidence"}):
+-        opening.update({"custody", "forensic", "integrity", "preservation"})
+-    if combined & {"rehearsal", "drill", "exercise"} and combined & {"disaster", "restore", "rebuilt", "backup"}:
+-        opening.update({"recurrence", "recovery", "restore", "verification"})
+-
+     def relevance(role):
+         return sum(
+             (2 if t in opening else 1) / frequency[t]

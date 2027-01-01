@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Delegation history",
+        "A contractor reinstated their own expired billing supervisor privileges and approved a waiver for their home address."
+      ],
+      [
+        "Ethics review",
+        "The contractor acknowledged deliberately overriding the expiry for personal benefit. The named supervisor had refused the waiver in writing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Review inbox",
+        "Two high value refund notices for one meter and amount arrived seconds apart under distinct delivery numbers."
+      ],
+      [
+        "Settlement register",
+        "Both cite the same approved refund and bank trace. Acknowledgement timed out on the first delivery and the bank posted one credit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation activity",
+        "A label printing program read thousands of service addresses on the appeals desk overnight for the first time."
+      ],
+      [
+        "Mail room reconciliation",
+        "The approved hearing relocation mailing matches every address read and the print job identifier. No addresses outside the hearing list were read."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Export receipt",
+        "Investigators received two different copies of the same numbered meter dispute transcript bearing the same export time."
+      ],
+      [
+        "Records office",
+        "The portal keeps only its latest revision and neither copy has a recorded witness or a verifiable original signature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cashier incident desk",
+        "Operations suspended one payment route after a block of kiosk receipts appeared under an unfamiliar merchant name."
+      ],
+      [
+        "Change log",
+        "Treasury verified the approved merchant rename and all deposits reached the city. The duty officer authorized reopening after a successful settlement check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor support matrix",
+        "The retired barcode engine and supported address formatter both report release 3.6. Only the barcode engine appears on the withdrawal notice."
+      ],
+      [
+        "Kiosk survey",
+        "Every kiosk reporting 3.6 returned the formatter product identifier. The complete installed component inventory lists no barcode engine."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acceptance test sheet",
+        "The revised duplicate payment rule passed a replay of a single bank reference and a pair of payments for different properties."
+      ],
+      [
+        "Fixture inventory",
+        "The required case of two equal payments with different bank references on one property has no fixture or recorded result."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint laboratory",
+        "A file presented as a meter photograph contained executable content that replaced displayed city payment details with a private recipient in an isolated review."
+      ],
+      [
+        "Volatile capture",
+        "The complaints terminal held the same running image and substituted recipient. The original photograph from the resident contained only image data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Adjustment ledger",
+        "A clerk admitted selling bill reductions. Their disputed batch credited 17 commercial accounts from 01:12 to 01:26."
+      ],
+      [
+        "Account reconciliation",
+        "Two residential accounts in the preview retained their original balances. All 17 commercial balances fell without matching payments or allowances."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Municipal fraud exchange",
+        "Three nearby utilities reported a counterfeit arrears portal collecting payments for the same private beneficiary."
+      ],
+      [
+        "Resident complaints",
+        "Residents supplied notices using this city's water seal and receipts naming that beneficiary. The treasury confirmed it has no connection to the recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosting inventory",
+        "A second cloud storage container appeared under the billing project during month end with a name resembling the statement archive."
+      ],
+      [
+        "Provisioning records",
+        "Its resource identifier matches the authorized disaster drill. The inventory contains only generated test bills and access matches the drill roster."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration report",
+        "The customer portal reopened after a database rollback and all sampled account balances matched the general ledger."
+      ],
+      [
+        "Reconciliation worksheet",
+        "The rollback crossed the direct debit cutoff. The outgoing collection file and bank acknowledgement are unavailable for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter gateway roster",
+        "All 24 districts sent hourly heartbeats through billing close."
+      ],
+      [
+        "Collection audit",
+        "Only 21 districts supplied interval reading logs. Three new gateways have no reading stream enrollment or retained local history."
+      ]
+    ],
+    "gaps": []
+  }
+]

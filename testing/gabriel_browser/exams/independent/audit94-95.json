@@ -1,0 +1,20 @@
+{
+  "94": {
+    "complete": false,
+    "unpresented": 1,
+    "scores": {
+      "cases": 12,
+      "lead": 11,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 1
+    },
+    "outcomes": {
+      "escalate -> escalate": 3,
+      "benign -> benign": 5,
+      "abstain -> abstain": 3,
+      "abstain -> unavailable": 1
+    }
+  }
+}

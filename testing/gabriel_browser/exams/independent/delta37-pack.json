@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Fleet retrospective",
+        "A search across sixty days of inverter activity found a repeating burst of diagnostic reads just before dawn at twelve plants."
+      ],
+      [
+        "Calibration register",
+        "All bursts match scheduled irradiance sensor checks by device, timestamp and register count. No unmatched reads remain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wind predictor RAM capture",
+        "The running forecast process contained executable pages with no file mapping."
+      ],
+      [
+        "Runtime dump",
+        "Each page matched the signed runtime compilation log and reproduced exactly from the approved wind model. Every thread belonged to the expected worker pool."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Relay event rule simulator",
+        "The revised breaker chatter rule fired on all 32 labeled fault sequences and stayed silent on 48 maintenance samples."
+      ],
+      [
+        "Replay ledger",
+        "Independent replay matched the approved expected results for every boundary case, including the exact debounce interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Geothermal controller inventory",
+        "The installed trend viewer lists a release covered by a vendor correction limited to units with the legacy chart library."
+      ],
+      [
+        "Service manifest",
+        "The optional library field is blank. No local build inventory survives for this disconnected spare."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Solar forecast gateway",
+        "An expired destination record for an unused weather mirror appears on a third-party fraud list."
+      ],
+      [
+        "Registry archive",
+        "The mirror changed ownership twice. The listing omits its observation date and the archive cannot establish which ownership period it describes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Heat network historian",
+        "Unauthorized tariff edits first appeared at 05:14 in the north loop and reached the east loop at 05:21. Both issued incorrect statements."
+      ],
+      [
+        "05:49 reconciliation",
+        "The final affected statement posted at 05:32. All seven other loops match the signed tariff ledger across the entire interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter recorder intake",
+        "The original recorder image and its sealed duplicate have matching acquisition digests and distinct storage barcodes."
+      ],
+      [
+        "Vault journal",
+        "Every transfer bears a signed receipt. The checkout and return seals match, and both images passed the final integrity check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tidal station forwarder",
+        "The event counter advanced by 416 during slack tide. The archive acknowledged 408 records."
+      ],
+      [
+        "Collector statistics",
+        "The retry queue reports eight items without sequence numbers. Delivery of the missing interval remains uncertain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Energy auction permissions",
+        "A quotation-only entitlement unexpectedly included final approval rights after a role merge."
+      ],
+      [
+        "Auction audit",
+        "The inherited permission was used to approve two binding bids without authorization. Both approvals were accepted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hydro scheduling restore",
+        "The standby scheduler loaded the last checkpoint in an offline recovery exercise."
+      ],
+      [
+        "Acceptance worksheet",
+        "Reservoir balances agree, but the expected schedule for the rollover interval is missing. End-to-end restoration remains unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch alert console",
+        "One high severity event and 17 duplicate warnings share the same unapproved curtailment transaction. The queue classified the group as advisory."
+      ],
+      [
+        "Settlement desk",
+        "The transaction actually curtailed contracted power. The console sent the group only to the overnight digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Battery forecasting build",
+        "The published package includes a new transitive numerical library absent from the prior release."
+      ],
+      [
+        "Build attestation",
+        "The approved solver upgrade accounts for the entire dependency change. Signed source records and the reproducible build match the published package."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Load control incident log",
+        "An unauthorized override stopped three scheduled charging sessions. The response team suspended the offending control channel."
+      ],
+      [
+        "Isolation check",
+        "The backup channel still accepted the same unauthorized override and halted a fourth session after the suspension."
+      ]
+    ],
+    "gaps": []
+  }
+]

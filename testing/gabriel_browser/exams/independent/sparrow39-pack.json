@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Continuity review",
+        "A confirmed unauthorized rewrite of freight settlement totals prompted a restore from the previous evening\u2019s snapshot."
+      ],
+      [
+        "Post-restore reconciliation",
+        "The snapshot already contained the fraudulent totals. Three restored invoices were issued with those amounts before the discrepancy was caught."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build attestation",
+        "The hosted builder for the wagon label service resolved a barcode dependency to an unapproved replacement despite a locked release manifest."
+      ],
+      [
+        "Artifact audit",
+        "The substituted package was included in a distributed build and inserted unauthorized advertising into printed consignment labels."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch alert queue",
+        "Forty delayed arrival alarms were consolidated under a single informational track possession notice."
+      ],
+      [
+        "Routing audit",
+        "Every train and delay fell within the approved closure window. The duty desk acknowledged the grouped notice under the published routing policy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recorder intake",
+        "The forensic copy of a yard kiosk drive matches its acquisition digest and is held in sealed storage."
+      ],
+      [
+        "Transfer register",
+        "The interval between removal from the kiosk and imaging has no signed handoff or seal number. The original is secured pending reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quarantine status",
+        "A test shipment remained visible in a terminal search index after a planned isolation exercise."
+      ],
+      [
+        "Enforcement receipts",
+        "The index held only the permitted reference stub. All release paths denied the test transaction within the required interval and the exercise closed successfully."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Yard collector",
+        "The freight gate retained 214 wagon scan events locally while the central audit stream recorded only its heartbeat."
+      ],
+      [
+        "Configuration journal",
+        "An unauthorized filter change deliberately discarded every wagon event for that shift. Signed source counters confirm the loss at intake."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Entitlement review",
+        "An inherited permission on a retired freight claims workspace allows adjustments to archived balances."
+      ],
+      [
+        "Access register",
+        "The parent group membership snapshot is incomplete. The workspace is read-only and no adjustment was attempted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RAM acquisition",
+        "The retired axle inspection viewer retained an executable region without a file mapping in its final capture."
+      ],
+      [
+        "Page inventory",
+        "The relevant pages were absent from the partial dump and the runtime provenance could not be established. The device remains disconnected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry indicator exchange",
+        "A freight association confirmed that a counterfeit demurrage portal used a distinctive certificate and invoice template."
+      ],
+      [
+        "Fraud review",
+        "Both artifacts match a preserved local transaction. The settlement record confirms the fraudulent portal diverted one payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seasonal activity review",
+        "A fleet-wide search for unusual query cadence found bursts of empty container lookups each time a train crossed a tariff boundary."
+      ],
+      [
+        "Job correlation",
+        "All bursts match the approved mileage reconciliation task by run identifier, route and record count. Reference trips reproduced the pattern."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Appliance inventory",
+        "The maintenance bulletin lists the banner version advertised by the refrigerated wagon reporting gateway."
+      ],
+      [
+        "Package attestation",
+        "The installed package carries the vendor backport for this exact issue. The signed build identifier and component checksum match the fixed release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Waybill comparison",
+        "Two sorting terminals report different start times for a discrepancy in archived carriage weights."
+      ],
+      [
+        "Replication history",
+        "A missing checkpoint prevents reconstruction of which historical batches were involved. Current billing totals reconcile against the weighbridge."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detector evaluation",
+        "A candidate alarm for duplicate freight release numbers passed the single-terminal examples in the test harness."
+      ],
+      [
+        "Replay report",
+        "The cross-terminal test corpus lacks expected outcomes, leaving the false negative rate unknown. The candidate has never been deployed."
+      ]
+    ],
+    "gaps": []
+  }
+]

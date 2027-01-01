@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Forensic storage",
+        "The evidence archive for a downlink console has a shorter packet trace than the signed intake inventory."
+      ],
+      [
+        "Vault audit",
+        "Immutable version history and the acquisition receipt confirm unauthorized deletion of the final trace segment after sealing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scene lineage",
+        "Unauthorized cropping of licensed coastal imagery lasted from 04:12 to 04:29 in one processing region."
+      ],
+      [
+        "Delivery index",
+        "Altered tiles reached three mosaics in two deliveries. Complete lineage comparison excludes six other passes and all raw scenes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional fraud exchange",
+        "A partner advisory links a counterfeit imagery storefront to forged license receipts."
+      ],
+      [
+        "Transaction review",
+        "The receipt fingerprint and merchant record match the advisory. Settlement records confirm the storefront collected money for a forged license."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "An offline terrain renderer contains a projection library within the release range of a numerical bounds advisory."
+      ],
+      [
+        "Compilation record",
+        "The advisory only applies to an optional coordinate format. The compiler feature list was lost and the manifest omits enabled formats."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Policy simulator",
+        "A new permission grants tile regeneration to the night processing group for polar imagery."
+      ],
+      [
+        "Authorization record",
+        "The seasonal assignment matches the exact resource set and action. The grant expired as scheduled and all jobs fell within its window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ground receiver",
+        "Satellite pass logs displayed duplicate packet counters across two downstream consumers."
+      ],
+      [
+        "Stream reconciliation",
+        "Both consumers subscribed during a planned handover. Every offset appears once in the canonical archive and all payload checksums match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity exercise",
+        "The replacement orbit archive restored all files and passed byte comparisons in the recovery environment."
+      ],
+      [
+        "Readiness record",
+        "Coordinate alignment against reference landmarks remains unverified after restoration. The primary archive remains in service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Canary results",
+        "A deployed detector for unauthorized imagery license changes stopped recognizing a fixed set of known violations."
+      ],
+      [
+        "Rule repository",
+        "A deliberate unauthorized edit removed the active comparison from the published rule. Replaying the previous revision restores every expected alert."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "GPU memory capture",
+        "An image fusion worker retained a large region of seemingly random bytes after cloud masking."
+      ],
+      [
+        "Buffer provenance",
+        "The region matches the approved compressed quality mask byte for byte. Allocation tracing and a clean replay confirm the documented reuse cycle."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet behavior review",
+        "A search across months of raster server activity found periodic reads of narrow strips at the edges of adjacent scenes."
+      ],
+      [
+        "Processing ledger",
+        "Every read maps to the approved seam balancing job. A reference mosaic reproduced the same order, dimensions and volume."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Distribution pause",
+        "An unauthorized public release of restricted survey tiles triggered suspension of the download service."
+      ],
+      [
+        "Edge audit",
+        "Cached tiles remained accessible after suspension. Confirmed unauthorized transfers continued through two edge nodes until cache isolation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert correlator",
+        "The desk received one medium priority case for five synthetic geofence alarms sharing a scene number but different pass identifiers."
+      ],
+      [
+        "Routing record",
+        "The applicable grouping policy is missing from the rehearsal export. No operational imagery was involved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted processing review",
+        "A new cloud function for scene indexing inherits a storage destination from a shared deployment template."
+      ],
+      [
+        "Template inventory",
+        "The resolved destination is missing from the offline plan. The function has no event bindings and has processed no data."
+      ]
+    ],
+    "gaps": []
+  }
+]

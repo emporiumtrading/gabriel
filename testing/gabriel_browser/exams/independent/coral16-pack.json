@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Nursery inventory",
+        "The irrigation timers still display a model number listed in a supplier patch notice."
+      ],
+      [
+        "Service report",
+        "Each timer runs the corrected firmware and passed the supplier's patch verification check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Greenhouse historian",
+        "Someone deliberately stopped audit collection while stealing orchids from the propagation house."
+      ],
+      [
+        "Security recording",
+        "The thief was filmed switching off the collector exactly when the independent receiver lost its feed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence intake",
+        "Two drives from the seed grading station arrived with identical handwritten tags."
+      ],
+      [
+        "Custody sheet",
+        "The examiner recorded only one acquisition digest and omitted both serial numbers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Packing bench",
+        "The rose sorting program launched an unusual child process whenever the camera hood opened."
+      ],
+      [
+        "Workshop trial",
+        "The approved color calibration tool reproduced the same process tree on every supervised hood opening."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Nursery directory",
+        "A seasonal worker's account retained purchasing rights after the spring sale."
+      ],
+      [
+        "Staffing office",
+        "The contract extension is unsigned and the access register gives no expiry date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Watch desk",
+        "Twenty urgent frost warnings appeared for one heated seedling bench within a minute."
+      ],
+      [
+        "Commissioning log",
+        "All twenty were duplicates of one scheduled test signal from the bench simulator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Orchard records",
+        "A trespasser altered picking totals at the north shed at dawn to divert fruit shipments."
+      ],
+      [
+        "Dispatch review",
+        "The same fraudulent edits reached two more sheds before the final diversion at noon."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule approval",
+        "The grower authorized excluding simulated humidity readings from the mildew warning rule."
+      ],
+      [
+        "Replay report",
+        "All simulated readings stayed quiet and every matching live threshold breach triggered a warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build audit",
+        "An intruder replaced the approved greenhouse dashboard dependency with a tampered copy."
+      ],
+      [
+        "Cloud storage review",
+        "The substituted component sent confidential cultivar records to the intruder's bucket."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations desk",
+        "Isolating the fertigation console would also disconnect the backup water pump."
+      ],
+      [
+        "Duty log",
+        "The emergency authorization page is missing and the manual bypass has no recorded test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab examiner",
+        "A memory dump from the grafting camera contained a block of unfamiliar executable code."
+      ],
+      [
+        "Bench comparison",
+        "The bytes match the signed image decoder and recur on a clean camera processing the same graft photo."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Growers association",
+        "Five nurseries received fake seed certification requests from the same lookalike domain."
+      ],
+      [
+        "Provider investigation",
+        "The operator's recovered mailbox held passwords stolen from all five recipients."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration journal",
+        "The rebuilt plant passport database opened after the backup was loaded."
+      ],
+      [
+        "Review notes",
+        "The team has yet to compare lot histories with the trusted register or repeat the restore."
+      ]
+    ],
+    "gaps": []
+  }
+]

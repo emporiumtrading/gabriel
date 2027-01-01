@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "ReverbAtlas access register",
+        "Curator Lin approved visiting acoustician Vale for read-only access to Hall C decay curves from 09:00 to noon on 6 May. Raw recordings were excluded."
+      ],
+      [
+        "Permission audit",
+        "Vale received only the Hall C curve reader grant at 09:00 on 6 May. The account viewed two decay plots and the grant expired at noon as scheduled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "DuneEar collector dashboard",
+        "Audit events from the dune microphone array stopped arriving for eleven minutes even though the radio heartbeat continued."
+      ],
+      [
+        "Delivery counters",
+        "The local spool counter reset before inspection. Neither the collector nor the receiver retained sequence numbers to distinguish delayed delivery from missing events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ChimeField warning queue",
+        "The high severity clipping alert appeared again when the ticket bridge restarted. Its event identifier, original timestamp and payload match closed ticket CF-61."
+      ],
+      [
+        "Alarm archive",
+        "The bridge replay log ties both deliveries to the single approved overload drill in CF-61. The instrument recorded one alarm during that drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "CavernTrace restore plan",
+        "The approved rebuild of the impulse response catalogue calls for replaying field sheets after the last trusted snapshot. The interim catalogue should be short by twelve measurements."
+      ],
+      [
+        "Independent recovery check",
+        "The initial deficit was exactly twelve. After replay all measured delays and record counts matched the sealed field sheets and a second restart preserved the complete catalogue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ShoalGrid station history",
+        "The first overwritten hydrophone positions appeared at North Pier at 03:04. By 03:16 both inlet stations carried the same false coordinates. The outer buoy retained its surveyed position."
+      ],
+      [
+        "Survey office",
+        "The surveyors confirmed all three affected instruments were still moored at their original marks and repudiated each position change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "PulseVault test specification",
+        "The correlation rule should flag two consecutive unsigned gain changes on the same channel. The negative control deliberately splits the changes across separate channels."
+      ],
+      [
+        "Regression run",
+        "The split pair produced zero matches as specified. Repeating the pair on one channel produced exactly the expected single match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody ledger",
+        "The sealed forensic copy of the tunnel noise logger contained six audio tracks at acquisition. The copy returned from storage has a different digest and lacks the witness track."
+      ],
+      [
+        "Evidence custodian",
+        "A second check against the retained acquisition image confirms removal of the witness track. The custodian expressly prohibited edits and disavows the alteration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "OctaveMill process history",
+        "Across forty baseline runs the sound intensity mapper launched only its plotting worker. On three overnight runs a new child program erased the original factory noise surveys after plotting."
+      ],
+      [
+        "Plant records office",
+        "The records manager verified the deletions against the survey catalogue and confirmed that neither the child program nor disposal of the originals was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "WhistleBench service bulletin",
+        "The manufacturer lists spectrum consoles running firmware 8.1 through 8.3 as affected by a display fault and identifies 8.4 as fixed."
+      ],
+      [
+        "Equipment register",
+        "The installed version field for the turbine test console is blank. Its carton lists 8.2 and a service slip lists 8.4 as a proposed upgrade without a completion record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud release manifest",
+        "The deployed BeamQuarry build includes an unlisted calibration library absent from the signed component inventory. Its output replaced certified microphone correction tables in the production bucket."
+      ],
+      [
+        "Release authority",
+        "The publisher rejected that library as an unauthorized substitution and verified that the overwritten tables no longer match the certified values."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "QuietSpan change permit",
+        "The response manager authorized engineer Ito to use administrator privileges for maintenance from 14:00 to 14:20, isolating only the west sound meter relay after its standby took the load."
+      ],
+      [
+        "Switch and continuity report",
+        "Standby carried the full stream at 14:02. Ito isolated the west relay as administrator at 14:04 and reconnected it at 14:17. All dependent meters remained online."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional indicator exchange",
+        "A campaign report lists a relay address also printed on the EchoDrift acoustic weather service invoice. The report omits the dates when the campaign used it."
+      ],
+      [
+        "Hosting registry",
+        "The address serves several tenants. Historical tenant assignments and the hostname associated with the reported indicator are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture review",
+        "A memory snapshot of the binaural fitting console shows a foreign module holding complete copies of private patient recordings in its outbound buffer."
+      ],
+      [
+        "Transfer review",
+        "The receiving archive confirmed receipt of those same recordings. The clinic denied permission for the module or any such disclosure."
+      ]
+    ],
+    "gaps": []
+  }
+]

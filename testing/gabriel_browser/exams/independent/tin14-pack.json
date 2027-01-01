@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Night watch queue",
+        "Five urgent distress alerts arrived under different ticket numbers."
+      ],
+      [
+        "Exercise referee",
+        "All five were duplicates of the single scheduled test call and matched its exercise identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Route planning laptop",
+        "The mapping program started a command interpreter each time a climber checked in."
+      ],
+      [
+        "Duty engineer",
+        "Replaying the approved check-in workflow reproduced the entire process tree and printed the expected route slips."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rescue equipment register",
+        "The manufacturer ended support for one revision of the helicopter tracking console."
+      ],
+      [
+        "Hangar inspection",
+        "The revision plate is worn away and the last patch receipt names only the aircraft."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Avalanche desk",
+        "The overdue patrol rule fired when two beacon reports arrived in reverse order."
+      ],
+      [
+        "Rule review",
+        "No test covers reordered reports and the rule specification leaves the timing reference open."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rescue incident map",
+        "A confirmed intruder falsified pickup coordinates on the valley dispatch board at dusk."
+      ],
+      [
+        "Team reports",
+        "Two ridge tablets displayed the forged coordinates before midnight. All other teams retained the original route."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alpine association bulletin",
+        "A fraudulent rescue donation campaign used a host in the next valley."
+      ],
+      [
+        "Domain directory",
+        "A new local appeal shares the same hosting company but its ownership is private."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Post-storm review",
+        "Three closed searches briefly reappeared on the restored mission board."
+      ],
+      [
+        "Restore drill",
+        "The documented replay of the closure journal reproduced the display and restored every verified case status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud deployment record",
+        "A substitute map package entered the rescue portal through its hosted build service."
+      ],
+      [
+        "Publisher investigation",
+        "The publisher confirmed a stolen release account distributed the altered package that siphoned volunteer records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rescue coordinator",
+        "A relief pilot received approved flight roster privileges for the six hours of the evacuation."
+      ],
+      [
+        "Access ledger",
+        "The temporary grant expired on schedule and the pilot\u2019s next roster request was denied."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mountain clinic memory capture",
+        "A resident sample held plaintext copies of confidential casualty reports."
+      ],
+      [
+        "Analysis lab",
+        "The sample matched a confirmed data thief and investigators recovered those reports from its operator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Radio room exhibit log",
+        "The recorder changed hands twice before its storage card was imaged."
+      ],
+      [
+        "Custodian notes",
+        "The second transfer has no witness signature and the first recorded checksum dates from imaging."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Summit collector",
+        "Delivery of beacon audit logs stopped although every radio link stayed healthy."
+      ],
+      [
+        "Station inquiry",
+        "A trespasser admitted deliberately cutting the logging cable to hide his use of the rescue radios."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Base commander",
+        "Dispatch requested clearance to disconnect the refuge network after an unexplained message."
+      ],
+      [
+        "Radio engineer",
+        "The emergency phone may share that circuit and no one has confirmed a backup line."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -51,9 +51,17 @@ assert.deepEqual(queue,["first","current","alerts","visited","logs","plain"]);
 // An answer received after the previous two-page tick may influence its successor.
 const next=["dashboard","alerts","plain","visited","logs","audit"];
 api.applyReviewHints(next,2,{visited:"layout"},["other-tab","dashboard","audit","audit","logs"]);
-assert.deepEqual(next,["dashboard","alerts","audit","visited","logs","plain"]);
+assert.deepEqual(next,["dashboard","alerts","audit","visited","plain","logs"]);
 for(const bad of [null,"plain",[{}],Array(21).fill("plain")]) {
   api.applyReviewHints(next,2,{},bad);
-  assert.deepEqual(next,["dashboard","alerts","audit","visited","logs","plain"]);
+  assert.deepEqual(next,["dashboard","alerts","audit","visited","plain","logs"]);
 }
 console.log("Delayed review reordered only existing unvisited slots");
+
+// A secondary request may disappear while the selected page is being read.
+api.applyReviewHints(next,3,{visited:"layout"},["logs"]);
+api.applyReviewHints(next,4,{visited:"layout"},[]);
+assert.deepEqual(next,["dashboard","alerts","audit","visited","plain","logs"]);
+api.applyReviewHints(next,4,{visited:"layout"},["logs"]);
+assert.deepEqual(next,["dashboard","alerts","audit","visited","logs","plain"]);
+console.log("Secondary hints require fresh confirmation at the next move");

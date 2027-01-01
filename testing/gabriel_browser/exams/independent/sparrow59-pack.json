@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "A volatile snapshot of the awards teleprompter contains an executable region with no file name."
+      ],
+      [
+        "Examiner",
+        "The dump ends before the region contents and thread stacks, and the prompt renderer also generates code in memory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Image ledger",
+        "The forensic copy of a critic lounge laptop has the same digest as its sealed original."
+      ],
+      [
+        "Custody sheet",
+        "Both examiners signed each handoff and the write blocker passed its checks before and after acquisition."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore drill",
+        "The screening schedule was rebuilt from the signed morning snapshot and the booking journal."
+      ],
+      [
+        "Venue checks",
+        "Every auditorium passed the playback rehearsal and the restored schedule matches all signed program changes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process survey",
+        "Across eighty caption workstations only booth C repeatedly launched an archive utility from the subtitle editor during intermissions."
+      ],
+      [
+        "Transfer log",
+        "Each archive contained unreleased subtitles and reached a private file drop the rights holder disavowed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Login history",
+        "A volunteer received a temporary jury desk role after authenticating with a hardware key."
+      ],
+      [
+        "Roster",
+        "The signed substitution lists that volunteer for the same desk and access expired at the scheduled handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build service",
+        "The cloud render farm pulled a new container digest under the existing trailer encoder tag."
+      ],
+      [
+        "Registry",
+        "The signing record and builder identity for this upload are unavailable during the registry migration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule editor",
+        "A change to the screener download correlation rule replaced a viewer identifier with a session identifier."
+      ],
+      [
+        "Test report",
+        "The replay stopped before the first viewer switched sessions and recorded no result for that branch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seat map",
+        "The incident inventory lists twelve ticket kiosks showing identical sold seats at three venues."
+      ],
+      [
+        "Box office",
+        "All twelve records trace to the same authorized group reservation and match its receipt seat for seat."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Relay",
+        "The cinema annex stopped sending audit heartbeats at 19:06 while the main theater kept reporting."
+      ],
+      [
+        "Booth log",
+        "The projectionist recorded a relay warning but left the local queue depth and last delivered sequence blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "The public badge printer runs the exact release identified in the supplier notice about unauthorized print jobs."
+      ],
+      [
+        "Spool audit",
+        "A remote party outside the festival printed forty counterfeit staff passes through the affected service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response desk",
+        "An operator isolated the ticket refund terminal after its session issued refunds to an unrelated card."
+      ],
+      [
+        "Payment processor",
+        "The same stolen session continued issuing unauthorized refunds after isolation and remains active."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager",
+        "Seven low priority notices grouped under a single press desk alert include a payout destination change."
+      ],
+      [
+        "Finance",
+        "The treasurer rejected the change and the bank confirmed a payment reached the substituted account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner feed",
+        "A partner circulated a reputation bulletin about a fake jury portal using a shared hosting address."
+      ],
+      [
+        "DNS archive",
+        "The festival retained the address from a delegate lookup but discarded the hostname and lookup time."
+      ]
+    ],
+    "gaps": []
+  }
+]

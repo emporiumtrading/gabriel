@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "Sector intelligence exchange",
+        "Two independent utilities attributed a counterfeit outage portal to an active extortion campaign."
+      ],
+      [
+        "Domain monitoring",
+        "The exchange verified that the same malicious domain is distributing ransom demands to our customers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Outage desk",
+        "Two neighborhoods reported incorrect power interruption notices ten minutes apart."
+      ],
+      [
+        "Service map",
+        "Both neighborhoods share a notification gateway with six other districts."
+      ]
+    ],
+    "gaps": [
+      "The original send timeline and affected recipient list are unavailable."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Wind farm diagnostics",
+        "A memory snapshot showed an unfamiliar executable region in the turbine viewer."
+      ],
+      [
+        "Sample intake",
+        "The viewer also generates executable code while rendering charts."
+      ]
+    ],
+    "gaps": [
+      "The capture lacks the region contents and a matching clean reference sample."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Gas regulator inventory",
+        "A scanner flagged the controller firmware as an unsupported release."
+      ],
+      [
+        "Vendor verification",
+        "The signed build record confirms a supported backport containing the required security fix."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Load dispatch rule",
+        "A new correlation window pairs unrelated switch events in a replay."
+      ],
+      [
+        "Coverage report",
+        "The preceding rule missed the same pair in production."
+      ]
+    ],
+    "gaps": [
+      "Original event contents and ground truth labels are missing."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Grid control center",
+        "A feeder gateway went offline during an authorized containment exercise."
+      ],
+      [
+        "Isolation coordinator",
+        "The approved change record and switch logs confirm the planned disconnect and timely reconnection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter workstation baseline",
+        "A rare process tree connected the calibration console to a scripting interpreter."
+      ],
+      [
+        "Analyst replay",
+        "The approved calibration routine reproduced the entire observed sequence with identical signed tools."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Water district alert queue",
+        "Five low priority billing alerts were grouped under a dormant exception."
+      ],
+      [
+        "Escalation review",
+        "Fraud investigators confirmed each alert represents a separate unauthorized refund to a stolen account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Solar forecasting pipeline",
+        "A compromised package registry supplied a substituted library to the cloud build."
+      ],
+      [
+        "Build provenance review",
+        "Investigators confirmed the attacker inserted a backdoor into the dependency shipped with the service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wastewater recovery team",
+        "After a clean rebuild the operator console again displayed a ransom demand."
+      ],
+      [
+        "Postincident review",
+        "Investigators confirmed reinfection from a compromised backup omitted from the recovery checklist."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic intake",
+        "Two copies of a pump historian archive displayed different collection times."
+      ],
+      [
+        "Custody audit",
+        "Converting the documented local timestamp to UTC reconciled the times and both hashes matched the sealed original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reservoir access register",
+        "A contractor account retained elevated privileges after the listed contract end date."
+      ],
+      [
+        "Login history",
+        "A valid hardware factor authenticated the account this morning."
+      ]
+    ],
+    "gaps": [
+      "Contract extension status and the identity of the person using the factor remain unknown."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Substation log receiver",
+        "Breaker audit messages stopped arriving at noon while heartbeat packets continued."
+      ],
+      [
+        "Retention monitor",
+        "The local buffer filled before the collector reconnected."
+      ]
+    ],
+    "gaps": [
+      "No surviving source logs or delivery diagnostics explain the interruption."
+    ]
+  }
+]

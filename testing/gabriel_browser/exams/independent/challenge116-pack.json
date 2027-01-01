@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Cushionmill memory snapshot",
+        "The cushion simulator held an unnamed executable memory region during a foam compression preview."
+      ],
+      [
+        "Sample analysis",
+        "The capture omitted the region contents and allocation history. Both the normal rendering compiler and an injected sample remain possible sources."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule specification",
+        "The approved Dovetail Yard correlation rule counts distinct crate IDs per minute and ignores repeated reads of the same tag."
+      ],
+      [
+        "Independent regression run",
+        "Replay of the flagged fixture produced one distinct crate from forty reads. The control with forty different crates fired exactly at the documented threshold."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore verification",
+        "After a scheduled rebuild of the Reedcart bin planner, the recovery team matched every restored bin assignment to the trusted pre-drill snapshot."
+      ],
+      [
+        "Independent shift review",
+        "The shift lead confirmed the approved recovery drill accounted for the temporary offline bins and verified normal picking through two complete shifts without recurrence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process tree hunt",
+        "Across three TrellisDraft workstations the chair layout editor repeatedly spawned an unauthorized screen recorder whenever a confidential prototype opened."
+      ],
+      [
+        "Hunt verification",
+        "Investigators recovered covert recordings of the prototypes from that process. Studio management confirmed the recorder was installed without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody witness",
+        "The design archive custodian witnessed an unauthorized visitor replace the sealed evidence drive for the curved desk case with a lookalike."
+      ],
+      [
+        "Forensic intake",
+        "The replacement drive has a different hardware serial and its image digest differs from the signed acquisition manifest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch alert queue",
+        "Nine high severity notices from Slatport appeared as one grouped alert with eight duplicates suppressed."
+      ],
+      [
+        "Duty supervisor review",
+        "The supervisor matched all nine event IDs to one approved test alarm and verified the original page reached the on-call desk under the current grouping policy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor maintenance record",
+        "The manufacturer certified the supported MortiseBay labeler firmware branch received the relevant security fix as a backport with the original major version retained."
+      ],
+      [
+        "Physical inventory audit",
+        "Technicians independently matched the installed patch revision and signed build digest on every flagged labeler to the corrected release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Publisher attestation",
+        "The maker of the Plankbird veneer library disowned the replacement dependency published under its existing release number."
+      ],
+      [
+        "Cloud build inventory",
+        "The studio build imported that substituted package from a rogue mirror. Independent package inspection confirmed an added component that steals project files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lathloom authentication history",
+        "An expired upholstery contractor account gained warehouse administrator privileges and opened a privileged session with a newly enrolled factor."
+      ],
+      [
+        "Access review",
+        "The contractor confirmed someone else enrolled the factor. The access owner denied authorizing the reinstatement or role grant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Warehouse incident timeline",
+        "An intruder entered through the east receiving kiosk at 04:12 and altered pallet destinations on two connected dispatch stations before 04:21."
+      ],
+      [
+        "Fleet reconciliation",
+        "The warehouse manager confirmed the unauthorized diversions. Complete station histories tie the changes to those three assets and show the west depot remained outside the incident."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rackfin collector dashboard",
+        "The mezzanine scanner audit stream shows a 38 minute delay after a collector restart."
+      ],
+      [
+        "Delivery ledger",
+        "The queue lost its sequence checkpoint and the upstream counters rolled over. Whether those records arrived late or disappeared is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional intelligence bulletin",
+        "A campaign targeting furniture wholesalers once used a shared hosting address now listed for the Burlpond fabric preview service."
+      ],
+      [
+        "Infrastructure registry",
+        "Historical tenant records are unavailable and the bulletin gives no hostname or certificate. The campaign tenant cannot be linked to the preview service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Switch audit",
+        "The Baystitch loading dock terminal entered network isolation for twelve minutes while adjacent conveyor controllers stayed online."
+      ],
+      [
+        "Incident commander",
+        "The commander verified the signed containment exercise order against the terminal ID, isolation window and required conveyor exceptions. All three matched."
+      ]
+    ],
+    "gaps": []
+  }
+]

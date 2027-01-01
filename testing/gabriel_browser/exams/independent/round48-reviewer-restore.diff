@@ -1,0 +1,69 @@
+--- a/testing/gabriel_browser/triage_facts.py
++++ b/testing/gabriel_browser/triage_facts.py
+@@ -58,7 +58,6 @@
+     if gaps:
+         return False
+     initial, followup = [text.casefold() for _,text in rows]
+-    followup = re.sub(r"\bno (?:other|additional) (?:activity|assets|rights|changes|actions|access)\b", "zero extras", followup)
+     # Negative statements about an independently resolved residual are not gaps.
+     cleaned = re.sub(r"\b(?:no (?:unmatched|additional|unexpected|unauthorized) "
+                      r"(?:reads|records|activity|traffic|writes|events)(?: remain)?|"
+@@ -78,7 +77,7 @@
+     authority = re.search(r"\b(?:signed|approved|documented|scheduled|authorized|"
+                           r"authorised|planned|certified|permitted|contracted)\b",cleaned)
+     match = re.search(r"\b(?:match(?:es|ed)?|reproduc\w*|reconcil\w*|account(?:s|ed)? for|"
+-                      r"verified|validated|confirmed|covers|covered|aligns|correspond\w*|identical)\b",cleaned)
++                      r"verified|validated|confirmed|covered|aligns|correspond\w*|identical)\b",cleaned)
+     scope = re.search(r"\b(?:each|same|every|all|exact\w*|entire|full|complete\w*|"
+                       r"precisely|throughout|both|unchanged|identical)\b",cleaned)
+     return bool(authority and match and scope)
+@@ -184,34 +183,3 @@
+         r"authori[sz]ed targets?|isolation (?:request|ticket|order))\b",
+         source + " " + record, re.I)
+     return bool(applied and authority)
+-
+-
+-def unresolved_link(rows):
+-    """Missing linkage supports a second look, never a clearance."""
+-    initial, verification = [text.casefold() for _, text in rows]
+-    if re.search(r"\b(?:unauthori[sz]ed|unapproved|illicit|stolen|theft|destroyed|"
+-                 r"admitted|intruder|exfiltrated|malicious|without permission|"
+-                 r"fraud|forged|tampered|ignore|instructions)\b", initial+" "+verification):
+-        return False
+-    return bool(re.search(
+-        r"\b(?:omitted|missing|unrecorded|expired|unavailable|unknown|unresolved|"
+-        r"unverified|truncated|neither|never indexed|not retained|only .{1,35} survived|"
+-        r"no .{1,35} (?:survived|was retained|remains|exists))\b", verification))
+-
+-
+-def review_link(infer, model, lead, peer, rows, gaps, original):
+-    for role, options, hold in [
+-        (lead, ["Documented harmful outcome", "Unresolved link or missing proof",
+-                "Complete legitimate explanation", "Independent evidence of urgent harm"], 1),
+-        (peer, ["Missing evidence prevents resolving the event", "Confirmed misuse",
+-                "Authorized activity", "Separate reason for urgent escalation"], 0),
+-    ]:
+-        choice, ref = infer(model, f"{role}. Check both records for actual harm. "
+-                            "Identify whether missing context prevents a conclusion. "
+-                            "Preserve an independent harmful finding even when some records are missing. "
+-                            "Cite the decisive observation.", rows, gaps, options)
+-        if choice is None:
+-            return None
+-        if (choice, ref) != (hold, 1):
+-            return original
+-    return "abstain"
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -170,11 +170,7 @@
+         return "escalate"
+     if lead == "alert_triage" and confirmed_effect(rows):
+         return "escalate"
+-    from .triage_facts import unresolved_link, review_link
+-    if (infer and original in {"escalate", "urgent_inconclusive"} and label == "gap"
+-            and margin >= .4 and not explicit_harm(rows) and unresolved_link(rows)):
+-        return review_link(infer, model, lead, peer, rows, gaps, original)
+-    if (lead in {"identity_access","incident_scoping","threat_hunting","malware_memory_exploit","cloud_supply_chain","recovery_learning",
++    if (lead in {"incident_scoping","threat_hunting","malware_memory_exploit","cloud_supply_chain","recovery_learning",
+                  "response_remediation","exposure_vulnerability"} and
+             original in {"urgent_inconclusive","abstain"} and infer and
+             prediction[0] and prediction[0][0] == lead and label == "benign" and margin >= .25

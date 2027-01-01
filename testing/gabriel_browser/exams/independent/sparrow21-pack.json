@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Depot exhibit sheet",
+        "The ticket kiosk disk appears to have reached the examiner before it left the depot."
+      ],
+      [
+        "Signed receipts",
+        "Both custodians recorded local time and the time zone offsets put the transfers in order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot console",
+        "The collector received no tram diagnostics during the tunnel run."
+      ],
+      [
+        "Onboard journal",
+        "The scheduled radio changeover held all messages until the exit and delivered every sequence number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Examination notes",
+        "A counterfeit timetable attachment secretly collected stored browser passwords in the test chamber."
+      ],
+      [
+        "Memory image",
+        "The attachment's running process contained the stolen passwords bundled for delivery to the extortionist."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch board",
+        "Two fare machine warnings carry the same title but only one was muted."
+      ],
+      [
+        "Shift notes",
+        "Neither the original warning text nor the exception record survived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build report",
+        "An unfamiliar font package appeared in the passenger information service."
+      ],
+      [
+        "Release ledger",
+        "The signed accessibility upgrade lists that exact package and its checksum matches the installed copy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operator statement",
+        "A stranger posing as the dispatcher had her second factor replaced without consent."
+      ],
+      [
+        "Session ledger",
+        "The impostor took over her console account and granted himself supervisor rights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service desk",
+        "The duty manager proposed isolating a depot switch after unexplained route changes."
+      ],
+      [
+        "Control room",
+        "No one knows whether emergency announcements depend on that switch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Passenger hotline",
+        "A newly registered short domain appeared on tram refund notices."
+      ],
+      [
+        "Registry confirmation",
+        "The transit authority owns the domain and published it for this month's refund programme."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier letter",
+        "Only first generation platform validators still need the maintenance fix."
+      ],
+      [
+        "Station inventory",
+        "The entry gives a product family without a hardware revision or patch date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation history",
+        "A route planner started a hidden copying utility whenever payroll opened."
+      ],
+      [
+        "Investigator interview",
+        "An employee admitted installing the utility to steal colleagues' bank details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Readiness log",
+        "A rebuilt journey planner briefly offered a timetable from last winter."
+      ],
+      [
+        "Drill record",
+        "The scheduled rollback exercise used that edition and verified current departures after the final restore."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Change review",
+        "A saboteur admitted altering the fare fraud rule to conceal stolen refunds."
+      ],
+      [
+        "Regression run",
+        "Replaying the verified thefts showed that only the altered condition missed every fraudulent refund."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Station diary",
+        "Several ticket displays reportedly went blank near dawn."
+      ],
+      [
+        "Network map",
+        "The report names no stations and gives no start or end times."
+      ]
+    ],
+    "gaps": []
+  }
+]

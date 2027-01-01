@@ -1,0 +1,125 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -69,10 +69,10 @@
+                 break
+             except subprocess.CalledProcessError as exc:
+                 # Never retry refusals, unsupported input or valid decisions.
+-                if attempt or exc.returncode not in {8, 10, 12}:
++                if attempt or exc.returncode not in {3, 8}:
+                     raise
+                 print(f"Local reviewer retry after exit {exc.returncode}", file=sys.stderr)
+-                time.sleep(1 if exc.returncode == 8 else 10)
++                time.sleep(1)
+         choice, ref = map(int, r.stdout.split())
+     except subprocess.CalledProcessError as exc:
+         reason = {
+@@ -83,9 +83,6 @@
+             7: "rate limit",
+             8: "model busy",
+             9: "decoding failed",
+-            10: "on-device model assets unavailable",
+-            11: "unsupported language or guide",
+-            12: "on-device safety service unavailable",
+         }.get(exc.returncode, "generation failed")
+         print("Offline review incomplete · " + reason, file=sys.stderr)
+         return None, None
+--- a/tooling/scripts/gabriel_local_reviewer.swift
++++ b/tooling/scripts/gabriel_local_reviewer.swift
+@@ -239,33 +239,18 @@
+             let result = try await session.respond(to: prompt, generating: Review.self,
+                  options: GenerationOptions(sampling: .greedy))
+             print(result.content.choice, result.content.citation)
++        } catch LanguageModelSession.GenerationError.guardrailViolation {
++            exit(5)
++        } catch LanguageModelSession.GenerationError.exceededContextWindowSize {
++            exit(6)
++        } catch LanguageModelSession.GenerationError.rateLimited {
++            exit(7)
++        } catch LanguageModelSession.GenerationError.concurrentRequests {
++            exit(8)
++        } catch LanguageModelSession.GenerationError.decodingFailure {
++            exit(9)
+         } catch {
+-            exit(reviewerFailure(error))
++            exit(3)
+         }
+     }
+ }
+-
+-// Only typed service errors may trigger recovery. Never emit the prompt,
+-// the transcript, the model's refusal text or the underlying error message.
+-func reviewerFailure(_ error: Error) -> Int32 {
+-    if let failure = error as? LanguageModelSession.GenerationError {
+-        switch failure {
+-        case .guardrailViolation, .refusal: return 5
+-        case .exceededContextWindowSize: return 6
+-        case .rateLimited: return 7
+-        case .concurrentRequests: return 8
+-        case .decodingFailure: return 9
+-        case .assetsUnavailable: return 10
+-        case .unsupportedGuide, .unsupportedLanguageOrLocale: return 11
+-        @unknown default: return 3
+-        }
+-    }
+-    func serviceOffline(_ item: NSError, depth: Int) -> Bool {
+-        guard depth < 5 else { return false }
+-        if item.domain == "com.apple.SensitiveContentAnalysisML", item.code == 15 { return true }
+-        var nested = item.userInfo["NSMultipleUnderlyingErrorsKey"] as? [NSError] ?? []
+-        if let child = item.userInfo[NSUnderlyingErrorKey] as? NSError { nested.append(child) }
+-        return nested.prefix(6).contains { serviceOffline($0, depth: depth + 1) }
+-    }
+-    return serviceOffline(error as NSError, depth: 0) ? 12 : 3
+-}
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -165,13 +165,6 @@
+     if prediction is None or original is None:
+         return original
+     label, margin = prediction[1]
+-    if lead == "alert_triage" and original != "escalate" and infer:
+-        from .context_review import signals
+-        import re
+-        text = " ".join(line for _, line in rows)
+-        if ("abuse" in signals(text) or re.search(
+-                r"\b(?:thief|insider|admitted|unauthori[sz]ed|repudiated)\b", text, re.I)):
+-            return triage_impact(infer, model, peer, rows, gaps, original)
+     if lead == "threat_intelligence":
+         check, ref = infer(
+             model, "Indicator audit. Compare subject, ownership and timing across sources. "
+@@ -316,9 +309,7 @@
+         return decision
+     if label == "gap" and margin >= .25 and decision in {"urgent_inconclusive", "escalate"}:
+         risk, ref = infer(
+-            model, "Which outcome is documented now? Unverified applicability, an unapproved "
+-            "proposal or an untested dependency alone leaves a question open. Immediate "
+-            "danger requires evidence of a current threat to an identified asset. Cite the record.",
++            model, "Separate missing information from immediate danger. Cite the decisive evidence.",
+             rows, gaps, ["Specific imminent danger", "Confirmed harmful action",
+                          "Unresolved evidence only", "Contradiction involving current risk"])
+         if risk is None:
+@@ -368,25 +359,3 @@
+     if challenge is None:
+         return None
+     return "benign" if (challenge, ref) == (3, 1) else decision
+-
+-
+-def triage_impact(infer, model, peer, rows, gaps, original):
+-    """Distinguish an alert about a risk from observed impact behind that alert."""
+-    fallback = "urgent_inconclusive" if original == "benign" else original
+-    finding, source = infer(
+-        model, "Alert triage. Is there evidence of a completed unauthorized action behind "
+-        "the notice or an intentional act concealing misconduct? Distinguish an actual event "
+-        "from a test, receipt, plan or mere severity label. Cite the action.", rows, gaps,
+-        ["Completed harmful act", "Simulation or benign cause", "Missing proof", "Unexecuted plan"])
+-    if finding is None:
+-        return None
+-    if finding != 0 or source not in (0,1):
+-        return fallback
+-    challenge, cited = infer(
+-        model, f"{peer}. Independently check whether actual loss, misuse or intentional "
+-        "interference is tied to these notifications. Notification count, priority, "
+-        "or a separate incident cannot prove that connection. Cite the impact.", rows, gaps,
+-        ["Unrelated event", "Potential risk only", "Confirmed linked harm", "Authorized test"])
+-    if challenge is None:
+-        return None
+-    return "escalate" if (challenge,cited) == (2,source) else fallback

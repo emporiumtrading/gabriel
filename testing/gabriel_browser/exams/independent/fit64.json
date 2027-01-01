@@ -1,0 +1,45 @@
+{
+  "count": 2581,
+  "weights": "4db8194ff42fea970d7089c2b6a6c5e4f322877f10f818fea6a169aaa640a9f4",
+  "classifier_only": true,
+  "encoder": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+  "trainer": "567bf97e72605f5ddf29cafac79128a8ac890203bad8616468194b3511812008",
+  "previous": "406bdcc285b30822bf75a4fe6ade35c1a8e7ecddb96e67a30b89fb3a5464cdb9",
+  "receipts": {
+    "delta64": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "0ca95cbd0672afa86d0b1d6031667470b97d37a47144ff88b6e808100e86e364"
+    },
+    "sparrow64": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 12,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "faaa6df92050a9ade185d69bbb4af60b6e8254f573f378af76b647247d921d42"
+    },
+    "oak64": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 13,
+      "joint": 13,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "59e3f6bbe90e76948b4c1eb225f6d905a2822ec2d69ea2986ce8fd9397fa98b1"
+    }
+  },
+  "added": [
+    64
+  ],
+  "excluded": [
+    63,
+    65
+  ],
+  "deployed": false
+}

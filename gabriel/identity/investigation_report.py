@@ -20,6 +20,97 @@ def coverage_text(coverage):
     )
 
 
+def urgent_concerns(report):
+    concerns = defaultdict(set)
+    for name, role in report["roles"].items():
+        for concern in role.get("concerns", ()):
+            concerns[name, concern["statement"]].update(concern["evidence"])
+    return concerns
+
+
+def replay_questions(case, samples, report):
+    """Recheck saved assignments against the selected evidence after restart."""
+    from gabriel.identity.referral_memory import basis
+    from gabriel.identity.local_investigation import referral_return
+
+    views = {s["evidence"]: s for s in samples}
+    rows = {}
+    for sample in samples:
+        plan = (sample.get("routing") or {}).get("supervision", {})
+        question = plan.get("specialist_question")
+        if not question:
+            continue
+        refs = plan.get("referral_basis")
+        scope = basis(case, samples, report, question["sender"], refs)
+        matched = []
+        if scope:
+            role = report["roles"][question["recipient"]]
+            checked = {ref for run in (role["skill"], *role["additional_skills"])
+                       if run["executed"] for ref in run["evidence"]}
+            for ref in views:
+                if ref in checked and referral_return(
+                    case, dict(question, evidence=refs, returned=ref, checks=True),
+                    views, {scope[0]}
+                )["state"] == "additional":
+                    matched.append(ref)
+        rows[sample["evidence"]] = dict(
+            summary=("Additional checks on the same subject. Verify whether they answer the question."
+                     if matched else "Open question. No additional check on the same subject could be verified."),
+            evidence=list(dict.fromkeys([sample["evidence"], *(refs if scope else ()), *matched])),
+        )
+    return rows
+
+
+def live_returns(report):
+    """Report the session's actual follow-ups separately from saved assignments."""
+    from gabriel.identity.device_review import CHALLENGES
+    advice = report.get("device_reviews", {})
+    for review in advice.get("decisions", ()):
+        first, second = review["first"], review["second"]
+        sender, peer = [review[key].replace("_", " ").title() for key in ("sender", "peer")]
+        owner, step = CHALLENGES[review["choice"]]
+        if first == second:
+            summary = f"{sender} and {peer} proposed the same check on one return."
+        else:
+            other = first if review["choice"] == second else second
+            alternative = CHALLENGES[other][0].replace("_", " ").title()
+            summary = (f"{sender} and {peer} disagreed. Gabriel selected "
+                       f"{owner.replace('_', ' ').title()} and retained {alternative} as the alternative.")
+        yield f"{summary} {step} Independent evidence still required.", review["evidence"]
+    for question, result in zip(advice.get("challenges", ()), advice.get("comparisons", ())):
+        if result["state"] in {"unresolved","disputed"}:
+            refs = list(dict.fromkeys([*question["evidence"], *result["evidence"]]))
+            yield "Open comparison · " + result["summary"], refs
+    for row in advice.get("followups", ()):
+        sender = row["sender"].replace("_", " ").title()
+        recipient = row["recipient"].replace("_", " ").title()
+        refs = list(row["evidence"])
+        if row.get("returned"):
+            refs.append(row["returned"])
+        linkage = (row.get("return_review") or {}).get("state")
+        if row.get("transfer_review"):
+            yield ("Gabriel requested a second opinion from Threat Hunting and Identity Access. "
+                   f"The separate authorization record reports {row['transfer_review']} permission. "
+                   "The record alone does not establish intent."), refs
+            continue
+        if not row.get("returned"):
+            state = "Awaiting evidence"
+        elif not row.get("checks"):
+            reason = {
+                "unlinked": "The returned record could not be linked to the original subject",
+                "ambiguous": "Multiple subjects or alerts prevent a reliable match",
+                "repeated": "The returned view repeats the original evidence",
+            }.get(linkage, "No supporting check on the returned view")
+            state = "Open question. " + reason
+        elif row.get("retained"):
+            state = "Saved evidence on the same subject. Verify relevance before closing"
+        elif not linkage:
+            state = "Checks returned. A subject match has not been verified"
+        else:
+            state = "Checks returned for review"
+        yield f'{sender} → {recipient} · {row["step"]} · {state}', list(dict.fromkeys(refs))
+
+
 def build(run_id, samples, report, recorded):
     refs = {s["evidence"]: i for i, s in enumerate(samples, 1)}
 
@@ -43,10 +134,7 @@ def build(run_id, samples, report, recorded):
         lines.insert(4, "Earlier views were replaced or omitted. A missing finding does not establish resolution.")
     if "view_coverage" in report:
         lines.insert(4, coverage_text(report["view_coverage"]))
-    concerns = defaultdict(set)
-    for name, role in report["roles"].items():
-        for concern in role.get("concerns", ()):
-            concerns[name, concern["statement"]].update(concern["evidence"])
+    concerns = urgent_concerns(report)
     brief = report["incident_brief"]
     if concerns and (not brief or brief["action"] != "Prompt review"):
         lines.append("Prompt review · Verify the specialist concerns below.")
@@ -65,6 +153,14 @@ def build(run_id, samples, report, recorded):
         lines.append("  Alternative to check · " + report["roles"][name]["challenge"])
     lines.append("No containment or external notification is performed by this report.")
 
+    if report.get("peer_activity"):
+        from gabriel.identity.browser_peers import lines as peer_lines
+        lines.extend(["", "Cross-host activity"])
+        for statement, ids in peer_lines(report["peer_activity"]):
+            lines.append(f"{statement} {cite(ids)}")
+        if report["peer_omitted"]:
+            lines.append(f'{report["peer_omitted"]} additional endpoint groups omitted.')
+
     if report.get("deliveries"):
         lines.extend(
             [
@@ -75,6 +171,16 @@ def build(run_id, samples, report, recorded):
         )
         for i, entry in enumerate(report["deliveries"], 1):
             lines.append(f'{i}. {entry["summary"]} {cite(entry["evidence"])}')
+            from gabriel.identity.browser_delivery import missing_record
+            request = missing_record(entry)
+            if request:
+                owner, question = request
+                lines.append(f'  Open check for {owner.replace("_", " ").title()} · {question}')
+            if entry.get("state") == "disputed" and entry.get("preceding_activity"):
+                lines.append("  Activity linked to the sender record only. The transfer remains disputed.")
+                for step in entry["preceding_activity"]:
+                    lines.append(f'  {step["time"]} · {step["description"]} {cite(step["evidence"])}')
+                lines.append("  Compare the destination receipt and byte count with the original dispatch record before extending this sequence.")
             for link in (entry.get("identity_link"), entry.get("operation_link")):
                 if not link:
                     continue
@@ -117,16 +223,24 @@ def build(run_id, samples, report, recorded):
                 lines.append(f'  {step["time"]} · {step["description"]} {cite(step["evidence"])}')
         if report["token_reviews_omitted"]:
             lines.append(f'{report["token_reviews_omitted"]} additional token checks omitted.')
+    for summary, evidence in live_returns(report):
+        lines.append(f'Live follow-up · {summary} {cite(evidence)}')
     for view in report["sources"]:
         if "prior_case_navigation_hint" in view.get("capabilities", ()):
             lines.append(f'Prior case navigation hint · Verify the contents of the rediscovered link. {cite([view["evidence"]])}')
         plan = (view.get("routing") or {}).get("supervision", {})
+        if plan.get("peer_check"):
+            from gabriel.identity.browser_peers import assignment
+            if task := assignment(plan):
+                lines.append(f'{task} {cite([view["evidence"]])}')
         if plan.get("check_routing"):
             owners = ", ".join(role.replace("_", " ").title() for role in plan["check_owners"])
             lines.append(f'Follow-up by {plan["check_routing"]} · {plan["lead"].replace("_", " ").title()} · Eligible specialists · {owners} {cite([view["evidence"]])}')
         if plan.get("specialist_question"):
             from gabriel.identity.device_review import assignment_text
             lines.append(f'{assignment_text(plan)} {cite([view["evidence"]])}')
+            if status := report.get("assignment_status", {}).get(view["evidence"]):
+                lines.append(f'  {status["summary"]} {cite(status["evidence"])}')
         if plan.get("resume_question"):
             lines.append(f'Prior case question · {plan["resume_question"]} {cite([view["evidence"]])}')
     if report.get("specialist_followups"):
@@ -136,7 +250,7 @@ def build(run_id, samples, report, recorded):
             lines.append(f'{owner} · {entry["summary"]}. {entry["question"]} {cite(entry["evidence"])}')
     lines.extend(["", "Reported observations and open questions"])
     for item in report["priorities"]:
-        if item in report.get("timing_checks", ()):
+        if item.get("peer_comparison") or item in report.get("timing_checks", ()):
             continue
         owner = item["owner"].replace("_", " ").title()
         lines.append(f'{owner} · {item["summary"]} {cite(item["evidence"])}')

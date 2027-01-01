@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-03-13T21:06:00Z",
+        "A newspaper archive served the previous evening\u2019s edition for six minutes while the primary index was rebuilt from backup."
+      ],
+      [
+        "2026-03-13T21:39:00Z",
+        "The signed disaster exercise schedule explicitly permits that interval and edition. Post-restore checks verified the current index and all article counts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-04T21:12:00Z",
+        "A dental cooperative requested a count of clinics included in a possible duplicate mailing after a draft recipient list resurfaced."
+      ],
+      [
+        "2026-03-04T21:55:00Z",
+        "The print ledger has aggregate paper usage for all clinics but no job numbers. No recipient has reported a duplicate."
+      ]
+    ],
+    "gaps": [
+      "Final recipient list and per-clinic dispatch receipts"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-03-03T06:54:00Z",
+        "The municipal dispatch console received a low-priority anomaly card referencing ticket 2208 with an empty event body."
+      ],
+      [
+        "2026-03-03T07:27:00Z",
+        "Duty register shows ticket numbers restarted at the beginning of each district shift. Three districts used 2208 this week."
+      ]
+    ],
+    "gaps": [
+      "Original alert payload and originating district"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-03-05T23:59:00Z",
+        "A reputation feed flags the address serving a maritime weather chart as a former impersonation site."
+      ],
+      [
+        "2026-03-06T00:03:00Z",
+        "The feed operator confirmed the listing expired before reassignment. Signed fleet subscriptions and the provider receipt verify the scheduled chart delivery from that address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-09T02:47:00Z",
+        "A version scanner flagged the older web component on a museum ticket kiosk during a maintenance window."
+      ],
+      [
+        "2026-03-09T02:55:00Z",
+        "Signed package inventory confirms the approved backported fix for the cited defect on that kiosk. The maintenance record matches the installed build and scan window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-02T12:29:00Z",
+        "Casino log relay audit recorded a successful deletion of 940 unforwarded game records by a revoked vendor account."
+      ],
+      [
+        "2026-03-02T12:50:00Z",
+        "Independent sequence monitor confirms the permanent gap at the collector. Operations confirmed the vendor had no permission to discard records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-11T06:58:00Z",
+        "A managed build service lists two container tags for the same public timetable release."
+      ],
+      [
+        "2026-03-11T07:27:00Z",
+        "The deployment summary stores a tag name only. The registry permits multiple aliases on one image."
+      ]
+    ],
+    "gaps": [
+      "Resolved image digests and signed build attestations"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-03-12T07:32:00Z",
+        "An isolated hotel reservation terminal continued sending guest records to an unauthorized destination after the firewall team marked the block complete."
+      ],
+      [
+        "2026-03-12T07:48:00Z",
+        "Gateway receipts confirm 17 successful deliveries after the change. Enforcement logs show the block applied to a retired terminal instead."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-06T23:16:00Z",
+        "A fleet-wide search for rare overnight file renames uncovered a monthly pattern spanning 63 animation workstations."
+      ],
+      [
+        "2026-03-06T23:47:00Z",
+        "Studio archive manifests match every rename, timestamp and workstation to the approved monthly scene rollover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-08T17:09:00Z",
+        "The proposed fare-gate rule reports 19 matches on a development sample of 800 passenger journeys."
+      ],
+      [
+        "2026-03-08T17:53:00Z",
+        "A separate evaluation report lists 11 matches on a different sample with no overlapping journey identifiers."
+      ]
+    ],
+    "gaps": [
+      "Labeled reference journeys and comparable replay results"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-03-10T19:37:00Z",
+        "A new seasonal worker appears in a vineyard directory under two similar display names."
+      ],
+      [
+        "2026-03-10T19:46:00Z",
+        "Personnel roster lists two workers with the same initials. The daily directory extract omits employee numbers and account status."
+      ]
+    ],
+    "gaps": [
+      "Immutable account identifiers linked to personnel records"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-03-07T21:05:00Z",
+        "The retained copy of an auction server disk image no longer matches its signed intake digest."
+      ],
+      [
+        "2026-03-07T21:18:00Z",
+        "Immutable vault journal confirms a former employee replaced the sealed exhibit after access was withdrawn. A second examiner verified that the replacement omits bid records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-03-14T10:02:00Z",
+        "Memory capture from a freight broker workstation shows the invoice viewer running foreign code that altered payment details in its live document buffer."
+      ],
+      [
+        "2026-03-14T10:47:00Z",
+        "Independent runtime tracing confirmed the injected instructions wrote a substitute bank account to three saved invoices without operator consent."
+      ]
+    ],
+    "gaps": []
+  }
+]

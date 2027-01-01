@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Reading room dashboard",
+        "The visitor counter has sent no events since Tuesday."
+      ],
+      [
+        "Facilities diary",
+        "Neither the sensor check nor the door tally was recorded that day."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Library consortium notice",
+        "Three counties traced fake renewal letters to the same payment fraud ring."
+      ],
+      [
+        "Local postmaster",
+        "A forged library appeal delivered here directs readers to the ring's verified collection domain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rare books custody log",
+        "Hall footage shows a dealer cutting the seal and replacing the seized auction drive."
+      ],
+      [
+        "Examiner's worksheet",
+        "The substitute has a different serial number and the dealer's forged handover signature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Library restoration diary",
+        "The replacement lending server started after an unexplained shutdown."
+      ],
+      [
+        "Morning handover",
+        "No one compared outstanding loans with the paper register or checked whether the fault returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch duty desk",
+        "An extortionist is still deleting reservations from the shared desk terminal."
+      ],
+      [
+        "Operations director",
+        "She authorized immediate isolation after verifying the emergency lending desk was independent and receiving the ransom demand."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted catalogue build",
+        "The release pulled a counterfeit indexing package bearing a forged publisher signature."
+      ],
+      [
+        "Package registry team",
+        "They confirmed the impostor distributed a modified component that stole borrower records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive desktop history",
+        "A map viewer started a batch converter each evening after closing."
+      ],
+      [
+        "Cartography team",
+        "Their approved digitization job reproduced the entire process tree with the same maps and outputs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Book return queue",
+        "Forty overdue warnings share the same receipt number."
+      ],
+      [
+        "Circulation audit",
+        "A scheduled printer retry duplicated one test warning and all live loans balanced."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Loan kiosk service card",
+        "The listed reader model spans both supported and retired firmware lines."
+      ],
+      [
+        "Vendor reply",
+        "The faded serial number cannot identify the installed revision or its update history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional service diary",
+        "Two bookmobiles reported inaccessible catalogues on different dates."
+      ],
+      [
+        "Branch notes",
+        "Neither crew logged the start time or identified the catalogue server in use."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch account register",
+        "A visiting librarian received temporary circulation privileges at two sites."
+      ],
+      [
+        "Staffing office",
+        "Both grants matched her signed relief assignment and expired at shift end."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalogue rule replay",
+        "The overnight correlation missed a real theft because it discarded exports crossing midnight."
+      ],
+      [
+        "Privacy office",
+        "The stolen patron list recovered from the thief matches both halves of that export."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audio booth memory capture",
+        "An unfamiliar block of executable memory appeared during audiobook playback."
+      ],
+      [
+        "Accessibility lab",
+        "The signed speech engine generated identical bytes on a clean reader with the same narration settings."
+      ]
+    ],
+    "gaps": []
+  }
+]

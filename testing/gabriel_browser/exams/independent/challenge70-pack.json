@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Memory examiner",
+        "A fragment of executable memory survived in an incomplete crash dump."
+      ],
+      [
+        "Sample analysis",
+        "The fragment occurs in both a legitimate runtime and a harmful sample. The owning process and original file are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test report",
+        "The revised correlation rule produced fewer matches against a synthetic event set."
+      ],
+      [
+        "Fixture review",
+        "The approved change excluded repeated events and all distinct expected cases still matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert queue",
+        "Thirty high severity alarms share the same drill event identifier."
+      ],
+      [
+        "Exercise ledger",
+        "The approved drill generated one test alarm and the notification service repeated it 29 times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment log",
+        "The response team isolated a training terminal from the office network."
+      ],
+      [
+        "Change register",
+        "The exercise authorization covered that terminal and the isolation ended within the approved window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint behavior review",
+        "An unapproved recording tool ran only during payroll meetings on three laptops."
+      ],
+      [
+        "Privacy investigation",
+        "An outsider used the tool to capture and publish confidential meeting audio without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account audit",
+        "A former contractor retained administrator privileges after termination and revoked all dispatchers\u2019 access."
+      ],
+      [
+        "Service desk",
+        "The unauthorized revocations locked the dispatch team out for an hour."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore rehearsal",
+        "The continuity team rebuilt a catalog replica from the scheduled backup during an approved drill."
+      ],
+      [
+        "Acceptance record",
+        "The restored catalog matched the trusted reference and passed every checkout test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector dashboard",
+        "Audit deliveries paused for eight minutes while the relay restarted."
+      ],
+      [
+        "Maintenance record",
+        "The restart was scheduled and every buffered sequence number arrived exactly once."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation bulletin",
+        "A campaign report lists a shared hosting address seen last month."
+      ],
+      [
+        "Indicator archive",
+        "The report omits the tenant name and the hosting provider has no allocation history for that week."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build provenance",
+        "An intruder replaced a trusted dependency in the private package registry."
+      ],
+      [
+        "Release investigation",
+        "The altered dependency corrupted invoices in every deployment that included the replacement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "A workstation package still shows the older major release after maintenance."
+      ],
+      [
+        "Vendor support record",
+        "The installed build contains the backported fix and remains supported under the approved maintenance plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "An intruder erased customer bookings on two reservation servers between noon and 12:07."
+      ],
+      [
+        "Fleet reconciliation",
+        "Both servers lost confirmed reservations. All six remaining servers matched their signed snapshots."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "The evidence bag changed hands twice before imaging and neither transfer was signed."
+      ],
+      [
+        "Imaging worksheet",
+        "The first digest was taken after the second transfer. No earlier copy survives."
+      ]
+    ],
+    "gaps": []
+  }
+]

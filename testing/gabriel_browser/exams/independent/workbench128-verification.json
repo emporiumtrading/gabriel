@@ -1,0 +1,10 @@
+{
+  "suite": "1192 passed, 1 warning in 14.27s",
+  "suite_log_sha256": "0fe4aa66110efd791b02b51ad2f57d959ac40ecc3fa565fad7668fa5093d066c",
+  "sources": {
+    "tooling/scripts/gabriel_device_review.py": "543a8cedd2afdf7eb2509027f93dec37daa9ba1914da157ff1fb294efce8f0ba",
+    "testing/gabriel_browser/native_workbench.py": "971f6de3f44ae1e0b2ac4297bd9377cff5b2efa5f5305cf98583c75193ebdf09",
+    "gabriel/identity/permission_review.py": "d50485373a0a5dd426daf577eb0c1b35417e8858812f95050cdb741bf020110b",
+    "testing/gabriel_browser/exams/independent/workbench128.json": "0055f069cfe5a0611ef8ee20aec4b17832d59bbe2406c8304abe49abd150a5ba"
+  }
+}

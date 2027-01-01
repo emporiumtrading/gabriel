@@ -1,0 +1,1837 @@
+{
+  "before": {
+    "views": 14,
+    "missed": 4,
+    "roles": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "action": "Investigate sequence",
+    "transfer": "unconfirmed",
+    "permission": "unknown",
+    "opinion": null,
+    "steps": 0,
+    "visits": [
+      {
+        "tab": 0,
+        "page": "overview",
+        "expanded": 3,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "overview",
+        "expanded": 3,
+        "lead": null
+      },
+      {
+        "tab": 0,
+        "page": "assets",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "hunting",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 0,
+        "page": "endpoints",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "monitoring",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 0,
+        "page": "backups",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "cloud",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 0,
+        "page": "logs",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "events",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 0,
+        "page": "threats",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "policies",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 0,
+        "page": "alerts",
+        "expanded": 0,
+        "lead": null
+      },
+      {
+        "tab": 1,
+        "page": "detections",
+        "expanded": 0,
+        "lead": null
+      }
+    ]
+  },
+  "rules": [
+    {
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Verify approved scope",
+      "transfer": "reported_delivery",
+      "permission": "approved",
+      "opinion": null,
+      "steps": 6,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "assets",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "endpoints",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "cloud",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "hunting",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "lead": null
+        }
+      ]
+    },
+    {
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Reconcile sources",
+      "transfer": "disputed",
+      "permission": "unknown",
+      "opinion": null,
+      "steps": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "detections",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "audit",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "hunting",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "logs",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "cloud",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "policies",
+          "expanded": 0,
+          "lead": null
+        }
+      ]
+    },
+    {
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Prompt review",
+      "transfer": "reported_delivery",
+      "permission": "denied",
+      "opinion": null,
+      "steps": 6,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "hunting",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "endpoints",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "policies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "assets",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "lead": null
+        }
+      ]
+    },
+    {
+      "separate": "trace",
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Prompt review",
+      "transfer": "reported_delivery",
+      "permission": "denied",
+      "opinion": null,
+      "steps": 3,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "endpoints",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "monitoring",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "hunting",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "expanded": 0,
+          "lead": null
+        }
+      ]
+    },
+    {
+      "separate": "receipt",
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Verify approval provenance",
+      "transfer": "unconfirmed",
+      "permission": "unknown",
+      "opinion": null,
+      "steps": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "dependencies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "cloud",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "hunting",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "logs",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "policies",
+          "expanded": 0,
+          "lead": null
+        }
+      ]
+    },
+    {
+      "separate": "authorization",
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Reconcile sources",
+      "transfer": "disputed",
+      "permission": "unknown",
+      "opinion": null,
+      "steps": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "monitoring",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "hunting",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "threats",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "policies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "detections",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "logs",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "events",
+          "expanded": 0,
+          "lead": null
+        }
+      ]
+    }
+  ],
+  "device": [
+    {
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Verify approved scope",
+      "transfer": "reported_delivery",
+      "permission": "approved",
+      "opinion": "scope",
+      "steps": 6,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "identity_access"
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "detection_engineering"
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "recovery_learning"
+        },
+        {
+          "tab": 1,
+          "page": "cloud",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "malware_memory_exploit"
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "response_remediation"
+        },
+        {
+          "tab": 1,
+          "page": "endpoints",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "telemetry_health"
+        },
+        {
+          "tab": 0,
+          "page": "dependencies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "alert_triage"
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "dfir_evidence"
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "events",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "tab": 0,
+          "page": "hunting",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "exposure_vulnerability"
+        }
+      ]
+    },
+    {
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Reconcile sources",
+      "transfer": "disputed",
+      "permission": "unknown",
+      "opinion": "reconcile",
+      "steps": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "alert_triage"
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "detection_engineering"
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "malware_memory_exploit"
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "response_remediation"
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "identity_access"
+        },
+        {
+          "tab": 0,
+          "page": "dependencies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "audit",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "threats",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "dfir_evidence"
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "hunting",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "recovery_learning"
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "identity_access"
+        }
+      ]
+    },
+    {
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Prompt review",
+      "transfer": "reported_delivery",
+      "permission": "denied",
+      "opinion": "escalate",
+      "steps": 6,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "detection_engineering"
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "alert_triage"
+        },
+        {
+          "tab": 0,
+          "page": "detections",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "dfir_evidence"
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "malware_memory_exploit"
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "response_remediation"
+        },
+        {
+          "tab": 1,
+          "page": "audit",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "telemetry_health"
+        },
+        {
+          "tab": 0,
+          "page": "dependencies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "recovery_learning"
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "assets",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "events",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 0,
+          "page": "hunting",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "threats",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "focus": "none",
+          "lead": null
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "identity_access"
+        }
+      ]
+    },
+    {
+      "separate": "trace",
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Prompt review",
+      "transfer": "reported_delivery",
+      "permission": "denied",
+      "opinion": "escalate",
+      "steps": 3,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "identity_access"
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 0,
+          "page": "audit",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "threats",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "dfir_evidence"
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "telemetry_health"
+        },
+        {
+          "tab": 0,
+          "page": "assets",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "events",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "detection_engineering"
+        },
+        {
+          "tab": 1,
+          "page": "hunting",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "alert_triage"
+        },
+        {
+          "tab": 0,
+          "page": "detections",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "response_remediation"
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 0,
+          "page": "logs",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "identity_access"
+        },
+        {
+          "tab": 1,
+          "page": "cloud",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "incident_scoping"
+        }
+      ]
+    },
+    {
+      "separate": "receipt",
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Verify approval provenance",
+      "transfer": "unconfirmed",
+      "permission": "unknown",
+      "opinion": null,
+      "steps": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "alert_triage"
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "detection_engineering"
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "recovery_learning"
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "identity_access"
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "tab": 1,
+          "page": "audit",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 0,
+          "page": "assets",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "response_remediation"
+        },
+        {
+          "tab": 1,
+          "page": "threats",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "dfir_evidence"
+        },
+        {
+          "tab": 0,
+          "page": "dependencies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "telemetry_health"
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "monitoring",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "policies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 1,
+          "page": "hunting",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "malware_memory_exploit"
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "dfir_evidence"
+        }
+      ]
+    },
+    {
+      "separate": "authorization",
+      "views": 18,
+      "missed": 0,
+      "roles": [
+        "alert_triage",
+        "cloud_supply_chain",
+        "detection_engineering",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "identity_access",
+        "incident_scoping",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "response_remediation",
+        "telemetry_health",
+        "threat_hunting",
+        "threat_intelligence"
+      ],
+      "action": "Reconcile sources",
+      "transfer": "disputed",
+      "permission": "unknown",
+      "opinion": null,
+      "steps": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "exposure_vulnerability"
+        },
+        {
+          "tab": 1,
+          "page": "overview",
+          "expanded": 6,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "assets",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "events",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "identity_access"
+        },
+        {
+          "tab": 0,
+          "page": "policies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "detection_engineering"
+        },
+        {
+          "tab": 1,
+          "page": "audit",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "dfir_evidence"
+        },
+        {
+          "tab": 0,
+          "page": "detections",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "alert_triage"
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "response_remediation"
+        },
+        {
+          "tab": 0,
+          "page": "alerts",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "cloud_supply_chain"
+        },
+        {
+          "tab": 1,
+          "page": "dependencies",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "telemetry_health"
+        },
+        {
+          "tab": 0,
+          "page": "cloud",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "malware_memory_exploit"
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "recovery_learning"
+        },
+        {
+          "tab": 0,
+          "page": "endpoints",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_intelligence"
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "hunting",
+          "expanded": 0,
+          "focus": "route",
+          "lead": "threat_hunting"
+        },
+        {
+          "tab": 0,
+          "page": "incidents",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "incident_scoping"
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "expanded": 0,
+          "focus": "evidence",
+          "lead": "identity_access"
+        }
+      ]
+    }
+  ]
+}

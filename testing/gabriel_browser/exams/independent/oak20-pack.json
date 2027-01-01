@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Imaging bench",
+        "The acquisition program left an unfamiliar block of executable code in memory."
+      ],
+      [
+        "Vendor bench",
+        "The signed image decoder reproduced the identical block when compiling its standard compression routine."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bench register",
+        "A technician copied the analyzer disk before sealing it."
+      ],
+      [
+        "Transfer record",
+        "The original checksum field is empty and the overnight custodian is unnamed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package inventory",
+        "The hosted build service replaced the signed detector driver with an unlisted binary."
+      ],
+      [
+        "Supplier report",
+        "The supplier confirmed a compromised build worker inserted the replacement to steal research data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Equipment register",
+        "A diffraction controller appears to run a release covered by a safety bulletin."
+      ],
+      [
+        "Service certificate",
+        "The manufacturer verified its installed patch and specifically excluded that build from the affected range."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Beamline office",
+        "Two sample changers reported overwritten settings sometime during the weekend."
+      ],
+      [
+        "Shift register",
+        "The last known good time varies by instrument and four adjacent units remain unchecked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Validation notebook",
+        "A revised sequence rule matched a live calibration override followed by falsified readings on the same meter."
+      ],
+      [
+        "Reference trial",
+        "An independent inquiry confirmed deliberate sabotage in that matched sequence and replay reproduced the hit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Microscope workstation",
+        "A seldom seen child of the focus utility copied unpublished images after every operator logout."
+      ],
+      [
+        "Lab inquiry",
+        "Investigators linked the child process to an intruder and recovered the stolen images from its destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instrument portal",
+        "A visiting scientist still has permission to approve centrifuge runs."
+      ],
+      [
+        "Staff directory",
+        "The appointment expired Friday but the extension request has no recorded outcome."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier digest",
+        "A spectrometer service address shares a network with a recently reported fraud site."
+      ],
+      [
+        "Routing directory",
+        "The provider hosts hundreds of unrelated sites and the report names no individual address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Metrology lab",
+        "The rebuilt balance reported a temporary offset during the planned failover drill."
+      ],
+      [
+        "Quality record",
+        "The offset matched normal warmup drift and all certified reference weights passed after stabilization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control room",
+        "Isolating the timing server would disconnect two active experiments."
+      ],
+      [
+        "Operations sheet",
+        "The alternate clock has no test record and the shutdown authority is unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instrument desk",
+        "Thirty urgent temperature warnings opened during one calibration cycle."
+      ],
+      [
+        "Dispatch record",
+        "Each was a duplicate of the certified alarm test and all carried its scheduled exercise number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory console",
+        "The audit feed went silent while the telescope kept recording spectra."
+      ],
+      [
+        "Independent recorder",
+        "A confirmed intruder deliberately disabled log forwarding and erased the local queue."
+      ]
+    ],
+    "gaps": []
+  }
+]

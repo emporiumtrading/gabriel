@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "2026-04-06T06:10:00+00:00",
+        "A high-volume print warning opened for 780 duplicate freight tags on printer LQ7 under operator 431."
+      ],
+      [
+        "2026-04-06T06:27:00+00:00",
+        "The shift supervisor verified reprint order R18 for operator 431, printer LQ7 and all 780 water-damaged tags."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-07T06:11:00+00:00",
+        "A vendor advisory covers weighbridge consoles running release 7.3 without the March correction."
+      ],
+      [
+        "2026-04-07T06:28:00+00:00",
+        "The equipment ledger records only the 7 series for the leased consoles. The lease does not specify the service level."
+      ]
+    ],
+    "gaps": [
+      "Installed build numbers and correction status"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-08T06:12:00+00:00",
+        "Dispatch confirmed a stolen session substituted bank details on carrier vouchers at the Tacoma office."
+      ],
+      [
+        "2026-04-08T06:29:00+00:00",
+        "The regional voucher ledger ties the same session to six unapproved substitutions in Boise. Reno reconciliation is still running."
+      ]
+    ],
+    "gaps": [
+      "Reno voucher reconciliation"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-09T06:13:00+00:00",
+        "The depot continuity exercise ended with the dispatch database online after a 31-minute restore."
+      ],
+      [
+        "2026-04-09T06:30:00+00:00",
+        "The exercise report records the server start but leaves shipment reconciliation and the first successful consignment time blank."
+      ]
+    ],
+    "gaps": [
+      "Business acceptance results and measured return to service"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-10T06:14:00+00:00",
+        "The terminal management console isolated seven handheld scanners and revoked their sync certificates."
+      ],
+      [
+        "2026-04-10T06:31:00+00:00",
+        "The incident commander verified the seven serial numbers and certificate identifiers against the signed containment order and its execution window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-11T06:15:00+00:00",
+        "The hosted build service replaced the base image in the refrigerated cargo application and published a new artifact."
+      ],
+      [
+        "2026-04-11T06:32:00+00:00",
+        "Release control verified the signed build provenance against approved migration C52, including builder identity and both image digests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-12T06:16:00+00:00",
+        "A retrospective fleet-wide search for route edits outside assigned shifts found a repeated stop diversion on four separate nights without a dispatch warning."
+      ],
+      [
+        "2026-04-12T06:33:00+00:00",
+        "Signed truck manifests confirm each diversion took freight to an unapproved depot. Operations verified none had a change order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-13T06:17:00+00:00",
+        "A carrier consortium bulletin identifies a parcel tracking domain by a truncated fingerprint ending in 4B91."
+      ],
+      [
+        "2026-04-13T06:34:00+00:00",
+        "An archive search returns three unrelated entries with that suffix. The bulletin mirror has no original attachment."
+      ]
+    ],
+    "gaps": [
+      "Full indicator and source confidence assessment"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-14T06:18:00+00:00",
+        "A removable drive acquired a full copy of dock camera storage under custodian 22 at the bonded warehouse."
+      ],
+      [
+        "2026-04-14T06:35:00+00:00",
+        "The signed custody register and receiving laboratory match the drive serial, image digest, custodian and time to preservation order P81."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-15T06:19:00+00:00",
+        "A captured memory image from a customs kiosk shows an unapproved module executing inside the document viewer and copying passenger documents."
+      ],
+      [
+        "2026-04-15T06:36:00+00:00",
+        "The endpoint recorder independently captured the module writing those copies into a concealed archive. The kiosk owner confirmed the files were taken without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-16T06:20:00+00:00",
+        "Harbor East showed 82 conveyor controller messages in the 06:00 interval. The inventory lists 96 controllers."
+      ],
+      [
+        "2026-04-16T06:37:00+00:00",
+        "The scheduler lists fourteen reserve lanes. Its export omits the lanes actually placed in service."
+      ]
+    ],
+    "gaps": [
+      "Active controller roster and collector delivery counters"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-17T06:21:00+00:00",
+        "A draft rule for duplicate trailer releases returned no results in a replay of last Thursday\u2019s yard events."
+      ],
+      [
+        "2026-04-17T06:38:00+00:00",
+        "The evaluation sheet gives the replay duration but leaves the number of known duplicate releases blank."
+      ]
+    ],
+    "gaps": [
+      "Labeled test events and expected matches"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-18T06:22:00+00:00",
+        "The directory recorded a freight clerk granting their own account payroll approval rights."
+      ],
+      [
+        "2026-04-18T06:39:00+00:00",
+        "The payroll access register confirms the grant took effect and the access owner rejected the request before the change."
+      ]
+    ],
+    "gaps": []
+  }
+]

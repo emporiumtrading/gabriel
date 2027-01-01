@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-10-27T07:05:00Z",
+        "The choir office asked how many mailing lists a draft tour notice may have reached."
+      ],
+      [
+        "2026-10-27T07:22:00Z",
+        "The mail service counts 34 messages that hour across all campaigns. Its summary omits subjects and list names."
+      ]
+    ],
+    "gaps": [
+      "Delivery records tied to the draft message identifier."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T07:47:00Z",
+        "After an intruder erased the dance archive, the first restore returned empty video files for 14 performances."
+      ],
+      [
+        "2026-10-27T08:04:00Z",
+        "The post-incident review confirmed every retained backup omitted the footage and the company permanently lost those recordings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T08:29:00Z",
+        "The duplicate invoice rule fired on both copies of a staged invoice in the rehearsal database."
+      ],
+      [
+        "2026-10-27T08:46:00Z",
+        "The signed validation plan authorized the replay and expected two notifications. The test harness matched both notification IDs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T09:11:00Z",
+        "The regional fraud bureau linked a collection number to a ring selling fake electricity credits."
+      ],
+      [
+        "2026-10-27T09:28:00Z",
+        "The utility\u2019s verified victim file shows two customers paid that exact number for counterfeit credits and lost their deposits."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T09:53:00Z",
+        "A priority page flagged a \u00a39,000 reversal at the theatre\u2019s normally cash-only group desk."
+      ],
+      [
+        "2026-10-27T10:10:00Z",
+        "The bank receipt matches the amount, desk and booking number on the director\u2019s signed refund order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T10:35:00Z",
+        "The service desk revoked remote sessions on three pumping station laptops and blocked their support channel."
+      ],
+      [
+        "2026-10-27T10:52:00Z",
+        "The signed drill order authorized those exact devices and actions. Gateway checks confirmed all three blocks took effect on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T11:17:00Z",
+        "The hosted rendering service lists a new subcontractor for its texture conversion jobs."
+      ],
+      [
+        "2026-10-27T11:34:00Z",
+        "The festival\u2019s release receipt identifies the main provider only. Its monthly invoice combines all processing locations."
+      ]
+    ],
+    "gaps": [
+      "Job provenance and the approved subcontractor list for this release."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T11:59:00Z",
+        "A dump from the lighting console shows a new module intercepting graphics calls in the live renderer."
+      ],
+      [
+        "2026-10-27T12:16:00Z",
+        "The signed profiling work order authorizes that module. Its in-memory code matches the vendor profiler byte for byte."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T12:41:00Z",
+        "A sealed recorder from the sound booth arrived with two identical serial labels on its case."
+      ],
+      [
+        "2026-10-27T12:58:00Z",
+        "The seizure inventory lists two recorders under one exhibit number without photographs."
+      ]
+    ],
+    "gaps": [
+      "Device serials from the original collection and individual custody receipts."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T13:23:00Z",
+        "A supplier notice covers a defect in the optional remote display board of the heat meter model installed at North Pier."
+      ],
+      [
+        "2026-10-27T13:40:00Z",
+        "The purchase invoice lists only the base meter. The facilities register omits fitted accessories."
+      ]
+    ],
+    "gaps": [
+      "On-site board inventory and firmware revision."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T14:05:00Z",
+        "The directory audit shows a temp worker added an unapproved recovery address to the curator\u2019s account."
+      ],
+      [
+        "2026-10-27T14:22:00Z",
+        "The sign-in ledger confirms a completed password reset through that address and a successful session the curator disowned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T14:47:00Z",
+        "The water meter collector audit shows a contractor disabled forwarding without permission at station 42."
+      ],
+      [
+        "2026-10-27T15:04:00Z",
+        "The station counter recorded 628 readings during the outage. The local buffer overflow report confirms all 628 were lost."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-27T15:29:00Z",
+        "A search for unusual weekend activity found six gallery kiosks with matching spikes in disk reads. None raised a warning."
+      ],
+      [
+        "2026-10-27T15:46:00Z",
+        "The maintenance calendar lists a weekend catalog refresh but gives no kiosk assignments."
+      ]
+    ],
+    "gaps": [
+      "Per-device job histories and earlier weekend activity."
+    ]
+  }
+]

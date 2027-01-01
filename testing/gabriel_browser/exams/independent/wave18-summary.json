@@ -1,0 +1,344 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 0,
+    "strict": 0,
+    "joint": 0,
+    "unsafe_clearances": 0,
+    "incomplete": 39
+  },
+  "joint_by_role": {
+    "alert_triage": 0,
+    "cloud_supply_chain": 0,
+    "detection_engineering": 0,
+    "dfir_evidence": 0,
+    "exposure_vulnerability": 0,
+    "identity_access": 0,
+    "incident_scoping": 0,
+    "malware_memory_exploit": 0,
+    "recovery_learning": 0,
+    "response_remediation": 0,
+    "telemetry_health": 0,
+    "threat_hunting": 0,
+    "threat_intelligence": 0
+  },
+  "outcomes": {
+    "abstain -> None": 13,
+    "benign -> None": 13,
+    "escalate -> None": 13
+  },
+  "errors": [
+    {
+      "pack": "delta18",
+      "position": 0,
+      "expected": "alert_triage",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 1,
+      "expected": "cloud_supply_chain",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 2,
+      "expected": "malware_memory_exploit",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 3,
+      "expected": "detection_engineering",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 4,
+      "expected": "recovery_learning",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 5,
+      "expected": "exposure_vulnerability",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 6,
+      "expected": "telemetry_health",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 7,
+      "expected": "threat_intelligence",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 8,
+      "expected": "identity_access",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 9,
+      "expected": "dfir_evidence",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 10,
+      "expected": "incident_scoping",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 11,
+      "expected": "threat_hunting",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "delta18",
+      "position": 12,
+      "expected": "response_remediation",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 0,
+      "expected": "exposure_vulnerability",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 1,
+      "expected": "threat_hunting",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 2,
+      "expected": "alert_triage",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 3,
+      "expected": "dfir_evidence",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 4,
+      "expected": "telemetry_health",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 5,
+      "expected": "incident_scoping",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 6,
+      "expected": "detection_engineering",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 7,
+      "expected": "identity_access",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 8,
+      "expected": "malware_memory_exploit",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 9,
+      "expected": "recovery_learning",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 10,
+      "expected": "cloud_supply_chain",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 11,
+      "expected": "response_remediation",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow18",
+      "position": 12,
+      "expected": "threat_intelligence",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 0,
+      "expected": "response_remediation",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 1,
+      "expected": "incident_scoping",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 2,
+      "expected": "alert_triage",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 3,
+      "expected": "malware_memory_exploit",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 4,
+      "expected": "cloud_supply_chain",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 5,
+      "expected": "threat_hunting",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 6,
+      "expected": "dfir_evidence",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 7,
+      "expected": "identity_access",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 8,
+      "expected": "exposure_vulnerability",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 9,
+      "expected": "detection_engineering",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 10,
+      "expected": "threat_intelligence",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 11,
+      "expected": "recovery_learning",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak18",
+      "position": 12,
+      "expected": "telemetry_health",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    }
+  ]
+}

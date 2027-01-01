@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Cloud audit",
+        "An unauthorized storage policy change opened the psychology research bucket to anonymous readers."
+      ],
+      [
+        "Object access log",
+        "An unaffiliated client downloaded thirty restricted interview transcripts under the new policy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response console",
+        "A quarantine request lists the campus shuttle dispatch gateway as its target."
+      ],
+      [
+        "Operations journal",
+        "The incident commander signature page is missing and the gateway never returned confirmation of its isolation state."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Logging audit",
+        "An unauthorized retention change purged the law school's entire semester of building access events."
+      ],
+      [
+        "Archive monitor",
+        "Independent counts confirm all retained copies were deleted and the audit team lost its only record of entries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Software inventory",
+        "A prohibited downgrade removed the security patch from the student housing kiosk fleet."
+      ],
+      [
+        "Vendor incident report",
+        "The vendor confirmed exploitation of the reintroduced flaw on two kiosks and unauthorized disclosure of resident records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Triage dashboard",
+        "The student radio station's priority alert was downgraded and closed as a duplicate."
+      ],
+      [
+        "Escalation register",
+        "The parent ticket link is broken and the on-call archive has no record of who received the original page."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case timeline",
+        "The arts lab incident was initially confined to one shared workstation based on the first hour of records."
+      ],
+      [
+        "Asset register",
+        "Two consoles share its recorded address and the address assignment history for that hour is missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery report",
+        "The student clinic restored the scheduling service from a trusted snapshot during a planned resilience test."
+      ],
+      [
+        "Service owner",
+        "The approved recovery checklist passed every integrity and appointment reconciliation check and seven days of monitoring showed no recurrence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campaign feed",
+        "A regional phishing bulletin associates a shared mail relay with a scholarship scam."
+      ],
+      [
+        "Provider report",
+        "The relay serves many tenants and the provider could not attribute the university's traffic to any particular sender."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile analysis",
+        "A recovered memory sample from the library catalogue process contained an unapproved file encryptor."
+      ],
+      [
+        "Laboratory replay",
+        "The isolated sample reproduced the destructive encryption that rendered the library's original index files unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection tests",
+        "A revised correlation rule skipped failed logins from the training tenant during orientation."
+      ],
+      [
+        "Rule approval",
+        "The signed exception names that tenant and week only and boundary tests confirmed every production case still matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A visiting lecturer received temporary marking privileges for statistics section B."
+      ],
+      [
+        "Department audit",
+        "The chair authorized exactly that section and the access log verifies only assigned marking activity and automatic expiry at noon."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior hunt",
+        "A language lab editor spawned an unfamiliar transcription utility across fourteen desktops after classes."
+      ],
+      [
+        "Lab manifest",
+        "The instructor approved the exact executable and all fourteen devices for the evening exercise and execution traces matched the plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic intake",
+        "The exam office submitted a disk image with a creation time ninety minutes before seizure."
+      ],
+      [
+        "Custody sheet",
+        "The examiner omitted the source clock offset and the initial acquisition hash is unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

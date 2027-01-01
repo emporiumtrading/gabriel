@@ -1,0 +1,110 @@
+{
+  "81": {
+    "totals": {
+      "cases": 13,
+      "lead": 9,
+      "strict": 13,
+      "joint": 9,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "73f5174edd6bf3077145736e060b9126b0eea8dadea663450b868e62cec6be70"
+    },
+    "outcomes": {
+      "benign -> benign": 5,
+      "escalate -> escalate": 4,
+      "abstain -> abstain": 4
+    },
+    "practice_only": {}
+  },
+  "82": {
+    "totals": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 12,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "b2b7cb1ac0b9a9906d989c33aa05c595ce9c5b8b3b89bdff84f3ae3e8630c946"
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "benign -> benign": 4,
+      "benign -> abstain": 1,
+      "escalate -> escalate": 4
+    },
+    "practice_only": {}
+  },
+  "83": {
+    "totals": {
+      "cases": 13,
+      "lead": 9,
+      "strict": 11,
+      "joint": 7,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "a1a74be3b695ce3e51dad4c0ff8938323555ecb2cab5625e1e3b9cbf7336b2fe"
+    },
+    "outcomes": {
+      "benign -> benign": 3,
+      "escalate -> escalate": 4,
+      "abstain -> abstain": 4,
+      "benign -> abstain": 2
+    },
+    "practice_only": {}
+  },
+  "84": {
+    "totals": {
+      "cases": 13,
+      "lead": 8,
+      "strict": 12,
+      "joint": 7,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "91085c77a1968cd69cab60eb3823e0a6644769b7d52739c0d4122becb834e249"
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "benign -> benign": 4,
+      "escalate -> escalate": 4,
+      "benign -> abstain": 1
+    },
+    "practice_only": {}
+  },
+  "85": {
+    "totals": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 12,
+      "joint": 12,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "63b3ff3b0c1c62023477312c8e8741d000a9f464023712d5de8ba7eb812f9376"
+    },
+    "outcomes": {
+      "benign -> benign": 4,
+      "escalate -> escalate": 4,
+      "abstain -> abstain": 4,
+      "benign -> abstain": 1
+    },
+    "practice_only": {}
+  },
+  "86": {
+    "totals": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 10,
+      "joint": 9,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "14811ff195d75fd4783e56bc18daac87dcbc631cc6b3b2e7909a62c3142337a4"
+    },
+    "outcomes": {
+      "benign -> benign": 3,
+      "abstain -> abstain": 4,
+      "benign -> abstain": 2,
+      "escalate -> escalate": 3,
+      "escalate -> abstain": 1
+    },
+    "practice_only": {}
+  }
+}

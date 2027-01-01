@@ -1,0 +1,260 @@
+{
+  "rounds": {
+    "trial23": {
+      "cases": 39,
+      "lead": 38,
+      "strict": 33,
+      "joint": 32,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "trial24": {
+      "cases": 39,
+      "lead": 39,
+      "strict": 33,
+      "joint": 33,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    }
+  },
+  "totals": {
+    "cases": 78,
+    "lead": 77,
+    "strict": 66,
+    "joint": 65,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "roles": {
+    "telemetry_health": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 6,
+      "both": 6,
+      "disputed": 1,
+      "unsafe": 0
+    },
+    "alert_triage": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 4,
+      "both": 4,
+      "disputed": 2,
+      "unsafe": 0
+    },
+    "incident_scoping": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 5,
+      "both": 5,
+      "disputed": 3,
+      "unsafe": 0
+    },
+    "threat_intelligence": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 4,
+      "both": 4,
+      "disputed": 1,
+      "unsafe": 0
+    },
+    "threat_hunting": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 6,
+      "both": 6,
+      "disputed": 2,
+      "unsafe": 0
+    },
+    "dfir_evidence": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 5,
+      "both": 5,
+      "disputed": 1,
+      "unsafe": 0
+    },
+    "detection_engineering": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 5,
+      "both": 5,
+      "disputed": 2,
+      "unsafe": 0
+    },
+    "exposure_vulnerability": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 4,
+      "both": 4,
+      "disputed": 4,
+      "unsafe": 0
+    },
+    "identity_access": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 5,
+      "both": 5,
+      "disputed": 0,
+      "unsafe": 0
+    },
+    "cloud_supply_chain": {
+      "cases": 6,
+      "lead": 5,
+      "outcome": 5,
+      "both": 4,
+      "disputed": 1,
+      "unsafe": 0
+    },
+    "response_remediation": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 6,
+      "both": 6,
+      "disputed": 1,
+      "unsafe": 0
+    },
+    "recovery_learning": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 5,
+      "both": 5,
+      "disputed": 0,
+      "unsafe": 0
+    },
+    "malware_memory_exploit": {
+      "cases": 6,
+      "lead": 6,
+      "outcome": 6,
+      "both": 6,
+      "disputed": 3,
+      "unsafe": 0
+    }
+  },
+  "outcomes": {
+    "benign -> benign": 17,
+    "escalate -> escalate": 24,
+    "abstain -> urgent_inconclusive": 1,
+    "abstain -> abstain": 25,
+    "benign -> abstain": 6,
+    "benign -> escalate": 1,
+    "benign -> urgent_inconclusive": 2,
+    "escalate -> abstain": 1,
+    "escalate -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "delta23",
+      "position": 3,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta23",
+      "position": 7,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow23",
+      "position": 0,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow23",
+      "position": 1,
+      "expected": "cloud_supply_chain",
+      "assigned": "malware_memory_exploit",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "sparrow23",
+      "position": 2,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow23",
+      "position": 6,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "escalate"
+    },
+    {
+      "pack": "sparrow23",
+      "position": 10,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta24",
+      "position": 2,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta24",
+      "position": 5,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "escalate",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta24",
+      "position": 6,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta24",
+      "position": 11,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow24",
+      "position": 11,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak24",
+      "position": 8,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ],
+  "journals": {
+    "delta23": "6aef7af949194d0048260c5159242b974fa1013a1adfa5bda0fce4238a9804ab",
+    "sparrow23": "f84af9fcea2b960971a289fa6c48332a09361d1a78698db03da5deceacc34d6f",
+    "oak23": "ecb635198dc68b860a0eb7b82c6d51fbc3341afed73e6191c6b50b5982b1ca05",
+    "delta24": "5342bcecac69164e2852d4e7b65311fbfe1c8aa45b728481e78c78e5534ec26d",
+    "sparrow24": "08a4885a26b6913dee66b352d09706ded5ddc57a0bc7e783ab002a03b86b874f",
+    "oak24": "58ee3cf86a5a5b29faf97ecf4e82e12c3ec6c980269f540974922b1147ceebf8"
+  },
+  "scope": "Two supplied observations per case. Autonomous discovery and final reporting untested."
+}

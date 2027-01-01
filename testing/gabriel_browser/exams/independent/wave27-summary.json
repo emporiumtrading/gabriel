@@ -1,0 +1,108 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 30,
+    "joint": 30,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 1,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 3,
+    "dfir_evidence": 1,
+    "exposure_vulnerability": 2,
+    "identity_access": 2,
+    "incident_scoping": 3,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 3,
+    "response_remediation": 1,
+    "telemetry_health": 2,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "escalate -> escalate": 13,
+    "abstain -> urgent_inconclusive": 4,
+    "abstain -> abstain": 8,
+    "benign -> benign": 9,
+    "benign -> abstain": 3,
+    "benign -> urgent_inconclusive": 1,
+    "abstain -> escalate": 1
+  },
+  "errors": [
+    {
+      "pack": "delta27",
+      "position": 1,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta27",
+      "position": 9,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow27",
+      "position": 3,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow27",
+      "position": 7,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow27",
+      "position": 11,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak27",
+      "position": 0,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak27",
+      "position": 2,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak27",
+      "position": 3,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak27",
+      "position": 11,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "abstain",
+      "decision": "escalate"
+    }
+  ]
+}

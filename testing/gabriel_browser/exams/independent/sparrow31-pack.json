@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An insider admitted tampering with weld alarm rule W18 to hide unauthorized overrides."
+      ],
+      [
+        "Regression replay",
+        "The signed baseline caught all six confirmed overrides while the altered revision missed all six."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry exchange",
+        "Three fabricators traced stolen tooling deposits to the counterfeit supplier portal dies-order.invalid."
+      ],
+      [
+        "Registrar findings",
+        "The fraud ring still controlled that exact domain when it collected this plant's diverted payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "An impersonator persuaded support to replace the toolroom supervisor's authentication factor with device D38."
+      ],
+      [
+        "Session journal",
+        "D38 approved session A59 and the impostor granted himself unauthorized production scheduling rights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build attestation",
+        "The container for the scrap dashboard added a second spreadsheet library in release B19."
+      ],
+      [
+        "Component register",
+        "The approved export feature lists that exact dependency and the deployed digest matches its signed manifest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Zone monitor",
+        "Only the cutting and bending cells moved to standby networking from 09:00Z to 09:14Z."
+      ],
+      [
+        "Operations ticket",
+        "Approved redundancy trial FT19 specified those two cells and precisely that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore log",
+        "The die inventory database returned status=online after an unexplained shutdown and snapshot restore."
+      ],
+      [
+        "Acceptance form",
+        "The sole recorded check was a successful connection with no comparison against trusted stock totals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Plant operations",
+        "An engineer proposed isolating gateway GW8 after intermittent outbound traffic spikes."
+      ],
+      [
+        "Dependency map",
+        "The drawings disagree on whether the emergency intercom also depends on GW8."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "The stamping console contains an unnamed executable region with 12 KiB of compressed data."
+      ],
+      [
+        "Collection report",
+        "Only two middle pages survived the interrupted capture and no backing file was recovered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Two pages for robot cell R6 share a title but only ticket 407 carries the critical flag."
+      ],
+      [
+        "Notification archive",
+        "The export has null event references and no escalation history for either page."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process events",
+        "On metrology-12 the gauge client spawned a new child process once per inspected shaft."
+      ],
+      [
+        "Reference bench",
+        "Approved plug-in G81 reproduced the identical executable hash and parent relationship on each measurement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "Press line 4 reported ingest_lag=720s during historian certificate renewal CH212."
+      ],
+      [
+        "Broker receipts",
+        "The authorized renewal queued offsets 3104 through 3560 and all 457 records arrived in order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "The fictional CutView console still advertises release 5.1 on every laser workstation."
+      ],
+      [
+        "Vendor receipt",
+        "All affected serials have the verified 5.1-R8 repair that leaves the display version unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "The CNC workstation image for exhibit M17 failed its signed acquisition hash after checkout by custodian C52."
+      ],
+      [
+        "Independent audit",
+        "C52 admitted replacing M17 with a clean disk image to conceal theft of tool drawings."
+      ]
+    ],
+    "gaps": []
+  }
+]

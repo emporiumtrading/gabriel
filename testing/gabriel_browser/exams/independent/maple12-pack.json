@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Wardrobe workstation trace",
+        "The embroidery previewer repeatedly launched a hidden recorder when designers opened bids."
+      ],
+      [
+        "Desktop team",
+        "They found stolen bid screenshots in the recorder's outbox and ruled out approved capture tools."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pattern export rule",
+        "The editor shows a proposed change from matching both fields to matching either one."
+      ],
+      [
+        "Build notebook",
+        "The last recorded replay predates the edit and the deployed revision is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mill restart drill",
+        "The rebuilt spool scheduler issued a second completion notice for each practice order."
+      ],
+      [
+        "Exercise review",
+        "The documented replay reproduced those notices and reconciled every spool with the clean baseline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fabric exchange bulletin",
+        "A scarf wholesaler reported a lookalike domain without listing its address."
+      ],
+      [
+        "Mill correspondence",
+        "The only surviving reference to our visitor is a shortened trading name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cutting room timeline",
+        "Between noon and 12:14 an intruder erased job sheets on three cutters."
+      ],
+      [
+        "Spinning room supervisor",
+        "A fourth machine across the hall displayed the same extortion demand at 12:18."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Finishing room switchboard",
+        "Disconnecting the packing desk may also disconnect the dryer controls."
+      ],
+      [
+        "Duty engineer",
+        "The wiring diagram is obsolete and nobody has established what caused the interruption."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample room register",
+        "A disk image bears two different spindle station numbers."
+      ],
+      [
+        "Transfer slip",
+        "The original seal number and the first custodian's signature are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Swatch viewer memory",
+        "A foreign module held copies of private design notes alongside an extortion message."
+      ],
+      [
+        "Isolated sample run",
+        "The module encrypted fresh test patterns and demanded payment for their return."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dye desk queue",
+        "A single low severity warning grouped eleven dye order diversions as duplicates."
+      ],
+      [
+        "Carrier dispute desk",
+        "Eleven distinct shipments reached a fraudulent consignee using forged instructions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Weaving floor collector",
+        "Loom logs arrived twenty minutes late during the scheduled buffer test."
+      ],
+      [
+        "Shift counter",
+        "Every sequence number arrived once and delivery resumed at the planned cutoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Thread ordering build",
+        "A new color conversion dependency appeared in the hosted build."
+      ],
+      [
+        "Release ledger",
+        "The package digest and publisher match the signed addition approved for the spring palette."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Weave planner inventory",
+        "A warning named the retired build on the jacquard console."
+      ],
+      [
+        "Maintenance inspection",
+        "The running binary matches the vendor's corrected release and the retired build exists only on the inventory printout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mill sign-in history",
+        "A new phone approved the foreman's login and the session granted payroll privileges."
+      ],
+      [
+        "Foreman interview",
+        "He was locked out after a caller tricked him into approving a phone change."
+      ]
+    ],
+    "gaps": []
+  }
+]

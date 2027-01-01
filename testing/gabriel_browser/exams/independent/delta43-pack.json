@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Acquisition system audit",
+        "A temporary cataloging entitlement granted write access to the confidential purchase ceiling. Three updates committed under the inherited grant."
+      ],
+      [
+        "Purchasing manager",
+        "Catalogers have no authority to set ceilings. All three changes raised the approved limits without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gallery website deployment",
+        "A new storage origin appears in the object delivery configuration. The deployment record binds it to the public thumbnail collection only."
+      ],
+      [
+        "Digital curator",
+        "I matched the origin to our approved image migration. The published inventory contains only cleared thumbnails and the access policy matches the change request."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive workstation response",
+        "The endpoint service reported peripheral isolation requested at 16:08. The machine powered down before the completion event."
+      ],
+      [
+        "Shift lead",
+        "The workstation is in locked storage. We cannot verify whether the attached scanner was isolated before shutdown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Projection server RAM image",
+        "A foreign module retained a sequence of screen captures of confidential conservation notes. Its live worker stack records capture activity during a private review."
+      ],
+      [
+        "Forensic examiner",
+        "I matched the frames to the private session. The module recorded the meeting without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection alert regression",
+        "The active rule ignored all nine test events for unapproved object disposals after a change to its collection filter. The signed baseline detected all nine."
+      ],
+      [
+        "Control owner",
+        "The filter change was unauthorized. I replayed two genuine unauthorized disposals from yesterday and confirmed the altered rule suppressed both warnings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection database restore",
+        "The verifier reported 54 fewer standalone records after rebuilding the multilingual index."
+      ],
+      [
+        "Records manager",
+        "All 54 are translations now nested under their originals. Every source identifier and text field matched, and the full search acceptance suite passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Art trade bulletin",
+        "A counterfeit valuation service used a certificate also recorded on a defunct exhibition microsite."
+      ],
+      [
+        "Research desk",
+        "The certificate covered many unrelated tenants. Neither the bulletin nor the hosting archive attributes the old microsite to the fraud operation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit security inbox",
+        "An old display cabinet warning entered the facilities queue twice under different floor numbers. Both tickets are closed."
+      ],
+      [
+        "Duty supervisor",
+        "The case was empty and dismounted. We lack the old floor mapping needed to tell whether one or two teams should have received the warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit vault audit",
+        "The sole retained copy of a disputed provenance interview was erased during an evidence hold. Storage records show an interactive deletion."
+      ],
+      [
+        "Custodian statement",
+        "The hold was active and nobody had approval to dispose of the recording. I verified that the exhibit is gone from the vault."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audioguide fleet scanner",
+        "Four stored handsets report a firmware family subject to a correction only on boards with the original audio controller."
+      ],
+      [
+        "Repair desk",
+        "Board replacements were recorded by carton. I cannot establish which controller is in these four inactive handsets."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Loan register history",
+        "Unauthorized edits to return dates first appeared at 08:11 in decorative arts and ended at 08:26 in ceramics. The journal contains 19 changed loan numbers."
+      ],
+      [
+        "Registrar review",
+        "All 19 changes violated signed agreements. I checked the remaining departments and found no other altered dates during the loan cycle."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Longitudinal gallery query",
+        "A six-month search for atypical movement found the same sequence of occupancy events every third Tuesday across four closed galleries."
+      ],
+      [
+        "Building engineer",
+        "The scheduled sensor walk accounts for each event down to the room and minute. No movement falls outside the approved inspection path."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Museum climate logger",
+        "Gallery queue: 242 transmissions, 240 new rows, 2 duplicate acknowledgments after radio handover."
+      ],
+      [
+        "Collections technician",
+        "I matched the two retries to earlier receipts. All 240 unique readings are present for the hour and none arrived late."
+      ]
+    ],
+    "gaps": []
+  }
+]

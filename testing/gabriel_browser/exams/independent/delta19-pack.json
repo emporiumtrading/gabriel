@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Watch list",
+        "A lift contractor's web address appeared in an overseas fraud circular."
+      ],
+      [
+        "Issuing bureau",
+        "A correction identifies a transcription error and clears the contractor's exact address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bench report",
+        "An unknown module in the lobby tablet's memory captured screen images every minute."
+      ],
+      [
+        "Equipment maker",
+        "Its signed accessibility magnifier produced identical snapshots on a factory tablet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Caretaker workstation",
+        "A rarely seen utility runs beneath the floor plan editor each Friday."
+      ],
+      [
+        "Comparison group",
+        "No other workstation has the Friday drawing assignment needed to reproduce the pattern."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter gateway",
+        "The west wing sent no audit records between the two boiler checks."
+      ],
+      [
+        "Collector console",
+        "The last heartbeat predates the silence and the delivery queue cannot be read."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit ledger",
+        "The image of the door controller appears to predate its collection by one hour."
+      ],
+      [
+        "Examiner notes",
+        "The documented daylight saving offset reconciles both times and the sealed copy matches the original digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A locksmith retained weekend entry rights after the standard contract ended."
+      ],
+      [
+        "Signed extension",
+        "The property manager approved those exact hours and the badge expired at the agreed cutoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration log",
+        "The same extortion note returned after both rebuilds of the lease archive."
+      ],
+      [
+        "Tenant office",
+        "The extortionist supplied a private lease created only after the second rebuild."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Facilities desk",
+        "Six dismissed badge cloning warnings share a single card number."
+      ],
+      [
+        "Reception",
+        "Guards seized a forged copy during a break-in and requested urgent escalation of all six notices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Plant supervisor",
+        "An intruder is deleting service tickets and stopping the affected link would interrupt lift calls."
+      ],
+      [
+        "Control room",
+        "Staff witnessed the deletions and authorized disconnection once the backup phone became available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Building diary",
+        "An unexplained change to tenant notices may extend beyond the east lobby."
+      ],
+      [
+        "Screen inventory",
+        "The remaining displays lack a history showing when or where that wording appeared."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quality check",
+        "A rule joining payments by tower misses confirmed invoice diversions spanning two towers."
+      ],
+      [
+        "Bank reconciliation",
+        "The fraudster collected both rerouted cleaning payments omitted from the replay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Deployment record",
+        "A rooftop monitoring package now pulls a library from a different repository."
+      ],
+      [
+        "Supplier manifest",
+        "The current edition gives no origin or checksum for that component."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance bulletin",
+        "The installed visitor terminal release lacks the fix for a documented disclosure defect."
+      ],
+      [
+        "Vendor case",
+        "Investigators confirmed a thief used that defect to steal this building's visitor list."
+      ]
+    ],
+    "gaps": []
+  }
+]

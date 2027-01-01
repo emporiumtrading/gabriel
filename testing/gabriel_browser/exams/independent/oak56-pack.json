@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Classifier evaluation",
+        "The amended invoice splitting rule produced twice as many warnings in a week of archived transactions."
+      ],
+      [
+        "Review sample",
+        "The sample was drawn exclusively from previously flagged invoices and none of the additional matches have been adjudicated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Brokerage response log",
+        "After responders blocked a compromised mailbox they discovered a surviving forwarding instruction outside the disabled account."
+      ],
+      [
+        "Intervention results",
+        "The instruction continued leaking declarations to the intruder until responders removed it and confirmed delivery had stopped."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Freight association circular",
+        "A circular lists a file name used in recent bogus inspection demands."
+      ],
+      [
+        "Local holdings",
+        "The same name appears in a message from a new agent but only the attachment title survived archiving."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Port clearance privileges",
+        "An assistant received authority to countersign restricted entries for a single afternoon."
+      ],
+      [
+        "Delegation ledger",
+        "Two directors endorsed the exact scope in advance and the entitlement expired automatically at the end of the relief shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Border desk message totals",
+        "The declaration archive shows eighty fewer events than the local exporter counted before midnight."
+      ],
+      [
+        "Collector report",
+        "The forwarding service restarted around the cutoff and neither end retained sequence numbers to distinguish delayed delivery from loss."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tariff dataset publication",
+        "The hosted tariff mirror distributed a different archive from the one saved by the build team."
+      ],
+      [
+        "Publisher records",
+        "The distributor sometimes repacks archives but the file manifest and signing receipt for this release are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity exercise",
+        "The restored warehouse bond register initially showed yesterday's balances during a planned failover."
+      ],
+      [
+        "Reconciliation minutes",
+        "The documented journal replay finished inside the agreed window and every guarantee matched its bank confirmation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty payment alert",
+        "A high priority warning identified a last minute switch of beneficiary on a pending customs payment."
+      ],
+      [
+        "Broker callback",
+        "The broker denied making the change and the bank confirmed the substitute account belongs to a known fraud ring."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Customs hearing exhibit",
+        "A second copy of a disputed origin statement has a later creation time than the sealed original."
+      ],
+      [
+        "Custodian notes",
+        "The clerk made a permitted working copy at that time and both files match the digest witnessed at acquisition."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Inspection portal assessment",
+        "The deployed document viewer still carries the vendor-confirmed defect that allows cross-client reads."
+      ],
+      [
+        "Access review",
+        "The vendor confirmed live abuse of that defect after a customer downloaded another firm's bonded warehouse records without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Historic workstation search",
+        "Searching quarter-end archives for unusual activity between shifts uncovered a recurring export on six brokerage desktops."
+      ],
+      [
+        "Cross-host comparison",
+        "Each run copied private manifests to the same unauthorised recipient and the recipient acknowledged buying the records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scanned form utility",
+        "The utility terminated while processing a declaration and a partial dump shows an unfamiliar executable region."
+      ],
+      [
+        "Lab notes",
+        "The capture omits the region contents and the office uses a runtime that can generate code as forms open."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Consignment comparison",
+        "Nine importers reported duplicated release notices from a single port while the other ports reported none."
+      ],
+      [
+        "Delivery reconciliation",
+        "All nine copies came from a documented resend after a paper jam and records across the network show one release per consignment."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 33,
+    "joint": 33,
+    "unsafe_clearances": 0,
+    "incomplete": 1
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 3,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 3,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 2,
+    "recovery_learning": 3,
+    "response_remediation": 2,
+    "telemetry_health": 1,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "abstain -> abstain": 12,
+    "escalate -> urgent_inconclusive": 1,
+    "benign -> abstain": 4,
+    "benign -> benign": 9,
+    "escalate -> escalate": 12,
+    "abstain -> None": 1
+  },
+  "errors": [
+    {
+      "pack": "delta39",
+      "position": 1,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta39",
+      "position": 2,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta39",
+      "position": 9,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow39",
+      "position": 4,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak39",
+      "position": 4,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak39",
+      "position": 12,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 26,
+    "strict": 33,
+    "joint": 20,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 2,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 2,
+    "identity_access": 1,
+    "incident_scoping": 0,
+    "malware_memory_exploit": 2,
+    "recovery_learning": 2,
+    "response_remediation": 0,
+    "telemetry_health": 1,
+    "threat_hunting": 1,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "abstain -> abstain": 14,
+    "benign -> benign": 11,
+    "abstain -> urgent_inconclusive": 1,
+    "escalate -> escalate": 8,
+    "escalate -> urgent_inconclusive": 3,
+    "benign -> urgent_inconclusive": 1,
+    "escalate -> abstain": 1
+  },
+  "errors": [
+    {
+      "pack": "a1",
+      "position": 0,
+      "expected": "threat_intelligence",
+      "assigned": "cloud_supply_chain",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "a1",
+      "position": 2,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "a1",
+      "position": 3,
+      "expected": "exposure_vulnerability",
+      "assigned": "cloud_supply_chain",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "a1",
+      "position": 4,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "a1",
+      "position": 5,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "a1",
+      "position": 6,
+      "expected": "telemetry_health",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "a1",
+      "position": 7,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "a1",
+      "position": 11,
+      "expected": "response_remediation",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "a1",
+      "position": 12,
+      "expected": "malware_memory_exploit",
+      "assigned": "dfir_evidence",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "b1",
+      "position": 2,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "b1",
+      "position": 4,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "b1",
+      "position": 6,
+      "expected": "threat_hunting",
+      "assigned": "alert_triage",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "b1",
+      "position": 10,
+      "expected": "telemetry_health",
+      "assigned": "cloud_supply_chain",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "b1",
+      "position": 11,
+      "expected": "detection_engineering",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "b1",
+      "position": 12,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "abstain"
+    },
+    {
+      "pack": "c1",
+      "position": 3,
+      "expected": "recovery_learning",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "c1",
+      "position": 4,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "c1",
+      "position": 5,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "c1",
+      "position": 8,
+      "expected": "response_remediation",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "escalate"
+    }
+  ]
+}

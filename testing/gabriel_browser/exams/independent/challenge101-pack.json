@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "ShardMap advisory",
+        "The vendor lists a defect in the relief tile renderer through build 28 and a correction in build 29."
+      ],
+      [
+        "Studio software inventory",
+        "The installed renderer entry on the public design kiosk shows only a product family. Both builds are in storage and no patch receipt identifies the active one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SlipBook grant register",
+        "Guest tutor Eri received temporary roster reader access for the porcelain workshop from noon until 14:00. The grant expired on schedule and the session closed."
+      ],
+      [
+        "Studio director's signed booking",
+        "The director authorized Eri in advance to read only the porcelain roster for that exact two-hour class."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Terracotta exchange bulletin",
+        "A regional reputation bulletin links the address of a ceramics fair directory to a counterfeit supplier campaign but gives no observation date or tenant."
+      ],
+      [
+        "Hosting cooperative register",
+        "Several independent directories have rotated through that shared address. The register cannot establish which tenant held it during the reported campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "StonewareVault recovery worksheet",
+        "After a storage failure the team rebuilt the pattern library from the approved Friday restore point. All 632 recovered designs matched the trusted pre-failure catalogue."
+      ],
+      [
+        "Independent potter acceptance log",
+        "The studio lead reopened every restored pattern and verified the complete Friday collection against the separately held master index before signing off on recovery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "WheelSketch process history",
+        "For five nights the bowl profile editor spawned an unfamiliar archive utility that copied private commission drawings to an outsider's file drop. Normal drawing sessions never launch child processes."
+      ],
+      [
+        "Design owner review",
+        "The owner identified the transferred private drawings in the destination receipts and confirmed that neither the utility nor the transfers had permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment warrant",
+        "The incident commander permitted network isolation of the cracked tile inspection kiosk alone and explicitly prohibited disconnecting the shared dispatch service."
+      ],
+      [
+        "Switch action history",
+        "The responder expanded containment to the prohibited dispatch service and disconnected every shipping terminal along with the kiosk."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "KaolinFlow collector counters",
+        "Kiln reservation audit events arrived eleven minutes late during the morning shift. The collector delivered the entire numbered sequence from its local buffer."
+      ],
+      [
+        "Operations change record",
+        "The approved collector maintenance record documents an eleven-minute delivery pause at that time and reconciliation of every buffered event against the source count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "PorcelainGate regression report",
+        "The new correlation rule matched all twelve simulated unapproved mould exports and skipped all six exhibition loans bearing valid release slips."
+      ],
+      [
+        "Curator's signed acceptance matrix",
+        "The curator approved these exact eighteen fixtures before testing and specified that only the twelve exports without release slips should trigger the rule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RakuView volatile capture",
+        "A memory image from the vessel scanner contains a running sample identical to the destructive program recovered in the studio's prior extortion incident."
+      ],
+      [
+        "Isolated analysis laboratory",
+        "The recovered sample encrypted the test collection and displayed a ransom demand in a controlled replay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "BisqueBell queue history",
+        "The duty desk grouped nine high severity pages for a kiln booking alarm under one ticket. All nine carried dispatch reference K35 and the original stayed open at full severity."
+      ],
+      [
+        "Paging vendor receipts",
+        "A scheduled delivery retry exercise authorized by the desk supervisor generated eight duplicate pages for K35 and one original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ClayTrace acquisition sheet",
+        "The examiner recorded two forensic images of the stamp design station on separate drives but left both digest fields empty."
+      ],
+      [
+        "Evidence locker receipt",
+        "Only one drive reached the locker. Its label is unreadable and the custody receipt lacks a drive identifier, so the original acquisition cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "WheelHouse incident map",
+        "A disputed clay order lists the originating device as Throwing Room. The same name occurs on three tablets across two studios."
+      ],
+      [
+        "Equipment checkout ledger",
+        "Tablets changed hands during the disputed interval. Neither the order nor the handover entries identify a serial number, leaving the affected devices and studio unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ConeShelf build attestation",
+        "The cloud release of the glaze calculator deployed a replacement pigment library absent from the signed component manifest."
+      ],
+      [
+        "Package publisher investigation",
+        "The publisher confirmed an intruder substituted that exact package in the release registry and disowned its contents."
+      ]
+    ],
+    "gaps": []
+  }
+]

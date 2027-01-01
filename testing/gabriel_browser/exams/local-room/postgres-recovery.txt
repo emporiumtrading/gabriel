@@ -1,0 +1,22 @@
+Generated offline exercise on PostgreSQL 17.9 with Python 3.12
+Three fresh application processes and two PostgreSQL restarts per pass
+Local model pass
+Recorded four observations after 67 migrations
+Unrelated case received neither the question nor the report
+Explicit investigation memory opt-out passed
+Model selected threat hunting, then evidence review after the audit
+Reopened question, fresh approval and immutable original report passed
+Performance test remained isolated despite memory request
+Latest resolution survived second restart and wrong-key export was rejected
+Checked 28 encrypted objects for raw generated identifiers
+PostgreSQL and application restart passed
+
+Rules-only pass
+Recorded four observations after 67 migrations
+Unrelated case received neither the question nor the report
+Explicit investigation memory opt-out passed
+Reopened question, fresh approval and immutable original report passed
+Performance test remained isolated despite memory request
+Latest resolution survived second restart and wrong-key export was rejected
+Checked 28 encrypted objects for raw generated identifiers
+PostgreSQL and application restart passed

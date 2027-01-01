@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Vaultline collector",
+        "The collector last acknowledged a batch of roof model audit events at noon. Its clock continued to report in."
+      ],
+      [
+        "Studio relay",
+        "The relay discarded its local delivery receipts during rotation. We cannot tell whether the roof editor produced any later events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloister restoration checks",
+        "The rebuilt courtyard model passed handover checks. An hour later the same protected drainage layers lost in the original incident were deleted again from the restored copy."
+      ],
+      [
+        "Project custodian",
+        "The custodian compared the handover export with the live copy, confirmed the renewed loss and denied authorizing any edits after recovery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cornice reputation desk",
+        "A domain flagged in an old impersonation bulletin now serves the studio's regional brick catalogue. The bulletin issuer confirmed the listing expired after ownership changed."
+      ],
+      [
+        "Materials consortium",
+        "The consortium verified its acquisition of that domain and matched the studio's requests to its contracted catalogue service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Oriel memory examiner",
+        "A partial memory capture from the perspective renderer contains an unidentified executable fragment. The pages identifying its owner were absent."
+      ],
+      [
+        "Graphics laboratory",
+        "The renderer can generate code in memory during previews. The lab lacks a matching sample or complete capture to establish the fragment's origin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Arcwell project history",
+        "Between 09:12 and 09:19 the same editing session erased the structural grids in both annex models. The central pavilion retained its grids."
+      ],
+      [
+        "Structural design office",
+        "Both annex leads confirmed the missing grids against their survey prints and repudiated both deletions. The pavilion team verified its layout was intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Plinth evidence intake",
+        "Two disk images of the facade modeller arrived under one exhibit number with different acquisition times and different checksums."
+      ],
+      [
+        "Courier register",
+        "The handover sheet records a single unmarked drive. Neither image can be traced to a particular acquisition or custodian."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lantern alert desk",
+        "The queue grouped sixty identical drawing release warnings into one ticket under the approved duplicate policy. All carried the same release identifier."
+      ],
+      [
+        "Print room register",
+        "The operator issued a single approved sixty-sheet permit set under that identifier. Each sheet generated one warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Spandrel workstation survey",
+        "Only the competition team's drafting stations showed a dimensioning tool launching a file archiver after each drawing save. The resulting bundles contained sealed competition entries."
+      ],
+      [
+        "Design security office",
+        "Investigators found those bundles on a personal share. The competition director confirmed that no archiving tool or transfer of sealed entries was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tracery network console",
+        "The incident team isolated the model exchange server for twenty minutes while leaving the plotting service connected."
+      ],
+      [
+        "Continuity coordinator",
+        "The approved containment exercise specified that server and interval. The coordinator witnessed the isolation and confirmed the required printing exception and timely reconnection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fenestral build service",
+        "A new glass shading library appeared in the hosted daylight modeller's component inventory during the evening build."
+      ],
+      [
+        "Release assurance",
+        "The signed supplier manifest and the approved dependency change both specify that exact library digest for the evening release. The deployed inventory matched in full."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Soffit inventory report",
+        "The studio's section viewer was flagged as obsolete because its splash screen still showed the original release number."
+      ],
+      [
+        "Vendor support ledger",
+        "The vendor matched every installed binary digest to its supported maintenance build containing the required fix and confirmed that this build retains the old splash screen."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lintel rule test",
+        "The revised correlation rule emitted no warning for a single floor plan published twice in the test studio."
+      ],
+      [
+        "Detection review board",
+        "The approved rule counts distinct floor plans. Independent replay of the same fixture stayed quiet and adding a second distinct plan triggered the expected warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bayform access history",
+        "A departed consultant's account regained administrator privileges and used them to remove the project owners from the tower workspace."
+      ],
+      [
+        "Practice director",
+        "The director confirmed the owners lost access and explicitly denied approving either the consultant's reinstatement or the removals."
+      ]
+    ],
+    "gaps": []
+  }
+]

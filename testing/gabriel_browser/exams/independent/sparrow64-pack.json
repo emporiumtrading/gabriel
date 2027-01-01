@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Museum registrar",
+        "Two custodians signed the transfer of the exhibit drive under seal."
+      ],
+      [
+        "Lab notebook",
+        "The seal number and image digest matched the intake record exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maritime bulletin",
+        "A ship registry linked a relay to forged cargo notices last winter."
+      ],
+      [
+        "Address broker",
+        "The lease changed in spring and the current tenant is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conservatory schedule",
+        "Only the fern house was booked for a ten minute mist controller test."
+      ],
+      [
+        "Building historian",
+        "The override began and ended on schedule in the fern house alone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Equipment ledger",
+        "The rink still runs a retired scoring console release covered by a score integrity advisory."
+      ],
+      [
+        "Vendor review",
+        "The maker confirmed that an intruder used the uncorrected defect to change the final standings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty ledger",
+        "An intruder marked six urgent dispatch warnings as repeats of a closed ticket."
+      ],
+      [
+        "Pager history",
+        "The grouping kept all six distinct break-ins off the night shift's phones."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build receipt",
+        "The aquarium display service pulled a new caption library during packaging."
+      ],
+      [
+        "Component catalog",
+        "The record omits its origin and the release archive lacks an attestation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volunteer roster",
+        "A relief librarian was assigned catalog editing for the afternoon shift."
+      ],
+      [
+        "Access journal",
+        "Her temporary grant covered only the catalog and expired at closing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Buoy receiver",
+        "The harbor collector last acknowledged a buoy report before dawn."
+      ],
+      [
+        "Radio operator",
+        "The transmitter counter reset and no local copy covers the following tide."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab microscope",
+        "A short fragment in the call terminal's memory resembles part of a speech codec."
+      ],
+      [
+        "Capture notes",
+        "The snapshot ends before the owning module can be identified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation survey",
+        "Across twelve print shops a stock counter began launching an unlicensed drawing utility after closing."
+      ],
+      [
+        "Studio review",
+        "The utility replaced original artwork with ransom demands at each shop."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response desk",
+        "A forged order moved the ferry kiosks into quarantine without duty officer approval."
+      ],
+      [
+        "Terminal supervisor",
+        "The isolation cut off boarding validation and stranded the evening passengers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore crew",
+        "The seed bank rebuilt the freezer index from its sealed weekly copy and replayed subsequent deposits."
+      ],
+      [
+        "Independent count",
+        "Every tray matched the restored register through two stock checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay bench",
+        "The revised rule fired on a single late shipment in the training set."
+      ],
+      [
+        "Test librarian",
+        "No examples of consecutive delays survived the fixture migration."
+      ]
+    ],
+    "gaps": []
+  }
+]

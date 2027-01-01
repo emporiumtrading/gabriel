@@ -1,0 +1,29 @@
+{
+  "delta38": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 11,
+    "joint": 10,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "d93234e074827145200daf89a7c72998328af4c425a55f9489aa29d03e063dbd"
+  },
+  "sparrow38": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 9,
+    "joint": 8,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "7d9989f20244e770dd690c9029188bc850294f10ac1a7956bf61ee150166cdf0"
+  },
+  "oak38": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 11,
+    "joint": 11,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "25071b2306db26de9d93d8ca47c30d862eda24fcfd8f92954aa207fec2de6d0a"
+  }
+}

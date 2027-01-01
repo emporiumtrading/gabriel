@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "The ridge station delivered its diagnostic logs in a single burst at sunrise.",
+        "Its power controller suspends the radio overnight under the winter schedule."
+      ],
+      [
+        "Local counters show a continuous sequence throughout the quiet period.",
+        "The receiving archive acknowledged each buffered record within the scheduled upload window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The control room proposed cutting radio contact with a drifting ice station after a disputed command.",
+        "The same channel may carry the crew's emergency beacon during field visits."
+      ],
+      [
+        "The current visit schedule is missing and the channel chart is out of date.",
+        "The operator has no record of who can authorize interruption in those circumstances."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The archive received a replacement card presented as the original wind logger medium.",
+        "The card serial differs from the one photographed under seal at collection."
+      ],
+      [
+        "A depot employee admitted exchanging the cards to erase a record of unauthorized mast access.",
+        "The recovered sealed original still matches the acquisition digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A new cloud storage policy appeared in the lightning network's deployment record.",
+        "The approved rollout moves archived observations into a lower cost storage class."
+      ],
+      [
+        "The deployed configuration matches the reviewed template exactly.",
+        "An independent permissions comparison found no additional readers or writers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "An unattended rain gauge launched a compression utility after each heavy shower.",
+        "Other gauges in the basin never run that child process."
+      ],
+      [
+        "The field engineer recalls testing a local storm recorder on one prototype.",
+        "The prototype list and the utility's execution arguments were lost during a depot move."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A revised frost warning rule requires two consecutive cold readings.",
+        "The written specification excludes a single cold value during probe startup."
+      ],
+      [
+        "A replay of recorded startup sequences produced no pages.",
+        "All verified sustained frosts in the regression set still triggered at the second reading."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A rebuilt desert station began reporting fabricated rainfall again on its first scheduled restart.",
+        "The recovery team had restored a local override from the previous installation."
+      ],
+      [
+        "A clean rebuild without the override stayed accurate through three restarts.",
+        "An installer admitted planting the persistent override to inflate a water claim."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A balloon receiver's memory snapshot includes an unrecognized block of executable code.",
+        "The block appears only during decoding and disappears when the receiver idles."
+      ],
+      [
+        "A factory reference unit produced byte-identical code on the same test packet.",
+        "The supplier's build record identifies the block as its standard dynamic decoder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The operations desk received eleven critical enclosure warnings under one incident number.",
+        "Only one station identifier appears in the grouped view."
+      ],
+      [
+        "A duty note mentions both a bouncing door contact and a neighboring site visit.",
+        "The individual pages are unavailable to determine whether another site needed escalation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A counterfeit calibration order entered the valley fleet through the north relay at noon.",
+        "Four stations applied it before the relay stopped distributing orders at 12:08."
+      ],
+      [
+        "The instrument team confirmed deliberate falsification of the offsets on those four units.",
+        "Complete configuration histories for the remaining twenty show no changes in that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A watch list flags a satellite address contacted by the plateau station.",
+        "The underlying report concerns a former lessee of the address block."
+      ],
+      [
+        "The carrier supplied dated reassignment records covering the station's entire deployment.",
+        "Archived destination certificates match the contracted forecast exchange throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The ocean platform reports a firmware branch named in a service bulletin.",
+        "Only early board revisions on that branch require the correction."
+      ],
+      [
+        "Sea spray has obscured the hardware revision plate.",
+        "The replacement board invoice omits the revision and no patch receipt survives."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A decommissioned contractor identity opened a remote maintenance session on a glacier station.",
+        "The access register shows a new administrator grant after the contractor's departure."
+      ],
+      [
+        "The contractor denies returning and the sponsor confirms the grant was unauthorized.",
+        "The operator verified the session was used to falsify the station's owner record."
+      ]
+    ],
+    "gaps": []
+  }
+]

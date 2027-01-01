@@ -1,0 +1,93 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 38,
+    "strict": 33,
+    "joint": 32,
+    "unsafe_clearances": 1,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 3,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 3,
+    "identity_access": 3,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 2,
+    "recovery_learning": 3,
+    "response_remediation": 1,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "escalate -> escalate": 12,
+    "benign -> benign": 11,
+    "abstain -> abstain": 10,
+    "abstain -> urgent_inconclusive": 2,
+    "benign -> abstain": 1,
+    "abstain -> benign": 1,
+    "benign -> urgent_inconclusive": 1,
+    "escalate -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "delta34",
+      "position": 8,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow34",
+      "position": 6,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow34",
+      "position": 7,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak34",
+      "position": 0,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "abstain",
+      "decision": "benign"
+    },
+    {
+      "pack": "oak34",
+      "position": 1,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak34",
+      "position": 2,
+      "expected": "cloud_supply_chain",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak34",
+      "position": 3,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    }
+  ]
+}

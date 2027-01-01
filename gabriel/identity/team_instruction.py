@@ -7,7 +7,7 @@ LESSONS = {
     ),
     "alert_triage": (
         "alert suppression grouping repeated alarms exception severity notification",
-        "Group mirrored notifications before prioritizing. A maintenance alert matching an authorized change does not prove intrusion.",
+        "Group mirrored notifications. Check the underlying event and routing separately. Escalate proven unauthorized impact even if the alert was downgraded. Clear only an exact authorized match. Hold unresolved routing when records are missing.",
     ),
     "incident_scoping": (
         "incident boundary initial access timeline reach affected systems duration",
@@ -15,19 +15,19 @@ LESSONS = {
     ),
     "threat_intelligence": (
         "external reputation indicator feed domain infrastructure attribution",
-        "Verify indicator source and validity. Repeated claims from a single stale report need independent local evidence before escalation. A shared hosting address by itself cannot identify an actor.",
+        "Verify indicator source, ownership and validity at event time. Distinguish copied reports from independent evidence. Confirm local impact separately. Clear only a correction explaining the exact contact. Shared infrastructure alone cannot establish attribution.",
     ),
     "threat_hunting": (
         "process execution task service endpoint unusual behavior network connection transfer archive",
-        "Compare observed behaviors with expected administration. An unusual sequence plus failed authorization is more important than an isolated tool name.",
+        "Compare observed behavior with a baseline and a competing legitimate explanation. Verify the same actor, time, affected objects and effect independently. Escalate proven misuse even with ordinary tools. Hold unmatched activity for corroboration.",
     ),
     "dfir_evidence": (
         "forensic collection custody integrity disk capture timestamp source preservation",
-        "Verify origin, collection and preservation. An unverified copy is a lead rather than a second source.",
+        "Verify origin, collection and preservation. Missing custody records prevent verification. Abstain on tampering unless evidence shows an adverse act. Preserve urgency for contradictory hashes or confirmed alterations.",
     ),
     "detection_engineering": (
         "detection rule match regression expected test fixture correlation precision",
-        "Check expected against observed outcomes. A simulated missed match is a rule issue, not proof of a live incident.",
+        "Check expected against observed outcomes. A positive control should trigger and a negative control should stay silent. A verified test plan matching both outcomes supports a benign result within that exercise. Never apply the exercise approval to separate operational alerts.",
     ),
     "exposure_vulnerability": (
         "patch component vendor lifecycle vulnerability support mitigation affected version",
@@ -53,6 +53,25 @@ LESSONS = {
         "memory malware binary unsigned executable suspicious sample artifact persistence",
         "Preserve the sample digest and consider legitimate software. Permissions and names alone cannot establish malicious behavior. Incomplete acquisition without observed execution or impact calls for more evidence.",
     ),
+}
+
+
+# Use the object of the decision to separate similar assignments. These
+# descriptions contain neither incident identifiers nor expected dispositions.
+QUESTIONS = {
+    "telemetry_health": "Which observations reached storage intact? Check sensor counts, gaps and delay.",
+    "alert_triage": "Is this incoming page, ticket or notification real, repeated or already explained?",
+    "incident_scoping": "How many people, sites or records were affected and over what interval?",
+    "threat_intelligence": "Does a third-party claim, bulletin or watchlist apply here? Check source independence.",
+    "threat_hunting": "What does a proactive search or unexplained pattern of behavior reveal?",
+    "dfir_evidence": "Is the evidence intact? Verify acquisition, custody, timestamps and hashes.",
+    "detection_engineering": "Did a rule, filter or threshold detect the right events on a replay?",
+    "exposure_vulnerability": "Is a flaw reachable or fixed for this product, build and configuration?",
+    "identity_access": "Who owns the account and was the access, delegation or permission valid?",
+    "cloud_supply_chain": "Can we trust a package, deployment, signing source or hosted resource policy?",
+    "response_remediation": "Did containment or remediation work? Check approval, isolation and rollback.",
+    "recovery_learning": "Was service restored and validated? Check backups and continuity rehearsals.",
+    "malware_memory_exploit": "What did a binary, loaded module or memory artifact do on this host?",
 }
 
 
@@ -138,6 +157,20 @@ def select_team(observations, proposed):
     # Route by the control being examined even when its failure produces
     # generic symptoms (lost data, transfers, or an unfamiliar application).
     combined = opening | context
+    if (opening & {"acquisition", "forensic", "custody"}
+            and combined & {"checksum", "digest", "manifest", "handover", "hash"}
+            and not combined & {"publisher", "pipeline", "release"}):
+        opening.update({"custody", "forensic", "preservation", "integrity"})
+    # Separate a question about executable contents from one about custody.
+    if (opening & {"memory", "volatile", "heap"} and combined & {"module", "executable", "code", "binary"}
+            and not combined & {"custody", "manifest", "acquisition", "preservation"}):
+        opening.update({"malware", "volatile", "sample", "executable"})
+    # Version applicability concerns the installed system, even if a
+    # package inventory supplies the evidence.
+    if (combined & {"patch", "backport", "unsupported", "unpatched"}
+            and combined & {"installed", "firmware", "appliance", "banner"}
+            and not combined & {"pipeline", "publisher", "attestation"}):
+        opening.update({"vulnerability", "lifecycle", "mitigation", "patch", "version"})
     if re.search(
         r"\b(?:blast radius|scope of impact|extent of (?:spread|impact))\b", first
     ):
@@ -170,6 +203,9 @@ def select_team(observations, proposed):
         "release",
     }:
         opening.update({"pipeline", "deployment", "dependency", "build"})
+    if ("sampling" in combined and opening & {"telemetry", "collector", "forwarder", "ingestion"}
+            and combined & {"rate", "count", "coverage", "volume"}):
+        opening.update({"telemetry", "collector", "ingestion", "heartbeat", "coverage"})
     if opening & {"relay", "forwarder", "pipeline"} and re.search(
         r"\b(?:logs?|events?|telemetry|audit|monitoring)\b", first
     ):
@@ -342,6 +378,81 @@ def select_team(observations, proposed):
         and combined & {"unique", "overlap", "distinguish"}
     ):
         opening.update({"boundary", "reach", "affected", "duration"})
+
+    # Distinguish the investigation task from the object named in a log.
+    # Cross-source evidence can clarify an ambiguous initial observation.
+    whole = " ".join(line.casefold() for _, line in observations)
+    if (opening & {"retrospective", "proactive", "hypothesis", "fleet"}
+            and combined & {"search", "pattern", "recurring", "repeated", "hunt"}):
+        opening.update({"hunt", "hypothesis", "unusual", "behavioral", "process"})
+    if (combined & {"containment", "isolation", "quarantine"}
+            and combined & {"request", "order", "exercise", "commander", "proposal", "rollback", "dependency"}):
+        opening.update({"containment", "isolation", "rollback", "response", "remediation"})
+    if (combined & {"restored", "restore", "rebuilt", "failover"}
+            and combined & {"rehearsal", "continuity", "drill", "recovery", "baseline"}):
+        opening.update({"recovery", "restore", "recurrence", "backup"})
+    if opening & {"bulletin", "watchlist", "reputation", "indicator"} and not opening & {"advisory", "patch", "vulnerability"}:
+        opening.update({"reputation", "indicator", "intelligence", "campaign"})
+    if (combined & {"firmware", "patch", "version"}
+            and combined & {"defect", "applicability", "affected", "vulnerable", "vulnerability"}):
+        opening.update({"patch", "lifecycle", "mitigation", "vulnerability"})
+    if combined & {"rule", "correlation", "detector"} and combined & {"regression", "fixture", "replay", "precision"}:
+        opening.update({"detection", "regression", "precision", "rule"})
+    if ("memory" in opening and combined & {"region", "module", "binary", "executable"}
+            and not combined & {"custody", "handover", "preservation"}):
+        opening.update({"malware", "executable", "volatile", "sample"})
+    if (re.search(r"\b(?:same|stolen|compromised) (?:session|credential|account|token)\b", whole)
+            and re.search(r"\b(?:further|additional|across|elsewhere|another|multiple|other locations?)\b", whole)
+            and not combined & {"grant", "entitlement", "factor", "permissioned"}):
+        opening.update({"boundary", "reach", "scope", "duration", "incident", "affected"})
+    if (re.search(r"\b\d+ (?:\w+ ){0,2}(?:messages|events|records)\b", first)
+            and combined & {"interval", "archive", "collector", "gateway", "scheduler"}
+            and not combined & {"alert", "malicious", "denied", "transfer"}):
+        opening.update({"coverage", "telemetry", "ingestion", "collector"})
+
+    # Decide which question the sources can answer, independent of product names.
+    if re.search(r"\b(?:estimating|determine|confirm|measure|assess|requested|calculate)\b.{0,30}\b(?:reach|extent|scope|how many|count of)\b", first):
+        opening.update({"boundary", "reach", "duration", "affected", "incident"})
+    if ("directory" in opening and combined & {"account", "permission", "employee", "entitlement", "affiliation"}):
+        opening.update({"account", "privilege", "authentication", "login", "identity"})
+    if ("log" in opening or "event" in opening) and combined & {"collector", "dashboard", "forwarder", "relay", "ingestion"}:
+        opening.update({"telemetry", "collector", "ingestion", "coverage"})
+    if (combined & {"memory", "dump"} and combined & {"fault", "crash", "instruction"}
+            and not combined & {"custody", "chain", "provenance"}):
+        opening.update({"memory", "malware", "binary", "volatile", "sample"})
+    if combined & {"rule", "detector"} and combined & {"evaluation", "validation", "sample", "condition"}:
+        opening.update({"detection", "regression", "precision", "correlation"})
+    if ("tenant" in combined and combined & {"policy", "cloud", "hosted", "storage"}):
+        opening.update({"cloud", "configuration", "platform", "dependency"})
+    if ("isolation" in opening and combined & {"enforcement", "firewall", "block", "containment"}):
+        opening.update({"containment", "rollback", "isolation", "response", "remediation"})
+    if (opening & {"sampled", "search", "reviewed", "retrospective"}
+            and combined & {"recurring", "periodic", "hunt", "unflagged", "pattern"}):
+        opening.update({"hunt", "hypothesis", "unusual", "behavioral"})
+    if re.search(r"\b(?:low|high|medium)[ -](?:severity|confidence|priority) (?:page|alarm|alert|notice|notification)\b", first):
+        opening.update({"triage", "severity", "notification", "alert"})
+
+    # Source labels are useful when terse records omit a full investigation question.
+    if re.match(r"^(?:alert|ticket|page|alarm|notification)\s+(?:#?\d+|[a-z]+-\d+)\b", first):
+        opening.update({"alert", "notification", "triage", "severity"})
+    if (combined & {"module", "binary", "executable", "payload"}
+            and combined & {"process", "snapshot", "loaded", "memory", "runtime", "injected"}):
+        opening.update({"malware", "sample", "executable", "volatile", "binary"})
+    if re.search(r"\b(?:sector|partner|external|industry|regional) (?:exchange|tip|advisory|bulletin|report|warning)\b", first) and not combined & {"defect", "firmware", "patch"}:
+        opening.update({"attribution", "reputation", "campaign", "indicator", "intelligence"})
+    if ("defect" in combined and combined & {"exposed", "build", "version", "unpatched", "vendor"}):
+        opening.update({"vulnerability", "patch", "lifecycle", "mitigation"})
+    if (combined & {"deployment", "release", "package"}
+            and combined & {"publisher", "signing", "dependency", "registry"}):
+        opening.update({"pipeline", "build", "deployment", "dependency"})
+    if (combined & {"delegation", "rights", "entitlement", "enrollment", "factor"}
+            and combined & {"permission", "account", "granted", "directory", "access", "grant"}):
+        opening.update({"authentication", "identity", "privilege", "account"})
+    if (combined & {"custodian", "intake", "custody", "handover"}
+            and combined & {"timestamp", "digest", "signature", "checksum", "zone", "evidence"}):
+        opening.update({"custody", "forensic", "integrity", "preservation"})
+    if combined & {"rehearsal", "drill", "exercise"} and combined & {"disaster", "restore", "rebuilt", "backup"}:
+        opening.update({"recurrence", "recovery", "restore", "verification"})
 
     def relevance(role):
         return sum(

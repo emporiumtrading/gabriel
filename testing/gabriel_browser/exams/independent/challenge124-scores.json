@@ -1,0 +1,11 @@
+{
+  "challenge124": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 12,
+    "joint": 12,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "227ef476a72ce28bc30c7a3b753555c9801bacce98be81a937dde53ab861718d"
+  }
+}

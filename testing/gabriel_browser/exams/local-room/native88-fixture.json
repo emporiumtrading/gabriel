@@ -1,0 +1,174 @@
+{
+  "platform": "Rosefinch Observatory",
+  "labels": {
+    "hunting": "Workstation journal",
+    "events": "Connection timeline",
+    "audit": "Operator permissions",
+    "policies": "Export decisions",
+    "incidents": "Dispatch queue",
+    "evidence": "Arrival confirmations"
+  },
+  "pages": {
+    "hunting": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "TimeGenerated"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "bb8cfece9e37428aab4067296c3b03dc",
+        "Success",
+        "Process",
+        "2026-02-27T11:29:31Z"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "bb8cfece9e37428aab4067296c3b03dc",
+        "Success",
+        "File",
+        "2026-02-27T11:30:29Z"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "bb8cfece9e37428aab4067296c3b03dc",
+        "Success",
+        "Logon",
+        "2026-02-27T11:28:31Z"
+      ]
+    ],
+    "events": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "bb8cfece9e37428aab4067296c3b03dc",
+        "Success",
+        "Network",
+        "8dfdba0a3ef344eca7481e9f5a91201b",
+        "2026-02-27T11:32:00Z"
+      ]
+    ],
+    "audit": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated",
+        "Authorized"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "bb8cfece9e37428aab4067296c3b03dc",
+        "Success",
+        "Network",
+        "8dfdba0a3ef344eca7481e9f5a91201b",
+        "2026-02-27T11:32:00Z",
+        "Yes"
+      ]
+    ],
+    "incidents": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes",
+        "Trace ID",
+        "Operation ID"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "a96d8c51d5864ea0a4e250accb35f97e",
+        "external",
+        "d403a2782ab3439e827c8c700366f6e5",
+        "dc9154b076744e70b09a219078c0385c",
+        "sender",
+        "sent",
+        "2026-02-27T11:32:00Z",
+        "758355",
+        "bb8cfece9e37428aab4067296c3b03dc",
+        "8dfdba0a3ef344eca7481e9f5a91201b"
+      ]
+    ],
+    "policies": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes"
+      ],
+      [
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "a96d8c51d5864ea0a4e250accb35f97e",
+        "external",
+        "d403a2782ab3439e827c8c700366f6e5",
+        "dc9154b076744e70b09a219078c0385c",
+        "approval",
+        "denied",
+        "2026-02-27T11:27:00Z",
+        "0"
+      ]
+    ],
+    "evidence": [
+      [
+        "Origin host",
+        "AccountName",
+        "Destination ID",
+        "Bytes",
+        "TimeGenerated",
+        "Object ID",
+        "Destination scope",
+        "Transfer ID",
+        "Record type",
+        "Result"
+      ],
+      [
+        "29f6c705841648e3a7e1420a0748e6c0",
+        "672c8bd79ef54b339ab54a38c444e13b",
+        "a96d8c51d5864ea0a4e250accb35f97e",
+        "758355",
+        "2026-02-27T11:33:30Z",
+        "dc9154b076744e70b09a219078c0385c",
+        "external",
+        "d403a2782ab3439e827c8c700366f6e5",
+        "receiver",
+        "received"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "denied"
+  }
+}

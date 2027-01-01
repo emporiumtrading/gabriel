@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Buoy station",
+        "The tide sampler queues readings while the relay passes behind the headland."
+      ],
+      [
+        "Shore archive",
+        "All 72 samples arrived in sequence on the next scheduled pass."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Research bulletin",
+        "A watchlist entry for a former bulk mail host expired last winter."
+      ],
+      [
+        "Registry desk",
+        "The host now belongs to a university and serves its published herbarium catalogue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cartography studio",
+        "A drawing program started a conversion utility after closing time on three nights."
+      ],
+      [
+        "Production desk",
+        "Overnight job histories were discarded and nobody recorded which utilities normally run with this edition."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Agency roster",
+        "A dismissed casting assistant retained signing privileges past the mandatory cutoff."
+      ],
+      [
+        "Contract ledger",
+        "That account signed three unauthorized performer releases after dismissal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration log",
+        "The auction house rebuilt its catalogue from Sunday's backup after unauthorized reserve changes."
+      ],
+      [
+        "Sale clerk",
+        "The same false reserves reappeared on seven lots after reopening and two sold below their signed minimums."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Box office",
+        "Four urgent warnings opened during one festival ticket exchange."
+      ],
+      [
+        "Duty desk",
+        "The warning cards omit transaction numbers, so staff cannot tell how many exchanges they cover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Textile mill",
+        "Unauthorized pattern replacements began at the weave planner at noon and reached two looms by 12:08."
+      ],
+      [
+        "Floor inspection",
+        "Both looms produced spoiled cloth until 12:19. The other six ran the original patterns."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build ledger",
+        "The print cooperative added a licensed color library to its proofing image."
+      ],
+      [
+        "Package archive",
+        "The deployed library and all bundled profiles match the approved supplier manifest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Transit desk",
+        "The proposed quarantine covers a fare terminal shared with the lost property office."
+      ],
+      [
+        "Station manager",
+        "The fallback counter has never been tested and the duty officer has yet to sign off."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Glassworks inventory",
+        "The annealing console lists the controller family but its revision plate is unreadable."
+      ],
+      [
+        "Service circular",
+        "Only the first two revisions require the safety update. The installation receipt lists no revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "A sealed arbitration recording was checked out by someone outside the appointed review team."
+      ],
+      [
+        "Archive examiner",
+        "The returned copy has a different digest and lacks the final nine minutes of testimony."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Projection booth",
+        "A short lived block of executable memory appears when the planetarium renders a star field."
+      ],
+      [
+        "Vendor lab",
+        "The stock renderer produces identical bytes during its documented shader compilation step."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Freight monitor",
+        "The duplicate dispatch rule compares waybill numbers only within the same carrier."
+      ],
+      [
+        "Replay bench",
+        "All twelve repeats triggered warnings and identical numbers from different carriers stayed clear."
+      ]
+    ],
+    "gaps": []
+  }
+]

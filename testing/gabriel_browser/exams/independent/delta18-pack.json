@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Regatta desk",
+        "Eight high priority notices may describe a single launch ramp event."
+      ],
+      [
+        "Pager history",
+        "The event numbers were stripped and nobody recorded which warnings were acknowledged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosting inventory",
+        "The paddle booking service now lists an unfamiliar storage tenant."
+      ],
+      [
+        "Migration register",
+        "The handover omits both the destination tenant and its owner."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab capture",
+        "A strange block in the dive camera's memory appeared after each depth change."
+      ],
+      [
+        "Reference camera",
+        "The manufacturer's decoder read identical blocks from a clean camera as compressed depth readings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test replay",
+        "A revised counting rule treats each sailing checkpoint as a separate finish."
+      ],
+      [
+        "Race officials",
+        "The signed practice course accounts for every extra finish and replay reproduces the exact count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild diary",
+        "The canoe results board restarted from a spare image after the outage."
+      ],
+      [
+        "Return checklist",
+        "No one compared restored scores with the judges' sheets or tested for recurrence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet scanner",
+        "A banner placed the windsurf rental terminal on an obsolete release."
+      ],
+      [
+        "Vendor inventory",
+        "The installed build contains the fix and retains that old banner for printer compatibility."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Marina recorder",
+        "Someone disabled race dock audit forwarding and erased the local backlog."
+      ],
+      [
+        "Offsite archive",
+        "The surviving copy shows a trespasser deliberately shutting down both collection channels."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Coastal fraud bulletin",
+        "Investigators attributed the fake sailing school domain to a regional ticket theft ring."
+      ],
+      [
+        "Registrar report",
+        "The ring controlled that exact domain while it collected stolen race entries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Membership log",
+        "A junior coach gained temporary access to the diving roster."
+      ],
+      [
+        "Club secretary",
+        "The approved substitute shift matches the coach, privileges and automatic expiry exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody register",
+        "A courier substituted a different drive for the sealed original from the surf judging booth."
+      ],
+      [
+        "Locker footage",
+        "The courier broke the seal and deliberately relabeled the substitute with the original exhibit number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Club timeline",
+        "The intruder first altered the kayak hire ledger at dawn and reached two beach kiosks by noon."
+      ],
+      [
+        "Kiosk receipts",
+        "Both kiosks paid the intruder and the last diversion occurred at 12:14."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Boathouse trace",
+        "An unapproved recorder started beneath the rowing timer only when officials opened expense forms."
+      ],
+      [
+        "Controlled observation",
+        "A unique dummy form opened during a repeat run appeared in the thief's public dump."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harbor operations",
+        "Taking the disputed timing link offline could also silence the rescue launch radio."
+      ],
+      [
+        "Duty roster",
+        "The alternate circuit remains untested and no one has signed off on disconnection."
+      ]
+    ],
+    "gaps": []
+  }
+]

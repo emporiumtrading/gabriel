@@ -1,0 +1,99 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 36,
+    "strict": 34,
+    "joint": 31,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 3,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 2,
+    "identity_access": 3,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 3,
+    "response_remediation": 1,
+    "telemetry_health": 3,
+    "threat_hunting": 2,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "escalate -> escalate": 12,
+    "benign -> benign": 9,
+    "abstain -> abstain": 13,
+    "escalate -> urgent_inconclusive": 1,
+    "benign -> abstain": 3,
+    "benign -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "delta40",
+      "position": 8,
+      "expected": "threat_intelligence",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow40",
+      "position": 1,
+      "expected": "response_remediation",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "sparrow40",
+      "position": 3,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow40",
+      "position": 9,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak40",
+      "position": 4,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak40",
+      "position": 6,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak40",
+      "position": 8,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak40",
+      "position": 12,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

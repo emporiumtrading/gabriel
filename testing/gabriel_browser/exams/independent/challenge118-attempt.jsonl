@@ -1,0 +1,4 @@
+{"started": 0, "batch": "2ccaf495493e1378091c33a718ddeb8f049043278eba72a8b04868a46ff37624"}
+{"lead": "response_remediation", "peer": "recovery_learning", "decision": "benign", "disputed": false}
+{"started": 1, "batch": "2ccaf495493e1378091c33a718ddeb8f049043278eba72a8b04868a46ff37624"}
+{"lead": "recovery_learning", "peer": "dfir_evidence", "decision": null, "disputed": false}

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Bench register",
+        "The interferometer disk image changed hands twice overnight."
+      ],
+      [
+        "Intake sheet",
+        "Neither transfer lists a seal number or a checksum."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Badge office",
+        "A former polisher denied enrolling the new phone on his closed account."
+      ],
+      [
+        "Sign-in history",
+        "An outsider used that phone to approve a session and grant herself payroll access."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restart log",
+        "The rebuilt coating console replayed yesterday's tray orders into a test queue."
+      ],
+      [
+        "Acceptance sheet",
+        "The scheduled restore drill matched every reference order and left the live queue untouched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry bulletin",
+        "A lens reseller's domain appears in a report on counterfeit quote sites."
+      ],
+      [
+        "Registry extract",
+        "Ownership changed last month and the report gives no sighting dates."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The lens design package shipped with an unsigned substitute for the drawing library."
+      ],
+      [
+        "Vendor investigation",
+        "The distributor confirmed intruders replaced that library to steal customer drawings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector graph",
+        "Polishing records arrived in a single burst after an hour of silence."
+      ],
+      [
+        "Gateway journal",
+        "A planned link cutover buffered all 614 records and every sequence number arrived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier circular",
+        "The edge grinder fix applies only to controller builds before 6.4."
+      ],
+      [
+        "Equipment ledger",
+        "The installed controller entry lists the enclosure model alone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Plant investigation",
+        "Intruders first stole designs from the prism office at noon and reached the mold shop by two."
+      ],
+      [
+        "Transfer ledger",
+        "The same theft spanned three workstations over four hours and stopped at the cleanroom boundary."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Six urgent notices for the focimeter share one event number."
+      ],
+      [
+        "Dispatch history",
+        "A scheduled alarm test retried five times before the duty desk acknowledged it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab notebook",
+        "The file recovered from the spherometer copied private keys during isolated analysis."
+      ],
+      [
+        "RAM examination",
+        "Its running copy held the stolen keys in a bundle addressed to a criminal drop site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations desk",
+        "The team proposed disconnecting a coating cell during an unresolved scare."
+      ],
+      [
+        "Shift handover",
+        "No one has established whether its emergency cooling loop shares the link."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay report",
+        "The export rule paired two different lens orders when their lot numbers matched."
+      ],
+      [
+        "Test catalogue",
+        "Both orders were synthetic fixtures designed to reproduce that false match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation trace",
+        "Each microscope viewer started an unfamiliar conversion tool just after lunch."
+      ],
+      [
+        "Metrology notebook",
+        "The approved calibration run reproduced the same parent and child processes on a spare bench."
+      ]
+    ],
+    "gaps": []
+  }
+]

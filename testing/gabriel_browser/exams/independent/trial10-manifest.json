@@ -1,0 +1,34 @@
+{
+  "build": {
+    "semantic_review.py": "83d0b5cb65460167eaaf7c482fee35177edc4513f7378ca826be8eae75f51c13",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "585613c03413653d81b1cd05d94b6e42d33ada4e43dc27889756d0c148529c22",
+    "semantic_weights.json": "8609f894bcc1a03dd4c800656d1fb67bbdc11e9d5b00211af8694a6285a32682",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "264aed91f316ee759ff88630815df5f8e5a09074e150dc8df406117e45634f32",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "b06d8f552d85bfd8971bb95ceb4e047acf7dcacdd08dca380511457a6baade06",
+    "context_review.py": "a2c79a1e2e06edf0027e0fb9cd64222d32e14aa92fe34986b1f862d8e131ff4d",
+    "context_weights.json": "9216c57ab3714ebe4374ce8e0eca2d4f4e327f7b8d38ec82c0af8feca63905cb",
+    "assignment.py": "482d4510c457c00c58a6729d874dd4916e8a9ac4d9208e12c9f58a1055d46dec",
+    "assignment.json": "cb12f2f05edfeb2f493083a29bbad749561d13c1282d7f4a6d27f53d61b69049",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "a56b994d5ca637abdd1e86f507dafe524b323dd6bac7b27bed32b7558c67f06a"
+  },
+  "batches": {
+    "fjord10": {
+      "batch": "79b2f09289f917689cf698f8115c6069030dc6393bb48256e59080f7c0520250",
+      "key_sha256": "bc83f241b8f0eadcef8eb0bfbf622af3e55a8085e4efae2759a9490eb3089c54"
+    },
+    "glass10": {
+      "batch": "a54920a684a1c35a4026258c7fa4709d65b5f658b98af2cc18a1de4c14ef919c",
+      "key_sha256": "7e09d50eb2608699b8fa9f2f54647769d641b3984abec83d1cec1fe49e3d1666"
+    },
+    "ember10": {
+      "batch": "dcfc798f72d38aa5de4d855ea2439d3fb0926dfd8c9c0219ea8be54b5fd6d9b2",
+      "key_sha256": "ea7af0d10c9da68a0a1713929eb8a1768fe650993e969476d3fe9b51c7441b60"
+    }
+  },
+  "prior_packs": 81
+}

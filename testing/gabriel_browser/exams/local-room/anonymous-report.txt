@@ -1,0 +1,167 @@
+Gabriel | Browser investigation report
+Run ae4997e2-ccd5-4570-b8d1-60940fec92e4
+Partial coverage · 18 selected views from 18 recorded captures.
+Rebuilt with current local rules. This snapshot may cover a run still in progress.
+18 linked views identified across tabs. 0 without a recorded capture. Unseen links and hidden controls are outside this count.
+Capture integrity was checked. Source accuracy and compromise remain unverified.
+
+Assessment and escalation
+Prompt review · A source reports unauthorized activity. Preserve the record and verify authority and impact. [5, 15, 16]
+Recovery Learning · Reported recovery-validation failures require review before accepting recovery. [10]
+  Alternative to check · A test-environment mismatch can explain recovery-validation failure.
+Threat Intelligence · A reported current indicator match warrants contextual verification; it does not establish malicious activity. [7]
+  Alternative to check · Shared infrastructure or an obsolete indicator can explain a reported match.
+Cloud Supply Chain · Review reported cloud or component findings against the approved deployment baseline. [14]
+  Alternative to check · Approved deployment changes or a stale baseline can explain configuration findings.
+No containment or external notification is performed by this report.
+
+Transfer review
+Separate tabs may mirror one source. Verify provenance before concluding data loss.
+1. Sender and recipient report matching delivery (external scope). Reported authorization is denied. Verify provenance, permission and impact. Local model recommendation · Prompt review of a delivery reported as denied. Review response readiness and dependencies before proposing containment. [5, 15, 16]
+  The sender matches a successful network operation by operation ID, trace, host, account and time. Approval is reported for the successful operation only. Transfer authorization is denied. Verify the object and recipient independently. Shared records do not establish intent or data loss. [5, 6, 8, 9, 15, 16]
+  Linked observations · Equal timestamps do not establish order.
+  2026-11-07T08:17:00Z · authentication (success) [9]
+  2026-11-07T08:18:00Z · process (success) [9]
+  2026-11-07T08:19:00Z · file (success) [9]
+  2026-11-07T08:20:00Z · network (success) [8]
+  2026-11-07T08:20:00Z · Sender reports dispatch [15]
+  2026-11-07T08:22:00Z · Recipient reports receipt [5]
+  Receiver [5]
+  Sender [15]
+  Approval [16]
+
+Timing hypotheses
+A timing match alone does not establish cause or intent.
+Gabriel tested authentication before file within 1 second on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. Inferred columns require source verification. Timing comes from one export. Labeled activity on another tab supports the field mapping. Verify source independence. [5, 15]
+Follow-up after an unsupported prediction. Gabriel tested file before authentication within 300 seconds on the same device and account. An event in the proposed sequence failed or was blocked. Check for a different path. Inferred columns require source verification. Timing comes from one export. Labeled activity on another tab supports the field mapping. Verify source independence. [5, 15]
+Gabriel tested file before process within 900 seconds on the same device and account. An event in the proposed sequence failed or was blocked. Check for a different path. One tab only. Verify with an independent source. [5]
+Dfir Evidence asked Dfir Evidence · Trace custody transitions. [4]
+  Open question. No additional check on the same subject could be verified. [4]
+Incident Scoping asked Cloud Supply Chain · Compare scope with the approved project. [7]
+  Open question. No additional check on the same subject could be verified. [7]
+Incident Scoping asked Cloud Supply Chain · Compare scope with the approved project. Gabriel also suggested Telemetry Health. [11]
+  Open question. No additional check on the same subject could be verified. [11]
+Alert Triage asked Exposure Vulnerability · Compare severity with the affected asset. [12]
+  Open question. No additional check on the same subject could be verified. [12]
+
+Reported observations and open questions
+Incident Scoping · Sender and recipient report matching delivery (external scope). Reported authorization is denied. Verify provenance, permission and impact. Local model recommendation · Prompt review of a delivery reported as denied. Review response readiness and dependencies before proposing containment. [5, 15, 16]
+Cloud Supply Chain · Policy drift · Approval is unknown. Check the change record before assigning intent. [14]
+Threat Hunting · Verify the sequence against an independent source for the shared trace identifier. [8, 9]
+Threat Hunting · Verify the sequence against an independent source for the shared trace identifier. [5]
+Telemetry Health · Table 2 · Inferred columns 1 as trace id, 2 as outcome, 3 as account, 4 as host, 5 as category, 6 as event time. Verify the field definitions. One export supplies this tentative sequence. Another tab matches the proposed host, account and trace at two or more event times. Verify source independence. Labeled records agree on some steps only. Verify the source clock and the identifier's lifetime. At least one action failed or was blocked. Do not infer a successful transition. [5, 15]
+Telemetry Health · Collection is incomplete. Confirm the missing interval before inferring inactivity. [18]
+Identity Access · Privilege grant · Reported as approved. Verify the actor, time and scope before clearing. [17]
+Dfir Evidence · Network · Success reported at 2026-11-07T08:20:00Z. Approval is reported for the successful operation only. Verify the provenance and acquisition integrity of the authorization record. Gabriel’s recommendation · Verify the source of the approved decision. [6, 8]
+
+Observed scope
+Labels are local to this report. They identify observations, not confirmed victims.
+Host 1 [5]
+Account 1 [5]
+Host 2 [8, 9, 15]
+Account 2 [8, 9, 15]
+
+Event reconstruction and competing explanations
+1. Host 2, Account 2 · trace identifier · ordered [8, 9]
+Verify the source clock and the identifier's lifetime.
+  Dfir Evidence · Network · Success reported at 2026-11-07T08:20:00Z. Approval is reported for the successful operation only. Verify the provenance and acquisition integrity of the authorization record. Gabriel’s recommendation · Verify the source of the approved decision. [6, 8]
+  2026-11-07T08:17:00Z · authentication (success) [9]
+    Validated activity rows 2 [9]
+  2026-11-07T08:18:00Z · process (success) [9]
+    Validated activity rows 3 [9]
+  2026-11-07T08:19:00Z · file (success) [9]
+    Validated activity rows 1 [9]
+  2026-11-07T08:20:00Z · network (success) [8]
+    Validated activity rows 1 [8]
+Test related activity against routine work or identifier reuse. Compare the original session and change records.
+Network activity alone cannot establish a transfer. Check independent destination and delivery records.
+2. Host 1, Account 1 · trace identifier · ordered [5]
+One tab only. Obtain independent records before inferring a connection. Verify the source clock and the identifier's lifetime. At least one action failed or was blocked. Do not infer a successful transition.
+  2026-07-10T10:39:00Z · file (observed) [5]
+    Validated activity rows 1 [5]
+  2026-07-10T10:41:00Z · process (blocked) [5]
+    Validated activity rows 2 [5]
+Test related activity against routine work or identifier reuse. Compare the original session and change records.
+3. Provisional table · trace identifier · provisional [5, 15]
+Table 2 · Inferred columns 1 as trace id, 2 as outcome, 3 as account, 4 as host, 5 as category, 6 as event time. Verify the field definitions. One export supplies this tentative sequence. Another tab matches the proposed host, account and trace at two or more event times. Verify source independence. Labeled records agree on some steps only. Verify the source clock and the identifier's lifetime. At least one action failed or was blocked. Do not infer a successful transition.
+  2026-07-10T10:39:00Z · file (observed) [15]
+    Provisional table rows 3 [15]
+  2026-07-10T10:40:00Z · network (observed) [15]
+    Provisional table rows 1 [15]
+  2026-07-10T10:41:00Z · process (blocked) [15]
+    Provisional table rows 4 [15]
+  2026-07-10T10:42:00Z · authentication (blocked) [15]
+    Provisional table rows 2 [15]
+Test related activity against routine work or identifier reuse. Compare the original session and change records.
+Network activity alone cannot establish a transfer. Check independent destination and delivery records.
+
+Specialist coverage
+Telemetry Health
+  Reported coverage: 0 available, 0 stale, 1 missing. [18]
+  assess visibility gaps · analyzed [18]
+Dfir Evidence
+  Reported artifact checks: 19; integrity/custody discrepancies: 0. [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  validate evidence provenance · case_verification_unavailable [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  coordinate memory dump analysis · review_required [12]
+  audit provenance · analyzed [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+Malware Memory Exploit
+  Review supplied malware or memory artifact assertions for a benign explanation; no independent binary or memory analysis was performed. [12]
+  review malware memory artifacts · review_required [12]
+  review memory dump integrity · review_required [12]
+  review memory artifact custody · review_required [12]
+  review memory artifact scope · review_required [12]
+  review exploit authorization context · review_required [12]
+Incident Scoping
+  Reported scope: 2 supplied entity keys across 10 facts; keys do not verify identity. [4, 5, 8, 9, 14, 15, 17]
+  review incident evidence gaps · review_required [4, 5, 8, 9, 14, 15, 17]
+  correlate system events · review_required [5, 8, 9, 15, 17]
+Recovery Learning
+  Reported recovery-validation failures require review before accepting recovery. [10]
+  review recovery baselines · analyzed [10]
+  review incident closure evidence · review_required [10]
+Response Remediation
+  Checks span different or unverified targets. Response readiness is unestablished. [11]
+  review response dependencies · analyzed [11]
+  analyze response dependencies · review_required [11]
+Alert Triage
+  Reported alerts: 1; unresolved high/critical: 0. [4]
+  prioritize escalation queue · review_required [4]
+Identity Access
+  Reported sensitive identity changes lacking confirmed authorization: 0; supplied authentication-failure counts total: 0. Counts may overlap. [5, 8, 9, 15, 17]
+  review privileged access changes · review_required [17]
+Threat Intelligence
+  A reported current indicator match warrants contextual verification; it does not establish malicious activity. [7]
+  review indicator freshness · analyzed [7]
+Threat Hunting
+  Test whether the supplied activity has an approved administrative explanation using an existing scoped search. [5, 8, 9, 14, 15, 17]
+  summarize hunt hypotheses · analyzed [5, 8, 9, 14, 15, 17]
+Detection Engineering
+  Supplied detection-test records: 1; expected matches missed: 0; unexpected matches: 0. [3]
+  review detection regression · analyzed [3]
+Exposure Vulnerability
+  Reported exposure records: 1; high/critical, reportedly reachable and not confirmed mitigated: 0. [13]
+  review exposure context · analyzed [13]
+Cloud Supply Chain
+  Review reported cloud or component findings against the approved deployment baseline. [14]
+  review cloud change assertions · analyzed [14]
+
+Evidence index
+Numbers refer to retained case evidence. Capture times can differ from event times.
+[1] ac62bbdb-9ebe-4534-82c9-0021a6e5ac6a · captured 2026-12-28T22:57:21.048000Z · 0 table rows skipped
+[2] 8c4b38dd-d18a-4ec0-a06e-cfa037f3f518 · captured 2026-12-28T22:57:21.049000Z · 0 table rows skipped
+[3] 6ca22026-715d-445f-9d63-136eb45155fe · captured 2026-12-28T22:57:23.530000Z · 0 table rows skipped
+[4] 9dfc6064-6f7d-402c-bfb5-cf1665aab1e6 · captured 2026-12-28T22:57:24.261000Z · 0 table rows skipped
+[5] 8ad892ec-7997-4353-9c0c-b7116fc2c800 · captured 2026-12-28T22:57:25.933000Z · 0 table rows skipped
+[6] 88cacdc6-6d05-40b9-8cff-c3bb3738d590 · captured 2026-12-28T22:57:25.945000Z · 0 table rows skipped
+[7] 924a6327-4c74-4640-9ffb-746bde13c0cb · captured 2026-12-28T22:57:28.362000Z · 0 table rows skipped
+[8] 18c59a2c-b2c5-4082-9466-7505974e88bc · captured 2026-12-28T22:57:29.107000Z · 0 table rows skipped
+[9] cf43ff85-9098-4c9d-abb0-baf4a8fae07c · captured 2026-12-28T22:57:32.725000Z · 0 table rows skipped
+[10] 98af8edb-0cbb-4ac6-ade7-efb6f85c0767 · captured 2026-12-28T22:57:32.742000Z · 0 table rows skipped
+[11] 29357431-937b-4ba6-9272-795b6c784be7 · captured 2026-12-28T22:57:36.248000Z · 0 table rows skipped
+[12] be86c05e-a59b-49f3-8f95-0fc128b8b7aa · captured 2026-12-28T22:57:37.036000Z · 0 table rows skipped
+[13] 458e3fa1-f01e-480f-a0c5-62bfee56540e · captured 2026-12-28T22:57:39.141000Z · 0 table rows skipped
+[14] ac9f2597-4dd1-46bc-afeb-ef3f0f06ac9a · captured 2026-12-28T22:57:39.174000Z · 0 table rows skipped
+[15] 78a048f7-06c2-44a5-a18e-5b80f659ff6d · captured 2026-12-28T22:57:40.594000Z · 4 table rows skipped (4 examined provisionally)
+[16] ecc77e60-aa55-479d-976f-791ec1ca6516 · captured 2026-12-28T22:57:41.707000Z · 0 table rows skipped
+[17] e0de2394-1c48-4652-81ab-b9142a3c85ba · captured 2026-12-28T22:57:49.994000Z · 0 table rows skipped
+[18] 81e64b30-c389-478e-83d8-2882ee7f932e · captured 2026-12-28T22:57:50.912000Z · 0 table rows skipped

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Campus VPN",
+        "Session v713 reached the scholarship portal at 14:21Z before the connection moved to a shared proxy."
+      ],
+      [
+        "Application history",
+        "Four student records changed during the proxy interval under two different session IDs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campus log monitor",
+        "At 02:14Z audit coverage for registrar-db fell from 100% to zero while enrollment writes continued."
+      ],
+      [
+        "Independent console recording",
+        "The intruder who altered grades deliberately stopped the audit agent and deleted its delivery spool."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "University mail gateway",
+        "The conference registration host matched an external fraud feed entry for 198.51.100.84."
+      ],
+      [
+        "Feed correction",
+        "The publisher withdrew that indicator after verifying a transposed octet and the conference's long-standing address allocation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory changes",
+        "A student worker acquired group=exam-accommodations-read for three hours on Saturday."
+      ],
+      [
+        "Access register",
+        "The disability office approved that exact assignment and automatic expiry removed it at the scheduled end."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity drill",
+        "The rebuilt lecture archive initially reported 38 missing caption tracks during the scheduled switchover."
+      ],
+      [
+        "Acceptance report",
+        "The planned caption import restored all 38 and every recording passed the transcript synchronization test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Asset register",
+        "The alumni portal still ran the precise unpatched module build named in the campus vendor bulletin."
+      ],
+      [
+        "Vendor case report",
+        "The vendor verified that an intruder exploited that defect on the alumni portal to steal donor records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Research cluster",
+        "On three chemistry nodes a notebook kernel began launching a previously unseen data conversion binary after midnight."
+      ],
+      [
+        "Scheduler history",
+        "The new microscopy workload first appeared on those same nodes during the observation window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campus incident command",
+        "The duty officer authorized quarantining lab-pc-17 after a confirmed intruder began deleting thesis files."
+      ],
+      [
+        "Network controller",
+        "Policy Q17 cut that machine's connection and halted the unauthorized deletions while other lab clients remained online."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SIEM replay",
+        "A dormitory badge rule produced different match counts for identical swipes replayed in reverse arrival order."
+      ],
+      [
+        "Rule workbook",
+        "The draft specifies a 90-second window but reviewers disagree on event time versus ingestion time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exam case intake",
+        "Two proctor recordings carry exhibit_id=PX81 and different content digests."
+      ],
+      [
+        "Custody sheet",
+        "The courier signed for one drive while both recordings list the same acquisition time and camera."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SOC queue",
+        "The on-call analyst received 62 high-priority library access warnings with correlation_id=DR44."
+      ],
+      [
+        "Exercise roster",
+        "All 62 notification IDs match the approved pager fanout exercise and its synthetic patron list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Research storage",
+        "The genomics bucket now allows reads from a second cloud project with project_id=78431."
+      ],
+      [
+        "Grant registry",
+        "Two universities share the grant and the partner project assignment is still under review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Financial aid workstation",
+        "An unlisted browser module in a memory image contained copies of student payment fields."
+      ],
+      [
+        "Isolated specimen trial",
+        "The extracted module secretly transmitted planted card details to a verified criminal collection endpoint."
+      ]
+    ],
+    "gaps": []
+  }
+]

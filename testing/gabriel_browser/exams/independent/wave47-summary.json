@@ -1,0 +1,91 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 32,
+    "joint": 32,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 1,
+    "detection_engineering": 3,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 2,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 3,
+    "response_remediation": 3,
+    "telemetry_health": 3,
+    "threat_hunting": 1,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "benign -> benign": 8,
+    "abstain -> abstain": 11,
+    "escalate -> escalate": 13,
+    "benign -> abstain": 4,
+    "benign -> urgent_inconclusive": 1,
+    "abstain -> escalate": 2
+  },
+  "errors": [
+    {
+      "pack": "delta47",
+      "position": 3,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta47",
+      "position": 12,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow47",
+      "position": 3,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow47",
+      "position": 5,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow47",
+      "position": 9,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "oak47",
+      "position": 0,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "oak47",
+      "position": 11,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

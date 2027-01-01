@@ -9,6 +9,7 @@ from gabriel.identity import (
     browser_delivery,
     browser_timing,
     browser_sequences,
+    browser_peers,
     field_review,
     token_review,
     browser_traces,
@@ -144,7 +145,17 @@ def order_views(orientation, report, tab=None, *, questions=()):
         item["owner"] for item in report.get("event_questions", ())
         if item.get("outcome_change")
     }
+    if tab is not None:
+        local_roles = {hinted_role(link, orientation.get("candidate_roles", {}))
+                       for link in orientation["read_only_candidates"] if link != source}
+        requested.update(browser_peers.missing_roles(report, tab, local_roles))
     requested.update(specialist_followups.outstanding(report, tab, roles))
+    # Choose among already approved candidates using only the missing
+    # evidence type. Never pass transfer values to a different origin.
+    for delivery in report.get("deliveries", ()):
+        missing_side = browser_delivery.missing_record(delivery)
+        if missing_side and relevant_refs.intersection(delivery["evidence"]):
+            requested.add(missing_side[0])
     requested.update(q["recipient"] for q in questions)
     delegated = {
         q["recipient"] for q in questions if q.get("handoff") or q.get("inquiry")
@@ -260,6 +271,8 @@ def visible_rows(content):
                 and prefix == 1
             ):
                 yield "span_gap", {}
+            if header and "destination_port" in header and prefix == 1:
+                yield "peer_gap", {}
             if header and "operation_id" in header and prefix == 1:
                 yield "operation_gap", {}
             if header and kind == "verification" and prefix == 1:
@@ -279,6 +292,8 @@ def visible_rows(content):
                 and prefix == 1
             ):
                 yield "span_gap", {}
+            if header and "destination_port" in header and prefix == 1:
+                yield "peer_gap", {}
             if header and "operation_id" in header and prefix == 1:
                 yield "operation_gap", {}
             if header and kind == "verification" and prefix == 1:
@@ -317,6 +332,8 @@ def visible_rows(content):
             and len(cells) != len(header)
         ):
             yield "span_gap", {}
+        elif header and "destination_port" in header and len(cells) != len(header):
+            yield "peer_gap", {}
         elif header and "operation_id" in header and len(cells) != len(header):
             yield "operation_gap", {}
         elif header and kind == "verification" and len(cells) != len(header):
@@ -518,6 +535,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
     alert_rows = defaultdict(set)
     table_stats = dict(accepted=0, skipped=0)
     reported_events = []
+    peer_gap = False
     operation_reviews = []
     operation_gap = False
     comparison_claims = []
@@ -557,6 +575,10 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 verification_gap = True
                 table_stats["skipped"] += 1
             continue
+        if reported_kind == "peer_gap":
+            peer_gap = True
+            table_stats["skipped"] += 1
+            continue
         if reported_kind == "operation_gap":
             operation_gap = True
             table_stats["skipped"] += 1
@@ -570,7 +592,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
             table_stats["skipped"] += 1
             continue
         if reported_kind in {"console_activity", "transfer_record"}:
-            operation = None
+            operation = peer = None
             try:
                 if reported_kind == "transfer_record":
                     if len(transfers) >= 64:
@@ -585,6 +607,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     utc, host, subjects, data = browser_table_facts.event_row(
                         case, row, when
                     )
+                    peer = browser_peers.peer(case, row, host, data["category"])
                     if "operation_id" in row:
                         operation = browser_table_facts.alias(case, "operation_id", row["operation_id"])
                         if "authorized" in row and (
@@ -593,6 +616,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                         ):
                             raise ValueError("Invalid operation review")
             except (ValueError, InvalidIdentityInput, OverflowError):
+                peer_gap |= "destination_port" in row
                 operation_gap |= "operation_id" in row
                 missing_span(row)
                 if reported_kind == "transfer_record":
@@ -620,6 +644,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                 id=str(uuid5(UUID(evidence), "activity/" + str(len(facts)))),
             )
             if not append(fact):
+                peer_gap |= "destination_port" in row
                 operation_gap |= "operation_id" in row
                 missing_span(row)
                 if reported_kind == "transfer_record":
@@ -633,6 +658,7 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
                     time=utc,
                     entity=entity,
                     subjects=subjects,
+                    **({"peer": peer} if peer else {}),
                     **({"operation": operation} if operation else {}),
                     **({"transfer": True, "sender_state": claim["state"]} if reported_kind == "transfer_record" else {}),
                     category=data["category"],
@@ -710,8 +736,9 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         table_stats["accepted"] += 1
     table_kinds = {fact["type"] for fact in facts[table_start:]}
     provisional = list(browser_table_facts.provisional_tables(case, evidence, content, when))
-    if provisional:
-        table_stats["provisional"] = len(provisional)
+    anonymous = list(browser_sequences.anonymous_tables(case, evidence, content, when))
+    if provisional or anonymous:
+        table_stats["provisional"] = len(provisional) + sum(len(options[0]) for options in anonymous)
     if table_stats["accepted"]:
         caps.append("visible_table")
     lines = [
@@ -847,9 +874,11 @@ def interpret(case, lease, evidence, digest, when, content, orientation, survey)
         transfer_gap=transfer_gap,
         incomplete_transfers=sorted(incomplete_transfers),
         reported_events=reported_events,
+        peer_gap=peer_gap,
         operation_reviews=operation_reviews,
         operation_gap=operation_gap,
         provisional_events=provisional,
+        anonymous_tables=anonymous,
         span_gap=span_gap,
         incomplete_traces=sorted(incomplete_traces),
         has_spans=bool(incomplete_traces)
@@ -1309,11 +1338,51 @@ def referral_return(case, question, views, anchor):
     return dict(state=state, evidence=list(dict.fromkeys([*question["evidence"], ref])))
 
 
+def retained_returns(case, samples, report, referrals):
+    """Offer already checked evidence for challenge, without claiming a new visit."""
+    from gabriel.identity.referral_memory import basis
+
+    views = {s["evidence"]: s for s in samples}
+    for question in referrals:
+        refs = question["evidence"]
+        scope = basis(case, samples, report, question["sender"], refs)
+        if not scope or not scope[1] or any(views[r]["table_stats"]["skipped"] for r in refs):
+            continue
+        pairs = {pair for source in refs for pair in views[source]["alert_rows"]}
+        role = question["recipient"]
+        result = report["roles"][role]
+        checks = defaultdict(list)
+        for run in (result["skill"], *result["additional_skills"]):
+            if run["executed"]:
+                for ref in run["evidence"]:
+                    checks[ref].append(run["name"])
+        for sample in reversed(samples):
+            ref = sample["evidence"]
+            if ref in refs or not checks.get(ref) or sample["table_stats"]["skipped"]:
+                continue
+            candidate = basis(case, samples, report, role, [ref])
+            if not candidate or candidate[0] != scope[0] or not candidate[1] - scope[1]:
+                continue
+            # A matching host alone cannot connect distinct alerts. Require the
+            # full alert pair when both sides contain alerts, even across roles.
+            if pairs and any(f["type"] == "alert" for f in sample["facts"]):
+                if len(pairs) != 1 or pairs != set(sample["alert_rows"]):
+                    continue
+            row = dict(question, returned=ref, checks=checks[ref], retained=True)
+            review = referral_return(case, row, views, {scope[0]})
+            if review and review["state"] == "additional":
+                row["return_review"] = review
+                yield row, scope[0]
+                break
+
+
 def public_routing(routing):
     if not routing or not {
         "timing_test",
         "identity_assessments",
         "operation_assessments",
+        "peer_comparison",
+        "peer_timing",
         "operation_positions",
         "transfer_review",
         "transfer_inquiry",
@@ -1326,12 +1395,12 @@ def public_routing(routing):
         supervision={
             k: v
             for k, v in routing["supervision"].items()
-            if k not in {"timing_test", "operation_positions", "operation_assessments", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
+            if k not in {"peer_timing", "peer_comparison", "timing_test", "operation_positions", "operation_assessments", "identity_assessments", "transfer_review", "transfer_inquiry", "path_choices", "referral_basis"}
         },
     )
 
 
-def coordinate(case, samples, *, operation_states=None):
+def coordinate(case, samples, *, operation_states=None, peer_menu=None, peer_anchors=None):
     from gabriel.identity import adaptive_skills
 
     routing = samples[-1].get("routing") or {}
@@ -1499,8 +1568,11 @@ def coordinate(case, samples, *, operation_states=None):
         d.get("identity_link", {}).get("state") == "urgent"
         or d.get("operation_link", {}).get("authorization") == "denial_record"
     ))
-    timing_checks = list(browser_timing.replay(samples))
+    covered = set()
     # Keep ordinary scheduling limits separate from escalation coverage.
+    peers = sorted(browser_peers.compare(samples, peer_menu, covered=covered, anchors=peer_anchors), key=lambda g: ("disputed", "candidate", "open").index(g["state"]))
+    # A comparison omitted from the visible peer section must not hide its source.
+    timing_checks = list(browser_timing.replay(samples, covered=covered if len(peers) <= 16 else ()))
     event_questions = browser_sequences.with_urgent(
         list(browser_delivery.questions(deliveries[:8]))
         + [q for q in browser_delivery.questions(deliveries[8:]) if q["state"] == "prompt_review"]
@@ -1517,7 +1589,9 @@ def coordinate(case, samples, *, operation_states=None):
             for c in comparisons
             if c["owner"] != "incident_scoping"
         ]
+        + list(browser_peers.questions(peers[:8]))
         + list(browser_sequences.questions(findings))
+        + list(browser_sequences.unresolved_columns(samples))
         + browser_table_facts.event_questions(samples),
         16,
     )
@@ -1535,6 +1609,8 @@ def coordinate(case, samples, *, operation_states=None):
         samples, event_questions=event_questions + list(browser_sequences.specialist_priorities(followups))
     )
     return dict(
+        peer_activity=peers[:16],
+        peer_omitted=max(0, len(peers)-16),
         token_reviews=tokens[:16],
         token_reviews_omitted=max(0,len(tokens)-16),
         traces=traces[:16],
@@ -1566,6 +1642,7 @@ def coordinate(case, samples, *, operation_states=None):
             traces=traces,
             deliveries=deliveries,
             tokens=tokens,
+            peers=peers,
         ),
         priorities=priorities,
         specialist_followups=followups,
@@ -1579,6 +1656,7 @@ def coordinate(case, samples, *, operation_states=None):
         exchanges=exchanges,
         attack_status="unknown",
         model_used=any("model_action" in q for q in changes) or bool(timing_checks) or any(t.get("recommendation") for t in tokens)
+        or any("comparison" in g and (not g["comparison"].get("resumed") or bool(g["comparison"].get("timing"))) for g in peers)
         or any("recommendation" in d for d in deliveries)
         or any(specialist_followups.used_model(s) for s in samples),
         confidence="unqualified",
@@ -1761,6 +1839,7 @@ class LocalRoom:
         self.queue = os.getenv("GABRIEL_HERMES_QUEUE")
         self.decisions = {}
         self.check_bindings = {}
+        self.peer_bindings = {}
         self.mapping_bindings = {}
         self.token_bindings = {}
         self.link_bindings = {}
@@ -1804,7 +1883,8 @@ class LocalRoom:
             return [], {}
         from gabriel.identity.device_review import referrals
 
-        ready = list(referrals(self.reviews.matching(report)))
+        current = list(referrals(self.reviews.matching(report)))
+        ready = list(current)
         ready.extend(self.inquiries.snapshot(report))
         self._resume_questions(ready, samples, report)
         views = {s["evidence"]: s for s in samples}
@@ -1814,8 +1894,12 @@ class LocalRoom:
         # A challenge inherits the subject of its particular evidence chain.
         # Keep these identifiers in memory only, outside the returned report.
         scopes = defaultdict(set)
+        retained = list(retained_returns(self.case, samples, report, current))
+        for row, anchor in retained:
+            scopes[tuple(row["evidence"]) + (row["returned"],)].add(anchor)
         for key, old in sorted(self.followups.items(), key=lambda item: len(item[1]["evidence"])):
-            if not set(old["evidence"]) <= active:
+            # Rebuild retained matches against the current skill citations.
+            if old.get("retained") or not set(old["evidence"]) <= active:
                 continue
             if (
                 old.get("inquiry")
@@ -1864,6 +1948,17 @@ class LocalRoom:
                             # forward them as answers or commission a false challenge.
                             question["checks"] = []
             followups[key] = question
+        for row, _ in retained:
+            if any(existing.get("checks") and all(existing.get(k) == row[k] for k in
+                   ("sender", "recipient", "step", "evidence")) for existing in followups.values()):
+                continue
+            chain = tuple(row["evidence"])
+            followups[("retained", None, row["sender"], row["step"], chain)] = row
+        # Rebuild from current joined evidence, including on late conflicts.
+        from gabriel.identity.device_review import transfer_returns
+        for review in transfer_returns(report, samples):
+            followups[("transfer", None, review["sender"], review["step"],
+                       tuple(review["evidence"]), review["returned"])] = review
         challenges = self.challenges.snapshot(followups.values())
         assessments = browser_comparisons.assess(
             challenges, report["comparisons"], samples, report["comparisons_omitted"]
@@ -1871,7 +1966,7 @@ class LocalRoom:
         unresolved = [
             q
             for q, result in zip(challenges, assessments)
-            if result["state"] == "unresolved"
+            if result["state"] in {"unresolved", "disputed"}
         ]
         challenges.extend(self.handoffs.snapshot(followups.values(), challenges))
         ready.extend(challenges)
@@ -1892,7 +1987,8 @@ class LocalRoom:
             if q.get("inquiry")
             or q in unresolved
             or not any(
-                record.get("checks") and all(record.get(k) == v for k, v in q.items())
+                not record.get("retained") and record.get("checks")
+                and all(record.get(k) == v for k, v in q.items())
                 for record in followups.values()
             )
         ]
@@ -1927,7 +2023,7 @@ class LocalRoom:
                     supporting.update(chain)
         return update_views(self.samples, item, supporting=supporting)
 
-    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), operations=(), lessons=(), case_questions=None, **values):
+    def plan(self, case, prior, *, pending=(), comparisons=(), referrals=(), operations=(), peer_questions=None, lessons=(), refresh_lessons=None, case_questions=None, **values):
         if str(case) != self.case:
             raise AccessDenied("investigation_case_changed")
         item = interpret(self.case, **values)
@@ -1992,7 +2088,21 @@ class LocalRoom:
                 planned["identity_assessments"] = identity_assessments
             item["routing"] = dict(supervision=planned)
             samples[-1] = dict(samples[-1], routing=item["routing"])
-        report = coordinate(self.case, samples)
+        peer_menu = []
+        anchors = {} if peer_questions else None
+        report = coordinate(self.case, samples, peer_menu=peer_menu, peer_anchors=anchors)
+        peer_comparison = browser_peers.resume(peer_menu, anchors, peer_questions) if peer_questions else None
+        if not peer_comparison and self.queue:
+            peer_comparison = browser_peers.choose(
+                peer_menu, lambda packet, cancelled: hermes_dispatch.request(self.queue, packet, cancelled), stale,
+            )
+        peer_timing = browser_peers.design_followup(
+            samples, peer_comparison,
+            lambda packet, cancelled: hermes_dispatch.request(self.queue, packet, cancelled), stale,
+            forensic=(lambda packet, cancelled: browser_timing.ask_forensic(
+                self.reviews.root, packet, cancelled
+            )) if self.reviews else None,
+        ) if self.queue and report["peer_activity"] else None
         from gabriel.identity import operation_review
         operation_assessments = operation_review.decide(
             report["event_questions"],
@@ -2040,9 +2150,14 @@ class LocalRoom:
             ):
                 relevant.append(role)
         from gabriel.identity.route_learning import recommendation
-        preferred = recommendation(lessons, last, options) if not relevant and not report["alert_conflicts"] else None
-        if preferred:
-            options = [preferred] + [r for r in options if r != preferred]
+        # Require an independent check before relying on a remembered handoff.
+        disputed = list(dict.fromkeys(
+            comparison["owner"] for comparison in report["comparisons"]
+            if comparison["state"] == "disputed"
+        ))
+        relevant = list(dict.fromkeys([r for r in disputed if r in options] + relevant))
+        preferred = (recommendation(lessons, last, options)
+                     if not relevant and not report["alert_conflicts"] and not disputed else None)
         focus = "route"
         if not options:
             # A capture receipt by itself is never a reason to delegate to DFIR.
@@ -2064,7 +2179,7 @@ class LocalRoom:
             gaps=gaps,
             prior=prior,
             last=[last] if last else [],
-            conflict=bool(report["alert_conflicts"]),
+            conflict=bool(report["alert_conflicts"] or disputed),
         )
         current_tests = [
             test for test in browser_timing.open_questions(report["timing_checks"])
@@ -2169,19 +2284,38 @@ class LocalRoom:
             if referral:
                 packet["question"] = referral["step"]
         continuing, recalled = False, {}
-        if focus == "route" and not questions and not offered:
+        peer_request = browser_peers.request(report, item["tab"])
+        if (peer_request and focus == "route" and not offered and not packet["conflict"]
+                and not any(q["state"] == "prompt_review" for q in report["priorities"])
+                and not packet.keys() - {"options", "prior", "gaps", "pending", "last", "conflict"}):
+            code = peer_request[0]
+            targets = [r for r in options if r in field_review.PEER_CHECKS[code][1]]
+            if targets:
+                packet.pop("pending", None)
+                relevant = []
+                packet.update(peer_check=code, conflict=code == "disputed", options=targets)
+        if focus == "route" and not questions and not offered and "peer_check" not in packet:
             packet, continuing, recalled = specialist_followups.rank_checks(
                 packet, self.case, item, report, case_questions)
             if "pending" not in packet and ("role_signals" in packet or "cited_checks" in packet):
                 relevant = []
+        if focus == "route" and not relevant and not questions and not offered:
+            packet = hermes_dispatch.with_preference(packet, preferred)
         routed = "cited_checks" in packet or "role_signals" in packet
         if routed:
             lead, check_basis = hermes_dispatch.review_decision(self.queue, packet, stale)
         else:
             lead = hermes_dispatch.request(
                 self.queue, packet,
+                stale if "reviewed_preference" in packet or disputed else
                 lambda: self.closed or self.tab_versions[item["tab"]] != revision,
             ) if options else None
+        # Retention and withdrawal can change during a local model request.
+        # Read outside the room lock and discard the affected answer in full.
+        if ("reviewed_preference" in packet and refresh_lessons is not None
+                and not stale() and recommendation(refresh_lessons(),last,options) != preferred):
+            lead = None
+            packet.pop("reviewed_preference")
         with self.lock:
             if self.closed:
                 raise AccessDenied("investigation_stopped")
@@ -2211,7 +2345,7 @@ class LocalRoom:
                     relevant = []
                     offered = []
             if revision != self.tab_versions[item["tab"]] or (
-                (transfers or routed or referral or outcomes or timing_test or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
+                ("reviewed_preference" in packet or disputed or transfers or routed or referral or outcomes or timing_test or "peer_check" in packet or "outcome_change" in packet or "timing" in packet or "mapping" in packet or "token_review" in packet or "linked_use" in packet)
                 and review_revision != self.revision
             ):
                 lead = None
@@ -2254,6 +2388,10 @@ class LocalRoom:
                 decision["operation_directed"] = True
             if positions and not stale():
                 decision["operation_positions"] = positions
+            if peer_timing and not stale():
+                decision["peer_timing"] = peer_timing
+            if peer_comparison and not stale():
+                decision["peer_comparison"] = peer_comparison
             if operation_assessments and not stale():
                 decision["operation_assessments"] = operation_assessments
             if identity_assessments and not stale():
@@ -2268,6 +2406,9 @@ class LocalRoom:
                     decision["resume_question"] = f"Check {field} against fresh evidence from the {source}."
             if "token_review" in packet and not stale() and lead in packet["options"]:
                 decision["token_review"] = packet["token_review"]
+            if "peer_check" in packet and not stale() and lead in packet["options"]:
+                decision["peer_check"] = packet["peer_check"]
+                self.peer_bindings.setdefault(item["evidence"], peer_request)
             if "mapping" in packet and not stale() and lead in packet["options"]:
                 decision["mapping"] = packet["mapping"]
             if routed and lead in packet["options"] and not stale():
@@ -2277,7 +2418,7 @@ class LocalRoom:
                     decision["continued_check"] = True
                 if lead in recalled:
                     decision["resume_question"] = specialist_followups.QUESTIONS[recalled[lead][0]]
-            if preferred and not routed:
+            if "reviewed_preference" in packet and not stale() and lead in options:
                 decision["reviewed_preference"] = preferred
             if relevant:
                 decision["pending"] = relevant
@@ -2314,6 +2455,8 @@ class LocalRoom:
                     raise AccessDenied("investigation_source_changed")
                 # A retry must not resurrect a discarded supervisor choice.
                 accepted = (existing["routing"] or {}).get("supervision", {})
+                if accepted.get("peer_check") and not self._current_peer(existing, self.report):
+                    accepted = {}
                 return [
                     link
                     for link in order_views(
@@ -2338,7 +2481,10 @@ class LocalRoom:
             token = self.token_bindings.get(item["evidence"])
             link = self.link_bindings.get(item["evidence"])
             if (
-                changed or (binding and binding != browser_sequences.mapping_request(report, item["tab"]))
+                changed or (plan.get("reviewed_preference") and (
+                    report["alert_conflicts"] or any(c["state"] == "disputed" for c in report["comparisons"])
+                )) or (binding and binding != browser_sequences.mapping_request(report, item["tab"]))
+                or (plan.get("peer_check") and not self._current_peer(item, report))
                 or (token and token not in report["token_reviews"])
                 or (link and not any(d.get("identity_link")==link for d in report["deliveries"]))
                 or not all(q in questions for q in offered)
@@ -2415,6 +2561,7 @@ class LocalRoom:
                     v is None for v in self.inquiries.results.values()
                 )
                 advice["challenges"] = self.challenges.snapshot(self.followups.values())
+                advice["decisions"] = list(self.challenges.decisions(self.followups.values()))
                 advice["comparisons"] = browser_comparisons.assess(
                     advice["challenges"],
                     self.report["comparisons"],
@@ -2439,6 +2586,10 @@ class LocalRoom:
                 return dict(self.report, device_reviews=advice, model_used=used or self.report["model_used"])
             return self.report
 
+    def _current_peer(self, item, report):
+        binding = self.peer_bindings.get(item["evidence"])
+        return binding is not None and binding == browser_peers.request(report, item["tab"])
+
     def pending_routes(self, lease):
         """Refresh priorities between captures without waiting for another page."""
         tab = str(lease)
@@ -2450,7 +2601,13 @@ class LocalRoom:
             routes = self.routes.get(tab)
             if not self.report or not routes:
                 return []
-            questions, _ = self._questions(self.report, self.samples, arrival=False)
+            questions, projected = self._questions(self.report, self.samples, arrival=False)
+            # A reviewer may finish after the last capture. Refresh from the
+            # committed samples without treating a queue poll as a page visit.
+            if self.reviews and projected != self.followups:
+                self.followups = projected
+                self.challenges.submit(projected.values(), self.samples)
+                self.handoffs.submit(projected.values(), self.samples)
             seen = self.coverage.visited.get(tab, set())
             # Do not expose a different lease's routes, questions or evidence.
             available = [
@@ -2481,11 +2638,16 @@ class LocalRoom:
                     not q.get("inquiry"),
                     not q.get("handoff"),
                     not q.get("challenge"),
+                    q["sender"] == q["recipient"],
                 ),
             ):
                 for url in available:
                     if roles[url] == q["recipient"]:
                         offered.setdefault(url, []).append(q)
+            for role in browser_peers.missing_roles(self.report, tab, set(roles.values())):
+                for url in available:
+                    if roles[url] == role:
+                        offered.setdefault(url, [])
             outstanding = specialist_followups.outstanding(self.report, tab, set(roles.values()))
             for url in available:
                 if roles[url] in outstanding:
@@ -2500,12 +2662,6 @@ class LocalRoom:
                 if lead or requested:
                     # A leaf page can nominate a previously discovered sibling.
                     # Do not resurrect an evidence-dependent request after withdrawal.
-                    live_mapping = (
-                        decision.get("mapping")
-                        and lead in field_review.MAPPING_ROLES
-                        and self.mapping_bindings.get(latest["evidence"])
-                        == browser_sequences.mapping_request(self.report, tab)
-                    )
                     if decision.get("continued_check"):
                         current = lead in outstanding and self.check_bindings.get(latest["evidence"]) == (
                             specialist_followups.basis(self.report, tab, decision["check_owners"]))
@@ -2524,8 +2680,19 @@ class LocalRoom:
                         # Live comparison owners were offered above. A cached model
                         # preference on an audit page cannot nominate a sibling.
                         current = False
+                    elif decision.get("peer_check"):
+                        current = self._current_peer(latest, self.report)
+                    elif decision.get("mapping"):
+                        binding = self.mapping_bindings.get(latest["evidence"])
+                        current = (
+                            binding is not None
+                            and lead in field_review.MAPPING_ROLES
+                            and binding == browser_sequences.mapping_request(self.report, tab)
+                        )
                     else:
-                        current = live_mapping or lead not in decision.get("pending", ())
+                        current = lead not in decision.get("pending", ())
+                    # Withdraw both nomination and ranking. An independent
+                    # request for the same destination can still stand.
                     if self.decisions.get(latest["evidence"]) == decision and current:
                         for url in available:
                             if (
@@ -2534,16 +2701,16 @@ class LocalRoom:
                                 not in latest["candidates"]
                             ):
                                 offered.setdefault(url, [])
-                    offered = dict(
-                        sorted(
-                            offered.items(),
-                            key=lambda entry: (
-                                not any(q.get("inquiry") for q in entry[1]),
-                                requested not in entry[1],
-                                roles[entry[0]] != lead,
-                            ),
+                        offered = dict(
+                            sorted(
+                                offered.items(),
+                                key=lambda entry: (
+                                    not any(q.get("inquiry") for q in entry[1]),
+                                    requested not in entry[1],
+                                    roles[entry[0]] != lead,
+                                ),
+                            )
                         )
-                    )
             if offered:
                 binding = browser_delivery.audit_request(
                     self.report.get("deliveries", ()), self.samples, tab
@@ -2597,6 +2764,7 @@ class LocalRoom:
             self.coverage = ViewCoverage()
             self.decisions.clear()
             self.check_bindings.clear()
+            self.peer_bindings.clear()
             self.mapping_bindings.clear()
             self.token_bindings.clear()
             self.link_bindings.clear()

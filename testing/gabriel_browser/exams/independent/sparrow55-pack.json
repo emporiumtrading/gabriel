@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Control room",
+        "A dispatcher took the canal radio link offline while three gates were moving."
+      ],
+      [
+        "Work permit",
+        "The supervisor authorized the scheduled radio replacement after local control took over. The gate crew verified uninterrupted travel and the prescribed reconnection order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seasonal roster",
+        "A crew leader's account opened the fertilizer schedule two days after the printed contract ended."
+      ],
+      [
+        "Personnel desk",
+        "An extension was discussed but the final roster is unavailable. The login record does not identify who held the shared field tablet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional exchange",
+        "Two neighboring districts identified a counterfeit moisture reporting site linked to a campaign targeting growers."
+      ],
+      [
+        "District records",
+        "A local technician was redirected to that exact domain. The exchange confirmed the technician's stolen report appeared on the same campaign server."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A memory image from the well console contains a concealed program inside the running meter display."
+      ],
+      [
+        "Instrument lab",
+        "The recovered sample altered readings during isolated playback and sent the original values to an outsider. The signed display alone did neither."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cooperative inventory",
+        "The maintenance screen flagged the pivot controller as past its support date using the cabinet model number."
+      ],
+      [
+        "Service certificate",
+        "A replacement board installed in March runs the supported release. Its serial and patch level match the manufacturer's current service record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Canal inspection",
+        "An investigator received a controller archive on a loose card with a handwritten date."
+      ],
+      [
+        "Transfer register",
+        "The record begins after the card reached the office. Neither the original custodian nor a checksum from collection is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration drill",
+        "A rebuilt dosing console passed its startup check after last week's unexplained resets."
+      ],
+      [
+        "Follow up sheet",
+        "The resets only occurred during a full watering cycle. No such cycle has run since the rebuild and the previous fault trace is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Orchard historian",
+        "The collector discarded gate movement records for the north canal but continued to forward water levels."
+      ],
+      [
+        "Service journal",
+        "A confirmed intruder changed the forwarding exclusions just before moving the gates. The local recorder retained the missing entries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pump desk",
+        "Forty low pressure warnings arrived together when the hill station reconnected."
+      ],
+      [
+        "Operator log",
+        "Every warning carries the same event number from a scheduled drain test. The desk grouped the retransmissions and kept the original notice."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot mirror",
+        "The remote pump dashboard downloaded a translation package with a different signature from the publisher's release."
+      ],
+      [
+        "Release audit",
+        "The publisher confirmed a substituted package on the depot mirror. Installed copies sent private field maps to an unrelated recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Field workstation",
+        "A copy of the pump scheduler started a plotting utility every seven minutes before sunrise, a pattern absent last month."
+      ],
+      [
+        "Agronomy trial",
+        "The approved frost study specifies that interval and utility. Repeating the study on a clean station produced the same sequence and output."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Water cooperative",
+        "A grower reported an unauthorized watering interval on a lateral shared by four farms."
+      ],
+      [
+        "Controller clocks",
+        "Only one farm retained start times and the upstream clock drifted overnight. Investigators cannot bound the interval or identify the other plots involved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Flow monitor",
+        "A change to the water diversion rule silently excluded the entire east branch from overnight comparisons."
+      ],
+      [
+        "Test bench",
+        "Replaying the confirmed theft triggered the prior rule alone. The operator who diverted the water admitted altering the comparison to hide it."
+      ]
+    ],
+    "gaps": []
+  }
+]

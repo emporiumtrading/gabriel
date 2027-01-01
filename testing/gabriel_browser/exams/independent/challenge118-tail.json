@@ -1,0 +1,33 @@
+{
+  "diagnostic": true,
+  "start": 2,
+  "score": {
+    "cases": 11,
+    "lead": 11,
+    "strict": 11,
+    "joint": 11,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "counts": {
+    "supervisor": 22,
+    "exposure_vulnerability": 2,
+    "incident_scoping": 2,
+    "cloud_supply_chain": 2,
+    "identity_access": 1,
+    "threat_intelligence": 2,
+    "telemetry_health": 3,
+    "recovery_learning": 2,
+    "malware_memory_exploit": 2,
+    "detection_engineering": 1,
+    "alert_triage": 2,
+    "threat_hunting": 2,
+    "dfir_evidence": 1
+  },
+  "stats": {
+    "requests": 44,
+    "no_response": 0
+  },
+  "journal": "d714900d9242f367ade34b19dc90eeb68b82333397b57f060f60d38fb181e900",
+  "tail": "6c4a92ea6c92938e3ed4a2baa9d6cfebff647673c5982238a4deb1ba32ae38ad"
+}

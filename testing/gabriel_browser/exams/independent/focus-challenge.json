@@ -1,0 +1,65 @@
+{
+  "totals": {
+    "cases": 9,
+    "lead": 9,
+    "strict": 7,
+    "joint": 7,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "roles": {
+    "identity_access": {
+      "gap": 1,
+      "lead": 3,
+      "strict": 2,
+      "joint": 2,
+      "attack": 1,
+      "benign": 1
+    },
+    "telemetry_health": {
+      "attack": 1,
+      "lead": 3,
+      "strict": 3,
+      "joint": 3,
+      "benign": 1,
+      "gap": 1
+    },
+    "detection_engineering": {
+      "benign": 1,
+      "lead": 3,
+      "strict": 2,
+      "joint": 2,
+      "gap": 1,
+      "attack": 1
+    }
+  },
+  "packs": {
+    "mapleF": {
+      "cases": 3,
+      "lead": 3,
+      "strict": 3,
+      "joint": 3,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "bfd4291838889a9f00e8eaebfbdd0cbfe9221dfd4175460bff383a1d50d18a30"
+    },
+    "coralF": {
+      "cases": 3,
+      "lead": 3,
+      "strict": 3,
+      "joint": 3,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "2c13575809d1bef8e5ae6be54b783aa7982a2886032de8b297a9195ad8b9fc18"
+    },
+    "tinF": {
+      "cases": 3,
+      "lead": 3,
+      "strict": 1,
+      "joint": 1,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "9d6b27727c9f0b8e0c83521695c439d19531cf7c6e5341950644755821f6ef89"
+    }
+  }
+}

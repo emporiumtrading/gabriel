@@ -1,0 +1,27 @@
+{
+  "generated_tabs": 5,
+  "supervisor": "incident_scoping",
+  "verified": [
+    "alert_triage",
+    "cloud_supply_chain",
+    "detection_engineering",
+    "dfir_evidence",
+    "exposure_vulnerability",
+    "identity_access",
+    "incident_scoping",
+    "malware_memory_exploit",
+    "recovery_learning",
+    "response_remediation",
+    "telemetry_health",
+    "threat_hunting",
+    "threat_intelligence"
+  ],
+  "followup": {
+    "disputed": false,
+    "participants": {
+      "detection_engineering": 1,
+      "telemetry_health": 1
+    },
+    "check": 0
+  }
+}

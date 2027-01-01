@@ -1,0 +1,29 @@
+{
+  "a2": {
+    "cases": 13,
+    "lead": 10,
+    "strict": 10,
+    "joint": 7,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "44ec492a25f4f48c295b4c53c67924f649eca44a2e2910d6f50c7c06dde1f875"
+  },
+  "b2": {
+    "cases": 13,
+    "lead": 8,
+    "strict": 11,
+    "joint": 6,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "24ca4c846f0103e1afea4eb23bf049dc7d77e7968e206a96a92ec4a7f28f8f7d"
+  },
+  "c2": {
+    "cases": 13,
+    "lead": 10,
+    "strict": 7,
+    "joint": 6,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "97561b0cf1460826f2407684600285730106286f80de4d189221f4d1256e8d01"
+  }
+}

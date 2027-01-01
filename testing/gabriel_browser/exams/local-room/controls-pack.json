@@ -1,0 +1,58 @@
+[
+  {
+    "observations": [
+      [
+        "2026-11-01T12:31:00Z",
+        "The ingestion monitor showed fewer receipts following approved sampling on a collector."
+      ],
+      [
+        "2026-11-01T17:55:00Z",
+        "Independent reconciliation verified the adjusted event count exactly matched the source records and approved rate."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-01T12:31:00Z",
+        "Regional telemetry volume fell after a collector sampling change."
+      ],
+      [
+        "2026-11-01T17:55:00Z",
+        "The effective rate is unknown and the original count was not retained."
+      ]
+    ],
+    "gaps": [
+      "Unsampled baseline"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-01T12:31:00Z",
+        "A detection regression run raised the expected match on its positive test."
+      ],
+      [
+        "2026-11-01T17:55:00Z",
+        "The negative control remained silent. Independent verification confirmed both results matched the approved test plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-01T12:31:00Z",
+        "A rule regression test emitted a match for a replayed event."
+      ],
+      [
+        "2026-11-01T17:55:00Z",
+        "The reference labels are missing and the result cannot be compared with a signed expectation."
+      ]
+    ],
+    "gaps": [
+      "Expected outcome"
+    ]
+  }
+]

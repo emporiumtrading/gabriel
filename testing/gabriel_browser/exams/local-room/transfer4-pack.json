@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A release pipeline unexpectedly replaced a package after its final signing stage."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "Independent verification confirmed unauthorized replacement of the published package."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "An exposure review flagged a potentially outdated firmware version on an appliance."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The vendor confirmed that the installed revision includes the security fix and the authenticated inventory matched it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A containment request proposes network isolation for a recordkeeping station."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The response coordinator is awaiting a dependency map and a decision from the change authority."
+      ]
+    ],
+    "gaps": [
+      "Approved scope and dependency map"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A cached reputation feed associates a recently reassigned domain with an old campaign."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The advisory is undated and has no current observations."
+      ]
+    ],
+    "gaps": [
+      "Current ownership and corroboration"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "An anomaly hunt linked an unexpected task to the collection of engineering drawings."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "A storage audit confirmed the drawings were sent to an unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A forensic acquisition reached the review locker during the evening shift."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The intake clerk cannot verify the recorded checksum because the original manifest is unavailable."
+      ]
+    ],
+    "gaps": [
+      "Authenticated source manifest"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "The incident timeline shows customer files leaking across several branches."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The regional audit confirmed unauthorized disclosure of private files from each affected branch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "The annual recovery drill restored a document store in an isolated environment."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The approved restore plan and independent validation confirmed matching data hashes and service behavior."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "Telemetry counts dropped when the forwarding service changed its sampling configuration."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The collector has no retained record of the sampling rate for the affected period."
+      ]
+    ],
+    "gaps": [
+      "Effective sampling settings"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A volatile memory inspection flagged an unknown executable in a partial snapshot."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The analyst cannot compare its code with the signed image because the necessary pages are absent."
+      ]
+    ],
+    "gaps": [
+      "Complete executable bytes"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A directory audit found use of an emergency administrator privilege after its withdrawal."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The owner denied authorizing the change and the account altered access permissions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A closed alert appeared twice in a regional escalation queue during maintenance."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "Dispatch verified both entries matched the same authorized replay with identical notification identifiers and content."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-09T15:14:00Z",
+        "A correlation regression test emitted a notification for the positive fixture."
+      ],
+      [
+        "2026-12-09T15:37:00Z",
+        "The signed test plan expected that exact notification and the negative fixture remained silent as specified."
+      ]
+    ],
+    "gaps": []
+  }
+]

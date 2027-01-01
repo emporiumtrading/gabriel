@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Design vault history",
+        "A retired ceramic collection has mismatched drawing revisions in two historical indexes."
+      ],
+      [
+        "Catalog archive",
+        "Only the final revision survives for one workshop. The starting date and number of affected drawings cannot be established and the collection is out of production."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Controller update audit",
+        "The installed kiln simulator build lacks a vendor correction for unauthorized recipe writes and matches the affected binary digest."
+      ],
+      [
+        "Vendor incident review",
+        "Vendor diagnostics confirm the uncorrected defect was used to alter three protected simulation recipes without approval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pottery studio broker",
+        "The archive reports fewer kiln controller samples than the broker's receipt counter during last month's idle period."
+      ],
+      [
+        "Retention summary",
+        "The counter includes retransmissions and message identifiers were not retained. Unique sample coverage for that period cannot be calculated and current delivery is normal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Threat feed notice",
+        "An abuse feed listed the pottery marketplace's tile preview domain as an impersonation site."
+      ],
+      [
+        "Signed feed correction",
+        "The provider confirmed a transcription error involving a different domain and withdrew the notice. The marketplace's certificate and registration history match the authorized service throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Windows memory review",
+        "A design workstation snapshot shows code executing from private pages during a three-dimensional preview."
+      ],
+      [
+        "Compiler event trace",
+        "Every executable region matches the recorded shader translation buffers of the approved software renderer. The signed runtime reproduced the same instructions in a controlled preview."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment rehearsal",
+        "The studio's spare design tablet reports that remote lock was queued during a lost-device simulation."
+      ],
+      [
+        "Device management log",
+        "The tablet stayed powered off in the equipment locker and never acknowledged the command. Lock enforcement is unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule unit tests",
+        "The test for unauthorized recipe publication emitted two findings from an input set of six publication events."
+      ],
+      [
+        "Fixture assertions",
+        "The four other events were approved revisions. Both prohibited fixtures triggered exactly once and every positive, negative and boundary assertion passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Security case queue",
+        "Twenty distinct export alarms were silently downgraded to informational notices despite their critical source ratings."
+      ],
+      [
+        "Workflow change audit",
+        "An unauthorized priority override diverted all twenty alarms into a closed queue. No responder received the required pages during confirmed theft of private glaze formulas."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted build service",
+        "The software bill of materials for an unreleased studio inventory app includes an unsigned color library from a new upstream publisher."
+      ],
+      [
+        "Dependency review",
+        "The maintainer transfer record has not arrived and package provenance remains unknown. No build using it has run outside the isolated review environment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration checkpoint",
+        "A recovered ceramics order service resumed processing with an unauthorized forwarding destination still present in the restored settings."
+      ],
+      [
+        "Reconciliation audit",
+        "Four private invoices went to that destination after service restoration. Delivery logs confirm the earlier compromise persisted through recovery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic intake",
+        "Two barcode scans for a sealed design tablet appeared at the same time in the custody ledger."
+      ],
+      [
+        "Transfer validation",
+        "The scans were the required simultaneous release and acceptance records. Seal numbers, device serial, image digest and every signed handoff match the original collection record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavioral review",
+        "A proactive search across six months of CAD jobs identified unusual repeated exports of restricted mold designs after project closure."
+      ],
+      [
+        "Usage reconciliation",
+        "All nine exports were unauthorized and delivery logs confirm the design files reached an unapproved external account. No previous case covered these events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access certification",
+        "A temporary role granted a ceramics instructor read access across multiple student portfolios."
+      ],
+      [
+        "Approval comparison",
+        "The signed assessment roster covers every accessed portfolio. All reads occurred inside the approved examination period and the role expired on schedule."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -110,6 +110,20 @@ export function inspectConsole(localReview=false) {
   // Runs in an isolated document. Return closed role names only. Labels are
   // untrusted routing clues, never evidence or navigation permissions.
   const vocabulary = [
+    // Whole, visible list labels only. Never infer a URL or transmit the text.
+    ["telemetry_health", /^(?:monitoring|service health|collector gaps)$/],
+    ["alert_triage", /^(?:alerts|alert queue|alarm list)$/],
+    ["detection_engineering", /^(?:detections|detection rules|rule library)$/],
+    ["incident_scoping", /^(?:(?:dispatch|outbound|transfer|shipment|incident|case) (?:log|ledger|history|register|journal|records|queue)|incidents|cases)$/],
+    ["identity_access", /^(?:access|permission|identity|authentication|grant|approval|consent|authorization) (?:ledger|checks|journal|archive|register|rulings)$/],
+    ["dfir_evidence", /^(?:(?:delivery|inbound|receipt|evidence|intake) (?:log|records|receipts|slips|ledger|archive|register|journal)|evidence)$/],
+    ["threat_hunting", /^(?:(?:host|session|activity|link|connection|traffic|network|event) (?:chronology|trail|index|ledger|journal|records|register)|events|logs|hunting)$/],
+    ["malware_memory_exploit", /^(?:endpoint|process|execution) (?:trail|chronology|ledger|journal|records|events)$/],
+    ["threat_intelligence", /^(?:threats|indicator feed)$/],
+    ["exposure_vulnerability", /^(?:assets|vulnerabilities|exposure)$/],
+    ["cloud_supply_chain", /^(?:policies|cloud|dependencies inventory)$/],
+    ["response_remediation", /^(?:dependencies|readiness)$/],
+    ["recovery_learning", /^(?:backups|backup status|recovery status)$/],
     ["telemetry_health", /^(?:sensor|collector|ingestion|pipeline|telemetry) (?:health|status|coverage|availability|gaps)$/],
     ["alert_triage", /^(?:active|open|recent|security|critical) alerts?$/],
     ["incident_scoping", /^(?:incident|case|investigation) (?:timeline|overview|scope|history|queue)$/],

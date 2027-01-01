@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "MoorSpring approved recovery ledger",
+        "After a planned rebuild of the season planner, the recovery team restored the signed Sunday baseline and replayed all Monday amendments. Its acceptance sheet accounts for every future reservation."
+      ],
+      [
+        "Independent water-user association",
+        "All nine members whose turns changed on Monday received the amended times from the rebuilt planner. The association checked each against its retained copies of the approved amendments and closed the recovery drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reservoir kiosk memory examiner",
+        "A small unsigned fragment from the scheduling kiosk resembles a diagnostic banner. The capture ends before the surrounding region and contains no record of which program owned it."
+      ],
+      [
+        "Equipment vendor sample desk",
+        "Two kiosk accessories can display the same banner. The vendor has no reference capture for the installed firmware and cannot attribute the fragment to either accessory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RillRoster paging desk",
+        "Three urgent cards for a late allocation notice carry the same booking number and the same underlying event identifier. The duty officer linked them under one open ticket as the approved duplicate-handling procedure requires."
+      ],
+      [
+        "Grower liaison callback register",
+        "The addressee acknowledged the original notice before its deadline. The callbacks behind the other two cards concerned that same notice and no other grower reported a missed slot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "CanalCourt permissions ledger",
+        "A retired seasonal clerk's account acquired the district-wide approval privilege three days after its authorized end date. The access owner recorded that nobody had approved reinstatement."
+      ],
+      [
+        "Independent superintendent signoff book",
+        "Three binding priority reservations were issued in the retired clerk's name that afternoon. The superintendent found each outside the signed allocation list and identified the three growers whose reservations were displaced."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "TarnLedger collector work order",
+        "The duty engineer approved relocating the audit collector at noon. The old receiver sealed its spool at dispatch receipt 8031 and the replacement opened with receipt 8032."
+      ],
+      [
+        "District records office",
+        "An independently numbered paper dispatch roll reconciles to every receipt across the move. All 86 reservoir booking events arrived within the normal two-minute allowance."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "AlderTurn containment change audit",
+        "An unapproved isolation change disconnected both the flagged training queue and the production booking relay for Fen District. The response authorization covered the training queue alone."
+      ],
+      [
+        "Fen District delivery desk",
+        "The desk's independent receipt book shows that Heron Plot, Elm Strip and South Croft each lost its confirmed irrigation turn while the production relay was isolated. Dispatch resumed issuing receipts when the district reconnected the relay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Field allotment workstation diary",
+        "A background copy job on Bracken Desk repeatedly collected full grower rosters after the counter closed. The clerk's normal job history contains individual appointment slips only."
+      ],
+      [
+        "Recipient service audit",
+        "A personal storage tenant outside the district received the four nightly roster files from Bracken Desk. Each contained the district's restricted grower contact list, and the owner confirmed the copies were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "TerraceTime support register",
+        "The supplier's support bulletin retires the early branch of its appointment renderer. The district asset register names the renderer on the shared scheduling host without recording its installed branch."
+      ],
+      [
+        "Reservoir maintenance inventory",
+        "The maintenance contractor holds packages for both branches. Its last visit sheet records a renderer inspection but omits the package installed on the scheduling host."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fallowbank examiner intake",
+        "The exported queue journal changed evidence-bag numbers when custody passed from the night clerk to the district archivist. Both clerks signed the entry linking the old seal to the new one."
+      ],
+      [
+        "Independent evidence-room inventory",
+        "The archive's intake receipt records the same acquisition digest and byte count as the examiner's retained copy. Its time stamp falls within the witnessed transfer interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "MarshCalendar release attestation",
+        "The deployed allotment portal included an unapproved statement-delivery component absent from the signed build inventory. The release owner confirmed there was no authorized substitution."
+      ],
+      [
+        "External document custodian",
+        "The custodian received 22 confidential statements from that portal component in a tenant belonging to another cooperative. The district reconciled each statement to a named member in the deployed release's delivery list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SedgeBook reservation history",
+        "The first unauthorized cancellation at Juniper Reach appeared at 07:12 and the last at Mill Acre at 07:46. The interval contains six erased irrigation bookings, four for Juniper Reach and two for Mill Acre."
+      ],
+      [
+        "District dispatch reconciliation",
+        "Foremen at Juniper Reach and Mill Acre independently presented six still-valid signed reservations for those same plots. All six crews lost their morning delivery slots. Dispatch matched the surrounding reservations at both sites to completed deliveries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Basin exchange bulletin",
+        "A regional partner lists a callback domain in a suspected fraud campaign involving allotment renewals. The bulletin gives only the domain and the month of the report."
+      ],
+      [
+        "Irrigation cooperative correspondence index",
+        "The same domain appears on an old contractor contact card. The card has no date of retirement and the cooperative has no current ownership record for the domain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SplitWeir correlation rule specification",
+        "The approved revision counts distinct booking identifiers when checking for a burst of cancellations. Retransmitted confirmations for one booking should count once."
+      ],
+      [
+        "Independent regression report",
+        "The revised rule correctly ignored four repeats of the same cancellation and produced an alert for four different cancelled bookings. Both results match the signed acceptance fixtures."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "reef renderer inventory",
+        "The deployed coral mosaic container includes a substituted tile library absent from the signed build manifest."
+      ],
+      [
+        "build service audit",
+        "An unapproved publisher replaced the pinned dependency in the release registry. The replacement digest matches the library shipped to all rendering workers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "nursery inventory",
+        "The oyster genetics workstation reports the older major release named in a vendor security bulletin."
+      ],
+      [
+        "vendor support desk",
+        "The vendor verified the installed package fingerprint against its fixed backport and confirmed extended support for this exact build through next season."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "field laptop",
+        "A whale call editor crashed while a byte sequence resembling part of a known malicious sample was resident in memory."
+      ],
+      [
+        "laboratory notes",
+        "Only a short fragment survived. The examiner cannot distinguish executable content from compressed acoustic data or establish whether the bytes ran."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "response coordinator",
+        "The team proposed network isolation of a turtle incubator console during a containment exercise."
+      ],
+      [
+        "operations handoff",
+        "The change request is unsigned and the dependency sheet leaves the backup temperature controller untested. Neither document records whether the switch was made."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "permit directory",
+        "The former hatchery clerk's account retained permit administrator privileges after termination took effect on Friday."
+      ],
+      [
+        "authentication ledger",
+        "On Sunday a new session under that account enrolled a replacement login factor and granted two outside accounts signing rights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "behavior survey",
+        "On three seagrass mapping laptops the chart viewer repeatedly spawned an unlicensed mining process whenever the crew logged off."
+      ],
+      [
+        "fleet baseline",
+        "The conservation fleet prohibits compute sharing. Process accounting attributes overnight CPU exhaustion on each laptop to that miner and records payouts to an outside pool."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "stranding team",
+        "The first known altered rescue ticket belongs to the south inlet station. Dispatch wants to know whether the incident extended to other stations."
+      ],
+      [
+        "regional chronology",
+        "The worksheet gives a start time for south inlet alone. The other stations' affected asset lists and time ranges are still outstanding."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "rule review",
+        "An unauthorized edit inverted the correlation condition for bulk exports of protected shark nursery coordinates."
+      ],
+      [
+        "regression runner",
+        "The deployed rule now discards every confirmed export in the positive fixture set. Replaying the same inputs against the approved revision detects all of them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "buoy collector",
+        "The kelp transect log stream delivered six hours of sensor records in one burst at dawn."
+      ],
+      [
+        "satellite operator",
+        "The signed winter transmission schedule assigns this buoy one dawn uplink. The shore receipt accounts for every sequence number in that window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "forensic vault",
+        "The sealed original of a trawler camera disk image failed its intake checksum on retrieval."
+      ],
+      [
+        "custody register",
+        "Video and checkout records show a technician without evidence clearance broke the seal and substituted a shorter image during the preservation hold."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "restoration log",
+        "After rebuilding the penguin tag index, the recovery team replayed the same migration that had previously produced duplicate tags."
+      ],
+      [
+        "banding office",
+        "An independent tally matched every restored tag to a single bird. Two subsequent survey cycles passed the recurrence check added to the recovery playbook."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "coastal partner bulletin",
+        "A regional campaign report lists a hosting address also used by the manatee sighting exchange."
+      ],
+      [
+        "reputation archive",
+        "Hundreds of unrelated tenants shared that address. The bulletin omits the hostname and observation dates needed to associate the exchange with the campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "watch desk",
+        "The seal census queue grouped fourteen high severity notifications under a single incident and muted the repeats."
+      ],
+      [
+        "duty supervisor",
+        "The approved duplicate exception covers repeat deliveries with the same event identifier. All fourteen match and the first page was acknowledged at full severity."
+      ]
+    ],
+    "gaps": []
+  }
+]

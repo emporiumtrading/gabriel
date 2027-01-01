@@ -9,8 +9,6 @@ from uuid import UUID, uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
-import psycopg
-from psycopg.rows import dict_row
 
 from gabriel.capabilities import execute
 
@@ -98,6 +96,11 @@ def _attempt_key(org, name):
 def connection(dsn, *, runtime=True):
     if not isinstance(dsn, str) or not dsn.strip():
         raise IdentityConfigurationError('database_configuration_required')
+    # Offline investigation workers use the shared validation types without
+    # opening storage. Require the driver whenever a connection is requested.
+    import psycopg
+    from psycopg.rows import dict_row
+
     try:
         with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5,
                              options='-c search_path=pg_catalog -c statement_timeout=5000 -c lock_timeout=3000') as conn:

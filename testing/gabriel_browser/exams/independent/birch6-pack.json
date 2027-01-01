@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "Memory examination",
+        "Analysts confirmed a malicious card skimmer running in checkout browser memory."
+      ],
+      [
+        "Sample verdict",
+        "The recovered code was verified to steal shoppers\u2019 payment details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery validation",
+        "The stock count discrepancy matched the planned warehouse failover exercise."
+      ],
+      [
+        "Reconciliation report",
+        "Verified all orders restored correctly with no missing or duplicate stock."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Brand protection bulletin",
+        "Researchers confirmed a phishing campaign impersonating the loyalty club."
+      ],
+      [
+        "Registrar notice",
+        "Verified the counterfeit rewards domain collected stolen customer credentials."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment desk",
+        "Responders confirmed active theft of gift card balances by an intruder."
+      ],
+      [
+        "Change authority",
+        "Approved immediate isolation of the compromised redemption service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Store incident map",
+        "Investigators traced the confirmed breach to the returns desk at branch 19."
+      ],
+      [
+        "Access timeline",
+        "The intruder stole customer records from three branches over two hours."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "Two barcode scanner captures bear the same exhibit number."
+      ],
+      [
+        "Examiner notes",
+        "Only one capture contains the disputed price override."
+      ]
+    ],
+    "gaps": [
+      "Verified provenance linking each capture to its original scanner"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Checkout sensor diagnostics",
+        "An intruder deliberately disabled audit collection on seven tills."
+      ],
+      [
+        "Independent recorder",
+        "Confirmed malicious deletion of the buffered transaction logs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud queue",
+        "Forty high severity refund alerts were grouped under one receipt."
+      ],
+      [
+        "Suppression history",
+        "A holiday exception silenced the entire group."
+      ]
+    ],
+    "gaps": [
+      "Original refund records to distinguish duplicates from separate transactions"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Version inventory",
+        "A shelf display appeared to run an affected firmware release."
+      ],
+      [
+        "Manufacturer verification",
+        "Confirmed the installed revision includes the patch and is unaffected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud configuration history",
+        "The online catalog bucket switched to public access before launch."
+      ],
+      [
+        "Object inventory",
+        "Product photos and an unidentified export share the bucket."
+      ]
+    ],
+    "gaps": [
+      "Export classification and approved publication scope"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Coupon rule review",
+        "The correlation window spans midnight during weekend promotions."
+      ],
+      [
+        "Coverage report",
+        "Tests omit redemptions straddling the daily reset."
+      ]
+    ],
+    "gaps": [
+      "Cross-midnight test results and expected matching semantics"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Privilege audit",
+        "A cashier received temporary manager permissions during closing."
+      ],
+      [
+        "Approval register",
+        "Verified the authorized shift assignment and timely automatic revocation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior review",
+        "An unusual process tree appeared on every shoe department tablet."
+      ],
+      [
+        "Store engineering",
+        "Reproduced the exact behavior with the approved foot measurement utility."
+      ]
+    ],
+    "gaps": []
+  }
+]

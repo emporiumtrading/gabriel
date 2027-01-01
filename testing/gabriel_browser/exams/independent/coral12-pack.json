@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Examiner's notebook",
+        "The adjuster's disk image bears a timestamp one hour ahead of the seizure receipt."
+      ],
+      [
+        "Custody register",
+        "Both times match in UTC and the sealed image matches its acquisition digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Underwriting desktop",
+        "A quote calculator spawned an unapproved recorder that captured keystrokes across applications."
+      ],
+      [
+        "Workstation review",
+        "The recorder's output contains the underwriter's stolen passwords in a stranger's outbound parcel."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Claims vendor",
+        "Support for the old appraisal reader ended in May."
+      ],
+      [
+        "Branch inventory",
+        "Both editions share a product name and the installed build field is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broker directory",
+        "A seasonal broker regained binding privileges after six months away."
+      ],
+      [
+        "Access review",
+        "Her signed reinstatement covers those permissions and she confirmed the new login with her registered key."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Actuarial build service",
+        "An outsider substituted a modified pricing dependency for the locked release."
+      ],
+      [
+        "Package audit",
+        "The substituted component sent private rate tables to the outsider's storage bucket."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Night desk",
+        "Forty severe warnings cite the same catastrophe payout reference."
+      ],
+      [
+        "Exercise ledger",
+        "All forty are duplicate notifications of one scheduled drill payment confined to the training book."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional archive",
+        "The last premium audit record arrived at noon."
+      ],
+      [
+        "Collector console",
+        "The delivery counter froze at noon and the branch has no independent event count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab notebook",
+        "A memory fragment from the policy viewer contains a block of executable bytes."
+      ],
+      [
+        "Vendor comparison",
+        "The bytes match the signed font renderer and recur on a clean machine rendering the same schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Claims audit",
+        "The intruder first altered a beneficiary on the marine desk at 09:12."
+      ],
+      [
+        "Settlement journal",
+        "The same unauthorized changes reached two motor offices before the final diversion at 09:34."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations desk",
+        "Disconnecting the salvage gateway would interrupt vehicle collections."
+      ],
+      [
+        "Duty roster",
+        "The emergency isolation delegation expired yesterday and no successor is listed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The payout correlation missed a fraudulent bank change followed by a split transfer across midnight."
+      ],
+      [
+        "Fraud review",
+        "The bank traced both installments to the thief and the policyholder denied the change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity team",
+        "The rebuilt renewals service repeated yesterday's batch number during its scheduled rehearsal."
+      ],
+      [
+        "Reconciliation report",
+        "Each test policy renewed once and the restored balances matched the trusted snapshot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry bulletin",
+        "A domain resembling a reinsurer's name appears on a preliminary campaign list."
+      ],
+      [
+        "Regional exchange",
+        "The listing comes from one anonymous tip without a captured message or confirmed owner."
+      ]
+    ],
+    "gaps": []
+  }
+]

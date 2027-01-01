@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Cloud catalog",
+        "An object store for youth ensemble photos inherited access settings from the city platform."
+      ],
+      [
+        "Policy export",
+        "The parent policy and effective public access setting were absent from the exported configuration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test bench",
+        "A proposed detector counts consecutive failed badge swipes at the instrument vault."
+      ],
+      [
+        "Fixture list",
+        "All examples contain one swipe per badge and none exercise the proposed count threshold or reset interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample desk",
+        "An unsigned fragment was recovered from the memory of an electronic tuning station."
+      ],
+      [
+        "Lab notes",
+        "The capture ends before the fragment's entry point and no matching executable or clean station image is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Event monitor",
+        "The city music school's instrument loan dashboard shows no audit events for the last rehearsal period."
+      ],
+      [
+        "Relay status",
+        "The last heartbeat predates rehearsal and the local event counters were never collected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional digest",
+        "The city fraud exchange mentions a lookalike scholarship site circulating among arts schools."
+      ],
+      [
+        "Tip line",
+        "The family reporting a scholarship offer retained only the display name and no link or sender address to compare with the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Activity map",
+        "Eleven practice rooms recorded simultaneous changes to electronic booking panels between 15:00 and 15:04."
+      ],
+      [
+        "Facilities log",
+        "The scheduled recital room swap lists exactly those eleven panels and the signed before and after schedules match every change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore checklist",
+        "After planned storage replacement the music library was rebuilt from the approved score archive."
+      ],
+      [
+        "Library audit",
+        "All catalog checksums matched the reference copy and two complete lending cycles passed without lost annotations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive receipt",
+        "The sealed exam audio drive changed hands twice on the trip from the recital hall to the registrar."
+      ],
+      [
+        "Preservation log",
+        "Both handoffs carry matching seal numbers and countersignatures and the verified image digest matches the original collection record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Advisory desk",
+        "The school runs a retired build of the tuition terminal with a documented defect affecting tuition credits."
+      ],
+      [
+        "Vendor case",
+        "The vendor traced a series of fraudulent credits at the school to deliberate abuse of that defect in the installed build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch review",
+        "Seven urgent alerts for separate payroll diversions were closed as one duplicate despite distinct transfer identifiers."
+      ],
+      [
+        "Operator audit",
+        "An intruder using the dispatch console deliberately suppressed all seven pages before the duty officer could receive them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior review",
+        "On idle evenings a new background process on the audition booth began recording conversations long after the booth closed."
+      ],
+      [
+        "Investigator notes",
+        "A staff member admitted installing the recorder without consent and supplied copies of private conversations from those evenings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sign-in log",
+        "An assistant conductor gained temporary roster editing rights on the first morning of orchestra camp."
+      ],
+      [
+        "Delegation form",
+        "The principal approved that specific account and permission for camp and the grant expired at the recorded deadline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response log",
+        "The duty director authorized keeping a compromised ticket kiosk disconnected until equipment replacement."
+      ],
+      [
+        "Switch audit",
+        "A confirmed intruder reversed the isolation order and resumed diverting ticket receipts through the reconnected kiosk."
+      ]
+    ],
+    "gaps": []
+  }
+]

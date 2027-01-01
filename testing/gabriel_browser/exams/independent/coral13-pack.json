@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Restart journal",
+        "The rebuilt palletizer completed one empty cycle."
+      ],
+      [
+        "Acceptance sheet",
+        "The loaded cycle and comparison with the trusted motion profile are still pending."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Robotics trade group",
+        "Three integrators traced counterfeit calibration notices to the same domain."
+      ],
+      [
+        "Hosting provider",
+        "The operator's seized mailbox contained credentials stolen from all three recipients."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet platform",
+        "The controller image now includes a second geometry library."
+      ],
+      [
+        "Release manifest",
+        "The signed parts list includes both libraries for the approved transition and both digests match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Technician portal",
+        "A temporary maintenance account retained teach mode privileges overnight."
+      ],
+      [
+        "Shift register",
+        "The extension page is missing and the login record names only the shared console."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examiner",
+        "An unknown resident module held stolen operator passcodes in a gripper console dump."
+      ],
+      [
+        "Isolated lab",
+        "The recovered sample copied fresh decoy passcodes into its outgoing messages."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Assembly log",
+        "Six welding cells stopped together for eleven minutes on Tuesday."
+      ],
+      [
+        "Production schedule",
+        "The exact cells and interval match the planned interlock check confirmed by the floor supervisor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch console",
+        "Two collision warnings share a ticket number but carry different severity ratings."
+      ],
+      [
+        "Operator notes",
+        "Neither warning identifies a cell and the original ticket is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Factory collector",
+        "An intruder deliberately disabled audit forwarding on the sorter during a parts theft."
+      ],
+      [
+        "Independent recorder",
+        "The intruder's recorded session shows the shutdown at the precise start of the delivery outage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance list",
+        "A label on the robot pendant still names a retired firmware release."
+      ],
+      [
+        "Service bench",
+        "The running version matches the supported patched build and passed the vendor's fix check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab intake",
+        "A drive from the inspection rover arrived in a numbered bag."
+      ],
+      [
+        "Transfer sheet",
+        "The courier recorded a different seal number and no acquisition digest accompanied the drive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Plant supervisor",
+        "An intruder forced unauthorized motion on the packing arm and the safety crew witnessed it."
+      ],
+      [
+        "Incident commander",
+        "The independent motion trace confirmed the override and the commander authorized isolation after safe stop."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test bench",
+        "The speed rule stayed silent when a simulated spindle held exactly 900 rpm."
+      ],
+      [
+        "Regression report",
+        "The specification requires speeds above 900 and every fixture from 901 upward triggered correctly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cell workstation",
+        "A vision editor started a rarely seen child process after each camera swap."
+      ],
+      [
+        "Engineering notebook",
+        "The approved lens profiler reproduced the entire process tree during a supervised swap."
+      ]
+    ],
+    "gaps": []
+  }
+]

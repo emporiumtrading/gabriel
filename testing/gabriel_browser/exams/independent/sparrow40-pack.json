@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Recovery exercise",
+        "The standby sampling calendar loaded all scheduled collection rounds after restoration from backup."
+      ],
+      [
+        "Acceptance checklist",
+        "The restored reminder queue has no completed delivery test. Production still uses the healthy primary calendar."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Revocation register",
+        "A confirmed unauthorized publication of draft laboratory results prompted withdrawal of the public sharing grant."
+      ],
+      [
+        "Containment validation",
+        "A distribution mirror continued serving the withdrawn files after revocation. Access receipts confirm six further unauthorized downloads."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert validation",
+        "The revised stale-sample detector remained silent on readings spanning a scheduled clock adjustment."
+      ],
+      [
+        "Labeled replay",
+        "All adjusted timestamps fall within tolerance. Every overdue control sample fired once and the complete regression set matched its expected outcomes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Notification ledger",
+        "A confirmed unauthorized edit to a water quality report generated a critical integrity alert that was marked as a duplicate of a closed maintenance ticket."
+      ],
+      [
+        "Queue review",
+        "The audit trail confirms deliberate unauthorized reassignment of the alert and cancellation of the required supervisor page."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quarterly pattern review",
+        "A search across historical instrument sessions found repeated off-shift reads of old calibration curves on weekends."
+      ],
+      [
+        "Maintenance history",
+        "The retained schedule lacks task identifiers for comparison. All sessions were read-only on a detached training replica."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Historian intake",
+        "The laboratory archive received only one of two expected audit feeds from a standby turbidity instrument during calibration."
+      ],
+      [
+        "Collector diagnostics",
+        "The relay has no retained delivery receipts for that period. The instrument was disconnected from operational monitoring."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Authorization history",
+        "A laboratory observer role acquired approval rights for compliance certificates without a signed delegation."
+      ],
+      [
+        "Certificate log",
+        "An observer session exercised those rights to approve two certificates. The independent access review confirmed both approvals were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample history",
+        "Comparison against signed laboratory originals confirmed unauthorized edits to twelve archived chloride readings between 01:20 and 01:46."
+      ],
+      [
+        "Distribution map",
+        "All twelve appeared in one monthly report. Snapshot comparisons exclude the other five reporting districts and the live instrument feed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Firmware assessment",
+        "The flow meter maintenance console reports a product family covered by a vendor archive-reader advisory."
+      ],
+      [
+        "Component inventory",
+        "The optional reader is absent from the inventory export but the export omits all optional modules. The console is in offline storage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud inventory",
+        "A new object storage replica appeared outside the primary watershed reporting project."
+      ],
+      [
+        "Organization policy",
+        "The replica matches the approved retention plan by region, encryption settings and destination. Effective permissions restrict reads to the designated archive service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Heap capture",
+        "A laboratory chart viewer held repetitive binary fragments flagged as suspicious by the memory scanner."
+      ],
+      [
+        "Allocation trace",
+        "Every fragment belongs to the signed waveform decompressor and sits in non-executable buffers. A clean replay of the same sensor file reproduced the full byte sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence manifest",
+        "Two sealed copies of the laboratory report server image have different outer archive hashes."
+      ],
+      [
+        "Custodian reconciliation",
+        "Documented compression settings explain the difference. The extracted images match the signed acquisition digest and all transfers and seals reconcile."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner bulletin",
+        "An external watchlist attributed a suspicious file transfer address to the laboratory courier service."
+      ],
+      [
+        "Reputation correction",
+        "The issuer confirmed the observation predated address reassignment and withdrew the listing. Lease history and signed courier receipts account for all local transfers."
+      ]
+    ],
+    "gaps": []
+  }
+]

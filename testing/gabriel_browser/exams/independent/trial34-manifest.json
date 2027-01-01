@@ -1,0 +1,36 @@
+{
+  "build": {
+    "evidence_review.py": "454df30f94708c2b63411420c283d700e419d88d6213390c8c5c76522d615b0a",
+    "focus_lessons.py": "585c8eea9533581de5e893fe0be9c04b11fbeb257740903d77c2d99787ca0c5c",
+    "semantic_review.py": "6037689bdd671983388732fcc1916edbc6640074a7b2bdf6a1fd4b289b03d548",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "585613c03413653d81b1cd05d94b6e42d33ada4e43dc27889756d0c148529c22",
+    "semantic_weights.json": "86c8f2bb21861c7315376908ce8bb944d7399be4e36717e76d560f8d1d68f166",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "be8dbf8a2ba532993a835a10180774615607bf700236ced78ce2d925a7cd1528",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "70b9e21dc9c3fab762b96d57d2e21c73bcd5fd39f264dd58ea77d710bb01b22d",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "6b2a58419b282796bc15ad1d6b8731ef0d2ddb9ccf06b091315e621bc93db996",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "2446a1a1c67aaddb8f74eb2a417aedc8907830b84e813346c139c1578f613ea4",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "a56b994d5ca637abdd1e86f507dafe524b323dd6bac7b27bed32b7558c67f06a"
+  },
+  "batches": {
+    "delta34": {
+      "batch": "31712941f6beb95b167740a63876697459c94aa421a5f774ceda5133aa5cfbb3",
+      "key_sha256": "8c626c6a827675d68622f051ea0aebb1c75663ac795f07c4fd05f35e446b6862"
+    },
+    "sparrow34": {
+      "batch": "b4e0f341462f463f269e8b8edd681c64288ba75844948edda56ea89416589006",
+      "key_sha256": "2e58d38c12754f0f26ca5b0a27d65136a78eae9ef9ad71edae17a1aa3e651c77"
+    },
+    "oak34": {
+      "batch": "b71fe42882aef0110551600db78aa45a7775da8109bbc65489a3f36c8e2b41d0",
+      "key_sha256": "e65c01ecb5176507273070e10f9a8a5424cfbcbdff2fce7a0c96ef264958cf27"
+    }
+  },
+  "prior_packs": 153
+}

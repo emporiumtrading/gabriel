@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Dispatch ledger",
+        "Three stations reported missing manifests shortly after midnight."
+      ],
+      [
+        "Station logs",
+        "Two stations use unsynchronized clocks and the third has no record of its last successful lookup. The sequence and extent of loss remain unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud activity report",
+        "A new object store appeared in the research subscription during a migration."
+      ],
+      [
+        "Infrastructure register",
+        "The approved plan names no destination subscription and the deployment record lacks the resource identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Indicator exchange",
+        "The publisher withdrew a fraud listing after confirming that its analyst had transposed two characters in the domain."
+      ],
+      [
+        "Registry confirmation",
+        "The corrected notice identifies the originally flagged domain as the library's verified reservation service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response log",
+        "The duty lead authorized a temporary pause on outgoing invoice mail while duplicate notices were investigated."
+      ],
+      [
+        "Service checks",
+        "The pause covered only the approved queue. Receipts continued normally and the held invoices were released once each."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recorder audit",
+        "An unauthorized operator deliberately erased the ferry terminal's audit backlog."
+      ],
+      [
+        "Delivery reconciliation",
+        "The central archive never received those 840 events and no local copy survived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "An unauthorized recorder was active in memory on a private conference room console."
+      ],
+      [
+        "Sample analysis",
+        "The recovered program contained audio from confidential meetings and had transmitted the recordings outside the organization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery validation",
+        "A malicious alteration to the backup catalog caused the restored service to reopen with obsolete shipping rates."
+      ],
+      [
+        "Settlement review",
+        "The altered recovery set caused 46 customer overcharges before the trusted rate table was reinstated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "A critical alarm was downgraded to informational under a temporary exception."
+      ],
+      [
+        "Exception register",
+        "The surviving entry lists neither the covered alarm types nor the expiration date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection receipt",
+        "The appointed examiner sealed the recorder export at 14:20 and signed the handover to the case custodian."
+      ],
+      [
+        "Vault register",
+        "The custodian verified the seal number and original digest on arrival. Both signatures match the authorized roster."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Asset inventory",
+        "A scanner associated the visitor directory with an obsolete database based on a shared service banner."
+      ],
+      [
+        "Software audit",
+        "The approved directory appliance runs a supported embedded store. The flagged database is absent from both the image and the running system."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Delegation order",
+        "A librarian received circulation supervisor rights solely for the afternoon relief shift."
+      ],
+      [
+        "Entitlement history",
+        "The grant matched the signed delegation and expired automatically at shift end with no active sessions remaining."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation review",
+        "The revised rule produced fewer matches on the weekend replay."
+      ],
+      [
+        "Fixture inventory",
+        "The replay lacks expected outcomes and includes no events near the new time threshold."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workload baseline",
+        "An unapproved computing job consumed nearly all spare processor time on the animation farm for four nights."
+      ],
+      [
+        "Job accounting",
+        "An outsider diverted those hours to personal workloads and displaced 28 paid rendering jobs."
+      ]
+    ],
+    "gaps": []
+  }
+]

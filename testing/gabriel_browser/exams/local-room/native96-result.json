@@ -1,0 +1,158 @@
+{
+  "fixture_sha256": "f860f161ef2fd8febb18c3a848bbe7f095f60c885e928a594f4590abe22d8a0a",
+  "layout": "rail",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "v290005dc9ed1",
+        "vb1cef8b7eb2b",
+        "vf354d8ce518c",
+        "vc6e2226a6879",
+        "v46478618aaa9",
+        "vab52262321db",
+        "vddbe431afa56",
+        "v9eaed6730a84"
+      ],
+      [
+        "overview",
+        "v7ae66ed3aeda",
+        "v3e2ed40f23af",
+        "va29a117d75a2",
+        "v2531f8d0529c",
+        "vf3fcda7c1327",
+        "v7eb8cf0f81a8",
+        "vabdef59fbca6",
+        "v87e7088a97cb",
+        "overview",
+        "v7ae66ed3aeda"
+      ]
+    ],
+    "route_checks": 20,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "v46478618aaa9",
+        "selected": "vb1cef8b7eb2b"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "vddbe431afa56",
+        "selected": "vf354d8ce518c"
+      },
+      {
+        "tab": 0,
+        "visit": 6,
+        "deferred": "vddbe431afa56",
+        "selected": "v46478618aaa9"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "v87e7088a97cb",
+        "selected": "v3e2ed40f23af"
+      },
+      {
+        "tab": 1,
+        "visit": 4,
+        "deferred": "vabdef59fbca6",
+        "selected": "va29a117d75a2"
+      },
+      {
+        "tab": 1,
+        "visit": 5,
+        "deferred": "vabdef59fbca6",
+        "selected": "v2531f8d0529c"
+      },
+      {
+        "tab": 1,
+        "visit": 6,
+        "deferred": "vabdef59fbca6",
+        "selected": "vf3fcda7c1327"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 18,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "va29a117d75a2",
+        "sender": "dfir_evidence",
+        "recipient": "dfir_evidence"
+      }
+    ],
+    "paired_reviews": [
+      {
+        "sender": "threat_hunting",
+        "peer": "identity_access",
+        "first": 1,
+        "second": 1,
+        "choice": 1,
+        "permission": "denied"
+      }
+    ],
+    "reviewed_returns": [
+      {
+        "sender": "dfir_evidence",
+        "recipient": "dfir_evidence",
+        "retained": false
+      }
+    ],
+    "mapped_routes": 10,
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "preceding_steps": 0,
+    "action": "Prompt review",
+    "steps": 6,
+    "opinion": "escalate",
+    "digest": "594fe44ec4042b7b6d3eaa22e7e5626f0da8fdb3f1429deed5af92cdf27abefb",
+    "native_decisions": {
+      "dfir_evidence": 4,
+      "threat_intelligence": 1,
+      "cloud_supply_chain": 1,
+      "incident_scoping": 3,
+      "threat_hunting": 4,
+      "identity_access": 5,
+      "telemetry_health": 2,
+      "detection_engineering": 1,
+      "recovery_learning": 1,
+      "exposure_vulnerability": 1,
+      "alert_triage": 1,
+      "response_remediation": 1,
+      "malware_memory_exploit": 1
+    }
+  }
+}

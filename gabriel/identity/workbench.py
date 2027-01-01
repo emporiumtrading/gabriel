@@ -2812,7 +2812,7 @@ class Workbench:
                 self.service.answer_question(self._token,case_id,fields['question_id'],fields['evidence_id'],fields['answer'])
             else: raise AccessDenied('invalid_case_workflow_form')
             return '303 See Other',b'',[('Location','/cases/'+case_id)]
-        memory=re.fullmatch('/cases/('+ID+')/memory(?:/(propose|review|forget|reset))?',path)
+        memory=re.fullmatch('/cases/('+ID+')/memory(?:/(routing|propose|review|forget|reset))?',path)
         if memory:
             case_id,operation=memory.groups()
             path='/cases/'+case_id+'/memory'
@@ -2823,7 +2823,21 @@ class Workbench:
                     '<p class="notice">This case is for performance testing. Learning proposals and reference reuse are disabled. Evidence and investigation results remain available for performance review. No model training is performed.</p>',principal),[]
             history=self.service.list_memory(self._token,case_id)
             if method=='POST':
-                if operation=='propose' and set(fields)=={'csrf','request_id','evidence_id','kind','scope','topic','supersedes'}:
+                if operation=='routing' and set(fields)=={'csrf','request_id','lead','recipient','confirm'}:
+                    from gabriel.identity.route_learning import VERSION as routing_version
+                    from gabriel.identity.specialist_contracts import role_name
+                    from uuid import uuid5
+                    if (principal.role not in {'owner','admin'} or case['case']['state']!='open'
+                            or fields['confirm']!='yes' or fields['lead']==fields['recipient']):
+                        raise AccessDenied('invalid_routing_preference')
+                    lead,recipient=role_name(fields['lead']),role_name(fields['recipient'])
+                    request=identifier(fields['request_id'])
+                    raw=json.dumps([routing_version,lead,recipient])
+                    record=self.service.acquire(self._token,case_id,uuid5(request,'routing.note'),raw,
+                        'Analyst routing preference',approved=True)
+                    self.service.propose_memory(self._token,case_id,record['id'],request,
+                        'preference','organization','routing.'+request.hex,ttl_seconds=30*86400)
+                elif operation=='propose' and set(fields)=={'csrf','request_id','evidence_id','kind','scope','topic','supersedes'}:
                     self.service.propose_memory(self._token,case_id,fields['evidence_id'],fields['request_id'],fields['kind'],fields['scope'],fields['topic'],supersedes=fields['supersedes'] or None)
                 elif operation in {'review','forget'}:
                     if fields.get('memory_id') not in {row['id'] for row in history['records']}: raise AccessDenied('memory_not_on_page')
@@ -2844,6 +2858,18 @@ class Workbench:
                 if options:
                     scopes='<option value="case">This case</option>'+('<option value="organization">Organization</option>' if principal.role in {'owner','admin'} else '')
                     body+=self._form(path+'/propose','Propose reference','<input type="hidden" name="request_id" value="'+str(uuid4())+'"><label>Source evidence<select name="evidence_id">'+options+'</select></label><label>Kind<select name="kind"><option value="fact">Fact</option><option value="preference">Preference</option></select></label><label>Scope<select name="scope">'+scopes+'</select></label><label>Topic identifier<input name="topic" pattern="[a-z][a-z0-9_.-]{0,63}" required></label><label>Correct a prior record (optional UUID)<input name="supersedes"></label><p>Internal classification; expires 24 hours after proposal. Review is a separate step.</p>')
+            if writable and principal.role in {'owner','admin'}:
+                from gabriel.identity.specialist_contracts import ROLES as routing_roles
+                choices='<option value="">Choose a specialist</option>'+''.join(
+                    '<option value="'+r+'">'+e(r.replace('_',' ').title().replace('Dfir','DFIR'))+'</option>'
+                    for r in sorted(routing_roles))
+                body+='<section><h2>Teach Gabriel a handoff</h2><p>When two specialists could take the next step, who should follow the current lead? Gabriel checks reviewed examples from at least four other cases. Current evidence takes priority.</p>'
+                body+=self._form(path+'/routing','Save for review',
+                    '<input type="hidden" name="request_id" value="'+str(uuid4())+'">'
+                    '<label>Current lead<select name="lead" required>'+choices+'</select></label>'
+                    '<label>Suggested next specialist<select name="recipient" required>'+choices+'</select></label>'
+                    '<label><input type="checkbox" name="confirm" value="yes" required>Save this pair as case evidence and propose it for organization-wide review.</label>'
+                    '<p>Approval is separate. The preference lasts up to 30 days under your retention policy. Forgetting the preference keeps the case evidence.</p>')+'</section>'
             for row in history['records']:
                 labels={'proposed':'Needs review','eligible_pending_content_check':'Reviewed; source content will be verified before use',
                     'forgotten':'Excluded from retrieval','reset':'Excluded by organization reset','superseded':'Superseded by a proposed correction',

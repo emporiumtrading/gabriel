@@ -1,0 +1,165 @@
+{
+  "pages": {
+    "hunting": [
+      [
+        "Event Type",
+        "Trace ID",
+        "Result",
+        "TimeGenerated",
+        "AccountName",
+        "Computer"
+      ],
+      [
+        "Process",
+        "13912b5c7f64fdd060055f1c2058b2d9",
+        "Success",
+        "2026-10-17T16:27:00Z",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "5fc93e5e979b59fc13ea7c3959b2118b"
+      ],
+      [
+        "Logon",
+        "13912b5c7f64fdd060055f1c2058b2d9",
+        "Success",
+        "2026-10-17T16:23:00Z",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "5fc93e5e979b59fc13ea7c3959b2118b"
+      ],
+      [
+        "File",
+        "13912b5c7f64fdd060055f1c2058b2d9",
+        "Success",
+        "2026-10-17T16:29:00Z",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "5fc93e5e979b59fc13ea7c3959b2118b"
+      ]
+    ],
+    "events": [
+      [
+        "Trace ID",
+        "AccountName",
+        "Event Type",
+        "Operation ID",
+        "Result",
+        "Computer",
+        "TimeGenerated"
+      ],
+      [
+        "13912b5c7f64fdd060055f1c2058b2d9",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "Network",
+        "1d26953b9edc4a1954ee3def21c7264f",
+        "Success",
+        "5fc93e5e979b59fc13ea7c3959b2118b",
+        "2026-10-17T16:34:00Z"
+      ]
+    ],
+    "audit": [
+      [
+        "Result",
+        "Computer",
+        "Authorized",
+        "AccountName",
+        "Trace ID",
+        "Event Type",
+        "TimeGenerated",
+        "Operation ID"
+      ],
+      [
+        "Success",
+        "5fc93e5e979b59fc13ea7c3959b2118b",
+        "Yes",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "13912b5c7f64fdd060055f1c2058b2d9",
+        "Network",
+        "2026-10-17T16:34:00Z",
+        "1d26953b9edc4a1954ee3def21c7264f"
+      ]
+    ],
+    "incidents": [
+      [
+        "Destination ID",
+        "Operation ID",
+        "Object ID",
+        "Record type",
+        "AccountName",
+        "Result",
+        "Destination scope",
+        "Trace ID",
+        "Transfer ID",
+        "Origin host",
+        "TimeGenerated",
+        "Bytes"
+      ],
+      [
+        "92d29d0a9ea28a05ef6ed4283bce6589",
+        "1d26953b9edc4a1954ee3def21c7264f",
+        "89845d799e7eb7d1182dc0d63a67e2c2",
+        "sender",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "sent",
+        "external",
+        "13912b5c7f64fdd060055f1c2058b2d9",
+        "3fe02e5a898f7fa7f02a607af1e1f57b",
+        "5fc93e5e979b59fc13ea7c3959b2118b",
+        "2026-10-17T16:34:00Z",
+        "203031"
+      ]
+    ],
+    "evidence": [
+      [
+        "Result",
+        "Transfer ID",
+        "Destination scope",
+        "Record type",
+        "Origin host",
+        "Destination ID",
+        "Bytes",
+        "TimeGenerated",
+        "AccountName",
+        "Object ID"
+      ],
+      [
+        "received",
+        "3fe02e5a898f7fa7f02a607af1e1f57b",
+        "external",
+        "receiver",
+        "5fc93e5e979b59fc13ea7c3959b2118b",
+        "92d29d0a9ea28a05ef6ed4283bce6589",
+        "203031",
+        "2026-10-17T16:37:00Z",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "89845d799e7eb7d1182dc0d63a67e2c2"
+      ]
+    ],
+    "policies": [
+      [
+        "Transfer ID",
+        "Record type",
+        "Destination ID",
+        "Destination scope",
+        "Result",
+        "TimeGenerated",
+        "Origin host",
+        "Bytes",
+        "AccountName",
+        "Object ID"
+      ],
+      [
+        "3fe02e5a898f7fa7f02a607af1e1f57b",
+        "approval",
+        "92d29d0a9ea28a05ef6ed4283bce6589",
+        "external",
+        "approved",
+        "2026-10-17T16:19:00Z",
+        "5fc93e5e979b59fc13ea7c3959b2118b",
+        "0",
+        "46a233b398bf1dc682909ec5b8ef0ad0",
+        "89845d799e7eb7d1182dc0d63a67e2c2"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "approved"
+  }
+}

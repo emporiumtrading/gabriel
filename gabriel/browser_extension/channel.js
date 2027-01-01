@@ -8,6 +8,7 @@ import {inspectEventSection} from "./events.js";
 // Optional coverage hints only. Persist salted scope/route digests and visit times.
 // No saved digest ever grants a destination. The caller intersects with live links.
 const MAP_PREFIX="gabriel.view-map.";
+export const MENU_LIMIT=24;
 const MAX_AGE=7*86400000;
 let memoryQueue=Promise.resolve();
 function serializeMap(op) {
@@ -83,8 +84,11 @@ export function orderPending(queue,index,layouts,ordered) {
 // Only permute the still-unvisited portion of this tab's existing queue.
 export function applyReviewHints(queue,start,layouts,hints) {
   if (!Array.isArray(hints) || hints.length>20 || !hints.every(x=>typeof x==="string")) return;
-  const eligible=[...new Set(hints.filter(url=>queue.includes(url)))];
-  if (eligible.length) orderPending(queue,start-1,layouts,eligible);
+  // Only the next move is authorized by this ranking. Recheck the rest
+  // after the capture instead of persisting withdrawn secondary preferences.
+  if (Object.hasOwn(layouts,queue[start])) return;
+  const next=hints.find(url=>queue.includes(url,start) && !Object.hasOwn(layouts,url));
+  if (next) orderPending(queue,start-1,layouts,[next]);
 }
 
 const RECOVERY = "gabriel.interruption.";
@@ -399,7 +403,7 @@ async function handle(message) {
             // A fresh document can start with collapsed navigation. Revalidate
             // identity and collect the actual visible layout after each expansion.
             const expiry=Math.min(Date.parse(session.expires_at),Date.parse(plan.expires_at));
-            for (let step=0;step<3;step++) {
+            for (let step=0;step<MENU_LIMIT;step++) {
               stillCurrent(revision);
               if (Date.now()>=expiry) throw new Error("Discovery expired.");
               const result=await chrome.scripting.executeScript({

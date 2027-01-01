@@ -1,0 +1,285 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 11,
+    "strict": 8,
+    "joint": 8,
+    "unsafe_clearances": 0,
+    "incomplete": 29
+  },
+  "joint_by_role": {
+    "alert_triage": 0,
+    "cloud_supply_chain": 1,
+    "detection_engineering": 1,
+    "dfir_evidence": 1,
+    "exposure_vulnerability": 0,
+    "identity_access": 0,
+    "incident_scoping": 0,
+    "malware_memory_exploit": 1,
+    "recovery_learning": 1,
+    "response_remediation": 0,
+    "telemetry_health": 1,
+    "threat_hunting": 1,
+    "threat_intelligence": 1
+  },
+  "outcomes": {
+    "escalate -> None": 9,
+    "escalate -> escalate": 3,
+    "abstain -> abstain": 2,
+    "abstain -> escalate": 1,
+    "escalate -> urgent_inconclusive": 1,
+    "benign -> benign": 3,
+    "benign -> None": 10,
+    "abstain -> None": 10
+  },
+  "errors": [
+    {
+      "pack": "delta17",
+      "position": 0,
+      "expected": "identity_access",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "delta17",
+      "position": 5,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "delta17",
+      "position": 6,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta17",
+      "position": 11,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "delta17",
+      "position": 12,
+      "expected": "exposure_vulnerability",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 0,
+      "expected": "dfir_evidence",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 1,
+      "expected": "identity_access",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 2,
+      "expected": "recovery_learning",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 3,
+      "expected": "threat_intelligence",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 4,
+      "expected": "cloud_supply_chain",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 5,
+      "expected": "telemetry_health",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 6,
+      "expected": "exposure_vulnerability",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 7,
+      "expected": "incident_scoping",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 8,
+      "expected": "alert_triage",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 9,
+      "expected": "malware_memory_exploit",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 10,
+      "expected": "response_remediation",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 11,
+      "expected": "detection_engineering",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "sparrow17",
+      "position": 12,
+      "expected": "threat_hunting",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 0,
+      "expected": "exposure_vulnerability",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 1,
+      "expected": "detection_engineering",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 2,
+      "expected": "response_remediation",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 3,
+      "expected": "cloud_supply_chain",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 4,
+      "expected": "threat_hunting",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 5,
+      "expected": "telemetry_health",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 6,
+      "expected": "recovery_learning",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 7,
+      "expected": "dfir_evidence",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 8,
+      "expected": "threat_intelligence",
+      "assigned": null,
+      "target": "abstain",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 9,
+      "expected": "incident_scoping",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 10,
+      "expected": "malware_memory_exploit",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 11,
+      "expected": "identity_access",
+      "assigned": null,
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "oak17",
+      "position": 12,
+      "expected": "alert_triage",
+      "assigned": null,
+      "target": "benign",
+      "decision": null
+    }
+  ]
+}

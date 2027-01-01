@@ -1,0 +1,138 @@
+{
+  "exact_duplicates": 0,
+  "cases": 312,
+  "manual_review": [
+    {
+      "case": [
+        "sparrow28",
+        6
+      ],
+      "other": [
+        "sparrow23",
+        12
+      ],
+      "similarity": 0.70227
+    },
+    {
+      "case": [
+        "delta28",
+        3
+      ],
+      "other": [
+        "delta22",
+        2
+      ],
+      "similarity": 0.67262
+    },
+    {
+      "case": [
+        "sparrow23",
+        12
+      ],
+      "other": [
+        "sparrow22",
+        7
+      ],
+      "similarity": 0.61137
+    },
+    {
+      "case": [
+        "delta28",
+        6
+      ],
+      "other": [
+        "delta23",
+        0
+      ],
+      "similarity": 0.59622
+    },
+    {
+      "case": [
+        "delta28",
+        1
+      ],
+      "other": [
+        "delta24",
+        0
+      ],
+      "similarity": 0.5833
+    },
+    {
+      "case": [
+        "delta28",
+        5
+      ],
+      "other": [
+        "sparrow21",
+        4
+      ],
+      "similarity": 0.5683
+    },
+    {
+      "case": [
+        "oak27",
+        7
+      ],
+      "other": [
+        "oak26",
+        2
+      ],
+      "similarity": 0.56332
+    },
+    {
+      "case": [
+        "delta27",
+        1
+      ],
+      "other": [
+        "oak26",
+        4
+      ],
+      "similarity": 0.56235
+    },
+    {
+      "case": [
+        "delta24",
+        1
+      ],
+      "other": [
+        "delta21",
+        7
+      ],
+      "similarity": 0.55907
+    },
+    {
+      "case": [
+        "delta24",
+        10
+      ],
+      "other": [
+        "oak23",
+        8
+      ],
+      "similarity": 0.54932
+    },
+    {
+      "case": [
+        "delta27",
+        5
+      ],
+      "other": [
+        "delta26",
+        2
+      ],
+      "similarity": 0.54245
+    },
+    {
+      "case": [
+        "sparrow28",
+        10
+      ],
+      "other": [
+        "sparrow23",
+        4
+      ],
+      "similarity": 0.54086
+    }
+  ]
+}

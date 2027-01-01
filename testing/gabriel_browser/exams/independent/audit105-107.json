@@ -1,0 +1,176 @@
+{
+  "rounds": {
+    "105": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 12,
+        "joint": 12,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 3,
+        "benign -> benign": 5,
+        "escalate -> escalate": 4,
+        "benign -> abstain": 1
+      }
+    },
+    "106": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 13,
+        "joint": 13,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "benign -> benign": 5,
+        "escalate -> escalate": 5,
+        "abstain -> abstain": 3
+      }
+    },
+    "107": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 13,
+        "joint": 13,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "benign -> benign": 5,
+        "abstain -> abstain": 4,
+        "escalate -> escalate": 4
+      }
+    }
+  },
+  "by_expected_role": {
+    "telemetry_health": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 1
+    },
+    "alert_triage": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 1
+    },
+    "incident_scoping": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 1
+    },
+    "threat_intelligence": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "threat_hunting": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "dfir_evidence": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "detection_engineering": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "exposure_vulnerability": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 1
+    },
+    "identity_access": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 2,
+      "joint": 2,
+      "disagreements": 1
+    },
+    "cloud_supply_chain": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "response_remediation": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "recovery_learning": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 0
+    },
+    "malware_memory_exploit": {
+      "cases": 3,
+      "assigned": 3,
+      "decided": 3,
+      "joint": 3,
+      "disagreements": 1
+    }
+  },
+  "errors": [
+    {
+      "round": 105,
+      "case": 10,
+      "expected_lead": "identity_access",
+      "expected_outcome": "benign",
+      "lead": "identity_access",
+      "peer": "detection_engineering",
+      "votes": [
+        [
+          "benign",
+          1
+        ],
+        [
+          "benign",
+          0
+        ]
+      ],
+      "finding": [
+        "benign",
+        0
+      ],
+      "prior": "benign",
+      "reason": "open_question",
+      "decision": "abstain"
+    }
+  ]
+}

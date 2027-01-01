@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Dyestuff portal sign-in",
+        "The same buyer account opened sessions from two distant towns within minutes."
+      ],
+      [
+        "Enrolment records",
+        "Both towns host company gateways and the device identifiers for those sessions were never recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule revision history",
+        "A stolen editor session changed the diversion alarm to ignore every load tagged for export."
+      ],
+      [
+        "Recorded event tests",
+        "Replaying the same confirmed diverted loads against both versions shows the new exclusion suppresses every alert."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Baler collector status",
+        "The dashboard stayed green while the collector replayed one minute of old heartbeats for an hour."
+      ],
+      [
+        "Independent recorder",
+        "A revoked contractor session switched the feed to playback and erased the intervening spool."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorting hall alert",
+        "An overnight burst of fabric scale disconnects triggered a tamper warning."
+      ],
+      [
+        "Electrician's log",
+        "A signed breaker test covered those scales and the disconnect times match each measured power cut."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broker advisory",
+        "The cooperative circulated a distinctive fake bale certificate with a unique document digest after several mills reported fraud."
+      ],
+      [
+        "Incoming correspondence",
+        "A supplier impersonator sent the identical document to the wool desk and the real supplier disowned the request for redirected payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shredder workstation image",
+        "The examiner recorded a checksum only after the drive arrived at the lab."
+      ],
+      [
+        "Transfer sheet",
+        "The bag was resealed in transit and neither courier recorded which drive was inside at handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet search",
+        "A search across all fibre kiosks found the same unusual nightly process on every second machine."
+      ],
+      [
+        "Pilot register",
+        "The exact machines and process digest match a sanctioned lint camera calibration trial with matching run times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rag exchange risk report",
+        "A scanner associated the exchange banner with a release affected by a file disclosure flaw."
+      ],
+      [
+        "Installed package inspection",
+        "The vendor's signed correction is present under the old banner and the affected module is absent from the running build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Blend calculator release",
+        "The published package contains an extra component that copies customer orders to a stranger's account."
+      ],
+      [
+        "Build records",
+        "The signed build omits that component and registry history confirms replacement by a stolen publishing account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Felt press isolation",
+        "Operators quarantined a controller when its network address suddenly moved to another port."
+      ],
+      [
+        "Closure record",
+        "The approved spare took over during a board swap and technicians verified both serials before removing the quarantine."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lot history",
+        "A disputed weight appeared on two denim lots that passed through shed C."
+      ],
+      [
+        "Yard inventory",
+        "Six other sheds share the same weighing service but their lot histories are unavailable for the disputed shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restored textile ledger",
+        "The restored database balances to the last weekly count but omits three days of credit notes."
+      ],
+      [
+        "Continuity drill notes",
+        "The exercise report does not identify the intended restore point or whether the notes were entered during the drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Optical sorter crash",
+        "A captured process dump shows execution inside unregistered memory containing a credential stealer."
+      ],
+      [
+        "Runtime trace",
+        "The same memory region supplied stolen operator secrets to an outside recipient moments before the crash."
+      ]
+    ],
+    "gaps": []
+  }
+]

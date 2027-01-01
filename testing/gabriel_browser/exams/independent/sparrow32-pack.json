@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Entitlement report",
+        "A temporary packer still holds group line-leads after the roster's original end date."
+      ],
+      [
+        "Staffing journal",
+        "The extension request has no recorded decision and the directory expiry field is empty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network controller",
+        "Port 16 on assembly-switch2 moved into an isolation VLAN for ten minutes."
+      ],
+      [
+        "Change approval",
+        "Drill N60 authorized that interval on a spare scanner after operators verified a separate live production path."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample report",
+        "A counterfeit calibration utility encrypted 31 decoy documents and demanded payment during isolated analysis."
+      ],
+      [
+        "RAM trace",
+        "The utility's process held the ransom note and the matching list of all 31 locked files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Registry audit",
+        "The battery traceability service downloaded an altered connector from the shared package mirror."
+      ],
+      [
+        "Publisher inquiry",
+        "Criminals replaced that connector and used it to steal confidential batch records from the plant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint history",
+        "The optical inspection viewer launched an unfamiliar helper on three finishing stations after lunch."
+      ],
+      [
+        "Fleet baseline",
+        "The retained events lack child hashes and comparable traces from the earlier shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation cache",
+        "A former phishing address appeared in the packaging supplier's delivery acknowledgements."
+      ],
+      [
+        "Network registry",
+        "The supplier acquired the reassigned address after the campaign ended and authenticated these exact receipts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody register",
+        "Two vault entries for assembly tablet T27 carry different evidence bag numbers."
+      ],
+      [
+        "Transfer receipt",
+        "Both custodians signed the scheduled repack and verified the same serial number and image digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier notice",
+        "Only revision C of the fictional SealTrack controller needs the corrective firmware update."
+      ],
+      [
+        "Asset export",
+        "The line entries identify the model and rack positions but omit board revisions and firmware versions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery monitor",
+        "A rebuilt quality server displayed last month's inspection results during validation."
+      ],
+      [
+        "Continuity report",
+        "The planned rollback used that checkpoint and the final replay matched every signed current inspection total."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "A thief copied prototype schematics from design-22 at 02:10Z and reached testbench-5 at 02:36Z."
+      ],
+      [
+        "Transfer ledger",
+        "The stolen drawings left only those two hosts under session Q95 before its termination at 02:44Z."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Escalation queue",
+        "A verified theft of battery designs on CAD-8 was closed as a duplicate of a routine printer notice."
+      ],
+      [
+        "Case audit",
+        "The insider admitted deliberately linking unrelated event IDs to suppress the critical theft page."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation test",
+        "The badge misuse rule paired two synthetic employees after a test fixture reused a badge number."
+      ],
+      [
+        "QA ledger",
+        "Fixture J22 intentionally reproduces that false match and both events came from the test harness."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Factory SIEM",
+        "The paint booth stopped sending audit records at 18:41Z while other booths remained current."
+      ],
+      [
+        "Relay diagnostics",
+        "The local buffer counter reads unknown and the last sender acknowledgement lacks a timestamp."
+      ]
+    ],
+    "gaps": []
+  }
+]

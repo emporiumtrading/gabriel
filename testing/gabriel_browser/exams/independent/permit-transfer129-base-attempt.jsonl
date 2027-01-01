@@ -1,0 +1,26 @@
+{"pack": "680ebab69ca62bd192d1086eaa8b9a6aa17debb8e549e874fa250e5c75aa428f", "reviewer": "81e8cfef3d8c38a9d13b7a928ccc22c659b85d5b7afa63f30575ccea4aa5f70f", "image": "sha256:4ca44b4bd20abd63fb3fa3e97959d781bad24a8876f57288fd47a8c70b01f02b", "examination": "e8c4e487fe89434e1ac68433096ff4a6ecd88b1118ee62fe0bb42ddf3d0c0002", "lesson": "d50485373a0a5dd426daf577eb0c1b35417e8858812f95050cdb741bf020110b"}
+{"presented": 0}
+{"votes": [[2, 1], [1, 1], [1, 1]], "decision": "gap"}
+{"presented": 1}
+{"votes": [[2, 1], [0, 0], [1, 1]], "decision": "gap"}
+{"presented": 2}
+{"votes": [[2, 1], [0, 1], [1, 1]], "decision": "gap"}
+{"presented": 3}
+{"votes": [[2, 1], [0, 1], [1, 1]], "decision": "gap"}
+{"presented": 4}
+{"votes": [[2, 0], [0, 1], [1, 1]], "decision": "gap"}
+{"presented": 5}
+{"votes": [[2, 1], [0, 0], [1, 1]], "decision": "gap"}
+{"presented": 6}
+{"votes": [[3, 1], [0, 0], [1, 1]], "decision": "gap"}
+{"presented": 7}
+{"votes": [[2, 1], [1, 1], [1, 1]], "decision": "gap"}
+{"presented": 8}
+{"votes": [[2, 1], [0, 1], [1, 1]], "decision": "gap"}
+{"presented": 9}
+{"votes": [[2, 1], [0, 1], [1, 1]], "decision": "gap"}
+{"presented": 10}
+{"votes": [[2, 1], [0, 1], [1, 1]], "decision": "gap"}
+{"presented": 11}
+{"votes": [[2, 1], [2, 1], [1, 1]], "decision": "gap"}
+{"counts": {"dfir_evidence": 12, "identity_access": 12, "supervisor": 12}}

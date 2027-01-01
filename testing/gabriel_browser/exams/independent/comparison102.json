@@ -1,0 +1,16 @@
+{
+  "candidate87": {
+    "cases": 39,
+    "lead": 39,
+    "outcome": 37,
+    "joint": 37,
+    "unsafe": 0
+  },
+  "candidate99": {
+    "cases": 39,
+    "lead": 38,
+    "outcome": 38,
+    "joint": 37,
+    "unsafe": 0
+  }
+}

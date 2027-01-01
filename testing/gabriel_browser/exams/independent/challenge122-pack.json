@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Cabinet Finch entitlement journal",
+        "A former indexing volunteer received permanent approval privileges on the accession register two days after their account was scheduled to expire. The journal records an approval made using that grant."
+      ],
+      [
+        "Volunteer office and register owner",
+        "The volunteer had left at the end of term. I alone approve accession grants and did not authorize this one. We have withdrawn the accession their account approved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Birch Plate volatile capture",
+        "The scanner workstation dump contains a block of repeated raster patterns flagged for review. Its bytes and position match the manufacturer's calibration image loaded into the scanner's preview buffer."
+      ],
+      [
+        "Scanner service witness",
+        "During the approved calibration the engineer captured the same buffer on a clean reference scanner using the same plate. The capture reproduces the full flagged region byte for byte."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SpindleHouse workstation activity",
+        "On six evenings a process outside the normal digitization job tree copied restricted oral-history tracks from the editing station into the visitor listening library. Other editing stations showed only the usual mastering jobs."
+      ],
+      [
+        "Oral history curator",
+        "I played one of the restricted tracks from the visitor shelf and removed it. Our speakers had withheld release and my office never approved those copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paper Fen alarm queue",
+        "Three open notices for a freezer alarm share the original event identifier, equipment number and sensor reading from Monday's resolved ticket."
+      ],
+      [
+        "Facilities service record",
+        "During today's authorized queue migration the operator replayed that ticket exactly three times. The delivery receipts identify all three open notices as copies of Monday's event."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cedar Reel collection receipt",
+        "A courier delivered a disk labelled scan-room image. The intake receipt has a seal number but no acquisition date, examiner signature or digest of the original."
+      ],
+      [
+        "Deposit counter register",
+        "The listed seal number occurs on two envelopes received that week. No countersigned handover entry identifies which envelope came from the scan room."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RillIndex vendor bulletin",
+        "The archive vendor lists editions 3.2 and 3.3 of the microfilm reader as affected. Its 3.4 edition is outside the affected range."
+      ],
+      [
+        "Reader inventory card",
+        "The archive asset card lists the reader family only. Two editions were delivered and the installation page for the reader still in service is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SedgeVault restore worksheet",
+        "Staff rebuilt the finding-aid index from Saturday's signed checkpoint, then applied the four later accessions before reopening search. The recovery ticket lists each accession."
+      ],
+      [
+        "Reading room acceptance log",
+        "A second archivist matched every accession and restriction against the deposit register and repeated the previously failing search. It returned the correct folder under the expected access restriction."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Drift Drawer collector ledger",
+        "The accession-audit feed stops mid-volume and resumes on the next volume. The collector's event counter was reset between those entries."
+      ],
+      [
+        "Archive relay maintenance log",
+        "The relay kept hourly totals only. Those totals do not identify which accession records were forwarded during the counter reset."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "LoamShelf containment console",
+        "The isolation action on the returns kiosk completed, and its hardware receipt names the public returns kiosk rather than the quarantined training kiosk in the incident order."
+      ],
+      [
+        "Archive duty manager",
+        "I issued the order for the training kiosk alone and never approved isolating public returns. The desk switched to handwritten receipts when the public kiosk went offline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "FolioQuay change register",
+        "Between 09:16 and 09:23 the live catalogue recorded 28 land deeds changing from available to withdrawn. Every changed deed belonged to North Ward. The adjacent ward catalogue had zero withdrawals over that interval."
+      ],
+      [
+        "Land records superintendent",
+        "I own disposition for North Ward and authorized no withdrawals. Our counter staff recorded seven title searches they could not fulfil because those deeds had been withdrawn."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ash Ledger rule acceptance sheet",
+        "For the new bulk-withdrawal rule the approved fixture expects one finding for four distinct drawers and none for four updates to the same drawer."
+      ],
+      [
+        "Independent replay record",
+        "Both fixtures ran on the specified rule revision. Four drawers yielded one finding with their four identifiers. Four updates to a single drawer yielded none, as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "GableStack hosted release inventory",
+        "The running exhibit renderer included an extra caption module absent from the approved build manifest. Its delivery receipts showed unredacted captions sent to the public exhibit."
+      ],
+      [
+        "Exhibits release custodian",
+        "My office did not commission or approve that module. I retrieved an embargoed donor name from the public exhibit and closed it pending correction."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Morrow Cabinet external watch circular",
+        "A partner museum reports an address seen during an archive impersonation campaign last winter. A similarly named host appears on a current clipping attached to the circular."
+      ],
+      [
+        "Regional archivists' exchange",
+        "The clipping omits the full host name and date. The exchange could provide neither a current indicator sighting nor the address assignment for the period in question."
+      ]
+    ],
+    "gaps": []
+  }
+]

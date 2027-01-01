@@ -1,0 +1,35 @@
+{
+  "practice_only": true,
+  "totals": {
+    "cases": 117,
+    "fixed": 3,
+    "regressed": 0,
+    "introduced_unsafe": 0
+  },
+  "changes": [
+    {
+      "wave": 58,
+      "role": "threat_intelligence",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign",
+      "reason": "verified_threat_intelligence"
+    },
+    {
+      "wave": 58,
+      "role": "identity_access",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign",
+      "reason": "verified_identity_access"
+    },
+    {
+      "wave": 58,
+      "role": "response_remediation",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign",
+      "reason": "verified_response_remediation"
+    }
+  ]
+}

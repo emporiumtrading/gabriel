@@ -1,0 +1,110 @@
+{
+  "fixture_sha256": "9660244efcb2eee140b6b43aa554b7aa7f029e6a0af318c6f02a94e8d8b4d8e7",
+  "layout": "rail",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "v7aa23d529507",
+        "v1b664c470992",
+        "v4c5c629b0682",
+        "vc58226b1715d",
+        "vbeb901786a9e",
+        "v293add59da42",
+        "vdb614df5b492",
+        "v348c395487e6"
+      ],
+      [
+        "overview",
+        "v3ad49c52768f",
+        "vbb0490500665",
+        "v4900e3de5a5f",
+        "vd69f4f896fea",
+        "v6f83f69e2500",
+        "vba34dc357b69",
+        "vf0a544424e68",
+        "v6ef973c62b3e"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "vbeb901786a9e",
+        "selected": "v1b664c470992"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "vc58226b1715d",
+        "selected": "v4c5c629b0682"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "vc58226b1715d",
+        "sender": "threat_hunting",
+        "recipient": "threat_hunting"
+      }
+    ],
+    "reviewed_returns": [],
+    "mapped_routes": 10,
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "preceding_steps": 0,
+    "action": "Prompt review",
+    "steps": 6,
+    "opinion": "escalate",
+    "digest": "4076e182a3036db4ecde34c807615f080fd2239bf200c97ed3901cf9304c4149",
+    "native_decisions": {
+      "dfir_evidence": 4,
+      "threat_hunting": 3,
+      "telemetry_health": 1,
+      "incident_scoping": 3,
+      "threat_intelligence": 1,
+      "exposure_vulnerability": 1,
+      "detection_engineering": 1,
+      "cloud_supply_chain": 1,
+      "identity_access": 3,
+      "alert_triage": 1,
+      "recovery_learning": 1,
+      "malware_memory_exploit": 1,
+      "response_remediation": 1
+    }
+  }
+}

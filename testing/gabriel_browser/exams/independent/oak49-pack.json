@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "The council webcast nodes still run the retired release. A change signed by the outgoing technician removed the corrective update on all four nodes."
+      ],
+      [
+        "Disciplinary finding",
+        "The technician deliberately restored the defective version to interrupt proceedings. All four nodes failed during the vote and the city lost the recording."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector audit",
+        "The city garage log forwarder kept reporting healthy while a newly added discard filter dropped every fuel adjustment."
+      ],
+      [
+        "Inspector report",
+        "The fleet manager admitted installing the filter to conceal fuel theft. Reconciliation found 61 permanently lost audit events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit receipt",
+        "Two copies of a seized parking meter export carry different file digests under the same evidence number."
+      ],
+      [
+        "Examiner notes",
+        "One copy may include a transport header. The original media and acquisition worksheet have yet to arrive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty officer log",
+        "An emergency request proposes disconnecting the municipal pool booking servers during a suspected data leak."
+      ],
+      [
+        "Service dependency register",
+        "The isolation ticket lacks a decision and the register does not establish whether lifeguard scheduling still shares that connection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test report",
+        "The public library's impossible travel check ignores simultaneous catalog logins from two branches."
+      ],
+      [
+        "Policy review",
+        "Both addresses belong exclusively to the approved central proxy pair. Replay confirms the exception covers those two addresses alone and direct logins still trigger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "The executable recovered from a benefits kiosk captured every applicant's form fields in a hidden buffer during isolated replay."
+      ],
+      [
+        "Privacy review",
+        "The identical program on the kiosk sent 27 applicants' records to a private reseller without consent. The reseller confirmed receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery worksheet",
+        "The animal shelter reopened its intake system after a clean rebuild and replay of the morning transactions."
+      ],
+      [
+        "Independent assurance",
+        "Every intake reconciled to the signed paper log. The rebuilt image matched the approved baseline and the recurrence check passed for the full seven-day observation period."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch queue",
+        "Six after-hours city hall badge alarms inherited a low severity from a cleaning exception."
+      ],
+      [
+        "Facilities calendar",
+        "The contractor changed shifts that week. Neither the revised roster nor the exception's covered doors are recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process survey",
+        "A desktop publishing application started a command-line image converter on every parks office workstation at dawn."
+      ],
+      [
+        "Software distribution register",
+        "The approved trail atlas job lists those exact machines, time and binary. Output inspection found only the scheduled map thumbnails."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional intelligence digest",
+        "A domain named in a neighboring town's fake tax notice campaign resembles the payment link reported by a resident."
+      ],
+      [
+        "Resident submission",
+        "The screenshot cuts off the domain suffix and the original message was deleted. No complete destination is available for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident map",
+        "The first damaged zoning map was reported at the east office on Tuesday and two field tablets now show similar blank parcels."
+      ],
+      [
+        "Replica index",
+        "Tablet sync times are absent and the west office has yet to submit its inventory. The earliest affected copy is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account audit",
+        "The elections clerk acquired temporary authority to approve polling place changes on Saturday."
+      ],
+      [
+        "Delegation register",
+        "The returning officer signed the exact privilege and six-hour assignment. Session records confirm expiration on schedule with only the two delegated approvals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosting audit",
+        "A subcontractor made the housing appeals storage container publicly readable during a billing dispute."
+      ],
+      [
+        "Privacy investigation",
+        "The subcontractor admitted publishing the files as retaliation. A newspaper supplied 43 private appeals downloaded through the open container."
+      ]
+    ],
+    "gaps": []
+  }
+]

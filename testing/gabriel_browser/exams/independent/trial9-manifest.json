@@ -1,0 +1,29 @@
+{
+  "build": {
+    "blind_series.py": "4c9de7b0918d8aaabd83baa393932f0691c297f963bda219f7c300ea79c0cb25",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "2dd7c1686471acdca83cc2a12cd6888984449ae77cf2b28327591e1548694251",
+    "context_review.py": "a2c79a1e2e06edf0027e0fb9cd64222d32e14aa92fe34986b1f862d8e131ff4d",
+    "context_weights.json": "9216c57ab3714ebe4374ce8e0eca2d4f4e327f7b8d38ec82c0af8feca63905cb",
+    "assignment.py": "482d4510c457c00c58a6729d874dd4916e8a9ac4d9208e12c9f58a1055d46dec",
+    "assignment.json": "cb12f2f05edfeb2f493083a29bbad749561d13c1282d7f4a6d27f53d61b69049",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "0ca9944bf459cf77d7bd876d7057edf7736e0124549c93053073e91511ececdf"
+  },
+  "batches": {
+    "fjord9": {
+      "batch": "e45efd41d61ce3387769549ef48f3738ea8bb397876974399fb8c3aa76df4104",
+      "key_sha256": "56c783628a3648e560b28061b0339e434d29c1d5235a2ad32ad8893c290e7b61"
+    },
+    "glass9": {
+      "batch": "1c15c19d93c83ae6f012fa8747ab42a3df6f5225d9e9dda73d8f6d23e0c138e1",
+      "key_sha256": "e824abd9d119f4af579fc8485a173ba54e8fdcc9c00e03a8a83700117e177c0e"
+    },
+    "ember9": {
+      "batch": "b253d9257e49d1260d0c5b9d2d29c6304fabb7a722c9188780481428863437a1",
+      "key_sha256": "ed5a2d7838e96666db0ae6db95054f955b9ea99cb599d468fcb918adb958ea46"
+    }
+  },
+  "prior_packs": 75
+}

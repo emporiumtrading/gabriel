@@ -1,0 +1,23 @@
+{
+  "diagnostic": true,
+  "start": 12,
+  "score": {
+    "cases": 1,
+    "lead": 1,
+    "strict": 1,
+    "joint": 1,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "counts": {
+    "supervisor": 2,
+    "identity_access": 1,
+    "threat_intelligence": 1
+  },
+  "stats": {
+    "requests": 4,
+    "no_response": 0
+  },
+  "journal": "dcd428284eaeb030d1ebe74c0b09cf586cc90d4faa7a8208131ea3f8725ed0d0",
+  "tail": "35fff2b296fdc889c381d01156d8a1d8df3dc8fdebfa39780e10ad23cbc36b6a"
+}

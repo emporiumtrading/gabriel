@@ -1,0 +1,34 @@
+{
+  "build": {
+    "semantic_review.py": "83d0b5cb65460167eaaf7c482fee35177edc4513f7378ca826be8eae75f51c13",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "585613c03413653d81b1cd05d94b6e42d33ada4e43dc27889756d0c148529c22",
+    "semantic_weights.json": "8609f894bcc1a03dd4c800656d1fb67bbdc11e9d5b00211af8694a6285a32682",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "264aed91f316ee759ff88630815df5f8e5a09074e150dc8df406117e45634f32",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "b06d8f552d85bfd8971bb95ceb4e047acf7dcacdd08dca380511457a6baade06",
+    "context_review.py": "a2c79a1e2e06edf0027e0fb9cd64222d32e14aa92fe34986b1f862d8e131ff4d",
+    "context_weights.json": "9216c57ab3714ebe4374ce8e0eca2d4f4e327f7b8d38ec82c0af8feca63905cb",
+    "assignment.py": "482d4510c457c00c58a6729d874dd4916e8a9ac4d9208e12c9f58a1055d46dec",
+    "assignment.json": "cb12f2f05edfeb2f493083a29bbad749561d13c1282d7f4a6d27f53d61b69049",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "a56b994d5ca637abdd1e86f507dafe524b323dd6bac7b27bed32b7558c67f06a"
+  },
+  "batches": {
+    "fjord11": {
+      "batch": "6b2055f34da9dc9fd35343a9e25de0765ed334adedc5f919397e9269252ba166",
+      "key_sha256": "ecc8d15dc67efbbced179c2270ff532ddcdd14013c2079717acfa3bce49484d2"
+    },
+    "glass11": {
+      "batch": "3887b7c2b777f9eb2fbd11e5275d6f4888fce60338fdc4d0a75fb41486d421b6",
+      "key_sha256": "66db2dbc5649af518eef39a4ff9f4a6ee8c1d4b864e187359b89b922cd59cfba"
+    },
+    "ember11": {
+      "batch": "7aa1753b50cc2a443adc2d03ca49b5de6e336cf0afa0da85846f9acb28fa6063",
+      "key_sha256": "43ca4bdf690c3ddacf3c25b6c33d7eeba5c2a6e45a8b042bbcb0a51569eb2683"
+    }
+  },
+  "prior_packs": 81
+}

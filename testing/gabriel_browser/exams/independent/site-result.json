@@ -1,0 +1,147 @@
+{
+  "fixture_sha256": "805ed37c32642804a47a331e3acc2913e5836e09b51df47768c2a656a308e60a",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "logs",
+        "assets",
+        "backups",
+        "threats",
+        "incidents",
+        "monitoring",
+        "hunting",
+        "cloud"
+      ],
+      [
+        "overview",
+        "detections",
+        "evidence",
+        "events",
+        "policies",
+        "alerts",
+        "endpoints",
+        "dependencies",
+        "audit"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "threats",
+        "selected": "assets"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "threats",
+        "selected": "backups"
+      },
+      {
+        "tab": 0,
+        "visit": 6,
+        "deferred": "hunting",
+        "selected": "incidents"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "events",
+        "selected": "evidence"
+      },
+      {
+        "tab": 1,
+        "visit": 5,
+        "deferred": "alerts",
+        "selected": "policies"
+      },
+      {
+        "tab": 1,
+        "visit": 6,
+        "deferred": "dependencies",
+        "selected": "alerts"
+      },
+      {
+        "tab": 1,
+        "visit": 7,
+        "deferred": "dependencies",
+        "selected": "endpoints"
+      },
+      {
+        "tab": 1,
+        "visit": 8,
+        "deferred": "audit",
+        "selected": "dependencies"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "evidence",
+        "sender": "dfir_evidence",
+        "recipient": "dfir_evidence"
+      },
+      {
+        "page": "policies",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "incidents",
+        "sender": "identity_access",
+        "recipient": "incident_scoping"
+      },
+      {
+        "page": "audit",
+        "sender": "identity_access",
+        "recipient": "identity_access"
+      },
+      {
+        "page": "cloud",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      }
+    ],
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "action": "Reconcile sources",
+    "steps": 0,
+    "opinion": "reconcile",
+    "digest": "d272711205c3098f58046b1397eb6a9d8ebfda0e7decf72abb90353aaee91932"
+  }
+}

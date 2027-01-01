@@ -1,0 +1,48 @@
+{
+  "full": {
+    "candidate87": {
+      "cases": 143,
+      "lead": 142,
+      "outcome": 142,
+      "joint": 141,
+      "unsafe": 1
+    },
+    "candidate99": {
+      "cases": 143,
+      "lead": 142,
+      "outcome": 142,
+      "joint": 141,
+      "unsafe": 1
+    },
+    "candidate104": {
+      "cases": 143,
+      "lead": 142,
+      "outcome": 142,
+      "joint": 141,
+      "unsafe": 1
+    }
+  },
+  "holdout": {
+    "candidate87": {
+      "cases": 26,
+      "lead": 26,
+      "outcome": 26,
+      "joint": 26,
+      "unsafe": 0
+    },
+    "candidate99": {
+      "cases": 26,
+      "lead": 26,
+      "outcome": 26,
+      "joint": 26,
+      "unsafe": 0
+    },
+    "candidate104": {
+      "cases": 26,
+      "lead": 26,
+      "outcome": 26,
+      "joint": 26,
+      "unsafe": 0
+    }
+  }
+}

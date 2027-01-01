@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Meridian pager",
+        "Three high severity floodplain notices reached the queue after the case had closed. All carry the original event ID and identical payload."
+      ],
+      [
+        "Dispatch ledger",
+        "A scheduled retry delivered the same closed drill notice to three desks. Delivery receipts match each page and the original exercise record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isogon access history",
+        "Mira held the temporary atlas publisher privilege on the delta workspace from 09:00 until automatic expiry at 09:20."
+      ],
+      [
+        "Survey director\u2019s signed roster",
+        "The director preauthorized Mira to publish delta sheets for precisely those twenty minutes during the editor\u2019s absence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ContourBell collector",
+        "Delivery of print audit events paused for eleven minutes while the collector continued to report its heartbeat."
+      ],
+      [
+        "Spool monitor",
+        "The local queue meter was offline throughout that interval. The surviving counters cannot distinguish a quiet printer from undelivered records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Basalt volatile memory analysis",
+        "Analysts identified a malicious sample active in the relief viewer\u2019s memory and recovered its buffer of copied confidential borehole coordinates."
+      ],
+      [
+        "Laboratory incident record",
+        "A controlled replay confirmed that the sample stole the coordinate file. The geology office verified the original disclosure was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "CoastWeave support advisory",
+        "The vendor lists chart readers through version 6.3 as affected and confirms the fix ships in supported release 6.4."
+      ],
+      [
+        "Pier workstation inventory",
+        "A fresh inspection verified release 6.4 on every active reader. The sole 6.3 entry in the warning refers to a retired unit whose disposal receipt predates the inspection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SoundingBay response desk",
+        "The duty officer proposed isolating the chart plotter after a precautionary call. Its uplink also carries harbor corrections."
+      ],
+      [
+        "Port shift book",
+        "The page naming who could approve containment that night is missing. Neither a decision nor a switch action appears in the handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Parallax revision timeline",
+        "The first altered evacuation route appeared on the south kiosk at 15:06. By 15:18 identical false directions had replaced routes on all six valley kiosks. The ridge stations retained the original map."
+      ],
+      [
+        "Emergency planning office",
+        "Field teams photographed the six affected displays pointing evacuees toward a closed pass. The office expressly denied authorizing any rerouting."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "LithoDock build comparison",
+        "The deployed map renderer contains a substituted font dependency absent from the signed release manifest. The release manager rejected that component as unauthorized."
+      ],
+      [
+        "Cloud object audit",
+        "The substituted component copied the private customer style library into a public bucket. An anonymous download of that copy completed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Skylat indicator bulletin",
+        "An old campaign report associates an address used by the hillshade mirror with a fraudulent map distributor."
+      ],
+      [
+        "Hosting registry",
+        "The address serves many unrelated tenants. The registry lacks allocation dates and the bulletin gives no hostname to identify the tenant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ReliefWorks process study",
+        "Across four night shifts the terrain editor repeatedly launched an unapproved clipboard recorder on two survey desks. No such child process appears in the standard editing workflow."
+      ],
+      [
+        "Survey supervisor",
+        "The supervisor verified that the recorder saved private landowner notes from both desks and confirmed that nobody had permission to record the clipboard."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Graticule test specification",
+        "The approved regression for the bulk tile rule requires one match on the synthetic mass export and silence on a single preview."
+      ],
+      [
+        "Independent test runner",
+        "The isolated fixture produced exactly one detection for the mass export and zero for the preview. Both assertions passed on the release build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Northline restoration record",
+        "During the planned recovery exercise the team rebuilt the gazetteer from the designated clean snapshot and repeated the place name lookup checks."
+      ],
+      [
+        "Library acceptance report",
+        "The librarian verified every restored district against the sealed reference edition. All lookups passed and the original indexing fault stayed absent through the next refresh."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ChartVault acquisition sheet",
+        "The examiner sealed a disk image of the engraving station before courier pickup. The sheet omits the acquisition digest."
+      ],
+      [
+        "Evidence room receipt",
+        "The clerk recorded a digest on arrival but the courier transfer signature is blank. The room cannot establish continuity from the original capture."
+      ]
+    ],
+    "gaps": []
+  }
+]

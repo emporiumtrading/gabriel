@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Alert queue",
+        "Twelve duplicate fire panel alerts merged under the critical library ticket at 09:12."
+      ],
+      [
+        "Duty log",
+        "The approved grouping policy covers all twelve event IDs and the duty officer acknowledged the original page on time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "The alumni portal still reports the release number named in a vendor security bulletin."
+      ],
+      [
+        "Maintenance record",
+        "The distributor backports fixes without changing that number and the installed patch revision was omitted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "An unsigned module appeared in the microscopy viewer's volatile memory during a crash."
+      ],
+      [
+        "Sample archive",
+        "The dump ends before the module pages and no matching binary survived for analysis."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "An external campaign bulletin lists an address now serving the university's summer school pages."
+      ],
+      [
+        "Hosting records",
+        "The provider verified reassignment before the first campus request and every observed connection served the approved summer school site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "A former student added a personal authentication factor to the registrar account without permission."
+      ],
+      [
+        "Session history",
+        "The resulting session changed six final grades that the registrar confirms were falsified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector monitor",
+        "Residence hall authentication logs stopped arriving for seventeen minutes overnight."
+      ],
+      [
+        "Forwarder status",
+        "The local delivery counters reset on restart and the upstream archive has yet to report its coverage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build ledger",
+        "The campus maps container acquired a new transitive graphics dependency after a rebuild."
+      ],
+      [
+        "Registry audit",
+        "The package mirror retained its name but lost the digest and upstream signature for that build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "The examiner transferred the chemistry workstation disk image to cold storage under warrant record C19."
+      ],
+      [
+        "Custody ledger",
+        "Both authorized custodians signed C19 and verified the image hash and transfer timestamps at handoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process history",
+        "A lecture recorder unexpectedly spawned an unapproved screen capture utility on a faculty laptop."
+      ],
+      [
+        "Endpoint review",
+        "The utility recorded a private accommodations meeting and sent the footage to an unauthorized personal account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "A theatre exercise account touched only projection consoles P2 and P3 between 14:00 and 14:08."
+      ],
+      [
+        "Exercise control",
+        "The signed rehearsal plan names both consoles and that interval and complete access records confirm no further activity."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An unauthorized edit inverted the grade export detection rule's recipient condition."
+      ],
+      [
+        "Regression runner",
+        "Replaying yesterday's confirmed theft now produces zero matches while routine internal exports trigger the rule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore checks",
+        "The rebuilt bursary portal resumed diverting refunds two minutes after recovery signoff."
+      ],
+      [
+        "Backup review",
+        "Investigators confirmed the restored image contained the same unauthorized payment override responsible for the original losses."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment console",
+        "Responders isolated the engineering print server for the scheduled fifteen minute drill."
+      ],
+      [
+        "Change control",
+        "The approved drill specified that host and duration and dependency checks verified uninterrupted emergency printing and timely reconnection."
+      ]
+    ],
+    "gaps": []
+  }
+]

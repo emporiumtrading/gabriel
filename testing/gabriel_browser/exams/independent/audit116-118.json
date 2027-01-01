@@ -1,0 +1,136 @@
+{
+  "rounds": {
+    "116": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 13,
+        "joint": 13,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 3,
+        "benign -> benign": 5,
+        "escalate -> escalate": 5
+      }
+    },
+    "117": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 13,
+        "joint": 13,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 3,
+        "escalate -> escalate": 4,
+        "benign -> benign": 6
+      }
+    },
+    "118": {
+      "complete": false,
+      "unpresented": 11,
+      "scores": {
+        "cases": 2,
+        "lead": 2,
+        "strict": 1,
+        "joint": 1,
+        "unsafe_clearances": 0,
+        "incomplete": 1
+      },
+      "outcomes": {
+        "benign -> benign": 1,
+        "benign -> unavailable": 1
+      }
+    }
+  },
+  "by_expected_role": {
+    "telemetry_health": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "alert_triage": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "incident_scoping": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 2
+    },
+    "threat_intelligence": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "threat_hunting": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "dfir_evidence": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "detection_engineering": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "exposure_vulnerability": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "identity_access": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "cloud_supply_chain": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "response_remediation": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "recovery_learning": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    },
+    "malware_memory_exploit": {
+      "cases": 2,
+      "assigned": 2,
+      "decided": 2,
+      "disagreements": 0
+    }
+  },
+  "errors": [],
+  "complete_packs": 2
+}

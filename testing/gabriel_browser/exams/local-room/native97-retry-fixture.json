@@ -1,0 +1,174 @@
+{
+  "platform": "Cobalt Vale",
+  "labels": {
+    "hunting": "Device activity",
+    "events": "Network connections",
+    "audit": "Authorization log",
+    "incidents": "Outbound transfers",
+    "policies": "Transfer approvals",
+    "evidence": "Receiver records"
+  },
+  "pages": {
+    "hunting": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "TimeGenerated"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "9637513b826c46d69f6e982251518ccc",
+        "Success",
+        "File",
+        "2026-09-16T19:22:29Z"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "9637513b826c46d69f6e982251518ccc",
+        "Success",
+        "Process",
+        "2026-09-16T19:21:19Z"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "9637513b826c46d69f6e982251518ccc",
+        "Success",
+        "Logon",
+        "2026-09-16T19:20:44Z"
+      ]
+    ],
+    "events": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "9637513b826c46d69f6e982251518ccc",
+        "Success",
+        "Network",
+        "c450d395d02d49ce916325e0b35be3fc",
+        "2026-09-16T19:23:44Z"
+      ]
+    ],
+    "audit": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated",
+        "Authorized"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "9637513b826c46d69f6e982251518ccc",
+        "Success",
+        "Network",
+        "c450d395d02d49ce916325e0b35be3fc",
+        "2026-09-16T19:23:44Z",
+        "Yes"
+      ]
+    ],
+    "incidents": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes",
+        "Trace ID",
+        "Operation ID"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "6174ff97e4f14ab1aff4ec928e5c039a",
+        "external",
+        "03399de11bb74c6ab5264da2393e7dc5",
+        "d5bf1ff1a8524eca8f62030860f51fd9",
+        "sender",
+        "sent",
+        "2026-09-16T19:23:44Z",
+        "945008",
+        "9637513b826c46d69f6e982251518ccc",
+        "c450d395d02d49ce916325e0b35be3fc"
+      ]
+    ],
+    "policies": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes"
+      ],
+      [
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "6174ff97e4f14ab1aff4ec928e5c039a",
+        "external",
+        "03399de11bb74c6ab5264da2393e7dc5",
+        "d5bf1ff1a8524eca8f62030860f51fd9",
+        "approval",
+        "approved",
+        "2026-09-16T19:20:13Z",
+        "0"
+      ]
+    ],
+    "evidence": [
+      [
+        "Transfer ID",
+        "Object ID",
+        "Destination scope",
+        "AccountName",
+        "Origin host",
+        "Bytes",
+        "Record type",
+        "Result",
+        "Destination ID",
+        "TimeGenerated"
+      ],
+      [
+        "03399de11bb74c6ab5264da2393e7dc5",
+        "d5bf1ff1a8524eca8f62030860f51fd9",
+        "external",
+        "d0deae57e2414469a843d91900a77e43",
+        "ed60625da0834301a1de398927dba3d5",
+        "945008",
+        "receiver",
+        "received",
+        "6174ff97e4f14ab1aff4ec928e5c039a",
+        "2026-09-16T19:24:42Z"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "approved"
+  }
+}

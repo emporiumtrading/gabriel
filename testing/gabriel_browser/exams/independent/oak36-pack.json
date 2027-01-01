@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Port security queue",
+        "Exception X415 automatically closed 27 critical container release warnings for one trucking company."
+      ],
+      [
+        "Internal inquiry",
+        "A dispatcher admitted adding X415 to keep his fraudulent releases out of the escalation queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gate workstation EDR",
+        "The plate reader started spawning a cropped image exporter after every truck crossing."
+      ],
+      [
+        "Validation lane",
+        "The approved privacy masking update reproduced that child process and identical redacted images on a clean workstation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted cargo platform",
+        "A published customs connector has a package digest absent from the signed release inventory."
+      ],
+      [
+        "Vendor investigation",
+        "The vendor confirmed a compromised build worker substituted that connector to steal declarations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Port duty office",
+        "Isolation request N70 would disconnect the weighbridge subnet and its only active customs relay."
+      ],
+      [
+        "Failover console",
+        "The backup relay has not completed synchronization and the change is awaiting authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maritime exchange",
+        "A fake demurrage invoice uses the domain and certificate fingerprint listed in an active freight fraud campaign."
+      ],
+      [
+        "Harbor police bulletin",
+        "Investigators confirmed the campaign operators still control the site and collected stolen shipping payments there yesterday."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SIEM replay",
+        "The duplicate pickup rule matched one container twice when its booking changed between scans."
+      ],
+      [
+        "Test review",
+        "The two candidate specifications disagree on whether the correlation key includes the booking number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access directory",
+        "A former stevedore still holds yard supervisor privileges after transferring to a subcontractor."
+      ],
+      [
+        "Sponsor record",
+        "The temporary delegation has an open end date and the renewal request remains under review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cargo API",
+        "A shared customs session reached two terminals before tracing stopped at 18:09Z."
+      ],
+      [
+        "Yard transaction log",
+        "Three additional depots recorded manifest changes under the same service account without session identifiers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quay collector",
+        "The hourly audit count for crane group Q5 fell by 50 percent after change C284."
+      ],
+      [
+        "Ingestion ledger",
+        "The approved duplicate stream retirement removed the second copy of every event and all source sequence numbers reconciled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Investigation vault",
+        "The gate camera export for exhibit V92 lost four minutes between acquisition and the first custody transfer."
+      ],
+      [
+        "Independent vault audit",
+        "The custodian deliberately cut the theft footage from the exhibit and falsified the transfer receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Disaster recovery report",
+        "The rebuilt berth scheduler serves vessel bookings after the database restore."
+      ],
+      [
+        "Readiness register",
+        "Double-booking checks remain queued and the tug assignment totals await reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crane simulator",
+        "A private executable memory block appeared when the operator loaded the harbor model."
+      ],
+      [
+        "Vendor lab",
+        "The signed physics engine generated identical bytes on a clean simulator while compiling its documented motion routines."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dock inventory",
+        "The berth display gateway reports a firmware family listed in a supplier defect bulletin."
+      ],
+      [
+        "Supplier verification",
+        "The installed board revision uses a corrected firmware image and its signed digest matches the approved release."
+      ]
+    ],
+    "gaps": []
+  }
+]

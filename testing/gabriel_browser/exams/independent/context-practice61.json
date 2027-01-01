@@ -1,0 +1,62 @@
+{
+  "practice_only": true,
+  "totals": {
+    "count": 78,
+    "fixed": 6,
+    "regression": 0,
+    "correct": 78,
+    "joint": 74,
+    "unsafe": 0,
+    "missed_harm": 0
+  },
+  "changes": [
+    {
+      "wave": 59,
+      "expected_role": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign"
+    },
+    {
+      "wave": 59,
+      "expected_role": "identity_access",
+      "lead": "identity_access",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign"
+    },
+    {
+      "wave": 59,
+      "expected_role": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign"
+    },
+    {
+      "wave": 60,
+      "expected_role": "identity_access",
+      "lead": "identity_access",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign"
+    },
+    {
+      "wave": 60,
+      "expected_role": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "expected": "escalate",
+      "old": "abstain",
+      "new": "escalate"
+    },
+    {
+      "wave": 60,
+      "expected_role": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "expected": "benign",
+      "old": "abstain",
+      "new": "benign"
+    }
+  ]
+}

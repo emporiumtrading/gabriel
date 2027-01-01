@@ -142,7 +142,8 @@ def test_queue_stop_and_timeout_cleanup(tmp_path):
 def test_forensic_prompt_has_no_prediction_or_case_names(monkeypatch, order):
     import gabriel_device_review as reviewer
 
-    def answer(model, prompt):
+    def answer(model, prompt, *, role):
+        assert role == "dfir_evidence"
         left, right = prompt["observations"]
         assert left["content"] == "Event A timestamp: " + (
             "earlier" if order[0] == "A" else "later"

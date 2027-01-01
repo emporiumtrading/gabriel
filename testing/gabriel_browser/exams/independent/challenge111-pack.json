@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Show desk queue",
+        "Three high priority alerts for the same lost throttle appeared when the exhibition desk reconnected."
+      ],
+      [
+        "Notification archive",
+        "All three carry the event ID and full payload of a resolved alert. The queue recorded three retries of that delivery and no new event."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "After investigators sealed the signal box image, a clerk replaced the preserved original with a shortened copy missing the dispatch journal."
+      ],
+      [
+        "Custody register",
+        "The examiner verified the mismatch against the intake digest and confirmed the clerk had no permission to alter evidence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grant ledger",
+        "The guest judge had read-only access to the locomotive scores until noon. The registrar verified expiry and ruled out any extension or write permission."
+      ],
+      [
+        "Score database audit",
+        "At 12:18 the same expired grant accepted a write that replaced the winning locomotive score. The chief judge confirmed the change was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Roundhouse collector",
+        "The miniature turntable stopped sending audit heartbeats halfway through the afternoon show."
+      ],
+      [
+        "Relay history",
+        "The local buffer rolled over before inspection. Neither delivery receipts nor a sensor status reading survive for that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A memory snapshot of the miniature station photo booth showed an unknown resident program collecting visitors\u2019 private photo previews."
+      ],
+      [
+        "Lab examination",
+        "The preserved sample reproduced the collection with synthetic photos. The booth operator confirmed the program was unauthorized and verified real previews in its hidden cache."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild report",
+        "The club restored the layout reservation service from its approved clean snapshot after a disk failure and replayed the booking journal."
+      ],
+      [
+        "Independent acceptance check",
+        "Every stall allocation matched the signed booking slips. Two complete exhibition sessions passed the recovery checklist without recurrence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment order",
+        "The incident commander authorized the duty engineer to isolate only the goods yard display network for ten minutes during a planned drill."
+      ],
+      [
+        "Switch audit",
+        "The named engineer isolated precisely those ports for the approved interval and restored them on schedule. The adjacent passenger layout remained connected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiosk process history",
+        "At each change of shift the carriage label printer launched an unapproved file copier that gathered private vendor invoices."
+      ],
+      [
+        "Vendor office",
+        "The office verified copies on a visitor drive and denied authorizing any invoice transfer from the printer station."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Layout timeline",
+        "Between the opening bell and the first demonstration, eleven public boards across two halls replaced the club donation address with a private payment address."
+      ],
+      [
+        "Treasurer review",
+        "The treasurer rejected the substitution and confirmed a visitor payment reached the wrong recipient. The remaining hall retained the club address throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted catalogue inventory",
+        "A new scenery thumbnail library appeared in the exhibition cloud image before the public preview."
+      ],
+      [
+        "Release verification",
+        "The deployed component digest and dependency list match the signed build approved for that catalogue and preview window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Club advisory",
+        "A fraud bulletin associates a domain resembling the model fair booking site with a ticket resale campaign."
+      ],
+      [
+        "Exhibitor report",
+        "The forwarded screenshot crops the hostname after the first word. The original link and destination records are unavailable for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test plan",
+        "The approved occupancy detector regression uses synthetic block reports. Two simultaneous train IDs should trigger a warning while repeated reports of one train should stay silent."
+      ],
+      [
+        "Test runner",
+        "The isolated fixture produced exactly one warning for the two trains and none for the repeated ID. Both input streams reached the rule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "The narrow gauge timetable panel lists a renderer family whose older releases have lost support."
+      ],
+      [
+        "Workshop record",
+        "The installed build number is unreadable and the proposed patch has no completion record. The inventory cannot distinguish supported and retired releases."
+      ]
+    ],
+    "gaps": []
+  }
+]

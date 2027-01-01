@@ -3960,3 +3960,40 @@ def test_neutral_page_rediscovery_after_stop(cases, tenant, server, context, pay
     changed, order = visit(5, home, "Inventory", [other, known])
     assert order == [home, other, known]
     assert "prior_case_navigation_hint" not in changed["sources"][0]["capabilities"]
+
+
+def test_routing_lesson_requires_review_and_retrains(tenant,cases,case,server):
+    from gabriel.identity.route_learning import examples,recommendation
+    cookie,csrf,_=connect(server)
+    def rank():
+        refs=cases.retrieve_memory(tenant.token,case["id"])
+        return recommendation(examples(refs,case["id"]),"alert_triage",["identity_access","threat_hunting"])
+    for i in range(4):
+        source=cases.create_case(tenant.token,"Generated routing example")
+        path="/cases/"+str(source["id"])+"/memory"
+        status,html,_=call(server,path,cookie=cookie)
+        assert status==200 and "Teach Gabriel a handoff" in html
+        request=re.search(r'name="request_id" value="([0-9a-f-]+)"',html.split("Teach Gabriel a handoff")[1])[1]
+        fields=dict(csrf=csrf,request_id=request,lead="alert_triage",recipient="threat_hunting",confirm="yes")
+        assert call(server,path+"/routing",dict(fields,request_id="invalid"),cookie=cookie)[0]==403
+        assert call(server,path+"/routing",dict(fields,recipient="alert_triage"),cookie=cookie)[0]==403
+        for _ in range(2):
+            assert call(server,path+"/routing",fields,cookie=cookie)[0]==303
+        record,= [r for r in cases.list_memory(tenant.token,source["id"])["records"] if r["case_id"]==str(source["id"])]
+        assert record["status"]=="proposed" and rank() is None
+        review=dict(csrf=csrf,memory_id=record["id"],decision="approved",
+                    expected_digest=record["source_digest"],acknowledged="yes")
+        assert call(server,path+"/review",review,cookie=cookie)[0]==303
+    assert rank()=="threat_hunting"
+    assert call(server,path+"/forget",dict(csrf=csrf,memory_id=record["id"]),cookie=cookie)[0]==303
+    assert rank() is None
+
+
+@pytest.mark.parametrize("boot",["viewer","analyst"],indirect=True)
+def test_no_unauthorized_routing_note(tenant,cases,case,server):
+    cookie,csrf,_=connect(server)
+    path="/cases/"+str(case["id"])+"/memory"
+    assert "Teach Gabriel a handoff" not in call(server,path,cookie=cookie)[1]
+    fields=dict(csrf=csrf,request_id=str(uuid4()),lead="alert_triage",recipient="threat_hunting",confirm="yes")
+    assert call(server,path+"/routing",fields,cookie=cookie)[0]==403
+    assert not cases.get_case(tenant.token,case["id"])["evidence"]

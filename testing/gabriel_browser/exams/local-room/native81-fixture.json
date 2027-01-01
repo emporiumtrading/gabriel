@@ -1,0 +1,174 @@
+{
+  "pages": {
+    "hunting": [
+      [
+        "AccountName",
+        "Trace ID",
+        "Result",
+        "Computer",
+        "TimeGenerated",
+        "Event Type"
+      ],
+      [
+        "c924940de884415fb3486b95eb99fcb2",
+        "95cd53678fef4d51ba5d2b55518f445f",
+        "Success",
+        "18f49de87ce64947979ee981e0c944b6",
+        "2026-10-18T13:17:00Z",
+        "Process"
+      ],
+      [
+        "c924940de884415fb3486b95eb99fcb2",
+        "95cd53678fef4d51ba5d2b55518f445f",
+        "Success",
+        "18f49de87ce64947979ee981e0c944b6",
+        "2026-10-18T13:18:00Z",
+        "File"
+      ],
+      [
+        "c924940de884415fb3486b95eb99fcb2",
+        "95cd53678fef4d51ba5d2b55518f445f",
+        "Success",
+        "18f49de87ce64947979ee981e0c944b6",
+        "2026-10-18T13:16:00Z",
+        "Logon"
+      ]
+    ],
+    "events": [
+      [
+        "Operation ID",
+        "Event Type",
+        "Computer",
+        "AccountName",
+        "TimeGenerated",
+        "Result",
+        "Trace ID"
+      ],
+      [
+        "f47bf8f8f2f94eca8c5a735c394d2581",
+        "Network",
+        "18f49de87ce64947979ee981e0c944b6",
+        "c924940de884415fb3486b95eb99fcb2",
+        "2026-10-18T13:19:00Z",
+        "Success",
+        "95cd53678fef4d51ba5d2b55518f445f"
+      ]
+    ],
+    "audit": [
+      [
+        "Operation ID",
+        "Result",
+        "Authorized",
+        "TimeGenerated",
+        "Computer",
+        "Trace ID",
+        "AccountName",
+        "Event Type"
+      ],
+      [
+        "f47bf8f8f2f94eca8c5a735c394d2581",
+        "Success",
+        "Yes",
+        "2026-10-18T13:19:00Z",
+        "18f49de87ce64947979ee981e0c944b6",
+        "95cd53678fef4d51ba5d2b55518f445f",
+        "c924940de884415fb3486b95eb99fcb2",
+        "Network"
+      ]
+    ],
+    "incidents": [
+      [
+        "TimeGenerated",
+        "Destination ID",
+        "Result",
+        "Operation ID",
+        "Record type",
+        "Origin host",
+        "Object ID",
+        "Trace ID",
+        "Destination scope",
+        "Transfer ID",
+        "Bytes",
+        "AccountName"
+      ],
+      [
+        "2026-10-18T13:19:00Z",
+        "2905f3f6c85f46738953565115bed96d",
+        "sent",
+        "f47bf8f8f2f94eca8c5a735c394d2581",
+        "sender",
+        "18f49de87ce64947979ee981e0c944b6",
+        "2234926644274c4bb0c5ac886314b630",
+        "95cd53678fef4d51ba5d2b55518f445f",
+        "external",
+        "5da06f2a134744558bf8c7140f94a079",
+        "355258",
+        "c924940de884415fb3486b95eb99fcb2"
+      ]
+    ],
+    "evidence": [
+      [
+        "AccountName",
+        "Origin host",
+        "Object ID",
+        "Destination ID",
+        "Destination scope",
+        "Result",
+        "Transfer ID",
+        "Record type",
+        "Bytes",
+        "TimeGenerated"
+      ],
+      [
+        "c924940de884415fb3486b95eb99fcb2",
+        "18f49de87ce64947979ee981e0c944b6",
+        "2234926644274c4bb0c5ac886314b630",
+        "2905f3f6c85f46738953565115bed96d",
+        "external",
+        "received",
+        "5da06f2a134744558bf8c7140f94a079",
+        "receiver",
+        "355258",
+        "2026-10-18T13:21:00Z"
+      ]
+    ],
+    "policies": [
+      [
+        "AccountName",
+        "Record type",
+        "Result",
+        "Destination ID",
+        "Bytes",
+        "Destination scope",
+        "Object ID",
+        "TimeGenerated",
+        "Transfer ID",
+        "Origin host"
+      ],
+      [
+        "c924940de884415fb3486b95eb99fcb2",
+        "approval",
+        "approved",
+        "2905f3f6c85f46738953565115bed96d",
+        "0",
+        "external",
+        "2234926644274c4bb0c5ac886314b630",
+        "2026-10-18T13:15:00Z",
+        "5da06f2a134744558bf8c7140f94a079",
+        "18f49de87ce64947979ee981e0c944b6"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "approved"
+  },
+  "platform": "Vellum Quay",
+  "labels": {
+    "hunting": "Host chronology",
+    "events": "Link records",
+    "audit": "Access ledger",
+    "incidents": "Outbound register",
+    "evidence": "Delivery slips",
+    "policies": "Release rulings"
+  }
+}

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Hosted packing service receipt",
+        "The label renderer pulled image revision 8.3 from the contracted provider at 06:00. The receipt records the revision tag but omits the artifact digest."
+      ],
+      [
+        "Provider distribution bulletin",
+        "Two builds briefly carried the same 8.3 tag during the rollout. The bulletin identifies both digests but contains no record of which build the seed library received."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Propagation room switch counters",
+        "A port serving the tray cameras sent 740 MB after lights-out. The counter has no destination breakdown and aggregates all six cameras."
+      ],
+      [
+        "Imaging schedule archive",
+        "Nightly transfers run after lights-out whenever trays are queued. The queue history retained for this room stops the previous day."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Accession register history",
+        "Contract account MAR-6 removed the collection coordinates from twelve wild pea records and committed the emptied records to the public catalogue feed."
+      ],
+      [
+        "Curator's signed discrepancy report",
+        "The curator compared all twelve entries with the sealed field cards and confirmed the loss in the published feed. MAR-6 had permission to review those entries only, and the curator had rejected its request to alter them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Germination reader activity journal",
+        "An unregistered program on reader GR-4 replaced 38 saved dish counts with zeros and displayed a demand for payment to recover the readings."
+      ],
+      [
+        "Microscopy bench comparison",
+        "The bench supervisor matched all 38 dish identifiers to the original printouts, confirmed each overwritten count had been positive, and withdrew the resulting batch report."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Preservation kiosk audit",
+        "At 18:16 the weekend operator account erased three retained loading-bay clips that the custody register had placed on hold under case L-19."
+      ],
+      [
+        "Examiner's sealed inventory",
+        "The examiner matched the three erased clip identifiers to the signed hold, confirmed their absence from the kiosk image, and obtained the custodian's confirmation that no release or deletion was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Courier dispatch history",
+        "An operator account replaced the destination of sealed consignment S-108 after the packing supervisor locked the manifest. The truck departed with the replacement label."
+      ],
+      [
+        "Shipment recovery record",
+        "The carrier retrieved S-108 from the substituted address. The consignee and packing supervisor confirmed neither had approved a diversion, and the carrier recorded the broken custody seal on recovery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Notification spool",
+        "Three pager receipts for the west door have the same event number WD-871. The first two receipts timed out at the acknowledgement stage and the spool reissued that event."
+      ],
+      [
+        "Witnessed door-test sheet",
+        "The facilities custodian recorded WD-871 during the scheduled west-door contact test. A second custodian watched the latched door throughout and signed the reset check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Freezer chart collector",
+        "The packet counter for vault F9 jumps from 611 to 614 between adjacent entries. Its counter counts transmissions, including retries."
+      ],
+      [
+        "Logger service worksheet",
+        "The F9 logger was exchanged that morning. The technician recorded the date but left the swap time and outgoing logger's final counter blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Desiccant cupboard access ledger",
+        "Temporary badge D-27 opened cabinet 3 at 09:41 and returned to its disabled state at 10:00. The clerk linked the checkout to visit 551."
+      ],
+      [
+        "Visit 551 work order",
+        "The collections manager signed a cabinet 3 permit for the visiting conservator from 09:30 to 10:00. The escort recorded the conservator using D-27 to collect the replacement cartridges at 09:41."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery rehearsal permit",
+        "The registrar approved loading last month's accession snapshot into the blue training catalogue on Tuesday so volunteers could practise restoring the missing synonym list."
+      ],
+      [
+        "Witnessed catalogue comparison",
+        "On Tuesday the librarian matched the blue catalogue's restored synonyms to the exercise checklist and verified that the live catalogue still contained that morning's new accessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scale monitoring console",
+        "The intake scale rule reported a 200-gram discrepancy on test channel T2 at 14:06. The record carries the calibration run number C-90."
+      ],
+      [
+        "Metrology bench book",
+        "For approved run C-90, a technician placed a certified 200-gram weight on T2 at 14:06. A witness recorded the console warning and the return to zero after removal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Inventory export",
+        "A training-room tablet is listed with version 4.1 of the dispatch viewer. The export gives no build suffix or last contact date."
+      ],
+      [
+        "Vendor maintenance notice",
+        "Some 4.1 builds display the previous user's parcel details after sign-out. The corrected build also reports 4.1 in the inventory field and is distinguished by its suffix."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Growers' cooperative circular",
+        "A warning lists the display name 'Island Seed Exchange' from a counterfeit collection offer. The circular supplies no sender address, domain or message copy."
+      ],
+      [
+        "Mail journal index",
+        "Two messages to the acquisitions desk use that display name. The available index contains neither envelope addresses nor message bodies."
+      ]
+    ],
+    "gaps": []
+  }
+]

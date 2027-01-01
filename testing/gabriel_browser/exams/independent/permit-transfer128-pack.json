@@ -1,0 +1,158 @@
+[
+  {
+    "observations": [
+      [
+        "Specimen locker journal",
+        "A day visitor\u2019s card registered a refusal at locker 8 at 11:04. The independent door contact recorded a closed door from 10:57 to 11:19."
+      ],
+      [
+        "Counter attendant\u2019s handover sheet",
+        "The attendant sent the visitor to the public display at 11:05. At the 11:15 round she read the meteorite\u2019s seal through locker 8\u2019s window and matched it to the opening inventory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Registrar\u2019s timed release",
+        "Mica sections M2 through M5 were on hold until the donor\u2019s public unveiling at 19:00. The registrar\u2019s final instruction named courier Noor Elmi and expressly ruled out releasing the sections early for travel time."
+      ],
+      [
+        "Courier route record",
+        "At 17:42 Elmi took possession of the four sections. The counter clerk and Elmi signed for M2 through M5, and the courier\u2019s depot recorded the same four seals at 18:10."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Field loan amendment",
+        "The lender added a handwritten line to Nia Tran\u2019s permit for the teaching set: \u2018also the blue box from Suter\u2019. The amendment gives the collection date but no catalogue or seal number."
+      ],
+      [
+        "Specimen desk inventory",
+        "Tran collected Suter\u2019s blue box numbered 17 on the permit date. A second blue box, number 71, had arrived from Suter with the same teaching consignment. The desk filed both under the same description."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mineral society loan slip",
+        "Garnet case G31 was booked to the university gallery, and G13 to the lapidary club. Both collections were due at the union hall on Saturday."
+      ],
+      [
+        "Hall porter\u2019s daybook",
+        "One delegate from each borrower collected a red case at noon. Both signed the page, but the carbon copy has lost the case number beside each signature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Caldera survey embargo register",
+        "The uncropped west-transect scan was withheld from Sedge Quay until 1 June at 00:00 UTC. The May grant covered only the cropped public plate. An addendum extends the collection deadline without changing the release time."
+      ],
+      [
+        "Sedge Quay offsite image receipt",
+        "The transfer completed at 23:41 UTC on 31 May. The incoming image shows the private west margin and matches the register's full-frame dimensions and inventory number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Return-counter appointment slip",
+        "To synchronize its collection clock, Larch Yard had a booked rehearsal at 08:50 for drawer V12 using its own collection card. The slip calls for a refusal during rehearsal and permits pickup of the V12 slice from 09:00 to 09:15."
+      ],
+      [
+        "Custody turnstile journal",
+        "Larch Yard's 08:50 request for V12 returned a refusal. The closed-drawer sensor and load cell show continuous custody through the rehearsal. The same card collected the V12 slice at 09:06."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fen Annex specimen release book",
+        "At 14:20 only Morrow Basin could receive slide N14. Two expeditions used the same freight depot that afternoon. The depot could forward N14 only against a signed Morrow Basin waybill."
+      ],
+      [
+        "Depot dispatch archive",
+        "A 14:20 receipt identifies N14 and the depot gate. A water stain covers the expedition name and waybill number. The surviving scan ends at the gate, before the two routes diverge."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Deposit covenant on the shale cabinet",
+        "Mere Hall alone could receive polished section F39 before 1 May. Alder House could view its catalog photograph in April and had no other April grant for F39."
+      ],
+      [
+        "Alder House microscopy accession",
+        "On 24 April Alder House signed for the physical section F39. Its intake image shows the etched section number beside the intact one-use transport seal recorded for that section."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lender\u2019s dispatch authority",
+        "The signed release of tourmaline T6 names the borough assay office as sole recipient. The lender crossed out the proposed transfer to North Cut Gems and initialled that change before collection."
+      ],
+      [
+        "North Cut Gems intake docket",
+        "The shop manager signed for T6 that afternoon and attached a photograph of the unpacked stone with the lender\u2019s numbered seal and loan card beside it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Basalt Sound core-loan folio",
+        "Aster House could take the north half of split core 7B between 10 and 12 August. The south half was reserved for East Weir. Both halves carry the parent number on the outside of the transport tube."
+      ],
+      [
+        "Aster House accession camera",
+        "At midday on 11 August the camera shows Aster House opening a tube marked 7B. The inside tag would identify the half, but it faces the bench in every retained frame."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tray issue ledger",
+        "Priya Kale signed out the calcite twins, tray C44, at 16:20 on 7 May. Her exhibition assembly pass in the ledger had ended on 6 May."
+      ],
+      [
+        "Conservation workshop permit book",
+        "A separate permit signed by the lender on 4 May gives Kale custody of C44 from 16:00 to 18:00 on 7 May for a mount check. The workshop clerk countersigned her arrival with that tray at 16:26."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Field library deed index",
+        "Bracken Field's seasonal subscription ended on 31 March. A separate donor deed assigns Bracken Field a continuing right to the original depth logs for bore L6, including appendices, from 1 April onward."
+      ],
+      [
+        "Bracken Field reading-room receipt",
+        "On 4 April the reading room received the complete L6 depth log and its appendix through the donor-deed account. The signed inventory names Bracken Field on every delivered volume."
+      ]
+    ],
+    "gaps": []
+  }
+]

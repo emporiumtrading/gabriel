@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "The build pipeline imported a revised component after a dependency review."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "The release owner verified the signed component digest and distribution scope matched the authorized release exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "Triage received three repeated notices for one resolved case during an authorized replay."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "Dispatch confirmed every message matched the approved replay identifiers and payloads exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "The incident timeline lists two workstation aliases at separate sites."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "The asset mapping is missing after a renaming project. It is unclear how many distinct devices were involved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "A rule regression emitted an alert during a replay of mixed test data."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "Validation results are missing for the reference set and no expected labels were retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "An unusual process tree collected confidential spreadsheets. Event history is missing for the following hour."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "Independent storage records confirm the spreadsheets were sent to an unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "The response team drafted a network containment proposal for an archive server."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "The dependency inventory is unavailable. The proposal awaits impact assessment and no isolation has occurred."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "The firmware advisory covers specific patch levels of the installed appliance."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "The build revision is unknown. The inventory lists only the product family."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "A forensic acquisition arrived in an evidence locker following courier transport."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "The original source checksum is unavailable. No comparison with the submitted copy was possible."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "The central collector graph has fewer forwarded events than yesterday."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "Retention records are unavailable for the source interval. Only aggregate counts remain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "A backup integrity exercise restored an isolated copy of the catalog."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "Service owners verified restored content and transaction totals matched the approved baseline exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "An emergency administrator account appeared in a privilege audit. Session history is missing."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "An independent audit verified unauthorized use of the role to delete protected payroll files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "Volatile memory inspection found an unfamiliar executable module in a partial dump."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "The code pages needed to identify the module were not captured. Its behavior is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-10-14T06:00:00Z",
+        "An intelligence feed associates a shared address with historical abuse."
+      ],
+      [
+        "2026-10-14T06:33:00Z",
+        "Ownership history is unavailable. The partner has not observed any activity in the current tenant."
+      ]
+    ],
+    "gaps": []
+  }
+]

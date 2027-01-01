@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Case ledger",
+        "The downloaded audit bundle's checksum differs from the digest printed on its transfer receipt."
+      ],
+      [
+        "Evidence manifest",
+        "The receipt covers the encrypted envelope and both envelope and extracted payload match their separate signed digests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SSO events",
+        "An engineer's session continued refreshing for 45 minutes after a contractor directory closed the assignment."
+      ],
+      [
+        "HR sync",
+        "The same employee number appears in a pending staff conversion with an unset effective date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert history",
+        "Exception EX-73 suppressed all 19 critical payout redirection alerts for merchant M82."
+      ],
+      [
+        "Fraud investigation",
+        "The employee who stole the payouts admitted adding EX-73 to keep the cases out of the review queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regression report",
+        "A production predicate change dropped all 16 known unauthorized owner grants from the match set."
+      ],
+      [
+        "Internal investigation",
+        "A rogue administrator admitted changing that predicate to conceal his own illicit owner grants."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Runtime dump",
+        "A crash snapshot contains a private executable page inside the desktop preview process."
+      ],
+      [
+        "Debugger notes",
+        "The capture retained only page headers and the preview runtime also generates native code during normal rendering."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service mesh",
+        "Request r51 crossed three namespaces before a trace sampling change at 11:30Z."
+      ],
+      [
+        "Database ledger",
+        "Two customer shards logged writes under the shared worker identity with no parent request IDs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore report",
+        "The rebuilt tenant search cluster passed liveness probes after the snapshot import."
+      ],
+      [
+        "Acceptance ledger",
+        "Document reconciliation is still running and the cross-tenant access checks remain queued."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner advisory",
+        "The fake developer portal at preview-auth.invalid matches the domain and certificate fingerprint of an active token theft campaign."
+      ],
+      [
+        "Registrar inquiry",
+        "Investigators confirmed the campaign operator still controls that domain and captured partner credentials there today."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation history",
+        "A developer IDE launched a short-lived compiler process every minute on 24 laptops after the update."
+      ],
+      [
+        "Fleet experiment",
+        "Enabling the signed background indexing feature reproduced the identical process tree and output on clean machines."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release provenance",
+        "A published SDK tarball carries a builder identity absent from the authorized release pool."
+      ],
+      [
+        "Registry investigation",
+        "The registry confirmed an intruder substituted that exact artifact with a credential-stealing version."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network controller",
+        "The staging API lost all outbound routes at 17:00Z under change C312."
+      ],
+      [
+        "Exercise log",
+        "The signed isolation rehearsal targeted staging alone and restored every route after the approved ten-minute interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit sink",
+        "Partition p6 jumped from offset 8241 to 9012 at 22:06Z while adjacent partitions advanced normally."
+      ],
+      [
+        "Broker metrics",
+        "The retention job and a collector restart share that timestamp and the dropped-event counter reset."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet scanner",
+        "The registry proxy displays version 2.1.4 from the vendor's affected release range."
+      ],
+      [
+        "Patch ledger",
+        "The vendor verified the installed package revision 2.1.4-r9 contains its backported fix and remains supported."
+      ]
+    ],
+    "gaps": []
+  }
+]

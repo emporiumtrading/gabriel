@@ -8,8 +8,6 @@ import re
 from urllib.parse import urlsplit,unquote,parse_qsl
 from uuid import uuid4
 
-from psycopg.types.json import Jsonb
-
 from gabriel.identity.browser_observations import BrowserObservationService
 from gabriel.identity.browser_sessions import CONTEXT_FIELDS,approved_context
 from gabriel.identity.cases import iso
@@ -174,6 +172,7 @@ class BrowserNavigationService(BrowserObservationService):
         return grant,at
 
     def grant_navigation(self,human,peer,request_id,version,destinations,*,max_moves=10,discovery_views=20):
+        from psycopg.types.json import Jsonb
         request_id=identifier(request_id)
         if type(discovery_views) is not int or discovery_views not in (20,32) or (discovery_views == 32 and version != DISCOVERED_PAGES):
             raise InvalidIdentityInput('invalid_discovery_limit')
@@ -199,6 +198,7 @@ class BrowserNavigationService(BrowserObservationService):
             return dict(id=str(row['id']),max_moves=max_moves,expires_at=iso(row['expires_at']))
 
     def prepare_navigation(self,human,peer,request_id,destination_url):
+        from psycopg.types.json import Jsonb
         request_id=identifier(request_id)
         with connection(self._dsn) as conn:
             p,lease=self._actor(conn,human,peer)
@@ -238,6 +238,7 @@ class BrowserNavigationService(BrowserObservationService):
             return public_intent(row)
 
     def complete_navigation(self,human,peer,intent_id,context):
+        from psycopg.types.json import Jsonb
         intent_id=identifier(intent_id);context=approved_context(context)
         with connection(self._dsn) as conn:
             p,lease=self._actor(conn,human,peer)

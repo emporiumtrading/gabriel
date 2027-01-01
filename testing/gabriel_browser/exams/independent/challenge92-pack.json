@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Restore exercise",
+        "A rebuilt garment routing service replayed yesterday\u2019s rack assignments after a planned recovery drill."
+      ],
+      [
+        "Reconciliation report",
+        "Every rack matched the trusted snapshot and the revised restart checklist prevented duplicate deliveries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "A new barcode rendering dependency appeared in the hosted linen label service."
+      ],
+      [
+        "Release manifest",
+        "The component and its digest match the approved supplier migration for that release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access audit",
+        "A stolen laundry clerk session granted itself permanent payroll administrator rights."
+      ],
+      [
+        "Entitlement review",
+        "The clerk confirmed account misuse and the duty manager verified that no elevation was approved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment request",
+        "The duty lead requested isolation of the uniform dispatch terminal pending engineering clearance."
+      ],
+      [
+        "Dependency register",
+        "The terminal may also coordinate the loading gates and the required clearance has no recorded decision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The duplicate garment detector stayed silent for two scans of one robe eight seconds apart."
+      ],
+      [
+        "Acceptance fixture",
+        "The scans came from the same antenna during a normal conveyor pause and correctly count as one pass."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation archive",
+        "Last month a campaign bulletin listed the address now used by a laundry pickup portal."
+      ],
+      [
+        "Regional feed",
+        "A change of hosting tenant was reported yesterday and the current listing is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "The pressing station still displays the release family flagged in a fictional vendor repair notice."
+      ],
+      [
+        "Patch certificate",
+        "The recorded build for that station includes the supported backport and passed the repair verification."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "North wash house",
+        "All 48 tag reader heartbeats arrived at the collector during the afternoon shift."
+      ],
+      [
+        "South wash house",
+        "The local counter shows 48 heartbeats for the same shift but the collector received only six."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorter activity",
+        "On three nights the folding console launched an unfamiliar copying utility directly after the last operator left."
+      ],
+      [
+        "Transfer journal",
+        "The utility sent stolen customer fitting lists to a destination confirmed to belong to the intruder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Queue monitor",
+        "Thirty urgent alarms report the same missing uniform bag within one minute."
+      ],
+      [
+        "Shift ticket",
+        "All thirty share the training bag identifier and event number from the approved alarm replay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Garment history",
+        "The confirmed intruder reassigned twelve coats at the hotel depot between 08:14 and 08:21."
+      ],
+      [
+        "Depot ledger",
+        "The same session changed two aprons at the clinic depot at 08:24, beyond the initial incident boundary."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "The sealed copy of a dispenser audit was released for examination at noon."
+      ],
+      [
+        "Lab intake",
+        "The delivered item bears a different seal number and the handoff record is missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A running sample on the laundry kiosk held fragments of stolen staff messages in memory."
+      ],
+      [
+        "Analysis lab",
+        "Independent examination identified the captured sample as a confirmed data stealer and reproduced its unauthorized collection with dummy records."
+      ]
+    ],
+    "gaps": []
+  }
+]

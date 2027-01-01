@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Shipment portal",
+        "A substitute barcode library reached every depot through the central software repository."
+      ],
+      [
+        "Publisher findings",
+        "Criminals planted that library to copy customer addresses and sold the resulting list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch notes",
+        "An urgent linen shortage warning reappeared at each of six sorting desks."
+      ],
+      [
+        "Message history",
+        "The scheduled paging drill sent one test warning through six desk subscriptions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty desk",
+        "A supervisor suggested disconnecting the sorting hall after unexplained conveyor stops."
+      ],
+      [
+        "Engineering notes",
+        "The team could not establish whether that would also cut the emergency intercom."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence room",
+        "The examiner found that the sealed dispatch disk had been replaced with a blank one."
+      ],
+      [
+        "Security footage",
+        "The driver under investigation broke the seal and swapped the disk before collection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access journal",
+        "A driver gained temporary authority to approve linen returns across all depots."
+      ],
+      [
+        "Staffing record",
+        "The signed holiday cover assignment matched those rights and they expired at shift end."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Customer desk",
+        "Hotel staff reported seeing another property's delivery slips for a while."
+      ],
+      [
+        "Driver notes",
+        "No one retained a slip or identified which properties or delivery runs were involved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample review",
+        "An alleged laundry price sheet encrypted the decoy files and demanded money."
+      ],
+      [
+        "Live capture",
+        "The document process held the extortion message alongside the names of every locked file."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild report",
+        "The restored dispatch board briefly listed no active vehicles."
+      ],
+      [
+        "Continuity exercise",
+        "The approved cold start began with an empty board and ended with every van matched to its route."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Manufacturer circular",
+        "The dryer control panel needs a fix only on its original software branch."
+      ],
+      [
+        "Workshop register",
+        "The entry identifies the cabinet size but gives no software or maintenance details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Desktop journal",
+        "A small utility began opening every linen manifest just before the first van left."
+      ],
+      [
+        "Route coordinator",
+        "The approved packing list generator repeated the same sequence on a reference workstation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trade circular",
+        "Several laundries reported counterfeit detergent invoices from a large mail provider."
+      ],
+      [
+        "Purchasing desk",
+        "The local offer shares that provider alone and the circular omits sender details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Laundry dashboard",
+        "The washroom audit stream alone went silent during a payroll break-in."
+      ],
+      [
+        "Independent recording",
+        "The burglar shut off the collector and deliberately deleted the unsent entries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay ledger",
+        "The missing linen counter doubled losses when two hotels reused a trolley number."
+      ],
+      [
+        "Test plan",
+        "A scripted collision between fictional hotels reproduced the known counting error exactly."
+      ]
+    ],
+    "gaps": []
+  }
+]

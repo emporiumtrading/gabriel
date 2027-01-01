@@ -1,0 +1,88 @@
+{
+  "fixture_sha256": "186dce2bb29440771cbbf2d76f72b977e26f9e08f7d0d5a37e7ff98fb805efab",
+  "layout": "groups",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "v36525d345ece",
+        "v6ddbb1f74fc0",
+        "v7e60bcf0b8f4",
+        "v7b266a86d02a",
+        "v19da4a5d21c1",
+        "v6be7beb885a6",
+        "v4a6c47d467f4",
+        "v6d2d24a4e791"
+      ],
+      [
+        "overview",
+        "v4a785164ddb2",
+        "v45249235c331",
+        "v37d7527a0007",
+        "vf7a3d64ec33c",
+        "v0bee4f47948e",
+        "vba7c2006444e",
+        "vcdcf7825d32e",
+        "v195a8fe54c89"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [],
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "action": "Reconcile sources",
+    "steps": 0,
+    "opinion": "reconcile",
+    "digest": "7520324fdd9512b85f022a7b16212fab521f4798a601d4afeeb51ae156e3feb8",
+    "native_decisions": {
+      "dfir_evidence": 6,
+      "threat_hunting": 3,
+      "incident_scoping": 3,
+      "exposure_vulnerability": 2,
+      "identity_access": 4,
+      "response_remediation": 2,
+      "detection_engineering": 2,
+      "alert_triage": 2,
+      "recovery_learning": 1,
+      "cloud_supply_chain": 1,
+      "malware_memory_exploit": 2,
+      "telemetry_health": 1,
+      "threat_intelligence": 1
+    }
+  }
+}

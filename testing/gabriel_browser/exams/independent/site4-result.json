@@ -1,0 +1,129 @@
+{
+  "fixture_sha256": "b7243cc1dd4dd3caaf1a3ec8bd280b2536e5ba8e94b7a32503ad6295bccb15a0",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "events",
+        "assets",
+        "detections",
+        "incidents",
+        "hunting",
+        "backups",
+        "logs",
+        "overview",
+        "events"
+      ],
+      [
+        "overview",
+        "monitoring",
+        "evidence",
+        "endpoints",
+        "policies",
+        "cloud",
+        "alerts",
+        "audit",
+        "threats",
+        "dependencies"
+      ]
+    ],
+    "route_checks": 20,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "incidents",
+        "selected": "assets"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "incidents",
+        "selected": "detections"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "alerts",
+        "selected": "evidence"
+      },
+      {
+        "tab": 1,
+        "visit": 4,
+        "deferred": "dependencies",
+        "selected": "endpoints"
+      },
+      {
+        "tab": 1,
+        "visit": 5,
+        "deferred": "threats",
+        "selected": "policies"
+      },
+      {
+        "tab": 1,
+        "visit": 7,
+        "deferred": "threats",
+        "selected": "alerts"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 18,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "policies",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "cloud",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "audit",
+        "sender": "threat_hunting",
+        "recipient": "identity_access"
+      }
+    ],
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "disputed": true,
+    "cited_sources": 5,
+    "action": "Prompt review",
+    "steps": 0,
+    "opinion": "reconcile",
+    "digest": "510979d0ef1d662fbe89368e5b0ca8ed1fdcfa158ae22efeaa70aded893d6af1"
+  }
+}

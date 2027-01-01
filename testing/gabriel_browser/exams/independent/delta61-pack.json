@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Hunt journal",
+        "A search across dispatch consoles for recurring midnight file transfers found the same compressed file on every console."
+      ],
+      [
+        "Service plan",
+        "The nightly distribution job is approved for all consoles and the file matches the signed runway availability calendar."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence intake",
+        "A USB drive reportedly holding a copy of the altered arrival board database arrived in an unnumbered envelope."
+      ],
+      [
+        "Acquisition sheet",
+        "The sheet lists neither the drive serial nor a checksum and two identical drives were collected during that shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory",
+        "A temporary planner account still displays the permission to publish seasonal schedules after the winter rotation."
+      ],
+      [
+        "Staff desk",
+        "The acting planner assignments for spring are awaiting reconciliation and the directory omits effective dates for this grant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule audit",
+        "The detector for overlapping runway reservations was changed to ignore every booking made by one broker."
+      ],
+      [
+        "Review log",
+        "A hijacked maintainer account made the unapproved edit and replay confirms the broker's fraudulent double bookings ceased generating alerts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release review",
+        "The hosted crew scheduling package contains an extra component absent from the supplier's signed manifest."
+      ],
+      [
+        "Provider audit",
+        "The provider confirmed a stolen release token replaced the approved package and the extra component copied crew lists to an outsider."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty alerts",
+        "A high priority warning grouped 78 simultaneous stand reassignments at the commuter terminal."
+      ],
+      [
+        "Dispatch ticket",
+        "The approved apron closure plan lists the same 78 movements and each reassignment matches its designated alternate stand."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery board",
+        "The rebuilt regional schedule service reports that its backup import finished after a storage failure."
+      ],
+      [
+        "Station check",
+        "No station has reconciled the imported departures against airline manifests and the original row count is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response desk",
+        "Operators disconnected the standby gate allocator and cancelled its pending reservations at 03:00."
+      ],
+      [
+        "Maintenance plan",
+        "The approved failover exercise specified both actions on that spare instance and the active reservation ledger stayed intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory lab",
+        "The departure board process contained foreign executable pages that rewrote the destination displayed for three arrivals."
+      ],
+      [
+        "Binary review",
+        "The pages match a confirmed display tampering implant and the clean vendor build contains none of those instructions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scope board",
+        "The scheduling team confirmed one corrupted charter roster at the valley terminal and received reports of similar changes at two satellite desks."
+      ],
+      [
+        "Replication log",
+        "Both satellite links lack retained transaction histories and no one preserved local rosters for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intel exchange",
+        "An airline consortium attributed a counterfeit slot exchange portal to an active fraud ring using a unique signing certificate."
+      ],
+      [
+        "Partner report",
+        "Two dispatchers received bogus slot offers signed with that exact certificate and the issuing airport disavowed both offers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Event relay",
+        "The regional airport scheduler stopped forwarding audit events while its local log recorded forty gate changes."
+      ],
+      [
+        "Admin history",
+        "A confirmed stolen session disabled only the gate change feed and erased forty queued events before restarting it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Version audit",
+        "The supplier flagged an outdated timetable viewer in the airport software catalog."
+      ],
+      [
+        "Install ledger",
+        "The only matching copy was a retired installer in offline storage and every deployed viewer passed the supplier's fixed version check."
+      ]
+    ],
+    "gaps": []
+  }
+]

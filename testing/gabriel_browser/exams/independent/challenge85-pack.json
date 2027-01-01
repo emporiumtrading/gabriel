@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The approved pigment renderer now includes a colour profile reader as an indirect dependency."
+      ],
+      [
+        "Registry receipt",
+        "The deployed library digest matches the signed release inventory and the approved build reproduced the same package."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory history",
+        "The contractor was terminated on Friday but retained an active approval session through Monday."
+      ],
+      [
+        "Approval journal",
+        "That session granted a personal account permanent pricing privileges after departure. The commercial director rejected the grant as unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation plan",
+        "The proposed disconnect also removes the shared link to the cart interlock display."
+      ],
+      [
+        "Control room",
+        "The backup display has no recorded acceptance test and the duty engineer has withheld permission pending a functional check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service bulletin",
+        "The defect affects only the first two builds of the replacement control board firmware."
+      ],
+      [
+        "Repair ticket",
+        "The board was exchanged last month. The only version reading predates the exchange and the new board serial is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examination",
+        "The region contains a generated lens correction routine whose constants match the installed camera calibration."
+      ],
+      [
+        "Reference camera",
+        "A clean unit running the signed viewer generated identical bytes when the same calibration plate was loaded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review",
+        "The counter treats a release request and its matching receipt as two releases."
+      ],
+      [
+        "Replay bench",
+        "A signed normal cycle reproduced the warning with one discharge. Counting distinct release numbers cleared it while preserving the double discharge test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intake sheet",
+        "The bag number belongs to a different press and no examiner signed the handover."
+      ],
+      [
+        "Imaging notes",
+        "The original disk was reused before its digest or clock offset was recorded. Only the unmarked copy remains."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recipe historian",
+        "The first unapproved revision appeared on the pilot kiln at 01:14 and reached two production kilns by 01:23."
+      ],
+      [
+        "Controller receipts",
+        "All three accepted the same falsified revision before the 01:26 cutoff. The other six retained the signed original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recorder panel",
+        "The local audit counter advanced by 438 while the central collector showed zero receipts."
+      ],
+      [
+        "Relay log",
+        "The relay discarded its oldest queue before delivery resumed. No second copy of those records survives."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Station activity",
+        "On four successive breaks the optical sorter launched an unfamiliar archiver that gathered proprietary glaze formulas."
+      ],
+      [
+        "Transfer ledger",
+        "Each archive went to a personal drop box outside the plant. The process owner confirmed no export was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trade association bulletin",
+        "Three regional potteries reported forged quotes directing payments to the same newly registered domain."
+      ],
+      [
+        "Broker advisory",
+        "The real broker disowned the domain and confirmed the receiving account belongs to the fraud ring named in the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore worksheet",
+        "The rebuilt scheduler matched the approved image and every recipe reconciled with the sealed production copy."
+      ],
+      [
+        "Trial run",
+        "Two witnessed reference lots met the expected weights after a restart. The shift lead added the restart check to the recovery checklist."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm desk",
+        "All eighteen notices carry the same original event number and the same test flag."
+      ],
+      [
+        "Shift record",
+        "The supervisor witnessed one scheduled panic button test. Acknowledging it cleared every copy."
+      ]
+    ],
+    "gaps": []
+  }
+]

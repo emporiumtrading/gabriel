@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Mineralogy lab memory image",
+        "An unknown sample in memory held copies of the researchers\u2019 private notes."
+      ],
+      [
+        "Forensic comparison",
+        "The sample matched a confirmed information stealer and its stolen notes surfaced on an extortion site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Taxidermy lab inventory",
+        "The freezer controller belongs to a discontinued product line."
+      ],
+      [
+        "Service register",
+        "A board replacement is recorded without a firmware version or patch history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Museum collector",
+        "Audit delivery from the fossil vault stopped while the sensor kept sending heartbeats."
+      ],
+      [
+        "Independent console recording",
+        "The intruder who stole the specimen index deliberately disabled the audit feed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection desk",
+        "The first report of missing bird records came from the east wing at noon."
+      ],
+      [
+        "Branch inventory",
+        "Two other branches use the same catalogue. Neither has checked its holdings yet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Aquarium alert queue",
+        "Eight high severity alerts share one event number from the touch tank."
+      ],
+      [
+        "Duty log",
+        "All eight copies trace to the scheduled panic button drill and its recorded retries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Field station bulletin",
+        "A regional fraud campaign used a domain resembling the moth survey portal."
+      ],
+      [
+        "Registrar directory",
+        "The two names share a hosting provider with thousands of unrelated sites."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalogue rule review",
+        "The correlation rule counts each scan of a borrowed shell as a separate loan."
+      ],
+      [
+        "Regression replay",
+        "An approved double scan of one loan reproduced the entire inflated count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Microscope workstation",
+        "The slide viewer spawned an unfamiliar archive utility after closing time."
+      ],
+      [
+        "Transfer review",
+        "The same process sent restricted nest locations to a known poacher who later published them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive restoration check",
+        "Fish illustrations briefly appeared blank after the catalogue rebuild."
+      ],
+      [
+        "Recovery rehearsal",
+        "The planned thumbnail rebuild reproduced the delay and every restored image matched its original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Museum build inventory",
+        "An unapproved dependency appeared in the cloud build of the butterfly atlas."
+      ],
+      [
+        "Registry investigation",
+        "The package owner confirmed a hijacked release that stole the atlas signing credentials."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Specimen disk custody sheet",
+        "The imaging time appears an hour earlier than the witnessed handover."
+      ],
+      [
+        "Examiner notebook",
+        "Clock photographs confirm the time zone difference and seal numbers match at both ends."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conservation desk",
+        "Staff proposed isolating the amber room network after a tamper report."
+      ],
+      [
+        "Facilities map",
+        "The isolation switch may also disconnect humidity controls. Its wiring is undocumented."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fellowship office",
+        "A visiting botanist extended her stay by a month."
+      ],
+      [
+        "Herbarium login history",
+        "Her old account still has curator privileges. The extension lists no access terms."
+      ]
+    ],
+    "gaps": []
+  }
+]

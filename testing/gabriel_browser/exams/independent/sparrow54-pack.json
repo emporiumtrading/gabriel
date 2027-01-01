@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Kiosk activity",
+        "After closing, a seat preview window launched an unapproved desktop recorder on three ticket printers."
+      ],
+      [
+        "Overnight review",
+        "The recordings reached a private file drop and contain cardholder screens. The vendor confirms its preview software never records desktops."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The ticket wallet release lists a barcode library twice under different publisher names."
+      ],
+      [
+        "Package store",
+        "The mirror retained neither the original bundle nor a signed component list. The release team cannot tell which copy shipped."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tour watch bulletin",
+        "A domain resembling the fan club appears in a regional ticket scam report from last winter."
+      ],
+      [
+        "Hosting archive",
+        "Hundreds of shops shared the reported address. The archive has no ownership record for the night fans received the link."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Box office map",
+        "Reversed sales appeared on six counters within ninety seconds, all bearing rehearsal order numbers."
+      ],
+      [
+        "Register journal",
+        "The signed training schedule covers those six counters and that interval. All reversals stayed inside the practice ledger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Turnstile feed",
+        "The balcony reader stopped sending audit records at the encore while its heartbeat stayed green."
+      ],
+      [
+        "Relay console",
+        "The delivery counter rolled over during the same minute. No queue history survives to tell whether records arrived late or vanished."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Membership desk",
+        "A former season ticket holder regained access to the reserved seating portal after a year away."
+      ],
+      [
+        "Enrollment record",
+        "The holder renewed in person and registered a new passkey under staff supervision. The old credentials remained revoked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scanner image",
+        "The intake form dates the wristband reader copy an hour before the usher surrendered it."
+      ],
+      [
+        "Property receipt",
+        "The examiner logged UTC and the usher logged summer time. Converted times agree and both sealed copies match the intake checksum."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Printer inventory",
+        "The souvenir ticket server still runs the retired engraving service named in the vendor advisory. The corrective update is absent."
+      ],
+      [
+        "Vendor review",
+        "The vendor matched the server fault to confirmed abuse of that defect and traced unauthorized reprints to the affected installation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reopening checks",
+        "The rebuilt will call desk issued and canceled test vouchers with the original order totals intact."
+      ],
+      [
+        "Next show review",
+        "No duplicate vouchers returned over three full shows. Staff added the successful reconciliation check to the restart guide."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crash snapshot",
+        "An unnamed executable region survived in the seat map viewer after a display freeze."
+      ],
+      [
+        "Lab notes",
+        "The renderer also generates code at runtime. The dump omits the region contents and no copy of the loaded module was retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Queue rule",
+        "The new filter counts waiting room jumps by device instead of by purchase and fired less often on opening night."
+      ],
+      [
+        "Replay notebook",
+        "The saved examples contain no shared devices or known queue jumpers, so the change in missed events cannot be measured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud inbox",
+        "Someone marked every refund warning for the promoter as a duplicate of a closed soundcheck notice."
+      ],
+      [
+        "Reviewer history",
+        "The reviewer disowns the bulk action. The same stolen browser session approved payouts to a stranger while those warnings stayed hidden."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Venue bridge",
+        "An intruder was still changing transfer destinations when the duty manager approved disconnecting the resale terminal."
+      ],
+      [
+        "Switch report",
+        "The quarantine request failed because the port assignment had changed. Two more tickets went to the intruder after the request."
+      ]
+    ],
+    "gaps": []
+  }
+]

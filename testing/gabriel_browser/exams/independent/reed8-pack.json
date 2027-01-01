@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Room tablet",
+        "A crash dump contains a fragment of executable code in a private region of the casting app."
+      ],
+      [
+        "Device supplier",
+        "The video decoder generates code there at runtime. The dump ends before the fragment\u2019s entry point."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Night porter station",
+        "An unusual child of the luggage label app recorded keystrokes while clerks entered guest details."
+      ],
+      [
+        "Controlled observation",
+        "A unique dummy surname typed only into the local folio appeared in the operator\u2019s extortion message."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Booking monitor",
+        "The cancellation rule counted every tax line as a separate cancelled stay after a schema change."
+      ],
+      [
+        "Historical replay",
+        "Counting distinct stay IDs removed the extra matches and still caught all twelve documented mass cancellations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reservation history",
+        "A thief using a stolen travel desk login copied passport scans from the marina property between 11:06 and 11:18."
+      ],
+      [
+        "Group storage ledger",
+        "All 31 downloads came from the marina folder. The other four hotels recorded no reads by that login."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Concierge queue",
+        "Six urgent lost key notices for different rooms were merged under one tour reservation."
+      ],
+      [
+        "Tour desk",
+        "The guide remembers reporting one missing wallet but the original calls were not recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hotel association",
+        "A newly registered lookalike domain shares an address with sites that collect fake resort deposits."
+      ],
+      [
+        "Hosting directory",
+        "The address serves hundreds of unrelated tenants and the domain currently displays a parking page."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Staff directory",
+        "Someone replaced the general manager\u2019s phone factor while she was on leave and used it to grant payroll access to a temp."
+      ],
+      [
+        "Manager callback",
+        "The manager denied requesting either change. The replacement number belongs to the temp who accessed payroll."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Security office",
+        "The exported lift video appeared to begin an hour before the time on the signed collection slip."
+      ],
+      [
+        "Independent examiner",
+        "The recorder stored UTC and the slip used summer time. After conversion the times aligned and the export matched the sealed copy byte for byte."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Front office bridge",
+        "A visitor bypassed the check-in screen and printed keys to occupied suites without reservations."
+      ],
+      [
+        "Duty manager",
+        "Staff isolated the kiosk under the emergency plan and revoked all six keys recovered from the visitor at the lifts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Banquet office",
+        "A planned failover drill left seven menus missing from the restored event calendar."
+      ],
+      [
+        "Drill report",
+        "All seven were created after the snapshot. Replaying the journal restored them and every booking matched the signed event sheets."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lobby gateway",
+        "Door reader records arrived 22 minutes late during the scheduled fiber cutover."
+      ],
+      [
+        "Reader counters",
+        "Every sequence number reached the hotel archive once and the clocks stayed within one second."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Spa equipment list",
+        "A supplier recall covers pool console boards made before July with the original remote service module."
+      ],
+      [
+        "Engineering log",
+        "The June console received a replacement board in August, but the invoice lists only labor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Guest app build",
+        "The hosted build fetched a map component from a different registry after a vendor merger."
+      ],
+      [
+        "Vendor migration record",
+        "The new location appears on the signed migration list and the component digest matches the pinned release."
+      ]
+    ],
+    "gaps": []
+  }
+]

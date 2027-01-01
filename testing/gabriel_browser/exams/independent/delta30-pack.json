@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "FHIR gateway",
+        "Audit stream api-14 stopped at sequence 8801 after a remote actor disabled its event sink."
+      ],
+      [
+        "Immutable control log",
+        "The confirmed intruder deleted the queued audit objects and deliberately disabled the secondary sink in the same session."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "The dental image server runs unsupported build 3.2 without the vendor's file disclosure correction."
+      ],
+      [
+        "Vendor investigation",
+        "The vendor confirmed an intruder used that documented defect to steal the clinic's radiographs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic repository",
+        "The signed intake hash for nurse-station image N44 differs from the copy returned under the same exhibit ID."
+      ],
+      [
+        "Immutable object history",
+        "The custodian admitted substituting an edited image and the prior object version matches the original intake hash."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A locum received emergency chart rights at 22:00 UTC with role_expiry set to 06:00 UTC."
+      ],
+      [
+        "Staffing audit",
+        "The signed night coverage request matches the clinician and scope and automatic revocation completed at 06:00 UTC."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Claims warehouse",
+        "A disputed extract appears on two reporting nodes with identical snapshot_id=902."
+      ],
+      [
+        "Replication history",
+        "Both copies predate retained access logs so neither the first affected node nor the exposure window can be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint baseline",
+        "An unapproved screen capture utility appeared under the oncology viewer only during confidential case conferences."
+      ],
+      [
+        "Monitored session",
+        "A unique synthetic slide recorded by that process surfaced in the blackmailer's stolen image set."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery tracker",
+        "The lab order service restarted from snapshot L77 after a storage failure and its health endpoint returns 200."
+      ],
+      [
+        "Acceptance record",
+        "The team has yet to reconcile pending orders or repeat the failed storage switchover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "On-call console",
+        "Twenty critical sign-in notifications from the radiology training tenant share source_alert_id=A62."
+      ],
+      [
+        "Delivery audit",
+        "The authorized paging drill replayed A62 to twenty recipients and generated no additional source alerts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional advisory",
+        "A pharmacy benefits scam used infrastructure in the same hosting network as the new referral portal."
+      ],
+      [
+        "Passive DNS report",
+        "The only overlap is the provider ASN and the advisory gives no hostname or address active during the referral period."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Deployment audit",
+        "The referral service pulled an unsigned replacement for its document parser from an unapproved package source."
+      ],
+      [
+        "Registry investigation",
+        "The publisher confirmed package impersonation and linked that exact artifact digest to theft of referral letters."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory analysis",
+        "The surgical planning viewer allocated an unfamiliar executable region during volume rendering."
+      ],
+      [
+        "Clean-room trace",
+        "The signed graphics runtime produced byte-identical code on a reference device using the same test scan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network console",
+        "Quarantine of the disputed bedside gateway would also block its central alarm feed on VLAN 63."
+      ],
+      [
+        "Change desk",
+        "The backup alarm path has no test result and the isolation request still lacks a clinical approver."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test",
+        "The impossible travel query counted both hospital proxy regions as physical locations for the same telehealth session."
+      ],
+      [
+        "Regression fixture",
+        "An approved proxy handoff reproduced the alert with one device certificate and one uninterrupted session."
+      ]
+    ],
+    "gaps": []
+  }
+]

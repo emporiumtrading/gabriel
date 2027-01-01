@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Research alarm desk",
+        "The console grouped a retired antenna\u2019s temperature warning with a historical power alarm from the same rack."
+      ],
+      [
+        "Escalation worksheet",
+        "The antenna was already offline. The archive lacks the alarm class needed to determine whether separate engineering tickets were due."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Research archive disaster exercise",
+        "Restored mosaic files appeared smaller than their originals on the replacement array."
+      ],
+      [
+        "Recovery certification",
+        "The array uses transparent compression. Every decoded pixel, header and file digest matched the reference set, and the complete analysis workload passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Proposal review portal",
+        "The archived access matrix associates an expired visiting group with the embargoed proposal folder through a departmental role."
+      ],
+      [
+        "Policy snapshot",
+        "The historical record omits the folder inheritance setting. Whether the group ever had effective read rights is unknown. The workspace is closed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory event concentrator",
+        "The telescope dashboard displayed a single update during a ten-minute exposure. The mount controller recorded 600 events."
+      ],
+      [
+        "Ingestion receipts",
+        "Scheduled low-bandwidth mode delivered one compressed envelope. The archive expanded all 600 events in order before the delivery deadline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Remote instrument incident desk",
+        "A suspect camera controller was removed from the instrument bus and the experiment stopped."
+      ],
+      [
+        "Containment record",
+        "The serial bridge is powered down. Its final isolation receipt was lost, leaving the state of the secondary control path at shutdown unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory cloud inventory",
+        "An unauthorized change replaced the approved lifecycle policy on the raw sky image bucket with a shorter retention period."
+      ],
+      [
+        "Storage accounting",
+        "The provider recorded premature expiry of 72 unreleased observations under the altered policy. None were scheduled for disposal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Telescope mount firmware advisory",
+        "A bulletin covers exposure timers in one revision of the guide camera interface. The fleet shares the affected marketing name."
+      ],
+      [
+        "Hardware attestation",
+        "Every board carries the replacement interface and corrected timer revision. The supplier lists both component identifiers in its exempt inventory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seasonal compute usage survey",
+        "A retrospective search for unusual accelerator utilization found sustained overnight jobs outside the research queue on nine photometry nodes."
+      ],
+      [
+        "Scheduler accounting",
+        "An unauthorized commercial rendering workload consumed 380 allocated research hours and displaced scheduled observations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Planetarium kiosk volatile capture",
+        "The graphics process retained a foreign module holding copies of private visitor photos in its memory buffers."
+      ],
+      [
+        "Thread trace",
+        "The active module captured those images from the kiosk camera without permission. The memory buffers contain frames recorded after the approved session ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Spectroscopy archive chronology",
+        "Two cached catalogs disagree about when a duplicate series appeared. The oldest surviving cache contains 31 repeated entries."
+      ],
+      [
+        "Replication ledger",
+        "Three remote replicas lack history for the disputed week. The total number of catalogs involved and the first duplication time remain unknown. All copies are offline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Academic network watchlist",
+        "An external bulletin listed a university mirror carrying public star maps as a source of counterfeit telescope manuals."
+      ],
+      [
+        "Bulletin revision",
+        "The publisher confirmed two adjacent mirror entries were transposed. The corrected report clears the map mirror and its address history matches the university registry."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Field recorder evidence store",
+        "The preserved raw radio capture no longer matches its intake digest. Two minutes of samples are absent from the case copy."
+      ],
+      [
+        "Exhibit audit",
+        "Independent vault records confirm an unauthorized edit after accession. The intake copy held by the second custodian still contains the missing samples."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Data embargo monitor tests",
+        "The deployed alert policy failed every early-publication fixture after an unauthorized change to the evaluation calendar."
+      ],
+      [
+        "Historical rule replay",
+        "The altered policy suppressed warnings for two confirmed unauthorized releases of proprietary sky surveys. The approved calendar produces both warnings on the recorded events."
+      ]
+    ],
+    "gaps": []
+  }
+]

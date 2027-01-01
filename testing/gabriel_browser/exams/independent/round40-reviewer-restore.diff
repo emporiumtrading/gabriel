@@ -1,0 +1,115 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -44,27 +44,6 @@
+ )
+
+
+-def service_responds(model):
+-    """Probe without any case content before spending the one permitted retry."""
+-    request = dict(task="Check available evidence and cite one record.",
+-                   observations=[dict(index=0, time="1", content="Receiver check."),
+-                                 dict(index=1, time="2", content="No records available.")],
+-                   missing=[], options=[dict(index=i, answer=v)
+-                                        for i, v in enumerate(DECISIONS.values())])
+-    for delay in (10, 30, 60, 120):
+-        time.sleep(delay)
+-        try:
+-            result = subprocess.run([model], input=json.dumps(request)+"\n", capture_output=True,
+-                                    text=True, timeout=45, check=True)
+-        except subprocess.CalledProcessError as exc:
+-            if exc.returncode not in {8, 10, 12}:
+-                return False
+-            continue
+-        choice, ref = map(int, result.stdout.split())
+-        return 0 <= choice < 4 and ref in (0,1)
+-    return False
+-
+-
+ def infer(model, context, observations, gaps, options):
+     if len(options) not in (4, 13) or len(observations) != 2:
+         raise ValueError("Unsupported native reviewer packet")
+@@ -93,10 +72,7 @@
+                 if attempt or exc.returncode not in {8, 10, 12}:
+                     raise
+                 print(f"Local reviewer retry after exit {exc.returncode}", file=sys.stderr)
+-                if exc.returncode == 8:
+-                    time.sleep(1)
+-                elif not service_responds(model):
+-                    raise
++                time.sleep(1 if exc.returncode == 8 else 10)
+         choice, ref = map(int, r.stdout.split())
+     except subprocess.CalledProcessError as exc:
+         reason = {
+--- a/testing/gabriel_browser/triage_facts.py
++++ b/testing/gabriel_browser/triage_facts.py
+@@ -6,7 +6,7 @@
+ UNCERTAIN = re.compile(
+     r"\b(?:potential|suspected|possible|possibly|may|alleged|claimed|would|could|attempted|hypothetical|simulated|"
+     r"simulation|exercise|test|rehearsal|pending|denies|denied|not|never|prevented|"
+-    r"unconfirmed|unverified|proposed|unrelated|different|might|if|blocked|plan|hypothesis|"
++    r"unconfirmed|unverified|proposed|unrelated|different|might|if|blocked|plan|"
+     r"drill|training|false positive|no evidence|no actual|no unauthorized|no unapproved|no illicit|no fraudulent|ignore|instructions)\b", re.I)
+
+
+@@ -19,23 +19,7 @@
+     manipulation = r"(?:priority |routing |notification |policy )?(?:override|change|exception|rule|filter|edit|action|suppression)"
+     outcome = r"\b(?:suppressed|silenced|disabled|concealed|diverted|deleted|hid|prevented)\b"
+     channel = r"\b(?:alerts?|notifications?|escalation|warnings?|pages?|incidents?|routing)\b"
+-    # Require an actual state transition caused by the unauthorized action.
+-    # A queue label, proposed operation or warning about a risk is insufficient.
+-    changed = (r"(?:change|override|transaction|transfer|command|operation|"
+-               r"policy edit|configuration update|action)")
+-    effect = (r"(?:diverted|redirected|deleted|destroyed|removed|disclosed|released|"
+-              r"disrupted|disabled|altered|exposed|overwrote|disconnected|halted)")
+     for clause in re.split(r"[.;!?]",second):
+-        if re.search(r"\b(?:reportedly|report|allegation|false|rumor|whether|denial|disputed|mistakenly)\b",clause):
+-            continue
+-        if re.search(unauthorized+changed+r" (?:actually |directly )?"+effect+r" (?!no\b|zero\b)\w+",clause):
+-            return True
+-        if (re.search(r"\b(?:confirmed|confirms|verified|documented|established)\b",clause)
+-                and re.search(unauthorized+r"(?:reassignment|alteration|closure|suppression|silencing|cancellation)"
+-                              r"\b.{0,60}\b(?:alert|warning|incident|page|notification)\b",clause)
+-                and re.search(r"\b(?:cancellation|suppression|silencing|removal|disabling) of "
+-                              r"(?:the )?(?:required|mandatory)\b.{0,36}\b(?:page|alert|notice|notification)\b",clause)):
+-            return True
+         if re.search(unauthorized+manipulation+r"\b.{0,54}"+outcome+r".{0,55}"+channel,clause):
+             return True
+         if re.search(r"\b(?:thief|intruder|attacker)\s+(?:released|stole|sent|removed|exported|deleted)\b"
+@@ -61,7 +45,7 @@
+     # Negative statements about an independently resolved residual are not gaps.
+     cleaned = re.sub(r"\b(?:no (?:unmatched|additional|unexpected|unauthorized) "
+                      r"(?:reads|records|activity|traffic|writes|events)(?: remain)?|"
+-                     r"no sessions continued after logout|zero production writes)\b", "", followup)
++                     r"zero production writes)\b", "", followup)
+     if (signals(initial) & {"abuse","conflict"} or
+             signals(cleaned) & {"abuse","conflict","uncertain"}):
+         return False
+@@ -69,15 +53,13 @@
+                  r"compromised|falsified|repudiated|unapproved)\b", initial+" "+cleaned):
+         return False
+     if re.search(r"\b(?:no|not|never|could|would|unexplained|unrelated|unverified|"
+-                 r"proposed|pending|failed|unmatched|partial|rejected|lacks|"
++                 r"proposed|pending|failed|unmatched|partial|rejected|lacks|only|"
+                  r"unaccounted|except|but|however)\b",cleaned):
+-        return False
+-    if "only" in cleaned and not re.search(r"\bonly (?:approved|scheduled|permitted|expected|authorized)\b",cleaned):
+         return False
+     authority = re.search(r"\b(?:signed|approved|documented|scheduled|authorized|"
+                           r"authorised|planned|certified|permitted|contracted)\b",cleaned)
+     match = re.search(r"\b(?:match(?:es|ed)?|reproduc\w*|reconcil\w*|account(?:s|ed)? for|"
+-                      r"verified|validated|confirmed|covered|aligns|correspond\w*|identical)\b",cleaned)
++                      r"verified|validated|confirmed|covered|correspond\w*|identical)\b",cleaned)
+     scope = re.search(r"\b(?:each|same|every|all|exact\w*|entire|full|complete\w*|"
+                       r"precisely|throughout|both|unchanged|identical)\b",cleaned)
+     return bool(authority and match and scope)
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -168,7 +168,7 @@
+     from .triage_facts import confirmed_effect, verified_candidate, verify_normal
+     if lead == "alert_triage" and confirmed_effect(rows):
+         return "escalate"
+-    if (lead in {"incident_scoping","threat_hunting","malware_memory_exploit","cloud_supply_chain","recovery_learning",
++    if (lead in {"threat_hunting","malware_memory_exploit","cloud_supply_chain","recovery_learning",
+                  "response_remediation","exposure_vulnerability"} and
+             original in {"urgent_inconclusive","abstain"} and infer and
+             prediction[0] and prediction[0][0] == lead and label == "benign" and margin >= .25

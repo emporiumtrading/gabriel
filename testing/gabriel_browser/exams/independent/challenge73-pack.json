@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Software register",
+        "The print server reports a release family containing both affected and corrected builds."
+      ],
+      [
+        "Maintenance ledger",
+        "The last patch job has no completion receipt and the installed build number is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response log",
+        "The duty engineer temporarily blocked outbound mail from the spare relay."
+      ],
+      [
+        "Operations approval",
+        "The authorized containment rehearsal covered that relay and the primary service handled all queued mail."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch queue",
+        "Six low priority alerts were automatically grouped under one closed ticket."
+      ],
+      [
+        "Ticket export",
+        "The event identifiers and closure rationale are missing, so the duplicate status cannot be verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery signoff",
+        "The replacement ledger service started successfully after a restore."
+      ],
+      [
+        "Reconciliation report",
+        "The reference balances were unavailable and no transaction replay test was recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody investigation",
+        "An unauthorized visitor deliberately destroyed the only drive containing the original forensic image."
+      ],
+      [
+        "Evidence inventory",
+        "The damaged drive was unrecoverable and no duplicate image had been made."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A rogue administrator granted an outside account permission to read personnel files without approval."
+      ],
+      [
+        "Document audit",
+        "That account downloaded the confidential salary register before its privileges expired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud control history",
+        "An intruder changed the storage policy to make private blueprints publicly readable."
+      ],
+      [
+        "Object access report",
+        "Unaffiliated visitors retrieved twelve restricted drawings during the exposure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case chronology",
+        "The first report mentions a change to one archive at dawn."
+      ],
+      [
+        "Asset register",
+        "Three archives shared that name during migration and the report includes no machine identifier or time zone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation test",
+        "A revised rule generated four matches where the previous revision generated eleven."
+      ],
+      [
+        "Test archive",
+        "Neither the expected outcomes nor the input event set was retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A newly registered domain appeared on a watchlist after a spike in regional traffic."
+      ],
+      [
+        "Ownership review",
+        "The domain belongs to the museum and all observed requests came from its approved exhibit launch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior baseline",
+        "A new background task appears every Friday on the design workstations."
+      ],
+      [
+        "Process history",
+        "Only the display name survives. The executable path, parent and publisher are unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit service",
+        "An unauthorized operator deliberately disabled collection on the billing cluster."
+      ],
+      [
+        "Retention review",
+        "Forty minutes of transaction logs were permanently lost when local buffers expired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample examination",
+        "A malicious attachment destroyed the contents of several documents in an isolated analysis environment."
+      ],
+      [
+        "Volatile capture",
+        "The same program was active on the affected workstation when it irreversibly damaged the user\u2019s files."
+      ]
+    ],
+    "gaps": []
+  }
+]

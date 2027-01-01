@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Process baseline",
+        "A route planner spawned a bulk file utility on the dispatch workstation outside its usual process tree."
+      ],
+      [
+        "Endpoint review",
+        "The operator admitted using the unapproved utility to destroy bid records. File history ties the loss of 86 bids to that process."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ingestion monitor",
+        "A remote cold store sent no door audit entries overnight although its heartbeat continued."
+      ],
+      [
+        "Retention log",
+        "The local journal rolled over before collection and no independent door counter was installed. Overnight activity cannot be reconstructed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Escalation log",
+        "Forty chute alarms became one high-priority page during the night sort."
+      ],
+      [
+        "Duty review",
+        "All forty share a single motor trip ID. The signed grouping policy calls for one page per trip and the engineer acknowledged it on time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition record",
+        "The captured forklift controller image bears a timestamp two hours later than its sealed intake receipt."
+      ],
+      [
+        "Custody register",
+        "The examiner documented local summer time versus UTC. Converted times coincide and both signed transfers verify the same intact image digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "A new label rendering library appears in the container bill of materials for the port API."
+      ],
+      [
+        "Registry ledger",
+        "The deployed image identifier was omitted and the supplier record lists two different packages with that name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile scan",
+        "An unnamed executable region remains in the baggage transfer terminal after the scanner utility exits."
+      ],
+      [
+        "Analysis notebook",
+        "Only the region header survived capture. The vendor also generates code at runtime and no execution trace was retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Route history",
+        "A single operator changed delivery zones across nine branches in twenty minutes starting in Leeds."
+      ],
+      [
+        "Operations review",
+        "The signed flood diversion plan matches the operator, start point, time window and all nine branches. A full comparison found no other changes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service inventory",
+        "The container scale dashboard identifies itself as release 4, spanning supported and retired maintenance branches."
+      ],
+      [
+        "Patch ledger",
+        "The last service sheet records a restart but omits the installed revision and whether the corrective update completed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment journal",
+        "The response team disconnected the north cross-dock printer subnet for eight minutes while preserving the weigh stations."
+      ],
+      [
+        "Command approval",
+        "The signed instruction names precisely that subnet and interval. Dependency checks show every required weigh station stayed reachable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A coastal carrier's tracking domain appeared in a regional cargo theft advisory under a shared hosting address."
+      ],
+      [
+        "Issuer correction",
+        "The intelligence exchange withdrew that exact domain after checking tenant history. All observed requests reached the carrier's registered tracking service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule revision",
+        "A maintainer deliberately reversed the comparison in the duplicate consignment rule to hide their resale operation, according to their signed admission."
+      ],
+      [
+        "Regression replay",
+        "All twelve confirmed fraudulent resales matched before the revision and escaped detection afterward, costing the depot twelve loads."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "A supervisor reactivated a dismissed broker's account and assigned it full customs signing rights without approval."
+      ],
+      [
+        "Signature review",
+        "The former broker used that session to issue six forged releases. Customs invalidated all six."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild audit",
+        "After the clean restore declaration, a tampered startup task returned from the dispatch backup and again erased outbound manifests."
+      ],
+      [
+        "Continuity review",
+        "The same task caused both outages. Recovered job history confirms thirty additional manifests were destroyed after reopening."
+      ]
+    ],
+    "gaps": []
+  }
+]

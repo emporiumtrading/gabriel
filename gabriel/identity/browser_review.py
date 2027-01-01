@@ -6,7 +6,7 @@ from uuid import uuid5
 from gabriel.identity.cases import iso
 from gabriel.identity import token_review
 from gabriel.identity.field_review import MAPPING_GUIDANCE, open_fields
-from gabriel.identity.console_orientation import RUN_PREFIX, VERSION
+from gabriel.identity.orientation_schema import RUN_PREFIX, VERSION
 from gabriel.identity.evidence_store import EvidenceError
 from gabriel.identity.local_investigation import (
     coordinate,
@@ -85,7 +85,7 @@ def pending_checks(report, addressed=()):
     return list(dict.fromkeys(checks))
 
 
-def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None, pages=None, case_questions=None):
+def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, comparisons=None, referrals=None, operations=None, peer_questions=None, pages=None, case_questions=None):
     # Replay whole runs newest first. Keep the existing total read budget,
     # including one sentinel row to detect a partial oldest run.
     rows = conn.execute(
@@ -111,6 +111,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
     addressed = set()
     seen_questions = set()
     seen_operations = set()
+    seen_peers = set()
     for label, records in groupby(rows, key=lambda row: row["source_label"]):
         if label == partial:
             break
@@ -121,7 +122,15 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
             coverage.add(item)
             samples = update_views(samples, item)
         states = {} if operations is not None else None
-        report = coordinate(str(case), samples, operation_states=states)
+        anchors = {} if peer_questions is not None else None
+        report = coordinate(str(case), samples, operation_states=states, peer_anchors=anchors)
+        if anchors:
+            for fingerprint, check in anchors.values():
+                if not check or fingerprint in seen_peers:
+                    continue
+                seen_peers.add(fingerprint)
+                if check["status"] in {"unobserved", "unconfirmed", "conflict"}:
+                    peer_questions[fingerprint] = check["owner"]
         if case_questions is not None and pending is not None:
             case_questions.remember(case, samples, report, coverage.visited)
         if pages is not None:
@@ -166,7 +175,7 @@ def previous_gaps(service, conn, p, case, run, *, pending=None, unvisited=None, 
         # A newer evidence-backed review supersedes older routing hints for
         # that specialty. It does not settle any individual incident.
         addressed.update(reviewed)
-        if operations is None and pages is None and case_questions is None and addressed.issuperset(report["roles"]):
+        if peer_questions is None and operations is None and pages is None and case_questions is None and addressed.issuperset(report["roles"]):
             break
     return gaps or []
 
@@ -220,6 +229,8 @@ def history(service, token, case_id, run_id, *, download=False):
                 raise AccessDenied("browser_report_unavailable") from None
             return body + "<p>Review unavailable. A required record could not be verified.</p>"
         report = coordinate(str(case["id"]), samples)
+        from gabriel.identity.investigation_report import replay_questions
+        report["assignment_status"] = replay_questions(str(case["id"]), samples, report)
         report["view_coverage"] = coverage.summary()
         if download:
             from gabriel.identity.investigation_report import build
@@ -234,6 +245,7 @@ def history(service, token, case_id, run_id, *, download=False):
 
 def render(base, report, count):
     from gabriel.identity import adaptive_skills
+    from gabriel.identity.investigation_report import urgent_concerns, live_returns
     ids = [s["evidence"] for s in report["sources"]]
 
     def cites(refs):
@@ -252,8 +264,18 @@ def render(base, report, count):
         from gabriel.identity.investigation_report import coverage_text
 
         body += f"<p>{escape(coverage_text(coverage))}</p>"
-    if brief := report.get("incident_brief"):
+    brief = report.get("incident_brief")
+    concerns = urgent_concerns(report)
+    if brief or concerns:
         body += "<h3>Investigation summary</h3>"
+    if concerns:
+        body += "<h4>Prompt review · Specialist concerns</h4>"
+        for (name, statement), refs in concerns.items():
+            owner = escape(name.replace("_", " ").title())
+            evidence = cites([ref for ref in ids if ref in refs])
+            body += f'<p><strong>{owner}</strong> · {escape(statement)} {evidence}</p>'
+            body += f'<p>Alternative to check · {escape(roles[name]["challenge"])}</p>'
+    if brief:
         body += f'<p><strong>{escape(brief["action"])}</strong> · {escape(brief["detail"])} {cites(brief["evidence"])}</p>'
         if brief["coverage_gap"]:
             body += "<p>Some telemetry is missing or stale. The timeline may be incomplete.</p>"
@@ -276,6 +298,13 @@ def render(base, report, count):
                 body += "</ol>"
         if brief["omitted"]:
             body += f'<p>{brief["omitted"]} additional groups omitted.</p>'
+    if report.get("peer_activity"):
+        from gabriel.identity.browser_peers import lines as peer_lines
+        body += "<h3>Cross-host activity</h3>"
+        for statement, refs in peer_lines(report["peer_activity"]):
+            body += f"<p>{escape(statement)} {cites(refs)}</p>"
+        if report["peer_omitted"]:
+            body += f'<p>{report["peer_omitted"]} additional endpoint groups omitted.</p>'
     if report.get("token_reviews"):
         body += "<h3>Token history</h3>"
         for item in report["token_reviews"]:
@@ -332,7 +361,7 @@ def render(base, report, count):
     if report.get("priorities"):
         body += "<h3>Review priorities</h3>"
         for entry in report["priorities"]:
-            if entry in report.get("timing_checks", ()):
+            if entry.get("peer_comparison") or entry in report.get("timing_checks", ()):
                 continue
             body += f'<p>{escape(entry["owner"].replace("_"," ").title())} · {escape(entry["summary"])} {cites(entry["evidence"])}</p>'
     if report.get("specialist_followups"):
@@ -346,11 +375,17 @@ def render(base, report, count):
             body += f'<p>Prior case navigation hint · A rediscovered link previously led to a specialist check. Verify its current contents. {cites([view["evidence"]])}</p>'
         plan = (view.get("routing") or {}).get("supervision")
         if plan:
+            if plan.get("peer_check"):
+                from gabriel.identity.browser_peers import assignment
+                if task := assignment(plan):
+                    body += f'<p>{escape(task)} {cites([view["evidence"]])}</p>'
             if plan.get("mapping") in MAPPING_GUIDANCE:
                 body += f'<p>Field verification at capture · {MAPPING_GUIDANCE[plan["mapping"]]} {cites([view["evidence"]])}</p>'
             if plan.get("specialist_question"):
                 from gabriel.identity.device_review import assignment_text
                 body += f'<p>{escape(assignment_text(plan))} {cites([view["evidence"]])}</p>'
+                if status := report.get("assignment_status", {}).get(view["evidence"]):
+                    body += f'<p>{escape(status["summary"])} {cites(status["evidence"])}</p>'
             if plan.get("resume_question"):
                 body += f'<p>Prior case question · {escape(plan["resume_question"])} {cites([view["evidence"]])}</p>'
             if plan.get("check_routing"):
@@ -378,6 +413,8 @@ def render(base, report, count):
                      f'{escape(metrics)} {cites(skill["evidence"])}</p>')
         body += "</details>"
     body += "<h2>Specialist handoffs</h2>"
+    for summary, evidence in live_returns(report):
+        body += f'<p>Live follow-up · {escape(summary)} {cites(evidence)}</p>'
     for item in report["exchanges"]:
         body += (f'<p>{escape(item["sender"])} → {escape(item["recipient"])} · '
                  f'{escape(item["reply"])} {cites(item["evidence"])}</p>')

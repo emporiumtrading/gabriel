@@ -91,10 +91,18 @@ def test_remove_unreliable_connection(change):
         "zero": (2, sender("0" * 32)),
         "disputed": (6, sender(uuid4().hex)),
     }[change]
-    record(room, tab, data)
+    changed_ref = record(room, tab, data)
     assert all("identity_link" not in d for d in room.report["deliveries"])
     assert "Token and delivery review" not in render(room)
-    assert set(room.report["incident_brief"]["evidence"]) == set(refs[3:])
+    # The identity linkage must disappear. A separate disputed delivery
+    # remains cited alongside the revocation, never as a verified transfer.
+    expected = set(refs[3:])
+    if change == "disputed":
+        delivery, = room.report["deliveries"]
+        assert delivery["state"] == "disputed"
+        assert set(delivery["evidence"]) == {*refs[:3], changed_ref}
+        expected.update(delivery["evidence"])
+    assert set(room.report["incident_brief"]["evidence"]) == expected
     room.close()
 
 

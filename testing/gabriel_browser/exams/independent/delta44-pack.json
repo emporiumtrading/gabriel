@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Seafood fraud intelligence service",
+        "The regional exchange linked a false veterinary certificate portal to a documented invoice diversion operation. The archived portal matches the published fingerprint."
+      ],
+      [
+        "Cooperative accountant",
+        "I verified that our payment was diverted through that same counterfeit service. The issuing office never received it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sealed instrument export",
+        "The evidence register lists two different container digests for a single disputed weighbridge recording. Both entries reference the same audio digest."
+      ],
+      [
+        "Evidence custodian",
+        "I verified the signed packaging transfer. The second container adds a timestamp receipt, the original remains sealed, and the recording is byte-identical."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Historical operations query",
+        "A yearlong search for unexpected machine activity found repeated midnight reads of archived feeding schedules on three retired controllers."
+      ],
+      [
+        "Operations analyst",
+        "The surviving history lacks process names and the old reporting calendar. The source of that pattern remains unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hatchery device inventory",
+        "The installed counter firmware is in the supplier\u2019s affected range and has the optional manual adjustment component named in the bulletin."
+      ],
+      [
+        "Supplier investigation",
+        "The supplier confirmed misuse of the uncorrected component defect to falsify production counts. Two accepted totals were changed without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Aquaculture pond collector",
+        "The receiver logged 72 dissolved oxygen messages for the previous day but only 68 carry a pond identifier."
+      ],
+      [
+        "Instrumentation technician",
+        "The four untagged packets could be repeats or missing pond reports. Yesterday\u2019s source counters are unavailable. Current readings are complete."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Packing line response log",
+        "The standby sorter was fenced from the dispatch bus at 14:32. No messages crossed the boundary until the scheduled release at 14:45."
+      ],
+      [
+        "Exercise coordinator",
+        "The fencing was our approved continuity drill. Both paths stayed isolated, the live sorter ran normally and all controls returned to their agreed state."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pond monitoring release",
+        "The package inventory shows a previously unseen numerical conversion dependency in the sensor gateway build."
+      ],
+      [
+        "Release engineer",
+        "The approved salinity library requires that dependency. I verified its signed origin and version, and the independent rebuild matched the released package."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Auction terminal RAM analysis",
+        "A foreign process contained fresh copies of confidential reserve prices from the live bidding display. Thread records show the capture routine running during the sale."
+      ],
+      [
+        "Auction examiner",
+        "I verified that the process recorded protected prices without authorization. The recovered values match the sealed bidding ledger exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cold store event timeline",
+        "The inventory journal shows 83 negative weight adjustments between 02:00 and 02:07, confined to one freezer aisle."
+      ],
+      [
+        "Stock controller",
+        "I matched all 83 to the approved tare correction sheet for that aisle. Every net weight is accurate and all other aisles remained unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Feed mill alert router",
+        "A critical unauthorized formula warning inherited the informational priority of an earlier stock notice. The router sent no page to quality control."
+      ],
+      [
+        "Mill supervisor",
+        "The unapproved formula was actually mixed. The team found the warning in the stock digest after discarding the batch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Farm ledger recovery test",
+        "The restored copy passed structural validation but the final sixty harvest transactions have no comparison totals in the surviving backup report."
+      ],
+      [
+        "Continuity lead",
+        "The exercise is offline. We cannot certify that the last hour of transactions survived the restore."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cooperative access export",
+        "A former grading group appears in the historic policy for approving catch declarations. The policy references an external membership condition."
+      ],
+      [
+        "Access administrator",
+        "The condition archive expired. I cannot establish whether the group ever had effective approval rights. Its accounts are now closed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harvest rule test runner",
+        "The new duplicate lot detector flagged all 16 repeated lot numbers and ignored 12 authorized split lots across two packing days."
+      ],
+      [
+        "Quality engineer",
+        "I checked each result against the approved fixtures. Both midnight rollover tests also passed with exactly the expected alerts."
+      ]
+    ],
+    "gaps": []
+  }
+]

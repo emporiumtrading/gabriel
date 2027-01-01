@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Switch history",
+        "Operator Vale isolated only the spare interferometer correlator from the science network from 03:10 to 03:20 UTC. The active timing link stayed connected."
+      ],
+      [
+        "Incident commander",
+        "My approved containment drill assigned Vale that exact spare and ten minute window. I independently checked continuity on the active timing link."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore acceptance report",
+        "The rebuilt transit archive passed every checksum and query test against the sealed baseline. The only absent item was a disposable preview index."
+      ],
+      [
+        "Archive steward",
+        "I approved that rebuild with the preview index excluded and independently verified the regenerated previews against the original transit frames."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Prism maintenance bulletin",
+        "Only the discontinued branch of the echelle grating controller is affected by the reported defect."
+      ],
+      [
+        "Service inventory",
+        "The installed controller has a family name shared by both branches. Its build plate is unreadable and the last patch receipt lacks a device serial number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build attestation",
+        "A substituted dependency in the SkyLoom cloud build published embargoed infrared mosaics to a public bucket. A retrieval receipt confirms an external download."
+      ],
+      [
+        "Release board",
+        "The substituted package was never approved and the consortium expressly prohibited public distribution of these mosaics."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Visiting observer",
+        "I did not enroll a second authentication factor or delegate any observing time. I still have my only registered device."
+      ],
+      [
+        "Zenith account journal",
+        "A session authenticated with the newly added factor transferred all six of the observer's telescope slots to a stranger's account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meridian spool monitor",
+        "The lunar ranging station's audit collector reports a 38 minute delivery lag on the photon counter stream."
+      ],
+      [
+        "Clock service",
+        "The receiver's clock offset history expired before review and the sender kept no dispatch times. Actual log latency cannot be measured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Spectrograph owner",
+        "We never authorized the destruction of the raw spectra. The night\u2019s entire collection became unreadable and a ransom demand appeared."
+      ],
+      [
+        "Volatile analysis lab",
+        "A live memory capture from the slit camera workstation contained the running ransomware sample with the exact list of encrypted spectra and the matching ransom message."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test specification",
+        "The approved regression for Parallax pairs dome unlock events only within the same enclosure. Test pair Alder spans two domes and should produce zero matches."
+      ],
+      [
+        "Independent replay runner",
+        "Both Alder events reached the correlation engine on the specified build. Only the same-dome control triggered the rule, exactly as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Night supervisor",
+        "I approved grouping repeated occultation alarms for event Finch into one high priority page with the original severity preserved."
+      ],
+      [
+        "Pager reconciliation",
+        "All eleven notices had the Finch event identifier and identical payload. The duty phone acknowledged one high priority page and the queue linked all ten duplicates to it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instrument custodian",
+        "Nobody had permission to run a coin miner on the adaptive optics workstations. The lost processing time forced us to discard a full sequence."
+      ],
+      [
+        "Process history",
+        "Across four nights the wavefront viewer repeatedly spawned a mining executable during guide star acquisition. Its worker processes consumed the entire graphics allocation and returned accepted shares."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vault custodian",
+        "I cannot connect the unnumbered transport bag to either of the two evidence seals listed at pickup."
+      ],
+      [
+        "Aurora acquisition sheet",
+        "Two forensic images of the meteor camera recorder share a collection timestamp. The handoff page that identified the original and working copy is missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional campaign digest",
+        "A past campaign used the same shared hosting provider as the comet circular mirror. The digest omits the tenant and dates of use."
+      ],
+      [
+        "Indicator archive",
+        "The only reputation entry covers the provider's whole address range. No historical mapping ties the mirror hostname to the reported campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Array damage survey",
+        "The first overwritten pointing table appeared at west antenna Wren at dusk. By midnight identical false coordinates had replaced the tables on both eastern dishes. The southern dish retained its original table."
+      ],
+      [
+        "Pointing director",
+        "All three replacements were unauthorized. Tracking failed on those three antennas throughout the pulsar run."
+      ]
+    ],
+    "gaps": []
+  }
+]

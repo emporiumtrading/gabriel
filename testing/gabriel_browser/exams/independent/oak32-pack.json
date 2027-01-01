@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Higher education advisory",
+        "A fake tuition campaign used the same hosting provider as a newly registered bursary domain."
+      ],
+      [
+        "External DNS archive",
+        "The provider serves 18000 tenants and the observed domain has only a single day of history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "University clinics inventory",
+        "The appointment gateway reports release family 7.1 while the vendor advisory covers builds below 7.1.16."
+      ],
+      [
+        "Maintenance history",
+        "The service ticket records a board replacement and lists the firmware revision as pending verification."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network change request",
+        "Quarantining the admissions subnet would also disconnect the only active clearinghouse relay."
+      ],
+      [
+        "Operations console",
+        "The spare relay is still synchronizing and the emergency isolation request awaits a decision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Language lab debugger",
+        "An unnamed executable memory range appeared whenever the pronunciation tutor loaded a new exercise."
+      ],
+      [
+        "Vendor analysis",
+        "The signed speech engine reproduced the exact bytes on a clean host while compiling its documented audio filters."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campus monitoring",
+        "The wireless controller reported ingestion_delay=460s for residence hall association records at 05:08Z."
+      ],
+      [
+        "Collector reconciliation",
+        "Approved certificate rotation held the stream locally and all 903 buffered sequence numbers arrived exactly once."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Media lab EDR",
+        "A slide editor spawned a speech synthesizer after each export on 32 classroom Macs."
+      ],
+      [
+        "Reference workstation",
+        "The approved accessibility extension reproduced the same process ancestry and narration files on a clean install."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Registrar recovery log",
+        "The restored course database passed startup checks and served the current term catalog."
+      ],
+      [
+        "Recovery checklist",
+        "Prerequisite validation is still queued and enrollment totals await comparison with the signed term summary."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Security desk",
+        "Case C991 groups a single low-priority print quota warning with six urgent document release alerts."
+      ],
+      [
+        "Routing audit",
+        "The grouping override references a withdrawn exception and the seven source alerts carry different user IDs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campus software catalog",
+        "The signed statistics workstation image gained a new numerical library in release R63."
+      ],
+      [
+        "Build provenance",
+        "The library digest matches the faculty-approved dependency update and the build came from the authorized campus runner."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test results",
+        "An unauthorized change to the payroll matcher excluded every verified unauthorized stipend reroute from its positive test set."
+      ],
+      [
+        "Disciplinary finding",
+        "The payroll operator admitted changing the predicate to hide her own fraudulent reroutes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SSO audit",
+        "A new authenticator enrolled under a dean's account immediately before session d80 approved a delegated mailbox grant."
+      ],
+      [
+        "Identity provider inquiry",
+        "The provider confirmed an impostor took over the account and granted himself access to the dean's mail."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conduct office",
+        "A sealed plagiarism case drive changed from serial D471 to D619 between collection and imaging."
+      ],
+      [
+        "Evidence room video",
+        "A staff member deliberately substituted a blank drive to destroy the submitted proof."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Research computing inquiry",
+        "The stolen session first reached a physics login node at 08:06Z and ended on compute-12 at 08:23Z."
+      ],
+      [
+        "Parallel storage audit",
+        "Every stolen dataset belonged to lab P4 and full session accounting excludes access to adjacent labs."
+      ]
+    ],
+    "gaps": []
+  }
+]

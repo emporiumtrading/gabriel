@@ -1,0 +1,68 @@
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -225,7 +225,7 @@
+         return original
+     if label == "attack" and original in {"abstain", "urgent_inconclusive"} and margin >= .25:
+         return review_uncertainty(infer, model, lead, peer, rows, gaps, original, prediction)
+-    if label == "gap" and original in {"urgent_inconclusive", "escalate"} and margin >= .25:
++    if label == "gap" and original == "urgent_inconclusive" and margin >= .25:
+         return review_uncertainty(infer, model, lead, peer, rows, gaps, original, prediction)
+     if label != "benign" or margin < .08 or original == "benign":
+         return reconcile(infer, model, rows, gaps, original, prediction, votes)
+@@ -302,29 +302,16 @@
+         if challenge is None:
+             return None
+         return "escalate" if (challenge, citation) == (2, ref) else decision
+-    if concerns & {"abuse", "conflict"} or access_finding(rows) == "escalate":
+-        return decision
+-    if label == "gap" and margin >= .25 and decision in {"urgent_inconclusive", "escalate"}:
++    if concerns & {"abuse", "conflict"}:
++        return decision
++    if label == "gap" and margin >= .25 and decision == "urgent_inconclusive":
+         risk, ref = infer(
+             model, "Separate missing information from immediate danger. Cite the decisive evidence.",
+             rows, gaps, ["Specific imminent danger", "Confirmed harmful action",
+                          "Unresolved evidence only", "Contradiction involving current risk"])
+         if risk is None:
+             return None
+-        if risk != 2 or ref not in (0, 1):
+-            return decision
+-        if decision == "escalate":
+-            # Two independently framed reviews must agree before reducing priority.
+-            challenge, cite = infer(
+-                model, f"{peer}. Check whether either source establishes realized harm or "
+-                "immediate danger independent of any missing information. Cite that event.",
+-                rows, gaps, ["Actual impact", "Concrete danger", "Conflicting risk evidence",
+-                             "Only a missing prerequisite or incomplete observation"])
+-            if challenge is None:
+-                return None
+-            if challenge != 3 or cite not in (0, 1):
+-                return decision
+-        return "abstain"
++        return "abstain" if risk == 2 and ref in (0, 1) else decision
+     if (label != "benign" or margin < .15 or gaps or "uncertain" in concerns
+             or lead == "threat_intelligence" or decision == "escalate"):
+         return decision
+@@ -335,8 +322,6 @@
+         return decision
+     if not re.search(r"\b(?:verified|documented|approved|confirmed|validated|reproduced|"
+                      r"booked|scheduled|authorized|authorised|certified|signed|reconciled|matched|"
+-                     r"replayed|corroborates|validated|reconstructed|recovered|reproduces|"
+-                     r"reconciles|synchronized|corrected|recreated|restored|accounted|"
+                      r"excluded|exempt|exempts|corroborated|identical)\b", rows[1][1], re.I):
+         return decision
+     question = VERIFICATION[lead]
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -101,11 +101,6 @@
+
+ def review(model, role, observations, gaps, challenge):
+     task = POLICY + " You own " + describe(role) + ". " + LESSONS[role][1] + " " + CHECKS.get(role, "")
+-    task += " " + semantic.VERIFICATION.get(role, "")
+-    task += (" Compare the identifiers, operation and observed effect. A verified normal "
+-             "mechanism can explain an alert without a change ticket. For pending actions, "
+-             "separate readiness concerns from an actual violation. To mark urgent, identify "
+-             "an asset currently in danger and the specific observation proving that danger.")
+     if role == "threat_intelligence":
+         task += (" Check indicator freshness, publisher corrections, exact subject, ownership "
+                  "at contact time and independent effects. Separate reputation from impact.")

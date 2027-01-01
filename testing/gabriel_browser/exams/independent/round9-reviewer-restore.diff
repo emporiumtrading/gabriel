@@ -1,0 +1,49 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -12,7 +12,6 @@
+ sys.path.insert(0, str(ROOT))
+ from testing.gabriel_browser.assignment import delegate
+ from testing.gabriel_browser.context_review import reconsider
+-from testing.gabriel_browser import semantic_review as semantic
+ from gabriel.identity.role_lessons import CHARTERS, describe
+ from gabriel.identity.team_instruction import LESSONS, QUESTIONS, select_team
+
+@@ -1151,8 +1150,6 @@
+     if choice is None:
+         return None, None, None, None
+     lead, peer = delegate(observations, *select_team(observations, roles[choice]))
+-    prediction = semantic.assess(observations)
+-    lead, peer = semantic.route((lead, peer), prediction)
+     with ThreadPoolExecutor(max_workers=2) as pool:
+         primary = pool.submit(review, model, lead, observations, gaps, False)
+         challenger = pool.submit(review, model, peer, observations, gaps, True)
+@@ -1161,9 +1158,6 @@
+         return lead, peer, None, None
+     def resolve(vote):
+         outcome = review_outcome(model, observations, gaps, vote)
+-        if prediction:
+-            return semantic.context_check(infer, model, lead, peer, observations, gaps,
+-                                          outcome, prediction, (first, second))
+         return reconsider(infer, model, lead, peer, observations, gaps, outcome)
+
+     if first == second and a != b:
+--- a/testing/gabriel_browser/blind_series.py
++++ b/testing/gabriel_browser/blind_series.py
+@@ -1,6 +1,5 @@
+ """Commit separate packs and keys before evaluation. Score all first attempts."""
+ import argparse
+-import os
+ from hashlib import sha256
+ import json
+ from pathlib import Path
+@@ -18,10 +17,7 @@
+
+
+ def build(model):
+-    from .semantic_review import encoder, FILE
+-    extra = [encoder()] if os.environ.get("GABRIEL_CLASSROOM_ENCODER") else []
+     return {p.name: fingerprint(p) for p in (
+-        BASE / "semantic_review.py", BASE / "semantic_features.swift", ROOT / "tooling/scripts/gabriel_local_reviewer.swift", FILE, *extra,
+         Path(__file__), BASE / "blind_exam.py", BASE / "incident_classroom.py",
+         BASE / "context_review.py", BASE / "context_weights.json",
+         BASE / "assignment.py", BASE / "assignment.json",

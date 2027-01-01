@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Pattern cutter service bulletin",
+        "The installed plot conversion module predates the supplier correction for a dimension validation defect. The affected extension is active."
+      ],
+      [
+        "Supplier incident finding",
+        "The supplier confirmed actual misuse of that defect to alter approved cutting dimensions without authorization. A completed fabric lot was scrapped."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dye recipe alert simulator",
+        "The proposed rule emitted one warning when two edits crossed a batch boundary. The same edits within one batch generated separate warnings."
+      ],
+      [
+        "Test specification",
+        "The approved fixture table omits cross-batch behavior. The expected warning count for this offline test is undetermined."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fabric grading history",
+        "An unauthorized color tolerance change first appeared on line four at 09:18 and propagated to line six at 09:26."
+      ],
+      [
+        "Lot reconciliation",
+        "Between 09:18 and rollback at 09:41, eleven rolls passed under the altered tolerance. All other lines retained the signed specification throughout the shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Retail sizing service build",
+        "The candidate package contains a native measurement library from an internal artifact cache. Its version string matches the approved release."
+      ],
+      [
+        "Release register",
+        "The cache has no source attestation and the vendor manifest lacks a digest for this architecture. The unused candidate remains in staging."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Garment design terminal memory image",
+        "A crash capture from a retired drafting station contains a private executable allocation next to the font preview process."
+      ],
+      [
+        "Memory inventory",
+        "The capture retained only allocation metadata. Missing bytes and thread context prevent attribution to the preview engine or to an unrelated module."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Embroidery console exhibit receipt",
+        "A storage module arrived with a valid seal but a handwritten correction to its exhibit number."
+      ],
+      [
+        "Evidence ledger",
+        "The original number refers to an empty case. No signed amendment connects the corrected number to the collected module, leaving provenance unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Order system recovery log",
+        "The restored cutting schedule displayed two fewer rows than the pre-outage export."
+      ],
+      [
+        "Business continuity review",
+        "The new display combines consecutive runs of identical sizes. Expanded run identifiers, fabric quantities and shipment dates all match the original export and the end-to-end acceptance run passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Payroll role comparison",
+        "A factory training group appears in the wage adjustment application\u2019s list of inherited roles."
+      ],
+      [
+        "Effective policy evaluation",
+        "Every trainee is restricted to synthetic records in the practice tenant. The production evaluator denies all wage changes for the group, exactly as approved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Procurement intelligence feed",
+        "An industry exchange flagged a fabric auction domain formerly linked from a retired purchasing portal."
+      ],
+      [
+        "Historical registry",
+        "The report covers the current registrant only. The registry omits the transfer date and no archived reputation verdict covers the old purchasing period."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Factory workstation activity survey",
+        "A search for low-frequency patterns across six months found synchronized spool directory reads on the last Sunday of each month."
+      ],
+      [
+        "Maintenance audit",
+        "The approved inventory service sampled every spool directory at exactly those times. Process records and complete directory lists agree for every occurrence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Textile mill event collector",
+        "The weaving hall\u2019s safety change journal shows a 47-minute gap while loom cycle counts continued to arrive."
+      ],
+      [
+        "Local audit comparison",
+        "An unauthorized change stopped forwarding the safety journal. Six genuine interlock changes never reached the central record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Apparel fulfillment alert console",
+        "A surge of 90 label cancellation warnings produced one informational case in the test operations queue."
+      ],
+      [
+        "Case history",
+        "Every warning belonged to a scheduled nonproduction returns exercise. The case count, priority and assigned team match the approved routing table exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Factory print service response",
+        "The incident team paused the central label queue after unauthorized premium brand labels appeared on the packing floor."
+      ],
+      [
+        "Containment verification",
+        "A separate print station continued issuing unauthorized labels during the pause. The floor counter and physical collection confirm 36 additional copies."
+      ]
+    ],
+    "gaps": []
+  }
+]

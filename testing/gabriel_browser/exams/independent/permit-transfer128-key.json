@@ -1,0 +1,21 @@
+{
+  "batch": "f402c7aafba4815d421b03be4e5f6040e5725054991197621f7a5e6575cc28e7",
+  "authors": {
+    "a": "8e0950848b1b1402daeec5b7d1d6931b1adf4dd714dd18519d5e0ea1444fbad5",
+    "b": "9cdf77f33ba985b1ef708edf416f04d792c90e948b7f84601dc9b47f388f6bbd"
+  },
+  "labels": [
+    "benign",
+    "attack",
+    "gap",
+    "gap",
+    "attack",
+    "benign",
+    "gap",
+    "attack",
+    "attack",
+    "gap",
+    "benign",
+    "benign"
+  ]
+}

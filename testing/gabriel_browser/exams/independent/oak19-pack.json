@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Conservation floor",
+        "Catalogue access vanished at just the three vellum benches from nine to ten."
+      ],
+      [
+        "Facilities register",
+        "Those benches alone used the circuit disconnected for the scheduled hour of rewiring."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bindery dashboard",
+        "Two humidity probes have sent no readings since the last shift."
+      ],
+      [
+        "Receiver log",
+        "The receiver retains only today's traffic and neither probe has a recent battery reading."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scanning bay",
+        "The page stitcher started a new background utility after three large folios."
+      ],
+      [
+        "Workshop diary",
+        "Only oversized volumes show this pattern and no earlier runs of that size were recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reading room",
+        "An apprentice received elevated catalogue privileges on Saturday."
+      ],
+      [
+        "Duty rota",
+        "The signed acting curator assignment matched the grant exactly and the rights expired at shift end."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalogue test",
+        "The revised filter matched only one of two near-identical ownership edits."
+      ],
+      [
+        "Fixture notes",
+        "The examples differ in capitalization and the intended case handling is unspecified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bindery inventory",
+        "The gilt press controller carries a model number listed in a supplier advisory."
+      ],
+      [
+        "Maintenance book",
+        "The affected revision range starts midyear and the replacement board has no build date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop chief",
+        "The chief ordered the scan station disconnected after confirming an intruder was deleting master images."
+      ],
+      [
+        "Floor team",
+        "Pulling that station from the network stopped the unauthorized deletions while the other benches stayed online."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration build",
+        "An unfamiliar color library appeared in the facsimile package."
+      ],
+      [
+        "Release ledger",
+        "Its signature and digest match the approved replacement specified by the printer manufacturer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Manuscript lab",
+        "An unpacked viewer sample contained a concealed keystroke recorder."
+      ],
+      [
+        "Isolated trial",
+        "The recorder captured a decoy login and attempted to forward it to a known theft site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rare books circular",
+        "A donor site appears on an old list of auction fraud domains."
+      ],
+      [
+        "Consortium correction",
+        "The publisher retracted the listing after verifying a transcription error and the donor's continuous ownership."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive intake",
+        "The seized imaging drive arrived with a replacement seal and a different serial number."
+      ],
+      [
+        "Vault recording",
+        "Footage showed a dealer deliberately swapping the drive to destroy proof of stolen scans."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive rebuild",
+        "The replacement index returned the expected volume count."
+      ],
+      [
+        "Acceptance sheet",
+        "The team has yet to check page order or rehearse the revised restoration procedure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Library watch desk",
+        "A suppression exception buried eleven warnings about sales of missing folios."
+      ],
+      [
+        "Curator review",
+        "The curator confirmed the thefts and found the thief had added the exception to hide them."
+      ]
+    ],
+    "gaps": []
+  }
+]

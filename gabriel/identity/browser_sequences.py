@@ -26,26 +26,114 @@ def _record_key(event):
             )
 
 
+def anonymous_tables(case, evidence, content, when):
+    """Keep competing pseudonymous interpretations until another view supplies anchors."""
+    import re
+    from itertools import permutations
+    from uuid import UUID, uuid5
+    from gabriel.identity.browser_table_facts import provisional_tables
+
+    lines = content.splitlines()
+    if len(lines) > 1024:
+        return
+    number = budget = 0
+    for i, line in enumerate(lines):
+        if not line.startswith("\t\t") or line.startswith("\t\t\t"):
+            continue
+        number += 1
+        names = [s.strip().lower() for s in line[2:].split("\t")]
+        if len(names) != 6 or len(set(names)) != 6 or not all(
+            re.fullmatch(r"(?:col(?:umn)?|field|attr(?:ibute)?)[_.-]?[0-9]{1,4}", n) for n in names
+        ):
+            continue
+        rows = []
+        for raw in lines[i+1:]:
+            if raw.startswith("\t\t") and not raw.startswith("\t\t\t"):
+                break
+            if not raw.startswith("\t"):
+                break
+            cells = raw[1:].split("\t")
+            if len(cells) != 6 or len(raw) > 1024 or len(rows) >= 64:
+                rows.clear()
+                break
+            rows.append(cells)
+        if len(rows) < 3:
+            continue
+        budget += len(rows)
+        if budget > 64:
+            return
+        # Limit the hypothesis to a single host, principal and trace per export.
+        # Column order and the order of the rows carry no evidentiary weight.
+        fixed = [j for j, col in enumerate(zip(*rows)) if len(set(col)) == 1]
+        if not 3 <= len(fixed) <= 4:
+            continue
+        candidates = []
+        table = str(uuid5(UUID(evidence), f"anonymous/{number}"))
+        for host, account, trace in permutations(fixed, 3):
+            if not re.fullmatch("[0-9a-fA-F]{32}", rows[0][trace]):
+                continue
+            labels = names.copy()
+            labels[host], labels[account], labels[trace] = "host", "account", "trace_id"
+            body = "\t\t" + "\t".join(labels) + "\n" + "\n".join(lines[i+1:i+1+len(rows)])
+            events = list(provisional_tables(case, table, body, when, anonymous_number=number))
+            if not events or len({e["time"] for e in events}) != len(rows):
+                continue
+            for event in events:
+                event["anonymous_mapping"] = True
+            candidates.append(events)
+        if candidates:
+            yield candidates
+
+
+def anchored_tables(sample, records):
+    for candidates in sample.get("anonymous_tables", ()):
+        # Never select the explanation whose outcomes happen to agree.
+        # Match only subject and time, then challenge the proposed chronology.
+        supported = []
+        for events in candidates:
+            anchors = {event["time"] for event in events
+                       if any(tab != sample["tab"]
+                              for _, _, _, tab in records.get(_record_key(event), ()))}
+            if len(anchors) >= 2:
+                supported.append(events)
+        yield supported[0] if len(supported) == 1 else []
+
+
+def unresolved_columns(samples):
+    records = references(samples)
+    for sample in samples:
+        if any(not events for events in anchored_tables(sample, records)):
+            yield dict(
+                owner="telemetry_health", state="check_scope", anonymous_mapping=True,
+                summary="Anonymous activity columns have no unique mapping. Seek labeled records "
+                        "from another tab at two distinct event times. Verify the source schema.",
+                evidence=[sample["evidence"]],
+            )
+
+
 def references(samples):
     """Only explicitly labeled activity can challenge a tentative interpretation."""
     records = defaultdict(list)
-    if any(s.get("provisional_events") for s in samples):
+    if any(s.get("provisional_events") or s.get("anonymous_tables") for s in samples):
         for sample in samples:
             for event in sample.get("reported_events", ()):
                 key = _record_key(event)
                 if key and not event.get("transfer"):
                     records[key].append(
-                        (sample["evidence"], event["category"], event["outcome"])
+                        (sample["evidence"], event["category"], event["outcome"], sample["tab"])
                     )
     return records
 
 
 def activities(sample, records):
     yield from sample.get("reported_events", ())
-    for event in sample.get("provisional_events", ()):
+    inferred = list(sample.get("provisional_events", ()))
+    for events in anchored_tables(sample, records):
+        inferred.extend(events)
+    for event in inferred:
         matches = []
         differs = False
-        for ref, kind, outcome in records.get(_record_key(event), ()):
+        for ref, kind, outcome, _ in records.get(_record_key(event), ()):
             if ref == sample["evidence"]:
                 continue
             matches.append(ref)
@@ -146,7 +234,7 @@ def outcome_checks(moments, index=None, operation_states=None):
                 if resumed:
                     detail += "Prior case question revisited using current records only. "
             if operation_states is not None and event.get("operation"):
-                operation_states[operation_key(event)] = review in (None, "incomplete_records")
+                operation_states[operation_key(event)] = review in (None, "incomplete_records", "conflicting_records")
             question = review or category
             owner, task = OUTCOME_CHECKS[question]
             state = {"denial_record": "prompt_review", "approval_record": "reported_approved"}.get(
@@ -162,6 +250,34 @@ def outcome_checks(moments, index=None, operation_states=None):
                 evidence=list(dict.fromkeys(sources + refs + extra)),
             )
     return list(latest.values())
+
+
+def independent_checks(moments, reviews, operation_states):
+    """A disputed sequence cannot establish order, but an exact audit match can stand alone."""
+    grouped = defaultdict(list)
+    corrections = set()
+    for group in moments.values():
+        for ref, event in group:
+            if event.get("transfer") or event.get("inference"):
+                continue
+            if event.get("operation"):
+                grouped[operation_key(event)].append((ref, event))
+            elif event["outcome"] != "success":
+                # An unkeyed correction could refer to any success of this
+                # category at the same instant in this stream.
+                corrections.add((event["time"], event["category"]))
+    for key, group in grouped.items():
+        if any(event["outcome"] != "success" or (event["time"], event["category"]) in corrections
+               for _, event in group):
+            continue
+        # Isolate the operation so no failure, approval or actor from a
+        # neighboring record can be treated as part of this check.
+        for question in outcome_checks({0: group}, reviews):
+            if question["outcome_change"] in REVIEW_TEXT:
+                if operation_states is not None:
+                    operation_states[key] = question["outcome_change"] in ("incomplete_records", "conflicting_records")
+                question["summary"] += " Assessed separately from the disputed sequence."
+                yield question
 
 
 def collect_paths(paths, moments, reviews):
@@ -259,7 +375,10 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
         # Pair-level label leads already have their own lower-confidence review.
         if not explicit and len(kinds) < 3:
             continue
-        if single and len(kinds) < 2 and reason:
+        isolated = []
+        if reason and explicit and not any(row[3].get("inference") for row in ordered):
+            isolated = list(independent_checks(moments, reviews, operation_states))
+        if single and len(kinds) < 2 and reason and not isolated:
             # Surface a conflicting correction only for a possible transition.
             outcomes = {row[3]["outcome"] for row in ordered}
             if "success" not in outcomes or not outcomes.intersection({"failure", "blocked"}):
@@ -307,6 +426,9 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
         )
         if inference:
             checks = [e for _, _, _, e in ordered]
+            if checks[0].get("anonymous_mapping"):
+                caution = ("One export supplies this tentative sequence. Another tab matches the proposed "
+                           "host, account and trace at two or more event times. Verify source independence. ")
             refs = list(
                 dict.fromkeys([*refs, *(r for e in checks for r in e["matched"])])
             )
@@ -323,6 +445,8 @@ def reconstruct(samples, *, include_scope=False, include_witnesses=False, full=F
                 extra["mapping_check"] = "unverified"
             caution = inference + " " + caution
         if reason:
+            if isolated:
+                extra["outcome_checks"] = isolated
             findings.append(
                 dict(
                     binding=BINDINGS[field],
@@ -444,7 +568,7 @@ def specialist_priorities(checks):
                        specialist_signal=check["signal"], evidence=check["evidence"])
 
 
-def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
+def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=(), peers=()):
     # Never infer an attack or clear a case from event order alone.
     prompt = [q for q in priorities if q["state"] == "prompt_review"]
     confirmed_fields = [f for f in findings if not f.get("inferred")]
@@ -457,6 +581,8 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
     gaps = [q for q in priorities if q["state"] == "gap"]
     changes = [q for f in confirmed_fields for q in f.get("outcome_checks", ())]
     conflicts = [*conflicts, *(q for q in changes if q["outcome_change"] == "conflicting_records")]
+    measured = [g["comparison"] for g in peers if g.get("comparison")]
+    disputed_scope = [c for c in measured if c["status"] == "conflict"]
     if prompt:
         action = "Prompt review"
         text = "A source reports unauthorized activity. Preserve the record and verify authority and impact."
@@ -473,10 +599,22 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
                           "A summary alone cannot establish compromise.")
             text = alert_text if len(alerts) == len(prompt) else text + " " + alert_text
         basis = prompt
-    elif blocked or conflicts or any(t["code"] == "conflict" for t in tokens):
+        disputed = [d for d in deliveries if d["state"] == "disputed"]
+        if disputed:
+            text += (" Reconcile sources before linking the disputed transfer records. "
+                     "Compare sender and receiver identifiers, times, outcomes and byte counts. "
+                     "The disputed records do not establish delivery.")
+            basis = [*prompt, *disputed]
+    elif blocked or conflicts or disputed_scope or any(t["code"] == "conflict" for t in tokens) or any(g["state"] == "disputed" for g in peers):
         action = "Reconcile sources"
         text = "Resolve competing records before extending the timeline."
         basis = blocked + conflicts + [t for t in tokens if t["code"] == "conflict"]
+        if disputed_scope:
+            text += " Resolve inconsistent comparison outcomes before expanding scope."
+            basis += disputed_scope + [g for g in peers if g.get("comparison") in disputed_scope]
+        if disputed_peers := [g for g in peers if g["state"] == "disputed"]:
+            text += " Reconcile the endpoint records before linking systems."
+            basis += disputed_peers
     elif any(q.get("agreement") is False for q in changes):
         action = "Review model disagreement"
         text = "Verify the authorization record and successful operation with an analyst."
@@ -536,6 +674,15 @@ def brief(findings, priorities, conflicts, traces=(), deliveries=(), tokens=()):
         text = ("An earlier failure or block was followed by a reported success in the same "
                 "activity category. Verify the operation and authorization before judging containment.")
         basis = [q for q in changes if q["state"] != "reported_approved"]
+    elif any(g["state"] == "candidate" for g in peers):
+        action = "Verify cross-host activity"
+        text = "Compare the endpoint observations with the approved service and sign-in records."
+        basis = [g for g in peers if g["state"] == "candidate"]
+        if additional := [c for c in measured if c["status"] == "additional"]:
+            action = "Verify expanded scope"
+            text = ("The comparison found additional activity. Confirm account ownership and approved "
+                    "service relationships before treating any additional system or account as affected.")
+            basis += additional
     elif confirmed_fields:
         action = "Investigate sequence"
         text = "Compare the reported event order with authorized activity. Timing alone cannot establish causation or data loss."
@@ -582,4 +729,8 @@ def mapping_request(report, tab):
         )
         if refs:
             return state, refs
-    return None
+
+    unresolved = tuple(tuple(q["evidence"]) for q in report.get("event_questions", ())
+                       if q.get("anonymous_mapping") and q["evidence"][0] in here)
+    if unresolved:
+        return "unverified", unresolved

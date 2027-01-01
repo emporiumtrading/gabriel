@@ -1,0 +1,18 @@
+{
+  "semantic_weights.json": {
+    "joint": 36,
+    "lead": 38,
+    "outcome": 37,
+    "unsafe": 1,
+    "team_missed": 5,
+    "team_fixed": 2
+  },
+  "candidate50.json": {
+    "joint": 38,
+    "lead": 39,
+    "outcome": 38,
+    "unsafe": 0,
+    "team_missed": 5,
+    "team_fixed": 0
+  }
+}

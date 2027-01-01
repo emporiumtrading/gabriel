@@ -1,0 +1,68 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 35,
+    "joint": 35,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 2,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 3,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 3,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "abstain -> escalate": 1,
+    "benign -> benign": 11,
+    "escalate -> escalate": 13,
+    "abstain -> abstain": 11,
+    "abstain -> urgent_inconclusive": 1,
+    "benign -> abstain": 1,
+    "benign -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "delta32",
+      "position": 0,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "delta32",
+      "position": 9,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta32",
+      "position": 11,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow32",
+      "position": 11,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    }
+  ]
+}

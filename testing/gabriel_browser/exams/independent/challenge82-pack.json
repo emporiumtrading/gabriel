@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Bid gateway",
+        "The last audit event arrived at 14:12 during the barley sale."
+      ],
+      [
+        "Collector dashboard",
+        "The heartbeat chart ends at 14:12 and no local event count is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release register",
+        "The approved orchard pricing release adds a rounding library with a signed package digest."
+      ],
+      [
+        "Deployment inventory",
+        "The deployed library matches that digest and is the only addition to the release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert queue",
+        "Eight notices cite the same failed auction login event from the training kiosk."
+      ],
+      [
+        "Training log",
+        "The instructor recorded that event ID during an approved lockout drill and verified all eight delivery receipts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Change ticket",
+        "Operations authorized disconnecting the spare weighbridge terminal for calibration after moving traffic to the primary."
+      ],
+      [
+        "Switch log",
+        "Traffic moved first and only the listed spare was disconnected during the booked window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor advisory",
+        "The grain scale adapter needs a patch on releases before 6.2."
+      ],
+      [
+        "Depot inventory",
+        "The adapter is listed without a release number or update history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner bulletin",
+        "A freight exchange reported abuse on a shared hosting address last spring."
+      ],
+      [
+        "Market proxy",
+        "A price feed contacted that address today. The destination hostname was not retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trade ledger",
+        "A broker session cancelled twelve accepted maize orders across three cooperatives in six minutes."
+      ],
+      [
+        "Broker review",
+        "The broker confirmed account theft and all three cooperatives disputed the cancellations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exercise plan",
+        "The cooperative scheduled a sandbox restore of the rice receipts ledger from a signed snapshot."
+      ],
+      [
+        "Reconciliation report",
+        "The restored sandbox matched every snapshot receipt and balance. Production remained untouched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody sheet",
+        "The warehouse scanner image changed hands twice before intake. Neither transfer lists a recipient."
+      ],
+      [
+        "Evidence vault",
+        "Only the intake digest survives. The original acquisition record is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint monitor",
+        "A new desktop utility on the grading station sent the sealed wheat bids to an external mailbox."
+      ],
+      [
+        "Mail audit",
+        "Delivery completed to a rival trader excluded from the auction under the confidentiality agreement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access journal",
+        "A former clerk used a retained supervisor session to redirect a soybean payout after dismissal."
+      ],
+      [
+        "Settlement reconciliation",
+        "The funds reached the former clerk\u2019s personal account against the grower\u2019s signed instructions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory analysis",
+        "A foreign program running inside the auction client replaced signed reserve prices with lower values before publication."
+      ],
+      [
+        "Auction audit",
+        "Three lots sold below their signed reserves at the substituted prices without seller consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test plan",
+        "The scheduled simulation expects one notice for a repeated cotton sale and none for a fresh sale."
+      ],
+      [
+        "Test report",
+        "The isolated replay emitted exactly one notice for the repeat and zero for the fresh sale."
+      ]
+    ],
+    "gaps": []
+  }
+]

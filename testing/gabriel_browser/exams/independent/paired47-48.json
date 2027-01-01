@@ -1,0 +1,148 @@
+{
+  "classifier_only": true,
+  "cases": 78,
+  "totals": {
+    "baseline": 77,
+    "baseline_unsafe": 0,
+    "baseline_lead": 77,
+    "baseline_outcome": 78,
+    "candidate": 77,
+    "candidate_unsafe": 0,
+    "candidate_lead": 77,
+    "candidate_outcome": 78
+  },
+  "roles": {
+    "telemetry_health": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "alert_triage": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "incident_scoping": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "threat_intelligence": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "threat_hunting": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "dfir_evidence": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "detection_engineering": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "exposure_vulnerability": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "identity_access": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "cloud_supply_chain": {
+      "baseline": 5,
+      "baseline_unsafe": 0,
+      "baseline_lead": 5,
+      "baseline_outcome": 6,
+      "candidate": 5,
+      "candidate_unsafe": 0,
+      "candidate_lead": 5,
+      "candidate_outcome": 6
+    },
+    "response_remediation": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "recovery_learning": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    },
+    "malware_memory_exploit": {
+      "baseline": 6,
+      "baseline_unsafe": 0,
+      "baseline_lead": 6,
+      "baseline_outcome": 6,
+      "candidate": 6,
+      "candidate_unsafe": 0,
+      "candidate_lead": 6,
+      "candidate_outcome": 6
+    }
+  },
+  "paired_exact_p": 1,
+  "deployed": false
+}

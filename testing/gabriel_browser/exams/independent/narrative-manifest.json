@@ -1,0 +1,17 @@
+{
+  "build": {
+    "blind_series.py": "02cd6a89977b2c5c43ba2426b65da2ae4094d80fee33cc42925220a65e0dccdb",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "25887fb805a12956f63a13df635e0209ec5858df6f63bea59bac64a8a0321836",
+    "team_instruction.py": "2f59612c3311c8037ed919ba38e5ddb9b2b40659f9d5c71c8ad60dde36f3f6f4",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "0ca9944bf459cf77d7bd876d7057edf7736e0124549c93053073e91511ececdf"
+  },
+  "batches": {
+    "narrative": {
+      "batch": "8ec34bc865b699333f5cb5adaef9cc6653e6870ac56f92e80c5a5606747f0560",
+      "key_sha256": "ad9dad19581c8c9e70a14d0558816717fd97c4b7e795f61a3a4c1b127ebe4e58"
+    }
+  },
+  "prior_packs": 49
+}

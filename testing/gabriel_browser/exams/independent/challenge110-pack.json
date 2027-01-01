@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Lot history",
+        "Between 04:12 and 04:19 someone changed the destination of seven flour lots across the west and river mills. The oat mill retained its original routing."
+      ],
+      [
+        "Dispatch reconciliation",
+        "All seven trucks unloaded at the substituted depot. Both affected mill managers confirmed the diversions were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Object storage audit",
+        "A policy change opened the private grower settlement bucket to public reads and anonymous clients downloaded the March statements."
+      ],
+      [
+        "Platform owner",
+        "The owner confirmed that public sharing was prohibited and that the bucket policy was changed without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intake collector",
+        "The dashboard shows a forty minute break in audit events from the barley receiving scales."
+      ],
+      [
+        "Collector diagnostics",
+        "The local queue counters reset before inspection and the receiving station kept no delivery acknowledgments for that shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "An examiner recorded the bran packing terminal image under seal KITE and transferred it to the cooperative archive at 15:30 UTC."
+      ],
+      [
+        "Archive intake",
+        "The receiving custodian countersigned the transfer at 15:30 UTC, verified the intact KITE seal and matched the image digest to the acquisition record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment request",
+        "The incident coordinator proposed isolating the grist scheduling server during the cleaning break."
+      ],
+      [
+        "Change desk",
+        "The operations decision remains pending and the network team has no execution receipt or current isolation status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance bulletin",
+        "The grain moisture console advisory covers firmware branch Linden before revision H."
+      ],
+      [
+        "Equipment inventory",
+        "The cooperative lists the console family only. The installed branch and patch revision are absent from both inspection sheets."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule specification",
+        "The weigh ticket correlation rule counts distinct ticket numbers per operator and must ignore three print copies of one ticket."
+      ],
+      [
+        "Regression report",
+        "The controlled replay produced no alert for the copies and exactly one expected alert when three distinct tickets crossed the threshold."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile analysis",
+        "A memory capture from the bagging kiosk showed a resident implant recording operator keystrokes in a hidden buffer."
+      ],
+      [
+        "Specimen lab",
+        "Isolated examination reproduced capture of test keystrokes by the same specimen. The kiosk owner confirmed that recording was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "A high priority silo door notice appeared twice when the mill pager reconnected."
+      ],
+      [
+        "Notification archive",
+        "Both copies match the event identifier, original occurrence time and full payload of the closed door test. The pager recorded a retry of that delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore plan",
+        "The mill approved rebuilding the blending journal from the signed overnight snapshot and replaying the morning batch slips."
+      ],
+      [
+        "Acceptance record",
+        "After the rebuild the verifier matched the snapshot signature and reconciled every blend weight to the slips. A repeat restart preserved the reconciled totals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Indicator bulletin",
+        "A regional feed flagged the address used by the grain exchange price service based on its former tenant."
+      ],
+      [
+        "Exchange intelligence desk",
+        "The feed publisher withdrew the indicator after verifying address reassignment. The observed hostname and certificate match the exchange service registered after the transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process history",
+        "On every shift change the flour label previewer launched an unregistered utility that copied member bank details to a personal drive."
+      ],
+      [
+        "Endpoint review",
+        "The drive journal confirms the completed copies. The payroll custodian denied permission for the utility or the transfers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access approval",
+        "The cooperative controller authorized Mira Okafor to read only the Rye Mill weighbridge ledger from 08:00 to 10:00 UTC on 12 May."
+      ],
+      [
+        "Privilege audit",
+        "Mira Okafor received read-only access to that ledger at 08:00 UTC on 12 May. The audit records automatic revocation at 10:00 UTC and a denied read at 10:01."
+      ]
+    ],
+    "gaps": []
+  }
+]

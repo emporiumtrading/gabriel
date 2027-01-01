@@ -1,4 +1,5 @@
 """Case-scoped memory for interface coverage. Never grants access or stores page content."""
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -47,8 +48,25 @@ class SurfaceMemory:
         now = time.time()
         return {k: v for k, v in value["controls"].items() if 0 <= now - v["at"] < TTL}
 
+    @contextmanager
+    def _writer(self):
+        # The file inode changes at rename. Lock the private directory instead.
+        import fcntl
+        fd = os.open(self.root, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def update(self, items, *, blind=False, steps=None):
+        with self._writer():
+            self._update(items, blind=blind, steps=steps)
+
+    def _update(self, items, *, blind, steps):
         saved = {} if blind else self.read()
+        previous = saved.get("decisions", {}).get("steps", [])
         now = time.time()
         for item in items:
             key = item["key"]
@@ -64,14 +82,27 @@ class SurfaceMemory:
                 changed=bool(item.get("changed") or prior.get("changed")),
             )
         if steps is not None:
-            saved["decisions"]["steps"] = steps
+            if not steps:
+                raise ValueError("Empty priority checkpoint")
+            # Only the final step is new. Another writer may have advanced
+            # the checkpoint while this model was considering its options.
+            saved["decisions"]["steps"] = steps if blind else (previous + [steps[-1]])[-32:]
         saved = dict(sorted(saved.items(), key=lambda p: -p[1]["at"])[:512])
-        with tempfile.NamedTemporaryFile(mode="w", dir=self.root, delete=False) as f:
-            json.dump(dict(scope=self.scope, controls=saved), f)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(f.name, self.path.with_suffix(".blind.json") if blind else self.path)
+        payload = json.dumps(dict(scope=self.scope, controls=saved)).encode()
+        if len(payload) > 256000:
+            raise ValueError("Checkpoint exceeds read limit")
+        stream = tempfile.NamedTemporaryFile(mode="wb", dir=self.root, delete=False)
+        temporary = Path(stream.name)
+        try:
+            with stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.path.with_suffix(".blind.json") if blind else self.path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     def forget(self):
-        self.path.unlink(missing_ok=True)
-        self.path.with_suffix(".blind.json").unlink(missing_ok=True)
+        with self._writer():
+            self.path.unlink(missing_ok=True)
+            self.path.with_suffix(".blind.json").unlink(missing_ok=True)

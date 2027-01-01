@@ -1,0 +1,16 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -78,6 +78,4 @@
+         options=[dict(index=i, answer=value) for i, value in enumerate(options)],
+     )
+-    if hasattr(model, "hermes_review"):
+-        return model.hermes_review(payload)
+     prompt = json.dumps(payload, ensure_ascii=True)
+     if len(prompt) > 7500:
+@@ -146,6 +144,4 @@
+     )
+     task += " Determine disposition. Examples: confirmed matching change ticket and exact scope supports benign. Multiple linked unexplained harmful actions warrant escalation. Absent records alone justify abstention."
+-    if hasattr(model, "for_role"):
+-        model = model.for_role(role)
+     choice, ref = infer(model, task, observations, gaps, list(DECISIONS.values()))
+     return (list(DECISIONS)[choice], ref) if choice is not None else (None, None)

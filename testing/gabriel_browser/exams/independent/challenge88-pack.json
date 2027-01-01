@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Fly rail collector",
+        "The west gallery counter advanced by 69 cue acknowledgements during matinee changeover."
+      ],
+      [
+        "Archive receipt book",
+        "The west gallery delivered 52 records and its local buffer has rolled over. The east gallery delivered all 61."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account journal",
+        "A former deputy retained a live session after termination and granted a personal account access to private cast notes."
+      ],
+      [
+        "Access review",
+        "The personal account downloaded the notes. The deputy confirmed taking them for resale after leaving the company."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Booth process history",
+        "A drawing converter launched a font inventory utility on every revolving stage workstation at curtain down."
+      ],
+      [
+        "Design department job ledger",
+        "The signed touring pack export lists the same utility and run identifiers for those stations. Fixed stage stations had no export or utility runs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Six pages for a late scenery signoff carry the same event number and timestamp."
+      ],
+      [
+        "Dispatch receipts",
+        "Each page maps to a different understudy on the approved fanout list for the single missed signoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore comparison",
+        "The same extortion message reappeared in the scenery booking board after two rebuilds, before either board reopened to staff."
+      ],
+      [
+        "Backup review",
+        "Both rebuilds used a template containing the message. The archive owner confirmed an intruder had altered that template before the first rebuild."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examiner",
+        "A string of apparent payment demands occupied the surtitling preview buffer during the second act."
+      ],
+      [
+        "Prop script archive",
+        "The entire buffer matches the signed ransom letter scene byte for byte and is mapped as read-only text by the approved viewer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release attestation",
+        "The hosted stage scheduling package contains an extra dependency absent from the signed build manifest."
+      ],
+      [
+        "Registry incident report",
+        "The publisher confirmed an intruder substituted that package after signing. The in-house mirror still serves the original digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lift planner maintenance notice",
+        "The supplier lists desktop releases 7.1 through 7.3 as affected and 7.4 as corrected."
+      ],
+      [
+        "Running build inventory",
+        "All twelve stage desks report the signed 7.4 build. The 7.2 entry belongs to a retired desk with a disposal receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation request",
+        "The duty manager requested disconnection of a shared plotting relay pending review of a disputed edit."
+      ],
+      [
+        "Show control handover",
+        "The relay may also carry live crew calls. The dependency sheet is unsigned and the required stage manager clearance is missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional arts bulletin",
+        "A reported ticket resale campaign used one tenant of a shared document host in March."
+      ],
+      [
+        "Call sheet link log",
+        "An April guest link used that host. The tenant name and destination path were discarded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody register",
+        "The drive containing the dress rehearsal console image changed hands twice before intake. The second transfer has no signature."
+      ],
+      [
+        "Imaging record",
+        "The first recorded digest was taken at intake. The acquisition worksheet identifies only the drive model."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "A cue revision warning fired for two different plays in a rehearsal fixture sharing scene number eight."
+      ],
+      [
+        "Fixture review",
+        "Both changes had matching approvals in their own productions. The correlation grouped records by scene number alone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Revision history",
+        "Between 19:04 and 19:11 a single editor replaced signed scene plots with payment demands in both touring workspaces."
+      ],
+      [
+        "Venue snapshots",
+        "The resident productions retained their signed plots throughout the interval. Both touring managers disavowed the revisions."
+      ]
+    ],
+    "gaps": []
+  }
+]

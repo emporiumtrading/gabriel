@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Glacier station",
+        "The manufacturer recalled early releases of the ice depth recorder software."
+      ],
+      [
+        "Service ledger",
+        "The technician entered the replacement date but the spare's version label is illegible."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rain gauge dashboard",
+        "The storm counter doubled whenever a shower crossed the hour."
+      ],
+      [
+        "Test bench",
+        "Replaying one recorded shower reproduced the extra event because both hourly windows included the boundary reading."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty phone",
+        "Twelve flood warnings arrived together with the same event number."
+      ],
+      [
+        "River office",
+        "The dispatcher matched all twelve recipients and the event number to Tuesday's scheduled call tree exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forest tower",
+        "For the first time the panorama viewer started a file packing utility after midnight."
+      ],
+      [
+        "Ranger diary",
+        "A photographer mentioned testing a new export feature but left no record of which tower she used."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lake buoy",
+        "The shore receiver last heard from the buoy at sunrise."
+      ],
+      [
+        "Field notebook",
+        "The battery gauge had stuck at full charge twice this week and the buoy is still offshore."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Coastal observatory",
+        "A sudden burst of outbound traffic prompted a request to unplug the pier gateway."
+      ],
+      [
+        "Harbor desk",
+        "The tide warning circuit may still use that gateway and the operator cannot identify the destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Air quality network",
+        "A data request came from a server listed in last year's fake research grant circular."
+      ],
+      [
+        "Hosting directory",
+        "The server changed hands in March and its current customers share one address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wildlife camera lab",
+        "A program recovered from working memory held copies of private ranger messages."
+      ],
+      [
+        "Isolated replay",
+        "The program covertly collected planted messages and addressed them to the mailbox used in the blackmail demand."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Water authority",
+        "A former contractor admitted using a colleague's sign-in to grant himself editing rights after dismissal."
+      ],
+      [
+        "Access ledger",
+        "The grant and subsequent edits came from his registered laptop while the colleague was locked out."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Estuary office",
+        "Door footage shows a trespasser using the west pier terminal from 04:11 to 04:18."
+      ],
+      [
+        "Station history",
+        "During those seven minutes that terminal erased pollution readings at both outfalls and nowhere else."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Prairie survey",
+        "The team switched back from a spare server after Saturday's planned continuity rehearsal."
+      ],
+      [
+        "Field crews",
+        "Every plot reopened with its original coordinates and the first new observations synced on both tablets."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Satellite archive",
+        "An extortionist supplied unreleased nesting maps and demanded payment to keep them private."
+      ],
+      [
+        "Storage records",
+        "The same outside tenant had changed the bucket sharing settings and downloaded those exact map revisions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wetlands inquiry",
+        "The drive holding the original drone survey arrived in a differently numbered bag."
+      ],
+      [
+        "Transfer desk",
+        "Both witnesses signed the resealing slip and the drive contents match the digest recorded at collection."
+      ]
+    ],
+    "gaps": []
+  }
+]

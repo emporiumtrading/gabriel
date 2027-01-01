@@ -1,0 +1,22 @@
+{
+  "stats": {
+    "requests": 52,
+    "no_response": 0
+  },
+  "counts": {
+    "supervisor": 27,
+    "alert_triage": 1,
+    "incident_scoping": 3,
+    "detection_engineering": 2,
+    "threat_hunting": 3,
+    "response_remediation": 5,
+    "recovery_learning": 2,
+    "dfir_evidence": 1,
+    "malware_memory_exploit": 1,
+    "cloud_supply_chain": 2,
+    "exposure_vulnerability": 3,
+    "threat_intelligence": 1,
+    "identity_access": 1,
+    "telemetry_health": 1
+  }
+}

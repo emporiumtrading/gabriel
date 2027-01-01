@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Endpoint events",
+        "The returns client on desk-18 started a hidden screen recorder each time a shopper presented identification."
+      ],
+      [
+        "Store investigation",
+        "A contractor admitted planting that recorder to sell captured identity documents."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "At store 188 the receipt audit stream stopped at offset 7219 while sales continued."
+      ],
+      [
+        "Relay dashboard",
+        "Source queue depth and the last acknowledged receipt number both read unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package audit",
+        "The online cart deployed a substituted checkout component from its distribution mirror."
+      ],
+      [
+        "Publisher report",
+        "Criminals replaced the component and intercepted customer payment details through that release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence ledger",
+        "The forensic export of checkout terminal POS42 lost 19 journal entries after vault checkout V56."
+      ],
+      [
+        "Independent review",
+        "The custodian admitted excising those entries from the exhibit to hide fraudulent refunds."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "The fictional ShelfTag gateway reports the release family listed in advisory SG15."
+      ],
+      [
+        "Hardware audit",
+        "Every flagged serial belongs to the corrected board revision explicitly excluded from SG15."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory review",
+        "The self-checkout produce scanner held an executable buffer outside the loaded modules."
+      ],
+      [
+        "Reference test",
+        "The signed image classifier produced identical bytes when processing the standard test basket on a clean terminal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule repository",
+        "A cashier admitted changing the refund correlation logic to conceal stolen gift card balances."
+      ],
+      [
+        "Validation replay",
+        "The signed original flagged all nine confirmed thefts while the altered condition missed every one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Store connectivity",
+        "Only branches 41 and 52 moved to cellular checkout between 06:10Z and 06:25Z."
+      ],
+      [
+        "Change register",
+        "The authorized circuit switchover specified both branches and precisely that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network operations",
+        "The store manager proposed isolating switch S36 after unexplained bursts of till traffic."
+      ],
+      [
+        "Dependency inventory",
+        "The diagrams disagree on whether that switch also carries the fire panel uplink."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore dashboard",
+        "The loyalty database started after an unexplained outage and accepted a test connection."
+      ],
+      [
+        "Reconciliation record",
+        "The balance comparison job remains pending and the latest trusted point totals are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SOC console",
+        "Five high priority notices from different card readers share root_event=K12 and test card ID T89."
+      ],
+      [
+        "Certification ledger",
+        "The authorized payment acceptance check generated K12 on all five readers with no live charges."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud exchange",
+        "Another retailer linked counterfeit vouchers to a tenant on shared address 192.0.2.74."
+      ],
+      [
+        "Proxy export",
+        "A local voucher request reached that address but the hostname is absent and 82 tenants share it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory history",
+        "A seasonal clerk received temporary authority to approve stock transfers across three stores."
+      ],
+      [
+        "Personnel register",
+        "The signed relief assignment covered those stores and the rights expired automatically at shift end."
+      ]
+    ],
+    "gaps": []
+  }
+]

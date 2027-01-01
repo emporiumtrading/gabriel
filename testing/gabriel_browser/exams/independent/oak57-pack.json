@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Show control recovery",
+        "The backup system reports a successful restore of the evening programme after a storage failure."
+      ],
+      [
+        "Rehearsal record",
+        "The rehearsal was cut short before the final lighting sequence and no copy of the original cue list remains for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiosk response journal",
+        "Technicians took a lobby terminal offline after it began printing admission slips repeatedly."
+      ],
+      [
+        "Service verification",
+        "A jammed button reproduced the fault and replacing it stopped the repeats through a supervised return to service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Box office alarm",
+        "The ticket desk raised a possible refund abuse warning for an entire sold-out performance."
+      ],
+      [
+        "Visitor services record",
+        "The director cancelled that show for a roof repair and each refund returned the original ticket price to its purchaser."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Telescope booking site",
+        "An inventory report identified a potentially affected calendar library among the site's dependencies."
+      ],
+      [
+        "Release inspection",
+        "The affected library is confined to the offline design preview and the public deployment contains the corrected implementation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory network bulletin",
+        "Partner venues reported a fraudulent visiting lecturer invitation bearing a distinctive bogus accreditation seal and reply address."
+      ],
+      [
+        "Local correspondence",
+        "Both details match the invitation received by education staff and the named lecturer confirmed an impersonator collected fees."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Projection booth evidence",
+        "Staff handed over two identical looking drives following a disputed recording of a private event."
+      ],
+      [
+        "Intake register",
+        "Neither drive has a recorded serial number at collection and the seal numbers were entered only after both were unpacked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dome console monitoring",
+        "The central event collector showed a flat line for the projection booth despite active local logging."
+      ],
+      [
+        "Relay audit",
+        "An intruder deliberately discarded booth events at the relay while leaving the other theatre feeds intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Show library inventory",
+        "An unrecognised ending appeared on a lunar presentation in the small theatre."
+      ],
+      [
+        "Distribution map",
+        "Three travelling domes also carry that title but their copies have no recorded revision or synchronisation date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive search",
+        "A search for unusual access patterns turned up weekly bulk reads of star catalogues from dormant exhibit machines."
+      ],
+      [
+        "Facilities schedule",
+        "The machines wake for an approved media integrity check and the read lists match the scheduled checks exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volunteer account history",
+        "A guide retained access to the members gallery after the spring season ended."
+      ],
+      [
+        "Coordinator notes",
+        "Some guides continue for summer workshops but the assignment sheet and access expiry date for this guide are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Star map update",
+        "A hosted extension repository delivered a modified constellation pack with a component that secretly copied subscriber addresses."
+      ],
+      [
+        "Origin verification",
+        "The legitimate author supplied an independently signed clean package and the repository operator confirmed a hostile substitution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meteor simulation crash",
+        "The crash dump contains a foreign executable image embedded in the running simulator with an active screen capture routine."
+      ],
+      [
+        "Process recording",
+        "The routine sent private staff screens to an intruder's server while the simulator displayed the meteor shower."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm logic audit",
+        "An unapproved change caused the overnight file replacement monitor to treat every show as a rehearsal."
+      ],
+      [
+        "Playback tests",
+        "The altered rule missed all known unauthorised replacements and a recovered intruder message explicitly directed that suppression."
+      ]
+    ],
+    "gaps": []
+  }
+]

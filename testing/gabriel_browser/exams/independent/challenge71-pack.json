@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Access audit",
+        "A former contractor used retained payroll privileges after termination to divert a salary payment."
+      ],
+      [
+        "Payroll reconciliation",
+        "The bank confirmed the payment settled in the former contractor\u2019s account without employee consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Component inventory",
+        "A new compression library appeared in the storage worker image."
+      ],
+      [
+        "Build attestation",
+        "The signed release manifest and approved dependency change both match the library digest in production."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "An intruder destroyed dispatch records at the east depot between 02:11 and 02:16."
+      ],
+      [
+        "Depot reconciliation",
+        "Only the east depot lost records. The other four depots match their signed manifests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test report",
+        "The revised correlation rule produced no alert for four failures spread across separate accounts."
+      ],
+      [
+        "Approved regression suite",
+        "The test requires four failures on one account. The matching control generated exactly one alert."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examiner",
+        "A partial snapshot contains an executable region with no file association."
+      ],
+      [
+        "Capture report",
+        "The pages containing the code and the owning process metadata were omitted from the snapshot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet behavior review",
+        "An unfamiliar background utility consumed nearly all processor time on eight idle design stations overnight."
+      ],
+      [
+        "Investigation report",
+        "Unauthorized cryptocurrency mining on all eight stations displaced scheduled rendering work and earned payouts for an outsider."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Asset inventory",
+        "The print service reports only its major release number."
+      ],
+      [
+        "Maintenance ledger",
+        "A vendor fix applies to some builds in that release. The installed build and patch receipt are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network control log",
+        "The clinic training room lost network access for twelve minutes."
+      ],
+      [
+        "Change record",
+        "The incident commander authorized that isolation exercise and verified the exact room, duration and restoration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "The archive received no gateway logs from 07:10 to 07:31."
+      ],
+      [
+        "Gateway console",
+        "Local counters reset during maintenance and no delivery receipts remain for that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "Two disk images arrived under the same exhibit number with different checksums."
+      ],
+      [
+        "Transfer record",
+        "The original acquisition digest and device serial number are missing from both handoffs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert queue",
+        "Seven critical notifications share a single event identifier."
+      ],
+      [
+        "Exercise register",
+        "The approved pager drill recorded that event identifier and all seven expected deliveries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore rehearsal",
+        "The rebuilt scheduling service processed every reference booking without a mismatch."
+      ],
+      [
+        "Continuity review",
+        "The approved recovery exercise passed integrity and timing checks. The revised checklist prevented the prior ordering error."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation bulletin",
+        "A regional watchlist flagged the former address of a fraudulent storefront."
+      ],
+      [
+        "Provider attestation",
+        "The address now belongs to our contracted mapping service. Its signed receipt matches the observed request."
+      ]
+    ],
+    "gaps": []
+  }
+]

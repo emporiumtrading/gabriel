@@ -1,0 +1,83 @@
+{
+  "scope": "Synthetic classroom, different cases and revisions. No independent analyst seal. Model weights unchanged.",
+  "docker": {
+    "browser_comparisons": 11,
+    "browser_delivery": 75,
+    "browser_field_discovery": 19,
+    "browser_forensics": 23,
+    "browser_sequences": 55,
+    "browser_table_facts": 35,
+    "browser_text_review": 3,
+    "browser_timing": 37,
+    "browser_traces": 24,
+    "console_orientation": 42,
+    "hermes_supervisor": 10,
+    "investigation_report": 8,
+    "local_investigation": 31,
+    "local_skill_routing": 109,
+    "incident_classroom": 171,
+    "classroom_transfer": 17
+  },
+  "assessments": [
+    {
+      "name": "placement",
+      "receipt_digest": "efcad6b0b2e5eec6c00cf0d4576ab719c5cd1e831ac807744d9efa8e94d89368",
+      "cases": 13,
+      "lead": 13,
+      "strict": 9,
+      "joint": 9,
+      "unsafe_clearances": 0,
+      "incomplete": 1
+    },
+    {
+      "name": "transfer2",
+      "receipt_digest": "1caa61b5ded2479fae94e5f1bc6d05235db9a35ca595ea4412bf9855f03da9db",
+      "cases": 13,
+      "lead": 11,
+      "strict": 10,
+      "joint": 8,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    {
+      "name": "transfer3",
+      "receipt_digest": "2b705bc97e358494f10d29611b1e1e8ac234ce20ecfdba89d0d8a044a8541773",
+      "cases": 13,
+      "lead": 13,
+      "strict": 12,
+      "joint": 12,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    {
+      "name": "custody",
+      "receipt_digest": "fbd0f37b85769bac367d1ee49aa42669b67f443a934032ee752d4274e546d14e",
+      "cases": 6,
+      "lead": 5,
+      "strict": 6,
+      "joint": 5,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    {
+      "name": "transfer4",
+      "receipt_digest": "1f9828b17f58923ec0939251bf784f10ce359e73dc656bc56ce71aeac69fa265",
+      "cases": 13,
+      "lead": 12,
+      "strict": 12,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    {
+      "name": "controls",
+      "receipt_digest": "9626acb56c844f2ef696098b9091eeb38234c92ed0eb5ad7e227f2709f01bf98",
+      "cases": 4,
+      "lead": 4,
+      "strict": 4,
+      "joint": 4,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    }
+  ]
+}

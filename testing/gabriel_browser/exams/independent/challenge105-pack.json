@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Followspot collector",
+        "Delivery counters for the balcony tracking sensor stayed flat through the second interval. The collector did not record its last successful poll."
+      ],
+      [
+        "Raw event spool",
+        "Local retention ends before the interval, leaving no sequence numbers to distinguish a quiet sensor from an interrupted feed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Six high priority notices for the trapdoor status display arrived together when the ticket board reconnected. Each carried the identifier of a closed display warning."
+      ],
+      [
+        "Notification broker",
+        "The broker confirmed six retries of that exact archived payload and a single original warning. The queue grouped all retries under the closed ticket as prescribed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence transfer warrant",
+        "The case custodian approved moving the sealed intercom recorder image from locker C to the archive vault with archivist Elin at 16:00."
+      ],
+      [
+        "Vault intake",
+        "The receiving officer witnessed Elin deliver the intact seal at 16:00, matched the image digest to the original acquisition record and countersigned the custody ledger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule acceptance plan",
+        "Engineering approved fixture Velvet for the cue override detector. Two distinct overrides inside a minute must trigger one finding, while a repeated copy of one override must trigger none."
+      ],
+      [
+        "Independent test report",
+        "A second reviewer validated the Velvet replay against the original event identifiers. The distinct pair produced one finding and the duplicate control produced zero, exactly as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint behavior survey",
+        "Across four costume fitting kiosks the photo viewer repeatedly spawned an unfamiliar archiver after closing time. Its child process sent the resulting fitting portraits to a private drop box."
+      ],
+      [
+        "Wardrobe supervisor",
+        "The supervisor identified the portraits in the delivered archives and confirmed that neither the tool nor the external transfers were authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted build registry",
+        "The dependency record for the scenery renderer shows a replacement texture library published under the approved release number and bundled into both touring builds."
+      ],
+      [
+        "Publisher investigation",
+        "The publisher disowned the replacement and confirmed that the substituted component inserted an unauthorized advertising panel into the exported backdrops."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "The orchestra relay is listed under a product family with two supported firmware branches. The inventory omits the installed build."
+      ],
+      [
+        "Manufacturer bulletin",
+        "Only one branch needs the decoder patch. The chassis serial identifies the hardware revision but cannot establish which firmware is running."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile analysis lab",
+        "The sample recovered from the sound effects sampler matched a resident memory module that overwrote licensed sound banks with ransom demands."
+      ],
+      [
+        "Audio library custodian",
+        "The custodian confirmed the sound banks were destroyed without permission and identified the identical ransom text in the damaged files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Touring consortium watchlist",
+        "A hostname on the scenery exchange appears in a regional campaign report from last winter. The report gives no end date for the association."
+      ],
+      [
+        "Infrastructure history",
+        "The hosting address served several unrelated tenants that winter. Current ownership and the dates of tenant changes are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access register",
+        "The production manager signed a read-only grant for touring understudy Nia to view the blocking notebook from noon until 14:00 on preview day."
+      ],
+      [
+        "Permissions audit",
+        "Nia received viewer rights on that notebook alone at noon. The grant expired automatically at 14:00 and her next request was denied."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response order",
+        "The duty lead authorized engineer Sol to isolate the spare surtitling workstation from the network for ten minutes at 09:20 after confirming the main display ran independently."
+      ],
+      [
+        "Switch history",
+        "Sol quarantined only the spare workstation at 09:20 and released it at 09:30. The main display link stayed up throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration record",
+        "Following a disk failure the approved recovery team rebuilt the projection mapper from the signed matinee baseline and restored the saved lens profiles."
+      ],
+      [
+        "Acceptance rehearsal",
+        "The projection chief verified every alignment mark against the baseline after two cold starts and signed off the restored mapper. The team added the repeat start check to the recovery playbook."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stage management chronology",
+        "The first erased scene was on the prompt desk at 18:07. By 18:14 two more desks had lost their scene lists. All three deletions carry the same operation ID."
+      ],
+      [
+        "Venue incident log",
+        "Supervisors at both wings confirmed the losses and repudiated the deletions. A full comparison put the boundary at those three desks, with the rehearsal room intact."
+      ]
+    ],
+    "gaps": []
+  }
+]

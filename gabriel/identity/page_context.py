@@ -125,6 +125,10 @@ def same_site(origin, link):
 def section(origin, link):
     if not same_site(origin, link):
         return False
+    # Only a complete, versioned view identifier. Do not accept arbitrary
+    # slugs, query parameters or actions beneath an otherwise safe section.
+    if re.fullmatch(r"/views/v[0-9a-f]{8,24}", urlsplit(link).path):
+        return True
     parts = urlsplit(link).path.strip("/").split("/")
     if parts and re.fullmatch("[a-z]{2}-[A-Z]{2}", parts[0]):
         parts = parts[1:]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Hydrogen storage access review",
+        "A nested maintenance group appears in the draft entitlement report for the retired dispenser console."
+      ],
+      [
+        "Directory snapshot",
+        "The report omits the parent group\u2019s effective permissions. The offline console has no current access evaluation record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Flywheel diagnostic memory snapshot",
+        "An anonymous executable region appears in a partial dump from a decommissioned workstation."
+      ],
+      [
+        "Capture index",
+        "The backing pages and thread stacks were omitted. The remaining descriptors cannot distinguish generated diagnostic code from an unapproved module."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cross-site behavior review",
+        "An exploratory search for unusual off-shift exports found repeated transfers of unpublished generation forecasts at four plants."
+      ],
+      [
+        "Transfer reconciliation",
+        "Destination receipts confirm delivery of confidential forecasts to an unauthorized external recipient. None of the transfers had release approval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grid frequency audit stream",
+        "The gateway retained a continuous local event sequence while the central archive lost all deviation records for 26 minutes."
+      ],
+      [
+        "Independent recorder",
+        "A confirmed unauthorized change disabled delivery of that event class. Nine genuine deviations were absent from the archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "District cooling timeline",
+        "Two accounting caches disagree on the first appearance of a duplicate consumption entry during a closed billing cycle."
+      ],
+      [
+        "Replica inventory",
+        "A third replica lacks historical snapshots, leaving the start time and number of affected districts unresolved. No invoices were released."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Substation support feed",
+        "A public reputation service marked the equipment supplier\u2019s update host as fraudulent during a domain classification refresh."
+      ],
+      [
+        "Publisher correction",
+        "The service withdrew the listing after confirming a transcription error. The supplier registry independently confirms uninterrupted ownership and the expected certificate."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wave energy appliance advisory",
+        "The vendor lists a correction for the display daemon on units built with the raster export module."
+      ],
+      [
+        "Installed component report",
+        "The signed build inventory excludes that module on every deployed appliance. The vendor explicitly exempts this build variant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Transformer monitor exhibit log",
+        "The sealed flash cartridge left the intake cabinet at 11:10 and arrived at the examination bench at 12:03."
+      ],
+      [
+        "Handoff register",
+        "The intermediate receipt lacks a signature and seal number. The bench digest matches intake, but custody during transit cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Renewable credit cloud audit",
+        "An unauthorized change opened a private certificate archive to public reads."
+      ],
+      [
+        "Object access ledger",
+        "Anonymous downloads returned complete copies of restricted certificates before the original storage policy was reinstated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Peaker station alarm queue",
+        "Forty compressor warnings arrived as one low-priority maintenance ticket during the weekly exercise."
+      ],
+      [
+        "Routing audit",
+        "All forty originated in the approved simulator run. The grouping key, priority and recipient queue exactly matched the exercise policy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pipeline metering recovery",
+        "After cutover, a restored conversion table caused the replacement system to understate delivered gas on six finalized bills."
+      ],
+      [
+        "Post-recovery comparison",
+        "The restored copy retained a confirmed unauthorized alteration from the compromised backup. The pre-release checks covered only record counts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Steam plant rule validation",
+        "The pressure alarm correlation test passed the steady-state fixtures. The delayed-event case produced two alerts."
+      ],
+      [
+        "Fixture manifest",
+        "The expected count for out-of-order samples is absent from the approved test set. The revision remains offline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Microgrid incident drill",
+        "The response team quarantined the designated training gateway when the simulated dispatch anomaly appeared."
+      ],
+      [
+        "Boundary verification",
+        "All simulated traffic stopped at the isolation boundary. Production routes stayed intact and the signed exercise record accounts for each action."
+      ]
+    ],
+    "gaps": []
+  }
+]

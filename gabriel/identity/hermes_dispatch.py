@@ -249,7 +249,39 @@ def check_prompt(options, packet):
             "Choose a verification step based on these duties: " + duties)
 
 
+BASIC_ROUTE = frozenset({"options", "gaps", "prior", "last", "conflict"})
+
+
+def with_preference(packet, preferred):
+    """Only a tie between observed choices can receive historical guidance."""
+    if (not preferred or packet["conflict"] or not packet["last"]
+            or packet.keys() - BASIC_ROUTE or len(packet["options"]) < 2
+            or preferred not in packet["options"] or preferred in packet["last"]):
+        return packet
+    return dict(packet, reviewed_preference=preferred)
+
+
+def route_context(options, packet):
+    from gabriel.identity.role_lessons import SKILL_INPUTS
+    if packet.keys() - BASIC_ROUTE - {"reviewed_preference", "pending"}:
+        return ""
+    skills = "; ".join(r.replace("_", " ") + " checks " +
+                        SKILL_INPUTS[r][0].replace("_", " ") for r in options)
+    help_text = ". Available read-only checks by specialist: " + skills + "."
+    if "reviewed_preference" in packet:
+        help_text += (" An approved routing preference suggests " +
+                      packet["reviewed_preference"].replace("_", " ") +
+                      " only for a tie. It is not evidence or authorization. "
+                      "Prefer current evidence and gaps.")
+    return help_text
+
+
 def validated(packet):
+    if type(packet) is dict and set(packet) == {"peer_comparison"}:
+        context = packet["peer_comparison"]
+        if type(context) is not str or context not in field_review.PEER_CONTEXT:
+            raise ValueError("Invalid peer comparison")
+        return packet
     if type(packet) is dict and set(packet) == {"operation_observation"}:
         code = packet["operation_observation"]
         if type(code) is not str or code not in operation_review.OBSERVATIONS:
@@ -288,11 +320,13 @@ def validated(packet):
     ):
         raise ValueError("Unknown timing result")
     if type(packet) is not dict or set(packet) - {
+        "reviewed_preference",
         "pending",
         "outcome_change",
         "resume_check",
         "question",
         "mapping",
+        "peer_check",
         "token_review",
         "linked_use",
         "returns",
@@ -328,6 +362,10 @@ def validated(packet):
         or type(packet["conflict"]) is not bool
     ):
         raise ValueError("Invalid context")
+    if "reviewed_preference" in packet:
+        base = {k:v for k,v in packet.items() if k != "reviewed_preference"}
+        if packet != with_preference(base, packet["reviewed_preference"]):
+            raise ValueError("Invalid reviewed preference")
     if "role_signals" in packet:
         groups = packet["role_signals"]
         if (type(groups) is not dict or set(groups) != set(packet["options"])
@@ -378,6 +416,13 @@ def validated(packet):
         or not set(packet["options"]).issubset(token_review.ROUTES)
     ):
         raise ValueError("Invalid token review")
+    if "peer_check" in packet:
+        code = packet["peer_check"]
+        if (type(code) is not str or code not in field_review.PEER_CHECKS
+                or packet.keys() - {"options", "prior", "gaps", "last", "conflict", "peer_check"}
+                or not set(packet["options"]).issubset(field_review.PEER_CHECKS[code][1])
+                or packet["conflict"] != (code == "disputed")):
+            raise ValueError("Invalid endpoint comparison")
     if "mapping" in packet:
         if (
             type(packet["mapping"]) is not str
@@ -460,6 +505,8 @@ def request(root, packet, cancelled, timeout=25):
         while not cancelled() and time.monotonic() < deadline:
             if reply.exists():
                 role = read(reply)
+                if "peer_comparison" in packet:
+                    return role if type(role) is str and role in field_review.PEER_TESTS and not cancelled() else None
                 if "operation_observation" in packet:
                     return role if type(role) is str and role in operation_review.ACTIONS and not cancelled() else None
                 if "identity_observation" in packet:
@@ -528,6 +575,17 @@ def serve(root, supervisor, stop):
 
         try:
             packet = validated(read(query))
+            if "peer_comparison" in packet:
+                roles = list(field_review.PEER_TESTS)
+                index = supervisor.choose(["delegate " + role for role in roles],
+                                          field_review.peer_prompt(packet["peer_comparison"]), check)
+                check()
+                if type(index) is not int or not 0 <= index < len(roles):
+                    raise ValueError("Invalid peer selection")
+                publish(reply, roles[index])
+                while query.exists() and not stop.wait(0.05):
+                    pass
+                continue
             if "operation_observation" in packet:
                 choice = operation_review.propose(supervisor, packet["operation_observation"], check)
                 publish(reply, choice)
@@ -585,10 +643,13 @@ def serve(root, supervisor, stop):
                 + ". Conflicting observations: "
                 + str(packet["conflict"])
             )
+            summary += route_context(options, packet)
             if packet.get("linked_use"):
                 summary += ". " + token_review.LINK_GUIDANCE[packet["linked_use"]]
             if packet.get("token_review"):
                 summary += ". " + token_review.GUIDANCE[packet["token_review"]]
+            if packet.get("peer_check"):
+                summary += ". " + field_review.PEER_CHECKS[packet["peer_check"]][0]
             if packet.get("mapping"):
                 summary += ". " + field_review.MAPPING_GUIDANCE[packet["mapping"]]
             if packet.get("timing"):

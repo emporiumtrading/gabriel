@@ -1,0 +1,110 @@
+{
+  "fixture_sha256": "80c50ad7c14f09e1c833ebbb947fd569499a8b03cf02d6b1ee49d17c2d2e8f44",
+  "layout": "groups",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "v756c011ad24a",
+        "vebc94f652d46",
+        "v55ec15258105",
+        "v3ea9fb6a5b5f",
+        "v5b3ff73b3cd7",
+        "v40e8cdff9ccf",
+        "vf95cd5bc3186",
+        "vfa3dfcfe401b"
+      ],
+      [
+        "overview",
+        "v81d10e334b96",
+        "v9d9d07ca8acb",
+        "v4eac005353cf",
+        "v43ef55850efe",
+        "v4acf79217835",
+        "v453b96fa9c30",
+        "v0491065ba643",
+        "v9cc7e0706c01"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "v55ec15258105",
+        "selected": "vebc94f652d46"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "v5b3ff73b3cd7",
+        "selected": "v55ec15258105"
+      },
+      {
+        "tab": 0,
+        "visit": 5,
+        "deferred": "v5b3ff73b3cd7",
+        "selected": "v3ea9fb6a5b5f"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [],
+    "reviewed_returns": [],
+    "mapped_routes": 10,
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "preceding_steps": 4,
+    "action": "Reconcile sources",
+    "steps": 0,
+    "opinion": "reconcile",
+    "digest": "38e846833236086fb7da19ae3d60ecfcceabf5b4ed5a071964f050d7fec948e8",
+    "native_decisions": {
+      "dfir_evidence": 5,
+      "response_remediation": 2,
+      "telemetry_health": 1,
+      "identity_access": 3,
+      "threat_hunting": 1,
+      "exposure_vulnerability": 1,
+      "incident_scoping": 2,
+      "cloud_supply_chain": 1,
+      "threat_intelligence": 1,
+      "recovery_learning": 1,
+      "malware_memory_exploit": 1,
+      "alert_triage": 1,
+      "detection_engineering": 1
+    }
+  }
+}

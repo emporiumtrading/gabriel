@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "University help desk",
+        "Grades vanished from three course portals for eight minutes at midnight."
+      ],
+      [
+        "Registrar",
+        "Only the courses scheduled for archival were affected and every mark matches the signed rolls."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance bench",
+        "The installed label dispenser revision has a known defect that permits unauthorized print changes."
+      ],
+      [
+        "Packing floor",
+        "An outsider exploited that defect to replace destination labels and divert six parcels."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Terminal desk",
+        "Staff disconnected a weighbridge from central dispatch for fifteen minutes."
+      ],
+      [
+        "Site manager",
+        "The approved maintenance plan called for that interval and every manual ticket reconciled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quality review",
+        "The revised attendance check treats departures before dawn as part of the previous night shift."
+      ],
+      [
+        "Test register",
+        "All overnight examples matched the agreed schedule and every unexplained absence was flagged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A hidden program in the auction client changed winning bidder numbers during settlement."
+      ],
+      [
+        "Auction clerk",
+        "The program assigned four purchases to an accomplice against the recorded bids without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cooperative watch",
+        "A reported bogus seed merchant uses a leaf emblem like one on our supplier portal."
+      ],
+      [
+        "Trade desk",
+        "The bulletin contains neither a web address nor a registered business name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conservation lab",
+        "The specimen database opened after restoration from last Friday's snapshot."
+      ],
+      [
+        "Curator",
+        "The weekend accession sheets remain offsite so the latest additions cannot be checked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosting inventory",
+        "A second storage region appeared on the monthly statement."
+      ],
+      [
+        "Migration record",
+        "The plan mentions a regional move but contains no destination or completion receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty pager",
+        "A supervisor secretly muted all cash drawer alarms under a false drill notice."
+      ],
+      [
+        "Till review",
+        "The suppression concealed two thefts and delayed the call to security."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Orchard gateway",
+        "Four moisture probes show the same reading for twelve hours."
+      ],
+      [
+        "Relay display",
+        "The last contact times disappeared when the display restarted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Membership desk",
+        "A volunteer gained temporary access to the full competition roster."
+      ],
+      [
+        "Event chair",
+        "The signed steward appointment covered that roster and access expired at the closing ceremony."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "Two camera cards arrived under the same exhibit number."
+      ],
+      [
+        "Field notes",
+        "The photographer recorded no serial numbers and cannot identify which card held the original shots."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive observer",
+        "An unapproved transcription service ran on idle listening booths after closing."
+      ],
+      [
+        "Rights office",
+        "The operator sold private oral histories copied from those booths without consent."
+      ]
+    ],
+    "gaps": []
+  }
+]

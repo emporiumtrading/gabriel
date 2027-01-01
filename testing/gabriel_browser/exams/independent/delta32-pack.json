@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Brokerage archive",
+        "A disputed client address list appears in snapshots of two advisory offices with the same replication watermark."
+      ],
+      [
+        "Snapshot index",
+        "The earliest retained snapshots already contain the list and neither records its originating office or first appearance."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Version scanner",
+        "The check reader banner still advertises a release listed in a critical update notice."
+      ],
+      [
+        "Vendor attestation",
+        "The installed firmware digest matches the corrected backport and the old banner is retained for driver compatibility."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ATM audit relay",
+        "The collector configuration changed to forwarding=false for twelve machines and their pending records disappeared."
+      ],
+      [
+        "Independent control log",
+        "The confirmed intruder deliberately disabled the relay and purged all twelve local audit queues."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Deployment manifest",
+        "A counterfeit statement formatter replaced the vendor component in the hosted billing image."
+      ],
+      [
+        "Package investigation",
+        "The maintainer disowned the substituted digest and investigators traced stolen account summaries to that artifact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Matching specification",
+        "Rule R309 joins reversal notices to withdrawals using terminal_id alone within a five-minute window."
+      ],
+      [
+        "Validation set",
+        "The available fixtures contain no overlapping withdrawals or labeled reversals from which to measure false matches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration review",
+        "Unauthorized payout redirection returned on the rebuilt merchant settlement service after both cutovers."
+      ],
+      [
+        "Bank receipts",
+        "The same fraudster collected funds from a new merchant batch created after the second restoration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lab capture",
+        "The bond pricing client allocated an unfamiliar sequence of executable pages during a yield calculation."
+      ],
+      [
+        "Reference trace",
+        "The signed numerical runtime generated identical pages from the same test portfolio on a clean image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Payments exchange",
+        "A documented invoice fraud group registered clearing-notices.invalid during campaign C83."
+      ],
+      [
+        "Registry disclosure",
+        "That group controlled the exact hostname when its fake clearing portal collected our customers' stolen credentials."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seizure manifest",
+        "Two removable drives from the cash office carry the same exhibit identifier but different device serials."
+      ],
+      [
+        "Handover receipt",
+        "The intake form lists no serial or original checksum connecting either drive to the acquisition."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network console",
+        "The proposed block on the disputed vault gateway would also interrupt the branch cash balancing feed."
+      ],
+      [
+        "Change record",
+        "The alternate route awaits testing and the request has no recorded containment authority."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory history",
+        "A settlement analyst acquired temporary override rights from 19:00 to 19:30 UTC under grant G28."
+      ],
+      [
+        "Access review",
+        "Two controllers approved that precise scope for month-end close and automatic revocation completed at 19:30 UTC."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager history",
+        "Six emergency wire rejection notifications share alert_uuid=W91 and differ only in delivery attempt."
+      ],
+      [
+        "Delivery receipts",
+        "The approved retry test generated all six pages from one synthetic rejection and closed on acknowledgment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Desktop baseline",
+        "An unapproved recorder appeared beneath the private banking dashboard only when client holdings were displayed."
+      ],
+      [
+        "Observation run",
+        "A unique synthetic position captured by that recorder surfaced in the extortionist's stolen portfolio file."
+      ]
+    ],
+    "gaps": []
+  }
+]

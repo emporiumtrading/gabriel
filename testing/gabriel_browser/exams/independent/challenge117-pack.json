@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "A disk image from the peony bidding terminal arrived with an intact seal but no acquisition timestamp."
+      ],
+      [
+        "Courier ledger",
+        "The first custody handoff is missing and the original examiner cannot establish which terminal supplied the image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor bulletin",
+        "Only the older unsupported branch of the IrisHammer label printer software is affected by the reported vulnerability."
+      ],
+      [
+        "Patch inventory",
+        "The bulb auction printers report only the product name. Their installed branch and patch status remain unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment request",
+        "The duty manager proposed network isolation of the freesia auction bridge but the approval field is blank."
+      ],
+      [
+        "Change desk",
+        "Staff cannot confirm whether isolation would also disconnect the shared cold store alarms. The dependency map is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Component audit",
+        "A malicious dependency absent from the approved bill of materials was found in the deployed SnapdragonLot cloud settlement image."
+      ],
+      [
+        "Registry investigation",
+        "The registry operator confirmed an intruder substituted the package in the release repository. The substituted component diverted grower payouts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The bid cancellation correlation rule counted both halves of a split hydrangea lot as separate cancellations. A regression fixture reproduced the false positive."
+      ],
+      [
+        "Independent auction ledger",
+        "The auctioneer verified one approved cancellation covering both halves and reconciled every bid in the rule window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "An unapproved memory resident implant on the rose clock workstation was recording bidder keystrokes and transmitting them to an intruder."
+      ],
+      [
+        "Sample laboratory",
+        "Independent analysis of the recovered binary confirmed a malicious keylogger and reproduced the observed theft using dummy bids."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exercise controller",
+        "The controller verified a single authorized mock warning for the ranunculus auction and supplied its unique exercise identifier."
+      ],
+      [
+        "Alert queue",
+        "All twenty urgent notifications carried that identifier and the identical source event. Grouping the duplicates left only the approved drill warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exchange timeline",
+        "An intruder entered PetalTurn through the west hall clerk console at dawn and altered three lily reserve prices before the first bell."
+      ],
+      [
+        "Lot reconciliation",
+        "Growers confirmed all three changes were unauthorized. The affected lots were confined to the west hall during that nine-minute interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint hunt",
+        "A rare process tree on the anemone grading kiosks appeared only when the approved petal colour calibration utility launched its sensor helper."
+      ],
+      [
+        "Bench technician",
+        "An independent run on a clean reference kiosk reproduced the exact parent and child processes using the signed factory calibration kit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Business continuity witness",
+        "An independent grader replayed all carnation sales on the restored StemDrop service and verified exact settlement totals with no recurrence over two auctions."
+      ],
+      [
+        "Exercise register",
+        "The recovery lead confirmed the rebuild used the approved clean snapshot during the scheduled disaster recovery drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grower callback",
+        "The retired tulip broker confirmed someone else had taken control of her dormant bidder account and enrolled a new authentication factor without consent."
+      ],
+      [
+        "Access audit",
+        "The unauthorized factor authenticated a live session that granted auction administrator privileges to an outsider."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations calendar",
+        "ClockFern approved a twelve-minute pause in audit forwarding while the orchid auction log collector moved racks."
+      ],
+      [
+        "Archive reconciliation",
+        "The independent archive matched every buffered sequence number after delivery resumed within the approved interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional reputation desk",
+        "The cooperative withdrew its campaign indicator after finding that the flagged address had been reassigned before the dahlia sale."
+      ],
+      [
+        "Carrier records",
+        "Independent allocation history confirms the address belonged exclusively to the authorized BloomArc price feed for the entire sale."
+      ]
+    ],
+    "gaps": []
+  }
+]

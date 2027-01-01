@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Vehicle depot inventory",
+        "The public works fuel controller reports hardware revision B but firmware_version is blank."
+      ],
+      [
+        "Vendor bulletin",
+        "The required fix applies to only two firmware branches and the depot has no installation history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud audit",
+        "A rogue administrator granted an outside tenant read access to the city housing document bucket."
+      ],
+      [
+        "Object access ledger",
+        "The unauthorized tenant retrieved 63 confidential applications and sent the city a ransom demand containing those files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Municipal directory",
+        "A deputy clerk gained permission to sign marriage certificates under delegation D28."
+      ],
+      [
+        "Personnel register",
+        "The approved acting appointment matches the exact scope and the entitlement expired when the clerk returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Parking meter collector",
+        "Active sender count fell from 144 to 132 at the start of shift with no dropped events."
+      ],
+      [
+        "Fleet registry",
+        "Retirement order M62 decommissioned those twelve serials and all remaining meters passed sequence checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "City hotline queue",
+        "Eleven urgent resident data warnings carry the same agency code but different case numbers."
+      ],
+      [
+        "Suppression history",
+        "The grouping record omits the parent alert reference and whether the agency exception was still in force."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Library recovery monitor",
+        "The restored catalog temporarily showed 900 extra loans during the scheduled failover drill."
+      ],
+      [
+        "Acceptance report",
+        "The documented replay of 900 returns cleared every excess loan and final borrower totals matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolated file analysis",
+        "A counterfeit municipal budget viewer assembled confidential spreadsheets in a hidden memory buffer."
+      ],
+      [
+        "Test capture",
+        "The specimen transferred a unique decoy spreadsheet to the confirmed extortion group's receiver."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Parks endpoint log",
+        "A rare command interpreter appears below the irrigation dashboard after a seasonal schedule import."
+      ],
+      [
+        "Peer inventory",
+        "Only one workstation has the import module and process arguments were not retained for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "The original council procurement recording under legal hold H19 was intentionally destroyed before examination."
+      ],
+      [
+        "Independent audit",
+        "The records officer admitted deleting the source and the immutable deletion receipt identifies its exact acquisition digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional fraud exchange",
+        "A blocklist associated the city's tax collection address with a counterfeit refund campaign."
+      ],
+      [
+        "Provider history",
+        "The exchange withdrew the match after confirming the address was reassigned to the city after the campaign ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service desk",
+        "Quarantining the disputed municipal print server would suspend emergency shelter badge issuance."
+      ],
+      [
+        "Duty log",
+        "The alternate printer has not passed the handover test and the isolation request is unsigned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Permit database audit",
+        "An intruder first changed a zoning decision in district 2 at 09:14 and last altered district 6 at 09:51 under transaction group G83."
+      ],
+      [
+        "Commit history",
+        "All 17 forged decisions belong to those two districts and no other district received writes from G83."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation replay",
+        "Rule C12 ignored stolen resident records because its export counter sampled only completed jobs."
+      ],
+      [
+        "Disclosure review",
+        "The extortionist supplied 41 private rows from a partially completed job and replay counted zero of them."
+      ]
+    ],
+    "gaps": []
+  }
+]

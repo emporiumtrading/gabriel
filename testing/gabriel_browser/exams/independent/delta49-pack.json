@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Image registry",
+        "The pharmacy robot test cluster pulled a replacement base image under an existing release tag."
+      ],
+      [
+        "Build ledger",
+        "Two maintenance builds share the tag. The running digest and signing record are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "A hospital linen sorter console reports a firmware family listed in a vendor defect notice."
+      ],
+      [
+        "Biomedical service log",
+        "The notice excludes later board revisions. Neither the installed board revision nor the last patch receipt is recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "An unauthorized principal granted itself administrator rights in the medical gas maintenance portal."
+      ],
+      [
+        "Session audit",
+        "The newly elevated session revoked every authorized maintenance account and locked the facilities team out."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intelligence watchlist",
+        "A retired lure domain associated with a medical procurement scam appeared in the hospital DNS records."
+      ],
+      [
+        "Research gateway",
+        "The approved intelligence validation job accounts for the sole query from the isolated resolver. It returned a local sinkhole address with no follow-on traffic."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident map",
+        "A simulated outage appeared in two radiology training rooms between 14:00 and 14:12."
+      ],
+      [
+        "Network accounting",
+        "The signed exercise scope matches both training switches and the full interval. All production links remained available throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild verification",
+        "The restored pharmacy packing server again lost its local label templates on the first restart."
+      ],
+      [
+        "Recovery journal",
+        "A confirmed intruder had planted a destructive startup job in the recovery image. Its execution erased the restored templates."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "On-call queue",
+        "Twenty alarms from the hospital pneumatic tube simulator merged into one low-priority ticket. No page went out."
+      ],
+      [
+        "Exercise log",
+        "The approved paging drill specifies those twenty event IDs, one ticket and silent handling for that simulator only. The ticket matches in full."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment ticket",
+        "Hospital operations authorized a twelve-minute network isolation of the spare blood bank printer for a continuity drill."
+      ],
+      [
+        "Switch audit",
+        "Only the spare printer port was isolated for exactly twelve minutes. The primary printer and routing dependencies stayed online."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Log pipeline",
+        "The theatre equipment collector reported zero incoming events between midnight and 01:00."
+      ],
+      [
+        "Device dashboard",
+        "The dashboard displays the last cached state. Local event counts and collector heartbeat history for that hour are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A digital pathology calibration station contains an unrecognized executable region in the slide viewer."
+      ],
+      [
+        "Laboratory inventory",
+        "A rendering extension is permitted on some stations. The extension list for this host and the memory bytes were lost during restart."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic custody register",
+        "The hospital evidence team migrated the sole sealed ultrasound service laptop capture to a replacement vault."
+      ],
+      [
+        "Independent verification",
+        "Both custodians signed the authorized transfer and verified source and destination digests, seal continuity and read-only retention for that capture."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An intruder removed the condition covering sterile processing hosts from the equipment tampering detection rule."
+      ],
+      [
+        "Event replay",
+        "The altered rule missed all eight recorded tampering events on those hosts during the intrusion. The archived original matched every event."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint hunt",
+        "A rarely used file synchronization tool launched beneath the hospital engineering diagram editor on a drafting workstation."
+      ],
+      [
+        "Transfer audit",
+        "The unapproved process sent the full restricted hospital utility map archive to an external account controlled by an intruder."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Collector dashboard",
+        "The weighing room audit stream stopped advancing for eleven minutes before the first race."
+      ],
+      [
+        "Scale controller",
+        "The local journal reports a count for the whole meeting only. It cannot show whether the scales emitted records during those eleven minutes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Photo finish workstation",
+        "A sample from volatile memory contains an executable region with no filename beside the frame decoder."
+      ],
+      [
+        "Lab worksheet",
+        "The dump ends before the page ownership table. The analyst could not distinguish decoder generated code from a foreign program."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release approval",
+        "The stud book service owner approved replacing the pedigree parser dependency with edition 8 in the hosted publication image."
+      ],
+      [
+        "Deployment inventory",
+        "The running image matches the signed release digest and its component list differs from the previous release only by the approved parser replacement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Racing association bulletin",
+        "A report associates a shared hosting address with a fake breeders' levy campaign last winter. It gives no subsequent tenant history."
+      ],
+      [
+        "Course resolver summary",
+        "A lookup from the levy office returned that address yesterday. The summary omits the queried domain and cannot identify the tenant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty manager's order",
+        "The incident commander authorized network isolation of the farrier booking terminal after dispatch moved to the spare desk."
+      ],
+      [
+        "Switch history",
+        "Only the specified terminal lost network access, two minutes after the spare desk acknowledged the dispatch handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Licensing portal audit",
+        "A retired valet's account was reactivated and granted authority to sign apprentice licences. It signed four that afternoon."
+      ],
+      [
+        "Registrar's finding",
+        "The registrar confirmed the retirement was final, disavowed the privilege grant and voided all four unauthorized licences."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker audit",
+        "After the objection hearing closed, a clerk replaced the sealed steward camera master with a shorter recording under the original exhibit number."
+      ],
+      [
+        "Independent custodian",
+        "The custodian denied authorizing any replacement and compared the court deposit with the locker copy. The decisive bend footage had been removed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity exercise plan",
+        "The handicap office approved restoring last Friday's ratings to an isolated rehearsal server and replaying the weekend amendments."
+      ],
+      [
+        "Reconciliation certificate",
+        "An independent handicapper verified every restored rating against the signed Sunday ledger after replay and confirmed the rehearsal stayed on the designated server."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scratch register",
+        "Between 12:08 and 12:14 withdrawal orders from the reserve desk removed runners from three races at Fen Park and two at Mere Downs."
+      ],
+      [
+        "Stewards' call sheets",
+        "Both courses repudiated all five withdrawals. Their signed lists identify the affected runners and show that each missed the start."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review minutes",
+        "The approved double declaration rule now requires overlapping race times for the same jockey. Consecutive rides are expressly permitted."
+      ],
+      [
+        "Independent replay",
+        "The revised detector flagged every overlapping pair in the test set. All twelve warnings it dropped were consecutive rides with distinct start and end times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier maintenance notice",
+        "The supplier lists racecard compositor build 41R as the supported backport containing the document rendering fix. Its display still reads 41."
+      ],
+      [
+        "Desktop inventory",
+        "Signed package records on every racecard desk match fixed build 41R. The outdated version warning was based solely on the display text."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Security queue history",
+        "An indefinite suppression exception hid every critical warning about prize payment diversions from the on duty reviewers."
+      ],
+      [
+        "Fraud duty officer",
+        "The duty officer rejected the exception as unauthorized and matched two hidden warnings to confirmed fraudulent payouts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint hunt",
+        "On six mornings the stable pass printer launched an unfamiliar archiver that collected scans of grooms' passports and copied them onto removable storage."
+      ],
+      [
+        "Privacy investigation",
+        "The privacy officer confirmed the copies on a personal drive and ruled out any authority to collect or remove the scans."
+      ]
+    ],
+    "gaps": []
+  }
+]

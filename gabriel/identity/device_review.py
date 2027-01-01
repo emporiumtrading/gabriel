@@ -595,6 +595,39 @@ def signals(sample, role):
     return sorted(result)[:8] or ["no supported category"]
 
 
+def transfer_returns(report, samples):
+    """Commission a second opinion on a separately captured transfer decision.
+
+    The measured check belongs to the room. No question or answer is
+    attributed to a specialist until the independent model votes arrive.
+    """
+    views = {s["evidence"]: s for s in samples}
+    for item in report.get("deliveries", ()):
+        decision = item.get("authority")
+        if (item.get("state") != "reported_delivery" or decision not in ("approved", "denied")
+                or item.get("positions") or not item.get("operation_link")):
+            continue
+        sides = item["sides"]
+        if any(len(sides.get(k, ())) != 1 for k in ("sender", "receiver", "approval")):
+            continue
+        refs = [sides[k][0] for k in ("sender", "receiver", "approval")]
+        if len(set(refs)) != 3 or not set(refs) <= views.keys():
+            continue
+        sender, receiver, approval = (views[r] for r in refs)
+        if sender["tab"] == receiver["tab"] or any(len(v.get("transfers", ())) != 1
+                                                   for v in (sender, receiver, approval)):
+            continue
+        records = [v["transfers"][0] for v in (sender, receiver, approval)]
+        if ([r["role"] for r in records] != ["sender","receiver","approval"]
+                or [r["state"] for r in records] != ["sent","received",decision]
+                or len({r["key"] for r in records}) != 1):
+            continue
+        yield dict(sender="threat_hunting", recipient="identity_access",
+                   step=QUESTIONS["threat_hunting"][2], evidence=refs[:2],
+                   returned=refs[2], checks=[DELIVERY_CHECKS[decision]],
+                   transfer_review=decision, retained=True)
+
+
 def valid_challenge(packet):
     if type(packet) is not dict or set(packet) != {
         "sender",
@@ -612,6 +645,10 @@ def valid_challenge(packet):
     ):
         return False
     target = REVIEWERS[role][index]
+    if target == "identity_access" and role == "threat_hunting" and index == 2:
+        for decision in ("approved", "denied"):
+            if packet["checks"] == [DELIVERY_CHECKS[decision]]:
+                return packet["signals"] == ["matched transfer authorization " + decision]
     allowed_checks = CHECKS | {SKILL_INPUTS[target][0]}
     if target == "dfir_evidence":
         # Local custody review is a built-in check outside the skill catalog.
@@ -636,6 +673,7 @@ class Challenges:
         self.pending = {}
         self.results = {}
         self.support = {}
+        self.debates = {}
 
     @staticmethod
     def key(q):
@@ -659,6 +697,7 @@ class Challenges:
             if key in self.pending:
                 discard(self.pending.pop(key)[0])
             self.results.pop(key, None)
+            self.debates.pop(key, None)
             del self.support[key]
         for key, q in eligible.items():
             if key in self.support:
@@ -669,7 +708,8 @@ class Challenges:
             packet = dict(
                 sender=q["sender"],
                 question=QUESTIONS[q["sender"]].index(q["step"]),
-                signals=signals(views[q["returned"]], q["recipient"]),
+                signals=(["matched transfer authorization " + q["transfer_review"]]
+                         if q.get("transfer_review") else signals(views[q["returned"]], q["recipient"])),
                 checks=q["checks"][:4],
             )
             if not valid_challenge(packet):
@@ -688,6 +728,7 @@ class Challenges:
         self.pending.clear()
         self.results.clear()
         self.support.clear()
+        self.debates.clear()
 
     def collect(self, choices):
         for key, (path, deadline) in list(self.pending.items()):
@@ -698,6 +739,20 @@ class Challenges:
                 if not reply.exists():
                     continue
                 choice = read(reply)
+                if type(choice) is dict:
+                    sender, step = key[:2]
+                    recipient = REVIEWERS[sender][QUESTIONS[sender].index(step)]
+                    peer = recipient if recipient != sender else next(
+                        owner for owner, _ in CHALLENGES if owner != sender
+                    )
+                    if (set(choice) != {"first", "second", "choice", "peer"}
+                            or choice["peer"] != peer
+                            or any(type(choice[k]) is not int or choice[k] not in range(choices)
+                                   for k in ("first","second","choice"))
+                            or choice["choice"] not in (choice["first"],choice["second"])):
+                        raise ValueError("Invalid challenge binding")
+                    self.debates[key] = choice
+                    choice = choice["choice"]
                 if type(choice) is not int or choice not in range(choices):
                     raise ValueError
                 self.results[key] = choice
@@ -705,6 +760,15 @@ class Challenges:
                 self.results[key] = None
             discard(path)
             del self.pending[key]
+
+    def decisions(self, followups):
+        for q in followups:
+            if q.get("challenge") or q.get("inquiry") or not q.get("checks"):
+                continue
+            key = self.key(q)
+            record = self.debates.get(key)
+            if record and self.support[key].issubset(q["checks"]):
+                yield dict(record, sender=q["sender"], evidence=[*q["evidence"],q["returned"]])
 
     def snapshot(self, followups):
         self.collect(len(CHALLENGES))

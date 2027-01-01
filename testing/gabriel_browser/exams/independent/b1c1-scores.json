@@ -1,0 +1,20 @@
+{
+  "b1": {
+    "cases": 13,
+    "lead": 9,
+    "strict": 11,
+    "joint": 7,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "760923d43d6b8a9b8ee365450759ab35827b4fbafec6af80f4209f9bf2be42e6"
+  },
+  "c1": {
+    "cases": 13,
+    "lead": 10,
+    "strict": 12,
+    "joint": 9,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "838274e37cb28e693fca45f8c60604eb11a396760fae802a9fda07f2579ce3c6"
+  }
+}

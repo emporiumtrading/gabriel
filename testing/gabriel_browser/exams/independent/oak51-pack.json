@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Pager archive",
+        "Six critical export alerts at 14:02 carry the same event ID R55 and the same mix room destination."
+      ],
+      [
+        "Dispatch ledger",
+        "R55 was the sole transfer, an approved stereo cue to Mix B at 14:02. All six pages trace to receipt retries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "The farm lists a new subtitle library in the daily image, with no recorded package origin."
+      ],
+      [
+        "Registry mirror",
+        "Two publishers supplied the same library name and version. The mirror retained neither the selected digest nor the download receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account audit",
+        "A dismissed animator resumed a still-active session two days after the termination deadline and granted a personal account payroll access."
+      ],
+      [
+        "Payroll ledger",
+        "The new account downloaded the entire cast pay register. HR confirms neither account had permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RAM examiner",
+        "A color suite dump contains an executable region with no file mapping beside the grading engine."
+      ],
+      [
+        "Plugin support",
+        "The shader compiler sometimes creates similar regions. The dump omits their bytes and the creating thread."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation log",
+        "Sound booth 6 alone lost network access for nine minutes during the evening rehearsal. Reconnection passed all routing tests."
+      ],
+      [
+        "Change desk",
+        "The incident lead authorized that exact booth and interval for a containment drill. Production routing stayed on the assigned spare throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Encoder console",
+        "Three dubbing appliances report release 9, without build or hotfix details."
+      ],
+      [
+        "Vendor bulletin",
+        "The playback flaw affects builds 9.0 through 9.3 only. Support has no serial-to-build mapping for these units."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio timeline",
+        "A suspected cross-stage audio interruption began on Stage C at 08:03 and ended there at 08:05. All other stages carried continuous sound."
+      ],
+      [
+        "Production records",
+        "The director signed off on exactly that two-minute Stage C mute for room tone. Console history shows only the booked operator and channel."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "The ADR suite stopped reporting audit events at midnight. Its heartbeat still arrives every minute."
+      ],
+      [
+        "Recorder dashboard",
+        "The local queue counter is unavailable and there is no record of whether any sessions ran after midnight."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A festival delivery address remains on a campaign watchlist from its previous hosting tenant."
+      ],
+      [
+        "Distributor attestation",
+        "The current tenant signed the booked screening receipt. Address, certificate, delivery time and sole film digest match the festival contract."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An intruder changed the screener rule to require both a guest and a staff designation on a single account, which the schema forbids."
+      ],
+      [
+        "Replay lab",
+        "All seven confirmed screener thefts went undetected in production during the edit and matched again under the prior logic."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process tracing",
+        "At each reel change an unfamiliar child of the slate utility copied raw frames to a freelance editor\u2019s personal sync folder."
+      ],
+      [
+        "Sync audit",
+        "The editor received 91 embargoed frames through this unapproved helper. Studio policy excludes all personal destinations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore journal",
+        "After a storage breach, editors reopened the archive from a snapshot taken during the intrusion."
+      ],
+      [
+        "Integrity monitor",
+        "A destructive task planted by the intruder returned with that snapshot and erased 42 newly ingested interviews after reopening."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "Camera card C81 moved from the sealed locker to imaging bay 4 at noon and returned under seal 933."
+      ],
+      [
+        "Custody register",
+        "Both custodians signed each handoff under order 66 for C81 alone. Original and read-only image hashes match the intake record."
+      ]
+    ],
+    "gaps": []
+  }
+]

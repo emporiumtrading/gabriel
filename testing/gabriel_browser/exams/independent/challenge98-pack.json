@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "TwillIndex maintenance report",
+        "The fabric grading terminal advertises the major release of its inspection package without the maintenance revision."
+      ],
+      [
+        "Supplier service bulletin",
+        "Support and patch applicability differ between two revisions of that release. The installation receipt lists only the product family."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "BasteVault custody register",
+        "A custodian discarded the only sealed forensic image of the pattern cutter during a binding preservation hold."
+      ],
+      [
+        "Independent evidence examiner",
+        "The examiner witnessed destruction of the image and confirmed the loss of the sole copy. The hold officer denied granting any release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ShuttleGlass collector",
+        "The selvedge inspection sensor reports an eleven minute delay in delivering its audit stream."
+      ],
+      [
+        "Mill clock register",
+        "The sensor and receiver use different clocks. The last offset measurement predates both restarts and no receipt sequence survives."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SpindlePass privilege journal",
+        "A former temporary worker regained payroll administrator privileges after termination and used the reinstated account to revoke both payroll clerks\u2019 access."
+      ],
+      [
+        "Mill personnel director",
+        "The director verified that both clerks were locked out and repudiated the reinstatement and the privilege changes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "FleeceDock cloud registry",
+        "A substituted dependency in the weaving planner release replaced the mill\u2019s signed thread tables with blank tables in the distributed package."
+      ],
+      [
+        "Release owner inspection",
+        "The owner confirmed the loss of all thread settings in copies delivered to three mills and denied approving the component substitution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "FlaxAtlas reputation feed",
+        "A foreign address in the linen exchange directory shares a hosting range with infrastructure listed in a fraud bulletin."
+      ],
+      [
+        "Exchange operator attestation",
+        "The operator verified the precise address as its licensed regional mirror throughout the reported week. The bulletin publisher separately restricted the listing to a different tenant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "NapScope volatile capture",
+        "A fragment of memory from the pile height viewer contains a short sequence resembling a sample marker."
+      ],
+      [
+        "Laboratory comparison",
+        "The same sequence occurs in a standard tuft rendering library. The capture ends before the surrounding bytes needed to distinguish the two."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "TwineBell queue history",
+        "A suppression exception marked every critical dye vault alarm as a duplicate of a closed spool warning. All six pages were cancelled."
+      ],
+      [
+        "Duty supervisor",
+        "The supervisor confirmed that none of the six alarms reached the on-call desk and expressly denied authorizing that exception."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "HeddleCheck regression suite",
+        "The revised correlation rule emitted one finding for thirty consecutive scans of the same bobbin tag within a minute."
+      ],
+      [
+        "Quality board acceptance record",
+        "The approved specification calls for one finding per tag per minute. A separate replay verified that thirty distinct tags still generated thirty findings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Carding floor switch journal",
+        "The incident responder isolated the west carding console for eight minutes while the remaining consoles stayed connected."
+      ],
+      [
+        "Plant change controller",
+        "The controller had authorized that responder to isolate only the west console during those eight minutes and verified uninterrupted service on its dependent weighing line."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ReedTrace process census",
+        "At dawn the jacquard previewer launched a rarely seen palette converter on the twelve apprentice workstations."
+      ],
+      [
+        "Training office work order",
+        "The signed class plan authorized the previewer to run that converter on those twelve machines at dawn. The instructor reconciled all twelve outputs to the exercise swatches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "GauzeMap incident timeline",
+        "Two knitting halls appear under one event number in the preliminary impact map. Both entries refer to frame Birch."
+      ],
+      [
+        "Equipment registrar",
+        "Each hall has a frame named Birch. The original event contains neither a serial number nor a hall code, leaving the affected set unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SkeinReturn restoration ledger",
+        "The recovery team rebuilt the carpet design library from the previous shift\u2019s snapshot and replayed the intervening edits during Saturday\u2019s drill."
+      ],
+      [
+        "Design steward signoff",
+        "The steward approved that restore exercise in advance and independently matched every recovered design and revision to the predrill inventory."
+      ]
+    ],
+    "gaps": []
+  }
+]

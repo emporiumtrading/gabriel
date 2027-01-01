@@ -608,3 +608,17 @@ def test_audit_leaf_cannot_reopen_unrelated_route_after_dispute(monkeypatch):
     record(room, 4, row("Logon", 7, outcome="Failure"))
     assert not comparisons(room)
     assert not room.pending_routes("3")
+
+
+def test_prompt_does_not_hide_disputed_transfer_evidence():
+    from gabriel.identity.browser_sequences import brief
+
+    alert = dict(state="prompt_review", evidence=["urgent"])
+    mismatch = dict(state="disputed", evidence=["sender", "receiver", "urgent"])
+    decision = brief([], [alert], [mismatch], deliveries=[mismatch])
+    assert decision["action"] == "Prompt review"
+    assert "Reconcile sources" in decision["detail"]
+    assert "do not establish delivery" in decision["detail"]
+    assert decision["evidence"] == ["urgent", "sender", "receiver"]
+    assert brief([], [], [mismatch], deliveries=[mismatch])["action"] == "Reconcile sources"
+    assert "disputed" not in brief([], [alert], [])["detail"]

@@ -1,0 +1,176 @@
+{
+  "delegation": [
+    {
+      "first": "dfir_evidence",
+      "follow_up": "telemetry_health",
+      "correction": "conflict",
+      "action": "Reconcile sources"
+    },
+    {
+      "first": "dfir_evidence",
+      "follow_up": "telemetry_health",
+      "correction": "conflict",
+      "action": "Reconcile sources"
+    },
+    {
+      "first": "dfir_evidence",
+      "follow_up": "telemetry_health",
+      "correction": "conflict",
+      "action": "Reconcile sources"
+    }
+  ],
+  "per_trial": {
+    "incidents": 24,
+    "configurations": 15
+  },
+  "browser": {
+    "run": "ae4997e2-ccd5-4570-b8d1-60940fec92e4",
+    "visits": [
+      [
+        "overview",
+        "detections",
+        "audit",
+        "events",
+        "backups",
+        "endpoints",
+        "assets",
+        "incidents",
+        "logs"
+      ],
+      [
+        "overview",
+        "alerts",
+        "evidence",
+        "threats",
+        "hunting",
+        "dependencies",
+        "cloud",
+        "policies",
+        "monitoring"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "backups",
+        "selected": "audit"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "threats",
+        "selected": "evidence"
+      },
+      {
+        "tab": 1,
+        "visit": 6,
+        "deferred": "policies",
+        "selected": "dependencies"
+      },
+      {
+        "tab": 1,
+        "visit": 7,
+        "deferred": "monitoring",
+        "selected": "cloud"
+      },
+      {
+        "tab": 1,
+        "visit": 8,
+        "deferred": "monitoring",
+        "selected": "policies"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "evidence",
+        "sender": "dfir_evidence",
+        "recipient": "dfir_evidence"
+      },
+      {
+        "page": "assets",
+        "sender": "alert_triage",
+        "recipient": "exposure_vulnerability"
+      },
+      {
+        "page": "cloud",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "policies",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "monitoring",
+        "sender": "alert_triage",
+        "recipient": "telemetry_health"
+      }
+    ],
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "provisional_steps": [
+      [
+        "2026-07-10T10:39:00Z",
+        "file",
+        "observed"
+      ],
+      [
+        "2026-07-10T10:40:00Z",
+        "network",
+        "observed"
+      ],
+      [
+        "2026-07-10T10:41:00Z",
+        "process",
+        "blocked"
+      ],
+      [
+        "2026-07-10T10:42:00Z",
+        "authentication",
+        "blocked"
+      ]
+    ],
+    "mapping": "partial",
+    "action": "Prompt review",
+    "steps": 6,
+    "opinion": "escalate",
+    "replayed": true
+  }
+}

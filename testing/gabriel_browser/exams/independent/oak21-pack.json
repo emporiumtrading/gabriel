@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Port inquiry",
+        "Investigators traced a confirmed intrusion from a ticket booth to both island booking servers in eleven minutes."
+      ],
+      [
+        "Fleet review",
+        "The thief copied passenger lists from both servers before noon and never reached the onboard systems."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cabin kiosk",
+        "A captured memory image contained a hidden payment reader inside the receipt application."
+      ],
+      [
+        "Bench test",
+        "The extracted component collected planted card details and transmitted them to a verified theft endpoint."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pier office",
+        "The export of gate footage bears a different creation time from the copy supplied to investigators."
+      ],
+      [
+        "Handoff receipt",
+        "Only one copy has a recorded checksum and the transfer method is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ferry terminal",
+        "The boarding counter delivered yesterday's events in a single burst."
+      ],
+      [
+        "Harbor receiver",
+        "The earliest sequence number is unreadable and the counter no longer holds a local copy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet bulletin",
+        "The radio console displays a release number associated with an obsolete browser."
+      ],
+      [
+        "Yard inspection",
+        "The approved hardware upgrade removed that browser and retained the old display label for compatibility."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Manifest service",
+        "The storage policy now names an unfamiliar external tenant."
+      ],
+      [
+        "Procurement file",
+        "The new freight partner's tenant number is missing from the agreement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ship office",
+        "A chart viewer launched a file converter at every departure for the first time this season."
+      ],
+      [
+        "Sea trial",
+        "The newly approved offline map feature reproduced that exact process sequence on a clean terminal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crew directory",
+        "A dismissed purser restored his own account and granted himself payroll access."
+      ],
+      [
+        "Personnel inquiry",
+        "The purser admitted using a stolen supervisor session to obtain those privileges."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity exercise",
+        "The spare reservation system opened with an empty departure board during the scheduled rehearsal."
+      ],
+      [
+        "Drill report",
+        "The expected timetable import completed on cue and every test booking reconciled with the primary system."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harbor association",
+        "A fake berthing invoice lists the collection site used in last month's coastal extortion campaign."
+      ],
+      [
+        "Regional investigators",
+        "They verified that the same criminal group is still taking payments there from deceived operators."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fare test suite",
+        "A new refund rule ignored every round trip in a batch of paired charges."
+      ],
+      [
+        "Specification review",
+        "The exclusion for linked return tickets explains every omission and all duplicate single fares still matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch desk",
+        "A weather warning and six manifest warnings were grouped under one sailing."
+      ],
+      [
+        "Pager summary",
+        "The group carries the lowest priority and the individual notices lack timestamps."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harbormaster",
+        "Blocking the customs link would also cut off live vehicle weights."
+      ],
+      [
+        "Duty roster",
+        "Neither the standby weighing procedure nor the authority to disconnect is recorded for tonight."
+      ]
+    ],
+    "gaps": []
+  }
+]

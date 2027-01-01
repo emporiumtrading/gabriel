@@ -5,12 +5,18 @@ import json
 import re
 from pathlib import Path
 import subprocess
+import time
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from testing.gabriel_browser.assignment import delegate
+from testing.gabriel_browser.evidence_review import GUIDANCE
+from testing.gabriel_browser.context_review import reconsider
+from testing.gabriel_browser import semantic_review as semantic
+from testing.gabriel_browser.focus_lessons import CHECKS, focus, explicit_harm
 from gabriel.identity.role_lessons import CHARTERS, describe
-from gabriel.identity.team_instruction import LESSONS, select_team
+from gabriel.identity.team_instruction import LESSONS, QUESTIONS, select_team
 
 DECISIONS = {
     "escalate": "escalate credible suspicious activity supported by specific observations",
@@ -31,8 +37,32 @@ POLICY = (
     "If the only concern is an unreliable measurement, abstain unless independent evidence shows abuse or impact. "
     "Urgent inconclusive requires a specific observed risk to an asset. A failed collection is not that risk. "
     "An approved operation that matches the actor, resource and time can be benign even if initially unusual. "
+    "Separate proposed work from completed actions. A pending decision alone calls for abstention. "
+    "Check whether a missing signal is the specified outcome of a validated negative control. "
+    "Distinguish replay of a closed notice from new activity by matching identifiers and payload. "
     "Require positive evidence to clear activity. A single shared label does not establish compromise. "
 )
+
+
+def service_responds(model):
+    """Probe without any case content before spending the one permitted retry."""
+    request = dict(task="Check available evidence and cite one record.",
+                   observations=[dict(index=0, time="1", content="Receiver check."),
+                                 dict(index=1, time="2", content="No records available.")],
+                   missing=[], options=[dict(index=i, answer=v)
+                                        for i, v in enumerate(DECISIONS.values())])
+    for delay in (10, 30, 60, 120):
+        time.sleep(delay)
+        try:
+            result = subprocess.run([model], input=json.dumps(request)+"\n", capture_output=True,
+                                    text=True, timeout=45, check=True)
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode not in {8, 10, 12}:
+                return False
+            continue
+        choice, ref = map(int, result.stdout.split())
+        return 0 <= choice < 4 and ref in (0,1)
+    return False
 
 
 def infer(model, context, observations, gaps, options):
@@ -47,18 +77,28 @@ def infer(model, context, observations, gaps, options):
         missing=gaps,
         options=[dict(index=i, answer=value) for i, value in enumerate(options)],
     )
+    if hasattr(model, "hermes_review"):
+        return model.hermes_review(payload)
     prompt = json.dumps(payload, ensure_ascii=True)
     if len(prompt) > 7500:
         return None, None
     try:
-        r = subprocess.run(
-            [model],
-            input=prompt + "\n",
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=45,
-        )
+        for attempt in range(2):
+            try:
+                r = subprocess.run(
+                    [model], input=prompt + "\n", capture_output=True,
+                    text=True, timeout=45, check=True,
+                )
+                break
+            except subprocess.CalledProcessError as exc:
+                # Never retry refusals, unsupported input or valid decisions.
+                if attempt or exc.returncode not in {8, 10, 12}:
+                    raise
+                print(f"Local reviewer retry after exit {exc.returncode}", file=sys.stderr)
+                if exc.returncode == 8:
+                    time.sleep(1)
+                elif not service_responds(model):
+                    raise
         choice, ref = map(int, r.stdout.split())
     except subprocess.CalledProcessError as exc:
         reason = {
@@ -69,6 +109,9 @@ def infer(model, context, observations, gaps, options):
             7: "rate limit",
             8: "model busy",
             9: "decoding failed",
+            10: "on-device model assets unavailable",
+            11: "unsupported language or guide",
+            12: "on-device safety service unavailable",
         }.get(exc.returncode, "generation failed")
         print("Offline review incomplete · " + reason, file=sys.stderr)
         return None, None
@@ -87,13 +130,23 @@ def infer(model, context, observations, gaps, options):
 
 
 def review(model, role, observations, gaps, challenge):
-    task = POLICY + " You own " + describe(role) + ". " + LESSONS[role][1]
+    task = POLICY + " You own " + describe(role) + ". " + LESSONS[role][1] + " " + CHECKS.get(role, "")
+    task += " " + GUIDANCE.get(role, semantic.VERIFICATION.get(role, ""))
+    task += (" Compare the identifiers, operation and observed effect. A verified normal "
+             "mechanism can explain an alert without a change ticket. For pending actions, "
+             "separate readiness concerns from an actual violation. To mark urgent, identify "
+             "an asset currently in danger and the specific observation proving that danger.")
+    if role == "threat_intelligence":
+        task += (" Check indicator freshness, publisher corrections, exact subject, ownership "
+                 "at contact time and independent effects. Separate reputation from impact.")
     task += (
-        " Challenge the explanation. Seek disconfirming evidence."
+        " Test the second source independently. Cite the strongest exception to the initial explanation. Missing proof alone does not establish misconduct."
         if challenge
-        else " Test the leading hypothesis."
+        else " Identify the completed action, its scope and observed effect. Distinguish observed harm from a potential consequence."
     )
     task += " Determine disposition. Examples: confirmed matching change ticket and exact scope supports benign. Multiple linked unexplained harmful actions warrant escalation. Absent records alone justify abstention."
+    if hasattr(model, "for_role"):
+        model = model.for_role(role)
     choice, ref = infer(model, task, observations, gaps, list(DECISIONS.values()))
     return (list(DECISIONS)[choice], ref) if choice is not None else (None, None)
 
@@ -230,6 +283,48 @@ def corroborate_impact(model, observations, gaps=()):
                 re.I,
             ):
                 continue
+            # Require both an asserted outcome and a separate reader's
+            # citation. Never count a request or a corrected report as use.
+            if (not gaps and not re.search(
+                r"\b(?:attempt\w*|proposed|requested|declined|disputed|suspected|"
+                r"simulat\w*|uncertain|alleged|retracted|corrected|rejected|false|"
+                r"planned|hypothetical|unverified|would|may|could|denied by)\b",
+                clause, re.I,
+            ) and re.search(
+                r"\b(?:transferred|delivered|exported|sent) to (?:an? |the )?unauthori[sz]ed (?:recipient|destination|account)\b|"
+                r"\b(?:confirm\w*|verified|settled|processed|completed) (?:\w+ ){0,3}unauthori[sz]ed (?:withdrawal|debit|refund|payment)\b|"
+                r"\b(?:session|account|user) (?:changed|altered|modified|overwrote) (?:\w+ ){0,3}(?:records|settings|permissions|balances)\b",
+                clause, re.I,
+            )):
+                answer, ref = infer(
+                    model,
+                    "Review the reported result. Was a disclosure, financial loss or record change actually "
+                    "completed without permission? Require the permission denial and its corresponding outcome "
+                    "in the same cited record. A request, a simulation or a denied attempt does not count.",
+                    observations, [], [
+                        "Completed adverse action with explicit lack of authorization",
+                        "Only a request, attempt or test",
+                        "Permission and outcome concern different actions",
+                        "Uncertain, contradicted or authorized",
+                    ],
+                )
+                if answer == 0 and ref == index:
+                    return True
+            if re.search(
+                r"\b(?:confirmed|verified|documented) unauthori[sz]ed use of (?:a |an |the |that )?"
+                r"(?:\w+ ){0,2}(?:role|account|privilege|permission)\b", clause, re.I,
+            ) and not re.search(r"\b(?:suspected|alleged|retract\w*|incorrect|mistaken|proposed|request\w*|disputed|false)\b", text, re.I):
+                answer, ref = infer(
+                    model,
+                    "Cite explicit evidence of actual unauthorized use. A grant, missing log, "
+                    "hypothesis or attempted use is insufficient. Disregard unrelated gaps but "
+                    "withhold judgment on a contradictory or retracted report.",
+                    observations, list(gaps),
+                    ["Confirmed unauthorized use of a privilege or account", "Grant or attempt only",
+                     "Conflicting or retracted", "No evidence of use"],
+                )
+                if answer == 0 and ref == index:
+                    return True
             completed = re.search(
                 r"\b(?:(?:payments?|refunds?|transfers?) (?:was|were|has been) (?:approved|issued|processed|settled)|"
                 r"(?:confirmed|verified|documented) unauthori[sz]ed (?:modification|alteration|replacement) of (?:the |a )?(?:published|deployed|released) (?:image|package|artifact|build|software)|"
@@ -433,11 +528,187 @@ def review_schedule(observations, ref):
     return lines
 
 
+def custody_gap_only(model, observations, gaps):
+    """A missing verification record cannot establish an alteration."""
+    text = " ".join(line for _, line in observations)
+    if not re.search(r"\b(?:custody|acquisition|forensic)\b", text, re.I):
+        return False
+    if re.search(
+        r"\b(?:unauthori\w*|unapproved|tamper\w*|forg\w*|modif\w*|alter\w*|replac\w*|"
+        r"eras\w*|delet\w*|destr\w*|corrupt\w*|differ\w*|disagree\w*|conflict\w*|"
+        r"mismatch\w*|contradict\w*|denied|repudiat\w*|stolen|leak\w*|disclos\w*|"
+        r"expos\w*|export\w*|changed|breach|loss|broken|bypass\w*|invalid|removed)\b", text, re.I,
+    ):
+        return False
+    missing = [i for i, (_, line) in enumerate(observations)
+               if re.search(r"\b(?:missing|without|unavailable|cannot verify|absent|lacks?)\b", line, re.I)
+               and re.search(r"\b(?:signed|signature|manifest|hash|checksum|ledger|receipt|custody)\b", line, re.I)]
+    if not missing:
+        return False
+    vote, ref = infer(model, "Assess provenance. Cite the record of a documentation gap. "
+                      "Distinguish inability to verify a copy from evidence of modification. "
+                      "Any independent adverse event prevents a gap-only finding.",
+                      observations, list(gaps), [
+                          "Verification material unavailable, no observed alteration or harm",
+                          "Confirmed modification or unauthorized activity",
+                          "Conflicting results or asset at risk",
+                          "Insufficient basis to isolate the documentation gap",
+                      ])
+    return vote == 0 and ref in missing
+
+
+def confirmed_effect(model, observations, gaps):
+    """Check separately cited lack of authority and realized effect across records."""
+    text = " ".join(line for _, line in observations)
+    if re.search(
+        r"\b(?:drill|exercise|simulat\w*|hypothetical|potential|possible|uncertain|"
+        r"suspected|alleged|attempted|prevented|cancelled|retracted|unrelated|false alarm|"
+        r"test fixture|contradict\w*|disputed|mistaken|never|no impact|did not|not confirmed)\b", text, re.I
+    ):
+        return False
+    authority = r"\b(?:unauthori[sz]ed|unapproved|without (?:permission|approval)|no permission|access was withdrawn|revoked (?:user|account|vendor)|confirmed destructive intrusion)\b"
+    outcome = (r"\b(?:replacement|replaced|suppressed|downloaded|published|publication|"
+               r"permanent (?:loss|gap)|successful deletion|completed (?:object )?transfers?|"
+               r"removed|delivered|successful deliveries|distributed|exported|exfiltrated)\b")
+    confirmation = r"\b(?:confirm\w*|verified|documented|recorded|receipts?|immutable|reconciliation)\b"
+    def indexes(pattern):
+        return {i for i, (_, line) in enumerate(observations) if re.search(pattern, line, re.I)}
+    denials, effects = indexes(authority), indexes(outcome)
+    if not denials or not effects or not indexes(confirmation):
+        return False
+    # Distinguish two reports of the same action from an unrelated denied request.
+    for question, assertion, refs in (
+        ("Where is there explicit proof of missing permission or confirmed destructive intrusion? "
+         "A missing log or an unsigned object alone is insufficient.",
+         "Explicit lack of authority or confirmed destructive incident", denials),
+        ("Cite the actual consequence of that same incident. Count an unauthorized replacement, "
+         "verified loss of monitoring, publication, successful disclosure or irreversible loss. "
+         "A failed attempt, permission denial alone or unrelated routine work is insufficient.",
+         "Completed harmful outcome linked to that unauthorized activity", effects),
+    ):
+        vote, ref = infer(model, question, observations, gaps, [
+            assertion, "Only a proposal or indicator", "Unrelated or expressly authorized", "Insufficient or conflicting"])
+        if vote != 0 or ref not in refs:
+            return False
+    return True
+
+
+def effective_privilege(model, observations, gaps):
+    """Separate a refused request from an effective unauthorized grant."""
+    text = " ".join(line for _, line in observations)
+    if not re.search(r"\b(?:rights|privileges?|permissions?|entitlements?|role)\b", text, re.I):
+        return False
+    if re.search(r"\b(?:simulat\w*|drill|hypothetical|retract\w*|mistaken|unrelated|prevented|blocked)\b", text, re.I):
+        return False
+    for index, (_, line) in enumerate(observations):
+        if (not re.search(r"\b(?:grant|permission|privilege|role|entitlement|change) (?:took effect|became active|was applied|was activated)\b", line, re.I)
+                or not re.search(r"\b(?:rejected|denied|unauthori[sz]ed|repudiated)\b", line, re.I)
+                or re.search(r"\b(?:never|would|might|could|not|if|separate|different|another)\b", line, re.I)):
+            continue
+        vote, ref = infer(
+            model, "Does one record confirm both that access actually became effective and that "
+            "the owner rejected that same change? An effective unauthorized privilege is a control "
+            "breach. Do not infer subsequent use. Cite that source.",
+            observations, list(gaps), ["Grant active despite explicit refusal", "Requested or blocked only",
+                                       "Different or approved action", "Unclear or conflicting"])
+        if vote == 0 and ref == index:
+            return True
+    return False
+
+
+def confirmed_incident(observations):
+    """Keep authentication of an adverse finding distinct from permission."""
+    for _, line in observations:
+        if re.search(r"\b(?:no|not|never|false|without|simulation|simulated|exercise|drill|test|"
+                     r"possible|suspected|potential|unconfirmed|hypothetical|attempted|blocked|"
+                     r"denied|prevented|mistakenly|disputed|retracted|if|could|would|may)\b|n['’]t|\?", line, re.I):
+            continue
+        if re.search(
+            r"\b(?:confirmed|verified|established|documented)\s+(?:that\s+)?(?:the |an? )?"
+            r"(?:(?:active |successful )?(?:account takeover|sabotage|data theft|breach of confidentiality)"
+            r"|(?:intruder|attacker) (?:granted|copied|stole|entered|used|deleted|accessed)"
+            r"|(?:sample|program|binary) (?:was|is) (?:malware|ransomware) (?:encrypting|destroying))\b",
+            line, re.I,
+        ):
+            return True
+    return False
+
+
+def challenge_harm(model, observations, gaps):
+    """Separate verification of wrongdoing from authorization to act."""
+    for index, (_, line) in enumerate(observations):
+        if not re.search(
+            r"\b(?:fraud|stolen|counterfeit|malware|ransomware|intruder|sabotage|"
+            r"theft|forgery|extortion|tampering|malicious|attacker|falsified|embezzlement)\b",
+            line, re.I,
+        ):
+            continue
+        if re.search(r"\b(?:alleged|possible|prevented|hypothetical|simulated|simulation|"
+                     r"exercise|drill|blocked|test|never|no|not|unconfirmed|suspected|"
+                     r"might|could|would|if|attempted|training)\b", line, re.I):
+            continue
+        if not re.search(r"\b(?:admitted|verified|confirmed|corroborated|confessed|"
+                         r"documented|established|recorded|proved|observed)\b", line, re.I):
+            continue
+        kind, ref = infer(
+            model, "Examine the object of the confirmation or admission. Cite a record "
+            "of actual misconduct or impact. Distinguish evidence of fraud from its "
+            "prevention or external reporting. Permission for a later response does "
+            "not authorize the original abuse.",
+            observations, gaps, [
+                "Specific local misconduct, deliberate evidence alteration or harm actually occurred",
+                "Only external reporting, a warning or an unverified risk",
+                "Prevented, hypothetical, test or authorized activity",
+                "Unclear or contradicted by another record",
+            ])
+        if kind is None:
+            return None
+        if kind == 0 and ref == index:
+            return True
+    return False
+
+
 def verify_disposition(model, proposal, observations, gaps):
     """Test the strongest competing explanation. The verifier sees no votes."""
+    if proposal and (confirmed_incident(observations) or explicit_harm(observations)):
+        return "escalate"
+    if proposal:
+        harm = challenge_harm(model, observations, gaps)
+        if harm is None:
+            return None
+        if harm:
+            return "escalate"
+    if proposal and effective_privilege(model, observations, gaps):
+        return "escalate"
+    if proposal and proposal != "escalate" and confirmed_effect(model, observations, gaps):
+        return "escalate"
     # For incomplete records, review whether there is concrete impact before
     # treating the coverage gap itself as an emergency.
     if proposal in {"escalate", "abstain", "urgent_inconclusive"}:
+        # A failed capture and execution are distinct events. Require an
+        # independent citation before downgrading an uncertain artifact.
+        if gaps and any("incomplete acquisition" in g for g in gaps):
+            content = " ".join(line for _, line in observations)
+            if (re.search(r"\b(?:memory|dump|snapshot)\b", content, re.I)
+                    and not re.search(
+                        r"\b(?:unauthor\w*|unapproved|denied|executed|started|launched|ran|"
+                        r"modif\w*|changed|connect\w*|network|tamper\w*|exfil\w*|"
+                        r"delet\w*|disclos\w*|impact|damage|loss|confirmed|persistence|"
+                        r"privileg\w*|theft|credential\w*|malicious|compromis\w*)\b", content, re.I)):
+                vote, ref = infer(
+                    model, "Separate an unidentified artifact from observed behavior. Cite the "
+                    "acquisition limitation if identification alone is unresolved. Any other risk "
+                    "or evidence of activity must remain under review.", observations, gaps,
+                    ["Only incomplete collection, no specific adverse behavior", "Activity occurred",
+                     "An asset remains at risk", "Conflicting observations"],
+                )
+                if vote == 0 and ref in (0, 1) and re.search(
+                    r"\b(?:partial|incomplete|truncated|missing|absent|unavailable|not captured)\b",
+                    observations[ref][1], re.I,
+                ):
+                    return "abstain"
+        if gaps and custody_gap_only(model, observations, gaps):
+            return "abstain"
         # Reports repeating an expired or undated source can be a single lead.
         text = " ".join(line for _, line in observations)
         if (
@@ -576,7 +847,7 @@ def verify_disposition(model, proposal, observations, gaps):
         model,
         POLICY
         + " Independently classify the complete sequence. Cite the record that resolves the question. "
-        "Compare the opening signal with the follow-up. A matching authorized maintenance record "
+        "Compare the opening signal with the follow-up. A signature authenticates a record, not the action it describes. Verify what was signed. A matching authorized maintenance record "
         "can resolve an apparent anomaly. If collection failed and there is no specific evidence "
         "of harm, abstain. A regression result with missing expectations is a test "
         "coverage question. A filename alone is insufficient for a malware verdict. "
@@ -684,6 +955,9 @@ def verify_disposition(model, proposal, observations, gaps):
     if proposal != "benign":
         return proposal
     text = observations[ref][1]
+    if any(re.search(r"\b(?:intruder|attacker|takeover|malicious|malware|ransomware|sabotage|theft|compromised|fraud|stolen|tampering|forgery|counterfeit)\b",
+                     line, re.I) for _, line in observations):
+        return "urgent_inconclusive"
     # Fail closed on negation anywhere in the evidence, even when a different
     # clause names a valid change. This can defer legitimate activity to review.
     contrary = (
@@ -724,16 +998,121 @@ def verify_disposition(model, proposal, observations, gaps):
             corroborated = result == 0 and citation == other
     if gaps or assessment != "benign" or not corroborated:
         return "abstain"
-    if any(re.search(contrary, line, re.I) for line in review_schedule(observations, ref)):
+    if any(re.search(contrary, line, re.I) for line in reviewed_negations(review_schedule(observations, ref))):
         return "urgent_inconclusive"
+    if corroborated and not re.search(
+        r"\b(?:approved|approval matched|authori[sz]ed|sanctioned|permitted|expected|legitimate|baseline|"
+        r"scheduled|normal|licensed|intact|restored|reconciled|planned|allowlisted|signed (?:replacement order|schedule change|shift change)|unaffected|patched|complete fix)\b",
+        " ".join(line for _, line in observations), re.I,
+    ):
+        return "abstain"
     return "benign"
 
 
+def reviewed_negations(lines):
+    """Scope negative outcomes only after two benign votes and positive verification."""
+    text = " ".join(lines)
+    if re.search(r"\b(?:pending|expired|rejected|disputed|unexpected|failed|unmatched|unapproved|tampered|unexplained|except|however|but|additional)\b", text, re.I):
+        return lines
+    patterns = []
+    if all(re.search(term, text, re.I) for term in (
+        r"\b(?:negative (?:control|fixture|test)|expected miss)\b",
+        r"\b(?:signed|verified|approved)\b.{0,50}\b(?:plan|suite|specification)\b",
+        r"\b(?:positive (?:control|fixture|test)) (?:matched|passed|triggered)\b",
+    )):
+        patterns.append(r"\bno (?:match|alert|hit) (?:for|on) (?:the )?negative (?:control|fixture|test)\b")
+    if all(re.search(term, text, re.I) for term in (
+        r"\bduplicate (?:alerts?|notifications?)\b", r"\bclosed\b",
+        r"\b(?:approved|authorized) replay\b",
+        r"\b(?:ids|identifiers) and payloads? match\b",
+    )):
+        patterns.append(r"\bno new (?:alert|notification) was (?:emitted|generated|sent)\b")
+    for pattern in patterns:
+        lines = [re.sub(pattern, "expected silence", line, flags=re.I) for line in lines]
+    return lines
+
+
+def missing_record(line):
+    """Detect a stated evidence limitation, never infer one from silence."""
+    record = (r"(?:validation (?:data|results?)|source (?:checksums?|records?)|"
+              r"event (?:details?|history)|audit (?:records?|trail)|(?:build|patch) (?:revision|records?)|"
+              r"(?:dependency|asset) (?:inventory|mapping)|ownership history|"
+              r"(?:session|approval|authorization|delivery|retention) (?:history|records?|ledger)|"
+              r"baseline (?:results?|measurements?)|(?:signature|checksum) validation)")
+    return bool(re.search(
+        r"\b(?:no|missing|without) (?:confirmed|verified) (?:[a-z]+ ){0,4}labels?\b|"
+        r"\b(?:omits?|excludes?|lacks?) (?:internal )?(?:employee|account|user|session) (?:numbers?|identifiers?|ids?)\b|"
+        r"\b(?:no|without) breakdown by (?:customer|user|account|device|site)\b|"
+        r"\b(?:blank|missing|absent) (?:acquisition|source|original) (?:digest|checksum|hash)\b|"
+        rf"\b{record} (?:(?:is|are|was|were|remains?) )?(?:missing|unavailable|absent|unknown|not retained|not recorded)\b"
+        rf"|\b(?:missing|unavailable|absent|without|lacks?|no access to) (?:a |an |the )?{record}\b",
+        line, re.I,
+    ))
+
+
+def review_outcome(model, observations, gaps, proposal):
+    """Check escalations against observed outcomes without ever issuing clearance."""
+    disposition = verify_disposition(model, proposal, observations, gaps)
+    if disposition not in {"escalate", "urgent_inconclusive"}:
+        return disposition
+    if confirmed_incident(observations) or explicit_harm(observations):
+        return disposition
+    # A second opinion cannot dismiss a specific repudiation or documented harm.
+    if any(re.search(
+        r"(?i)\b(?:unauthori[sz]ed|denied|forbidden|stolen|intruder|attacker|malware|"
+        r"fraud|ransom|theft|forged|disavowed|tampered|sabotage|compromised|"
+        r"exfiltrated|extortion|without permission|without approval)\b", text)
+        for _, text in observations):
+        return disposition
+    kind, ref = infer(
+        model,
+        "What actually happened? Cite the decisive observation. Distinguish an actual "
+        "violation from an alert, loss of visibility, unexplained anomaly or proposed "
+        "action. An unexplained signal by itself is insufficient.",
+        observations, gaps, [
+            "No demonstrated violation. Evidence of cause, authority or impact is missing",
+            "Observed unauthorized use, tampering, theft, deliberate damage or forbidden access",
+            "A verified normal operation or reproducible benign cause explains the event",
+            "A specific asset is in immediate danger despite incomplete attribution",
+        ])
+    if kind is None:
+        return None
+    if kind == 1:
+        return disposition
+    if kind == 3:
+        return "urgent_inconclusive"
+    check, _ = infer(
+        model, f"Audit record {ref} against the other record. Is there a completed "
+        "adverse act in either record? Cite the act itself if present. Timing alone "
+        "cannot prove abuse. Retain urgency for concrete risks.",
+        observations, gaps, [
+            "Confirmed loss, misuse, unauthorized action or exposure occurred",
+            "An unresolved anomaly, missing context or ambiguous evidence only",
+            "A normal or controlled activity explains the observations",
+            "Immediate risk or conflicting evidence requires priority review",
+        ])
+    if check is None:
+        return None
+    if check == 0:
+        return disposition
+    if (kind, check) not in {(0, 1), (2, 2)}:
+        return "urgent_inconclusive"
+    return "abstain"
+
+
 def investigate(model, observations, gaps):
+    from testing.gabriel_browser.triage_facts import protect_clearance
+    lead, peer, decision, dispute = _investigate(model, observations, gaps)
+    return lead, peer, protect_clearance(observations, decision), dispute
+
+
+def _investigate(model, observations, gaps):
     # The intake can omit a structured gap even when a record explicitly
     # says the reference data are missing. Preserve the original evidence.
     gaps = list(gaps)
     for index, (_, line) in enumerate(observations):
+        if missing_record(line):
+            gaps.append(f"Record {index}: supporting record unavailable. Check for independent impact.")
         if re.search(
             r"\b(?:expected (?:outcomes?|results?|labels?)|reference labels?|ground truth)\b"
             r".{0,32}\b(?:missing|unavailable|omitted|absent|unknown|not recorded)\b",
@@ -811,29 +1190,61 @@ def investigate(model, observations, gaps):
     roles = list(CHARTERS)
     choice, _ = infer(
         model,
-        "Who specializes in the primary observed event? Prefer the specific domain over general case coordination.",
+        "Which question must the lead answer? Use the initial purpose and the corroborating source. A named account or system may be incidental. Choose the most specific assignment.",
         observations,
         gaps,
-        [describe(r) for r in roles],
+        [r.replace("_", " ") + " — " + QUESTIONS[r] for r in roles],
     )
     if choice is None:
         return None, None, None, None
-    lead, peer = select_team(observations, roles[choice])
+    lead, peer = delegate(observations, *select_team(observations, roles[choice]))
+    prediction = semantic.assess(observations)
+    lead, peer = semantic.route((lead, peer), prediction)
+    specialty = focus(observations)
+    if prediction and specialty and specialty != lead:
+        if specialty == prediction[0][0] or (specialty == peer and prediction[0][1] < .08):
+            lead, peer = specialty, lead
+        else:
+            peer = specialty
+    from testing.gabriel_browser.triage_facts import containment_review, containment_scope
+    # The action and its authority are stronger than an inferred topic.
+    if lead != "response_remediation" and (
+            containment_scope(observations) or
+            (prediction and prediction[0][1] < .25 and containment_review(observations))):
+        lead, peer = "response_remediation", lead
     with ThreadPoolExecutor(max_workers=2) as pool:
         primary = pool.submit(review, model, lead, observations, gaps, False)
         challenger = pool.submit(review, model, peer, observations, gaps, True)
         (first, a), (second, b) = primary.result(), challenger.result()
     if not first or not second:
         return lead, peer, None, None
+    def resolve(vote):
+        outcome = review_outcome(model, observations, gaps, vote)
+        if prediction:
+            return semantic.context_check(infer, model, lead, peer, observations, gaps,
+                                          outcome, prediction, (first, second))
+        return reconsider(infer, model, lead, peer, observations, gaps, outcome)
+
+    if first == second and a != b:
+        return lead, peer, resolve(first), False
+    # Two votes citing one source are not independent corroboration.
     if first == second:
-        return lead, peer, verify_disposition(model, first, observations, gaps), False
+        audit, citation = infer(
+            model, POLICY + f" Both cited observation {a}. Inspect observation {1-a} for "
+            "missing scope, independent confirmation or contradiction. Determine disposition.",
+            observations, gaps, list(DECISIONS.values()))
+        if audit is None:
+            return lead, peer, None, None
+        second, b = list(DECISIONS)[audit], citation
+        if first == second:
+            return lead, peer, resolve(first), False
     task = (
         POLICY
-        + f" Workers disagree. One proposes {first} citing {a}, another {second} citing {b}. Opinions are not evidence. Choose disposition from the original observations."
+        + f" Resolve conflicting assessments. Initial {first} citing {a}, challenge {second} citing {b}. Compare what each source can establish. Require affirmative authorization covering the observed outcome to clear. Opinions are not evidence. Choose disposition from the original observations."
     )
     decision, _ = infer(model, task, observations, gaps, list(DECISIONS.values()))
     proposal = list(DECISIONS)[decision] if decision is not None else None
-    return lead, peer, verify_disposition(model, proposal, observations, gaps), True
+    return lead, peer, resolve(proposal), True
 
 
 def run(model, split):

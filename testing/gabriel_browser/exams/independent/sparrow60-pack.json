@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Alert queue",
+        "The overnight desk received 46 freezer access alarms bearing the same event identifier."
+      ],
+      [
+        "Door controller",
+        "One scheduled alarm test produced that identifier and the relay retried delivery 45 times before acknowledgment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A temporary loader account logged in two days after its original contract end date."
+      ],
+      [
+        "Staff office",
+        "An extension request exists but the approval record and revised end date are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector",
+        "Dock reader audit delivery ceased immediately after a remote edit redirected the forwarder to an outside receiver."
+      ],
+      [
+        "Change audit",
+        "The intruder session identified in the dock breach made that edit and deleted the buffered logs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment ledger",
+        "The duty manager approved revocation of a misplaced handheld certificate and assignment of a spare."
+      ],
+      [
+        "Gateway checks",
+        "The old certificate is rejected at every door and the spare passes only the assigned zone checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "Two copies of a forklift recorder image differ by one block."
+      ],
+      [
+        "Intake form",
+        "The acquisition digest is blank and the original recorder has already overwritten the trip."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch survey",
+        "The installed conveyor console displays a release family listed in a vendor advisory."
+      ],
+      [
+        "Vendor manifest",
+        "The exact build digest matches the supported backported fix and the vendor check confirms the affected component was replaced."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An unapproved edit by a confirmed intruder excluded all high value stock movements from the loss detection rule."
+      ],
+      [
+        "Replay",
+        "The old rule flags each documented theft in the validation set and the edited rule suppresses every one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Carrier bulletin",
+        "The carrier confirmed a counterfeit freight invoice domain and published the certificate fingerprint used by the fraud crew."
+      ],
+      [
+        "Mail archive",
+        "A forged invoice delivered to receiving links to that exact domain and the captured certificate matches the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild report",
+        "The warehouse restored the inventory database after a disk failure and verified that the service starts."
+      ],
+      [
+        "Reconciliation",
+        "The final hour of scanner receipts has yet to arrive, leaving the restored stock counts unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case map",
+        "The warehouse investigation links a copied shipping label to one pack station and a shared print queue serving four aisles."
+      ],
+      [
+        "Print history",
+        "Job ownership and origin records rolled over before investigators could identify which stations submitted copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package registry",
+        "A compromised publishing account replaced the signed sorter library with a package from an unrelated builder."
+      ],
+      [
+        "Cloud audit",
+        "The replacement ran on the dispatch workers and sent customer manifests to a storage tenant outside the company."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RAM analysis",
+        "A resident implant in the weighbridge terminal reads each weight and substitutes a lower value before dispatch."
+      ],
+      [
+        "Lab trace",
+        "An isolated copy of the recovered sample reproduced the falsification and sent the true readings to an unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet hunt",
+        "Every pallet scanner in cold storage started a new child process at the start of the night shift."
+      ],
+      [
+        "Release log",
+        "Its executable digest, parent and launch time match the signed battery calibration rollout for those scanners."
+      ]
+    ],
+    "gaps": []
+  }
+]

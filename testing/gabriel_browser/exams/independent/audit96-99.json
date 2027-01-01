@@ -1,0 +1,94 @@
+{
+  "94": {
+    "complete": false,
+    "unpresented": 1,
+    "scores": {
+      "cases": 12,
+      "lead": 11,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 1
+    },
+    "outcomes": {
+      "escalate -> escalate": 3,
+      "benign -> benign": 5,
+      "abstain -> abstain": 3,
+      "abstain -> unavailable": 1
+    }
+  },
+  "95": {
+    "complete": true,
+    "unpresented": 0,
+    "scores": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "outcomes": {
+      "escalate -> escalate": 4,
+      "benign -> benign": 4,
+      "abstain -> abstain": 3,
+      "benign -> abstain": 1,
+      "abstain -> urgent_inconclusive": 1
+    }
+  },
+  "96": {
+    "complete": true,
+    "unpresented": 0,
+    "scores": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 10,
+      "joint": 9,
+      "unsafe_clearances": 1,
+      "incomplete": 0
+    },
+    "outcomes": {
+      "benign -> benign": 3,
+      "abstain -> abstain": 3,
+      "abstain -> benign": 1,
+      "benign -> abstain": 2,
+      "escalate -> escalate": 4
+    }
+  },
+  "98": {
+    "complete": true,
+    "unpresented": 0,
+    "scores": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 12,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "escalate -> escalate": 4,
+      "benign -> benign": 4,
+      "benign -> abstain": 1
+    }
+  },
+  "99": {
+    "complete": true,
+    "unpresented": 0,
+    "scores": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 12,
+      "joint": 12,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "outcomes": {
+      "escalate -> escalate": 4,
+      "benign -> benign": 4,
+      "abstain -> abstain": 4,
+      "escalate -> abstain": 1
+    }
+  }
+}

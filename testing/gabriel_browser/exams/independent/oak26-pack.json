@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Catalog hosting",
+        "A new storage policy grants a second organization access to product photographs."
+      ],
+      [
+        "Agency contract",
+        "The agreement names the photography agency but omits its cloud tenant identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Packing line",
+        "The carton printer displays a version number from the manufacturer's recall list."
+      ],
+      [
+        "Repair certificate",
+        "The manufacturer verified that the fitted board contains the corrected firmware despite the unchanged panel label."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Showroom terminal",
+        "A captured memory image contained a hidden input recorder inside a glaze calculator."
+      ],
+      [
+        "Isolated trial",
+        "The extracted sample captured a planted password and forwarded it to a known criminal collector."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ceramics trade group",
+        "A freight broker's address still appears on a watchlist of pottery auction scams."
+      ],
+      [
+        "Registry review",
+        "The list owner verified reassignment to the broker before the shipment and retired the obsolete listing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Firing supervisor",
+        "Disconnecting the design network would also interrupt the shared cooling display."
+      ],
+      [
+        "Shift binder",
+        "The alternative display is untested and the emergency change request remains unsigned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity drill",
+        "The rebuilt order system initially omitted commissions awaiting artist approval."
+      ],
+      [
+        "Exercise report",
+        "The scheduled second restore loaded those commissions and all twelve trial orders passed reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pricing replay",
+        "A bulk discount rule matched eight changes in one minute but ignored eight across a minute boundary."
+      ],
+      [
+        "Test notes",
+        "The author never specified whether the window should slide or reset on the clock."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pottery works",
+        "The kiln historian shows a sudden drop in temperature samples after midnight."
+      ],
+      [
+        "Collector display",
+        "The retention setting is blank and the buffer counter has stopped updating."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pattern loft",
+        "An image editor spawned an unfamiliar uploader only when unreleased stencil designs were open."
+      ],
+      [
+        "Studio inquiry",
+        "The uploader's operator admitted stealing those designs and produced the matching files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Craft archive",
+        "The evidence receipt places a tablet's arrival before its collection."
+      ],
+      [
+        "Courier log",
+        "Converting the two local times to UTC restores the witnessed sequence and every seal number matches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wholesale desk",
+        "A standing exception dismissed every notice of a change to the clay supplier's bank details."
+      ],
+      [
+        "Fraud inquiry",
+        "The bookkeeper admitted creating that exception to hide the payments she diverted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio inquiry",
+        "Investigators traced the theft of glaze formulas from the apprentice bench to both design rooms before dawn."
+      ],
+      [
+        "Plant review",
+        "The intruder copied recipes from those two rooms alone and left before the first firing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Guild office",
+        "A former treasurer can still approve purchases in the studio portal."
+      ],
+      [
+        "Committee minutes",
+        "The vote on extending her signing authority has no recorded outcome."
+      ]
+    ],
+    "gaps": []
+  }
+]

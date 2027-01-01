@@ -1,0 +1,41 @@
+[
+  {
+    "observations": [
+      [
+        "Order review",
+        "The discount rule stayed silent when a grocer split a bread order across two depots."
+      ],
+      [
+        "Test archive",
+        "The fixtures cover single depots only and the specification omits how to combine orders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch collector",
+        "Delivery of loading bay logs paused for twenty minutes during the morning bread run."
+      ],
+      [
+        "Maintenance record",
+        "The pause matched a scheduled relay restart and every buffered record arrived in sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access journal",
+        "A sales clerk secretly added his own phone as a sign-in factor on the flour buyer\u2019s account."
+      ],
+      [
+        "Buyer interview",
+        "The buyer denied authorizing the enrollment and the clerk admitted using it to impersonate her."
+      ]
+    ],
+    "gaps": []
+  }
+]

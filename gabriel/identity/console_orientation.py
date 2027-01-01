@@ -14,8 +14,8 @@ from gabriel.identity.browser_navigation import readonly_page
 from gabriel.identity.browser_sessions import VERSION as BROWSER_VERSION, checked_page_url
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 
-RUN_PREFIX = 'Local browser review / '
-VERSION = 'gabriel-console-orientation-v2'
+from gabriel.identity.orientation_schema import RUN_PREFIX, VERSION
+
 DISCOVERY_KEYS = frozenset({'title','headings','links','identification','coverage'})
 MAX_LINKS = 100
 MAX_CANDIDATES = 20
@@ -189,28 +189,33 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
         comparisons = []
         referrals = []
         operations = set()
+        peer_questions = {}
         pages = {}
         case_questions = None
-        prior_permissions = False
-        if room is not None and remember:
-            prior_permissions=service._case(conn,p,case_id)["purpose"]!="performance_test"
+        # The stored purpose is authoritative even when a caller requests
+        # replay. Coverage gaps can influence model choices just like findings.
+        prior_permissions = (
+            room is not None and remember is True
+            and service._case(conn, p, case_id)["purpose"] == "investigation"
+        )
+        if prior_permissions:
             from gabriel.identity.browser_review import previous_gaps
-            if prior_permissions:
-                from gabriel.identity.specialist_followups import CaseQuestions
-                case_questions = CaseQuestions(case_id)
+            from gabriel.identity.specialist_followups import CaseQuestions
+            case_questions = CaseQuestions(case_id)
             prior = previous_gaps(
                 service,
                 conn,
                 p,
                 case_id,
                 room.run_id,
-                pending=pending if prior_permissions else None,
-                unvisited=unvisited if prior_permissions else None,
-                comparisons=comparisons if prior_permissions else None,
-                operations=operations if prior_permissions else None,
-                pages=pages if prior_permissions else None,
+                pending=pending,
+                unvisited=unvisited,
+                comparisons=comparisons,
+                operations=operations,
+                peer_questions=peer_questions,
+                pages=pages,
                 case_questions=case_questions,
-                referrals=referrals if prior_permissions and room.reviews else None,
+                referrals=referrals if room.reviews else None,
             )
             if pages:
                 from gabriel.identity.route_learning import apply_page_hints
@@ -218,13 +223,16 @@ def _process(service,human,peer,context,observation_id,snapshot,*,room,remember)
             pending.extend(role for role in unvisited if role not in pending)
         else:
             prior=[]
-    if room is not None and (room.queue or comparisons or operations or (case_questions and any(case_questions.pages.values()))):
+    if room is not None and (room.queue or comparisons or operations or peer_questions or (case_questions and any(case_questions.pages.values()))):
         from gabriel.identity.cases import iso
         lessons=[]
-        if room.queue and remember and prior_permissions:
+        refresh_lessons=None
+        if room.queue and prior_permissions:
             from gabriel.identity.route_learning import examples
-            lessons=examples(service.retrieve_memory(human,case_id),case_id)
-        value["supervision"]=room.plan(case_id,prior,case_questions=case_questions,pending=pending,comparisons=comparisons,referrals=referrals,operations=operations,lessons=lessons,lease=str(lease["id"]),evidence=str(parent_id),
+            def refresh_lessons():
+                return examples(service.retrieve_memory(human,case_id),case_id)
+            lessons=refresh_lessons()
+        value["supervision"]=room.plan(case_id,prior,case_questions=case_questions,pending=pending,comparisons=comparisons,referrals=referrals,operations=operations,peer_questions=peer_questions,lessons=lessons,refresh_lessons=refresh_lessons,lease=str(lease["id"]),evidence=str(parent_id),
             digest=artifact["digest"],when=iso(observation["observed_at"]).replace("+00:00","Z"),
             content=verified.decode("utf-8"),orientation=value,survey=snapshot)
         with connection(service._dsn) as conn:

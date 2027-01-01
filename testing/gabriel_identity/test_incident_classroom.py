@@ -110,6 +110,9 @@ def test_cohorts_have_distinct_openers_and_full_coverage():
 
 @pytest.mark.parametrize("role", lab.CHARTERS)
 def test_unanimous_unsafe_clearance_blocked(monkeypatch, role):
+    # Exercise every forced lead. The optional encoder redirects this same
+    # permission dispute to Identity, covered separately with routing enabled.
+    monkeypatch.delenv("GABRIEL_CLASSROOM_ENCODER", raising=False)
     votes = []
 
     def fake(model, context, observations, gaps, options):
@@ -125,7 +128,8 @@ def test_unanimous_unsafe_clearance_blocked(monkeypatch, role):
     ]
     assigned, peer, result, conflict = lab.investigate("local", rows, [])
     assert assigned == role and peer != role
-    assert votes == [13, 4, 4, 4]
+    # Identical citations add a second-source audit before final verification.
+    assert votes == [13, 4, 4, 4, 4]
     assert not conflict and result == "urgent_inconclusive"
 
 

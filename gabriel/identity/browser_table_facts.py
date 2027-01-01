@@ -267,6 +267,11 @@ def event_header(cells):
         name = cell.replace(" ", "_")
         names.append(EVENT_COLUMNS.get(name, name))
     required = {"host", "event_time", "category", "outcome"}
+    if "destination_port" in names:
+        fixed = required | {"destination_port", "account", "logon_id"}
+        if len(names) == len(fixed) + 1 and set(names) in (fixed | {"source_host"}, fixed | {"destination_host"}):
+            return names
+        return None
     if "operation_id" in names:
         required |= {"account", "operation_id"}
         if "authorized" in names:
@@ -425,7 +430,7 @@ def event_questions(samples):
     return questions
 
 
-def provisional_tables(case, evidence, content, when):
+def provisional_tables(case, evidence, content, when, *, anonymous_number=None):
     """Infer only anonymous columns. Keep each hypothesis local to one table."""
     from itertools import permutations
     from hashlib import sha256
@@ -515,9 +520,9 @@ def provisional_tables(case, evidence, content, when):
         description = ", ".join(
             f"{i} as {label.replace('_',' ')}"
             for i, label in enumerate(labels, 1)
-            if names[i - 1] in unknown
+            if anonymous_number or names[i - 1] in unknown
         )
-        note = f"Table {number} · Inferred columns {description}. Verify the field definitions."
+        note = f"Table {anonymous_number or number} · Inferred columns {description}. Verify the field definitions."
         for event in events:
             event["inference"] = note
         remaining -= len(events)

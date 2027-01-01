@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Playout relay",
+        "The last audit event from studio B carries sequence 3461 while its encoder counter reads 3588."
+      ],
+      [
+        "Collector diagnostics",
+        "The relay stopped publishing queue depth before the counters diverged and no delivery acknowledgments survive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Editing suite monitor",
+        "An unusual indexing process started under the sound mixer only when the visiting producer opened a project."
+      ],
+      [
+        "Baseline catalog",
+        "The project format appears nowhere else in the fleet and the parent command line was not retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcast SOC",
+        "Eighteen priority notices about schedule edits share correlation_id=ST93 across regional channels."
+      ],
+      [
+        "Editorial console",
+        "An authorized nationwide bulletin replaced one slot on all eighteen channels and the alert group matches that distribution list exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Post-restore review",
+        "Fraudulent sponsor substitutions returned in the rebuilt advertising scheduler after both failovers."
+      ],
+      [
+        "Airtime ledger",
+        "The same fraudster redirected a fresh spot purchased after the second restoration and collected the payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The unreleased video export query excluded every asset with a blank premiere date."
+      ],
+      [
+        "Rights investigation",
+        "The thief published three stolen episodes with premiere_date=null and the replay missed all three."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory inspection",
+        "The studio effects host generated private executable pages while processing a color transition."
+      ],
+      [
+        "Reference capture",
+        "The signed shader compiler emitted byte-identical pages for the same transition on an isolated reference workstation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcaster exchange",
+        "A documented media extortion group controlled screeners-desk.invalid during its awards campaign."
+      ],
+      [
+        "Hosting disclosure",
+        "The provider linked that exact domain to the group's sale of the station's stolen preview cuts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition manifest",
+        "The captured newsroom disk image is smaller than the source device and its journal lists 812 skipped blocks."
+      ],
+      [
+        "Examiner worksheet",
+        "All skipped blocks were verified zero ranges and the expanded image digest matches the signed source digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Newsroom audit",
+        "A hijacked editor session altered captions on feed E2 at 17:05 UTC and reached feed W6 at 17:09 UTC."
+      ],
+      [
+        "Transmission journal",
+        "The intruder's last caption aired at 17:12 UTC and the six forged lines appeared only on those feeds."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Encoder inventory",
+        "The satellite caption appliance reports family C7 without its installed maintenance revision."
+      ],
+      [
+        "Supplier advisory",
+        "The correction applies only through revision 12 and the service record does not identify the fitted board release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcast control",
+        "Isolating the disputed graphics server would also interrupt emergency text overlays on multiplex 4."
+      ],
+      [
+        "Change record",
+        "The standby overlay path has no test result and the duty controller has yet to authorize disconnection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access console",
+        "A freelance producer received temporary publishing rights on the election channel under grant P71."
+      ],
+      [
+        "Duty roster",
+        "The signed relief assignment covers that channel and the permission expired automatically at the end of the shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud policy journal",
+        "An unauthorized external tenant acquired read rights over the private interview archive through policy change K18."
+      ],
+      [
+        "Storage records",
+        "That tenant downloaded 24 unpublished interviews and the extortionist returned excerpts bearing the tenant's unique watermark."
+      ]
+    ],
+    "gaps": []
+  }
+]

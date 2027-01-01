@@ -1,0 +1,142 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 35,
+    "strict": 30,
+    "joint": 26,
+    "unsafe_clearances": 1,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 2,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 2,
+    "incident_scoping": 1,
+    "malware_memory_exploit": 1,
+    "recovery_learning": 3,
+    "response_remediation": 2,
+    "telemetry_health": 1,
+    "threat_hunting": 0,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "abstain -> abstain": 11,
+    "escalate -> escalate": 9,
+    "benign -> benign": 10,
+    "escalate -> urgent_inconclusive": 3,
+    "benign -> escalate": 1,
+    "escalate -> benign": 1,
+    "benign -> abstain": 2,
+    "abstain -> urgent_inconclusive": 1,
+    "abstain -> escalate": 1
+  },
+  "errors": [
+    {
+      "pack": "ink5",
+      "position": 3,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "ink5",
+      "position": 5,
+      "expected": "threat_hunting",
+      "assigned": "malware_memory_exploit",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "ink5",
+      "position": 11,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "escalate"
+    },
+    {
+      "pack": "ink5",
+      "position": 12,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "benign"
+    },
+    {
+      "pack": "reed5",
+      "position": 0,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "reed5",
+      "position": 3,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "reed5",
+      "position": 6,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "reed5",
+      "position": 8,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "birch5",
+      "position": 2,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "birch5",
+      "position": 3,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "birch5",
+      "position": 4,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "birch5",
+      "position": 5,
+      "expected": "malware_memory_exploit",
+      "assigned": "dfir_evidence",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "birch5",
+      "position": 12,
+      "expected": "incident_scoping",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    }
+  ]
+}

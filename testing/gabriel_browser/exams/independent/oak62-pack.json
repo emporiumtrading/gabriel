@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Route review",
+        "Two regional depots reported altered delivery destinations on the same day."
+      ],
+      [
+        "Case notes",
+        "Neither depot retained the original manifest or edit history needed to establish when the changes began or which shipments were affected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A sample resident in the driver's check-in tablet held a sequence of volunteers' private messages unrelated to dispatch."
+      ],
+      [
+        "Lab report",
+        "The recovered program secretly recorded and transmitted test messages to an unrelated recipient during controlled review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account log",
+        "A relief driver signed in to the dispatch portal from a shared depot tablet after the usual shift ended."
+      ],
+      [
+        "Staff directory",
+        "The temporary assignment end date and the tablet's session owner are both unrecorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release review",
+        "The cloud inventory service deployed a counterfeit barcode module in place of the supplier's approved package."
+      ],
+      [
+        "Provider report",
+        "The substituted module forwarded donor records to an unauthorized party and the supplier confirmed it never published that build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint survey",
+        "A rarely seen child process beneath the warehouse scanner app opens every inventory file just before dawn."
+      ],
+      [
+        "Shift notebook",
+        "The warehouse team reproduced the process tree and file reads with the approved nightly stock reconciliation utility on a clean scanner."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit health",
+        "The food bank's cold storage gateway lost sixty days of temperature audit history when retention changed to one hour."
+      ],
+      [
+        "Review board",
+        "A contractor admitted shortening retention without authorization to conceal spoiled inventory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intake book",
+        "An investigator received two copies of a disputed donation ledger, each bearing a different creation date."
+      ],
+      [
+        "Evidence register",
+        "Neither copy has a recorded acquisition time, source device or signed transfer receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Version report",
+        "The routing appliance appeared on a list of systems potentially affected by a fleet scheduling defect."
+      ],
+      [
+        "Maintenance record",
+        "The installed release is newer than the last affected build and the supplier verified the fix on this appliance."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud exchange",
+        "A regional food charity network confirmed a criminal campaign soliciting false fuel reimbursements using a distinctive reply domain."
+      ],
+      [
+        "Partner report",
+        "A forged request received here used that exact domain and the purported carrier confirmed someone impersonated its dispatcher."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule audit",
+        "A former analyst admitted secretly changing the matching condition for duplicate voucher redemptions to exclude their own depot."
+      ],
+      [
+        "Fixture replay",
+        "The revised detector missed the analyst's confirmed fraudulent redemptions while the original detector identified every one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration log",
+        "The allocation service restarted after a rebuild following duplicate food box assignments."
+      ],
+      [
+        "Follow-up sheet",
+        "No reconciliation with the signed recipient list or repeat assignment checks have been completed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity desk",
+        "An operator blocked traffic from the west packing line and transferred label printing to the east line."
+      ],
+      [
+        "Incident order",
+        "The authorized containment plan specified both actions and supervisors verified uninterrupted chilled parcel dispatch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch queue",
+        "The escalation desk downgraded a loading dock breach page while the bay was open."
+      ],
+      [
+        "Duty record",
+        "The verified drill identifier matched the approved exception and the downgrade followed the drill procedure within its time window."
+      ]
+    ],
+    "gaps": []
+  }
+]

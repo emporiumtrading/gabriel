@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "Two portable copies of the comparator journal arrived under the same exhibit number. The receiving clerk recorded the digest of only one and did not record its carrier serial."
+      ],
+      [
+        "Courier handoff slips",
+        "Both carriers were handed over together. Neither slip identifies which carrier came directly from the comparator, leaving the origin of the registered copy unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sector indicator notice",
+        "A notice associates a hostname once used for vibration reports with an impersonation campaign. The notice gives neither a first-seen date nor a last-seen date."
+      ],
+      [
+        "Hosting provider history",
+        "The provider confirms the name changed customers twice that year. Its historical record cannot establish which customer held it when the campaign was observed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pressure rack service bulletin",
+        "The vendor lists rack firmware 6.2 with the legacy report reader fitted as affected. The scanner flagged rack Elm solely from its cabinet model."
+      ],
+      [
+        "Independent rack inspection",
+        "The service engineer read firmware 7.1 directly from Elm and verified the replacement report reader's part number. That combination is listed as corrected in the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bridge logger status",
+        "The acoustic calibrator event collector has a blank stretch between two spool segments. Its sequence counter resets at each segment, so it cannot show how many events crossed the boundary."
+      ],
+      [
+        "Receiver delivery ledger",
+        "The receiving service retained only per-day byte totals for that shift. Those totals cannot establish which minutes of bench activity reached the archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation request",
+        "Operations drafted a request to disconnect the dew-point reference cabinet from its service segment. The request names two candidate switch ports and is still awaiting target confirmation."
+      ],
+      [
+        "Utilities dependency register",
+        "The facilities register says one candidate port also serves the humidity reference used by a second bench. Its drawing predates the move and the current cabling has not been verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule regression worksheet",
+        "In the flow standard simulator, the out-of-tolerance rule fired once on the first value above the inclusive acceptance band and stayed quiet on the value exactly at its upper limit."
+      ],
+      [
+        "Approved calibration specification",
+        "The metrology engineer's signed acceptance table classifies the upper limit as passing and the next representable value as failing. Both observed rule outcomes match the table."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture worksheet",
+        "The unfamiliar executable pages in the balance calibrator's memory image match the approved load-cell diagnostic module byte for byte, including its relocation map."
+      ],
+      [
+        "Service technician log",
+        "The technician recorded starting that exact diagnostic build on the balance for its annual service. Its recorded exit coincides with the pages disappearing from the follow-up capture."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Certificate signing audit",
+        "The departed contractor's principal received signing privileges after offboarding and used them to issue a torque certificate that afternoon."
+      ],
+      [
+        "Credential authority record",
+        "The credential owner confirmed the contractor's grant ended at departure, repudiated its subsequent reinstatement and revoked the certificate bearing the new signature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Torque ledger restore report",
+        "After the spindle lab rebuilt its certificate ledger, the verifier compared every restored certificate and revocation against the sealed end-of-shift copy. All matched."
+      ],
+      [
+        "Metrology acceptance sheet",
+        "The quality officer rescanned the last revoked certificate and the next valid one on the rebuilt service. Both returned the expected status, and she signed the return to service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gauge archive comparison",
+        "Altered uncertainty values first appear on the east pressure bench at 09:18 and last appear on the west bench at 09:42. Five customer certificates across those two benches differ from their issued copies."
+      ],
+      [
+        "Quality office casebook",
+        "All five certificate holders confirmed their issued values. The issuing authority rejected every amendment in that interval as unauthorized and found the third bench's certificates intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted release inventory",
+        "The component inventory taken from the deployed optical bench image includes an unlisted certificate exporter. The staged image recorded for release contains no such component."
+      ],
+      [
+        "Release authority review",
+        "The build owner compared the deployed exporter with the sealed release contents, rejected the addition as unauthorized, and verified its output contained customer certificates in an outside storage project."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shift alarm inbox",
+        "The page that reopened the gauge room ticket carries the same occurrence ID, payload and event time as the resolved training alarm."
+      ],
+      [
+        "Paging service delivery history",
+        "The provider recorded a delayed retry of that occurrence after shift handover. Both deliveries point to the same acknowledged training event."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process survey",
+        "Across three night shifts an unfamiliar utility followed the reference-thermometer reader and rewrote its result files. Ordinary shift traces show the reader ending without a child process."
+      ],
+      [
+        "Bench supervisor comparison",
+        "The supervisor compared the rewritten results to independent instrument printouts, confirmed readings had been falsified, and denied authorizing the utility on any of those shifts."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1083,3 +1083,1032 @@ When same-case replay is enabled outside performance tests, the Workbench recons
 Live specialist signals take precedence over generic navigation preferences. Existing active comparisons, conflicts and referrals keep their own routing. The index cannot supply a URL, open a browser or authorize a visit. The report labels a resumed question and cites the new capture only. No new database table or model weight update is involved.
 
 Run `python3 -B -m testing.gabriel_browser.case_recall_probe` for generated controls covering the 19 alert and 19 telemetry checks plus direct ownership for all 13 roles. The [on-device selection trial](../../testing/gabriel_browser/exams/device_followups/case-recall.json) used `python3 -B -m testing.gabriel_browser.case_recall_mac /path/to/local/model-runner`. The first 13 trials tested the same priority rule across different competing specialists. In five pairs the model changed leads when the alert changed from open to unknown while a current unauthorized observation remained. These tests exercise decision code with simulated prior hints. The database replay path and Workbench rendering require the separate integration suite.
+
+### Offline case loop on macOS
+
+The [exercise](../../testing/gabriel_browser/offline_case_loop.py) uses the actual case room, threaded local specialist workers, route ordering, evidence summaries and text and HTML renderers. It presents two generated menus in alternating turns. Only the selected page is revealed on each turn. The generator randomizes route order, identifiers, timestamps, sizes and evidence placement. Each menu is finite and the exercise continues until it is exhausted. The model can prioritize views but cannot authorize an extra page or decide when the exercise ends. Neither the case labels nor the scoring rubric are sent to the model.
+
+The [recorded run](../../testing/gabriel_browser/exams/local-room/results.json) covers [conflicting receipts](../../testing/gabriel_browser/exams/local-room/case-0.txt), [denied transfer permission](../../testing/gabriel_browser/exams/local-room/case-1.txt) and [approved transfer permission](../../testing/gabriel_browser/exams/local-room/case-2.txt). The operation itself was approved in all three. The model recommended reconciliation, escalation and scope verification respectively. Separate cloud, recovery and intelligence concerns remained visible. Every case ran at least one evidence-backed check for each of the 13 roles. A separate rules-only run varied the same three patterns ten times, covering 540 generated views. These are development controls, not an independent incident qualification.
+
+Run `python3 -B -m testing.gabriel_browser.offline_case_loop` from the repository with the local Python dependencies available. Supply `--model` with a local model runner and `--reports` with a new directory to exercise the device queue and save reports. The trial used Python 3.12, simulated captures and the Mac model directly. It does not exercise the live extension, database, Docker Hermes transport or remote providers. The normal Docker gates remain separate.
+
+### Two-tab Chromium discovery exercise
+
+Run `python3 -B -m testing.gabriel_browser.nested_case_loop --chromium PATH` with Playwright installed. Add `--model RUNNER` to use the local supervisor queue. Repeat with `--negative` for near matches. Use Python with assertions enabled. Each run generates new data and link placement. The browser context intercepts requests locally and serves generated pages and four extension modules. It blocks service workers and aborts other requests.
+
+Each tab starts at an overview with six collapsed native disclosures, including a nested menu. Children reveal additional links and duplicates. The exercise checks page coverage, duplicate visits, all thirteen roles, timeline length, case disposition and identifier disclosure in both report formats. A menu containing an update button must stay closed. Offsite and delete links must not enter the route plan. The extension now attempts up to 24 eligible disclosures per inspected document. Existing session expiry, document checks and approved destination limits still apply. Custom scripted menus remain out of scope.
+
+The [trial records](../../testing/gabriel_browser/exams/local-room/nested-results.json) include the original three-disclosure failure. The comparison runs randomize layout independently. The negative controls replace one identifier at a time. An unrelated trace must remove the first three steps, an unrelated receiver must leave delivery unconfirmed, and a conflicting permission binding must prevent escalation based on that denial. A missing model opinion can be intentional when minimized data cannot express the mismatch. Such decisions belong to the evidence rules.
+
+These exercises call production DOM inspection, collection and ordering helpers from generated pages. A local driver alternates tabs and supplies the captures to the case room. The driver substitutes for extension installation, authenticated messaging, session persistence and grant enforcement. No real console, Docker database or remote provider participates. The model selects among constrained options. Passing these generated variations does not demonstrate general incident discovery or model weight training.
+
+### Measuring the contribution of specialist reviews
+
+Use the Chromium exercise above with `--model RUNNER --compare REVIEWER --condition denied`. The reviewer is the structured Mac executable compiled from `tooling/scripts/gabriel_local_reviewer.swift`. Repeat with `approved` and `disputed`. Each comparison creates one generated site, then reuses the identical pages in fresh contexts and case rooms for three passes.
+
+1. Evidence rules and local specialist checks run without either model queue.
+2. The local supervisor chooses among eligible priorities and recommends a disposition.
+3. The supervisor and separate specialist reviewer both run. The driver waits after each capture for outstanding reviews, challenges, inquiries and handoffs. It refreshes the same tab's route order before proceeding.
+
+The review count includes roles that produced a valid response during the run. A returned check does not establish that a question was resolved. The live report records unsupported returns explicitly. Saved reports can reconstruct only assignments retained with capture metadata. They recheck evidence for a matching subject and tell the reader when the surviving records cannot support a match. Run `python3 -B -m testing.gabriel_browser.question_replay_controls` to verify matching, unrelated and withdrawn alert evidence.
+
+Compare visit order and the first view with the final disposition in [the paired trials](../../testing/gabriel_browser/exams/local-room/paired-results.json). The position is a count of views, not wall time. The model may add latency. Agreement between the next page and a selected lead does not establish the reason for every navigation decision. Outstanding questions can change the order. Site structure and data vary across conditions, so comparisons are meaningful only within each set of three passes.
+
+### Looking back across the open case
+
+The local case room can now send a previously checked view to the challenge reviewer when a fresh specialist question arrives. The sender's original citations must still support the question. The receiving specialist must have checked a separate view on the same unambiguous subject. That view must add an observation. When both sides contain alert records with a known source pair, the host and alert identifier must agree. The comparison uses internal case identifiers. Only fixed categories and check names go to the challenge reviewer.
+
+A retained result is a lead for review. It does not count as a new page visit, settle the question or authorize another destination. The room rechecks these links when the next capture arrives and when tab priorities refresh. Replacing a cited page can withdraw the result and its challenge. Run `python3 -B -m testing.gabriel_browser.retained_case_controls` for the matching checks and the delayed response and withdrawal exercise. That exercise supplies controlled queue replies.
+
+The [new trials](../../testing/gabriel_browser/exams/local-room/retained-results.json) use the on-device model instead. Run the comparison with `--condition access` for a mixed access and telemetry case or `--condition denied` for a transfer regression. The access case includes an unauthorized MFA change and an unrelated authorized grant. A correct result escalates the concern without constructing a transfer. Source and return numbers refer to selected views in capture order. A retained row is a separate comparison, so follow-up counts across releases do not directly measure improvement. A check on a view is not proof of the answer to a specialist's question.
+
+A [further access case](../../testing/gabriel_browser/exams/local-room/access-report-check.json) exercised the revised text and HTML labels. It selected prompt review on view 5 with the team, view 11 with the supervisor and view 17 with rules alone. All passes continued through the 18 views. The team recorded nine follow-ups and seven had a check. This comparison is for one randomized layout. The earlier access trial reached prompt review at the same position in all three passes.
+
+### Independent authorization checks on a disputed timeline
+
+A collision between a process and network event used to discard the authorization checks for both. The case room now assesses a directly recorded success separately if its audit decision matches the operation ID, entity, time, category and complete subject fields. It withholds the disputed ordering. A contradictory execution result on that operation, or a possible unkeyed correction at the same instant in the same activity category, prevents that independent conclusion. Conflicting decisions require reconciliation.
+
+Run `python3 -B -m testing.gabriel_browser.overlap_controls` for nine generated scenarios in both capture orders and a separate case-room restart check. An unresolved conflict can prompt a new authorization question on the exact operation in the same case. Only evidence from the current run can answer it. The restart check transfers the case's unresolved operation keys to a new room in memory. It does not exercise database storage.
+
+The [two Chromium comparisons](../../testing/gabriel_browser/exams/local-room/overlap-results.json) use the existing comparison command with `--condition overlap` and `--condition conflict`. In the overlap trial the team cited views 16 and 9 for escalation and views 17 and 11 for approval verification. In the conflict trial it cited views 18, 10 and 11 to reconcile opposing decisions. These observations preceded the additional unkeyed correction and restart checks. The [timeline regression](../../testing/gabriel_browser/exams/local-room/timeline-regression.json) records the existing timeline_followup exercise with and without a room restart, using the Mac model through the standalone Device adapter. All eight selected the expected first and follow-up roles and withdrew the question after a contradictory observation.
+
+### PostgreSQL recovery and evaluation isolation
+
+The [recovery exercise](../../testing/gabriel_browser/postgres_recovery.py) uses a fresh, temporary PostgreSQL cluster, a restricted application role and encrypted local evidence. It accepts no existing database address. Run `python3 -B -m testing.gabriel_browser.postgres_recovery` with the identity dependencies and PostgreSQL tools installed. Add `--model RUNNER` for the on-device supervisor. Each pass stops and restarts PostgreSQL twice and starts three application processes. The parent provides generated credentials, the trial key and fixture inputs. It does not pass a case room, previous decisions or an index of outstanding questions into the next process.
+
+The first process records a conflict. The second replays the case, checks current observations against the prior operation, follows one allowed destination using the navigation service and records fresh audit evidence. The model pass requires selection of threat hunting from thirteen shuffled route labels followed by evidence review. The rules-only pass supplies that destination directly. The third process verifies that the fresh decision supersedes the older conflict, the updated report is still accessible and a wrong key fails closed. The original report is also compared byte for byte before and after the fresh approval in the second process.
+
+The [recorded runs](../../testing/gabriel_browser/exams/local-room/postgres-recovery.txt) include an unrelated case, an explicit memory opt-out and a performance test with a deliberately mistaken memory request. Each must remain isolated. The Workbench already disables memory for performance tests. The service now checks the stored case purpose before reading even prior coverage gaps. These runs used generated browser contexts and service calls. They did not exercise an installed extension, the Docker image, an external provider or a live investigation.
+
+### Two tabs through the extension and PostgreSQL
+
+Run `python3 -B -m testing.gabriel_browser.postgres_recovery --chromium "$CHROME_FOR_TESTING" --condition denied` with the PostgreSQL prerequisites above, Playwright and cryptography. For on-device decisions add `--model "$SUPERVISOR" --reviewer "$REVIEWER"` with the compiled local executables. Repeat with `--condition approved` and `--condition disputed`. The parent emits the generated report only after the replay matches. Use a Chrome for Testing build with support for unpacked extensions.
+
+The fixture preauthorizes two generated sites and the loopback gateway in a temporary extension copy. A test worker interface pairs tabs, starts discovery, advances monitoring and stops both connections. The extension selects destinations from discovered links. The driver supplies the initial overviews and blocks unexpected page requests. Two service calls then try to record fresh events with the revoked credentials. Both must fail and leave the histories unchanged. The trial checks the rendered case review and text export, restarts PostgreSQL and opens the same report in a fresh application process without starting a model.
+
+The [results](../../testing/gabriel_browser/exams/local-room/extension-results.json) include one rules-only control and three on-device trials. The [denied transfer report](../../testing/gabriel_browser/exams/local-room/extension-report.txt) shows how the observations support prompt review. The approved case requires verification of scope. Disagreement between records prevents reconstruction of the transfer chain. These cases vary generated identifiers and menu order within known templates. They exercise constrained model judgments and extension navigation. Native permission prompts, independent incident discovery and live platform operation remain unverified.
+
+### Rechecking navigation after evidence changes
+
+The room now requires a matching, current evidence binding before a field verification decision can promote another page. An obsolete decision cannot reorder independent requests for the same role. The extension uses only the first eligible suggestion for the current move. The next page must earn its priority again when the current capture finishes. Routes already visited stay in their slots.
+
+Run `python3 -B -m testing.gabriel_browser.route_revision_controls` and `node testing/gabriel_browser/view_memory.mjs` for the room and extension controls. The room exercise inserts decisions at the ranking boundary to isolate the effect of a changed citation, a missing decision, and completed or withdrawn checks.
+
+The [instrumented extension trials](../../testing/gabriel_browser/exams/local-room/route-revisions.json) use the same browser commands as above. The fixture records the next destination immediately before and after applying guidance. It checks the resulting sequence against browser requests on each tab and checks that every deferred page was visited later. The approved, disputed and denied runs changed 8, 5 and 7 choices respectively. Each run captured 18 distinct views. The extension can revisit unchanged pages during monitoring, so route checks can exceed captures. These are changes from the queue immediately before each decision. Rules and model reviews both supply guidance, and the trials have different randomized layouts. The counts cannot isolate the model's contribution or measure improvement over a matched control.
+
+### Matched browser comparison
+
+Add `--compare-routes` to the browser command with both executables. For each condition, the parent generates the pages once and passes the same content to three separate databases and browser profiles. The first runs local rules, the second adds the supervisor and the third enables the specialist model reviews as well. Local specialist checks remain enabled throughout. The case room records role pairs when a navigation request still matches a live question during authorization. A matched request alone does not establish that a later finding answered it.
+
+In [nine matched runs](../../testing/gabriel_browser/exams/local-room/matched-navigation.json) the team and supervisor differed at 11 of 18 first-visit positions for denied, 5 for disputed and 7 for approved. Compare per-tab visit sequences after removing repeat visits. Across the team runs, eight live questions matched navigation, including two same-role checks and six cross-role requests. Four cross-role requests concerned pages promoted by a queue update. In the denied case, audit moved ahead of assets and the next move returned to assets. The decisions and chain lengths agreed across modes. These comparisons hold page contents fixed but task timing and model responses can vary. They demonstrate navigation differences without establishing an improvement in accuracy or a causal explanation for every move.
+
+### Anonymous activity exports
+
+Run `python3 -B -m testing.gabriel_browser.anonymous_activity` to shuffle field positions, rows, activity order, outcomes and identifiers. Add `--model "$SUPERVISOR"` with the PostgreSQL driver importable to exercise local delegation and withdrawal. The browser restart command also accepts `--condition anonymous`. That fixture adds a second unrelated activity stream to a denied transfer exercise.
+
+The reader considers six anonymous numbered columns with a single host, account and trace, three to 64 rows, distinct event times and at least two activity categories. It reuses the typed activity parser to test competing assignments. Before a timeline can appear, exactly one assignment must match labeled activity on another tab by host, account, trace and at least two distinct times. Outcomes are compared after selection so contradictory records remain visible. No tentative sequence can supply the verified operation path of a transfer. Two tabs may show the same underlying source. Verify the schema and provenance before drawing conclusions.
+
+The [generated trial results](../../testing/gabriel_browser/exams/local-room/anonymous-results.json) include three batches of 24 randomized incidents, each evaluated under 15 evidence configurations. Each batch also exercised one additional local supervisor decision sequence. The [browser report](../../testing/gabriel_browser/exams/local-room/anonymous-report.txt) preserves a four-step provisional sequence separately from the six-step transfer review. The model selects from observed routes. Field interpretation and reconciliation use deterministic checks. These generated variations do not measure performance on an independent platform or an unfamiliar incident family.
+
+### Reciprocal endpoint reports
+
+Run `python3 -B -m testing.gabriel_browser.peer_activity` for 20 generated cases under 16 configurations each and a separate routing test. With the PostgreSQL driver importable, add `--model "$SUPERVISOR"` for three sequential decisions on a new case. That exercise checks the first proposed destination after each observation. It supplies the next observation directly. The browser restart trials with `--condition peers` and `--condition peer-conflict` exercise actual navigation in disposable Chrome.
+
+The reader accepts an eight-column event table containing timestamp, local host, account, local logon ID, category, outcome and a peer host plus destination port. A network event names its destination and a sign-in names its source. Gabriel checks both endpoint names, case-sensitive account label and service port. A candidate requires one successful report on each of two tabs with a strictly positive interval of at most 60 seconds. Local process and file events are considered for 15 minutes before the source observation or after the destination observation on their respective hosts and local sessions. The windows are triage heuristics. A login ID is never used to join hosts. A malformed peer row can withhold links across the current evidence set. Nonmatching tables, concurrent connections and clock skew can leave activity unresolved.
+
+The [matching case](../../testing/gabriel_browser/exams/local-room/peers-report.txt) produced a four-event lead. The [conflicting case](../../testing/gabriel_browser/exams/local-room/peer-conflict-report.txt) withheld the cross-host steps and requested reconciliation. The [run records](../../testing/gabriel_browser/exams/local-room/peer-results.json) distinguish model delegation from rule-based correlation. Both cases received 13 on-device reviews. Only the conflicting browser run recorded endpoint-specific model choices. The separate focused run presented eligible destinations at each stage. These observations establish neither unauthorized access nor independent verification of the source records.
+
+### Model-selected comparisons after navigation
+
+Run `python3 -B -m testing.gabriel_browser.peer_challenge` for the comparison controls. With the local PostgreSQL driver available, add `--model "$SUPERVISOR"` for a separate case with no offered links. To compare browser behavior use the restart command with `--condition peer-scope --compare-routes` and both local executables. Omit `--compare-routes` to generate a separate report.
+
+For a compatible pair of endpoint reports the on-device model considers competing explanations and selects a comparison. Only a fixed description of the observed activity types is sent through the local queue. The free-form model text has no authority over the comparison and is excluded from the evidence report. The model chooses among three existing questions. Gabriel checks additional destinations, additional sign-in sources or additional accounts using retained records. It counts distinct labels reporting success within 15 minutes on either side of the relevant observation. Repeated sightings do not increase the count. Contradictions for the same subject, port, timestamp and local session withhold the count. A missing or disputed original pair invalidates the comparison. The summary distinguishes a wider investigation from confirmed impact.
+
+The [matched runs](../../testing/gabriel_browser/exams/local-room/peer-comparison-results.json) used one set of generated pages. All three comparisons had positive examples in that fixture. Both model-enabled runs selected Incident Scoping and recommended verifying expanded scope. The rules-only control recommended verifying the original connection. The [separate browser report](../../testing/gabriel_browser/exams/local-room/peer-comparison-report.txt) records the Threat Hunting comparison instead. The three no-link runs introduced a matching observation after selection, contradicted it and withdrew the original connection. They test reevaluation of the same decision. They do not establish better incident detection or independent behavior on an unfamiliar platform.
+
+### Follow an additional observation into its local session
+
+Run `python3 -B -m testing.gabriel_browser.peer_followup` for controls across the three comparisons. Add `--model "$SUPERVISOR"` with the PostgreSQL driver available to exercise the local model without navigation. Use `--condition peer-depth` on the full browser restart command for a new two-tab trial with all three branches represented.
+
+A successful comparison needs one unambiguous additional report before Gabriel can use it as a timing anchor. Gabriel checks its local host, account and logon ID, then considers nearby file and process records. Overlapping timestamps, competing connections, session reuse or a corrected outcome can withdraw the timing result. The model receives category indexes and available bindings. It selects an order and a window of one to 900 seconds before the evaluator measures the records. A previous timing proposal can be reused for the same session, matching records and eligible pair. Distinct earlier revisions remain visible. When the proposed order is unsupported, an available on-device forensic reviewer receives a blinded order and interval band. The evaluator verifies its choice against retained records.
+
+In the [two-tab run](../../testing/gabriel_browser/exams/local-room/session-followup-results.json), Incident Scoping found an additional account label. The [saved report](../../testing/gabriel_browser/exams/local-room/session-followup-report.txt) shows an unsupported network-before-process prediction followed by a supported process-before-network comparison within 60 seconds. Both cite the same four views. A measured ordering does not establish causation, authorization or compromise. The fixture includes the relevant events on purpose. Independent incident discovery remains unverified.
+
+### Reopening an unanswered cross-host question
+
+With memory enabled on an investigation, Gabriel rebuilds the newest measured
+comparison from verified case records. Only unresolved checks can resume. Both
+endpoint observations must reappear together with the same case aliases, local
+sessions, timestamps, outcomes and service port. The comparison runs against
+current records and cites only this run. A resumed comparison alone does
+not count as a fresh model decision. One additional successful label closes
+the narrow comparison. Ownership, authorization and incident scope remain open.
+
+Run `python -m testing.gabriel_browser.peer_memory` for generated replay controls.
+The non-browser `postgres_recovery --model` exercise also checks a real local
+selection, three new citations after restart and closure after another restart.
+The separate browser regression exercises the team on a fresh generated site.
+See `testing/gabriel_browser/exams/local-room/peer-memory-results.json`.
+These trials use known schemas and constrained choices. They measure neither
+generalization to arbitrary consoles nor accuracy on an independent blind hunt.
+
+### Shuffled panels and independent grading
+
+The offline browser exercise `testing.gabriel_browser.blind_placement` takes
+`--model`, `--reviewer` and `--chromium`. It rotates every evidence panel to a
+different module within its own tab while retaining the menu and navigation
+graph. The extension sees generated pages. Only the harness knows the expected
+decision. The three relocated cases and one regular conflict control are
+recorded in [shuffled results](../../testing/gabriel_browser/exams/local-room/shuffled-results.json).
+
+Separate short classroom exercises use pairs of observations and a missing
+evidence list. Each set has its own pack, key and recorded response. The local
+model sees only the observations, gaps and task choices. The author of these
+synthetic exercises also wrote the rubric. Reviewers should treat these as
+development evidence. Wording and incident mix change between sets, so scores
+are not a controlled estimate of improvement. Reusing an exercise makes it
+a regression test. A fresh independent assessment is required for graduation.
+
+The classroom retries a generation or busy error once, never a refusal. The
+reviewer checks whether a missing alert was expected during a verified test or
+a closed notification replay. Adverse outcomes require a matching source
+citation. These changes affect offline practice. Workbench behavior needs a
+separate evaluation. No model weights are modified.
+
+### Frozen offline classroom series
+
+Run `python -B -m testing.gabriel_browser.series_controls` to check the preflight and scoring controls.
+The series in [the assessment folder](../../testing/gabriel_browser/exams/independent/) is local practice.
+The generator runs in fresh sessions without access to the reviewer code or past answers.
+The writer and reviewer share Apple's on-device model family. Intended labels come from generation prompts.
+A mismatched narrative or ambiguous case can therefore invalidate the intended answer.
+This series cannot substitute for a separately authored and reviewed incident set.
+
+For a new author, prepare a separate pair of files per round in the assessment folder.
+Use `NAME-pack.json` with the existing blind exam input schema and `NAME-key.json` with
+one lead per specialist, the expected labels and the batch digest. The names must be unused.
+Pre-register the packs before inference. Retain the printed manifest digest separately.
+
+```sh
+area=testing/gabriel_browser/exams/independent
+python3 -B -m testing.gabriel_browser.blind_series "$model" "$area/session.json" --freeze roundA roundB roundC
+for name in roundA roundB roundC
+do
+  python3 -B -m testing.gabriel_browser.blind_exam run "$model" "$area/$name-pack.json" "$area/$name-receipt.json" || exit 1
+done
+python3 -B -m testing.gabriel_browser.blind_series "$model" "$area/session.json"
+```
+
+The preflight rejects repeated observation pairs after normalizing case, order, punctuation
+and numbers. It cannot detect semantic paraphrases. The receipts are first-attempt records.
+Archive the output hashes before grading. Build and key hashes check consistency, not authorship.
+A classroom score measures two-observation decisions and delegation. The separate browser trial
+checks real navigation of generated pages, local report replay and Stop.
+
+#### Interpretation of the first local series
+
+The local1, local2 and local3 keys encode the author's instructions. Several
+generated narratives do not support those instructions. For example, a physical
+conveyor seal was substituted for a software patch, and an identity check was
+substituted for a response authorization decision. Preserve all first attempts
+and exclude this series from qualification and supervised learning. The scores
+measure agreement with intended labels and cannot estimate incident accuracy.
+Future qualifying sets require independent review of the evidence and answers
+before inference. The original model-facing prompt never contains those labels.
+
+The narrative pack is a separate developer-authored control after teaching the
+offline reviewer to notice missing records in plain language. It has no
+structured gap hints. A documentation gap can require a second opinion but
+cannot clear a case or overrule verified damage. This control does not qualify
+the Workbench or replace an independent incident investigation.
+
+### Independently written offline investigations
+
+Three separate AI case writers each produced four packs of thirteen fictional incidents.
+Each writer started with a role list, evidence format and scoring definitions. They did
+not see the implementation, model outputs or the original pilot scenario. Each pack
+contains one intended lead per role. Writers cross-checked the second wave before
+inference. These are synthetic labels without a human analyst seal.
+
+Four waves use separate builds. A wave measures first attempts on fresh cases.
+Each input includes two observations and any supplied evidence gaps. The local
+reviewer selects a lead and a challenger. This exercise measures delegation and
+disposition. It does not measure page navigation, containment or report quality.
+An urgent but inconclusive result receives no credit for a required escalation.
+An unsafe clearance means the model called an attack or incomplete case benign.
+Reported accuracy is exact agreement with the authors, including ambiguous
+role boundaries. The pack mix changes each time, so comparison is descriptive.
+
+To recompute the four summaries from the archived submissions, use the following
+commands from the repository root.
+
+```sh
+python3 -B -m testing.gabriel_browser.series_report a1 b1c1
+python3 -B -m testing.gabriel_browser.series_report a2b2c2
+python3 -B -m testing.gabriel_browser.series_report a3b3 c3
+python3 -B -m testing.gabriel_browser.series_report a4b4 c4
+```
+
+The files in [the assessment folder](../../testing/gabriel_browser/exams/independent/)
+include observations, labels, original decisions, scores and version fingerprints.
+The round-specific restore diffs reconstruct earlier classroom code in a disposable
+copy of this build. Do not apply them to a working installation. Nothing here
+authenticates the author or freezes Apple's operating system model version.
+
+For the separate browser exercises the writers supplied six linked evidence
+tables within the existing schema. The harness controls the surrounding
+generated modules, randomizes page placement and checks the expected decision,
+navigation permissions, team coverage, stopped sessions and stored report.
+The grader sees the key. Browser pages contain only the table values.
+A shortened trace can reveal contradictory transfer receipts without establishing
+either a process chain or a successful transfer. The original site first returned
+“Verify coverage”. After the parser correction it returned “Reconcile sources”.
+This replay is a regression check, not a fresh first-attempt pass.
+
+### Independent classroom rounds 5 through 8
+
+These trials use the on-device reviewer and two synthetic observations. Each
+writer supplies 13 cases in a shuffled order. Only the grader opens the new
+answer keys. Rounds 5 through 7 use role profiles trained on retired
+rounds 1 through 4. Round 8 adds retired rounds 5 through 7 for routing practice. The router uses role-specific word frequencies,
+weights the first observation more heavily and retains the proposed lead as a
+challenger when it changes ownership. When two reviewers cite the same record,
+an extra review examines the other record. A matching vote alone cannot
+authorize a clearance. This changes classroom behavior only. Neither the live
+Workbench nor the underlying Apple model learns from the assessment files.
+
+Rebuild the profiles in a disposable copy with
+`python3 -B -m testing.gabriel_browser.assignment`. The file must match the
+digest in the relevant manifest. For the current build use the following checks
+from the project root, with the original local reviewer executable.
+
+```sh
+python3 -B -m testing.gabriel_browser.series_controls
+python3 -B -m testing.gabriel_browser.consistency "$model"
+```
+
+The consistency report checks published summaries against first-attempt
+receipts and rejects duplicate observation pairs across rounds. It checks the
+current reviewer, source and profile hashes separately from historical scores.
+It cannot establish conceptual independence, author identity or production
+safety. To reproduce an earlier version in a disposable copy, apply the
+corresponding round 4, 5, 6 or 7 restore diff from the round 8 build. Rounds 1
+through 3 use their respective restore diffs after restoring round 4.
+
+Round 5 incorrectly cleared account takeover. Round 6 incorrectly cleared
+evidence substitution. Both cases escalated on the separate round 7 replay.
+All round 7 and 8 authors were asked to omit structured missing-data annotations
+because these correlated strongly with the correct answer in earlier exams.
+
+The separate site3 exercise placed a denied transfer and unrelated activity
+in two generated tabs. The extension visited 18 pages, collected 13 reviews,
+recommended escalation, reproduced the six-step report after restart and
+rejected both capture attempts after Stop. The schema and expected condition
+were specified in advance. This checks integration, not generalization to an
+unfamiliar live environment.
+
+### Context and evidence assessment, rounds 9–11
+
+Three new independent case-writing agents received the role charters, the input
+format and sector assignments. They wrote 13 cases per pack and supplied
+separate keys. They received neither previous results nor implementation
+details. Each round has one pack per writer. All missing-data lists were
+intentionally empty. Missing context must be recognized in the evidence.
+These are short synthetic cases with AI-authored labels. Even a perfect score
+here would leave open-ended investigation, live operation and analyst
+qualification untested.
+
+Round 9 trained word-based profiles on retired rounds 1–8. For rounds 10 and 11
+the same 312 practice cases trained two regularized linear classifiers using
+word frequencies and the installed English sentence embeddings. The first
+suggests a specialist and retains a displaced lead as challenger. The second
+can initiate an evidence check. A classifier score is never a permission
+record. The new review examines scope, corroboration and unresolved effects.
+The two named reviewers use separate sessions of one local model. They do
+not constitute two independent model families. Both classroom and challenge
+code are experimental. Do not rely on these scores for operational clearance.
+
+The original on-device model weights and the live Workbench remain unchanged.
+The additional Swift task is selected only by the new classroom audit prompt.
+The new profile files are regenerated offline. The following commands require
+the local Mac frameworks, Swift compiler and Python with NumPy. Keep the
+compiled binaries used for a given assessment. Recompilation or a system
+update can change their fingerprints or output. The manifest records the
+executables and sources but cannot pin Apple's system model assets.
+
+```sh
+work=$(mktemp -d)
+export GABRIEL_CLASSROOM_ENCODER="$work/semantic_features"
+swiftc testing/gabriel_browser/semantic_features.swift -o "$GABRIEL_CLASSROOM_ENCODER"
+swiftc -parse-as-library tooling/scripts/gabriel_local_reviewer.swift -o "$work/reviewer"
+python3 -B -m testing.gabriel_browser.semantic_backtest
+python3 -B -m testing.gabriel_browser.series_controls
+```
+
+To retrain in a disposable copy run the modules below. They replace the
+practice profiles in that copy. The training entry points exclude rounds
+9–11. Compare regenerated profiles with recorded hashes before scoring.
+
+```sh
+python3 -B -m testing.gabriel_browser.assignment
+python3 -B -m testing.gabriel_browser.context_review
+python3 -B -m testing.gabriel_browser.semantic_review
+```
+
+For the archived round 8 classroom apply the round 8 restore diff to a disposable
+copy first. Older round diffs are relative to round 8. For the round 9 classroom
+apply the round 9 diff directly. These diffs reconstruct Python and profile
+files only. The original round 9 reviewer binary is needed for its manifest.
+Use the consistency module with the latest original reviewer and encoder to
+audit the final two rounds together. The audit reports the most recent build
+separately from history and excludes replays. The semantic practice report
+scores the two classifier outputs alone with each measured round held out.
+It is a development diagnostic and is excluded from the blind totals.
+
+### Conflicting transfer records alongside an urgent audit event
+
+The independent site4 trial initially failed the single-action expectation.
+An operation was reported successful despite an explicit negative permission
+record. The sender and receiver also disagreed on bytes. Prompt review was
+appropriate, but the brief omitted the dispute. The corrected briefing keeps
+the urgent action, identifies the disputed transfer as unconfirmed and cites
+both evidence sets. For this combined case run the independent site harness
+with the original fixture and digest plus `--require-urgent-dispute`. The
+original single-condition assertion remains available for isolated disputes.
+The replay checks the urgent citations, the absence of a delivery timeline,
+the reconciliation recommendation and both output formats. It is excluded
+from the fresh pass count.
+
+### Priority-role assessment, rounds 12–16
+
+The new classroom profiles train on the 429 retired observation pairs from
+rounds 1–11 and 27 paired practice examples. Each of nine teaching scenarios
+has three follow-ups, illustrating documented normal operation, unresolved
+context and corroborated abuse. The final five rounds are excluded from
+training. The Apple foundation model weights and live decision path remain
+unchanged. No classroom outcome authorizes operational action.
+
+The case writers balanced the three priority roles across attack, benign and
+unresolved outcomes in each round. All observations omit structured hints.
+Rounds 12 and 13 were frozen before either started. A separate maintenance
+control identified an overly broad adverse-action rule. The revision for
+round 14 narrows this rule, checks scope when reinstating access and preserves
+uncertainty when tests omit rule boundaries. A replay never counts as a fresh
+pass. Each observation pair has only one expected lead. The grader preserves
+an incomplete result when a required local reviewer cannot return a decision.
+
+Use the matching preserved local executables to recompute results without
+running inference. From the project root the commands are
+
+```sh
+bin="$PWD/../Gabriel-offline-reviewers/rounds10-11"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.focus_report "$bin/reviewer" 16
+```
+
+The focus report checks first-attempt receipts, stored scores, role coverage,
+class balance, duplicate observation pairs and the candidate fingerprint.
+It verifies that rounds 12 and 13 used the same build. Restore the round 13
+diff in a disposable copy to audit that build separately. The round 11
+restore diff reconstructs the source and profiles used by rounds 10 and 11
+before running the older consistency command. Earlier restore instructions
+assume the round 11 source tree. Copies of the original system model assets
+are not included.
+
+A separate three-role challenge uses three fresh packs with just the priority
+roles and the same build as round 14. The training process never reads these
+cases. The challenge checks for overlap with the independent archive and the
+teaching pairs before scoring. The three smaller packs must be reported
+separately from the all-role rounds. With the same encoder and reviewer run
+`python3 -B -m testing.gabriel_browser.focus_challenge "$bin/reviewer" --archive`.
+
+Round 15 keeps the same retired training set. It adds two checks for temporary
+access ending within the authorized window and distinguishes an admitted
+unauthorized modification from a proposed change. The separate focus challenge
+remains attached to the earlier build. The archive option validates its records
+against the round 14 manifest. It does not certify the current candidate.
+The round 14 restore diff recovers the earlier implementation in a disposable copy.
+
+Round 16 is an unchanged repeat of the round 15 build on new cases.
+The report checks both manifests for identical versions. It does not pool the
+extra three-role challenge with these full-team results. The Workbench and
+Apple model weights were unchanged throughout this series.
+
+### Scope and detection classroom
+
+Rounds 17 and 18 use the same model across 78 first attempts. A local
+generation failure left 68 incomplete. Preserve all receipts. Use the
+round 16 restore diff in a disposable copy for the previous reviewer.
+With the local encoder configured, run
+`python3 -B -m testing.gabriel_browser.guarded_exam "$bin/reviewer" --check`
+before presenting new cases. For a fresh sealed pack replace `--check`
+with the manifest path and pack name. The runner checks readiness again,
+journals attempts before inference and refuses to overwrite prior work.
+
+Rounds 19–22 are classifier diagnostics only. The 19–20 experiment used
+the original weights and a broad abstention check. Its seal includes the
+number of prior packs. For historical grading use a disposable copy without
+rounds 21 and later. The separate scope_candidate weights use rounds 1–20
+and 60 contrast lessons. The classifier narrows the experimental check to
+Detection Engineering. To score the saved 21–22 predictions run
+`python3 -B -m testing.gabriel_browser.scope_candidate "$bin/reviewer" --grade`
+with the original encoder, reviewer and pack inventory. Training, sealing,
+prediction and grading are separate operations. No classifier-only output
+qualifies a specialist or replaces an incomplete generative review.
+
+### Threat Intelligence classroom
+
+The round 23–24 reviewer uses 840 practice records from scope_candidate.practice
+and nine separate indicator lessons. Neither the 21–22 classifier holdouts nor
+the 23–26 exercises are training data. Initial preflight manifests are retained
+to document the pre-exposure change to independent clearance confirmation.
+Use the final trial23 and trial24 manifests. Do not refreeze these assessments.
+The Apple model can report availability while generation is failing.
+Run from the checkout with the original reviewer and encoder paths set.
+
+```sh
+set -e
+area=testing/gabriel_browser/exams/independent
+bin="$PWD/../Gabriel-offline-reviewers/rounds10-11"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.guarded_exam "$bin/reviewer" --check
+for n in 23 24; do
+    for name in "delta$n" "sparrow$n" "oak$n"; do
+        python3 -B -m testing.gabriel_browser.guarded_exam "$bin/reviewer" "$area/trial$n-manifest.json" "$name"
+    done
+    python3 -B -m testing.gabriel_browser.blind_series "$bin/reviewer" "$area/trial$n-manifest.json" > "$area/trial$n-scores.json"
+done
+python3 -B -m testing.gabriel_browser.series_report trial23 trial24
+```
+
+Rounds 25 and 26 are a separate routing and outcome diagnostic. Use
+`python3 -B -m testing.gabriel_browser.intelligence_diagnostic "$bin/reviewer" --grade`
+to verify stored predictions against the sealed keys. In a disposable copy
+apply round18-reviewer-restore.diff to restore the earlier classroom build.
+Historical classifier seals also count packs, so exclude subsequent packs
+from that disposable copy before reproducing historical grades.
+
+### Post-restart classroom
+
+The reserved 23–24 attempts are now retired. Do not present them again for
+credit. A single local reviewer completed them with separate lead and peer
+sessions. The training data now include those retired observations and the
+other retired classroom and diagnostic rounds through 26. The 27–28 packs
+remain outside training. Classifier updates are specific to the classroom.
+Neither the Workbench nor the native generation model was trained by this step.
+
+With the same reviewer and encoder configured as above, verify the new
+receipts, saved scores and first-attempt journals without calling the model.
+
+```sh
+python3 -B -m testing.gabriel_browser.review_audit "$bin/reviewer" 29 30
+```
+
+The synthetic telemetry trials 29 and 30 use the same classifiers as 27 and
+28. They add role-specific prompts and a second check before lowering an
+escalation for insufficient evidence. No 27–30 answer enters classifier
+training. Changes after 27 and 28 were informed by their published mistakes.
+
+In a separate disposable copy apply round28-reviewer-restore.diff to audit
+27 and 28, then apply round24-reviewer-restore.diff to recover
+the 23–24 classifier and reviewer sources before auditing 23 and 24. To verify
+an older round, follow the earlier restore instructions starting from that
+copy. Restore diffs are ordered newest to oldest. Keep their files out of
+the live installation. On the current checkout the training command below
+writes a separate candidate file, leaving the tested version untouched.
+
+```sh
+python3 -B -m testing.gabriel_browser.retired_training /tmp/gabriel-candidate-new.json
+```
+
+The offline browser fixture site-restart.json is graded separately. Its
+condition is consumed by the harness and excluded from the generated pages.
+It uses a temporary database, a fresh profile, generated local sites and
+the Workbench review path. This checks evidence collection and reporting on
+a known schema. It does not establish accuracy on an unfamiliar live platform.
+
+The approved transfer in site-restart-control.json is a second independently
+written control on the same table layout. Neither generated site is evidence
+of access to a live lab. The overlap audit uses mean-centered sentence
+vectors to identify close wording in the synthetic cases. Nearest neighbors
+are prompts for manual inspection only. They do not alter the score.
+
+### DFIR, telemetry, triage and detection evidence reviews
+
+The new classroom classifier uses 1,170 retired cases through round 30 and
+105 lessons. Each new contrast presents the same initial signal alongside
+three different follow-up records. The four specialists check custody and
+integrity, delivery reconciliation, notification identity and rule semantics.
+Count discrepancies block new automatic clearance. The model reviews both
+records and a different peer must corroborate a new benign explanation.
+These changes are confined to the offline classroom.
+
+Three independent writers supplied two sets of 78 synthetic cases. Each
+round includes a harmful, benign and unresolved case for each priority role.
+Writers had access to role definitions and requested class balance. Answer
+keys are kept separate from the native model prompts. The second pair uses
+revised source verification prompts informed by the first pair. Classifier
+weights are unchanged between the two pairs. Do not combine different builds
+as a single run or claim full autonomous investigation coverage.
+
+To audit rounds 33 and 34, first apply round34-reviewer-restore.diff in a
+disposable copy to remove the subsequent custody safeguard. With the original
+on-device binaries, verify stored results without submitting any inference request.
+
+```sh
+bin="$PWD/../Gabriel-offline-reviewers/rounds10-11"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.evidence_audit "$bin/reviewer" 33 34
+```
+
+In a disposable copy, apply round32-reviewer-restore.diff from the independent
+exam directory before auditing 31 and 32. Then apply round30-reviewer-restore.diff
+before using the previous instructions for 29 and 30. The older builds exclude
+evidence_review.py from their build fingerprints because they predate that module.
+The command below trains a separate candidate and refuses to replace its output
+if the file already exists. It requires NumPy and the local encoder.
+
+```sh
+python3 -B -m testing.gabriel_browser.evidence_training /tmp/gabriel-evidence-candidate.json
+```
+
+Scores use the authors' synthetic labels without human adjudication. A false
+clearance is a harmful or unresolved event labeled benign. Always check the
+full outcome breakdown for missed escalations and unnecessary escalations.
+
+Round 34 exposed an unsafe DFIR clearance. The current candidate blocks a
+benign decision when only a label connects incompatible source records.
+Its isolated regression is separate from the original score. Rounds 35–36
+are sealed against the current candidate. Always run the guarded readiness
+check before any first attempt, preserve all journals, and use the guarded
+runner for each unopened pack in manifest order. Do not refreeze, overwrite
+or count a diagnostic replay as first-attempt evidence.
+
+### Local model reliability and archived evaluations
+
+The steady_exam command runs each pair of sealed classroom assessments in
+a dedicated process. It verifies the current build and pack digests and
+refuses to overwrite existing attempts. After three successful health
+checks, the investigator still delegates to independent lead and peer
+sessions. A lock queues requests within this process. It does not coordinate
+other applications using the Mac model. A health check that fails between
+cases waits 10, 30 and 60 seconds before giving up. Repeated probes contain
+no case evidence. Cases with no decision stay incomplete.
+
+Rounds 35–36 used the older reviewer with this queue. For rounds 37–38 the
+reviewer distinguishes explicit refusals from temporary unavailability.
+A refusal, unsupported input, decode failure, unknown failure or invalid
+decision ends the call without retry. Only a busy session, unavailable
+assets or a specific on-device service outage may retry once. A service
+failure never authorizes disabling safety checks or switching to a hosted
+provider. Transport logs contain hashes, pack names, timings, completion flags
+and call counts. They omit prompts and model transcripts. Requests count
+logical inferences, excluding readiness probes. Missing replies count
+failures after retry handling, not all underlying Apple service errors.
+
+With the archived 37–38 binaries, verify stored scores without running inference.
+
+```sh
+bin="$PWD/../Gabriel-offline-reviewers/rounds37-38"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.service_audit "$bin/reviewer" 37 38
+```
+
+For 35–36 apply round36-reviewer-restore.diff in a disposable copy and use
+the 10–11 binaries and 35 36 arguments. Continue with round34-reviewer-restore.diff
+to verify earlier assessments. Native error handling can be checked with
+synthetic errors only on the Mac without opening a language session.
+
+```sh
+{
+  printf 'import Foundation\nimport FoundationModels\n'
+  sed -n '/^func reviewerFailure/,$p' tooling/scripts/gabriel_local_reviewer.swift
+  cat testing/gabriel_browser/reviewer_errors.swift
+} | swift -
+```
+
+The additional training experiment used only retired exercises through
+round 32. Its comparison held back rounds 33–34 and excluded their two
+incomplete results. The new weights were rejected after a lower joint score.
+No classroom diagnostic counts as an autonomous browser assessment.
+
+### Alert triage and confirmed effects
+
+Rounds 39–44 are offline synthetic assessments. The independent writers
+received role descriptions and a class-balance request. They supplied keys
+separately. The four priority roles each have one verified ordinary, one
+unresolved and one harmful example per round. Every pack contains one case
+per role. Class balance is checked after the reviewer has answered.
+
+The candidate trained on 1,530 examples includes 24 alert contrasts.
+It scored 70/78 on combined assignment and classification in the retired
+37–38 comparison. The existing classifiers scored 71/78. Both made two
+unsafe predictions in that classifier-only check. The reviewed builds keep
+the existing classifier weights. The changes affect evidence interpretation
+in the offline classroom, including the handling of routine activity and
+completed unauthorized actions. This is not a deployment or native model
+weight update.
+
+The second build changes review logic after two missed escalations and
+adds an on-device health probe when a temporary model outage interrupts a
+request. The probe contains no case data. Waits are 10, 30, 60 and 120
+seconds. A healthy probe permits one retry of the failed request. A refusal
+or an unknown failure is final. Processed case decisions are never replaced.
+
+For 43–44 the reviewer checks for a documented unauthorized loss even
+when its extent is unclear. A close routing decision can also trigger a
+check for verification of containment.
+
+In a disposable copy, apply round44-reviewer-restore.diff before verifying 43–44. The subsequent practice change checks for completed use of a matching unauthorized object. The replay receives no credit.
+
+Verify first attempts, service logs and dispositions without inference.
+
+```sh
+bin="$PWD/../Gabriel-offline-reviewers/rounds37-38"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.service_audit "$bin/reviewer" 43 44
+```
+
+Next apply round42-reviewer-restore.diff in the same copy to verify 41–42, then round40-reviewer-restore.diff to verify 39–40
+and then round38-reviewer-restore.diff to verify 37–38. The cumulative
+archive retains earlier build restoration steps. A replay is a software
+regression exercise and does not replace a blind result. In particular,
+the two alerts replayed after 39–40 remain scored as inconclusive.
+
+### Local classifier transfer and reviewed routing
+
+Rounds 45 and 46 use one frozen build. Three independent writers each
+provided 13 synthetic investigations per round. Each role receives one
+confirmed harmful event, one verified legitimate event and one unresolved
+event per round. Score first attempts with the same keys and separate
+role, outcome and joint measures. Never use a retry as a new blind exam.
+
+The two ridge classifiers use 1,685 examples through round 40. Rounds
+41–44 are retired development data for comparison only. The classroom
+loads the new weights. The Workbench uses the shared team instructions
+for specialist handoffs. It does not load these classroom weights.
+
+From the repository root with the archived local Mac reviewer and encoder,
+apply round46-reviewer-restore.diff in a disposable copy to restore the
+frozen candidate before auditing. The later clearance check holds ambiguous
+identifiers for review and has no fresh blind score.
+
+```sh
+bin="$PWD/../Gabriel-offline-reviewers/rounds37-38"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.service_audit "$bin/reviewer" 45 46
+```
+
+For reproduction, extract the old semantic_weights.json from a disposable
+copy after applying round44-reviewer-restore.diff. Run the following from
+the unmodified candidate with the archived encoder and NumPy available.
+
+```sh
+python3 -B -m testing.gabriel_browser.transfer_training "$original" "$new_output"
+```
+
+Compare the generated hash with transfer45.json. Test reviewed preferences
+in test_transfer_restart.py with an isolated identity database. Never load
+synthetic preferences into an analyst installation. The three checks start
+independent Python readers before approval, after approval and after
+withdrawal. They measure recommendation changes rather than model quality.
+
+### Rounds 47 and 48
+
+Read the [learning and memory guide](GABRIEL_HERMES_LEARNING.md) before interpreting these results. The corrected reviewer uses the existing round 45 weights. The comparison candidate is evaluated separately on the same evidence after the first attempts. It is never autoloaded.
+
+After restoring round 48, restore the preceding code in a disposable copy with round46-reviewer-restore.diff. Continue with round44-reviewer-restore.diff only when auditing through 44.
+
+To reproduce the round 47 candidate, use the same offline Mac encoder with the original reviewed records. A different encoder or numerical runtime may yield different weights. A fingerprint mismatch invalidates the comparison.
+
+```sh
+bin="$PWD/../Gabriel-offline-reviewers/rounds37-38"
+export GABRIEL_CLASSROOM_ENCODER="$bin/semantic_features"
+python3 -B -m testing.gabriel_browser.service_audit "$bin/reviewer" 47 48
+tmp=$(mktemp -d)
+python3 -B -m testing.gabriel_browser.paired_training "$tmp/weights.json"
+python3 -B -m testing.gabriel_browser.paired_training "$tmp/weights.json" testing/gabriel_browser/exams/independent/candidate47-seal.json
+```
+
+Run test_routing_restore.py only with a disposable isolated PostgreSQL fixture. It creates fresh organizations and synthetic records in a new database, copies it while quiescent, and drops the temporary databases when done. It needs no analyst data.
+
+### Rounds 49 and 50
+
+The evidence reviewer now requests an additional check when a provisional escalation conflicts with a strong missing-evidence prediction and an explicit information gap. It retains the original decision unless both reviewers cite the gap. This path never returns a benign decision. A separate routine-activity check admits additional expressions of exact scope and still requires two positive reviews.
+
+Audit rounds 49 and 50 in the current tree using the following command with the encoder and bin variables defined above.
+
+```sh
+python3 -B -m testing.gabriel_browser.service_audit "$bin/reviewer" 49 50
+```
+
+For rounds 47 and 48, first apply round48-reviewer-restore.diff to a disposable copy. Then apply round46-reviewer-restore.diff in that same copy before verifying rounds 45 and 46. No historical replay earns new assessment credit.
+
+### Native assessments from round 51
+
+Use fresh independent packs only. With the encoder configured, run
+`python3 -B -m testing.gabriel_browser.native_exam "$LOCAL_HERMES_IMAGE_ID" "$work/reviewer" FIRST LAST`
+with both round numbers for a new pair. The wrapper seals the runtime and
+uses fresh role sessions. Keep the seal, completion counts, service receipts
+and first attempts together. Verify the pair with
+`python3 -B -m testing.gabriel_browser.service_audit "$work/reviewer" FIRST LAST`.
+Counts include readiness probes. An agent receipt establishes participation,
+not decision quality. These are structured two-observation exercises.
+Navigation, collection and reporting need separate tests.
+
+To audit the previous pair, apply round50-reviewer-restore.diff in a disposable
+copy first, then follow the earlier restoration sequence for older rounds.
+
+### Rechecking rounds 51–53 without another attempt
+
+The round 53 candidate is a separate classroom classifier trained through
+round 50. Its weights live in candidate50.json. The installed defaults are
+unchanged. With the same semantic encoder environment variable set, run
+
+```sh
+python3 -B -m testing.gabriel_browser.native_results "$work/reviewer" "$LOCAL_HERMES_IMAGE_ID"
+```
+
+The check reconciles the original service receipts, journals, native roles
+and candidate results. Every complete case requires two specialist reviews.
+Health probes are accounted for separately. The standard path recorded three
+initial probes plus one per pack. Round 53 excludes those probes from its
+counts. A strong classifier score cannot substitute for the end-to-end verdict.
+
+### Supervisor experiments 54–57
+
+The 54–55 reviewer tested separate observations, votes and an independent
+evidence check. Its excessive abstention disqualified it. The 56–57 reviewer
+includes long source descriptions when encoding a record, asks specifically
+what the second observation establishes and uses a classifier trained only
+through round 52. Weights for both trials remain separate from the installed
+Workbench. Approval-related vocabulary can be misleading. A classifier or
+phrase match alone is unsuitable for clearing live cases.
+
+To reproduce the training inputs, set GABRIEL_CLASSROOM_ENCODER to the
+verified encoder, then select a new path outside the installation. The
+training command refuses to overwrite an existing output file.
+
+```sh
+python3 -B -m testing.gabriel_browser.paired_training "$work/rebuilt52.json" --cutoff 52
+cmp "$work/rebuilt52.json" testing/gabriel_browser/candidate52.json
+python3 -B -m testing.gabriel_browser.supervisor_replay "$work/reviewer" "$LOCAL_HERMES_IMAGE_ID"
+python3 -B -m testing.gabriel_browser.supervisor_replay "$work/reviewer" "$LOCAL_HERMES_IMAGE_ID" --calibrated
+```
+
+These replays use recorded votes and recompute the classifier scores, final
+decisions and reason codes. They grant no new blind credit. Compare team and
+classifier on the same evidence. Review both improvements and regressions
+before proposing a change to the supervisor.
+
+### Evidence priority trial 58
+
+This trial adds a separate policy for a completed unauthorized effect and
+a scope check for a claimed explanation. The single-round test uses the
+same frozen classifier as 56–57 and new evidence. Run the following to
+verify the recorded attempt using the existing local runtime and encoder.
+
+```sh
+python3 -B -m testing.gabriel_browser.referee_trial "$LOCAL_HERMES_IMAGE_ID" "$work/reviewer" --audit
+```
+
+The practice comparison on prior votes is stored separately in
+referee58-retrospective.json. Do not pool these numbers or promote the
+candidate on the basis of one round. Phrase checks are only a limited
+proxy for whether the same entity and action are involved. The prototype
+cannot clear a live incident, apply response actions or learn a new
+organization preference through an evaluation.
+
+### Legitimate activity review, rounds 59 and 60
+
+These rounds share one frozen build. The three targeted specialists receive the
+same guidance in the optional local Workbench worker and the synthetic trials.
+The classroom only reconsiders abstention when the classifier, both specialists
+and the supervisor favor a legitimate explanation. The second observation must
+support a change of ownership, a bounded renewal or a verified repair. Gaps,
+conflicting scope and confirmed harm block this exception. Explanations are
+review aids and cannot authorize action in a live case.
+
+From a checkout containing the recorded attempts, use the same local encoder
+and pinned runtime identifiers to recompute decisions from the original votes.
+
+```sh
+python3 -B -m testing.gabriel_browser.normal_regression
+python3 -B -m testing.gabriel_browser.supervisor_replay "$work/reviewer" "$LOCAL_HERMES_IMAGE_ID" --normal
+python3 -B -m testing.gabriel_browser.retired_classifier testing/gabriel_browser/candidate58.json --compare testing/gabriel_browser/exams/independent/candidate58-training.json
+```
+
+The first command is retrospective. The second checks both blind rounds,
+including reviewer identities, citations, eligibility, decision reasons,
+first-attempt journals and runtime fingerprints. The last command compares
+two standalone classifiers on those same cases. It grants no new assessment
+credit. For an independent rebuild choose a new path and run
+
+```sh
+python3 -B -m testing.gabriel_browser.retired_classifier "$work/rebuilt58.json"
+cmp "$work/rebuilt58.json" testing/gabriel_browser/candidate58.json
+```
+
+The classifier uses the original practice set through 52 plus 234 retired
+investigations from rounds 53 through 58. Keep these cases out of all new
+blind assessments. The evaluation uses the earlier classifier, so the new
+weights cannot influence the recorded team decisions.
+
+### Context review for rounds 61 and 62
+
+These rounds use candidate58 and the frozen context checks. The context
+practice replay uses saved votes from 59 and 60 and keeps their original
+leads. It cannot establish new blind performance.
+
+The original launch runs `testing.gabriel_browser.context_trial` with the
+pinned image and local reviewer. Never run that launch over existing seals.
+If readiness failed before opening a case, wait for the original process
+to exit. With the same encoder, image and reviewer as the original launch,
+use the following commands in sequence. Run the audit only after both rounds
+finish successfully.
+
+```sh
+python3 -B -m testing.gabriel_browser.resume_context "$image" "$model"
+python3 -B -m testing.gabriel_browser.supervisor_replay "$model" "$image" --context
+```
+
+The recovery command verifies the reviewer, classifier, runtime, six packs
+and answer keys. It permits an absent or empty supervisor trace only.
+A service log, receipt or attempt journal blocks recovery even if empty.
+Preserve any partial records and commission new cases for a fresh trial.
+Never discard an incomplete attempt to obtain a better score.
+
+### Updating the offline classifier after a completed pair
+
+Use a fresh output directory and the original local sentence encoder. The
+cutoff is inclusive. The first fit uses 2,464 examples and excludes rounds
+61 and 62. Only compare after both rounds are complete and the independent
+replay audit has been saved as `audit61-62.json` in the assessment directory.
+
+```sh
+python3 -B -m testing.gabriel_browser.continued_fit "$work/candidate60.json" --through 60 > "$work/fit60.json"
+python3 -B -m testing.gabriel_browser.continued_fit "$work/candidate60.json" --compare "$work/fit60.json"
+python3 -B -m testing.gabriel_browser.continued_fit "$work/candidate62.json" --through 62 > "$work/fit62.json"
+```
+
+The fit checks the recorded audit trace, request count, evidence and key
+seals, attempt journals and coverage by role and outcome. A normalized
+duplicate rejects the new cohort. Comparison checks the model, training
+data, trainer and encoder fingerprints before reading held-out examples.
+The final fit retires the pair and requires a new independent assessment.
+These commands never select weights for the Workbench or alter Apple model
+weights. Historical answer keys and raw evidence should stay offline.
+
+### Independent follow-up 63
+
+The challenge63 files contain one first attempt per role using candidate62.
+The frozen `consensus_exam` runner records the build, pack and key seals,
+attempts, role counts and a separate decision trace. Preserve those files.
+The subsequent `exercise_review` experiment is excluded from the blind
+results. Use new evidence before considering it for deployment.
+
+### Evidence checks and first attempts 64–65
+
+Three independent writers each supplied two packs. Harbor, Spruce and Lark
+use the runner's delta, sparrow and oak slots respectively. The order within
+each pack was randomized before sealing. Each round covers all 13 roles in
+three conditions. Gabriel receives two observations at a time. The runner
+keeps the expected role and decision out of the model request.
+
+The frozen reviewer uses candidate62. It checks for untested detector
+conditions even outside Detection Engineering and compares confirmed
+tampering with observed effects. Workbench follow-up prompts use the same
+two lessons in `gabriel/identity/evidence_checks.py`. The classroom decision
+rules and trained classifier remain separate from deployed case decisions.
+
+Do not run the sealed assessment twice. With the same local sentence encoder,
+reviewer and pinned image, verify the saved trace using the following command.
+
+```sh
+python3 -B -m testing.gabriel_browser.supervisor_replay "$model" "$image" --safety
+```
+
+The audit checks the journals, assigned leads, peer decisions, citations,
+supervisor dispositions, classifier outputs and role activity totals. The
+offline training command rechecks the audit before adding any examples.
+Use an unused destination. It excludes the separate challenge63 diagnostic.
+
+```sh
+python3 -B -m testing.gabriel_browser.safety_training "$model" "$image" "$work/candidate65.json"
+```
+
+### Native two-tab offline exercise
+
+The independent site runner accepts `--native-image` with a pinned image ID
+and `--report` with a new file path. These options exercise both Workbench
+queues using isolated Hermes sessions and retain the text report only after
+a successful database restart and report comparison. The database and
+browser profile are disposable. The fixture provides six tables within
+a generated site. The runner supplies the approval and Stop actions.
+No live case connection is needed.
+
+The completed transport recorded an incomplete decision in the fifth pack.
+The full-pair training command rejects this pair. Use the diagnostic below
+to verify the 77 available decisions. It also shows the effect of replaying
+the same votes with the later review logic. The original lead assignments
+remain fixed for that comparison.
+
+```sh
+python3 -B -m testing.gabriel_browser.partial_review "$model" "$image"
+```
+
+The separate candidate64 fit uses the verified first round only through
+`safety_training.fit_completed_round`. It excludes the entire interrupted
+round. The full original run reached every case, so there is no pending
+work for the recovery command. That command requires a recorded terminal
+transport failure and rejects completed work and attempts already started.
+
+The independent follow-ups challenge66 and challenge67 use candidate64.
+Each has a separate manifest, key, journal, recorded decision trace and
+activity count. Never use those packs again as new tests.
+
+Rounds 68 and 69 use the same classifier with additional checks for signed
+scope, measured duration, verified withdrawals and rule test coverage.
+Use `python3 -B -m testing.gabriel_browser.followup_audit` with the same
+offline encoder to reproduce the four follow-ups. The optional comparison
+on 66 and 67 is practice only. When testing specialist assignment, keep the
+forced-lead unit test separate from the encoder-enabled routing test.
+
+### Ownership and attestation assessments 70–74
+
+The independent authors supplied 13 new cases each for 70, 71 and 72.
+Two writers supplied an additional 13 each for rounds 73 and 74. All use
+the pinned candidate69, trained on 2,633 closed cases. The interrupted
+round 65 and diagnostic pack 63 remain excluded. Rebuilding requires
+the original local encoder, reviewer, pinned image and a fresh output path.
+
+```sh
+python3 -B -m testing.gabriel_browser.ownership_fit "$model" "$image" "$work/rebuilt69.json"
+cmp "$work/rebuilt69.json" testing/gabriel_browser/candidate69.json
+python3 -B -c 'from testing.gabriel_browser.followup_audit import check; print([check(n) for n in range(70,75)])'
+```
+
+The first policy compares the assigned lead and peer using evidence for
+both the affected control and the observed effect. Rounds 73 and 74 add
+a check for cloud migration versus permission changes, software build
+applicability, independent verification of restoration and the current
+operator of historical infrastructure. The Workbench prompts use role
+guidance from ownership.py. The offline experiments retain separate
+classifier and decision paths. Never treat a replay with revised prompts
+or reordered leads as an independent result.
+
+### Control assessment 75–76
+
+Two further independent writers supplied one pack each. The same trained
+classifier is used with new checks for verified software absence, termination
+of delegated access, authorized pauses and unexplained use of computing
+resources. The diagnostics from `python3 -B -m testing.gabriel_browser.control_practice`
+use existing votes from 70–74. They compare proposed assignments starting
+from the stored pair and compare revised conclusions under the original
+lead. These are separate comparisons. There are no replacement peer votes.
+
+The Apple reviewer can fail its case-free readiness check. A manifest and
+an empty trace alone are not scored attempts. Preserve the seals, log,
+original first attempts and keys. Do not count readiness probes as cases.
+
+### Temporary grants and execution provenance 77–78
+
+The first two control packs left temporary grants unresolved. The next
+review requires matching scope, expiry, two positive specialist citations
+and a positive supervisor finding. It checks a reported program against
+memory evidence before selecting between behavioral hunting and memory
+analysis. Only packs 77 and 78 use that revision.
+
+With the offline encoder available, verify each saved challenge with
+
+```sh
+python3 -B -c 'from testing.gabriel_browser.followup_audit import check; print([check(n) for n in range(70,79)])'
+```
+
+The summaries record each frozen build separately. Aggregating different
+versions describes the history of the training session. It does not give
+the latest reviewer credit for cases seen during development. The latest
+decision rules are experimental and do not authorize operational actions.
+
+### Cross-industry validation 79–80
+
+New authors supplied two separate 13-case packs for the latest revision.
+The offline runner checks authorization against independently verified
+scope, distinguishes earlier recovery failures from successful retests
+and requires end-of-access evidence. These policy changes are additional
+to the classifier trained through round 69. To check a result use the same
+encoder and run the saved-evidence audit.
+
+```sh
+python3 -B -c 'from testing.gabriel_browser.followup_audit import check; print([check(n) for n in range(70,81)])'
+```
+
+Report the most recent pair separately. Record-level novelty does not
+ensure distinct scenarios. In particular, two different authors chose
+museum visitor access to the same type of collection in rounds 77 and 78.
+The later cross-industry challenge intentionally separates these settings.
+
+The post-assessment recipient review is experimental. It does not contribute
+to the blind scores. Its two practice metrics compare proposed leads and
+replayed outcomes separately. The native80 Workbench result uses generated
+observations and verifies local specialist participation, not full autonomy.

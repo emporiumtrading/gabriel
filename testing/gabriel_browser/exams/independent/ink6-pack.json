@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "Audio guide fleet",
+        "A rare parent process launched a transcription utility on every accessible tour handset."
+      ],
+      [
+        "Behavior comparison",
+        "The accessibility team reproduced the entire process tree with its approved caption update."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ticketing rule review",
+        "The new correlation logic treats refunds from separate tills as one transaction."
+      ],
+      [
+        "Validation notes",
+        "The regression suite contains only single-till purchases."
+      ]
+    ],
+    "gaps": [
+      "Labeled multi-till refund examples and expected matching behavior"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Conservation lab",
+        "An examiner found a substituted disk image in the provenance investigation archive."
+      ],
+      [
+        "Custody review",
+        "A curator admitted deliberately swapping the evidence to conceal fraud and signed locker records corroborate the admission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Planetarium inventory",
+        "A scanner flagged the projection server by its older base version."
+      ],
+      [
+        "Vendor verification",
+        "The vendor confirmed the installed maintenance build includes the complete fix and remains supported."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Aquarium wing",
+        "Operators requested permission to disconnect a display network after unexplained traffic spikes."
+      ],
+      [
+        "Change coordinator",
+        "The proposed isolation may also interrupt live habitat monitoring."
+      ]
+    ],
+    "gaps": [
+      "Traffic origin, confirmed monitoring dependencies and isolation authorization"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "After-hours queue",
+        "An unauthorized suppression exception hid six high-severity vault alarms from the duty team."
+      ],
+      [
+        "Security chief",
+        "The chief confirmed a thief deliberately muted those alarms during a manuscript theft."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Museum consortium",
+        "A regional bulletin lists an address once associated with an art auction scam."
+      ],
+      [
+        "Reputation service",
+        "The address now hosts several unrelated tenants including an exhibition partner."
+      ]
+    ],
+    "gaps": [
+      "Tenant attribution for the observed contact and current campaign evidence"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Interactive exhibit",
+        "A complete memory sample from the portrait booth contained an unfamiliar resident program."
+      ],
+      [
+        "Laboratory verdict",
+        "Independent examiners confirmed the sample was malware that secretly copied visitors' photographs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibition office",
+        "Two loan desks displayed altered return dates on the same morning."
+      ],
+      [
+        "Registrar's timeline",
+        "Staff first noticed the changes after opening but could identify neither the first affected record nor the extent of the changes."
+      ]
+    ],
+    "gaps": [
+      "Change history across loan desks and the last verified correct register"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Archive recovery log",
+        "A scheduled continuity test restored the oral history repository from an offline copy."
+      ],
+      [
+        "Archivist signoff",
+        "The archivist verified all recording digests and confirmed the planned failback completed successfully."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Membership portal",
+        "A seasonal docent regained sign-in rights after a dormant winter term."
+      ],
+      [
+        "Personnel review",
+        "The coordinator verified the approved rehire, the docent's own login and the correct limited privileges."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Digital collections platform",
+        "The hosted catalog build pulled a counterfeit image processing dependency."
+      ],
+      [
+        "Registry investigation",
+        "Maintainers confirmed an intruder replaced the package and the altered component stole private donor records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gallery sensor dashboard",
+        "Visitor counter logs arrived forty minutes late during the evening exhibition."
+      ],
+      [
+        "Delivery audit",
+        "Engineers matched the delay to approved relay maintenance and verified every sequence number after replay."
+      ]
+    ],
+    "gaps": []
+  }
+]

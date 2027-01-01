@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Reporter roster",
+        "An interpreter received permission to review a sealed passage despite being absent from the standing staff list."
+      ],
+      [
+        "Chambers order",
+        "The judge appointed the interpreter for that passage alone. The account required a second factor and lost access at the stated deadline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit intake",
+        "The recording delivered to the appeal clerk has a later creation time than the copy held in chambers."
+      ],
+      [
+        "Seal register",
+        "Both files have the same digest. The clerk recorded the witnessed copy operation at the later time and every handoff carries a signature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audio gateway",
+        "A retired media converter remained on the remote testimony desk despite a mandatory replacement order."
+      ],
+      [
+        "Support finding",
+        "The supplier confirmed exploitation of the uncorrected converter flaw in the submitted recording. The affected machine produced unauthorized copies of restricted testimony."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reader fault",
+        "A transcript attachment caused the viewing program to close while a fragment of encoded text remained in memory."
+      ],
+      [
+        "Examiner notes",
+        "The fragment could be embedded font data. The original attachment expired and the partial capture lacks the instructions running at the fault."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stenographer station",
+        "An unfamiliar clipboard watcher started under the dictionary editor only when a sealed hearing opened."
+      ],
+      [
+        "Controlled review",
+        "A marked test sentence reached a private mailbox through the watcher. The editor supplier has no such feature and the court prohibited that transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Emergency conference",
+        "A confirmed outsider continued downloading drafts after the judge authorized suspension of the external review service."
+      ],
+      [
+        "Network desk",
+        "The first disconnect covered the public entrance alone. Closing the separate partner connection stopped the transfers while courtroom recording continued locally."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restart record",
+        "The rebuilt stenotype bridge passed a complete mock hearing, including recesses and changes of speaker."
+      ],
+      [
+        "Quality review",
+        "Two weeks of comparisons against the independent recording found no further dropped turns. The clerk added the speaker handoff test to the reopening checklist."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Caption service",
+        "The hosted transcription workspace now lists a second storage region for draft audio."
+      ],
+      [
+        "Release records",
+        "The provider kept no earlier policy snapshot and the change register ends before migration. The team cannot tell whether replication was enabled or merely offered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hearing recorder",
+        "The central archive shows no microphone status messages for the final twenty minutes of testimony."
+      ],
+      [
+        "Local spool",
+        "The courtroom unit rotates its buffer every hour. By inspection time there was no way to distinguish a silent sensor from a stalled transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bar association advisory",
+        "Several firms received false transcript invoices from a sender using the same display name as the court's billing service."
+      ],
+      [
+        "Mail register",
+        "The disputed invoice survives as a printout with no routing details or payment address. The name alone cannot connect it to the reported senders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Redaction check",
+        "The latest comparison ignores punctuation when matching names across consecutive captions."
+      ],
+      [
+        "Trial results",
+        "The trial set contains only single line names. No labeled examples show how the comparison handles initials split across two captions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Warnings about sealed excerpts were repeatedly downgraded to routine punctuation corrections before the on-call clerk saw them."
+      ],
+      [
+        "Supervisor review",
+        "A contractor admitted changing the priority of the notices to conceal his unauthorized distribution of those excerpts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Clerk's chronology",
+        "Drafts disappeared from two review stations between the afternoon adjournment and the evening docket call."
+      ],
+      [
+        "Assignment history",
+        "The scheduled case transfer moved precisely those drafts to chambers at 16:10. Every page is accounted for and all other stations retained their assignments."
+      ]
+    ],
+    "gaps": []
+  }
+]

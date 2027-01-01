@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Pager history",
+        "Six urgent notices for a cracked prism all carry the same source event number and arrived one minute apart."
+      ],
+      [
+        "Dispatch service",
+        "The scheduled pager acceptance drill replayed that event six times to check the retry interval. All six receipts went to the exercise queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Coating line historian",
+        "The first unexplained recipe revision appears on chamber 3 at noon, when the historian starts its daily file."
+      ],
+      [
+        "Maintenance atlas",
+        "Two other chambers shared that recipe folder until a split recorded only by week. The atlas has no record of which chambers loaded the revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor service bulletin",
+        "The aperture controller defect applies through build 7.18. The supported 7.19 release contains the correction."
+      ],
+      [
+        "Machine readback",
+        "All 21 aperture controllers booted build 7.19 after service. The older version in the purchasing ledger belongs to the printed handbook."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Glassmakers exchange",
+        "Three plants traced stolen bids to a counterfeit tender site with a distinctive certificate and a rotating set of hostnames."
+      ],
+      [
+        "Purchasing mail archive",
+        "The link that took our buyer to a fake sign-in page used one of those hostnames and presented the same certificate on the day of the theft."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule repository",
+        "An intruder using a stolen editor session changed the coating formula theft rule so the two events must occur in mutually exclusive shifts at the same instant."
+      ],
+      [
+        "Replay bench",
+        "All twelve recorded theft sequences stopped producing matches on the edited revision and matched again on the preceding revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Polisher audit spool",
+        "The collector acknowledged 406 door overrides from cell P8 during the night shift, but the archive contains none of them."
+      ],
+      [
+        "Relay change journal",
+        "A stolen maintenance account installed a discard filter for P8 door events and kept the delivery counter advancing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory history",
+        "An optician's temporary supervisor membership expired at shift change while a console session remained open."
+      ],
+      [
+        "Lens release console",
+        "A supervisor approval appeared three minutes later under a shared terminal identifier. The receipt carries neither an operator name nor a session number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Microscope RAM capture",
+        "A private executable region inside the inspection viewer held a copy of the operator's typed passphrase and a queue of earlier keystrokes."
+      ],
+      [
+        "Isolated sample report",
+        "The recovered viewer extension recorded every test keystroke in another application and sent the test passphrase to an impostor service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build service attestation",
+        "The mirror design package in the release job came from a substituted registry outside the approved supplier list."
+      ],
+      [
+        "Supplier incident notice",
+        "The supplier confirmed that this exact package digest belongs to a counterfeit release that copied customers' private designs to an unrelated tenant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild worksheet",
+        "The interferometer was restored from Sunday's image after the unexplained fringe offsets. Nobody recorded whether the offset had appeared before Sunday."
+      ],
+      [
+        "Quality bench",
+        "The first reference flat passed after restart, but the warm cycle that previously revealed the drift was cut short by a power outage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident command record",
+        "The shift director authorized disconnecting the spare edging workstation for a scheduled response exercise after moving all jobs to its twin."
+      ],
+      [
+        "Switch operations log",
+        "Only the spare's port was isolated during the agreed window. The twin completed every queued cut and the spare rejoined on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "The drive image from the diamond turning station arrived with a new seal and a digest calculated at intake."
+      ],
+      [
+        "Courier manifest",
+        "The pouch was repacked between buildings. The original seal number and the name of the person who handled the drive were left blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bench process recorder",
+        "Once per quarter the wavefront viewer launches a command interpreter that inventories every attached camera across the clean room."
+      ],
+      [
+        "Calibration office",
+        "The quarterly lens alignment procedure specifies this inventory utility. Its recorded file digest, parent application and run time match the bench trace."
+      ]
+    ],
+    "gaps": []
+  }
+]

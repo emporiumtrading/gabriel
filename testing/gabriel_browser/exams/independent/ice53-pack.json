@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Container build manifest",
+        "The refrigerated cargo scheduler added a compression library in the release approved for the winter timetable."
+      ],
+      [
+        "Platform attestation",
+        "The running image and every dependency digest match the signed release inventory and the runtime permissions are unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch incident timeline",
+        "At 04:16 an intruder altered the unloading destination on the north siding terminal using the stolen dispatcher session."
+      ],
+      [
+        "Yard reconciliation",
+        "The same session diverted another consignment at the ridge depot at 04:23. Both depots confirmed the changes were fraudulent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cold room memory capture",
+        "An unfamiliar executable region in the frost probe reader contains a table of temperature conversion instructions."
+      ],
+      [
+        "Instrument lab",
+        "An untouched factory reader produced byte-identical code in memory when its documented calibration routine ran, then released it on completion."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access directory",
+        "A dismissed freight clerk's account was reactivated overnight and a new sign-in factor was registered without an authorized request."
+      ],
+      [
+        "Shift supervisor",
+        "The former clerk confirmed using that access to grant himself payroll privileges after his termination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration checklist",
+        "After rebuilding the freight ledger from Sunday's backup, staff found the same fraudulent toll exemption on newly issued waybills."
+      ],
+      [
+        "Independent settlement review",
+        "An intruder's saved automation was restored with the backup and is still redirecting toll refunds to his account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty console",
+        "Three high priority brake cabinet alerts at the west incline collapsed into one card marked muted until dawn."
+      ],
+      [
+        "Night desk handover",
+        "The paper exception list covers the east incline. The west annex is still with the outgoing shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault journal",
+        "A contractor replaced the sealed forensic image of the tunnel weighbridge with a shorter copy after the custody transfer."
+      ],
+      [
+        "Independent examiner",
+        "The missing blocks held the contractor's disputed weighments. The contractor admitted cutting them out before the hearing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Summit relay counter",
+        "During the scheduled gondola antenna swap the log forwarder buffered audit records 381 through 529."
+      ],
+      [
+        "Valley collector ledger",
+        "All 149 records arrived in sequence after the link returned, within the agreed delivery window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop process history",
+        "For the first time this season a winch diagnostics program launched a file archiver every ninth trip."
+      ],
+      [
+        "Equipment survey",
+        "The other winches keep only daily totals, and the vendor's service sheet omits what runs during a load cycle."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule change ticket",
+        "The depot requested that the wagon mismatch detector count distinct wagons instead of counting every axle report."
+      ],
+      [
+        "Replay bench",
+        "The revised correlation fired for all twelve known mismatches and ignored repeated axle reports from the same wagon as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional carrier bulletin",
+        "The host in last week's extortion campaign notice was reassigned to the mountain customs exchange on Monday."
+      ],
+      [
+        "Exchange operator register",
+        "The address seen on Tuesday belongs to the published customs endpoint and its certificate matches the operator's signed directory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lift controller inventory",
+        "The pallet hoist reports firmware family 8 but the build suffix rubbed off the service label."
+      ],
+      [
+        "Maintenance advisory",
+        "The supplier's safety patch ships from build 8.17 onward. The depot invoice lists a visit without recording the installed build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control desk request",
+        "The yard proposed isolating the ridge booking gateway pending inspection, but the duty controller has yet to sign the disconnect order."
+      ],
+      [
+        "Switching diagram",
+        "The last revision shows the avalanche warning circuit sharing that link. The bypass is pencilled in with no commissioning date."
+      ]
+    ],
+    "gaps": []
+  }
+]

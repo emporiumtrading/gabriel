@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Isolation exercise",
+        "The test bindery controller reports a successful quarantine action on its wired interface."
+      ],
+      [
+        "Validation records",
+        "The secondary adapter was powered down during the exercise. Its isolation state remains untested and the equipment stays disconnected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Role certification",
+        "A temporary prepress contractor group acquired permanent rights to release final editions without authorization."
+      ],
+      [
+        "Publication audit",
+        "A group member exercised the added right to release an unapproved catalog to the production press."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Canary test results",
+        "A daily synthetic unauthorized plate release stopped producing the expected alert in both production rule evaluators."
+      ],
+      [
+        "Revision audit",
+        "An unapproved rule exclusion suppressed all plate release alerts for six hours. Independent event replay confirms four real policy violations went unreported."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor applicability list",
+        "The raster processor firmware bulletin distinguishes two controller revisions shipped with the same model number."
+      ],
+      [
+        "Spare equipment inventory",
+        "The offline spare has an unreadable revision label and no firmware inventory record. Its inclusion in the affected range remains unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "The layout application's process dump contains anonymous executable pages with no corresponding disk module."
+      ],
+      [
+        "Runtime trace",
+        "All page ranges and byte sequences match the signed font engine's recorded runtime compilation output. Thread traces show only approved glyph processing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild acceptance",
+        "The replacement print queue was returned to service despite a failed integrity check on archived job ownership."
+      ],
+      [
+        "Post-restore reconciliation",
+        "The incomplete recovery delivered two confidential proof jobs to the wrong customer folders. Access receipts confirm unauthorized viewing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dependency inventory",
+        "A new image decoder appeared in the print preview container after the scheduled base image refresh."
+      ],
+      [
+        "Registry attestation",
+        "The approved base manifest lists that decoder as a transitive dependency. Signed provenance and the deployed image digest match the approved build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "A seized proofing laptop was removed from restricted storage between intake and imaging without a release entry."
+      ],
+      [
+        "Custody review",
+        "Door audit and seal inspection confirm unauthorized handling and a broken evidence seal. The original device can no longer be certified as untouched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert dispatcher",
+        "Seven low-severity color profile warnings from a decommissioned proofing lab are split between the workstation and vendor queues."
+      ],
+      [
+        "Queue history",
+        "The routing policy revision for the old lab is absent. The correct owner and whether these belong to one case remain undetermined."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Indicator exchange",
+        "Two independent abuse desks attributed a document conversion relay to an active stolen artwork collection service."
+      ],
+      [
+        "External incident confirmation",
+        "The hosting provider confirmed that the relay received unauthorized copies of two unpublished covers from the plant. Both file digests match the publisher's originals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Edition audit",
+        "An initial comparison flagged changed page counts across four magazine editions during the overnight print window."
+      ],
+      [
+        "Production reconciliation",
+        "Full batch history ties every difference to the four approved regional inserts between 01:10 and 01:26. The remaining editions and all plate images match their orders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Longitudinal spool review",
+        "A proactive search for rare job sequences found repeating bursts of font discovery followed by empty print jobs in historical lab traffic."
+      ],
+      [
+        "Baseline inventory",
+        "The retired lab retained no software inventory for that period. No production jobs were involved and the recurring pattern remains unexplained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter event index",
+        "The print plant dashboard shows zero press audit records in the local 02:00 hour on the spring clock change."
+      ],
+      [
+        "UTC source journal",
+        "The local clock skipped that hour. Every source offset appears once in the index with normal ingest latency and no missing presses."
+      ]
+    ],
+    "gaps": []
+  }
+]

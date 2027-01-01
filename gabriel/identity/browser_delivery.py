@@ -231,6 +231,11 @@ def parse(case, row, when):
             "anonymous",
         } or not row[field].strip("0-"):
             raise ValueError("Missing identifier")
+    # A shortened trace cannot identify a process. Keep the independent
+    # transfer fields for contradiction checks, never as proof of delivery.
+    short_trace = bool(re.fullmatch(r"[0-9a-fA-F]{8,16}", row.get("trace_id", "")))
+    if short_trace:
+        row = {k: v for k, v in row.items() if k not in {"trace_id", "operation_id", "request_id"}}
     event = tables.event_row(
         case,
         dict(
@@ -255,6 +260,8 @@ def parse(case, row, when):
         size=size,
         time=utc,
     )
+    if short_trace:
+        record["unverified_trace"] = True
     if "token_id" in row or "token_subject_id" in row:
         if role != "sender" or not {"token_id", "token_subject_id"} <= row.keys():
             raise ValueError("Incomplete sender identity")
@@ -390,6 +397,12 @@ def compare(rows, incomplete, evicted):
             "dfir_evidence",
             "Transfer records disagree. Reconcile identifiers, times, outcomes and byte counts.",
         )
+    elif any(r.get("unverified_trace") for r in rows):
+        state, owner, message = (
+            "incomplete",
+            "telemetry_health",
+            "A shortened trace cannot link the transfer to a process. Verify the original records.",
+        )
     elif matched:
         authority = approval or "unknown"
         state = "reported_delivery"
@@ -431,6 +444,19 @@ def linked_questions(results):
                 summary=linked["summary"],
                 evidence=linked["evidence"],
             )
+
+
+def missing_record(group):
+    """Ask for the missing side only. Never promote a disputed record to a match."""
+    sides = group.get("sides", {})
+    if group["state"] == "unconfirmed":
+        if sides.get("sender") and not sides.get("receiver"):
+            return "dfir_evidence", "Compare the original receipt with the dispatch record."
+        if sides.get("receiver") and not sides.get("sender"):
+            return "incident_scoping", "Find the matching dispatch record and verify the reported scope."
+    if group["state"] == "reported_delivery" and not sides.get("approval"):
+        return "identity_access", "Verify authorization for this transfer separately from network access."
+    return None
 
 
 def questions(results):
@@ -814,7 +840,7 @@ def link_operations(groups, samples, paths):
     from gabriel.identity.browser_sequences import REVIEW_TEXT
 
     for group in groups:
-        if group["state"] != "reported_delivery":
+        if group["state"] not in {"reported_delivery", "disputed"}:
             continue
         rows = list(records_for(group, samples))
         matches = {key(row) for row in rows if row["role"] == "sender"}
@@ -827,6 +853,13 @@ def link_operations(groups, samples, paths):
             continue
         path, end, code, decision_refs = paths[match]
         prefix = path[:end]
+        if group["state"] == "disputed":
+            # A unique sender binding can identify preceding observations.
+            # It cannot prove dispatch, receipt, or authorization.
+            if (prefix and all(r["state"] == "sent" for r in rows if r["role"] == "sender")
+                    and all(step["evidence"] for step in prefix)):
+                group["preceding_activity"] = list(prefix)
+            continue
         timeline = list(prefix)
         for side, label in (("sender", "Sender reports dispatch"), ("receiver", "Recipient reports receipt")):
             row = next(r for r in rows if r["role"] == side)

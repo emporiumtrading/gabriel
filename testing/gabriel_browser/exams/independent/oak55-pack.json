@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Tram depot sensor feed",
+        "Vehicle arrival messages stopped for nine minutes and then appeared in a single burst."
+      ],
+      [
+        "Buffer counters",
+        "Scheduled radio maintenance accounts for the interval and the sequence numbers reconcile exactly with the local queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Route board comparison",
+        "Three stations displayed a fraudulent refund number while the remaining boards showed the approved timetable."
+      ],
+      [
+        "Distribution records",
+        "All three received the same illicit edit from a hijacked district console and delivery receipts exclude every other station."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bus shelter service inventory",
+        "A maintenance bulletin covers a vulnerable diagnostic interface on one revision of the shelter display."
+      ],
+      [
+        "Asset records",
+        "The fleet register combines two revisions under one product code and contains no interface configuration details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fare gate warning",
+        "One gate raised a forced entry alarm just after the last train."
+      ],
+      [
+        "Station diary",
+        "A cleaning crew was on site but the diary omits its route and the gate contact sensor failed its next inspection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ticket office containment",
+        "Staff disconnected the sales terminal and requested cancellation of its active sessions after a suspected compromise."
+      ],
+      [
+        "Follow-up check",
+        "The cancellation job has no completion receipt and the disconnected terminal cannot report its current state."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Journey planner deployment",
+        "A new hosted build runner published a map package outside normal release hours."
+      ],
+      [
+        "Release attestations",
+        "The approved emergency migration names that runner and its output matches the independently signed diversion map."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Platform display memory",
+        "A memory inspection found executable pages with no matching file on disk during animation playback."
+      ],
+      [
+        "Renderer diagnostics",
+        "The signed graphics engine generated exactly those pages from the approved timetable animation in a clean repeat run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot restart review",
+        "Restoring the rostering service brought back a hidden job that had been removed during the previous incident."
+      ],
+      [
+        "Post-restore audit",
+        "The job resumed sending driver records to the same unauthorised mailbox and investigators traced it to the recovery snapshot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shared watchlist",
+        "A regional bulletin linked an address recently seen in bus radio traffic to a counterfeit ticket shop."
+      ],
+      [
+        "Allocation history",
+        "The address had since been reassigned to the authorised radio provider and the observed messages match its signed service notices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch permissions",
+        "A former dispatcher used a still active session to grant timetable editing rights to a personal account."
+      ],
+      [
+        "Personnel and audit records",
+        "The grant occurred after dismissal and the account made unauthorised changes to the airport service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recorder preservation",
+        "A seized station recorder now holds a shortened clip with the passenger dispute removed."
+      ],
+      [
+        "Custody audit",
+        "An unauthorised editor replaced the sealed export while in storage and the original witnessed digest matches an independently retained full clip."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Transfer rule replay",
+        "A revised duplicate fare rule stopped flagging paired taps made during a free interchange."
+      ],
+      [
+        "Test fixtures",
+        "Approved transfers pass quietly and all known double charges still trigger in the regression set."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot wide search",
+        "A retrospective search found a rare spool reader on four ticket printers after closing time."
+      ],
+      [
+        "Device baseline",
+        "The four printers came from a second operator whose maintenance software inventory has yet to arrive."
+      ]
+    ],
+    "gaps": []
+  }
+]

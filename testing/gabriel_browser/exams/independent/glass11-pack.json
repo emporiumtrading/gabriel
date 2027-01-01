@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Scoring rules audit",
+        "A bribed official secretly changed the score tampering check to ignore edits by the home bench."
+      ],
+      [
+        "Replay report",
+        "The original check caught all six fraudulent changes and the altered version missed each one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stadium lab",
+        "An unfamiliar binary in the finish camera’s memory wrote a burst of files after every race."
+      ],
+      [
+        "Bench comparison",
+        "It matched the signed photo finish encoder byte for byte and produced the same frame files on a clean unit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Arena switchboard",
+        "Four urgent turnstile warnings reached the steward under one ticket number."
+      ],
+      [
+        "Duty log",
+        "The forwarded notices omit gate numbers so staff cannot tell whether one alarm repeated or four gates fired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Timing supplier",
+        "The race clocks still run a retired firmware build with a known fault that permits false finishes."
+      ],
+      [
+        "Race commission",
+        "The supplier confirmed a saboteur abused that exact unpatched fault to alter two official results."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Press box",
+        "Every photo workstation started a little used archive tool as soon as the final whistle blew."
+      ],
+      [
+        "Photo desk",
+        "The approved end of match export job names that tool and its output matches the scheduled agency delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tournament desk",
+        "Disputed substitutions appear in the last quarter of both semifinal scorebooks."
+      ],
+      [
+        "Venue archive",
+        "The earlier pages are missing and the two courts shared a scorer, leaving the first affected game unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stadium recorder",
+        "A contractor deliberately stopped the gate audit feed during his resale of stolen wristbands."
+      ],
+      [
+        "Relay history",
+        "His recorded stop and restart orders bracket the missing entries preserved on the gate counters."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Race archive",
+        "The marshal handed over a copy of the disputed finish clip with no original recording attached."
+      ],
+      [
+        "Transfer sheet",
+        "Two volunteers handled the card before intake and neither documented when the copy was made."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grounds control",
+        "The east scoreboard lost its network link just as the teams took the field."
+      ],
+      [
+        "Duty engineer",
+        "The authorised cable change isolated only that board and the backup display carried the correct score throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "League bulletin",
+        "Investigators traced the fake finals ticket campaign to a group of domains registered across three countries."
+      ],
+      [
+        "Sponsor fraud desk",
+        "The exact domain in today’s supporter texts collected payments for counterfeit tickets from twelve fans."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Venue cloud console",
+        "The tournament video bucket now grants read access to a second organisation."
+      ],
+      [
+        "Broadcast contract",
+        "The agreement allows one production partner but lists no tenant number to match against the new grant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Results desk",
+        "A restored leaderboard briefly displayed the same stale standings that prompted the rebuild."
+      ],
+      [
+        "Meet director",
+        "The planned warmup used yesterday’s saved standings and all live heats then matched the independent judges’ sheets."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "League sign-in record",
+        "A youth coach gained match referee privileges for the afternoon."
+      ],
+      [
+        "Referee office",
+        "The signed substitute appointment covers that fixture and the grant expired automatically at full time."
+      ]
+    ],
+    "gaps": []
+  }
+]

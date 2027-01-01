@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Post-restore review",
+        "An intruder returned after the rebuild and deliberately deleted the newly restored reservation index."
+      ],
+      [
+        "Continuity report",
+        "The same loss recurred on both recovery attempts and bookings stopped for another shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response worksheet",
+        "The proposed shutdown of a gateway could also disconnect a remote clinic."
+      ],
+      [
+        "Dependency register",
+        "The alternate route has no recorded test result and the shutdown authorization field is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process survey",
+        "Unusual chains of short-lived graphics processes appeared at lunch on animation workstations."
+      ],
+      [
+        "Studio job ledger",
+        "Each process belonged to a signed rendering job that artists had approved for the midday preview."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Component inventory",
+        "A new compression library appeared in the hosted reporting package."
+      ],
+      [
+        "Build attestation",
+        "Its publisher, version and digest matched the dependency approved for the export feature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory history",
+        "A new registrar received temporary permission to amend enrollment records."
+      ],
+      [
+        "Access certification",
+        "The department head approved the exact privileges and they expired automatically at the end of the assignment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection manifest",
+        "A sealed camera card was copied twice at the evidence desk."
+      ],
+      [
+        "Custodian record",
+        "Both copies matched the source digest and the signed collection order specified one archive and one working copy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Support bulletin",
+        "The defect affects only devices fitted with the first generation controller."
+      ],
+      [
+        "Hardware census",
+        "The fleet inventory lists the chassis model but omits controller revisions and replacement records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory analysis",
+        "A suspicious block of generated code appeared only while the transcription application was active."
+      ],
+      [
+        "Reference comparison",
+        "The signed speech engine reproduced the identical block during its documented language conversion routine on a clean machine."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Escalation audit",
+        "A malicious insider downgraded urgent equipment alarms to informational notices without authorization."
+      ],
+      [
+        "Dispatch review",
+        "The altered priorities prevented the on-call team from receiving two critical alarms and delayed repairs by three hours."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "A hostile insider deliberately removed refund events from the fraud detection rule without approval."
+      ],
+      [
+        "Verified replay",
+        "The altered rule missed nine fraudulent refunds that the original rule detected. All nine payments cleared."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Site timeline",
+        "Three branches reported simultaneous changes to the opening hours on their public kiosks."
+      ],
+      [
+        "Rollout reconciliation",
+        "The exact kiosks, timestamps and displayed hours matched the three locations in the approved holiday schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sensor console",
+        "The warehouse sensor shows a green heartbeat but has sent no door events since midnight."
+      ],
+      [
+        "Site diary",
+        "The night shift left no entry count and the local event counter is unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campaign assessment",
+        "Independent investigators linked a cluster of imitation charity sites to the same fraud ring."
+      ],
+      [
+        "Victim liaison",
+        "Confirmed donation receipts from those sites show the ring diverted relief funds into its own accounts."
+      ]
+    ],
+    "gaps": []
+  }
+]

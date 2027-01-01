@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Bench examiner",
+        "A hidden module in the towel counter's memory contained stolen customer payment records."
+      ],
+      [
+        "Lab report",
+        "The recovered sample secretly copied marked test records to the same unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Production diary",
+        "Three hospital linen lines stopped within a minute of each other at shift change."
+      ],
+      [
+        "Commissioning record",
+        "The witnessed steam valve test accounted for exactly those lines and the full twelve minutes of downtime."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review",
+        "The chemical dosage rule missed a deliberate override because it compared liters with milliliters."
+      ],
+      [
+        "Plant inquiry",
+        "The operator admitted sabotaging the batch and replay of the metered dose reproduced the miss."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted dispatch service",
+        "A new package appeared in the container that prints sack labels."
+      ],
+      [
+        "Supplier manifest",
+        "Its digest matches the signed barcode upgrade approved for this release and every deployed copy agrees."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Washroom console",
+        "Two urgent heat warnings arrived with the same batch number but different machine names."
+      ],
+      [
+        "Shift notes",
+        "The batch number was reused and neither warning retains its original event identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Personnel office",
+        "A relief supervisor received payroll access for one shift under a signed delegation from the payroll manager."
+      ],
+      [
+        "Sign-in audit",
+        "She confirmed the login with her assigned security key and the temporary privileges expired on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Textile trade association",
+        "Four laundries received forged boiler inspection notices directing staff to the same counterfeit supplier site."
+      ],
+      [
+        "Hosting investigation",
+        "The site's operator collected stolen credentials from employees of all four laundries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild log",
+        "The restored garment tracking service accepted its first rack of uniforms."
+      ],
+      [
+        "Review minutes",
+        "Nobody has reconciled the returned garments against the last trusted inventory or repeated the restart."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection sheet",
+        "The press controller image reached the lab under a different seal number."
+      ],
+      [
+        "Custody ledger",
+        "Both examiners witnessed the scheduled resealing and the received image matches the original acquisition digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Floor manager",
+        "An intruder took control of the overhead sling conveyor and deliberately dropped loads into occupied bays."
+      ],
+      [
+        "Safety officer",
+        "Independent footage confirmed the drops and the officer authorized network isolation once the hoist was secured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service bulletin",
+        "Only early revisions of the dryer gateway need the manufacturer's corrective patch."
+      ],
+      [
+        "Equipment register",
+        "The register lists the product family but the revision plates on both units are unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation trace",
+        "A linen weighing application started a rarely seen child process after each scale reset."
+      ],
+      [
+        "Engineering trial",
+        "A supervised reset reproduced the same process tree using the approved calibration utility."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit archive",
+        "No wash cycle records arrived from the night shift after 02:10."
+      ],
+      [
+        "Plant notebook",
+        "The last collector status predates the silence and the handwritten machine log ends on the previous shift."
+      ]
+    ],
+    "gaps": []
+  }
+]

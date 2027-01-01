@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Permit inventory",
+        "The public map viewer still reports the retired release number."
+      ],
+      [
+        "Vendor attestation",
+        "The installed build contains the backported fix and remains under municipal support."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Permit replay",
+        "A pair of bulk exports produced no match in the overnight test."
+      ],
+      [
+        "Test notebook",
+        "Both exports sit exactly on the time window boundary and the expected result is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations desk",
+        "Disconnecting the permit subnet would also stop the hearing webcast."
+      ],
+      [
+        "Change register",
+        "The emergency isolation request still lacks a named approver and a fallback route."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The city mirror supplied a substituted tile library outside the signed release set."
+      ],
+      [
+        "Publisher investigation",
+        "The publisher confirmed that intruders planted that exact component to steal survey files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Drafting station",
+        "The street renderer repeatedly launched an unapproved file copier after closing."
+      ],
+      [
+        "Transfer ledger",
+        "That child process delivered sealed bids to a buyer the city confirmed had stolen them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Map depot",
+        "Parcel audit records arrived forty minutes late."
+      ],
+      [
+        "Relay journal",
+        "Scheduled fiber work queued the entire stream and every sequence number arrived on reconnection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild log",
+        "The restored land register opens and lists the expected districts."
+      ],
+      [
+        "Handover sheet",
+        "Nobody has compared the restored deeds with the signed originals or tested a new filing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Survey archive",
+        "The disk image bears a seal number absent from the pickup slip."
+      ],
+      [
+        "Evidence locker",
+        "The intake clerk recorded only the case number when the parcel changed hands."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional circular",
+        "A domain in the rezoning mailer resembles one used in a deed fraud campaign."
+      ],
+      [
+        "Registry extract",
+        "The names share a hosting firm serving thousands of tenants."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Borough offices",
+        "Five planning counters lost their maps between noon and 12:08."
+      ],
+      [
+        "Works diary",
+        "A booked circuit switchover covered precisely those five counters for those eight minutes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Model workstation",
+        "A memory capture held an unfamiliar module inside the skyline viewer."
+      ],
+      [
+        "Lab bench",
+        "The extracted module stole a planted password and sent it to a criminal collection site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access register",
+        "A former contractor enrolled a new phone and approved a grant of zoning administrator rights."
+      ],
+      [
+        "Sign-in review",
+        "The contractor denied both actions and investigators traced the session to a stolen login."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty desk",
+        "Eighteen urgent notices arrived for one zoning kiosk."
+      ],
+      [
+        "Pager history",
+        "All carry the same approved test event ID and match the scheduled fanout check."
+      ]
+    ],
+    "gaps": []
+  }
+]

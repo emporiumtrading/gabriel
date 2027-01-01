@@ -1,0 +1,11 @@
+{
+  "c3": {
+    "cases": 13,
+    "lead": 8,
+    "strict": 10,
+    "joint": 5,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "c5083971fc2ab178210a8dd238ee335995e5701fbc6f179061e32267ebebe231"
+  }
+}

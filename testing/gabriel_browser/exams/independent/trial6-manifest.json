@@ -1,0 +1,27 @@
+{
+  "build": {
+    "blind_series.py": "1bea3f51786c358f4e6235a6cfb2148d49a9fad7cea8732d6cf776608dde9993",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "a6fb0ed4d69e3fdc733247e210cd02c18da4e3a5d8c84f66856f2d2485f1b519",
+    "assignment.py": "e1aab60c7a59387b8f5d75e812488ae831a20df15b34603597908067ca9da7f7",
+    "assignment.json": "b80138b0cab8ca4c3e9ffc695f96f2760bd80b3fb08fdcc67b6b20a612f60aa4",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "0ca9944bf459cf77d7bd876d7057edf7736e0124549c93053073e91511ececdf"
+  },
+  "batches": {
+    "ink6": {
+      "batch": "6ec288bf806ea37ad5032b9c0e8eec9c346a9f8c769229dbe5d72c43374469e0",
+      "key_sha256": "9f213c5a409e71c7916859addb20a24d635a26b6af74d1b798c7fc229c088c6d"
+    },
+    "reed6": {
+      "batch": "6e67d9d792a6ddd30feef2dbf3348c2d61a1c3bcb400f57767e06ce0c8410d94",
+      "key_sha256": "afe13262e32ab474fcc020f6a610ab32ca4b890c5e08ef90c231367c3c7a6db9"
+    },
+    "birch6": {
+      "batch": "51289b70b1a2c1ec727a76fdf4f652934a3eade7ddf1163f692b6a4fb6ff0569",
+      "key_sha256": "731c0c471d5090521f7b115901084ea0c922b4c2356cf2580678c64a11b64f9b"
+    }
+  },
+  "prior_packs": 66
+}

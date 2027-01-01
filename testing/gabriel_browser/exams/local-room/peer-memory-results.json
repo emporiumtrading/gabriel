@@ -1,0 +1,193 @@
+{
+  "scope": "Offline generated cases. No live source, provider or model weight update.",
+  "controls": {
+    "generated": 20,
+    "roles": 3,
+    "conditions_per_role": 11
+  },
+  "restart": {
+    "selected": "threat_hunting",
+    "initial": "unconfirmed",
+    "recaptured": "unobserved",
+    "fresh": "additional",
+    "fresh_citations": 3,
+    "prior_citations": 0,
+    "resumed_without_model": true,
+    "closed_after_second_restart": true,
+    "negative_controls": [
+      "other case",
+      "memory disabled",
+      "changed timestamp"
+    ]
+  },
+  "separate_browser_regression": {
+    "visits": [
+      [
+        "overview",
+        "audit",
+        "evidence",
+        "detections",
+        "policies",
+        "monitoring",
+        "endpoints",
+        "dependencies",
+        "events",
+        "backups"
+      ],
+      [
+        "overview",
+        "alerts",
+        "assets",
+        "cloud",
+        "threats",
+        "hunting",
+        "logs",
+        "incidents",
+        "overview",
+        "alerts"
+      ]
+    ],
+    "route_checks": 20,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "detections",
+        "selected": "evidence"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "events",
+        "selected": "detections"
+      },
+      {
+        "tab": 0,
+        "visit": 5,
+        "deferred": "events",
+        "selected": "policies"
+      },
+      {
+        "tab": 0,
+        "visit": 7,
+        "deferred": "events",
+        "selected": "endpoints"
+      },
+      {
+        "tab": 0,
+        "visit": 8,
+        "deferred": "events",
+        "selected": "dependencies"
+      },
+      {
+        "tab": 0,
+        "visit": 9,
+        "deferred": "backups",
+        "selected": "events"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "logs",
+        "selected": "assets"
+      },
+      {
+        "tab": 1,
+        "visit": 4,
+        "deferred": "threats",
+        "selected": "cloud"
+      },
+      {
+        "tab": 1,
+        "visit": 6,
+        "deferred": "logs",
+        "selected": "hunting"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 18,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "evidence",
+        "sender": "dfir_evidence",
+        "recipient": "dfir_evidence"
+      },
+      {
+        "page": "policies",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "monitoring",
+        "sender": "telemetry_health",
+        "recipient": "telemetry_health"
+      },
+      {
+        "page": "incidents",
+        "sender": "incident_scoping",
+        "recipient": "incident_scoping"
+      },
+      {
+        "page": "backups",
+        "sender": "response_remediation",
+        "recipient": "recovery_learning"
+      }
+    ],
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "comparison_status": "additional",
+    "measured_comparison": "incident_scoping",
+    "followup": [
+      {
+        "result": "unsupported",
+        "peer": "verified",
+        "citations": 4,
+        "revision": false
+      },
+      {
+        "result": "observed",
+        "peer": null,
+        "citations": 4,
+        "revision": true
+      }
+    ],
+    "endpoint_decisions": [],
+    "endpoint_state": "candidate",
+    "cited_views": 4,
+    "action": "Verify expanded scope",
+    "steps": 4,
+    "opinion": null
+  }
+}

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Maintenance report",
+        "The studio mixer still displays the release number named in a supplier warning."
+      ],
+      [
+        "Supplier register",
+        "Its exact serial number carries the certified backport that fixes the defect."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process history",
+        "A subtitle editor repeatedly launched a hidden recorder on idle news desks."
+      ],
+      [
+        "Studio investigation",
+        "An intruder installed that recorder to capture private newsroom conversations without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty inbox",
+        "Two high priority notices arrived under different titles for the same transmitter."
+      ],
+      [
+        "Pager archive",
+        "Both summaries omit the original event numbers and trigger details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "The archive drive bears a different seal from the one in the intake photograph."
+      ],
+      [
+        "Witness log",
+        "Two custodians signed the scheduled resealing and verified identical disk hashes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection monitor",
+        "Only the transmitter audit feed went dark during the overnight break-in."
+      ],
+      [
+        "Independent console record",
+        "The intruder deliberately disabled forwarding and erased the queued audit records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Station timeline",
+        "A replacement bulletin appeared at four relay sites between noon and twelve past."
+      ],
+      [
+        "Broadcast log",
+        "The authorized regional rehearsal lists exactly those sites and the same twelve-minute window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review",
+        "The overnight correlation joins studio entries to playlist changes by presenter name."
+      ],
+      [
+        "Test notebook",
+        "No examples cover shared names or establish which pairs should match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Presenter statement",
+        "The morning host denied requesting a password reset or adding a second handset."
+      ],
+      [
+        "Access review",
+        "A caller impersonated her and used the new handset to take over her station account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "A strange executable fragment remained in the radio encoder's working memory."
+      ],
+      [
+        "Bench comparison",
+        "The manufacturer's clean decoder produced identical bytes while unpacking the approved station jingle."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Return to service log",
+        "The rebuilt programme archive passed a startup check after an unexplained outage."
+      ],
+      [
+        "Review notes",
+        "There is no comparison with a trusted backup or follow-up on repeat failures."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Storage history",
+        "An outsider made the private documentary bucket public without permission."
+      ],
+      [
+        "Provider findings",
+        "The same outsider downloaded embargoed footage through the newly opened bucket."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control room order",
+        "Engineers isolated the spare transmission link for nine minutes."
+      ],
+      [
+        "Switching sheet",
+        "The authorized failover exercise specified that link and duration after the main path passed checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional exchange",
+        "Another broadcaster linked a shared hosting address to fraudulent pledge pages."
+      ],
+      [
+        "Directory listing",
+        "Hundreds of tenants share the address and the exchange supplied no host name."
+      ]
+    ],
+    "gaps": []
+  }
+]

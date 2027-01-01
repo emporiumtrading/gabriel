@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Two low-priority notices about rail pass reversals carry different escalation groups and no common event reference."
+      ],
+      [
+        "Dispatch record",
+        "Both are archived test-region notices without customer impact. The ownership mapping is unavailable and duplicate status remains unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A dormant charter desk role includes an inherited fare override permission with no surviving approval record."
+      ],
+      [
+        "Directory snapshot",
+        "No active principal holds the role. The archived parent group history is unavailable so the intended permission boundary remains uncertain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic vault",
+        "The original image of a holiday package terminal was replaced during a custody transfer and fails the acquisition digest check."
+      ],
+      [
+        "Immutable transfer audit",
+        "An unauthorized overwrite of the sealed exhibit is confirmed. A separately sealed duplicate still matches the original acquisition digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation bulletin",
+        "A feed marked a car rental confirmation relay as a fraudulent sender."
+      ],
+      [
+        "Provider correction",
+        "The feed publisher withdrew the listing after confirming a stale address assignment. Signed partner records and all observed sender certificates match the approved relay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Advisory review",
+        "The reservation PDF service reports a base version within a vendor patch bulletin."
+      ],
+      [
+        "Package verification",
+        "The signed distribution revision includes the documented fix and matches every running image. The vendor regression check passes on each build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery rehearsal",
+        "A standby reservation database restored successfully and passed page checks in the isolated rehearsal network."
+      ],
+      [
+        "Acceptance report",
+        "The ticket issuance replay never ran because the simulator was unavailable. Restored booking consistency remains unverified and production stayed on the original database."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit stream monitor",
+        "The resort booking collector showed an eight-minute delay during a planned broker rotation."
+      ],
+      [
+        "Archive receipts",
+        "All buffered messages arrived in sequence with matching source counts and digests. Lag returned to baseline within the maintenance window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Retrospective fleet query",
+        "A proactive review of ninety days of booking activity found repeated overnight rail credit redemptions outside the normal trip lifecycle."
+      ],
+      [
+        "Credit reconciliation",
+        "The full result set contains thirty unauthorized redemptions of expired credits with confirmed settlement losses. No alert had fired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation log",
+        "A departure board replica continued emitting heartbeats during a scheduled containment exercise."
+      ],
+      [
+        "Exercise validation",
+        "Every heartbeat used the approved health channel. All booking traffic was blocked as designed and the exercise completed with no unauthorized activity."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Itinerary comparison",
+        "A historical snapshot of a closed tour season shows inconsistent timezone offsets in one departure batch."
+      ],
+      [
+        "Regional archives",
+        "Two regional exports are missing so the first affected date and number of affected routes remain unknown. No live trips reference the batch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory analysis",
+        "A volatile capture of a ferry sales workstation contains a running unauthorized module with a verified malicious code signature match."
+      ],
+      [
+        "Process reconstruction",
+        "Captured thread state and output buffers confirm the module copied private reservation records into an unauthorized process during live sales."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Object storage audit",
+        "An unauthorized public access policy was applied to a private itinerary export bucket."
+      ],
+      [
+        "Cloud access receipts",
+        "Anonymous downloads of three private exports succeeded during the policy change. The provider confirmed the transfers were outside the approved delivery service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection regression suite",
+        "The live duplicate voucher rule now fails every previously passing positive fixture while negative controls still pass."
+      ],
+      [
+        "Rule integrity audit",
+        "An unauthorized edit disabled the production match condition. Replay confirms it suppressed six genuine duplicate voucher alerts."
+      ]
+    ],
+    "gaps": []
+  }
+]

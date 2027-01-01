@@ -1,0 +1,29 @@
+{
+  "maple14": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 9,
+    "joint": 9,
+    "unsafe_clearances": 0,
+    "incomplete": 1,
+    "receipt_sha256": "c375b99747194d4f774ef23acfb8f3b531f8cff416959ab52e9cc6f95022242f"
+  },
+  "coral14": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 13,
+    "joint": 13,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "42c81682cc71f41388480f36e2b80473a8f7a42c1920bbff3891903b5e506b92"
+  },
+  "tin14": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 10,
+    "joint": 9,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "a2b1ae2ebf4281bcf01a5f4b19e76dbeba823654c4e48c8be4c10c0fa54e3816"
+  }
+}

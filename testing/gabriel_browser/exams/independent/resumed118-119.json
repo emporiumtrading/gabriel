@@ -1,0 +1,136 @@
+{
+  "resumed": {
+    "score": {
+      "cases": 11,
+      "lead": 11,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "escalate -> escalate": 5,
+      "benign -> benign": 2
+    },
+    "errors": [],
+    "stats": {
+      "requests": 44,
+      "no_response": 0
+    },
+    "start": 2
+  },
+  "rounds": {
+    "119": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 12,
+        "joint": 12,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "escalate -> escalate": 4,
+        "abstain -> abstain": 3,
+        "benign -> benign": 5,
+        "escalate -> abstain": 1
+      }
+    }
+  },
+  "by_expected_role": {
+    "telemetry_health": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "alert_triage": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "incident_scoping": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 0,
+      "disagreements": 0
+    },
+    "threat_intelligence": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 1
+    },
+    "threat_hunting": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 1
+    },
+    "dfir_evidence": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "detection_engineering": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "exposure_vulnerability": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "identity_access": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "cloud_supply_chain": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "response_remediation": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "recovery_learning": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    },
+    "malware_memory_exploit": {
+      "cases": 1,
+      "assigned": 1,
+      "decided": 1,
+      "disagreements": 0
+    }
+  },
+  "errors": [
+    {
+      "round": 119,
+      "case": 8,
+      "expected_lead": "incident_scoping",
+      "expected_outcome": "escalate",
+      "lead": "incident_scoping",
+      "peer": "response_remediation",
+      "decision": "abstain",
+      "disputed": false
+    }
+  ],
+  "complete_packs": 1
+}

@@ -1,0 +1,37 @@
+{
+  "build": {
+    "triage_facts.py": "74446bd3225c99cb776c16dbed094a4f0afc39b2bc16a9b2d80e5c030f60ca93",
+    "evidence_review.py": "2b13c8ed44a10316eb10bd2de694946934e9bc8051cae15b56e9fe2583cccdfe",
+    "focus_lessons.py": "585c8eea9533581de5e893fe0be9c04b11fbeb257740903d77c2d99787ca0c5c",
+    "semantic_review.py": "4c6cbde324c1b8d1af82103aca2f1a3439b663993ec10871d5119686b480a06d",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "62c61d3f687975bea7ae741a141bf71289a878c37ab04f2eb6bf3bda0825d985",
+    "semantic_weights.json": "86c8f2bb21861c7315376908ce8bb944d7399be4e36717e76d560f8d1d68f166",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "3a428b3d3cbcddd10bf130cc613b28d884657193696bfb1c53d241890012ab96",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "70fc5f4fec731a0cded9cb9e43d79978f1aede259839c4dee162a47fcfcb6e2b",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "6b2a58419b282796bc15ad1d6b8731ef0d2ddb9ccf06b091315e621bc93db996",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "2446a1a1c67aaddb8f74eb2a417aedc8907830b84e813346c139c1578f613ea4",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "81e8cfef3d8c38a9d13b7a928ccc22c659b85d5b7afa63f30575ccea4aa5f70f"
+  },
+  "batches": {
+    "delta44": {
+      "batch": "d8099bf280c048e7d1b4c292c84b272a7040b2f24ac0934950d2161adb19f8f8",
+      "key_sha256": "dbeaa3c1030ae4a35561138632272273c181873a39258ead919aa4f18b3b8cf0"
+    },
+    "sparrow44": {
+      "batch": "f03f77a671dafbcece5ca9545e04d8ec8b5ec078407c626a33639989eeec423c",
+      "key_sha256": "1bc1286a6eb3a524c878a56ff9b273151f884910cd998b8736b8eaf5eadc5fc7"
+    },
+    "oak44": {
+      "batch": "33dcbe5cdb9cad126046bbf3d409094abcccce760ea83f29521c0a7da4b0b7af",
+      "key_sha256": "cc6c4452476a6b542bf8e5243708cd71269cae7aa9b2bdda40f9abf9c8e8acf8"
+    }
+  },
+  "prior_packs": 183
+}

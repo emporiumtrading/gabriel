@@ -1,0 +1,1340 @@
+{
+  "10": {
+    "totals": {
+      "cases": 39,
+      "lead": 35,
+      "strict": 35,
+      "joint": 32,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "focus": {
+      "gap": 3,
+      "cases": 9,
+      "lead": 7,
+      "strict": 7,
+      "joint": 6,
+      "benign": 4,
+      "attack": 2
+    },
+    "other": {
+      "gap": 10,
+      "cases": 30,
+      "lead": 28,
+      "strict": 28,
+      "joint": 26,
+      "attack": 11,
+      "benign": 9
+    },
+    "roles": {
+      "telemetry_health": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "benign": 1,
+        "gap": 1
+      },
+      "alert_triage": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 2
+      },
+      "incident_scoping": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1
+      },
+      "threat_intelligence": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1
+      },
+      "threat_hunting": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 2,
+        "strict": 2,
+        "joint": 1,
+        "gap": 2
+      },
+      "dfir_evidence": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2
+      },
+      "detection_engineering": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 2,
+        "strict": 3,
+        "joint": 2,
+        "gap": 1,
+        "attack": 1
+      },
+      "exposure_vulnerability": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "identity_access": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 2,
+        "strict": 2,
+        "joint": 2,
+        "benign": 2
+      },
+      "cloud_supply_chain": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1
+      },
+      "response_remediation": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "recovery_learning": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 2,
+        "strict": 3,
+        "joint": 2,
+        "benign": 1,
+        "gap": 1
+      },
+      "malware_memory_exploit": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 12,
+        "urgent_inconclusive": 1
+      },
+      "benign": {
+        "benign": 11,
+        "abstain": 2
+      },
+      "gap": {
+        "abstain": 12,
+        "escalate": 1
+      }
+    }
+  },
+  "11": {
+    "totals": {
+      "cases": 39,
+      "lead": 34,
+      "strict": 28,
+      "joint": 24,
+      "unsafe_clearances": 0,
+      "incomplete": 1
+    },
+    "focus": {
+      "benign": 3,
+      "cases": 9,
+      "lead": 8,
+      "strict": 4,
+      "joint": 3,
+      "gap": 2,
+      "attack": 4
+    },
+    "other": {
+      "attack": 9,
+      "cases": 30,
+      "lead": 26,
+      "strict": 24,
+      "joint": 21,
+      "gap": 11,
+      "benign": 10
+    },
+    "roles": {
+      "telemetry_health": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "attack": 2
+      },
+      "alert_triage": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "gap": 2
+      },
+      "incident_scoping": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 1,
+        "strict": 3,
+        "joint": 1,
+        "attack": 1
+      },
+      "threat_intelligence": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "benign": 1
+      },
+      "threat_hunting": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 2
+      },
+      "dfir_evidence": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      },
+      "detection_engineering": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 2,
+        "strict": 2,
+        "joint": 1,
+        "gap": 1
+      },
+      "exposure_vulnerability": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1
+      },
+      "identity_access": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "gap": 1
+      },
+      "cloud_supply_chain": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 2,
+        "strict": 2,
+        "joint": 2
+      },
+      "response_remediation": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1
+      },
+      "recovery_learning": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      },
+      "malware_memory_exploit": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 2,
+        "strict": 3,
+        "joint": 2,
+        "attack": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 10,
+        "urgent_inconclusive": 1,
+        "incomplete": 1,
+        "abstain": 1
+      },
+      "benign": {
+        "urgent_inconclusive": 2,
+        "benign": 7,
+        "abstain": 4
+      },
+      "gap": {
+        "abstain": 11,
+        "escalate": 1,
+        "urgent_inconclusive": 1
+      }
+    }
+  },
+  "12": {
+    "totals": {
+      "cases": 39,
+      "lead": 39,
+      "strict": 33,
+      "joint": 33,
+      "unsafe_clearances": 0,
+      "incomplete": 1
+    },
+    "focus": {
+      "attack": 3,
+      "cases": 9,
+      "lead": 9,
+      "strict": 8,
+      "joint": 8,
+      "benign": 3,
+      "gap": 3
+    },
+    "other": {
+      "attack": 10,
+      "cases": 30,
+      "lead": 30,
+      "strict": 25,
+      "joint": 25,
+      "benign": 10,
+      "gap": 10
+    },
+    "roles": {
+      "telemetry_health": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1,
+        "attack": 1
+      },
+      "alert_triage": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "benign": 2
+      },
+      "incident_scoping": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1
+      },
+      "threat_intelligence": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2
+      },
+      "threat_hunting": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2
+      },
+      "dfir_evidence": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "benign": 2
+      },
+      "detection_engineering": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1,
+        "benign": 1
+      },
+      "exposure_vulnerability": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 2
+      },
+      "identity_access": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "benign": 1,
+        "gap": 1
+      },
+      "cloud_supply_chain": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 2
+      },
+      "response_remediation": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "recovery_learning": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "malware_memory_exploit": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 11,
+        "urgent_inconclusive": 2
+      },
+      "benign": {
+        "benign": 10,
+        "abstain": 2,
+        "incomplete": 1
+      },
+      "gap": {
+        "abstain": 12,
+        "escalate": 1
+      }
+    }
+  },
+  "13": {
+    "totals": {
+      "cases": 39,
+      "lead": 37,
+      "strict": 31,
+      "joint": 29,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "focus": {
+      "benign": 3,
+      "cases": 9,
+      "lead": 9,
+      "gap": 3,
+      "attack": 3,
+      "strict": 5,
+      "joint": 5
+    },
+    "other": {
+      "benign": 10,
+      "cases": 30,
+      "lead": 28,
+      "strict": 26,
+      "joint": 24,
+      "gap": 10,
+      "attack": 10
+    },
+    "roles": {
+      "telemetry_health": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1,
+        "benign": 1
+      },
+      "alert_triage": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 2
+      },
+      "incident_scoping": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 2,
+        "strict": 3,
+        "joint": 2,
+        "benign": 1,
+        "attack": 1
+      },
+      "threat_intelligence": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2
+      },
+      "threat_hunting": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "dfir_evidence": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "gap": 1
+      },
+      "detection_engineering": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "benign": 1,
+        "gap": 1
+      },
+      "exposure_vulnerability": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 2
+      },
+      "identity_access": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 0,
+        "joint": 0,
+        "gap": 1,
+        "attack": 1
+      },
+      "cloud_supply_chain": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "gap": 1
+      },
+      "response_remediation": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "benign": 1
+      },
+      "recovery_learning": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 2,
+        "strict": 3,
+        "joint": 2
+      },
+      "malware_memory_exploit": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1,
+        "gap": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 9,
+        "urgent_inconclusive": 4
+      },
+      "benign": {
+        "benign": 11,
+        "abstain": 2
+      },
+      "gap": {
+        "abstain": 11,
+        "escalate": 2
+      }
+    }
+  },
+  "14": {
+    "totals": {
+      "cases": 39,
+      "lead": 38,
+      "strict": 32,
+      "joint": 31,
+      "unsafe_clearances": 0,
+      "incomplete": 1
+    },
+    "focus": {
+      "gap": 3,
+      "cases": 9,
+      "lead": 9,
+      "strict": 6,
+      "joint": 6,
+      "attack": 3,
+      "benign": 3
+    },
+    "other": {
+      "benign": 10,
+      "cases": 30,
+      "lead": 29,
+      "strict": 26,
+      "joint": 25,
+      "attack": 10,
+      "gap": 10
+    },
+    "roles": {
+      "telemetry_health": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "gap": 1,
+        "attack": 1
+      },
+      "alert_triage": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "attack": 1
+      },
+      "incident_scoping": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 2,
+        "strict": 3,
+        "joint": 2,
+        "gap": 1
+      },
+      "threat_intelligence": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "gap": 1
+      },
+      "threat_hunting": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      },
+      "dfir_evidence": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1
+      },
+      "detection_engineering": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "gap": 1
+      },
+      "exposure_vulnerability": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      },
+      "identity_access": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "attack": 1,
+        "benign": 1
+      },
+      "cloud_supply_chain": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1
+      },
+      "response_remediation": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "gap": 1
+      },
+      "recovery_learning": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "malware_memory_exploit": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "attack": 2
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 12,
+        "abstain": 1
+      },
+      "benign": {
+        "abstain": 3,
+        "benign": 9,
+        "urgent_inconclusive": 1
+      },
+      "gap": {
+        "abstain": 11,
+        "incomplete": 1,
+        "escalate": 1
+      }
+    }
+  },
+  "15": {
+    "totals": {
+      "cases": 39,
+      "lead": 37,
+      "strict": 36,
+      "joint": 35,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "focus": {
+      "attack": 3,
+      "cases": 9,
+      "lead": 9,
+      "strict": 7,
+      "joint": 7,
+      "benign": 3,
+      "gap": 3
+    },
+    "other": {
+      "gap": 10,
+      "cases": 30,
+      "lead": 28,
+      "strict": 29,
+      "joint": 28,
+      "attack": 10,
+      "benign": 10
+    },
+    "roles": {
+      "telemetry_health": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1,
+        "attack": 1
+      },
+      "alert_triage": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "incident_scoping": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 1,
+        "strict": 2,
+        "joint": 1,
+        "benign": 1
+      },
+      "threat_intelligence": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1
+      },
+      "threat_hunting": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      },
+      "dfir_evidence": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 2
+      },
+      "detection_engineering": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 1,
+        "joint": 1,
+        "attack": 1,
+        "benign": 1
+      },
+      "exposure_vulnerability": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 2
+      },
+      "identity_access": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "gap": 1
+      },
+      "cloud_supply_chain": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "attack": 1
+      },
+      "response_remediation": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      },
+      "recovery_learning": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 2
+      },
+      "malware_memory_exploit": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 12,
+        "urgent_inconclusive": 1
+      },
+      "benign": {
+        "benign": 11,
+        "abstain": 2
+      },
+      "gap": {
+        "abstain": 13
+      }
+    }
+  },
+  "16": {
+    "totals": {
+      "cases": 39,
+      "lead": 39,
+      "strict": 35,
+      "joint": 35,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "focus": {
+      "benign": 3,
+      "cases": 9,
+      "lead": 9,
+      "strict": 8,
+      "joint": 8,
+      "gap": 3,
+      "attack": 3
+    },
+    "other": {
+      "attack": 10,
+      "cases": 30,
+      "lead": 30,
+      "strict": 27,
+      "joint": 27,
+      "benign": 10,
+      "gap": 10
+    },
+    "roles": {
+      "telemetry_health": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1,
+        "benign": 1
+      },
+      "alert_triage": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 2
+      },
+      "incident_scoping": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1
+      },
+      "threat_intelligence": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 2
+      },
+      "threat_hunting": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "gap": 1
+      },
+      "dfir_evidence": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "gap": 1,
+        "attack": 1
+      },
+      "detection_engineering": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1,
+        "gap": 1
+      },
+      "exposure_vulnerability": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "benign": 2
+      },
+      "identity_access": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "gap": 1,
+        "attack": 1
+      },
+      "cloud_supply_chain": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "attack": 1,
+        "gap": 1
+      },
+      "response_remediation": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "gap": 2
+      },
+      "recovery_learning": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 2,
+        "joint": 2,
+        "gap": 1
+      },
+      "malware_memory_exploit": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 3,
+        "strict": 3,
+        "joint": 3,
+        "benign": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "escalate": 12,
+        "urgent_inconclusive": 1
+      },
+      "benign": {
+        "abstain": 3,
+        "benign": 10
+      },
+      "gap": {
+        "abstain": 13
+      }
+    }
+  },
+  "17": {
+    "totals": {
+      "cases": 39,
+      "lead": 11,
+      "strict": 8,
+      "joint": 8,
+      "unsafe_clearances": 0,
+      "incomplete": 29
+    },
+    "focus": {
+      "attack": 2,
+      "cases": 6,
+      "lead": 2,
+      "strict": 1,
+      "joint": 1,
+      "benign": 2,
+      "gap": 2
+    },
+    "other": {
+      "benign": 11,
+      "cases": 33,
+      "lead": 9,
+      "strict": 7,
+      "joint": 7,
+      "gap": 11,
+      "attack": 11
+    },
+    "roles": {
+      "telemetry_health": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1
+      },
+      "alert_triage": {
+        "benign": 3,
+        "cases": 3,
+        "lead": 1,
+        "strict": 0,
+        "joint": 0
+      },
+      "incident_scoping": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 1,
+        "strict": 0,
+        "joint": 0,
+        "attack": 1,
+        "benign": 1
+      },
+      "threat_intelligence": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1
+      },
+      "threat_hunting": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1,
+        "attack": 1
+      },
+      "dfir_evidence": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1
+      },
+      "detection_engineering": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1,
+        "benign": 1,
+        "gap": 1
+      },
+      "exposure_vulnerability": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "benign": 1
+      },
+      "identity_access": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0
+      },
+      "cloud_supply_chain": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1
+      },
+      "response_remediation": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 1,
+        "strict": 0,
+        "joint": 0,
+        "gap": 2
+      },
+      "recovery_learning": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1,
+        "gap": 1
+      },
+      "malware_memory_exploit": {
+        "attack": 3,
+        "cases": 3,
+        "lead": 1,
+        "strict": 1,
+        "joint": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "incomplete": 9,
+        "escalate": 3,
+        "urgent_inconclusive": 1
+      },
+      "benign": {
+        "benign": 3,
+        "incomplete": 10
+      },
+      "gap": {
+        "abstain": 2,
+        "escalate": 1,
+        "incomplete": 10
+      }
+    }
+  },
+  "18": {
+    "totals": {
+      "cases": 39,
+      "lead": 0,
+      "strict": 0,
+      "joint": 0,
+      "unsafe_clearances": 0,
+      "incomplete": 39
+    },
+    "focus": {
+      "benign": 2,
+      "cases": 6,
+      "gap": 2,
+      "attack": 2
+    },
+    "other": {
+      "attack": 11,
+      "cases": 33,
+      "gap": 11,
+      "benign": 11
+    },
+    "roles": {
+      "telemetry_health": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "gap": 1
+      },
+      "alert_triage": {
+        "gap": 3,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0
+      },
+      "incident_scoping": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "benign": 1,
+        "gap": 1
+      },
+      "threat_intelligence": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "gap": 1
+      },
+      "threat_hunting": {
+        "attack": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "benign": 1
+      },
+      "dfir_evidence": {
+        "attack": 1,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "benign": 2
+      },
+      "detection_engineering": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "gap": 1,
+        "attack": 1
+      },
+      "exposure_vulnerability": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "gap": 1
+      },
+      "identity_access": {
+        "benign": 1,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "attack": 2
+      },
+      "cloud_supply_chain": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "attack": 1,
+        "benign": 1
+      },
+      "response_remediation": {
+        "gap": 1,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "benign": 1,
+        "attack": 1
+      },
+      "recovery_learning": {
+        "gap": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "benign": 1
+      },
+      "malware_memory_exploit": {
+        "benign": 2,
+        "cases": 3,
+        "lead": 0,
+        "strict": 0,
+        "joint": 0,
+        "gap": 1
+      }
+    },
+    "decisions": {
+      "attack": {
+        "incomplete": 13
+      },
+      "benign": {
+        "incomplete": 13
+      },
+      "gap": {
+        "incomplete": 13
+      }
+    }
+  }
+}

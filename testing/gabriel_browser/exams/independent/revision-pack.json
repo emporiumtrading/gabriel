@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A reputation vendor associated a server address with an expired warning."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "A second bulletin repeats the original warning and has no current sightings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A dependency discrepancy emerged in the release pipeline after artifact signing."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The publisher verified unauthorized modification of the released software."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "Investigators could not reconstruct the login time of a privileged operator. Session records are unavailable."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "A separate control audit confirmed unauthorized use of an administrator account to change payment permissions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A disk acquisition was received by the evidence examiner after transport."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The handover manifest is missing so the chain of custody cannot be verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A recovery rehearsal rebuilt the scheduling database from a trusted checkpoint."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The approved exercise completed and independent validation confirmed all restored records matched their original digests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "An analyst compared a repeated bank alert with its earlier notification and found different transaction identifiers."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The independent settlement ledger confirmed an unauthorized payment was processed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A software scanner reported an old version from a cached product banner."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The authenticated package inventory and vendor advisory confirmed the installed version contains the approved patch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A partial memory capture shows an unidentified executable mapped into a desktop program."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "Several image pages are absent and the examiner cannot identify the module from the available bytes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "The isolation plan for an internal printer is pending a dependency review."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The dependency inventory was not retained and the change owner has made no decision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "A detection engineering validation sent a positive control through the production rule simulator."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The observed match and silent negative control exactly matched the signed regression plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "An unusual nightly process tree began bundling product documentation."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The job owner verified the executable, files, operator and schedule exactly matched the approved indexing plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "The audit pipeline shows a sudden fall in file events following a configuration migration."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "Source records were not retained for the interval. The effective sampling rate is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-28T01:00:00Z",
+        "Two branch reports attribute an incident to a similarly named workstation at different locations."
+      ],
+      [
+        "2026-09-28T02:25:00Z",
+        "The asset mapping is unavailable. There are no persistent identifiers tying the records together."
+      ]
+    ],
+    "gaps": []
+  }
+]

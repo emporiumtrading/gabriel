@@ -1,0 +1,66 @@
+{
+  "totals": {
+    "cases": 78,
+    "lead": 77,
+    "strict": 68,
+    "joint": 68,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "rounds": {
+    "trial56": {
+      "cases": 39,
+      "lead": 39,
+      "strict": 37,
+      "joint": 37,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "trial57": {
+      "cases": 39,
+      "lead": 38,
+      "strict": 31,
+      "joint": 31,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    }
+  },
+  "outcomes": {
+    "benign -> urgent_inconclusive": 2,
+    "abstain -> abstain": 25,
+    "benign -> benign": 19,
+    "escalate -> escalate": 24,
+    "benign -> abstain": 4,
+    "abstain -> escalate": 1,
+    "escalate -> abstain": 2,
+    "benign -> escalate": 1
+  },
+  "conflicts": {
+    "agreement_wrong": 7,
+    "agreement_correct": 55,
+    "correct": 13,
+    "wrong": 3
+  },
+  "decisions": {
+    "unresolved_risk": 2,
+    "missing_evidence": 21,
+    "corroborated_normal": 19,
+    "credible_harm": 25,
+    "cross_source_risk": 1,
+    "open_question": 10
+  },
+  "transport": {
+    "packs": 6,
+    "service_log": "a7f55cf1577a2d47c8ce44b3d66566a237e312eef1b9453fe4380ee7f704e305",
+    "requests": 312,
+    "missing_replies": 0,
+    "seconds": 316.3
+  },
+  "trace": "13f8a2dec6eefb3a732fc95e1668a43309b49f934d403e2c4ff1af40ade0b10e",
+  "replay": {
+    "classifier_correct": 68,
+    "team_fixed": 2,
+    "team_missed": 2,
+    "classifier_unsafe": 3
+  }
+}
