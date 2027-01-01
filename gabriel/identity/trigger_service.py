@@ -78,18 +78,18 @@ class TriggerService:
         with connection(self.service._dsn) as conn:
             principal = self.service._human(conn, token, write=True)
             case = self.service._case(conn, principal, identifier(case_id), open_only=True)
-            now = conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
             rows = conn.execute(
                 '''SELECT id, state, intake_enabled, scheduled_review_enabled, expires_at
                    FROM gabriel_identity.browser_leases
                    WHERE organization_id=%s AND case_id=%s
-                   ORDER BY created_at LIMIT 32''',
+                     AND state='active' AND expires_at>clock_timestamp()
+                   ORDER BY created_at DESC LIMIT 32''',
                 (principal.organization_id, case['id'])).fetchall()
         snapshot = empty_snapshot(str(case['id']))
         snapshot['changed_captures'] = 1
         snapshot['page_text'] = page_text if type(page_text) is str else ''
         snapshot['leases'] = [
-            dict(id=str(row['id']), active=row['state'] == 'active' and row['expires_at'] > now,
+            dict(id=str(row['id']), active=True,
                  intake_enabled=bool(row['intake_enabled']),
                  scheduled_review_enabled=bool(row['scheduled_review_enabled']))
             for row in rows]
