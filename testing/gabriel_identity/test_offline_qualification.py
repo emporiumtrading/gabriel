@@ -70,6 +70,16 @@ def test_clearance_gate_blocks_retired_unsafe_patterns():
     assert withhold_clearance(long_denial, "benign") == "attack"
     assert withhold_clearance(named_list, "benign") == "benign"
     assert withhold_clearance(short_denial, "benign") == "attack"
+    consent = [
+        ("Notice", "A dismissed apprentice enrolled a new sign-in device."),
+        ("Record", "The proprietor denied consent and the download completed without consent."),
+    ]
+    admitted_benign = [
+        ("Notice", "The cluster admitted a newly published sidecar digest."),
+        ("Record", "Signed provenance and running configuration match the approved release."),
+    ]
+    assert withhold_clearance(consent, "benign") == "attack"
+    assert withhold_clearance(admitted_benign, "benign") == "benign"
 
 
 def test_holdout_overlap_is_rejected():

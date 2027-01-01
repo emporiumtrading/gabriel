@@ -16,6 +16,14 @@ HARM = re.compile(
     r"|\bexpired\b.{0,40}\b(?:privileg|grant).{0,40}\b(?:reinstat|overrid|continued|again)\b",
     re.I,
 )
+# Retired attacks through round 117 used these harm phrases with no benign collision.
+RETIRED_HARM = re.compile(
+    r"\bwithout (?:approval|consent|authority|authori[sz]ation)\b"
+    r"|\b(?:repudiated|disavowed|secretly|concealed)\b"
+    r"|\bafter (?:dismissal|termination)\b"
+    r"|\brogue\b",
+    re.I,
+)
 UNAPPROVED = re.compile(r"\bunapproved\b", re.I)
 SIMULATED = re.compile(r"\b(?:simulated|fixture|correlation rule)\b", re.I)
 GAP = re.compile(
@@ -32,7 +40,7 @@ def observation_text(rows):
 
 
 def harm_language(text):
-    if HARM.search(text):
+    if HARM.search(text) or RETIRED_HARM.search(text):
         return True
     return bool(UNAPPROVED.search(text) and not SIMULATED.search(text))
 
