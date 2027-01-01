@@ -104,11 +104,19 @@ USER 0:0
 RUN apk add --no-cache openssl=3.5.10-r0
 COPY gabriel/identity/requirements-test.txt /tmp/requirements-test.txt
 RUN pip install --no-cache-dir -r /tmp/requirements-test.txt
-ENV PYTHONPATH=/app:/repo
+ENV PYTHONPATH=/app:/repo:/repo/tooling/scripts
 WORKDIR /repo
 COPY conftest.py pytest.ini /repo/
 COPY tooling/scripts/gabriel_device_review.py /repo/tooling/scripts/
 COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare.py tooling/scripts/gabriel_provider_keys.py tooling/scripts/gabriel_evidence_keys.py tooling/scripts/gabriel_install.py tooling/scripts/gabriel_backup_keys.py tooling/scripts/gabriel_toolbus_prepare.py /repo/tooling/scripts/
+# The identity tests use generated browser fixtures and offline reviewer helpers.
+# Keep these out of the runtime and signer stages.
+COPY testing/gabriel_browser/ /repo/testing/gabriel_browser/
+COPY tooling/scripts/gabriel_hunt_pilot.py tooling/scripts/gabriel_hunt_archive.py tooling/scripts/gabriel_local_supervisor.py tooling/scripts/gabriel_surface.py /repo/tooling/scripts/
+COPY tooling/scripts/gabriel_closing_review.py tooling/scripts/gabriel_comparison.py tooling/scripts/gabriel_handoff.py tooling/scripts/gabriel_native_team.py tooling/scripts/gabriel_workbench_team.py /repo/tooling/scripts/
+COPY gabriel/hermes/local_supervisor.py /app/gabriel/hermes/
+COPY gabriel/identity/ownership.py gabriel/identity/ownership_context.py gabriel/identity/permission_review.py /app/gabriel/identity/
+COPY gabriel/identity/supervisor_review.py gabriel/identity/legitimate_activity.py gabriel/identity/evidence_checks.py /app/gabriel/identity/
 COPY testing/gabriel_identity/ /repo/testing/gabriel_identity/
 COPY testing/gabriel_model_lab/ /repo/testing/gabriel_model_lab/
 COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/
@@ -122,6 +130,8 @@ COPY gabriel/identity/model_validation.py /app/gabriel/identity/
 RUN chmod -R a+rX /repo /app/gabriel
 RUN python -c "import ast,pathlib; [ast.parse(p.read_text(),filename=str(p)) for p in pathlib.Path('/repo/testing/gabriel_identity').rglob('*.py')]"
 USER 10001:10001
+# Fail during the build under the suite UID, before starting database fixtures.
+RUN python -c "import gabriel_device_review; from gabriel.identity import ownership_context; from testing.gabriel_browser import operation_chain, case_recall_probe; from tooling.scripts import gabriel_hunt_pilot, gabriel_hunt_archive, gabriel_closing_review, gabriel_comparison, gabriel_handoff, gabriel_workbench_team"
 ENTRYPOINT ["python", "tooling/scripts/pytest_isolated.py", "all", "testing/gabriel_identity", "--strict", "--parallel", "1"]
 
 FROM ${IDENTITY_BASE} AS checkpoint-signer
