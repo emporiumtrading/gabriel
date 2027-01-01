@@ -2011,12 +2011,14 @@ class Workbench:
             case_id,view=upgrade.groups()
             self.service.get_case(self._token,case_id)
             if view=='situation':
-                body=situation_page(case_id,load_situation_records(self.service,self._token,case_id))
+                loaded=load_situation_records(self.service,self._token,case_id)
+                body=situation_page(case_id,loaded['records'],partial=loaded['partial'])
             elif view=='triggers':
                 control,starts=load_trigger_state(self.service,self._token,case_id)
                 body=triggers_page(case_id,control,starts)
             else:
-                body=injection_page(load_injection_findings(self.service,self._token,case_id))
+                loaded=load_injection_findings(self.service,self._token,case_id)
+                body=injection_page(loaded['findings'],partial=loaded['partial'])
             pages={view:( {'situation':'Situation picture','triggers':'Self-starting triggers',
                            'injection':'Injection warnings'}[view], body)}
             title,body=pages[view]

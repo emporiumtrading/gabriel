@@ -5,10 +5,9 @@ from gabriel.identity.analyst_views import source_health
 from gabriel.identity.attack_mapper import map_techniques
 from gabriel.identity.cases import iso
 from gabriel.identity.d3fend_mapper import recommend
-from gabriel.identity.injection_detect import detect
 from gabriel.identity.knowledge_base import readiness
 from gabriel.identity.qualification_harness import run as qualify
-from gabriel.identity.service import AccessDenied, connection, identifier
+from gabriel.identity.service import connection, identifier
 from gabriel.identity.situation_picture import build
 from gabriel.identity.trigger_engine import empty_snapshot
 
@@ -40,6 +39,7 @@ def knowledge_page():
 def load_situation_records(service, token, case_id):
     records = []
     seen_evidence = set()
+    gaps = []
     with connection(service._dsn) as conn:
         principal = service._human(conn, token)
         case = service._case(conn, principal, identifier(case_id))
@@ -49,14 +49,27 @@ def load_situation_records(service, token, case_id):
                JOIN gabriel_identity.browser_leases l
                  ON (l.organization_id, l.id) = (o.organization_id, o.lease_id)
                WHERE l.organization_id=%s AND l.case_id=%s
-               ORDER BY o.observed_at, o.id LIMIT 64''',
+               ORDER BY o.observed_at DESC, o.id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
         evidence = conn.execute(
             '''SELECT id, source_label, observed_at FROM gabriel_identity.evidence_objects
                WHERE organization_id=%s AND case_id=%s
-               ORDER BY observed_at, id LIMIT 64''',
+               ORDER BY observed_at DESC, id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
+    partial = len(observations) > 64 or len(evidence) > 64
+    observations = observations[:64]
+    evidence = evidence[:64]
+    for source in source_health(service, token, case_id)['sources']:
+        if source['health'] in {'coverage_gap', 'disconnected', 'authority_unavailable'}:
+            gaps.append(dict(
+                kind='coverage_gap', case_id=str(case['id']), record_id=source['id'],
+                tab_id=source['id'], observed_at=source.get('sampled_at'),
+                summary='Browser source health is ' + source['health'].replace('_', ' ')))
+    room = max(0, 128 - len(gaps))
     for row in observations:
+        if len(records) >= room:
+            partial = True
+            break
         evidence_id = str(row['evidence_id']) if row['evidence_id'] else None
         if evidence_id:
             seen_evidence.add(evidence_id)
@@ -65,6 +78,9 @@ def load_situation_records(service, token, case_id):
             tab_id=str(row['lease_id']), observed_at=iso(row['observed_at']),
             summary='Browser observation ' + row['state']))
     for row in evidence:
+        if len(records) >= room:
+            partial = True
+            break
         evidence_id = str(row['id'])
         if evidence_id in seen_evidence:
             continue
@@ -72,16 +88,13 @@ def load_situation_records(service, token, case_id):
             kind='observation', case_id=str(case['id']), record_id=evidence_id,
             tab_id=None, observed_at=iso(row['observed_at']),
             summary=row['source_label']))
-    for source in source_health(service, token, case_id)['sources']:
-        if source['health'] in {'coverage_gap', 'disconnected', 'authority_unavailable'}:
-            records.append(dict(
-                kind='coverage_gap', case_id=str(case['id']), record_id=source['id'],
-                tab_id=source['id'], observed_at=source.get('sampled_at'),
-                summary='Browser source health is ' + source['health'].replace('_', ' ')))
-    return records[:128]
+    if len(gaps) > 128:
+        partial = True
+        gaps = gaps[:128]
+    return dict(records=gaps + records, partial=partial)
 
 
-def situation_page(case_id, records=None):
+def situation_page(case_id, records=None, partial=False):
     picture = build(case_id, records or [])
     rows = ''.join(
         '<tr><td>' + escape(node['kind'].replace('_', ' ')) + '</td><td>'
@@ -94,6 +107,7 @@ def situation_page(case_id, records=None):
         if rows else '<p>No case observations or coverage gaps are recorded yet.</p>')
     return (
         '<p class="notice">This picture is rebuilt from this case\'s records. It is not a second source of truth, and hypotheses stay separate from observations.</p>'
+        + ('<p class="notice" role="status">This picture is partial. Coverage gaps are kept, and the newest observations are shown first.</p>' if partial else '')
         + table
         + '<p>Contradictions: ' + escape(str(picture['contradiction_count']))
         + '. Hypotheses: ' + escape(str(picture['hypothesis_count'])) + '.</p>'
@@ -141,35 +155,30 @@ def load_injection_findings(service, token, case_id):
         principal = service._human(conn, token)
         case = service._case(conn, principal, identifier(case_id))
         rows = conn.execute(
-            '''SELECT o.id, o.evidence_id, o.state
+            '''SELECT o.id, o.evidence_id, o.injection_reviewed, o.injection_suspected, o.injection_signals
                FROM gabriel_identity.browser_observations o
                JOIN gabriel_identity.browser_leases l
                  ON (l.organization_id, l.id) = (o.organization_id, o.lease_id)
                WHERE l.organization_id=%s AND l.case_id=%s AND o.state='captured'
-               ORDER BY o.observed_at DESC, o.id DESC LIMIT 16''',
+               ORDER BY o.injection_suspected DESC, o.observed_at DESC, o.id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
-    for row in rows:
-        item = dict(observation_id=str(row['id']), evidence_id=str(row['evidence_id']) if row['evidence_id'] else None,
-                    suspected=False, signals=[], content_available=False)
-        if row['evidence_id']:
-            try:
-                text = service.read_evidence(token, row['evidence_id']).reveal().decode('utf-8')
-            except (AccessDenied, UnicodeError):
-                findings.append(item)
-                continue
-            result = detect(text)
-            item.update(suspected=result['suspected'],
-                        signals=[signal['signal'] for signal in result['signals']],
-                        content_available=True)
-        findings.append(item)
-    return findings
+    partial = len(rows) > 64
+    for row in rows[:64]:
+        reviewed = bool(row['injection_reviewed'])
+        findings.append(dict(
+            observation_id=str(row['id']),
+            evidence_id=str(row['evidence_id']) if row['evidence_id'] else None,
+            suspected=bool(row['injection_suspected']),
+            signals=list(row['injection_signals'] or []),
+            content_available=reviewed))
+    return dict(findings=findings, partial=partial)
 
 
-def injection_page(findings=None):
+def injection_page(findings=None, partial=False):
     findings = findings or []
     rows = ''.join(
         '<tr><td>' + escape(item['observation_id']) + '</td><td>'
-        + ('yes' if item['suspected'] else 'no' if item['content_available'] else 'content unavailable')
+        + ('yes' if item['suspected'] else 'no' if item['content_available'] else 'review record unavailable')
         + '</td><td>' + escape(', '.join(signal.replace('_', ' ') for signal in item['signals']) or 'none')
         + '</td></tr>'
         for item in findings)
@@ -179,6 +188,8 @@ def injection_page(findings=None):
         if rows else '<p>No captured browser observations are recorded for this case.</p>')
     return (
         '<p class="notice" role="alert">Suspected instructions in this case\'s captured page text are flagged for review. They never grant tools, URLs or scope.</p>'
+        '<p>This page uses the review recorded when the capture was stored. Opening it does not read capture content.</p>'
+        + ('<p class="notice" role="status">This list is partial. Suspected captures are kept first when the case has more rows than this page shows.</p>' if partial else '')
         + table
         + '<p>The existing fail-closed secret filter remains the last check before storage.</p>'
     )
