@@ -1,8 +1,8 @@
 """Workbench views for the upgrade capabilities. Presentation only."""
 from html import escape
 
-from gabriel.identity.analyst_views import source_health
 from gabriel.identity.attack_mapper import map_techniques
+from gabriel.identity.browser_sessions import BrowserSessionService
 from gabriel.identity.cases import iso
 from gabriel.identity.d3fend_mapper import recommend
 from gabriel.identity.knowledge_base import readiness
@@ -77,33 +77,24 @@ def load_situation_records(service, token, case_id):
                ) current
                ORDER BY created_at DESC, id DESC LIMIT 33''',
             (principal.organization_id, case['id'])).fetchall()
-    current_ids = {str(row['id']) for row in current_leases}
-    gap_leases = [row for row in current_leases if row['state'] == 'disconnected' or row['expired']]
     partial = len(observations) > 64 or len(evidence) > 64 or len(current_leases) > 32
     observations = observations[:64]
     evidence = evidence[:64]
-    health = source_health(service, token, case_id)
-    partial = partial or health['truncated']
-    seen_gaps = set()
-    for source in health['sources']:
-        if source['id'] not in current_ids:
+    browser = BrowserSessionService(service._dsn, service.store)
+    for row in current_leases[:32]:
+        lease = browser.get_browser_lease(token, row['id'])
+        health = (
+            'disconnected' if lease['state'] == 'disconnected'
+            else 'coverage_gap' if lease.get('authorization_reason') == 'lease_expired'
+            else 'authority_unavailable' if not lease['authorization_current']
+            else 'coverage_gap' if lease['state'] == 'active' and not lease['heartbeat_fresh']
+            else None)
+        if health is None:
             continue
-        if source['health'] in {'coverage_gap', 'disconnected', 'authority_unavailable'}:
-            seen_gaps.add(source['id'])
-            gaps.append(dict(
-                kind='coverage_gap', case_id=str(case['id']), record_id=source['id'],
-                tab_id=source['id'], observed_at=source.get('sampled_at'),
-                summary='Browser source health is ' + source['health'].replace('_', ' ')))
-    for lease in gap_leases[:32]:
-        lease_id = str(lease['id'])
-        if lease_id in seen_gaps:
-            continue
-        seen_gaps.add(lease_id)
         gaps.append(dict(
-            kind='coverage_gap', case_id=str(case['id']), record_id=lease_id,
-            tab_id=lease_id, observed_at=None,
-            summary='Browser source health is disconnected' if lease['state'] == 'disconnected'
-            else 'Browser source health is coverage gap'))
+            kind='coverage_gap', case_id=str(case['id']), record_id=str(lease['id']),
+            tab_id=str(lease['id']), observed_at=None,
+            summary='Browser source health is ' + health.replace('_', ' ')))
     room = max(0, 128 - len(gaps))
     for row in observations:
         if len(records) >= room:

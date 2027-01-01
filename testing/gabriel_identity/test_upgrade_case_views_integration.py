@@ -54,13 +54,10 @@ def test_situation_picture_marks_unavailable_evidence(tenant, cases, case, monke
     assert 'quarantined fixture · evidence quarantined' in page
 
 
-def test_situation_picture_reports_truncated_source_health(tenant, cases, case, monkeypatch):
-    monkeypatch.setattr(
-        'gabriel.identity.upgrade_views.source_health',
-        lambda *_args, **_kwargs: dict(sources=[], truncated=True))
+def test_situation_picture_reports_partial_when_marked(tenant, cases, case):
     loaded = load_situation_records(cases, tenant.token, case['id'])
-    assert loaded['partial'] is True
-    page = situation_page(str(case['id']), loaded['records'], partial=loaded['partial'])
+    assert loaded['partial'] is False
+    page = situation_page(str(case['id']), loaded['records'], partial=True)
     assert 'This picture is partial' in page
 
 
