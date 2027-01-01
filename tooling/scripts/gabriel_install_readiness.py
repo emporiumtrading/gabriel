@@ -98,6 +98,13 @@ def load_models():
             require(path.is_file(), f'approved model missing: {relative}')
             actual = digest_file(path)
             require(actual == meta['sha256'], f'approved model hash mismatch: {relative}')
+    packaged = record['deployed'].get('gabriel/identity/candidate87.json')
+    classroom = record['approved_offline_routing'].get('testing/gabriel_browser/candidate87.json')
+    require(packaged and classroom and packaged['sha256'] == classroom['sha256'],
+            'packaged routing model hash differs from the approved classroom copy')
+    require((REPO / 'gabriel/identity/candidate87.json').read_bytes()
+            == (REPO / 'testing/gabriel_browser/candidate87.json').read_bytes(),
+            'packaged routing model bytes differ from the approved classroom copy')
     return record
 
 
@@ -182,12 +189,17 @@ from gabriel.identity.installation import active, service
 from gabriel.identity.checkpoints import read_document
 from gabriel.identity.evidence_ranking import rank, load
 from gabriel.identity.route_learning import VERSION, examples, recommendation
+from gabriel.identity.routing_model import ARTIFACT, require_production, route, route_roles
 from gabriel.identity.specialist_contracts import ROLES
 
 app = service()
 token = read_document(active() / "human.json", private=True)["token"]
 centroids = load()
 assert set(centroids["roles"]) == set(ROLES)
+pointer = require_production()
+assert pointer["id"] == "candidate87"
+assert str(ARTIFACT).endswith("/gabriel/identity/candidate87.json")
+assert "testing" not in ARTIFACT.parts
 
 target = app.create_case(token, "Generated readiness destination")
 history = []
@@ -216,6 +228,19 @@ choice = recommendation(learned, lead, [ROLES[2], ROLES[1]])
 assert choice == ROLES[1]
 ranked = rank("roles", [{"type": "alert", "data": {"category": "alert"}}], list(ROLES))
 assert ranked and ranked[0] in ROLES
+observations = [
+    ("Report", "Generated readiness investigation found a missing telemetry collector."),
+    ("Verification", "The generated fixture records an unverified coverage gap."),
+]
+model_lead, model_peer, model_detail = route((ranked[0], ranked[1]), observations)
+assert model_lead in ROLES and model_peer in ROLES and model_detail["model"] == "candidate87"
+ordered, packaged = route_roles(ranked, [
+    {"type": "coverage", "data": {"state": "missing", "source": "generated collector"}},
+    {"type": "alert", "data": {"category": "alert", "state": "open"}},
+])
+assert packaged["used"] is True and packaged["id"] == "candidate87"
+assert packaged["sha256"] == pointer["sha256"]
+assert ordered and ordered[0] in ROLES
 print(json.dumps({
     "case_id": str(target["id"]),
     "evidence_id": str(evidence["id"]),
@@ -225,6 +250,10 @@ print(json.dumps({
     "routing_choice": choice,
     "ranked_role": ranked[0],
     "centroid_roles": len(centroids["roles"]),
+    "production_routing_id": packaged["id"],
+    "production_routing_sha256": packaged["sha256"],
+    "production_routing_lead": model_lead,
+    "production_routing_used": True,
 }))
 '''
 
@@ -233,6 +262,7 @@ import json, sys
 from gabriel.identity.installation import active, service
 from gabriel.identity.checkpoints import read_document
 from gabriel.identity.evidence_ranking import load
+from gabriel.identity.routing_model import require_production
 from gabriel.identity.specialist_contracts import ROLES
 
 expected = json.loads(sys.argv[1])
@@ -240,6 +270,9 @@ app = service()
 token = read_document(active() / "human.json", private=True)["token"]
 centroids = load()
 assert set(centroids["roles"]) == set(ROLES)
+pointer = require_production()
+assert pointer["id"] == "candidate87"
+assert pointer["sha256"] == expected["production_routing_sha256"]
 listed = app.list_memory(token, expected["case_id"])
 assert listed["records"], "reviewed memory history missing after restore"
 assert listed["records"][0]["status"] == "reset"
@@ -250,6 +283,8 @@ print(json.dumps({
     "retrieval_reset": True,
     "evidence_readable": True,
     "centroid_roles": len(centroids["roles"]),
+    "production_routing_id": pointer["id"],
+    "production_routing_sha256": pointer["sha256"],
 }))
 '''
 
@@ -289,7 +324,8 @@ def exercise_install(root, port, password_file, hide, models, report):
     case = json.loads(compose_python(root, hide, CASE_SCRIPT))
     report['generated_case'] = {k: case[k] for k in (
         'retrieved_memory', 'routing_examples', 'routing_choice', 'ranked_role',
-        'centroid_roles')}
+        'centroid_roles', 'production_routing_id', 'production_routing_sha256',
+        'production_routing_lead', 'production_routing_used')}
     report['generated_case']['toolkit_ready'] = True
     report['keys_before'] = key_fingerprint(root)
     return case, cookie, csrf
@@ -318,6 +354,12 @@ def restore_and_verify(original, restored, port, password_file, backup, hide, mo
     restored_case = json.loads(compose_python(restored, hide, RESTORE_SCRIPT, json.dumps(case)))
     report['restore'] = restored_case
     report['keys_survived'] = True
+    require(report['model_hashes_before'] == report['model_hashes_after'],
+            'restore changed a packaged model hash')
+    require(restored_case.get('production_routing_sha256')
+            == case.get('production_routing_sha256')
+            == report['model_hashes_before'].get('gabriel/identity/candidate87.json'),
+            'restore swapped the production routing model')
 
 
 def cleanup(root):

@@ -3959,6 +3959,8 @@ class Workbench:
 
 
 def load_workbench(path):
+    from gabriel.identity.routing_model import require_production
+    require_production()
     path=Path(path)
     if not path.is_absolute() or '..' in path.parts: raise ValueError('absolute_private_configuration_required')
     config=read_document(path,private=True)

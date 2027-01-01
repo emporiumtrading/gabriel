@@ -158,11 +158,13 @@ python3 tooling/scripts/gabriel_install_readiness.py
 The check fails if any of these are missing or differ:
 
 1. The packaged specialist ranking artifact `gabriel/identity/evidence_centroids.json` inside the running workbench, compared by SHA-256 with [the approved model record](../../gabriel/security/approved-models.json).
-2. The approved offline routing classifier `testing/gabriel_browser/candidate87.json`, compared by SHA-256 with the same record. That classroom artifact is not packaged into the production image; the check still requires the approved source hash.
-3. One generated investigation case: toolkit inspection, centroid ranking, reviewed case memory, and organization routing preferences across the 13 specialist roles.
-4. A quiesced backup restored into a second fresh install. Evidence and provider key fingerprints must match, reviewed memory history must still be present, restore must retire live retrieval until a new review, and the ranking artifact hash must still match.
+2. The packaged production routing classifier `gabriel/identity/candidate87.json` inside the running workbench, compared by SHA-256 with the same record. The classroom copy `testing/gabriel_browser/candidate87.json` must keep the same bytes. Startup and the readiness check fail closed if the packaged file is missing or the hash differs. The production loader accepts artifacts up to 8 MiB because `candidate87.json` is 1,210,876 bytes and a 1 MiB cap cannot hold it.
+3. One generated investigation case: toolkit inspection, centroid ranking, packaged-model routing, reviewed case memory, and organization routing preferences across the 13 specialist roles.
+4. A quiesced backup restored into a second fresh install. Evidence and provider key fingerprints must match, reviewed memory history must still be present, restore must retire live retrieval until a new review, and both packaged model hashes must still match. Restore must not swap the production routing model.
 
 Linux CI runs this check on x86_64 and ARM64. Native Mac Docker Desktop remains an owner-operated acceptance step. The report records `production_admitted: false`. A successful standalone run prints a retained `readiness.json` path outside the disposable installation directories. Set `GABRIEL_READINESS_REPORT` to choose that directory.
+
+The packaged classifier is the current production pointer `candidate87`. Full Apple-encoder scoring of that model remains a Mac classroom step; the Linux install loads the packaged weights and uses their lexical features for routing. PR #225 is not merged into this base. Once that continuous-learning loop lands, `LearningLoop` should seed `production` from `gabriel.identity.routing_model.production_pointer()` instead of `baseline`, so later promotions and rollbacks operate on this packaged model.
 
 Reviewed Alpine package pins live in [alpine-pins.json](../../gabriel/security/alpine-pins.json). `python3 tooling/scripts/gabriel_alpine_pins.py` fails closed when a Dockerfile pin drifts from that record.
 
