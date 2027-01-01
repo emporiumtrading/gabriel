@@ -68,7 +68,7 @@ python3 -B -m testing.gabriel_browser.fresh_holdout seal "$work/holdout"
 python3 -B -m testing.gabriel_browser.fresh_holdout score "$work/holdout" --weights "$work/weights" --output "$work/fresh-score.json"
 ```
 
-The generator writes six packs of thirteen cases: three familiar sectors and three unseen platform vocabularies. Sealing rejects overlap with retired evidence. Scoring refuses a second pass.
+The generator writes six packs of thirteen cases: three familiar sectors and three unseen platform vocabularies. Sealing validates each pack, binds the answer key to that pack, and rejects overlap with retired training evidence and inspected rounds 118–128. Scoring refuses a second pass.
 
 Even a clean classroom score would not finish graduation. The owner still needs the Apple sentence encoder for the production comparison, the Docker identity gate, independent analyst review, the thirteen-role and Hermes qualification runners, isolation and recovery drills, and a blind end-to-end investigation with an evidence-backed report.
 

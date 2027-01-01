@@ -4,10 +4,12 @@ import json
 from pathlib import Path
 
 from .author_drill import TOPICS, generate
+from .blind_exam import CHARTERS, validate
 from .blind_series import fingerprint, load, normalized
 from .calibrated_exam import normalize
+from .focus_report import DIRECTORY
 from .offline_qualification import encode, score
-from .retired_corpus import assert_disjoint, corpus
+from .retired_corpus import HOLDOUT, corpus
 from .semantic_review import train
 
 # Three familiar sectors plus three unseen platform vocabularies. Each pack has
@@ -47,17 +49,38 @@ def generate_holdout(writer, directory):
     return names
 
 
+def inspected_signatures():
+    # Training stopped at 117, but 118-128 were later inspected and cannot count as fresh.
+    seen = {normalized(dict(observations=row[1])) for row in corpus(117)}
+    for number in (118, *HOLDOUT):
+        for row in load(DIRECTORY / f"challenge{number}-pack.json"):
+            seen.add(normalized(row))
+    return seen
+
+
+def bind_pack(pack_path, key_path):
+    rows = load(pack_path)
+    key = load(key_path)
+    batch = validate(rows)
+    answers = key.get("answers") if type(key) is dict else None
+    if (len(rows) != len(CHARTERS) or type(answers) is not list or len(answers) != len(rows)
+            or key.get("batch") != batch):
+        raise ValueError(f"Unbound or incomplete pack {pack_path.name}")
+    for answer in answers:
+        if (type(answer) is not dict or answer.get("lead") not in CHARTERS
+                or answer.get("label") not in {"attack", "benign", "gap"}):
+            raise ValueError(f"Invalid answer key {key_path.name}")
+    return rows, key
+
+
 def seal(directory):
     directory = Path(directory)
     packs = {}
-    seen = {normalized(dict(observations=row[1])) for row in corpus(117)}
+    seen = inspected_signatures()
     for path in sorted(directory.glob("fresh*-pack.json")):
         name = path.name[:-10]
-        rows = load(path)
         key_path = directory / f"{name}-key.json"
-        key = load(key_path)
-        if len(rows) != 13 or len(key["answers"]) != 13:
-            raise ValueError(f"Incomplete pack {name}")
+        rows, key = bind_pack(path, key_path)
         for row in rows:
             signature = normalized(row)
             if signature in seen:
@@ -87,7 +110,9 @@ def _cases(directory, seal_record):
         if (fingerprint(pack_path) != meta["pack_sha256"]
                 or fingerprint(key_path) != meta["key_sha256"]):
             raise ValueError("Fresh holdout changed after sealing")
-        pack, key = load(pack_path), load(key_path)
+        pack, key = bind_pack(pack_path, key_path)
+        if key["batch"] != meta["batch"]:
+            raise ValueError("Fresh holdout changed after sealing")
         number = 200 + int(name[-1])
         for row, answer in zip(pack, key["answers"], strict=True):
             rows.append((number, normalize(row["observations"]), answer["lead"],
@@ -108,7 +133,9 @@ def score_once(directory, weights_dir, output):
         raise ValueError("Freeze baseline87.json and candidate117.json before scoring")
     cases = _cases(directory, seal_record)
     plain = [(n, rows, role, label) for n, rows, role, label, _ in cases]
-    assert_disjoint(corpus(117), plain)
+    seen = inspected_signatures()
+    if any(normalized(dict(observations=row[1])) in seen for row in plain):
+        raise ValueError("Fresh holdout overlaps retired evidence")
     baseline, candidate = load(baseline_path), load(candidate_path)
     vectors = encode(plain)
     unfamiliar = [row[:4] for row in cases if row[4]]
