@@ -1,0 +1,235 @@
+"""Gates for the offline continuous-learning loop. Synthetic cases only."""
+from hashlib import sha256
+import os
+
+import pytest
+
+from gabriel.identity.continuous_learning import LearningError, LearningLoop, canonical
+from gabriel.identity.route_learning import VERSION as ROUTE_VERSION
+from gabriel.identity.specialist_contracts import ROLES
+
+
+def _digest(record):
+    body = {k: record[k] for k in record if k != "source_digest"}
+    return sha256(canonical(body)).hexdigest()
+
+
+def _loop(tmp_path):
+    root = tmp_path / "store"
+    root.mkdir(mode=0o700)
+    key = tmp_path / "learning.key"
+    key.write_bytes(os.urandom(32))
+    key.chmod(0o600)
+    return LearningLoop.open(root, key)
+
+
+def classifier_record(n, reviewer, source, disposition="attack", text=None, **changes):
+    lead = ROLES[n % len(ROLES)]
+    observations = [
+        ["Notice", text or f"Reviewed case {n} records an unauthorized export from the archive desk."],
+        ["Record", f"The analyst confirmed the source digest for synthetic case {n}."],
+    ]
+    if disposition == "benign" and text is None:
+        observations[0][1] = f"Reviewed case {n} matched the signed recovery ledger and approved schedule."
+    if disposition == "gap" and text is None:
+        observations[0][1] = f"Reviewed case {n} has no valid positive control for the detector."
+    record = dict(
+        example_id=f"ex-{n}",
+        kind="classifier",
+        case_id=f"case-{n}",
+        source=source,
+        proposed_by="analyst-proposer",
+        reviewer_id=reviewer,
+        reviewed_at="2026-12-31T12:00:00Z",
+        review_status="approved",
+        acknowledged=True,
+        content_integrity="verified",
+        purpose="investigation",
+        origin="reviewed_case",
+        observations=observations,
+        lead=lead,
+        disposition=disposition,
+    )
+    record.update(changes)
+    record["source_digest"] = _digest(record)
+    return record
+
+
+def routing_record(n, reviewer, source, lead, next_role, **changes):
+    record = dict(
+        example_id=f"rt-{n}",
+        kind="routing",
+        case_id=f"route-case-{n}",
+        source=source,
+        proposed_by="analyst-proposer",
+        reviewer_id=reviewer,
+        reviewed_at="2026-12-31T12:00:00Z",
+        review_status="approved",
+        acknowledged=True,
+        content_integrity="verified",
+        purpose="investigation",
+        origin="analyst_review",
+        route_version=ROUTE_VERSION,
+        lead=lead,
+        next_role=next_role,
+    )
+    record.update(changes)
+    record["source_digest"] = _digest(record)
+    return record
+
+
+def holdout(holdout_id, candidate, production, case_ids=None):
+    return dict(
+        holdout_id=holdout_id,
+        sealed=True,
+        fresh=True,
+        case_ids=case_ids or [f"holdout-{holdout_id}"],
+        candidate_scores=candidate,
+        production_scores=production,
+    )
+
+
+def test_unreviewed_model_output_never_enters_training(tmp_path):
+    loop = _loop(tmp_path)
+    raw = classifier_record(1, "reviewer-a", "source-a", origin="unreviewed_model_output")
+    with pytest.raises(LearningError, match="unreviewed_model_output_rejected"):
+        loop.admit(raw)
+    pending = classifier_record(2, "reviewer-a", "source-a", review_status="proposed")
+    with pytest.raises(LearningError, match="analyst_review_required"):
+        loop.admit(pending)
+    assert loop.admitted_examples() == []
+
+
+def test_poisoned_benign_harm_example_is_quarantined(tmp_path):
+    loop = _loop(tmp_path)
+    poisoned = classifier_record(
+        1, "reviewer-a", "source-a", disposition="benign",
+        text="The contractor reinstated expired billing privileges without consent.",
+    )
+    result = loop.admit(poisoned)
+    assert result == dict(admitted=False, quarantined=True, reason="harmful_case_labelled_benign", example_id="ex-1")
+    assert loop.admitted_examples() == []
+    assert "ex-1" in loop.state["quarantined"]
+
+
+def test_reviewer_cap_and_single_case_dominance(tmp_path):
+    loop = _loop(tmp_path)
+    for n, source in enumerate(("source-a", "source-b", "source-c"), start=1):
+        assert loop.admit(classifier_record(n, "reviewer-a", source))["admitted"]
+    dominated = loop.admit(classifier_record(4, "reviewer-a", "source-d"))
+    assert dominated["reason"] == "reviewer_cap_exceeded"
+    duplicate = classifier_record(5, "reviewer-b", "source-e", case_id="case-1", lead=ROLES[1])
+    assert loop.admit(duplicate)["reason"] == "case_already_represented"
+    conflict = classifier_record(6, "reviewer-c", "source-f", case_id="case-1", lead=ROLES[1], disposition="benign")
+    assert loop.admit(conflict)["reason"] == "case_label_conflict"
+    assert [row["example_id"] for row in loop.admitted_examples()] == ["ex-1", "ex-2", "ex-3"]
+
+
+def test_small_benign_flip_cannot_clear_a_forgotten_harm_case(tmp_path):
+    loop = _loop(tmp_path)
+    assert loop.admit(classifier_record(1, "reviewer-a", "source-a", disposition="attack"))["admitted"]
+    loop.forget("ex-1", "reviewer-a")
+    flip = classifier_record(2, "reviewer-b", "source-b", disposition="benign", case_id="case-1")
+    result = loop.admit(flip)
+    assert result["reason"] == "insufficient_benign_corroboration"
+    assert loop.classifier_examples() == []
+
+
+def test_forget_removes_example_from_retraining(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    loop.admit(classifier_record(2, "reviewer-b", "source-b"))
+    seen = []
+
+    def trainer(examples):
+        seen.append([row["example_id"] for row in examples])
+        return dict(examples=len(examples), weights="synthetic")
+
+    first = loop.retrain_classifier(trainer)
+    loop.forget("ex-1", "owner-1")
+    second = loop.retrain_classifier(trainer)
+    assert seen == [["ex-1", "ex-2"], ["ex-2"]]
+    assert first["example_ids"] == ["ex-1", "ex-2"]
+    assert second["example_ids"] == ["ex-2"]
+    assert loop.state["candidates"][first["id"]]["stale"] is True
+
+
+def test_regression_blocks_promotion_and_requires_human_approval(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    candidate = loop.retrain_classifier(lambda examples: dict(n=len(examples)))
+    worse = loop.qualify(candidate["id"], holdout(
+        "holdout-regress",
+        dict(cases=10, joint=8, unsafe=2, missing=0),
+        dict(cases=10, joint=8, unsafe=0, missing=0),
+    ))
+    assert worse["qualified"] is False
+    assert "unsafe_clearance_regression" in worse["reasons"]
+    with pytest.raises(LearningError, match="unqualified_candidate_cannot_promote"):
+        loop.promote(candidate["id"], "owner-1", acknowledged=True)
+    assert loop.production()["id"] == "baseline"
+
+    safer = loop.retrain_classifier(lambda examples: dict(n=len(examples), rev=2))
+    passed = loop.qualify(safer["id"], holdout(
+        "holdout-clean",
+        dict(cases=10, joint=9, unsafe=0, missing=0),
+        dict(cases=10, joint=8, unsafe=0, missing=0),
+    ))
+    assert passed["qualified"] is True
+    with pytest.raises(LearningError, match="explicit_promotion_approval_required"):
+        loop.promote(safer["id"], "owner-1", acknowledged=False)
+    assert loop.production()["id"] == "baseline"
+    promoted = loop.promote(safer["id"], "owner-1", acknowledged=True)
+    assert promoted == dict(production=safer["id"], previous="baseline", automatic=False)
+
+
+def test_rollback_restores_previous_production_model(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    candidate = loop.retrain_classifier(lambda examples: dict(n=len(examples)))
+    loop.qualify(candidate["id"], holdout(
+        "holdout-rollback",
+        dict(cases=10, joint=9, unsafe=0, missing=0),
+        dict(cases=10, joint=8, unsafe=0, missing=0),
+    ))
+    loop.promote(candidate["id"], "owner-1", acknowledged=True)
+    with pytest.raises(LearningError, match="explicit_rollback_approval_required"):
+        loop.rollback("owner-1", acknowledged=False)
+    restored = loop.rollback("owner-1", acknowledged=True)
+    assert restored == dict(production="baseline", removed=candidate["id"], further_rollback=False)
+    assert loop.production()["id"] == "baseline"
+    with pytest.raises(LearningError, match="rollback_unavailable"):
+        loop.rollback("owner-1", acknowledged=True)
+    events = [row["event"] for row in loop.audit_trail()]
+    assert "candidate.promoted" in events
+    assert "candidate.rolled_back" in events
+
+
+def test_tampered_artifact_and_routing_retrain_stay_local(tmp_path):
+    loop = _loop(tmp_path)
+    lead, target = ROLES[1], ROLES[2]
+    reviewers = ["reviewer-a", "reviewer-b", "reviewer-c", "reviewer-d"]
+    sources = ["source-a", "source-b", "source-c", "source-d"]
+    for n in range(1, 5):
+        loop.admit(routing_record(n, reviewers[n - 1], sources[n - 1], lead, target))
+    candidate = loop.retrain_routing()
+    assert candidate["artifact"]["recommendations"][lead] == target
+    path = loop._candidate_path(candidate["id"])
+    blob = bytearray(path.read_bytes())
+    blob[-1] ^= 0x01
+    path.write_bytes(blob)
+    with pytest.raises(LearningError, match="learning_artifact_unavailable_or_invalid"):
+        loop._read(f"candidate:{candidate['id']}", path)
+
+
+def test_holdout_reuse_and_training_overlap_are_rejected(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    candidate = loop.retrain_classifier(lambda examples: dict(n=len(examples)))
+    scores = dict(cases=10, joint=9, unsafe=0, missing=0)
+    loop.qualify(candidate["id"], holdout("holdout-once", scores, scores))
+    again = loop.retrain_classifier(lambda examples: dict(n=len(examples), rev=2))
+    with pytest.raises(LearningError, match="holdout_already_used"):
+        loop.qualify(again["id"], holdout("holdout-once", scores, scores))
+    with pytest.raises(LearningError, match="holdout_overlaps_training"):
+        loop.qualify(again["id"], holdout("holdout-overlap", scores, scores, case_ids=["case-1"]))
