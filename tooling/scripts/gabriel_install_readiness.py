@@ -334,7 +334,9 @@ def cleanup(root):
 def main():
     os.umask(0o077)
     models = load_models()
-    work = Path(tempfile.mkdtemp(prefix='gabriel-readiness-'))
+    # The installer rejects any path whose absolute form differs from resolve(),
+    # including macOS temp roots such as /var -> /private/var.
+    work = Path(tempfile.mkdtemp(prefix='gabriel-readiness-')).resolve()
     password = secrets.token_urlsafe(24)
     password_file = work / 'owner.password'
     password_file.write_text(password + '\n')
@@ -343,7 +345,9 @@ def main():
     original = work / 'original'
     restored = work / 'restored'
     backup = work / 'backup'
-    report_dir = Path(os.environ.get('GABRIEL_READINESS_REPORT', work / 'report'))
+    report_env = os.environ.get('GABRIEL_READINESS_REPORT')
+    report_dir = Path(report_env).resolve() if report_env else Path(
+        tempfile.mkdtemp(prefix='gabriel-readiness-report-')).resolve()
     report_dir.mkdir(mode=0o700, exist_ok=True)
     report = dict(
         schema_version=1,

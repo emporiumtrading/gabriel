@@ -162,7 +162,7 @@ The check fails if any of these are missing or differ:
 3. One generated investigation case: toolkit inspection, centroid ranking, reviewed case memory, and organization routing preferences across the 13 specialist roles.
 4. A quiesced backup restored into a second fresh install. Evidence and provider key fingerprints must match, reviewed memory history must still be present, restore must retire live retrieval until a new review, and the ranking artifact hash must still match.
 
-Linux CI runs this check on x86_64 and ARM64. Native Mac Docker Desktop remains an owner-operated acceptance step. The report records `production_admitted: false`.
+Linux CI runs this check on x86_64 and ARM64. Native Mac Docker Desktop remains an owner-operated acceptance step. The report records `production_admitted: false`. A successful standalone run prints a retained `readiness.json` path outside the disposable installation directories. Set `GABRIEL_READINESS_REPORT` to choose that directory.
 
 Reviewed Alpine package pins live in [alpine-pins.json](../../gabriel/security/alpine-pins.json). `python3 tooling/scripts/gabriel_alpine_pins.py` fails closed when a Dockerfile pin drifts from that record.
 
