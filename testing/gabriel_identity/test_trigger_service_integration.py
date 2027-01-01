@@ -176,6 +176,68 @@ def test_reconciled_capture_records_changed_capture_start(tenant, cases, case):
             'SELECT kind FROM gabriel_identity.trigger_starts WHERE organization_id=%s AND case_id=%s',
             (tenant.org, case['id'])).fetchall()
     assert [row['kind'] for row in starts] == ['changed_capture']
+    browser.reconcile_browser_observation(tenant.token, observation['id'])
+    with owner_connection(tenant.db) as conn:
+        starts = conn.execute(
+            'SELECT kind FROM gabriel_identity.trigger_starts WHERE organization_id=%s AND case_id=%s',
+            (tenant.org, case['id'])).fetchall()
+    assert [row['kind'] for row in starts] == ['changed_capture']
+
+
+def test_unchanged_capture_does_not_spend_start_budget(tenant, cases, case):
+    from datetime import datetime, timezone
+    from gabriel.identity.browser_observations import BrowserObservationService
+    browser = BrowserObservationService(tenant.db.app, cases.store)
+    task = browser.create_browser_task(tenant.token, 'Generated observation investigation', 900, 20)
+    context = dict(
+        browser='chrome', extension_version='0.4.1', installation_id=str(uuid4()),
+        tab_id=1, document_id=str(uuid4()), page_url='https://console.example.invalid/alerts',
+        account_label='generated-lab')
+    grant = browser.issue_browser_lease(
+        tenant.token, task['id'], case['id'], context,
+        share_observations=True, monitoring_approved=True)
+    assert browser.connect_browser(grant.token, context)['sharing_approved']
+    content = 'Generated lab event: unusual sign-in.'
+    for sequence in (1, 2):
+        browser.observe_browser(tenant.token, grant.token, dict(
+            schema_version=1, operation='browser.observe', request_id=str(uuid4()), sequence=sequence,
+            context=context, observed_at=datetime.now(timezone.utc).isoformat(),
+            visibility='partial', client_minimized=True, content=content))
+    with owner_connection(tenant.db) as conn:
+        starts = conn.execute(
+            'SELECT kind FROM gabriel_identity.trigger_starts WHERE organization_id=%s AND case_id=%s',
+            (tenant.org, case['id'])).fetchall()
+    assert [row['kind'] for row in starts] == ['changed_capture']
+
+
+def test_share_only_capture_does_not_borrow_another_lease(tenant, cases, case):
+    from datetime import datetime, timezone
+    from gabriel.identity.browser_observations import BrowserObservationService
+    browser = BrowserObservationService(tenant.db.app, cases.store)
+    scheduled_task = browser.create_browser_task(tenant.token, 'Generated scheduled investigation', 900, 20)
+    share_task = browser.create_browser_task(tenant.token, 'Generated share investigation', 900, 20)
+    scheduled = dict(
+        browser='chrome', extension_version='0.4.1', installation_id=str(uuid4()),
+        tab_id=1, document_id=str(uuid4()), page_url='https://console.example.invalid/alerts',
+        account_label='generated-lab')
+    shared = dict(scheduled, tab_id=2, document_id=str(uuid4()), installation_id=str(uuid4()))
+    scheduled_grant = browser.issue_browser_lease(
+        tenant.token, scheduled_task['id'], case['id'], scheduled,
+        share_observations=True, monitoring_approved=True)
+    share_grant = browser.issue_browser_lease(
+        tenant.token, share_task['id'], case['id'], shared, share_observations=True)
+    assert browser.connect_browser(scheduled_grant.token, scheduled)['sharing_approved']
+    assert browser.connect_browser(share_grant.token, shared)['sharing_approved']
+    browser.observe_browser(tenant.token, share_grant.token, dict(
+        schema_version=1, operation='browser.observe', request_id=str(uuid4()), sequence=1,
+        context=shared, observed_at=datetime.now(timezone.utc).isoformat(),
+        visibility='partial', client_minimized=True,
+        content='Generated lab event: unusual sign-in.'))
+    with owner_connection(tenant.db) as conn:
+        starts = conn.execute(
+            'SELECT kind FROM gabriel_identity.trigger_starts WHERE organization_id=%s AND case_id=%s',
+            (tenant.org, case['id'])).fetchall()
+    assert starts == []
 
 
 def test_closed_cases_cannot_record_automatic_starts(tenant, triggers, cases, case, evidence):

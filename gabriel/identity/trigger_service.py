@@ -30,7 +30,7 @@ class TriggerService:
             _audit(conn, 'trigger.control_updated', principal, case['id'])
             return dict(updated, case_id=str(case['id']), widens_scope=False)
 
-    def evaluate_case(self, token, case_id, snapshot):
+    def evaluate_case(self, token, case_id, snapshot, observation_id=None):
         with connection(self.service._dsn) as conn:
             principal = self.service._human(conn, token, write=True)
             case = self.service._case(conn, principal, identifier(case_id), open_only=True)
@@ -49,6 +49,13 @@ class TriggerService:
                     '''SELECT paused, stopped, budget_remaining FROM gabriel_identity.trigger_controls
                        WHERE organization_id=%s AND case_id=%s FOR UPDATE''',
                     (principal.organization_id, case['id'])).fetchone()
+            if observation_id is not None:
+                observation_id = identifier(observation_id)
+                if conn.execute(
+                        '''SELECT 1 FROM gabriel_identity.trigger_starts
+                           WHERE organization_id=%s AND observation_id=%s''',
+                        (principal.organization_id, observation_id)).fetchone():
+                    return dict(starts=[], blocked=None, case_id=str(case['id']), widens_scope=False)
             result = evaluate(dict(
                 snapshot,
                 paused=control['paused'],
@@ -60,8 +67,10 @@ class TriggerService:
                 start_id = uuid4()
                 conn.execute(
                     '''INSERT INTO gabriel_identity.trigger_starts
-                       (organization_id,id,case_id,kind,source,reason) VALUES (%s,%s,%s,%s,%s,%s)''',
-                    (principal.organization_id, start_id, case['id'], start['kind'], start['source'], start['reason']))
+                       (organization_id,id,case_id,kind,source,reason,observation_id)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s)''',
+                    (principal.organization_id, start_id, case['id'], start['kind'], start['source'],
+                     start['reason'], observation_id))
                 _audit(conn, 'trigger.automatic_start', principal, start_id)
                 recorded.append(dict(start, id=str(start_id)))
             if recorded:
@@ -73,24 +82,40 @@ class TriggerService:
                     (len(recorded), principal.organization_id, case['id']))
             return dict(result, starts=recorded, case_id=str(case['id']))
 
-    def evaluate_changed_capture(self, token, case_id, page_text):
+    def evaluate_changed_capture(self, token, case_id, page_text, lease_id, observation_id):
         """Offer a read-only start after an already approved capture changes."""
         with connection(self.service._dsn) as conn:
             principal = self.service._human(conn, token, write=True)
             case = self.service._case(conn, principal, identifier(case_id), open_only=True)
-            rows = conn.execute(
+            lease = conn.execute(
                 '''SELECT id, state, intake_enabled, scheduled_review_enabled, expires_at
                    FROM gabriel_identity.browser_leases
-                   WHERE organization_id=%s AND case_id=%s
-                     AND state='active' AND expires_at>clock_timestamp()
-                   ORDER BY created_at DESC LIMIT 32''',
-                (principal.organization_id, case['id'])).fetchall()
+                   WHERE organization_id=%s AND case_id=%s AND id=%s''',
+                (principal.organization_id, case['id'], identifier(lease_id))).fetchone()
+            observation = conn.execute(
+                '''SELECT id, lease_id, sequence, content_digest, state
+                   FROM gabriel_identity.browser_observations
+                   WHERE organization_id=%s AND id=%s''',
+                (principal.organization_id, identifier(observation_id))).fetchone()
+            previous = None
+            if observation:
+                previous = conn.execute(
+                    '''SELECT content_digest FROM gabriel_identity.browser_observations
+                       WHERE organization_id=%s AND lease_id=%s AND state='captured'
+                         AND sequence<%s
+                       ORDER BY sequence DESC LIMIT 1''',
+                    (principal.organization_id, observation['lease_id'], observation['sequence'])).fetchone()
+            now = conn.execute('SELECT clock_timestamp() AS t').fetchone()['t']
+        if (lease is None or observation is None or str(observation['lease_id']) != str(lease['id'])
+                or observation['state'] != 'captured'):
+            return dict(starts=[], blocked=None, case_id=str(case['id']), widens_scope=False)
+        changed = previous is None or previous['content_digest'] != observation['content_digest']
         snapshot = empty_snapshot(str(case['id']))
-        snapshot['changed_captures'] = 1
+        snapshot['changed_captures'] = 1 if changed else 0
         snapshot['page_text'] = page_text if type(page_text) is str else ''
-        snapshot['leases'] = [
-            dict(id=str(row['id']), active=True,
-                 intake_enabled=bool(row['intake_enabled']),
-                 scheduled_review_enabled=bool(row['scheduled_review_enabled']))
-            for row in rows]
-        return self.evaluate_case(token, case_id, snapshot)
+        snapshot['leases'] = [dict(
+            id=str(lease['id']),
+            active=lease['state'] == 'active' and lease['expires_at'] > now,
+            intake_enabled=bool(lease['intake_enabled']),
+            scheduled_review_enabled=bool(lease['scheduled_review_enabled']))]
+        return self.evaluate_case(token, case_id, snapshot, observation_id=observation['id'])
