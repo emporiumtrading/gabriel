@@ -67,6 +67,64 @@ def import_osquery(raw):
                 approved_query_pack_results_only=True)
 
 
+def _misp_events(doc):
+    if type(doc) is dict and type(doc.get('response')) is list:
+        doc = doc['response']
+    if type(doc) is list:
+        events = []
+        for item in doc:
+            if type(item) is dict and type(item.get('Event')) is dict:
+                events.append(item['Event'])
+            elif type(item) is dict and 'Attribute' in item:
+                events.append(item)
+            else:
+                raise ValueError('intel_export_required')
+        return events
+    if type(doc) is dict:
+        events = doc.get('Event')
+        if type(events) is dict:
+            return [events]
+        return events
+    return None
+
+
+def import_intel_export(raw):
+    """Read a bounded offline intel export. Never performs a live lookup."""
+    doc = json.loads(_bytes(raw).decode('utf-8'))
+    if type(doc) is dict and doc.get('type') == 'bundle':
+        objects = doc.get('objects')
+        if type(objects) is not list or not 1 <= len(objects) <= MAX_LINES:
+            raise ValueError('intel_export_required')
+        return dict(adapter='offline-intel-export-v1', records=len(objects),
+                    live_lookup=False, source_verified=False)
+    events = _misp_events(doc)
+    if type(events) is not list or not 1 <= len(events) <= 64:
+        raise ValueError('intel_export_required')
+    attributes = 0
+    for event in events:
+        if type(event) is not dict:
+            raise ValueError('intel_export_required')
+        rows = event.get('Attribute') or []
+        if type(rows) is not list:
+            raise ValueError('intel_export_required')
+        attributes += len(rows)
+        objects = event.get('Object') or []
+        if type(objects) is not list:
+            raise ValueError('intel_export_required')
+        for item in objects:
+            if type(item) is not dict:
+                raise ValueError('intel_export_required')
+            nested = item.get('Attribute') or []
+            if type(nested) is not list:
+                raise ValueError('intel_export_required')
+            attributes += len(nested)
+        if attributes > MAX_LINES:
+            raise ValueError('export_record_limit')
+    return dict(adapter='offline-intel-export-v1', records=len(events), attributes=attributes,
+                live_lookup=False, source_verified=False,
+                license_note='OpenCTI and MISP are not embedded; offline exports only')
+
+
 def import_velociraptor(raw):
     doc = json.loads(_bytes(raw).decode('utf-8'))
     if type(doc) is not dict or doc.get('format') != 'velociraptor-export-v1':

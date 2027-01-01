@@ -166,6 +166,26 @@ def _nested_denied(manifest):
     return _unsafe_hints(manifest) or _tools_denied(manifest)
 
 
+AUTOMATIC_MEMORY_SOURCES = frozenset({'mem0', 'letta', 'automatic_extraction'})
+
+
+def admit_memory_candidate(candidate):
+    """Refuse automatic memory writes. A reviewed candidate still only proposes."""
+    if type(candidate) is not dict:
+        raise ValueError('memory_candidate_invalid')
+    source = str(candidate.get('source') or '')
+    automatic = candidate.get('automatic') is True or source in AUTOMATIC_MEMORY_SOURCES
+    reviewed = candidate.get('analyst_reviewed') is True
+    return dict(
+        admitted=False,
+        proposal_allowed=reviewed and not automatic,
+        automatic_write_refused=True,
+        review_required=True,
+        writes_memory=False,
+        source=source or 'unspecified',
+    )
+
+
 def admit_mcp_or_skill(manifest):
     if type(manifest) is not dict:
         raise ValueError('manifest_invalid')

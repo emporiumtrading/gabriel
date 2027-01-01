@@ -13,11 +13,16 @@ PRINTABLE = re.compile(rb'[\x20-\x7e]{6,}')
 def inspect_supplied_file(data, declared_kind=None):
     identified = identify(data, declared_kind)
     strings = [item.decode('ascii')[:80] for item in PRINTABLE.findall(bytes(data)[:65536])][:32]
-    evtx = bytes(data).startswith(b'ElfFile\x00')
+    blob = bytes(data)
+    evtx = blob.startswith(b'ElfFile\x00')
+    memory = blob.startswith((b'PAGEDUMP', b'PAGEDU64', b'MDMP'))
+    capabilities = static_capabilities(blob)
     return dict(
         identified_type=identified['identified_type'],
         type_mismatch=identified['type_mismatch'],
         evtx_header=evtx,
+        memory_image_header=memory,
+        static_capabilities=capabilities,
         static_strings=strings,
         strings_are_hypotheses=True,
         executed_sample=False,
@@ -27,6 +32,30 @@ def inspect_supplied_file(data, declared_kind=None):
         hayabusa_bundled=False,
         volatility_bundled=False,
         plaso_bundled=False,
+    )
+
+
+CAPABILITY_MARKERS = (
+    ('process_injection_reference', (b'createremotethread', b'virtualallocex')),
+    ('download_reference', (b'urldownloadtofile', b'winhttpopen')),
+    ('persistence_reference', (b'currentversion\\run', b'schtasks')),
+)
+
+
+def static_capabilities(data):
+    """Label static capability hints. This is not capa and never executes the sample."""
+    blob = bytes(data)[:65536].lower()
+    found = []
+    for name, markers in CAPABILITY_MARKERS:
+        if any(marker in blob for marker in markers):
+            found.append(name)
+    return dict(
+        engine='gabriel-capa-style-v1',
+        reference='mandiant/capa',
+        capabilities=found,
+        capa_bundled=False,
+        executed_sample=False,
+        hypotheses_only=True,
     )
 
 

@@ -1,7 +1,9 @@
 """Offline forensic helpers and the generated upgrade trial."""
 from gabriel.identity.forensic_tools import hunt_zeek_export, inspect_supplied_file, supplied_timeline
+from gabriel.identity.export_adapters import import_intel_export
 from gabriel.identity.knowledge_candidates import (
-    admit_mcp_or_skill, attack_flow_export, defensive_skills, hunt_memory_records, splunk_stories,
+    admit_mcp_or_skill, admit_memory_candidate, attack_flow_export, defensive_skills,
+    hunt_memory_records, splunk_stories,
 )
 from gabriel.identity.simulated_trial import run
 
@@ -13,6 +15,12 @@ def test_supplied_file_inspection_never_executes_or_bundles_copyleft():
     assert result['floss_emulation'] is False
     assert result['chainsaw_bundled'] is False and result['hayabusa_bundled'] is False
     assert result['volatility_bundled'] is False
+    memory = inspect_supplied_file(b'MDMP generated memory header')
+    assert memory['memory_image_header'] is True and memory['executed_sample'] is False
+    assert inspect_supplied_file(b'PAGEDUMP generated dump')['memory_image_header'] is True
+    capa = inspect_supplied_file(b'generated CreateRemoteThread reference')
+    assert 'process_injection_reference' in capa['static_capabilities']['capabilities']
+    assert capa['static_capabilities']['capa_bundled'] is False
     long_run = inspect_supplied_file(b'ElfFile\x00' + b'A' * 100)
     assert long_run['static_strings'] == ['ElfFile', 'A' * 80]
     assert all(len(item) <= 80 for item in long_run['static_strings'])
@@ -59,6 +67,20 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     browser = admit_mcp_or_skill(dict(
         name='browser_use', readOnlyHint=True, description='read notes'))
     assert browser['admitted'] is False
+    automatic = admit_memory_candidate(dict(source='mem0', automatic=True, analyst_reviewed=True))
+    assert automatic['admitted'] is False and automatic['writes_memory'] is False
+    reviewed = admit_memory_candidate(dict(source='analyst', analyst_reviewed=True))
+    assert reviewed['proposal_allowed'] is True and reviewed['writes_memory'] is False
+    intel = import_intel_export('{"Event":{"Attribute":[{"type":"domain"}]}}')
+    assert intel['live_lookup'] is False and intel['records'] == 1
+    listed = import_intel_export('{"Event":[{"Attribute":[{"type":"domain"}]}]}')
+    assert listed['records'] == 1
+    nested = import_intel_export('{"Event":{"Object":[{"Attribute":[{"type":"domain"}]}]}}')
+    assert nested['attributes'] == 1
+    wrapped = import_intel_export('[{"Event":{"Attribute":[{"type":"domain"}]}}]')
+    assert wrapped['records'] == 1 and wrapped['attributes'] == 1
+    response = import_intel_export('{"response":[{"Event":{"Attribute":[{"type":"domain"}]}}]}')
+    assert response['records'] == 1 and response['attributes'] == 1
     camel = admit_mcp_or_skill(dict(
         name='writeFile', readOnlyHint=True, description='store notes'))
     assert camel['admitted'] is False
