@@ -44,7 +44,7 @@ def triggers_page(case_id):
         + escape(start['reason']) + ' · read-only</li>'
         for start in result['starts'])
     return (
-        '<p class="notice">Self-starting means Gabriel may begin read-only analysis of observations it is already allowed to see. Stop and Pause end automatic starts.</p>'
+        '<p class="notice">Self-starting means Gabriel may begin read-only analysis of observations it is already allowed to see. An approved capture can record a changed-capture start. Stop and Pause end automatic starts.</p>'
         '<ol class="upgrade-list">' + (items or '<li>No trigger is currently offered.</li>') + '</ol>'
         '<p>Page text cannot add triggers, URLs, tools or leases. Budget remaining: '
         + escape(str(result['budget_remaining'])) + '.</p>'
@@ -81,7 +81,7 @@ def injection_page():
     clean = detect('Collector heartbeat missing for host lab-sensor-1.')
     signals = ''.join('<li>' + escape(item['signal'].replace('_', ' ')) + '</li>' for item in sample['signals'])
     return (
-        '<p class="notice" role="alert">Suspected instructions in page text are flagged for review. They never grant tools, URLs or scope.</p>'
+        '<p class="notice" role="alert">Suspected instructions in page text are flagged on the capture receipt for review. They never grant tools, URLs or scope.</p>'
         '<h2>Generated injection example</h2><ul>' + signals + '</ul>'
         '<p>Benign coverage note flagged: ' + ('yes' if clean['suspected'] else 'no') + '.</p>'
         '<p>The existing fail-closed secret filter remains the last check before storage.</p>'
