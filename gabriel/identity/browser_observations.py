@@ -169,9 +169,18 @@ class BrowserObservationService(BrowserSessionService):
             p,lease,_ = self._observer(conn,human_token,peer_token,payload['context'])
             row = self._observation(conn,p,observation_id)
             if row['state']=='captured':
-                return self._stored_review(row,self._receipt(conn,p,row))
-            return self._stored_review(row,self._complete_observation(conn,p,row,lease,'peer_intake',
-                lambda:self._observer(conn,human_token,peer_token,payload['context'])))
+                receipt = self._stored_review(row,self._receipt(conn,p,row))
+            else:
+                receipt = self._stored_review(row,self._complete_observation(conn,p,row,lease,'peer_intake',
+                    lambda:self._observer(conn,human_token,peer_token,payload['context'])))
+        # Capture is already durable. A trigger start is a later read-only proposal.
+        try:
+            from gabriel.identity.trigger_engine import TriggerDenied
+            from gabriel.identity.trigger_service import TriggerService
+            TriggerService(self).evaluate_changed_capture(human_token,case_id,payload['content'])
+        except (AccessDenied, TriggerDenied):
+            pass
+        return receipt
 
     def reconcile_browser_observation(self,human_token,observation_id):
         with connection(self._dsn) as conn:

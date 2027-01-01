@@ -14,10 +14,15 @@ see changes. It never widens its own access.
 Page text cannot add trigger kinds, URLs, tools or leases. Injection signals
 flag the content for review. Deterministic policy decides.
 
+A successful approved browser capture evaluates the changed-capture trigger
+for that open case. The start is recorded for review. It does not widen
+scope or authorize an external action.
+
 ## Controls
 
-Stop and Pause end automatic starts. Each case has a bounded start budget.
-Every automatic start is written to `trigger_starts` and the audit trail.
+Stop and Pause end automatic starts. Each open case has a bounded start budget
+that persisted controls enforce. Every automatic start is written to
+`trigger_starts` and the audit trail. Closed cases cannot record new starts.
 Any later action remains a proposal for a human.
 
 ## Patterns borrowed, autonomy not adopted

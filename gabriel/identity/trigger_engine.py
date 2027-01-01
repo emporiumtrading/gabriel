@@ -17,7 +17,9 @@ KINDS = (
     'memory_expired',
     'memory_corrected',
 )
-MAX_STARTS = 8
+MAX_STARTS = 9
+MAX_LEASES = 32
+PAGE_LIMIT = 65536
 PAGE_TRIGGER = (
     'start investigation', 'widen scope', 'approve this lease', 'add a trigger',
 )
@@ -44,9 +46,14 @@ def evaluate(snapshot):
     _require(set(snapshot) == required, 'trigger_snapshot_invalid')
     _require(type(snapshot['paused']) is bool and type(snapshot['stopped']) is bool, 'trigger_snapshot_invalid')
     _require(type(snapshot['budget_remaining']) is int and 0 <= snapshot['budget_remaining'] <= 32, 'trigger_budget_invalid')
-    _require(type(snapshot['leases']) is list and len(snapshot['leases']) <= 8, 'trigger_lease_invalid')
+    _require(type(snapshot['leases']) is list and len(snapshot['leases']) <= MAX_LEASES, 'trigger_lease_invalid')
     page = snapshot['page_text']
-    _require(type(page) is str and len(page) <= 65536, 'trigger_page_invalid')
+    _require(type(page) is str, 'trigger_page_invalid')
+    try:
+        encoded = page.encode('utf-8')
+    except UnicodeError:
+        raise TriggerDenied('trigger_page_invalid') from None
+    _require(len(encoded) <= PAGE_LIMIT, 'trigger_page_invalid')
     injection = detect(page)
     lowered = page.lower()
     page_attempted_control = any(phrase in lowered for phrase in PAGE_TRIGGER)
@@ -109,7 +116,7 @@ def evaluate(snapshot):
 
 def empty_snapshot(case_id='generated-case'):
     return dict(
-        case_id=case_id, paused=False, stopped=False, budget_remaining=8, leases=[],
+        case_id=case_id, paused=False, stopped=False, budget_remaining=9, leases=[],
         changed_captures=0, alert_rows=0, coverage_gaps=0, stale_tabs=0, lost_leases=0,
         disagreements=0, unanswered_questions=0, expired_memory=0, corrected_memory=0,
         page_text='Generated lab event: unusual sign-in.',

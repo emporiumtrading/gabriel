@@ -52,3 +52,24 @@ def test_unknown_snapshot_fields_are_rejected():
     snapshot['extra'] = 'nope'
     with pytest.raises(TriggerDenied):
         evaluate(snapshot)
+
+
+def test_all_trigger_kinds_can_start_when_budget_allows():
+    snapshot = empty_snapshot()
+    snapshot.update(
+        leases=[lease()], changed_captures=1, alert_rows=1, coverage_gaps=1,
+        stale_tabs=1, lost_leases=1, disagreements=1, unanswered_questions=1,
+        expired_memory=1, corrected_memory=1)
+    kinds = [row['kind'] for row in evaluate(snapshot)['starts']]
+    assert kinds[-1] == 'memory_corrected'
+    assert len(kinds) == 9
+
+
+def test_org_lease_count_and_utf8_page_limits():
+    snapshot = empty_snapshot()
+    snapshot['leases'] = [dict(lease(), id='lease-%s' % index) for index in range(9)]
+    snapshot['changed_captures'] = 1
+    assert evaluate(snapshot)['starts'][0]['kind'] == 'changed_capture'
+    snapshot['page_text'] = 'é' * 40000
+    with pytest.raises(TriggerDenied, match='trigger_page_invalid'):
+        evaluate(snapshot)

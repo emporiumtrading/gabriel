@@ -3,7 +3,7 @@ CREATE TABLE gabriel_identity.trigger_controls (
     case_id uuid NOT NULL,
     paused boolean NOT NULL DEFAULT false,
     stopped boolean NOT NULL DEFAULT false,
-    budget_remaining integer NOT NULL DEFAULT 8 CHECK (budget_remaining BETWEEN 0 AND 32),
+    budget_remaining integer NOT NULL DEFAULT 9 CHECK (budget_remaining BETWEEN 0 AND 32),
     updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (organization_id, case_id),
     FOREIGN KEY (organization_id, case_id) REFERENCES gabriel_identity.cases(organization_id, id)
