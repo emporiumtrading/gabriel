@@ -7,8 +7,9 @@ inside approved tabs, leases and human review.
 
 1. Open Cases and choose the investigation.
 2. Check Browser health for stale tabs or lost leases.
-3. Open Self-starting triggers to see which read-only reviews were offered.
-4. Read Injection warnings before trusting page text.
+3. Open Self-starting triggers to see this case's recorded read-only starts,
+   pause state and remaining budget.
+4. Read Injection warnings for this case's captured page text before trusting it.
 5. Record findings in Specialist assessments. No console action is taken.
 
 ## Start a case from a question
@@ -16,7 +17,8 @@ inside approved tabs, leases and human review.
 1. Create a case with the investigation question.
 2. Connect only approved tabs.
 3. Use Chat with Gabriel for an evidence-linked answer.
-4. Open Situation picture to see what is observed versus hypothesized.
+4. Open Situation picture to see this case's observations and coverage gaps.
+   Hypotheses stay separate and are not invented for an empty case.
 
 ## Cross-console correlation
 

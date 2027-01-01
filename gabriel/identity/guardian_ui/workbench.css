@@ -209,4 +209,4 @@ summary{cursor:pointer;color:var(--blue)}
 #room-status{color:var(--accent);font-weight:600}
 .upgrade-list{padding-left:1.2rem;line-height:1.7}
 .upgrade-list li{margin:0.4rem 0}
-.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0.8rem}
+dl.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0.8rem}

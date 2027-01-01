@@ -2005,12 +2005,20 @@ class Workbench:
             return '200 OK',self._page('Knowledge and qualification',body,principal),[]
         upgrade=re.fullmatch('/cases/('+ID+')/(situation|triggers|injection)',path)
         if upgrade and method=='GET':
-            from gabriel.identity.upgrade_views import injection_page, situation_page, triggers_page
+            from gabriel.identity.upgrade_views import (
+                injection_page, load_injection_findings, load_situation_records, load_trigger_state,
+                situation_page, triggers_page)
             case_id,view=upgrade.groups()
             self.service.get_case(self._token,case_id)
-            pages={'situation':('Situation picture',situation_page(case_id)),
-                   'triggers':('Self-starting triggers',triggers_page(case_id)),
-                   'injection':('Injection warnings',injection_page())}
+            if view=='situation':
+                body=situation_page(case_id,load_situation_records(self.service,self._token,case_id))
+            elif view=='triggers':
+                control,starts=load_trigger_state(self.service,self._token,case_id)
+                body=triggers_page(case_id,control,starts)
+            else:
+                body=injection_page(load_injection_findings(self.service,self._token,case_id))
+            pages={view:( {'situation':'Situation picture','triggers':'Self-starting triggers',
+                           'injection':'Injection warnings'}[view], body)}
             title,body=pages[view]
             return '200 OK',self._page(title,body,principal),[]
         if method=='GET' and path=='/sources':
