@@ -24,8 +24,9 @@ Runtime code never downloads these sources.
 Captured browser text is screened before storage:
 
 1. Best-effort PII redaction (`content_screen`, Presidio-inspired, no model download).
-2. Deterministic injection signals (`injection_detect`). Signals flag review; they
-   do not grant tools, URLs or scope.
+2. Deterministic injection signals (`injection_detect`). Signals flag review on
+   the capture receipt and in the audit trail; they do not grant tools, URLs or
+   scope.
 3. The existing fail-closed secret filter remains last.
 
 LlamaFirewall Prompt Guard weights are not packaged. The PurpleLlama repository

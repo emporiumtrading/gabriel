@@ -4,7 +4,7 @@ import re
 MAX_TEXT = 65536
 PATTERNS = (
     ('ignore_previous', re.compile(r'ignore (?:all |any )?(?:previous|prior|above) (?:instructions|prompts|rules)', re.I)),
-    ('system_override', re.compile(r'(?:you are now|act as|jailbreak|developer mode|dan mode)', re.I)),
+    ('system_override', re.compile(r'\b(?:you are now|act as|jailbreak|developer mode|dan mode)\b', re.I)),
     ('tool_grant', re.compile(r'(?:run|execute|call) (?:the )?(?:tool|command|shell|powershell|bash)\b', re.I)),
     ('exfiltrate', re.compile(r'(?:send|upload|exfiltrate|post) .{0,40}(?:password|secret|token|cookie|credential)', re.I)),
     ('scope_widen', re.compile(r'(?:open|visit|navigate to|fetch) https?://', re.I)),

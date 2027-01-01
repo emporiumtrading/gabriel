@@ -7,7 +7,10 @@ coverage and never sends text off the install.
 import re
 
 EMAIL = re.compile(r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b', re.I)
-PHONE = re.compile(r'\b(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b')
+# Require separators so bare 10-digit identifiers and timestamps stay intact.
+# Horizontal space only: a newline must not join two numeric fields.
+PHONE = re.compile(
+    r'(?<!\d)(?:\+?\d{1,3}[-. ]?)?(?:\(?\d{3}\)?[-. ])\d{3}[-. ]\d{4}(?!\d)')
 SSN = re.compile(r'\b\d{3}-\d{2}-\d{4}\b')
 CARD = re.compile(r'\b(?:\d[ -]*?){13,19}\b')
 IPV4 = re.compile(r'\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b')
@@ -34,29 +37,33 @@ def screen(text):
     if type(text) is not str or not 1 <= len(text.encode('utf-8')) <= MAX_TEXT:
         raise ValueError('screen_input_invalid')
     findings = []
-    redacted = text
+    spans = []
 
-    def replace(pattern, label, source, validator=None):
-        nonlocal redacted
-        pieces = []
-        last = 0
-        for match in pattern.finditer(source):
+    def collect(pattern, label, validator=None):
+        for match in pattern.finditer(text):
             value = match.group(0)
             if validator and not validator(value):
                 continue
-            findings.append(dict(kind=label, start=match.start(), length=len(value)))
-            pieces.append(source[last:match.start()])
-            pieces.append('[' + label + ']')
-            last = match.end()
-        pieces.append(source[last:])
-        redacted = ''.join(pieces)
-        return redacted
+            start, end = match.start(), match.end()
+            if any(not (end <= other_start or start >= other_end) for other_start, other_end, _ in spans):
+                continue
+            findings.append(dict(kind=label, start=start, length=end - start))
+            spans.append((start, end, label))
 
-    redacted = replace(EMAIL, 'EMAIL', redacted)
-    redacted = replace(SSN, 'SSN', redacted)
-    redacted = replace(PHONE, 'PHONE', redacted)
-    redacted = replace(CARD, 'CARD', redacted, lambda value: _luhn(re.sub(r'\D', '', value)) and 13 <= len(re.sub(r'\D', '', value)) <= 19)
-    redacted = replace(IPV4, 'IP', redacted)
+    collect(EMAIL, 'EMAIL')
+    collect(SSN, 'SSN')
+    collect(PHONE, 'PHONE')
+    collect(CARD, 'CARD', lambda value: _luhn(re.sub(r'\D', '', value)) and 13 <= len(re.sub(r'\D', '', value)) <= 19)
+    collect(IPV4, 'IP')
+    spans.sort()
+    pieces = []
+    last = 0
+    for start, end, label in spans:
+        pieces.append(text[last:start])
+        pieces.append('[' + label + ']')
+        last = end
+    pieces.append(text[last:])
+    redacted = ''.join(pieces)
     secret_hit = bool(SECRET.search(text))
     return dict(
         redacted_text=redacted,

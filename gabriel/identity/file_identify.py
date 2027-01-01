@@ -1,4 +1,5 @@
 """Identify supplied artifact types from magic bytes. Identification is not a verdict."""
+import json
 
 MAX_BYTES = 1048576
 
@@ -21,6 +22,26 @@ SIGNATURES = (
 )
 
 
+def _text_kind(text):
+    stripped = text.lstrip()
+    try:
+        json.loads(text)
+        return 'json'
+    except json.JSONDecodeError:
+        pass
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) >= 2:
+        try:
+            for line in lines:
+                json.loads(line)
+            return 'jsonl'
+        except json.JSONDecodeError:
+            pass
+    if stripped.startswith('{') or stripped.startswith('['):
+        return 'json'
+    return 'text'
+
+
 def identify(data, declared_kind=None):
     if not isinstance(data, (bytes, bytearray)) or not 1 <= len(data) <= MAX_BYTES:
         raise ValueError('artifact_size_limit')
@@ -35,16 +56,10 @@ def identify(data, declared_kind=None):
         except UnicodeError:
             kind = 'binary'
         else:
-            stripped = text.lstrip()
-            if stripped.startswith('{') or stripped.startswith('['):
-                kind = 'json'
-            elif '\n' in text and text.splitlines()[0].startswith('{'):
-                kind = 'jsonl'
-            else:
-                kind = 'text'
+            kind = _text_kind(text)
     mismatch = bool(declared_kind) and declared_kind not in {kind, 'file'}
-    if declared_kind == 'pcap' and kind not in {'pcap', 'pcapng'}:
-        mismatch = True
+    if declared_kind == 'pcap' and kind in {'pcap', 'pcapng'}:
+        mismatch = False
     return dict(
         identified_type=kind,
         declared_kind=declared_kind,
