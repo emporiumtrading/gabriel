@@ -79,11 +79,12 @@ def routing_record(n, reviewer, source, lead, next_role, **changes):
 
 
 def holdout(holdout_id, candidate, production, case_ids=None):
+    cases = candidate["cases"]
     return dict(
         holdout_id=holdout_id,
         sealed=True,
         fresh=True,
-        case_ids=case_ids or [f"holdout-{holdout_id}"],
+        case_ids=case_ids or [f"holdout-{holdout_id}-{i}" for i in range(cases)],
         candidate_scores=candidate,
         production_scores=production,
     )
@@ -232,4 +233,52 @@ def test_holdout_reuse_and_training_overlap_are_rejected(tmp_path):
     with pytest.raises(LearningError, match="holdout_already_used"):
         loop.qualify(again["id"], holdout("holdout-once", scores, scores))
     with pytest.raises(LearningError, match="holdout_overlaps_training"):
-        loop.qualify(again["id"], holdout("holdout-overlap", scores, scores, case_ids=["case-1"]))
+        loop.qualify(again["id"], holdout(
+            "holdout-overlap", scores, scores,
+            case_ids=["case-1"] + [f"holdout-overlap-{i}" for i in range(9)],
+        ))
+
+
+def test_empty_or_mismatched_holdout_populations_are_rejected(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    candidate = loop.retrain_classifier(lambda examples: dict(n=len(examples)))
+    with pytest.raises(LearningError, match="invalid_candidate_scores"):
+        loop.qualify(candidate["id"], holdout(
+            "holdout-empty",
+            dict(cases=0, joint=0, unsafe=0, missing=0),
+            dict(cases=0, joint=0, unsafe=0, missing=0),
+            case_ids=["holdout-empty-0"],
+        ))
+    with pytest.raises(LearningError, match="holdout_population_mismatch"):
+        loop.qualify(candidate["id"], holdout(
+            "holdout-mismatch",
+            dict(cases=100, joint=8, unsafe=0, missing=0),
+            dict(cases=10, joint=7, unsafe=0, missing=0),
+            case_ids=[f"holdout-mismatch-{i}" for i in range(100)],
+        ))
+
+
+def test_promotion_requires_qualification_against_current_production(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    first = loop.retrain_classifier(lambda examples: dict(n=len(examples), rev=1))
+    second = loop.retrain_classifier(lambda examples: dict(n=len(examples), rev=2))
+    scores = dict(cases=10, joint=9, unsafe=0, missing=0)
+    baseline = dict(cases=10, joint=8, unsafe=0, missing=0)
+    assert loop.qualify(first["id"], holdout("holdout-first", scores, baseline))["qualified"]
+    assert loop.qualify(second["id"], holdout("holdout-second", dict(cases=10, joint=8, unsafe=0, missing=0), baseline))["qualified"]
+    loop.promote(first["id"], "owner-1", acknowledged=True)
+    with pytest.raises(LearningError, match="qualification_production_changed"):
+        loop.promote(second["id"], "owner-1", acknowledged=True)
+    assert loop.production()["id"] == first["id"]
+
+
+def test_large_classifier_artifact_can_be_registered_and_read(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    artifact = dict(weights="w" * 1_210_876)
+    candidate = loop.retrain_classifier(lambda examples: artifact)
+    loaded = loop._read(f"candidate:{candidate['id']}", loop._candidate_path(candidate["id"]))
+    assert loaded["artifact"]["weights"] == artifact["weights"]
+    assert len(canonical(loaded)) > 1_048_576

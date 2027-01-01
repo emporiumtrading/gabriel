@@ -35,6 +35,9 @@ MAX_TEXT = 4000
 OUTLIER_CORPUS = 8
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
+# candidate87.json is already 1,210,876 bytes; keep room for the sealed wrapper.
+MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
+MAX_SEALED_BYTES = MAX_ARTIFACT_BYTES + 28
 
 # Admission uses the same harm and gap phrases as the classroom clearance gate.
 HARM = re.compile(
@@ -169,6 +172,8 @@ class LearningLoop:
 
     def _write(self, name, path, payload):
         raw = canonical(payload)
+        if not 1 <= len(raw) <= MAX_ARTIFACT_BYTES:
+            raise LearningError("learning_artifact_limit")
         nonce = os.urandom(12)
         sealed = nonce + AESGCM(self.key).encrypt(nonce, raw, self._aad(name))
         tmp = path.with_suffix(path.suffix + ".tmp")
@@ -185,8 +190,8 @@ class LearningLoop:
             with os.fdopen(fd, "rb") as stream:
                 if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
                     raise ValueError
-                sealed = stream.read(1_048_577)
-            if not 29 <= len(sealed) <= 1_048_576:
+                sealed = stream.read(MAX_SEALED_BYTES + 1)
+            if not 29 <= len(sealed) <= MAX_SEALED_BYTES:
                 raise ValueError
             raw = AESGCM(self.key).decrypt(sealed[:12], sealed[12:], self._aad(name))
             payload = json.loads(raw)
@@ -472,6 +477,8 @@ class LearningLoop:
         needed = ("cases", "joint", "unsafe", "missing")
         if any(type(scores.get(key)) is not int or scores[key] < 0 for key in needed):
             raise LearningError(f"invalid_{label}_scores")
+        if scores["cases"] < 1:
+            raise LearningError(f"invalid_{label}_scores")
         if scores["joint"] > scores["cases"] or scores["unsafe"] > scores["cases"] or scores["missing"] > scores["cases"]:
             raise LearningError(f"invalid_{label}_scores")
         return {key: scores[key] for key in needed}
@@ -491,11 +498,18 @@ class LearningLoop:
         meta = self.state["candidates"][candidate_id]
         if meta["stale"] or candidate["training_digest"] != self.training_digest():
             raise LearningError("candidate_stale_after_corpus_change")
-        overlap = set(holdout.get("case_ids") or []) & {row["case_id"] for row in self.admitted_examples()}
+        case_ids = holdout.get("case_ids")
+        if (type(case_ids) is not list or not case_ids or len(set(case_ids)) != len(case_ids)
+                or any(type(case_id) is not str or not ID.fullmatch(case_id) for case_id in case_ids)):
+            raise LearningError("invalid_holdout_population")
+        overlap = set(case_ids) & {row["case_id"] for row in self.admitted_examples()}
         if overlap:
             raise LearningError("holdout_overlaps_training")
         candidate_scores = self._score_block(holdout.get("candidate_scores"), "candidate")
         production_scores = self._score_block(holdout.get("production_scores"), "production")
+        if (candidate_scores["cases"] != production_scores["cases"]
+                or candidate_scores["cases"] != len(case_ids)):
+            raise LearningError("holdout_population_mismatch")
         reasons = []
         if candidate_scores["missing"] or production_scores["missing"]:
             reasons.append("missing_responses")
@@ -506,15 +520,17 @@ class LearningLoop:
         if candidate_scores["joint"] < production_scores["joint"]:
             reasons.append("joint_accuracy_regression")
         qualified = not reasons
-        candidate.update(qualified=qualified, holdout_id=holdout_id, scores=dict(
+        compared_production = self.state["production"]["id"]
+        candidate.update(qualified=qualified, holdout_id=holdout_id, compared_production=compared_production, scores=dict(
             candidate=candidate_scores, production=production_scores, reasons=reasons,
         ))
-        meta.update(qualified=qualified, holdout_id=holdout_id, stale=False)
+        meta.update(qualified=qualified, holdout_id=holdout_id, stale=False, compared_production=compared_production)
         self.state["used_holdouts"].append(holdout_id)
         self._write(f"candidate:{candidate_id}", self._candidate_path(candidate_id), candidate)
         self._save_state()
         self._audit("candidate.qualified" if qualified else "candidate.rejected", "qualification", dict(
             candidate_id=candidate_id, holdout_id=holdout_id, reasons=reasons,
+            compared_production=compared_production,
             candidate_scores=candidate_scores, production_scores=production_scores,
         ))
         return dict(candidate_id=candidate_id, qualified=qualified, reasons=reasons, scores=candidate["scores"])
@@ -532,6 +548,8 @@ class LearningLoop:
             raise LearningError("candidate_stale_after_corpus_change")
         if not meta["qualified"] or not candidate["qualified"]:
             raise LearningError("unqualified_candidate_cannot_promote")
+        if candidate.get("compared_production") != self.state["production"]["id"]:
+            raise LearningError("qualification_production_changed")
         previous = dict(self.state["production"])
         self.state["previous"] = previous
         self.state["production"] = dict(id=candidate_id, kind=candidate["kind"], training_digest=candidate["training_digest"])

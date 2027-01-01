@@ -34,8 +34,8 @@ The loop assumes a local operator, a private store, and analysts who can be mist
 | One case is copied until it outweighs the rest | One admitted example per case and kind. Conflicting labels are quarantined. |
 | Harmful observations are labelled benign | Harm or gap language with a benign label is quarantined. A forgotten attack or gap case cannot return as benign on one or two approvals. |
 | Odd or truncated observations | Empty, tiny, huge, and length-outlier observations are rejected or quarantined. |
-| Holdout answers leak into training | Qualification requires a sealed fresh holdout, rejects overlap with training cases, and refuses a second scoring of the same holdout. |
-| A weaker candidate replaces production | Unsafe clearances must be zero and no worse than production. Joint accuracy must not fall. Missing responses block qualification. |
+| Holdout answers leak into training | Qualification requires a sealed fresh holdout, rejects overlap with training cases, and refuses a second scoring of the same holdout. Candidate and production scores must cover the same nonempty holdout population. |
+| A weaker candidate replaces production | Unsafe clearances must be zero and no worse than production. Joint accuracy must not fall. Missing responses block qualification. Promotion also requires that the candidate was qualified against the production version currently deployed. |
 | Silent promotion or irreversible switch | Promotion and rollback both need explicit acknowledgement. One-step rollback restores the previous production pointer. |
 | Tampered weights or examples | Artifacts are AES-GCM sealed with a private key, bound to the object name, and refused if the ciphertext or canonical payload changes. |
 | Training data or scores leave the installation | Retraining is local. The loop makes no provider calls and writes no telemetry export. |
