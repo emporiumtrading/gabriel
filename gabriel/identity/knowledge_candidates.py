@@ -97,11 +97,25 @@ def _risky(text):
     return False
 
 
+def _split_risky(piece, singles):
+    tokens = _normalized(piece).split()
+    limit = max((len(term) for term in singles), default=0)
+    for start in range(len(tokens)):
+        joined = ''
+        for token in tokens[start:]:
+            joined += token
+            if joined in singles:
+                return True
+            if len(joined) >= limit:
+                break
+    return False
+
+
 def _risky_manifest(manifest):
     if _risky(_normalized(' '.join(_walk(manifest)))):
         return True
     singles = {_normalized(term).replace(' ', '') for term in RISKY_TERMS if ' ' not in _normalized(term)}
-    return any(_normalized(piece).replace(' ', '') in singles for piece in _walk(manifest))
+    return any(_split_risky(piece, singles) for piece in _walk(manifest))
 
 
 def _unsafe_hints(value):

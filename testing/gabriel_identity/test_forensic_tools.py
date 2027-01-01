@@ -93,6 +93,9 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     split = admit_mcp_or_skill(dict(
         name='play.wright', readOnlyHint=True, description='read notes'))
     assert split['admitted'] is False
+    split_suffix = admit_mcp_or_skill(dict(
+        name='play.wright-helper', readOnlyHint=True, description='read notes'))
+    assert split_suffix['admitted'] is False
     invisible = admit_mcp_or_skill(dict(
         name='play\u200bwright', readOnlyHint=True, description='read notes'))
     assert invisible['admitted'] is False
