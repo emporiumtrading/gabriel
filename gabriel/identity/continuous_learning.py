@@ -7,7 +7,9 @@ explicitly promotes it. One previous production version remains available
 for rollback.
 """
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import wraps
 from hashlib import sha256
 import json
 import math
@@ -135,6 +137,35 @@ def _over_cap(count, total, floor, fraction):
     return count > max(floor, math.ceil(fraction * total))
 
 
+@contextmanager
+def _store_lock(root):
+    """Serialize local writers without leaving a lock file in a restored store."""
+    import fcntl
+
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise LearningError("learning_store_busy") from None
+        yield
+    finally:
+        os.close(fd)
+
+
+def _writer(operation):
+    @wraps(operation)
+    def guarded(self, *args, **kwargs):
+        with _store_lock(self.root):
+            # Check before writing examples, candidates or audit records. Never
+            # silently rebase a review or a qualification on a different corpus.
+            if self._load_state() != self.state:
+                raise LearningError("learning_store_changed_reopen")
+            self._audit_previous()
+            return operation(self, *args, **kwargs)
+    return guarded
+
+
 class LearningLoop:
     def __init__(self, root, key):
         self.root = _private_dir(root)
@@ -142,17 +173,24 @@ class LearningLoop:
         self.examples_dir = self.root / "examples"
         self.candidates_dir = self.root / "candidates"
         self.quarantine_dir = self.root / "quarantine"
-        for folder in (self.examples_dir, self.candidates_dir, self.quarantine_dir):
-            folder.mkdir(mode=0o700, exist_ok=True)
-            _private_dir(folder)
         self.state_path = self.root / "state.gcl"
         self.audit_path = self.root / "audit.jsonl"
-        if self.state_path.exists():
-            self.state = self._read("state", self.state_path)
-            self.state.setdefault("used_holdout_populations", [])
-            self.state.setdefault("used_holdout_cases", [])
-            self.state.setdefault("benign_flips", {})
-        else:
+        folders = (self.examples_dir, self.candidates_dir, self.quarantine_dir)
+        with _store_lock(self.root):
+            if os.path.lexists(self.state_path):
+                self.state = self._load_state()
+                for folder in folders:
+                    _private_dir(folder)
+                return
+            # A partial restore must never look like a first installation.
+            if (os.path.lexists(self.audit_path)
+                    or os.path.lexists(self.state_path.with_suffix(".gcl.tmp"))
+                    or any(os.path.lexists(folder) and any(_private_dir(folder).iterdir())
+                           for folder in folders)):
+                raise LearningError("learning_state_missing")
+            for folder in folders:
+                folder.mkdir(mode=0o700, exist_ok=True)
+                _private_dir(folder)
             self.state = dict(
                 version=VERSION,
                 production=dict(id="baseline", kind="baseline", training_digest=None),
@@ -206,6 +244,15 @@ class LearningLoop:
             return payload
         except (OSError, ValueError, TypeError, InvalidTag, json.JSONDecodeError):
             raise LearningError("learning_artifact_unavailable_or_invalid") from None
+
+    def _load_state(self):
+        state = self._read("state", self.state_path)
+        if not self.audit_path.is_file():
+            raise LearningError("learning_audit_missing")
+        state.setdefault("used_holdout_populations", [])
+        state.setdefault("used_holdout_cases", [])
+        state.setdefault("benign_flips", {})
+        return state
 
     def _save_state(self):
         self._write("state", self.state_path, self.state)
@@ -333,6 +380,7 @@ class LearningLoop:
                     dict(example_id=example_id, case_id=record["case_id"], reason=reason))
         return dict(admitted=False, quarantined=True, reason=reason, example_id=example_id)
 
+    @_writer
     def admit(self, record):
         if type(record) is not dict:
             raise LearningError("invalid_example")
@@ -407,6 +455,7 @@ class LearningLoop:
             reviewed_at=record["reviewed_at"], source=record["source"],
         ))
 
+    @_writer
     def forget(self, example_id, actor, reason="analyst_requested"):
         _require_id(example_id, "invalid_example_id")
         _require_id(actor, "invalid_actor")
@@ -457,7 +506,11 @@ class LearningLoop:
     def _next_candidate_id(self):
         return f"candidate-{len(self.state['candidates']) + 1:04d}"
 
+    @_writer
     def register_candidate(self, kind, artifact, trainer):
+        return self._register_candidate(kind, artifact, trainer)
+
+    def _register_candidate(self, kind, artifact, trainer):
         if kind not in {"classifier", "routing", "combined"}:
             raise LearningError("invalid_candidate_kind")
         _require_id(trainer, "invalid_trainer")
@@ -478,6 +531,7 @@ class LearningLoop:
         self._audit("candidate.registered", trainer, dict(candidate_id=candidate_id, kind=kind, training_digest=digest))
         return payload
 
+    @_writer
     def retrain_routing(self, trainer="local-route-learning"):
         rows = self.routing_examples()
         table = {}
@@ -493,8 +547,9 @@ class LearningLoop:
             examples=len(rows),
             counts={f"{lead}->{label}": n for (lead, label), n in Counter((lead, label) for _, lead, label in rows).items()},
         )
-        return self.register_candidate("routing", artifact, trainer)
+        return self._register_candidate("routing", artifact, trainer)
 
+    @_writer
     def retrain_classifier(self, trainer_fn, trainer="local-classifier"):
         examples = self.classifier_examples()
         if not callable(trainer_fn):
@@ -502,7 +557,7 @@ class LearningLoop:
         artifact = trainer_fn(examples)
         if type(artifact) is not dict:
             raise LearningError("invalid_classifier_artifact")
-        return self.register_candidate("classifier", artifact, trainer)
+        return self._register_candidate("classifier", artifact, trainer)
 
     def _score_block(self, scores, label):
         if type(scores) is not dict:
@@ -516,6 +571,7 @@ class LearningLoop:
             raise LearningError(f"invalid_{label}_scores")
         return {key: scores[key] for key in needed}
 
+    @_writer
     def qualify(self, candidate_id, holdout):
         _require_id(candidate_id, "invalid_candidate_id")
         if candidate_id not in self.state["candidates"]:
@@ -574,6 +630,7 @@ class LearningLoop:
         ))
         return dict(candidate_id=candidate_id, qualified=qualified, reasons=reasons, scores=candidate["scores"])
 
+    @_writer
     def promote(self, candidate_id, approver, acknowledged=False):
         _require_id(candidate_id, "invalid_candidate_id")
         _require_id(approver, "invalid_approver")
@@ -600,6 +657,7 @@ class LearningLoop:
         ))
         return dict(production=candidate_id, previous=previous["id"], automatic=False)
 
+    @_writer
     def rollback(self, approver, acknowledged=False):
         _require_id(approver, "invalid_approver")
         if acknowledged is not True:

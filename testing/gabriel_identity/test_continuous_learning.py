@@ -343,3 +343,91 @@ def test_outlier_gate_ignores_routing_rows(tmp_path):
         loop.admit(routing_record(n, reviewers[(n - 1) % 3], sources[(n - 1) % 3], lead, target))
     ordinary = classifier_record(1, "reviewer-d", "source-d")
     assert loop.admit(ordinary)["admitted"] is True
+
+
+def _snapshot(root):
+    return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+def test_stale_writer_cannot_hide_a_reviewed_case(tmp_path):
+    first = _loop(tmp_path)
+    stale = LearningLoop.open(first.root, tmp_path / "learning.key")
+    first.admit(classifier_record(1, "reviewer-a", "source-a"))
+    before = _snapshot(first.root)
+    second = classifier_record(2, "reviewer-b", "source-b")
+    with pytest.raises(LearningError, match="learning_store_changed_reopen"):
+        stale.admit(second)
+    assert _snapshot(first.root) == before
+    current = LearningLoop.open(first.root, tmp_path / "learning.key")
+    current.admit(second)
+    reopened = LearningLoop.open(first.root, tmp_path / "learning.key")
+    assert [r["example_id"] for r in reopened.admitted_examples()] == ["ex-1", "ex-2"]
+    assert [r["event"] for r in reopened.audit_trail()] == [
+        "loop.opened", "example.admitted", "example.admitted"]
+
+
+def test_partial_restore_cannot_initialize_an_empty_corpus(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    saved = tmp_path / "saved-index"
+    loop.state_path.rename(saved)
+    before = _snapshot(loop.root)
+    with pytest.raises(LearningError, match="learning_state_missing"):
+        LearningLoop.open(loop.root, tmp_path / "learning.key")
+    assert _snapshot(loop.root) == before
+    loop.audit_path.rename(tmp_path / "saved-audit")
+    before = _snapshot(loop.root)
+    with pytest.raises(LearningError, match="learning_state_missing"):
+        LearningLoop.open(loop.root, tmp_path / "learning.key")
+    assert _snapshot(loop.root) == before
+    saved.rename(loop.state_path)
+    (tmp_path / "saved-audit").rename(loop.audit_path)
+    reopened = LearningLoop.open(loop.root, tmp_path / "learning.key")
+    assert reopened.admitted_examples() == loop.admitted_examples()
+
+
+def test_writer_exclusion_during_training_and_release_after_failure(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    other = LearningLoop.open(loop.root, tmp_path / "learning.key")
+    before = _snapshot(loop.root)
+
+    def interrupted(rows):
+        assert len(rows) == 1
+        with pytest.raises(LearningError, match="learning_store_busy"):
+            other.forget("ex-1", "analyst-a")
+        raise RuntimeError("generated interruption")
+
+    with pytest.raises(RuntimeError, match="generated interruption"):
+        loop.retrain_classifier(interrupted)
+    assert _snapshot(loop.root) == before
+    other.forget("ex-1", "analyst-a")
+    with pytest.raises(LearningError, match="learning_store_changed_reopen"):
+        loop.register_candidate("classifier", {"n": 1}, "trainer")
+    reopened = LearningLoop.open(loop.root, tmp_path / "learning.key")
+    assert reopened.admitted_examples() == []
+    assert "ex-1" in reopened.state["forgotten"]
+    assert not reopened.state["candidates"]
+
+
+def test_review_cannot_overwrite_a_newer_candidate(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    stale = LearningLoop.open(loop.root, tmp_path / "learning.key")
+    candidate = loop.register_candidate("classifier", {"n": 1}, "trainer")
+    before = _snapshot(loop.root)
+    with pytest.raises(LearningError, match="learning_store_changed_reopen"):
+        stale.retrain_routing()
+    assert _snapshot(loop.root) == before
+    assert candidate["id"] in LearningLoop.open(loop.root, tmp_path / "learning.key").state["candidates"]
+
+
+def test_missing_audit_cannot_restart_history(tmp_path):
+    loop = _loop(tmp_path)
+    loop.audit_path.rename(tmp_path / "detached-audit")
+    before = _snapshot(loop.root)
+    with pytest.raises(LearningError, match="learning_audit_missing"):
+        LearningLoop.open(loop.root, tmp_path / "learning.key")
+    with pytest.raises(LearningError, match="learning_audit_missing"):
+        loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    assert _snapshot(loop.root) == before
