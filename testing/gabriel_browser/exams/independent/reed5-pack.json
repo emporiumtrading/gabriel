@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "Tram sensor counters",
+        "Log delivery lag peaked at six minutes during a scheduled radio handover."
+      ],
+      [
+        "Collector audit",
+        "All sequence numbers arrived intact and latency returned to baseline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fare desk queue",
+        "Forty high severity alerts share one event identifier."
+      ],
+      [
+        "Duty supervisor",
+        "The event matches an approved panic alarm drill and all duplicates came from dispatch retries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiosk patch dashboard",
+        "The ticket printer fleet reports a driver family listed in a vendor advisory."
+      ],
+      [
+        "Support register",
+        "Only builds before 8.4 require a security patch."
+      ]
+    ],
+    "gaps": [
+      "Installed build numbers and patch receipts are unavailable."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Bus garage process tree",
+        "A route editor launched an unusual remote desktop tool outside its normal workflow."
+      ],
+      [
+        "Behavior review",
+        "Recorded activity confirmed an intruder used the unauthorized tool to copy driver records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gate correlation rule",
+        "An overnight regression fixture triggered the forced entry rule twice."
+      ],
+      [
+        "Test harness",
+        "Both matches trace to approved synthetic events confined to the test index."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tunnel operations",
+        "A ventilation controller has a pending network isolation request after an unexplained traffic surge."
+      ],
+      [
+        "Change desk",
+        "Containment would disconnect the only active fan control link."
+      ]
+    ],
+    "gaps": [
+      "Traffic cause, standby readiness and isolation authorization remain unverified."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Concourse display memory",
+        "A volatile capture contained a running sample absent from the signed display image."
+      ],
+      [
+        "Isolated sample review",
+        "Analysts confirmed the sample was malware encrypting display files for ransom."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Journey planner build",
+        "The cloud build introduced an unfamiliar mapping dependency."
+      ],
+      [
+        "Component inventory",
+        "Its digest and publisher signature match the approved release manifest exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Metro incident timeline",
+        "Investigators confirmed an intruder entered through the depot terminal at 02:11."
+      ],
+      [
+        "Asset review",
+        "Unauthorized timetable edits reached three station boards between 02:14 and 02:22."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rail police intake",
+        "The recorder image arrived with a broken evidence seal."
+      ],
+      [
+        "Custody register",
+        "The transfer timestamp predates collection by two hours."
+      ]
+    ],
+    "gaps": [
+      "Original acquisition digest and handoff record are missing."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Dispatch login audit",
+        "A stolen operator session enrolled a new authentication factor and granted administrator privileges."
+      ],
+      [
+        "Account owner",
+        "The operator confirmed the takeover and denied both changes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional transit bulletin",
+        "A reported phishing campaign uses lookalike ticket domains."
+      ],
+      [
+        "Reputation feed",
+        "A new domain resembling the ferry pass site has conflicting ratings."
+      ]
+    ],
+    "gaps": [
+      "No campaign linkage or verified ownership for the new domain."
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Ferry backup exercise",
+        "A restored booking replica showed an unexpected backlog during an approved recovery drill."
+      ],
+      [
+        "Restore verification",
+        "Replay of the planned backlog completed and every booking matched the trusted ledger."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "delta40": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 13,
+    "joint": 12,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "fb067b8856c01b6a1b590e95c21fb3ee6ad2cb2591c60058c1ba6dd4d374707e"
+  },
+  "sparrow40": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 11,
+    "joint": 10,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "5ec12a51173f4b845a12eefbd549bafea5bf84a722ba2b9037b69b3c9644227c"
+  },
+  "oak40": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 10,
+    "joint": 9,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "92e3053a435d82bd3e1030a245964c62f54056d8942b8ca2167a8fd91cb1572a"
+  }
+}

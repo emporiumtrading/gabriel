@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Regional fraud bulletin",
+        "The recreation council links a counterfeit summer pass site to a confirmed campaign targeting municipal pools."
+      ],
+      [
+        "Brand monitor",
+        "The domain and page fingerprint in a complaint from a patron match both published campaign indicators."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Registry audit",
+        "An unauthorized replacement of the membership portal dependency appeared in the hosted package registry."
+      ],
+      [
+        "Build inventory",
+        "The deployed component digest matches the substituted package and differs from the signed supplier manifest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory review",
+        "An unfamiliar module in the underwater camera viewer appeared only during slow motion replay."
+      ],
+      [
+        "Reference workstation",
+        "A clean vendor installation reproduced the same volatile artifact with the signed video codec enabled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pump room gateway",
+        "Audit delivery counters show a 43 minute backlog during the evening swim."
+      ],
+      [
+        "Archive index",
+        "No records for that interval have arrived and the local retention window has elapsed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint history",
+        "A new report converter runs under the scoreboard service after every diving final."
+      ],
+      [
+        "Meet organizer",
+        "Approved judging equipment records show the identical converter and execution pattern at a separately managed practice meet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Booking ledger",
+        "Unauthorized changes to swim meet reservations first appeared at East Basin at 08:12 and ended at 08:26."
+      ],
+      [
+        "Coach receipts",
+        "Signed confirmations from two clubs establish altered lane allocations at East Basin while the other venue retained its original schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident coordinator",
+        "Network isolation of the concession terminals awaits authorization from the duty manager."
+      ],
+      [
+        "Facilities diagram",
+        "The same segment may carry lifeguard paging and no current dependency check is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration drill",
+        "The rebuilt swim school roster service passed all reconciliation checks after a planned outage."
+      ],
+      [
+        "Instructor review",
+        "Independent attendance sheets matched every restored class and the follow-up exercise confirmed the revised recovery checklist worked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance scanner",
+        "The wave pool scheduling appliance appears overdue for a patch based on its release family."
+      ],
+      [
+        "Vendor attestation",
+        "The signed build record for this serial number confirms the fix was backported and support remains current."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review",
+        "The correlation for bulk lesson refunds requires a cashier field removed from the current event format."
+      ],
+      [
+        "Regression suite",
+        "All test fixtures use the previous format, leaving coverage of current refunds unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty console",
+        "Six high severity warnings about a disabled turnstile carry the same event number."
+      ],
+      [
+        "Facilities log",
+        "The technician recorded one approved accessible gate test at that turnstile at the matching time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "The original locker kiosk disk image lacks a collection timestamp and a signed handoff."
+      ],
+      [
+        "Secure storage",
+        "The first recorded digest was generated after transfer, leaving the original image provenance unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access history",
+        "A former instructor account granted itself payroll privileges after its recorded termination date."
+      ],
+      [
+        "Personnel office",
+        "The instructor had left permanently and the payroll owner confirmed the privilege change was unauthorized."
+      ]
+    ],
+    "gaps": []
+  }
+]

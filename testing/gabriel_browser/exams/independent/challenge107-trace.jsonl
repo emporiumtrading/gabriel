@@ -1,0 +1,13 @@
+{"lead": "alert_triage", "peer": "telemetry_health", "votes": [["escalate", 1], ["benign", 1]], "finding": ["abstain", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}
+{"lead": "identity_access", "peer": "cloud_supply_chain", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}
+{"lead": "telemetry_health", "peer": "detection_engineering", "votes": [["escalate", 0], ["abstain", 0]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "malware_memory_exploit", "peer": "identity_access", "votes": [["escalate", 1], ["benign", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "witnessed_misuse", "decision": "escalate"}
+{"lead": "exposure_vulnerability", "peer": "response_remediation", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "matched_resolution", "decision": "benign"}
+{"lead": "response_remediation", "peer": "detection_engineering", "votes": [["abstain", 1], ["abstain", 1]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "incident_scoping", "peer": "response_remediation", "votes": [["escalate", 1], ["escalate", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "cloud_supply_chain", "peer": "exposure_vulnerability", "votes": [["escalate", 0], ["escalate", 0]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "threat_intelligence", "peer": "cloud_supply_chain", "votes": [["abstain", 1], ["abstain", 0]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "threat_hunting", "peer": "malware_memory_exploit", "votes": [["escalate", 0], ["escalate", 0]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "detection_engineering", "peer": "telemetry_health", "votes": [["benign", 0], ["benign", 0]], "finding": ["benign", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}
+{"lead": "recovery_learning", "peer": "malware_memory_exploit", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "matched_resolution", "decision": "benign"}
+{"lead": "dfir_evidence", "peer": "incident_scoping", "votes": [["abstain", 1], ["abstain", 1]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}

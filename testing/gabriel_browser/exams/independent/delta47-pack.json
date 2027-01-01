@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Restore console",
+        "The team rebuilt both branch DNS nodes from the signed baseline during the planned resilience exercise."
+      ],
+      [
+        "Independent probes",
+        "Both nodes passed integrity and resolution checks for every branch zone through the full observation period."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case timeline",
+        "A suspected workstation incident spans two office leases twelve minutes apart under the same hostname."
+      ],
+      [
+        "DHCP archive",
+        "Neither lease retains a device identifier and the asset register lists two laptops with that name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "An unsigned module in the cashier process held a buffer of card numbers from completed sales."
+      ],
+      [
+        "Network recorder",
+        "The module transmitted those numbers to an unauthorized collector and received a receipt for the batch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory history",
+        "A contractor gained warehouse viewer membership for two hours and all sessions expired at noon."
+      ],
+      [
+        "Access review",
+        "The sponsor's signed grant covers that identity, viewer group and exact interval. The review found only the assigned stock reads."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment console",
+        "An analyst requested quarantine of the dispatch workstation during overnight operations."
+      ],
+      [
+        "Change board",
+        "The request lacks a recorded decision and the switch has yet to return its enforcement status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The lateral movement correlation fired twice when the same remote desktop fixture reached both test collectors."
+      ],
+      [
+        "QA ledger",
+        "Both event IDs and the duplicate notification match the scheduled precision test in the isolated lab."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "Externally reachable fax appliance F3 still runs the release affected by the vendor's document access defect."
+      ],
+      [
+        "Gateway audit",
+        "An anonymous internet request exploited the documented defect on F3 and downloaded nine confidential referrals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "Audit delivery stopped for all six vault hosts after a forwarding policy change."
+      ],
+      [
+        "Configuration audit",
+        "A confirmed intruder redirected those streams to a discard sink and destroyed the queued records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic intake",
+        "A laptop image arrived with a seal number different from the one recorded at pickup."
+      ],
+      [
+        "Acquisition log",
+        "The original drive hash field is empty and the courier handoff page is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build provenance",
+        "An unreviewed dependency replaced the approved PDF library in the published billing image."
+      ],
+      [
+        "Cloud storage audit",
+        "That library's workload copied 81 private invoices into a public bucket owned outside the company."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A historical fraud campaign used an address now serving a regional hosting provider."
+      ],
+      [
+        "Firewall summary",
+        "The branch contacted that address yesterday. Neither the requested domain nor the response is retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SOC queue",
+        "Six urgent print server alerts collapsed into one case under a shared spooler exception."
+      ],
+      [
+        "Shift notes",
+        "The exception names PRN7 only. The grouped notice omits individual server names and job IDs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint hunt",
+        "A spreadsheet launched a rarely seen archive utility on three actuarial laptops after close."
+      ],
+      [
+        "Job attestations",
+        "All three trees, signed binaries and local output hashes match the approved month-end workbook run with no other activity."
+      ]
+    ],
+    "gaps": []
+  }
+]

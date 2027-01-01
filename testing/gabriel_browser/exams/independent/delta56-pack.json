@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Operations paused the payout queue when a rehearsal generated a diversion warning.",
+        "The controller's exercise order permitted stopping the rehearsal queue alone."
+      ],
+      [
+        "The operator checked the queue identifier against the order before disconnecting it.",
+        "Settlement receipts show uninterrupted live payments and the exercise ended on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A restored performance database passed the total revenue check.",
+        "A prior outage had left certain duet partners without individual credits despite balanced totals."
+      ],
+      [
+        "The team retired its old partner comparison report during the rebuild.",
+        "No itemized reconciliation has been run since the restore."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The duty desk downgraded thirty overdue statement warnings to one routine ticket.",
+        "Each warning references the same delayed broadcaster return."
+      ],
+      [
+        "The signed escalation policy counts distinct late returns and allows a day for correction.",
+        "The original return cleared in two hours and the remaining notices were duplicate reminders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A disputed split first appears in a regional royalty book on Tuesday.",
+        "A neighboring territory holds a copy with the same amount but no creation date."
+      ],
+      [
+        "Both books import a weekly reconciliation file.",
+        "The import history and earlier snapshots are unavailable, leaving the direction and extent of propagation unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A disputed cue sheet arrived on a drive labeled as the original.",
+        "Its first recorded digest was taken after delivery to arbitration."
+      ],
+      [
+        "The courier receipt names a parcel but gives no seal number.",
+        "Neither party can produce a pre-transfer copy to establish what the parcel contained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The royalty diversion rule no longer raised a warning when a new payee received the full share.",
+        "Replaying previously passing examples traced the loss of coverage to a changed comparison."
+      ],
+      [
+        "The maintainer admitted altering the condition without approval to conceal payments to a relative.",
+        "The preserved prior rule detected all six diverted settlements in replay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "An unfamiliar module remained resident after the royalty viewer closed.",
+        "The volatile image contained copies of unreleased performer statements inside that module."
+      ],
+      [
+        "A lab replay with fictitious statements confirmed the sample secretly collected and forwarded their contents.",
+        "The publisher verified the module was an illicit addition to its viewer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The hosted distribution calculator acquired a rounding library outside the locked dependency set.",
+        "The package registry confirmed someone had substituted its release archive without consent."
+      ],
+      [
+        "A clean comparison traced a hidden beneficiary allocation to the substituted component.",
+        "The society recovered the diverted fractions from the beneficiary's account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A licensing server carries a release number listed in an end-of-support notice.",
+        "The notice covers the consumer edition of the statement formatter."
+      ],
+      [
+        "The installed package receipt identifies the extended support edition.",
+        "The supplier verified its current maintenance entitlement and all applicable fixes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A cue sheet editor began launching a spreadsheet reader in bursts of twelve.",
+        "The process tree differs from the previous quarter's single reader per job."
+      ],
+      [
+        "A signed workflow revision divides each broadcast year into monthly worksheets.",
+        "Replaying the approved revision on a clean machine reproduced all twelve launches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A session under a former arranger's name approved a catalog transfer.",
+        "The contract office says renewals can extend access beyond the listed end date."
+      ],
+      [
+        "The renewal register is being reconstructed after a move.",
+        "The surviving sign-in record identifies neither the authentication factor nor the person who used it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "An industry exchange linked a settlement portal domain to a coordinated impersonation campaign.",
+        "The registrar confirmed that the domain belongs to the group named in the bulletin."
+      ],
+      [
+        "Two composers supplied demands bearing that exact address.",
+        "Both confirmed the impostors collected fees in the society's name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The royalty ledger stopped forwarding audit records only for payee edits.",
+        "The delivery monitor kept receiving routine balance checks."
+      ],
+      [
+        "An independent recorder captured a clerk deliberately disabling that event stream to hide a diversion.",
+        "The clearing house confirms that three stolen payments fell inside the blackout."
+      ]
+    ],
+    "gaps": []
+  }
+]

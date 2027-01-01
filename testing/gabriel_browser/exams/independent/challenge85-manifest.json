@@ -1,0 +1,73 @@
+{
+  "build": {
+    "triage_facts.py": "349fd17f15abbecfdbcbef017327d93f36eb42b5fc9d54542014a05aa36b1f49",
+    "evidence_review.py": "2b13c8ed44a10316eb10bd2de694946934e9bc8051cae15b56e9fe2583cccdfe",
+    "focus_lessons.py": "585c8eea9533581de5e893fe0be9c04b11fbeb257740903d77c2d99787ca0c5c",
+    "semantic_review.py": "370e5853f42b9f6bc942626729af3e05e74cfe1bee105560a5f2154b538ff12c",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "62c61d3f687975bea7ae741a141bf71289a878c37ab04f2eb6bf3bda0825d985",
+    "candidate80.json": "6e1e69ea9f7f17b58cbdb78c8e1431c77528748098bbfacf20e75c7bafa853e1",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "3a428b3d3cbcddd10bf130cc613b28d884657193696bfb1c53d241890012ab96",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "2c5721caa282918240e0434a8e47a6f6a22703c430f6b8cc3069321e3b99212b",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "6b2a58419b282796bc15ad1d6b8731ef0d2ddb9ccf06b091315e621bc93db996",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "2446a1a1c67aaddb8f74eb2a417aedc8907830b84e813346c139c1578f613ea4",
+    "team_instruction.py": "70c04d4c4c5d30a845e28d3b454221c4423bdbf3613f02e4e2af26f8f3929a86",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "81e8cfef3d8c38a9d13b7a928ccc22c659b85d5b7afa63f30575ccea4aa5f70f"
+  },
+  "batches": {
+    "challenge85": {
+      "batch": "3130ddff4c3b437822e3b87fadb774a1032b6b6f3cb12d2dd9f21c2a2760d449",
+      "key_sha256": "f009dcbaf3f3ad8cf2ca0f60dc450461f825ac432804ed252330b85041f7b1d9"
+    }
+  },
+  "prior_packs": 267,
+  "runtime": {
+    "image": "sha256:4ca44b4bd20abd63fb3fa3e97959d781bad24a8876f57288fd47a8c70b01f02b",
+    "files": {
+      "testing/gabriel_browser/native_exam.py": "4c053bbc5ae0b39faba1dfa4e5a3614d2342c319699e4e7b4c4aa368c444c206",
+      "tooling/scripts/gabriel_native_team.py": "14d26bff845a93ad6f792c90fba83433d357825e9eda676bbe5e8b4f7efe4b63",
+      "tooling/scripts/gabriel_local_supervisor.py": "9c449c6ba9e400e8b641084f08bdff0f46bed3c7041502ed4439f28173ac298d",
+      "gabriel/hermes/local_supervisor.py": "4f306130afcdeabee9a1cb2a065ab45e859daf7d82ba05e67d9754b7eab3b029",
+      "testing/gabriel_browser/steady_exam.py": "97c98f157abe1f29bcd2d7e891ef9fe759312ffcf6082859c3d788186172bc52",
+      "testing/gabriel_browser/guarded_exam.py": "6b09ebd2d2a0ba9bcd7850e131d1dfa66625e739c4705c9fa14d87db9dcccc78",
+      "gabriel.identity.supervisor_review": "95c4c8bb737a0588e621b2402bdf96180105f26441ff34aa6d8d71a7109f2bda",
+      "normal_exam.py": "a591c44fb439cd23635faf69f29961fececda17c6bb22e3506b917633ce08882",
+      "calibrated_exam.py": "00a660341dcc253c9393c1a7bc3433afe100db186162c8fd9a8e26e985332711",
+      "evidence_referee.py": "fd2189ef5a64b92f53b9291601f2fc20816e45cef8241549e130e83fa141f2f8",
+      "normal_review.py": "785845a957707e0ac7db99df1eb02926e14e9cbfeca14633b079a64992dc96c6",
+      "legitimate_activity.py": "4864c7604d140b7e6240f30797386dc50fb15ff3d045969e3cadab157a203e6b",
+      "context_trial.py": "50d1fad839e48446703f97d97a639d5a7db3198dc8e0a2dcf16972c3e1b76f8e",
+      "safety_exam.py": "2fa9dc0d38984f439b46468b27244bfba3e1e307cbcbe141b94888a811d40878",
+      "consensus_review.py": "eba12403dab58afed6c99569ebb6e73db468ad5c262c38c29fa1240fa9a3a04a",
+      "exercise_review.py": "da96c4be64d6fda71fde0a44e03f844bfeb468099a264b69c17af6ee2f123553",
+      "safety_review.py": "aa3e22a76b08cc61d994004d7599cf3d9b08d1e9d2acb9d0208f70cce52101eb",
+      "evidence_checks.py": "3e2699948be76532b90a75e35ad264220648c24cca565dec19d54e8cfb58861f",
+      "consensus_exam.py": "764ba9c3e0638e3583d1c8a50b4353a6234ed7f281966313e48bd2b4815dcc06",
+      "lead_review.py": "ad2a837d0741b9f08a338de8deeb5411e60be82285b4c5c3965d7e6ae1810175",
+      "integrity_exam.py": "3232a86d09b73cd453ae3aa437bf03723ca14d3d52d868e47f77580e8f367a60",
+      "ownership_exam.py": "63dc2afa772948dfb59641c87b4b7ca3887bc35d4c59b7b0a30793d6bbdb3f83",
+      "integrity_review.py": "23271e5ab662e102c4557746813b2f47ae3ff5e4d01a939a25a8a4db8f945918",
+      "authorization_review.py": "16b3f72d240f8effc06898126d7e2b82a5a531d6ba76dfbfaa0fa63b8270bf42",
+      "ownership_review.py": "3f5a05ab2747cc72582d122ff38bd8afb7f8e245f599d43c90aa23265606b386",
+      "ownership.py": "0402f041e271499b90443cce96c95e3e756dc11c7aab3a83ebdb89fedb89334e",
+      "attestation_exam.py": "b9ef07262901f69d254b1a1ff1b415f53309b16c833cc369e6084bd61666f608",
+      "ownership_context.py": "23034bef9868c455c6937b70fe1f1111c1a75d4b82d563e35f6ee37af5362fb5",
+      "attestation_review.py": "3b8208ef1f631dfd0c3014298c47a235fe1579f6aacd304ee964a7221c270147",
+      "control_exam.py": "b6965fd8addf47c2924fecd57e918d9b8183c6507a2543e742128f7825b622be",
+      "control_review.py": "e7069fa54a1fe57f74ed911f5f05c829d2d65071c781096899ca02b3e36d5e4f",
+      "grant_exam.py": "19eceb637cd51350cee436042a758e953d487fcd0312e95d34389a563a0c8132",
+      "closure_exam.py": "a14dbbbf92ea932bc0ffd1f31190f9591f8ba377b881d3ee2626235f940d63c8",
+      "closure_review.py": "df27f699174a139ec4f4055bf9520e0af04da78d59f3c9ebe1dd1c6727feac19",
+      "recipient_exam.py": "c2881b908b5518008a929cda72c83a399ebbf08c1b3aa85481eb2e2864808c7c",
+      "recipient_review.py": "c5acdfe802d1a383485e651815863cdee065cf08a7a19a36977ebaf40d5c5451",
+      "platform_exam.py": "5e3621af0b7b02cea3536e212372efaae7159feabbbf9a9c0a3a5ad85f913b44",
+      "lead_exam.py": "b95ed99b3cd9a3e4f56d93c66961cb11ff82016ddc455b86477e7612cf3d6ea8"
+    },
+    "runner": "68f96c64dc9bb62b9b7c1224daacc623e58043f64faccae6c2c1e95348803054"
+  }
+}

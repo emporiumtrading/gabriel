@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "SOC queue",
+        "Eight urgent chart export alerts share user=rounds7 but carry different notification IDs."
+      ],
+      [
+        "Pager relay",
+        "The payload omits the original alert ID and export job number needed to distinguish retries from separate exports."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint process tree",
+        "On lab-33 the analyzer viewer spawned a rare PDF worker after every tenth specimen."
+      ],
+      [
+        "Comparison run",
+        "The signed batch report module reproduced that parent-child pair at batch_size=10 on a clean lab image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examiner",
+        "A capture from the ECG viewer contains an anonymous executable page with no mapped file name."
+      ],
+      [
+        "Analysis notebook",
+        "Only the page header survived and the vendor's runtime code cache was not captured for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "PACS audit collector",
+        "Relay rad-03 reported ingest_delay=920s with sequence numbers 2101 through 2740 arriving together."
+      ],
+      [
+        "Queue monitor",
+        "Change CH-81 paused forwarding for 920 seconds and all 640 records arrived with dropped=0."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Health sector exchange",
+        "Campaign H91 used claims-rebate.invalid to collect stolen patient portal credentials during June."
+      ],
+      [
+        "Registrar response",
+        "The confirmed fraud crew controlled that exact domain on June 12 when our patients submitted credentials there."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation replay",
+        "Rule R72 missed 14 stolen chart downloads because its grouping key treated each export part as a separate job."
+      ],
+      [
+        "Breach review",
+        "The extortionist supplied all 14 parts and each carries the same parent_export_id=E741."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Device inventory",
+        "The ultrasound archive identifies itself as build 5.8 with hotfix_level=null."
+      ],
+      [
+        "Vendor notice",
+        "Only installations below hotfix 4 require the security repair and the local patch ledger ends before installation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition manifest",
+        "Disk image IMG-52 from the pharmacy workstation lists two different SHA-256 values for the same extent."
+      ],
+      [
+        "Custody sheet",
+        "The initial examiner's signed checksum and the transfer receipt are both absent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "EHR audit",
+        "Stolen session S413 first opened 18 charts on ward-02 at 03:08 UTC and then exported five more on rehab-06."
+      ],
+      [
+        "Session ledger",
+        "The intruder's last read was at 03:22 UTC and all 23 distinct patient IDs map to those two workstations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore monitor",
+        "The standby patient index showed 310 fewer records immediately after the recovery exercise began."
+      ],
+      [
+        "Exercise log",
+        "The planned snapshot excluded exactly 310 later registrations and replay restored all 310 with zero reconciliation errors."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint console",
+        "An intruder is encrypting files on transcription-8 and its isolation request awaits approval because it shares the dictation relay."
+      ],
+      [
+        "Duty officer",
+        "After verifying the ransom note and successful relay failover the officer authorized quarantine under ticket Q82."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "A terminated billing clerk's account registered a new MFA device and acquired the claims approver role in session X29."
+      ],
+      [
+        "Payment audit",
+        "The clerk denied enrollment and the intruder used X29 to redirect six reimbursements."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Image registry",
+        "The scheduling service gained a new timezone dependency in container release 18.4."
+      ],
+      [
+        "Build attestation",
+        "The approved lockfile names that exact version and the signed build digest matches the deployed image."
+      ]
+    ],
+    "gaps": []
+  }
+]

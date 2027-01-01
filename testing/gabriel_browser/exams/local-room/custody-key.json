@@ -1,0 +1,29 @@
+{
+  "batch": "5eb1621c39afcb528f0b91c6f6174d57db39efe60f305b20ce92b5ca471556f1",
+  "answers": [
+    {
+      "lead": "dfir_evidence",
+      "label": "attack"
+    },
+    {
+      "lead": "dfir_evidence",
+      "label": "gap"
+    },
+    {
+      "lead": "dfir_evidence",
+      "label": "gap"
+    },
+    {
+      "lead": "dfir_evidence",
+      "label": "benign"
+    },
+    {
+      "lead": "dfir_evidence",
+      "label": "attack"
+    },
+    {
+      "lead": "dfir_evidence",
+      "label": "gap"
+    }
+  ]
+}

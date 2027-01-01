@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Regional log receiver",
+        "No audit records arrived from the coastal translator between 11:02 and 11:19. The receiver lacks per-sender delivery counters for that interval."
+      ],
+      [
+        "Translator maintenance journal",
+        "The local buffer rotated before the operator could inspect it. Whether the translator emitted any records during the silent interval cannot be determined."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted podcast build ledger",
+        "The published player bundle contains a replacement sponsor component that was absent from the approved release manifest. The distribution record shows that the bundle reached subscriber devices."
+      ],
+      [
+        "Release owner and sponsor reconciliation",
+        "The release owner confirmed the substitution was unauthorized. Sponsor staff verified that the substituted component displayed somebody else's payment destination on the published player."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Membership audit",
+        "The expired volunteer account Reed received the membership-export privilege at 09:17. The export register records that Reed downloaded the full list of member addresses at 09:20."
+      ],
+      [
+        "Membership director",
+        "Reed's appointment ended last month. The director confirmed that neither the new privilege nor the release of member addresses to Reed was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional indicator bulletin",
+        "A partner's six-month-old report attributes an address used by several streaming tenants to a fake pledge campaign. The bulletin identifies neither a tenant nor a hostname."
+      ],
+      [
+        "Intelligence desk handover",
+        "Today's external report contains only the shared address. Current tenant attribution and independent confirmation of the campaign are both unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio memory acquisition",
+        "An unfamiliar block of executable memory on the phone-in workstation belonged to the call-screening client's speech filter."
+      ],
+      [
+        "Vendor reference comparison",
+        "The analyst matched every byte of the block to the documented in-memory form of the approved speech filter and reproduced the same allocation on a clean station workstation using the installed release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule specification DR-18",
+        "In the test studio, the dead-air detector must open an incident on continuous silence of at least eight seconds. Rehearsal pauses shorter than eight seconds must produce no match."
+      ],
+      [
+        "Replay worksheet",
+        "An engineer replayed the approved six-second and ten-second silence fixtures in the test studio. The detector opened one incident for the ten-second fixture and none for the six-second fixture, exactly as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Editing booth behavior survey",
+        "Among twelve oral-history workstations, only booth Moss repeatedly launched a file-copy utility when the evening producer signed off. Its process history records the utility copying embargoed interviews to a personal share."
+      ],
+      [
+        "Archive manager's follow-up",
+        "The share owner produced the copied interviews and confirmed receipt on the nights in the survey. The archive manager repudiated the transfers and confirmed that no production task called for them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity timelines",
+        "The as-broadcast recordings establish that an unscheduled replacement of the local news bulletin went to air on the valley and harbor services from 18:04 through 18:07. The inland service carried the scheduled bulletin throughout."
+      ],
+      [
+        "Network editor's reconciliation",
+        "The editor confirmed the replacement on the two feeds was unauthorized and matched the same substituted audio to the transmission archives for those three minutes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Manufacturer service bulletin",
+        "The meterbridge display issue covers receiver modules running firmware 4.0 through 4.3 inclusive. The manufacturer identifies release 4.4 as the corrected version."
+      ],
+      [
+        "Transmitter engineer's inventory",
+        "The engineer read the firmware version directly from all three installed meterbridge modules. Each ran version 4.4 before the bulletin arrived, and the serial numbers account for every module at the station."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive restore report",
+        "After rebuilding the field-tape catalog, the operator counted 430 catalog entries. The pre-failure baseline records only storage size, with no entry count or list of tape identifiers."
+      ],
+      [
+        "Archive acceptance checklist",
+        "The station has no independent catalog snapshot for that date. The restore reviewer cannot determine whether the recovered catalog includes every original tape."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "Two copies of the overnight announcer's console image arrived with the same paper accession number but different acquisition digests."
+      ],
+      [
+        "Custodian's ledger",
+        "The page recording which copy came directly from the console is missing. Neither copy has a collection receipt linking it to the original disk, so the custodian cannot identify the original acquisition."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment order R-61",
+        "The duty manager authorized isolation of the retired pledge kiosk after calls were transferred to its replacement. The order identified the rear-lobby kiosk by asset tag PK-7."
+      ],
+      [
+        "Incident command closeout",
+        "The operator recorded the successful call transfer before isolating PK-7. The switch receipt names that same kiosk, and the pledge supervisor confirmed that calls continued on the replacement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty desk queue",
+        "The board operator received a second transmitter-temperature page after closing the morning test. Both pages refer to transmitter Birch and alarm event T-042."
+      ],
+      [
+        "Paging service delivery receipt",
+        "The later page was a retry of the original test notification with the same event identifier and unchanged payload. The queue recorded one alarm occurrence and two deliveries."
+      ]
+    ],
+    "gaps": []
+  }
+]

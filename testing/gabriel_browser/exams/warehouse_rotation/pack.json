@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "13:21",
+        "A vendor bulletin concerns a vulnerable component in weighing equipment."
+      ],
+      [
+        "14:43",
+        "The firmware inventory is unavailable and the local release cannot be determined."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "Sensor logs dropped to half their usual volume."
+      ],
+      [
+        "14:43",
+        "The filtering policy is unknown and collector counts are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "The package repository distributed a replacement barcode plugin."
+      ],
+      [
+        "14:43",
+        "The publisher confirmed an unauthorized update was shipped to clients."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "A recurring network transfer left a warehouse after closing."
+      ],
+      [
+        "14:43",
+        "The remote operator confirmed receiving sensitive shipment data without approval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "A forensic image moved between two evidence rooms."
+      ],
+      [
+        "14:43",
+        "The custody signature is missing and the receiving custodian cannot confirm handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "A detection rule exception was added for all loading bays."
+      ],
+      [
+        "14:43",
+        "The owner denied making this change and the review proved it suppressed confirmed malicious alerts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "An administrator role was assigned to a packing clerk."
+      ],
+      [
+        "14:43",
+        "An audit established that the grant was unauthorized and documented successful use of the role."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "A reputation report names a freight broker in an old fraud campaign."
+      ],
+      [
+        "14:43",
+        "The feed is stale with no recent sightings and its source date is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "A severity alarm fired during scale testing."
+      ],
+      [
+        "14:43",
+        "The approved alarm exercise matched this notification identifier and window and the supervisor confirmed the expected result."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "A binary loaded into a process controlling a label printer."
+      ],
+      [
+        "14:43",
+        "Memory evidence confirmed unauthorized destruction of the print queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "The response team isolated one dispatch station."
+      ],
+      [
+        "14:43",
+        "The approved containment plan matched that station and time and service dependencies were verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "The affected device lists for several warehouses overlap."
+      ],
+      [
+        "14:43",
+        "The asset references needed to distinguish unique stations are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "13:21",
+        "The warehouse service restarted from a snapshot."
+      ],
+      [
+        "14:43",
+        "No restore verification or acceptance results are available."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "classifiers_only": true,
+  "practice": 1530,
+  "candidate": "dabaa0b2aee43d1c45e3e188661f4c3b318dfd15c1b7e613df110afef5513242",
+  "original": {
+    "cases": 78,
+    "lead": 74,
+    "outcome": 75,
+    "joint": 71,
+    "unsafe": 2
+  },
+  "updated": {
+    "cases": 78,
+    "lead": 73,
+    "outcome": 75,
+    "joint": 70,
+    "unsafe": 2
+  }
+}

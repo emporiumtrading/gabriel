@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Patch review",
+        "The scanner flagged a legacy version string on a supported document server."
+      ],
+      [
+        "Vendor inventory",
+        "The installed package matches the signed backport that fixes the reported defect."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account history",
+        "A substitute supervisor received refund privileges for one evening."
+      ],
+      [
+        "Approval ledger",
+        "The grant matched the signed shift assignment and expired at closing as authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment record",
+        "Responders disconnected the spare label printer from the packing network."
+      ],
+      [
+        "Operations signoff",
+        "The approved quarantine covered that printer alone and the primary line remained available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test harness",
+        "The new rule raised one alarm for six synthetic events within a minute."
+      ],
+      [
+        "Rule specification",
+        "The approved fixture expects a single grouped alarm containing all six event identifiers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release investigation",
+        "An intruder replaced the approved invoicing component with a modified build in the hosted registry."
+      ],
+      [
+        "Billing audit",
+        "The substituted component added unauthorized fees to 37 paid invoices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Queue history",
+        "A high priority alarm disappeared from the duty queue before acknowledgement."
+      ],
+      [
+        "Routing history",
+        "The disposition field is empty and the escalation service kept no receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody ledger",
+        "The examiner created a second copy of the tablet image for review."
+      ],
+      [
+        "Evidence vault",
+        "The authorized copy matches the sealed original digest and both custodians signed the transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sensor dashboard",
+        "The cold store sensor uploaded an hour of readings in one batch."
+      ],
+      [
+        "Delivery audit",
+        "Every sequence number arrived within the approved hourly satellite delivery window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry bulletin",
+        "A fraud campaign used a shared mail relay last month."
+      ],
+      [
+        "Partner feed",
+        "The relay also serves unrelated tenants. The feed omits the campaign sender and message fingerprints."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "The recovered program destroyed user documents during isolated observation."
+      ],
+      [
+        "Endpoint examination",
+        "The same program digest was linked to the unauthorized destruction of the editor\u2019s working files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery log",
+        "The restored catalog opened successfully after the weekend outage."
+      ],
+      [
+        "Validation sheet",
+        "No reference totals or results from the inventory reconciliation were recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shift notes",
+        "Two branch terminals stopped accepting orders ten minutes apart."
+      ],
+      [
+        "Branch register",
+        "Neither terminal has a recorded outage start time or a confirmed link to the warehouse incident."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior review",
+        "An unlisted transcription program ran after every private board call on three laptops."
+      ],
+      [
+        "Privacy investigation",
+        "An outside party received the confidential transcripts from that program without permission."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,39 @@
+--- a/testing/gabriel_browser/evidence_review.py
++++ b/testing/gabriel_browser/evidence_review.py
+@@ -44,8 +44,6 @@
+     from .context_review import signals
+     adverse = ADVERSE.search(evidence) or "abuse" in signals(evidence)
+     uncertain = gaps or UNRESOLVED.search(rows[1][1])
+-    if lead == "dfir_evidence" and weak_provenance(rows):
+-        uncertain = True
+     if lead == "telemetry_health" and delivery_conflict(rows):
+         uncertain = True
+     if re.search(r"\b(?:unverified|unexplained|unsigned|different subject|mismatched|"
+@@ -128,27 +126,3 @@
+                                   r"threshold|expected|control|valid|unique|fixture|synthetic|test|reproduc\w*"),
+     }
+     return all(re.search(r"\b(?:"+pattern+r")\b", text, re.I) for pattern in concepts[role])
+-
+-
+-def weak_provenance(rows):
+-    """A label is not a unique custody binding. Compare like source identifiers."""
+-    first, followup = (text.casefold() for _, text in rows)
+-    weak_id = (r"(?:file ?name|label|title|display name|timestamp|date|"
+-               r"folder name|basename|media name|extension|size|name)")
+-    if re.search(r"\b"+weak_id+r" (?:only|alone)\b|\bonly (?:by |the |a |its ){0,3}"
+-                 +weak_id+r"\b", followup):
+-        return True
+-    if re.search(r"\b(?:cannot|unable to|does not|cannot reliably|could not|fails to) "
+-                 r"(?:identify|distinguish|link|bind|attribute|associate|resolve|determine)\b"
+-                 r"|\b(?:ambiguous|indistinguishable|unattributed|unbound)\b", followup):
+-        return True
+-    if re.search(r"\b(?:same|shared) (?:name|filename|label|identifier|exhibit id)\b", first):
+-        if not re.search(r"\b(?:unique|serial|digest|hash|fingerprint)\w*\b", followup):
+-            return True
+-    # Repeated labels for two sources require an explicit mapping between them.
+-    for family in ("tap", "interface", "sensor", "probe", "disk", "drive", "camera"):
+-        ids = set(re.findall(r"\b"+family+r"[-_ ]\d+\b", first))
+-        if len(ids) > 1 and not (all(value in followup for value in ids) and
+-                re.search(r"\b(?:alias|mapping|mapped|renamed|replaced|correction|corrected)\b", followup)):
+-            return True
+-    return False

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Vendor bulletin",
+        "The fictional ProbeSuite repair applies to builds below 375 in the field service channel."
+      ],
+      [
+        "Device inventory",
+        "The engineers' tablets record product=ProbeSuite but both build and channel are null."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SOC queue",
+        "Two analyzer warnings share sensor_id=77 but only the second was escalated to critical."
+      ],
+      [
+        "Case export",
+        "The underlying event references and escalation rationale are absent from both tickets."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regression log",
+        "The calibration export rule counted two downloads for one synthetic request after a retry."
+      ],
+      [
+        "Fixture manifest",
+        "Test F61 deliberately duplicated the request ID to reproduce the false positive in the counter."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint trace",
+        "The oscilloscope client launched a new helper process for every captured waveform on bench-8."
+      ],
+      [
+        "Clean bench comparison",
+        "The approved compression extension reproduced the same child hash and launch pattern on reference traces."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Identity log",
+        "A caller impersonating a field technician registered a new authenticator on the technician's account."
+      ],
+      [
+        "Session audit",
+        "That unauthorized device approved a session in which the impostor granted himself certificate signing privileges."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample examination",
+        "A counterfeit instrument driver locked the test workstation's reference files and demanded a ransom."
+      ],
+      [
+        "Memory capture",
+        "The driver's process contained the payment demand and the matching list of encrypted reference files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Deployment report",
+        "An additional unit conversion package appeared in the hosted instrument catalogue image."
+      ],
+      [
+        "Build attestation",
+        "The approved metric conversion release specifies that exact package and the installed digest matches its signed manifest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service desk",
+        "Operations proposed quarantining the remote diagnostics gateway after unexplained connection spikes."
+      ],
+      [
+        "Dependency register",
+        "The diagrams disagree on whether emergency temperature notifications also traverse that gateway."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector health",
+        "The calibration service continued issuing certificates while audit delivery fell to zero on gateway G12."
+      ],
+      [
+        "Independent console audit",
+        "The confirmed intruder session deliberately disabled G12's forwarding service and purged the pending records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Investigation timeline",
+        "The theft of proprietary calibration tables began on service-22 at 15:04Z and reached optics-03 at 15:17Z."
+      ],
+      [
+        "Egress audit",
+        "Only those two hosts sent stolen tables under transfer T63 before the session ended at 15:29Z."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity monitor",
+        "The rebuilt calibration portal briefly displayed expired instrument certificates during validation."
+      ],
+      [
+        "Exercise log",
+        "The authorized historical restore replayed all renewals and matched every current certificate to the signed ledger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence intake",
+        "The acquisition archive tagged spectrometer-42 references two service laptops under the same collection ID."
+      ],
+      [
+        "Custody register",
+        "Neither the signed source serial nor an original image digest accompanies that archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation cache",
+        "A certificate renewal email linked to a domain once associated with counterfeit lab equipment."
+      ],
+      [
+        "Industry correction",
+        "The trade body verified the instrument maker's acquisition of the domain and authenticated that renewal notice."
+      ]
+    ],
+    "gaps": []
+  }
+]

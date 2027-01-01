@@ -1,0 +1,122 @@
+{
+  "fixture_sha256": "c620e15ee3dbb3e2005d6042034d32888210d191997a3eadca95e0d697336e94",
+  "layout": "groups",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "v846572b0a4bf",
+        "vf3c9374d08e8",
+        "v2475558cbe38",
+        "v1eba5aede095",
+        "v1727fd8c5253",
+        "vda8e3210efbd",
+        "v6b90fdd7bc4a",
+        "va75b03a4bc2c"
+      ],
+      [
+        "overview",
+        "ve56eb0795d96",
+        "v459e31395e0c",
+        "v242408e421b0",
+        "v01da72053faf",
+        "vd6973605cb3b",
+        "vc5298df3069c",
+        "vef76789a2493",
+        "vf9999e81760f"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "v1727fd8c5253",
+        "selected": "v2475558cbe38"
+      },
+      {
+        "tab": 0,
+        "visit": 5,
+        "deferred": "v1727fd8c5253",
+        "selected": "v1eba5aede095"
+      },
+      {
+        "tab": 0,
+        "visit": 6,
+        "deferred": "v6b90fdd7bc4a",
+        "selected": "v1727fd8c5253"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "v01da72053faf",
+        "selected": "v459e31395e0c"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "vc5298df3069c",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      }
+    ],
+    "reviewed_returns": [],
+    "mapped_routes": 10,
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "preceding_steps": 0,
+    "action": "Verify approved scope",
+    "steps": 6,
+    "opinion": "scope",
+    "digest": "b00b583703dce5bb4f444b5a73c9d64a0fa301c2d41619f7b6cdd057f250fd07",
+    "native_decisions": {
+      "dfir_evidence": 5,
+      "identity_access": 5,
+      "incident_scoping": 3,
+      "telemetry_health": 1,
+      "threat_hunting": 2,
+      "detection_engineering": 1,
+      "exposure_vulnerability": 1,
+      "response_remediation": 1,
+      "alert_triage": 1,
+      "recovery_learning": 1,
+      "threat_intelligence": 1,
+      "cloud_supply_chain": 1,
+      "malware_memory_exploit": 1
+    }
+  }
+}

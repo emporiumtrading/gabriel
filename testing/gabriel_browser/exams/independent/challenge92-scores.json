@@ -1,0 +1,11 @@
+{
+  "challenge92": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 11,
+    "joint": 11,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "7eeb84a6e0d5f168a14d9c9b259fa9349320c677988c9ef16520fbee17de5fdc"
+  }
+}

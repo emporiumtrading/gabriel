@@ -1,0 +1,11 @@
+{
+  "narrative": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 11,
+    "joint": 11,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "2d414bc3b77f99a444a5e0e9f8b1f358a2256f0ca4134f12bac754af2257f763"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 35,
+    "strict": 35,
+    "joint": 32,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 2,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 3,
+    "identity_access": 2,
+    "incident_scoping": 3,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 2,
+    "response_remediation": 3,
+    "telemetry_health": 2,
+    "threat_hunting": 1,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "benign -> benign": 11,
+    "escalate -> escalate": 12,
+    "abstain -> abstain": 12,
+    "escalate -> urgent_inconclusive": 1,
+    "abstain -> escalate": 1,
+    "benign -> abstain": 2
+  },
+  "errors": [
+    {
+      "pack": "fjord10",
+      "position": 6,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "fjord10",
+      "position": 8,
+      "expected": "threat_hunting",
+      "assigned": "malware_memory_exploit",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "glass10",
+      "position": 0,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "glass10",
+      "position": 3,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "glass10",
+      "position": 6,
+      "expected": "identity_access",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "glass10",
+      "position": 7,
+      "expected": "detection_engineering",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "ember10",
+      "position": 11,
+      "expected": "recovery_learning",
+      "assigned": "telemetry_health",
+      "target": "abstain",
+      "decision": "abstain"
+    }
+  ]
+}

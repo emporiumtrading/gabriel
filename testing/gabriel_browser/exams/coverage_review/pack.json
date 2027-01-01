@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "05:30",
+        "A detection engineering trial recorded six misses after a rule revision."
+      ],
+      [
+        "06:02",
+        "The expected outcomes are unknown and no ground truth was retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:30",
+        "A detection rule threshold changed during the night shift."
+      ],
+      [
+        "06:02",
+        "The owner denied making the change and an independent review confirmed it suppressed malicious events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:30",
+        "A detection rule was tuned to remove duplicate notifications."
+      ],
+      [
+        "06:02",
+        "The approved tuning record matched the rule and time and independent regression testing confirmed all expected detections."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:30",
+        "A correlation rule produced fewer matches in a replay."
+      ],
+      [
+        "06:02",
+        "The reference labels are missing and the expected results were not recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:30",
+        "A production monitoring rule acquired an exclusion during a release."
+      ],
+      [
+        "06:02",
+        "The administrator denied approving the exclusion and a comparison verified it suppressed security alerts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:30",
+        "The detection team disabled notifications in its isolated test environment."
+      ],
+      [
+        "06:02",
+        "A signed exercise plan matched the rule and window and the owner confirmed only synthetic alerts were affected."
+      ]
+    ],
+    "gaps": []
+  }
+]

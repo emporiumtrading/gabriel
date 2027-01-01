@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Chess hall",
+        "The tournament clock relay delivered 190 moves while the boards counted 206."
+      ],
+      [
+        "Receiver ledger",
+        "The retransmission counter reset during the interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Club inventory",
+        "The electronic boards bear serial numbers from a batch recalled for faulty firmware."
+      ],
+      [
+        "Vendor certificate",
+        "All twelve received the corrected release and passed the supplier's acceptance test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Arbiter locker",
+        "The sealed board computer arrived with a second custody label over the first."
+      ],
+      [
+        "Courier register",
+        "Both witnesses recorded the replacement of a waterlogged label and verified the original seal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Venue director",
+        "Cutting off the spectator network would also disconnect the official relay to remote arbiters."
+      ],
+      [
+        "Operations schedule",
+        "The backup relay is booked for a different room at the same time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Analysis room",
+        "A chess engine started a hidden screen recorder only when private opening studies were displayed."
+      ],
+      [
+        "Disciplinary hearing",
+        "A rival coach admitted running the recorder and produced the stolen studies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "League bulletin",
+        "A prize claim site shares a registrar with a cluster of fraudulent chess academies."
+      ],
+      [
+        "Domain directory",
+        "The registrar handles half a million sites across the region."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Arbiter desk",
+        "Forty identical time forfeiture notices appeared during the opening ceremony."
+      ],
+      [
+        "Event register",
+        "Each notice belongs to the approved rehearsal of the forty-board paging system."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcast laptop",
+        "A memory snapshot revealed a concealed module inside the score overlay."
+      ],
+      [
+        "Test bench",
+        "The extracted module secretly collected planted sign-in codes and transmitted them to a criminal receiver."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pairing service",
+        "The hosted build imported a counterfeit standings package bearing the federation's name."
+      ],
+      [
+        "Provider investigation",
+        "A compromised publishing account distributed that package to siphon player records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tournament inquiry",
+        "Investigators traced an intruder from the press booth to the two junior division scoreboards during round three."
+      ],
+      [
+        "Chief arbiter",
+        "Only those two boards carried the intruder's falsified results before play resumed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay suite",
+        "The draw offer matcher counted simultaneous offers differently when the player order was reversed."
+      ],
+      [
+        "Design notebook",
+        "The two examples carry opposite annotations from the reviewers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Federation portal",
+        "A guest commentator gained the right to edit player ratings."
+      ],
+      [
+        "Committee minutes",
+        "The chair deferred a decision on appointing temporary rating clerks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Practice event",
+        "The standby pairing system briefly listed two byes for one player during a failover test."
+      ],
+      [
+        "Rehearsal record",
+        "The documented reconciliation step removed the duplicate and every pairing matched the signed draw."
+      ]
+    ],
+    "gaps": []
+  }
+]

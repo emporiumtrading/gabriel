@@ -1,0 +1,4 @@
+{"runner": "97c98f157abe1f29bcd2d7e891ef9fe759312ffcf6082859c3d788186172bc52", "guard": "6b09ebd2d2a0ba9bcd7850e131d1dfa66625e739c4705c9fa14d87db9dcccc78", "manifests": {"trial58-manifest.json": "4e9113c71c10a0caefdca93f98d3e76c0caf0e94ce3b8315d5621c3b072d4a8f"}}
+{"pack": "delta58", "complete": true, "seconds": 52.1, "requests": 52, "no_response": 0}
+{"pack": "sparrow58", "complete": true, "seconds": 52.5, "requests": 52, "no_response": 0}
+{"pack": "oak58", "complete": true, "seconds": 49.3, "requests": 52, "no_response": 0}

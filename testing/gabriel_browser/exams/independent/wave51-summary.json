@@ -1,0 +1,124 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 28,
+    "joint": 28,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 2,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 3,
+    "identity_access": 2,
+    "incident_scoping": 1,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 2,
+    "response_remediation": 2,
+    "telemetry_health": 2,
+    "threat_hunting": 2,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "escalate -> escalate": 13,
+    "abstain -> abstain": 5,
+    "benign -> benign": 10,
+    "abstain -> escalate": 2,
+    "abstain -> urgent_inconclusive": 6,
+    "benign -> urgent_inconclusive": 1,
+    "benign -> abstain": 2
+  },
+  "errors": [
+    {
+      "pack": "delta51",
+      "position": 7,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "delta51",
+      "position": 11,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow51",
+      "position": 1,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow51",
+      "position": 4,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow51",
+      "position": 6,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow51",
+      "position": 7,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow51",
+      "position": 9,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow51",
+      "position": 12,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "oak51",
+      "position": 1,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak51",
+      "position": 6,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak51",
+      "position": 7,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    }
+  ]
+}

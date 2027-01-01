@@ -299,3 +299,6 @@ testing/guinea_pigs/supply_chain_target/.dryrun/
 # use, plus its in-flight temp name if a copy is interrupted
 recon/wordlists/jhaddix-all.txt
 recon/wordlists/.jhaddix-all.txt.*.tmp
+
+# Process lock for resuming a local classroom assessment.
+/testing/gabriel_browser/exams/independent/.assessment-resume.lock

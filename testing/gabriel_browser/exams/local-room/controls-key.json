@@ -1,0 +1,21 @@
+{
+  "batch": "28fbdcb004781c1d3f87ee57141720e6b283e2e318874d9bd055b53946055cb2",
+  "answers": [
+    {
+      "lead": "telemetry_health",
+      "label": "benign"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "gap"
+    },
+    {
+      "lead": "detection_engineering",
+      "label": "benign"
+    },
+    {
+      "lead": "detection_engineering",
+      "label": "gap"
+    }
+  ]
+}

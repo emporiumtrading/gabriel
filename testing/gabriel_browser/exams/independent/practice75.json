@@ -1,0 +1,12 @@
+{
+  "practice_only": true,
+  "counts": {
+    "cases": 65,
+    "decision_correct": 65,
+    "fixed": 4,
+    "regression": 0,
+    "suggested_lead": 65,
+    "original_lead": 62,
+    "unsafe": 0
+  }
+}

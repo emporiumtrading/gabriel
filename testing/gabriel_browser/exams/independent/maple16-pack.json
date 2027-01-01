@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Polishing workstation memory",
+        "An unfamiliar module contained a ransom demand naming the glassworks and a list of locked drawings."
+      ],
+      [
+        "Isolated examination",
+        "The recovered sample encrypted fresh test drawings and displayed the same demand."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiln controller service notice",
+        "The vendor withdrew support for one revision of the temperature board."
+      ],
+      [
+        "Service technician",
+        "The installed board has no legible revision stamp and the replacement invoice lists only the product family."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Furnace shift register",
+        "A relief supervisor gained overnight access to the batch approval screen."
+      ],
+      [
+        "Personnel audit",
+        "Her temporary privileges matched the signed rota and expired when the regular supervisor returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restart exercise",
+        "The bottle counter returned to zero during a scheduled restoration rehearsal."
+      ],
+      [
+        "Shift review",
+        "Replaying the saved counts reconciled every crate and a second restart preserved the totals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Order desk",
+        "An extortionist is deleting custom mirror orders from a sales terminal."
+      ],
+      [
+        "Plant manager",
+        "She saw the ransom demand and authorized isolating the terminal after confirming the workshop could continue on paper."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample vault register",
+        "An inspection drive returned from the laboratory under a different seal number."
+      ],
+      [
+        "Independent witness",
+        "The documented resealing followed an authorized examination and both image hashes match the original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Annealing line collector",
+        "No inspection logs have arrived from the west conveyor since lunch."
+      ],
+      [
+        "Production diary",
+        "The page recording conveyor downtime is missing and the collector has no heartbeat history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted mould design build",
+        "A new geometry package appeared in the release inventory after the toolchain upgrade."
+      ],
+      [
+        "Release team",
+        "The signed upgrade manifest lists the same publisher and exact package digest used by the build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trade association circular",
+        "A counterfeit silica supplier has approached several coastal plants under changing names."
+      ],
+      [
+        "Purchasing office",
+        "The latest quote survives only as an unsigned printout without a return address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Etching station process trace",
+        "Each time a designer opened a customer stencil the drawing program started a hidden screen recorder."
+      ],
+      [
+        "Workshop investigation",
+        "Investigators matched its captured frames to stolen designs offered for sale by a former contractor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Glass cutting bay diary",
+        "Two tables displayed scrambled dimensions sometime during the weekend."
+      ],
+      [
+        "Foreman's notes",
+        "Neither table has a reliable clock and the other bays have yet to report."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recipe monitoring history",
+        "A saboteur changed the dilution warning to ignore every altered batch on line six."
+      ],
+      [
+        "Quality lab replay",
+        "The original rule caught all three documented acts of tampering and the altered rule missed each one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch alert queue",
+        "A clerk dismissed four pane shipment warnings as copies of an earlier ticket."
+      ],
+      [
+        "Haulier investigation",
+        "Four separate loads were stolen using forged release notes under distinct consignment numbers."
+      ]
+    ],
+    "gaps": []
+  }
+]

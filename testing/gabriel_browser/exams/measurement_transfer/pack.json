@@ -1,0 +1,106 @@
+[
+  {
+    "observations": [
+      [
+        "17:19",
+        "An account appears to sign in from two countries within three minutes."
+      ],
+      [
+        "18:11",
+        "Both locations map to shared proxy exits. Session identifiers were not retained and there is no device binding."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "A telemetry broker produced fewer event records than the original stream."
+      ],
+      [
+        "18:11",
+        "Independent audit records show unauthorized deletion of the originals by an operator who exceeded approved access."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "A staff login appears far from the registered office."
+      ],
+      [
+        "18:11",
+        "A verified device certificate and the approved corporate proxy session match the user, timestamp and gateway exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "A message aggregator reports a much lower count than the upstream audit source."
+      ],
+      [
+        "18:11",
+        "The aggregation policy is unknown. There are no retained input samples for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "Two account sessions used the same network exit despite distinct device labels."
+      ],
+      [
+        "18:11",
+        "The account owner denies the later session. Independent payment logs confirm the second session completed unauthorized transfers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "The telemetry receiver reported half the forwarded event count."
+      ],
+      [
+        "18:11",
+        "An approved duplicate filter was active. Independent replay verified every unique event and matched the configured output count exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "A login appears to travel across continents during a single meeting."
+      ],
+      [
+        "18:11",
+        "The locations are provider gateways. Session identifiers are unavailable and endpoint assignments cannot be determined."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "17:19",
+        "An event gateway shows a lower rate than the monitoring sensor."
+      ],
+      [
+        "18:11",
+        "The sampling rate was not retained. The duty operator cannot establish the expected ratio."
+      ]
+    ],
+    "gaps": []
+  }
+]

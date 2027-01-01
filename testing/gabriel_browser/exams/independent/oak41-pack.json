@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Planetarium ingest monitor",
+        "The audit pipeline accepted station health events but rejected every projector control record for 51 minutes."
+      ],
+      [
+        "Schema registry history",
+        "An unauthorized schema replacement caused 814 audit events to be discarded before indexing. The source buffers expired during the outage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory migration review",
+        "A disabled scheduling group retained an entitlement named night operator after a directory migration."
+      ],
+      [
+        "Permissions archive",
+        "No principals belong to the group and its former scope definition is missing. The historical level of control remains unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint isolation history",
+        "The observatory attempted to contain a compromised archive node by revoking its storage lease."
+      ],
+      [
+        "Storage audit",
+        "The lease remained active on one replica and the node completed unauthorized deletions after the containment acknowledgment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instrument service bulletin",
+        "An outdated version string appears on the Linux interface for an optical sensor controller."
+      ],
+      [
+        "Vendor build ledger",
+        "The installed signed build contains the fixed driver under the unchanged interface version. All controllers match the corrected build and passed vendor validation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation rule lab",
+        "The proposed alert for repeated instrument ownership changes correctly rejects duplicate events in timestamp order."
+      ],
+      [
+        "Replay inventory",
+        "The out-of-order test stream was never generated. Late event handling remains unverified in the development branch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Artifact registry",
+        "An unapproved calibration container replaced the signed release in the observatory's hosted image repository."
+      ],
+      [
+        "Build reconciliation",
+        "Production workers pulled the substituted digest and introduced unauthorized offsets into three published measurements. The original release reproduces the correct values."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observation ledger",
+        "Seven unauthorized substitutions of target coordinates appeared between 21:04 and 21:16 on one remote telescope."
+      ],
+      [
+        "Cross-site comparison",
+        "Complete mount histories and signed schedules confirm seven diverted exposures on that telescope. All other instruments followed their approved schedules throughout the night."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seasonal behavior survey",
+        "An exploratory search across archive workloads found concentrated reads of the same sky tiles from otherwise idle compute nodes every new moon."
+      ],
+      [
+        "Workload history",
+        "Every read corresponds to the approved lunar cycle recalibration job. Scheduler receipts match all node allocations and output counts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory duty desk",
+        "Five high-priority dome motion notices were combined under one facilities case despite separate sensor serials."
+      ],
+      [
+        "Incident routing audit",
+        "All five notifications belong to one authorized interlock test with a shared exercise identifier. The correct duty team acknowledged the case and the dome remained stationary."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "External indicator bulletin",
+        "A reputation feed associates a retired star catalog mirror with deceptive software distribution."
+      ],
+      [
+        "Publisher correspondence",
+        "The bulletin does not specify which tenant held the shared address during the reported period. The mirror has been offline for a year and attribution remains open."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "FreeBSD core analysis",
+        "An offline star tracker dump contains an unresolved instruction pointer in a writable mapping."
+      ],
+      [
+        "Capture manifest",
+        "The dump excludes shared mappings and the matching runtime symbols are lost. No execution source can be assigned from the retained bytes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition worksheet",
+        "The evidence image of a retired telescope console has a recorded collection digest but two different source disk serial numbers in its paperwork."
+      ],
+      [
+        "Asset register",
+        "Both drives are sealed and the original acquisition station log is unavailable. The source device association remains unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Failover rehearsal",
+        "The recovered observation portal initially listed one fewer visible dataset than its backup inventory."
+      ],
+      [
+        "Release validation",
+        "The missing dataset was correctly hidden by an approved embargo. Full object verification and visibility tests passed for every access tier."
+      ]
+    ],
+    "gaps": []
+  }
+]

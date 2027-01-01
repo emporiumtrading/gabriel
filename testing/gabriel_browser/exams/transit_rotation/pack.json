@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "01:30",
+        "A dispatch terminal was isolated during rush hour."
+      ],
+      [
+        "03:14",
+        "The duty lead verified a signed containment order for that terminal and time after checking dependencies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "Repeated overnight outbound transfers appeared on unrelated terminals."
+      ],
+      [
+        "03:14",
+        "The recipient acknowledged receiving internal shipment manifests without permission and the owner denied any export."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "A critical alert fired on the first day of the station reopening."
+      ],
+      [
+        "03:14",
+        "The alert identifier and time matched an approved alarm test confirmed by the duty officer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "A disk image arrived with a digest on its packaging."
+      ],
+      [
+        "03:14",
+        "The original acquisition manifest and handover signatures are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "A visitor became a permanent approver in the payroll directory."
+      ],
+      [
+        "03:14",
+        "The owner denied granting this role and the audit recorded the visitor approving their own payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "The package registry distributed a new version of the dispatch library."
+      ],
+      [
+        "03:14",
+        "The maintainer disowned that release and verified that the published build contained an unauthorized data collector."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "Three branch offices reported duplicate orders from one booking reference."
+      ],
+      [
+        "03:14",
+        "The asset roster cannot tie the reference to individual affected systems or customers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "A backup was restored to the standby reservations service."
+      ],
+      [
+        "03:14",
+        "The signed recovery exercise matched the restore time and destination and service checks passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "Records from two depot readers stopped reaching the collector after midnight."
+      ],
+      [
+        "03:14",
+        "Neither the collector heartbeat nor the depot maintenance log covers that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "An unfamiliar library was mapped into a kiosk process."
+      ],
+      [
+        "03:14",
+        "Memory analysis confirmed malicious code collecting payment details without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "An exclusion appeared in a production detection rule."
+      ],
+      [
+        "03:14",
+        "The rule owner denied the change and an independent replay proved it suppressed confirmed malicious events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "A partner bulletin named a domain seen on the visitor portal."
+      ],
+      [
+        "03:14",
+        "The indicator has no observation date or validity period and the partner cannot verify current ownership."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "01:30",
+        "A ticket reported that the public timetable service ran a vulnerable release."
+      ],
+      [
+        "03:14",
+        "The verified inventory and an independent rescan both confirmed the affected component was absent."
+      ]
+    ],
+    "gaps": []
+  }
+]

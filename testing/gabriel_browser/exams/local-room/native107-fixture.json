@@ -1,0 +1,174 @@
+{
+  "platform": "Juniper Quay Observatory",
+  "labels": {
+    "audit": "Connection permissions",
+    "evidence": "Destination receipts",
+    "events": "Network sessions",
+    "policies": "Export review decisions",
+    "hunting": "Workstation history",
+    "incidents": "Outgoing file transfers"
+  },
+  "pages": {
+    "audit": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated",
+        "Authorized"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "c2980ffa2b544e5da49d37c933f668b6",
+        "Success",
+        "Network",
+        "1810196c56b848ce84e37719530e6a6c",
+        "2026-11-23T04:16:28Z",
+        "Yes"
+      ]
+    ],
+    "evidence": [
+      [
+        "TimeGenerated",
+        "Record type",
+        "AccountName",
+        "Object ID",
+        "Destination ID",
+        "Bytes",
+        "Result",
+        "Origin host",
+        "Destination scope",
+        "Transfer ID"
+      ],
+      [
+        "2026-11-23T04:17:09Z",
+        "receiver",
+        "1730104fd13848daaa9159ce9593f08b",
+        "9f277e7546a34c458bc488c293c61491",
+        "31b8af429c3f4609b8561d03b9a7a676",
+        "762103",
+        "received",
+        "5500e6d0440045398ef1e195954f17a0",
+        "external",
+        "60cd724f97b44ffe8966e7d230c8dad1"
+      ]
+    ],
+    "events": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "c2980ffa2b544e5da49d37c933f668b6",
+        "Success",
+        "Network",
+        "1810196c56b848ce84e37719530e6a6c",
+        "2026-11-23T04:16:28Z"
+      ]
+    ],
+    "policies": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "31b8af429c3f4609b8561d03b9a7a676",
+        "external",
+        "60cd724f97b44ffe8966e7d230c8dad1",
+        "9f277e7546a34c458bc488c293c61491",
+        "approval",
+        "approved",
+        "2026-11-23T04:12:38Z",
+        "0"
+      ]
+    ],
+    "hunting": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "TimeGenerated"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "c2980ffa2b544e5da49d37c933f668b6",
+        "Success",
+        "Process",
+        "2026-11-23T04:14:52Z"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "c2980ffa2b544e5da49d37c933f668b6",
+        "Success",
+        "Logon",
+        "2026-11-23T04:13:06Z"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "c2980ffa2b544e5da49d37c933f668b6",
+        "Success",
+        "File",
+        "2026-11-23T04:16:01Z"
+      ]
+    ],
+    "incidents": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes",
+        "Trace ID",
+        "Operation ID"
+      ],
+      [
+        "1730104fd13848daaa9159ce9593f08b",
+        "5500e6d0440045398ef1e195954f17a0",
+        "31b8af429c3f4609b8561d03b9a7a676",
+        "external",
+        "60cd724f97b44ffe8966e7d230c8dad1",
+        "9f277e7546a34c458bc488c293c61491",
+        "sender",
+        "sent",
+        "2026-11-23T04:16:28Z",
+        "762103",
+        "c2980ffa2b544e5da49d37c933f668b6",
+        "1810196c56b848ce84e37719530e6a6c"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "approved"
+  }
+}

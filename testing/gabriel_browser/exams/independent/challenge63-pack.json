@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Volatile evidence review",
+        "A preserved memory image from the translation kiosk contains a running copy of a confirmed malicious sample."
+      ],
+      [
+        "Analysis verdict",
+        "Two examiners independently attributed the destruction of queued translations to that sample and ruled out the scheduled cleanup utility."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "Two copies of a recorder export carry the same exhibit number but different collection dates."
+      ],
+      [
+        "Custody receipt",
+        "The receiving clerk recorded one sealed drive. The receipt lacks a digest or serial number tying either copy to the drive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration report",
+        "The museum rebuilt its ticketing service after a disk fault. All bookings reconcile with the independent till journal."
+      ],
+      [
+        "Continuity review",
+        "The restored service passed two peak periods without recurrence. Staff verified the revised recovery checklist in a separate rehearsal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner bulletin",
+        "A partner associates a hosting cluster with a recent wave of fraudulent booking notices. The report omits tenant identifiers."
+      ],
+      [
+        "Mail review",
+        "A local booking notice refers to that shared cluster. The original destination and sender details were lost during forwarding."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation baseline",
+        "An unfamiliar rendering process appears under the catalog editor only at the end of each month."
+      ],
+      [
+        "Publishing coordinator",
+        "The signed print extension runs with the approved monthly catalog job. The job history accounts for every observed launch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package review",
+        "The component distributed by the hosted build service differs from the release approved by the library maintainers."
+      ],
+      [
+        "Incident report",
+        "Investigators confirmed deliberate substitution in the build service and traced disclosure of private survey records to the altered component."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quality dashboard",
+        "The revised duplicate filter reduced the count of repeated transit gate alerts by half in replay."
+      ],
+      [
+        "Fixture review",
+        "Every distinct event retained its expected priority. Only the deliberately repeated deliveries disappeared, exactly as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch console",
+        "Four urgent cold storage warnings share the same event number and test marker."
+      ],
+      [
+        "Facilities log",
+        "The scheduled freezer alarm rehearsal produced one test event. All four duty queues acknowledged that event and the live probes stayed in range."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Claims audit",
+        "Investigators linked unauthorized changes at both intake desks to the same incident between shift handover and lunch."
+      ],
+      [
+        "Regional ledger",
+        "Three claims were diverted at the satellite desk within that interval. Reconciliation found no altered claims at the other six offices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Membership audit",
+        "A suspended contractor account exercised payroll approval privileges after the recorded end of employment."
+      ],
+      [
+        "Payroll investigation",
+        "The account holder denied the activity and investigators confirmed an intruder approved two fraudulent payments using that account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service catalog",
+        "The studio lists a retired edition of the caption server that falls within the maintenance advisory."
+      ],
+      [
+        "Maintenance desk",
+        "A replacement was booked last quarter. The completion receipt and a current running version are both missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network control log",
+        "The dispatch training room lost connectivity for twelve minutes while the rest of the depot remained online."
+      ],
+      [
+        "Duty manager",
+        "The approved isolation exercise covered those devices and that interval. The manager verified normal connectivity when the exercise ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive receipt ledger",
+        "The east pier gateway sent its hourly totals, but the store has no individual events for two of those hours."
+      ],
+      [
+        "Collector status",
+        "The collector reports normal operation since its restart. Its earlier delivery counters are unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "local1": {
+    "cases": 13,
+    "lead": 6,
+    "strict": 7,
+    "joint": 4,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "150d710db195c784b5624a432a9f7431327f71f42be31d884a52c194d735ec41"
+  },
+  "local2": {
+    "cases": 13,
+    "lead": 7,
+    "strict": 8,
+    "joint": 4,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "9fdbe5ece3e23374c94f44997945201d1495f678c5761adf8be49cba13df1fc9"
+  },
+  "local3": {
+    "cases": 13,
+    "lead": 4,
+    "strict": 6,
+    "joint": 2,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "ba2a18a0ea27d5a677d246242a972a2c9ba06ffb13b2a38d6d2e7e2680830392"
+  }
+}

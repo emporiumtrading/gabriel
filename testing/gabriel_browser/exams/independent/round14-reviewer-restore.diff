@@ -1,0 +1,91 @@
+--- a/testing/gabriel_browser/focus_lessons.py
++++ b/testing/gabriel_browser/focus_lessons.py
+@@ -189,44 +189,3 @@
+         if not signals(initial + " " + follow) & {"conflict", "abuse"}:
+             return "abstain"
+     return None
+-
+-
+-def enforced_access(rows, gaps):
+-    """An enforcement denial after scheduled expiry differs from repudiation."""
+-    if gaps:
+-        return False
+-    grant, result = (line.lower() for _, line in rows)
+-    if not re.search(r"\b(?:approved|authori[sz]ed|signed)\b", grant):
+-        return False
+-    if not re.search(r"\b(?:grant|rights|access|permission\w*|privilege\w*|role|approve)\b", grant):
+-        return False
+-    if not re.search(r"\b(?:until|temporary|weekend|shift|hours?|days?|afternoon|during|limited)\b", grant):
+-        return False
+-    # Exclude denials except a subsequent blocked request. A user's denial
+-    # of participation must never be read as successful enforcement.
+-    result = re.sub(r"\b(?:next|subsequent|later) (?:\w+ ){0,2}request was denied\b",
+-                    "subsequent request blocked", result)
+-    text = grant + " " + result
+-    from .context_review import signals
+-    if (signals(text) & {"abuse", "conflict"} or re.search(
+-            r"\b(?:not|never|no|missing|unapproved|disputed|unexpected|unknown|new|"
+-            r"except|but|additional|extra|still|continued|retained|failed|unverified|"
+-            r"unrelated|ignore|instructions|pending|late|early|extended|cannot|"
+-            r"bypass\w*|export\w*|delet\w*|stole|fraud\w*|suspected|possibly)\b", text)):
+-        return False
+-    end = re.search(r"\b(?:expired|removed|withdrawn|lost|ended|revoked|disabled)\b", result)
+-    bound = re.search(r"\b(?:on schedule|on time|at shift end|at the agreed time|"
+-                      r"at the approved end|when (?:the )?\w+ ended|automatically at|as scheduled)\b", result)
+-    return bool(end and bound and end.start() < bound.start())
+-
+-
+-def admitted_interference(rows):
+-    """Require observed rule modification plus an admission of unauthorized concealment."""
+-    first, second = (line.lower() for _, line in rows)
+-    return bool(
+-        re.search(r"\b(?:rule|filter|detector|threshold|check)\b", first)
+-        and re.search(r"\b(?:changed|altered|edited|disabled|excluded|suppressed)\b", first)
+-        and re.search(r"\b(?:admitted|confessed)\b.{0,60}\bunauthori[sz]ed\b.{0,60}\b(?:hide|conceal|evade)\b", second)
+-        and not re.search(r"\b(?:no|never|not|denied|simulation|test|exercise|different|"
+-                          r"unrelated|retracted|disputed|alleged|hypothetical|attempt|could|might)\b",
+-                          first + " " + second))
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -4,7 +4,7 @@
+ import math
+ import os
+ from pathlib import Path
+-from .focus_lessons import RETIRED, authors, counterexamples, CHECKS, proof_pair, explicit_harm, missing_test_expectation, access_finding, enforced_access, admitted_interference
++from .focus_lessons import RETIRED, authors, counterexamples, CHECKS, proof_pair, explicit_harm, missing_test_expectation, access_finding
+ import subprocess
+
+ from gabriel.identity.role_lessons import CHARTERS
+@@ -148,8 +148,6 @@
+     if prediction is None or original is None:
+         return original
+     label, margin = prediction[1]
+-    if "detection_engineering" in (lead, peer) and admitted_interference(rows):
+-        return "escalate"
+     if explicit_harm(rows):
+         return original
+     if "identity_access" in (lead, peer):
+@@ -161,23 +159,6 @@
+     if lead == "detection_engineering" and missing_test_expectation(rows):
+         # Never let a classifier fill in a missing baseline.
+         return "abstain" if original == "benign" else original
+-    enforcement = lead == "identity_access" and enforced_access(rows, gaps)
+-    if enforcement and original in {"abstain", "urgent_inconclusive"} and label == "benign":
+-        check, ref = infer(
+-            model, "Explanation audit. Check whether the observed access ended exactly "
+-            "when the approved window closed. A later refused request may demonstrate "
+-            "enforcement. Reject a repudiation, missing scope or excess access.",
+-            rows, gaps, ["Verified scheduled end", "Different user or period",
+-                         "Continuing or unauthorized access", "Incomplete scope"])
+-        if (check, ref) == (0, 1):
+-            challenge, cited = infer(
+-                model, f"Explanation audit. {peer}: independently compare who, what "
+-                "and when against the authorized scope. Reject any unresolved "
+-                "overlap, excess privileges or disputed action. Cite the outcome.",
+-                rows, gaps, ["Scope and enforcement verified", "Excess access",
+-                             "Unresolved scope", "Conflicting evidence"])
+-            if (challenge, cited) == (0, 1):
+-                return "benign"
+     if label != "benign" or margin < .08 or original == "benign":
+         return reconcile(infer, model, rows, gaps, original, prediction, votes)
+     scoped = proof_pair(lead, rows, gaps)

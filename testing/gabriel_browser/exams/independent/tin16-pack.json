@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Regional archive desk",
+        "Editors first noticed missing election footage in the coastal reading room on Friday."
+      ],
+      [
+        "Holdings survey",
+        "Two branches share that collection and neither has established when its copies were last intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Preservation monitor",
+        "Humidity readings from the nitrate vault arrived at the collector in a single afternoon batch."
+      ],
+      [
+        "Facilities log",
+        "The scheduled receiver replacement covered the entire delay and every buffered reading arrived in sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration workstation",
+        "The scratch removal program launched an unfamiliar utility after the last technician signed out."
+      ],
+      [
+        "Workshop diary",
+        "Overnight processing is common but the team has no record of which tools the previous release called."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalogue rule editor",
+        "The bulk export rule fired when a single newsreel was delivered in hundreds of fragments."
+      ],
+      [
+        "Test register",
+        "The specification leaves the counting unit undefined and the fixtures contain only whole files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcasters\u2019 exchange",
+        "Several stations traced counterfeit licensing notices to one newly registered domain."
+      ],
+      [
+        "Hosting provider",
+        "The provider confirmed that the same domain collected stolen payment details from the stations named in the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive login history",
+        "A new authentication factor appeared on a retired producer\u2019s account just before a restricted screening session."
+      ],
+      [
+        "Access investigation",
+        "The producer denied enrolling it and a film broker admitted using the stolen account to watch unreleased footage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sound editor memory capture",
+        "An unfamiliar resident sample contained private voice recordings from the oral history collection."
+      ],
+      [
+        "Analysis laboratory",
+        "The sample matched a confirmed recording thief and investigators found the clips in its operator\u2019s possession."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "On-call queue",
+        "Thirty urgent warnings about a missing master tape shared one alert identifier."
+      ],
+      [
+        "Drill coordinator",
+        "All thirty were acknowledged retries of the one test warning issued during the approved shelf audit exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive rebuild review",
+        "Several restored radio dramas briefly appeared without episode titles."
+      ],
+      [
+        "Recovery rehearsal",
+        "The planned index rebuild reproduced the delay and every title matched the signed catalogue when it finished."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scanner inventory",
+        "A discontinued film scanner model appeared on the supplier\u2019s list of units needing a safety patch."
+      ],
+      [
+        "Service inspection",
+        "The supplier verified that all installed scanners already carried the corrected board and firmware."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted transcoding service",
+        "The latest component inventory lists a caption library from an unfamiliar publisher."
+      ],
+      [
+        "Release paperwork",
+        "The production image has no recorded component list and the publisher change is still under review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcast desk",
+        "Staff proposed isolating the tape ingest room after an unexplained transfer."
+      ],
+      [
+        "Engineer\u2019s handover",
+        "The same switch may carry the live news feed and nobody has confirmed who can authorize the interruption."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "A seized interview recording no longer matched the copy witnessed at intake."
+      ],
+      [
+        "Custody inquiry",
+        "The custodian admitted substituting an edited recording to conceal a bribe and the original was recovered from his locker."
+      ]
+    ],
+    "gaps": []
+  }
+]

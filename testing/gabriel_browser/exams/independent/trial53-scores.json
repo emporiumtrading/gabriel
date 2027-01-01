@@ -1,0 +1,29 @@
+{
+  "ice53": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 9,
+    "joint": 9,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "dd093a1cba6e1cb766e9bc4e40978652cc054f75675f04f5b148fff8c41bb527"
+  },
+  "finch53": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 12,
+    "joint": 12,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "446bbb4e8d78b0435646cd78e0edec2f4ab5d72521fd41c5b7a6702403e2893d"
+  },
+  "glass53": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 12,
+    "joint": 12,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "e5f2884eb77c69e2bbb488dc24f5d21a1d4d709f133ea4ec7156ab928cae9a31"
+  }
+}

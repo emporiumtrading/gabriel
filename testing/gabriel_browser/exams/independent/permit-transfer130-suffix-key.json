@@ -1,0 +1,20 @@
+{
+  "batch": "4a91ae35964796b0f45996613aa994540e46c5822e2216850887d5bcce431e16",
+  "labels": [
+    "gap",
+    "benign",
+    "gap",
+    "attack",
+    "benign",
+    "attack",
+    "attack",
+    "benign"
+  ],
+  "origin": {
+    "first_case": 0,
+    "reason": "no returned decision",
+    "journal_sha256": "9de311063e1c87337484d54e30bc8a1995957b59c3c80594b6f0d0b7033e8c23",
+    "pack_sha256": "b4991a63f3d52f63a3db86007aadb888f2331f2a3d06eb86542f6a0fec4bd11f",
+    "key_sha256": "e03a83d1b35733ce417d05a6cc81cf167497d6fe89e85bfbcea7711e4a123838"
+  }
+}

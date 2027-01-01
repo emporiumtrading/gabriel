@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Industry exchange",
+        "Two publishers traced stolen manuscripts to the same counterfeit review portal."
+      ],
+      [
+        "Rights office",
+        "Our unpublished chapter appeared on that portal with its unique editorial watermark intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rail depot",
+        "The west yard reported a disputed change to a wagon assignment at dawn."
+      ],
+      [
+        "Shift supervisor",
+        "The east yard has no overnight history to establish when or where the change first appeared."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Claims office",
+        "A courier delivered a copy of the damaged cargo photographs."
+      ],
+      [
+        "Intake book",
+        "The envelope lacks the collector's name and there is no digest for the originals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Orchard cooperative",
+        "The harvest scheduler moved to a replacement cloud account."
+      ],
+      [
+        "Platform review",
+        "The account owner, storage permissions and deployed packages all match the signed migration plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cold store",
+        "An intruder disabled the audit feed on two freezer doors for an hour."
+      ],
+      [
+        "Independent tally",
+        "Six door openings during that hour were permanently lost from the central journal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lending desk",
+        "Three overdue notices share one instrument loan number."
+      ],
+      [
+        "Case register",
+        "The clerk grouped all three under the original ticket and retained its urgent priority."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Clinic dispatch",
+        "An unauthorized shutdown cut off every paging relay during a response limited to one handset."
+      ],
+      [
+        "Switchboard",
+        "Three urgent calls went unanswered until the relays returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Permit office",
+        "An unauthorized edit reversed the warning rule for permits issued after expiry."
+      ],
+      [
+        "Review panel",
+        "Eleven invalid permits passed without a warning. Replay reproduced every missed case."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory",
+        "The dome controller reports the corrected firmware revision after scheduled servicing."
+      ],
+      [
+        "Maintenance register",
+        "A second inspection confirmed the installed revision is supported and outside the recall."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pottery works",
+        "The glaze mixer starts a charting program every time a batch cools."
+      ],
+      [
+        "Commissioning report",
+        "All six approved mixers showed that sequence during acceptance trials."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archives team",
+        "The restored oral history collection opens on the replacement server."
+      ],
+      [
+        "Curator",
+        "The original index is unavailable and nobody has checked whether all interviews survived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Translation bureau",
+        "A temporary reviewer still has access to the restricted glossary."
+      ],
+      [
+        "Staffing office",
+        "The assignment letter has no end date and the extension decision is missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Stage technician",
+        "The lighting desk keeps a compressed program fragment in memory between cues."
+      ],
+      [
+        "Workshop examiner",
+        "The fragment matches the factory cue player byte for byte on two clean consoles."
+      ]
+    ],
+    "gaps": []
+  }
+]

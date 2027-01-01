@@ -1,0 +1,13 @@
+{"lead": "cloud_supply_chain", "peer": "exposure_vulnerability", "votes": [["abstain", 0], ["abstain", 0]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "telemetry_health", "peer": "identity_access", "votes": [["benign", 0], ["benign", 0]], "finding": ["benign", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "telemetry_health", "peer": "identity_access", "votes": [["escalate", 1], ["escalate", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "response_remediation", "peer": "telemetry_health", "votes": [["escalate", 0], ["benign", 0]], "finding": ["benign", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "dfir_evidence", "peer": "identity_access", "votes": [["benign", 1], ["benign", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "dfir_evidence", "peer": "identity_access", "votes": [["escalate", 0], ["escalate", 0]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "alert_triage", "peer": "telemetry_health", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}
+{"lead": "telemetry_health", "peer": "response_remediation", "votes": [["benign", 0], ["escalate", 1]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "identity_access", "peer": "alert_triage", "votes": [["escalate", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "open_question", "decision": "abstain"}
+{"lead": "recovery_learning", "peer": "incident_scoping", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "unresolved_exception", "decision": "abstain"}
+{"lead": "detection_engineering", "peer": "dfir_evidence", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}
+{"lead": "exposure_vulnerability", "peer": "identity_access", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "gap", "reason": "matched_resolution", "decision": "benign"}
+{"lead": "threat_intelligence", "peer": "dfir_evidence", "votes": [["abstain", 0], ["escalate", 0]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}

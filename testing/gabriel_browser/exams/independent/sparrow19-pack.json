@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Release inventory",
+        "The online bidding service lists two versions of its payment library."
+      ],
+      [
+        "Hosting record",
+        "The deployment entry has no package manifest to identify which one went live."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity review",
+        "The restored sale ledger displayed last season's hammer prices on a spare screen."
+      ],
+      [
+        "Exercise record",
+        "The scheduled rebuild used that historical snapshot and matched every reference total."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test run",
+        "The bid reversal rule counted a buyer twice when a paddle number was reused."
+      ],
+      [
+        "Fixture notes",
+        "The two fictional bidders deliberately shared a number to reproduce the double count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intake record",
+        "Two copies of the bidding terminal image carry different timestamps."
+      ],
+      [
+        "Examiner notes",
+        "Neither copy has a recorded hash or a named collector."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Desktop history",
+        "An unfamiliar thumbnail utility opened hundreds of catalogue images whenever the clerk signed out."
+      ],
+      [
+        "Photography team",
+        "Their approved contact sheet job reproduced the entire sequence on a spare laptop."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case chronology",
+        "The thief first copied reserve prices at the London desk before moving to two satellite rooms."
+      ],
+      [
+        "Branch records",
+        "All three rooms lost sealed bids between the morning preview and the noon sale."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance bulletin",
+        "Only the earliest keypad firmware needs the corrective update."
+      ],
+      [
+        "Asset card",
+        "The auctioneer's keypad has no recorded firmware revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trade association",
+        "Victims traced stolen deposits to a ring running imitation auction houses."
+      ],
+      [
+        "Registrar notice",
+        "The ring operated the same three lookalike domains in this week's bidder mailings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample report",
+        "A supposed condition report secretly copied saved bidder passwords in the lab."
+      ],
+      [
+        "Volatile capture",
+        "The running attachment held those passwords alongside a demand for payment to prevent their release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Auction desk",
+        "Four warnings about a withdrawn lot have different urgency ratings."
+      ],
+      [
+        "Operator notes",
+        "The summaries omit the triggers and whether any warning superseded another."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Roster history",
+        "A visiting appraiser received valuation privileges for a single afternoon."
+      ],
+      [
+        "Manager register",
+        "The signed assignment matches the account and the rights expired at the agreed time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Saleroom dashboard",
+        "The bid journal fell twenty minutes behind during the evening sale."
+      ],
+      [
+        "Spool report",
+        "A scheduled archive rotation delayed delivery and all numbered entries caught up in order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud desk",
+        "Criminals are still diverting consignor payments through the settlement console."
+      ],
+      [
+        "Duty director",
+        "Two sellers confirmed the theft and the director authorized immediate disconnection of that console."
+      ]
+    ],
+    "gaps": []
+  }
+]

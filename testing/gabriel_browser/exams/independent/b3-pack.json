@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "2026-05-01T09:10:00+00:00",
+        "A month-long search for unreported after-hours badge use surfaced a Sunday pattern across six dormitories."
+      ],
+      [
+        "2026-05-01T09:29:00+00:00",
+        "The approved inspection rota and door receipts match every visit to the assigned fire marshal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-02T09:11:00+00:00",
+        "Rule history shows the grade export warning threshold doubled for the summer session."
+      ],
+      [
+        "2026-05-02T09:31:00+00:00",
+        "Approved revision D11 matches the exact threshold and term. Boundary tests passed at both limits."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-03T09:12:00+00:00",
+        "Page 618 \u2014 campus shop refunded 64 orders in two minutes from register 5."
+      ],
+      [
+        "2026-05-03T09:33:00+00:00",
+        "Receipt review matched every refund to approved recall K42 at register 5."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-04T09:13:00+00:00",
+        "Partner tip 37 lists \u201cWest Quay\u201d as an alias for a freight fraud group."
+      ],
+      [
+        "2026-05-04T09:35:00+00:00",
+        "The source index attributes both citations to the same unsourced newsletter."
+      ]
+    ],
+    "gaps": [
+      "Original reporting and corroborated identifiers"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-05T09:14:00+00:00",
+        "After deliberate deletion by an unauthorized user, the restored parcel queue sent 19 duplicate shipments."
+      ],
+      [
+        "2026-05-05T09:37:00+00:00",
+        "Carrier invoices confirm all 19 dispatches. The review found the restore checklist omitted queue reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-06T09:15:00+00:00",
+        "Directory audit shows a retired courier account enrolled a replacement sign-in factor after termination."
+      ],
+      [
+        "2026-05-06T09:39:00+00:00",
+        "The access owner confirmed the enrollment was unauthorized. A session using that factor opened the route board."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-07T09:16:00+00:00",
+        "Exercise ticket 76 asks whether the library can isolate self-check kiosks individually."
+      ],
+      [
+        "2026-05-07T09:41:00+00:00",
+        "The network diagram groups kiosks by floor. The exercise log contains no isolation test."
+      ]
+    ],
+    "gaps": [
+      "Per-device containment test and rollback results"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-08T09:17:00+00:00",
+        "A live process snapshot shows a new module running inside the accessible textbook reader."
+      ],
+      [
+        "2026-05-08T09:43:00+00:00",
+        "The accessibility team matched its signed hash and loaded location to the approved braille extension rollout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-09T09:18:00+00:00",
+        "Collector audit, bus depot 6 \u2014 an unauthorized operator disabled the vehicle event feed at 07:09."
+      ],
+      [
+        "2026-05-09T09:45:00+00:00",
+        "Onboard logs show 219 trips during the outage. None reached the central archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-10T09:19:00+00:00",
+        "Archive intake 82 lists a driver tablet photograph with an export time in local hours."
+      ],
+      [
+        "2026-05-10T09:47:00+00:00",
+        "The handover log has no time zone or custodian signature for that photograph."
+      ]
+    ],
+    "gaps": [
+      "Original metadata and witnessed transfer record"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-11T09:20:00+00:00",
+        "The vendor confirmed an unpatched access control defect exposed restricted exam scripts in the student portal."
+      ],
+      [
+        "2026-05-11T09:49:00+00:00",
+        "Download receipts prove two students obtained sealed scripts without permission through that defect."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-12T09:21:00+00:00",
+        "The registry inventory lists two approved builders for the school lunch application."
+      ],
+      [
+        "2026-05-12T09:51:00+00:00",
+        "Release 83 has no attached provenance in the offline export. The local build index ends at 82."
+      ]
+    ],
+    "gaps": [
+      "Release 83 attestation and registry publication record"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-13T09:22:00+00:00",
+        "The dean requested a count of mailboxes touched by the spring mailbox migration."
+      ],
+      [
+        "2026-05-13T09:53:00+00:00",
+        "Tenant audit shows exactly the 138 accounts on the signed migration roster and no cross-campus transfers."
+      ]
+    ],
+    "gaps": []
+  }
+]

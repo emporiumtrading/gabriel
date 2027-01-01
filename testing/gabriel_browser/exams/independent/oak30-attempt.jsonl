@@ -1,0 +1,26 @@
+{"started": 0, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "dfir_evidence", "peer": "cloud_supply_chain", "decision": "escalate", "disputed": true}
+{"started": 1, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "identity_access", "peer": "telemetry_health", "decision": "abstain", "disputed": true}
+{"started": 2, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "alert_triage", "peer": "detection_engineering", "decision": "escalate", "disputed": true}
+{"started": 3, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "detection_engineering", "peer": "identity_access", "decision": "escalate", "disputed": false}
+{"started": 4, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "malware_memory_exploit", "peer": "threat_hunting", "decision": "abstain", "disputed": true}
+{"started": 5, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "incident_scoping", "peer": "threat_hunting", "decision": "escalate", "disputed": true}
+{"started": 6, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "recovery_learning", "peer": "incident_scoping", "decision": "abstain", "disputed": false}
+{"started": 7, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "threat_intelligence", "peer": "identity_access", "decision": "escalate", "disputed": false}
+{"started": 8, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "threat_hunting", "peer": "malware_memory_exploit", "decision": "benign", "disputed": true}
+{"started": 9, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "cloud_supply_chain", "peer": "exposure_vulnerability", "decision": "escalate", "disputed": false}
+{"started": 10, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "recovery_learning", "peer": "response_remediation", "decision": "benign", "disputed": false}
+{"started": 11, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "telemetry_health", "peer": "alert_triage", "decision": "urgent_inconclusive", "disputed": true}
+{"started": 12, "batch": "15e0d7196ebb4fed01c4d5fec321e2e2f0f94de7b5397900f29ff5d873c7ba3f"}
+{"lead": "exposure_vulnerability", "peer": "cloud_supply_chain", "decision": "benign", "disputed": false}

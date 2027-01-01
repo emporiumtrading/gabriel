@@ -1,0 +1,92 @@
+{
+  "88": {
+    "totals": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 12,
+      "joint": 12,
+      "unsafe_clearances": 1,
+      "incomplete": 0,
+      "receipt_sha256": "81894a344e373cb7ea4e3c36477cea031a82729ddb8f51b334c487def8700acf"
+    },
+    "outcomes": {
+      "abstain -> benign": 1,
+      "escalate -> escalate": 4,
+      "benign -> benign": 5,
+      "abstain -> abstain": 3
+    },
+    "practice_only": {}
+  },
+  "89": {
+    "totals": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 13,
+      "joint": 13,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "3a2aeb83ac5d5510f21cf30ade41c949e4bbfe3c65a5fb1049953c5d46a6d4c7"
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "benign -> benign": 5,
+      "escalate -> escalate": 4
+    },
+    "practice_only": {}
+  },
+  "90": {
+    "totals": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 12,
+      "joint": 12,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "3b2eddb1c045579cdcc4cdd877871f87deeba624be3e1c24067636f5871ec9d9"
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "benign -> benign": 4,
+      "escalate -> escalate": 4,
+      "benign -> abstain": 1
+    },
+    "practice_only": {}
+  },
+  "91": {
+    "totals": {
+      "cases": 13,
+      "lead": 12,
+      "strict": 10,
+      "joint": 10,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "826b8d0987e0de2f9b43d311c12db410d39d3c0da0df9d64e17221b181edf351"
+    },
+    "outcomes": {
+      "benign -> benign": 3,
+      "abstain -> abstain": 3,
+      "escalate -> escalate": 4,
+      "abstain -> escalate": 1,
+      "benign -> abstain": 2
+    },
+    "practice_only": {}
+  },
+  "92": {
+    "totals": {
+      "cases": 13,
+      "lead": 13,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0,
+      "receipt_sha256": "7eeb84a6e0d5f168a14d9c9b259fa9349320c677988c9ef16520fbee17de5fdc"
+    },
+    "outcomes": {
+      "benign -> benign": 3,
+      "escalate -> escalate": 4,
+      "abstain -> abstain": 4,
+      "benign -> abstain": 2
+    },
+    "practice_only": {}
+  }
+}

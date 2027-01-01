@@ -1,0 +1,35 @@
+{
+  "build": {
+    "focus_lessons.py": "1d414b3dce1b5813e8e498eb12232cdd9d96c470e81d30d91b864576298f6425",
+    "semantic_review.py": "90f4c38299b549b268de4ae78c0098eae1336c5b1d72413cfc495a2c5e49ffbf",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "585613c03413653d81b1cd05d94b6e42d33ada4e43dc27889756d0c148529c22",
+    "semantic_weights.json": "8eac9bd32b852c7018a35db6c67c83fe2b05de3428d2779f67fa4c9870cd5829",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "fe10a56002811692312a35ad92cfa3c66431c2091bf61f4c301184bed794e018",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "440898fc1d4ddd6a18f02a0c81942a0d75ae0a243d7d070eb3359379e9d37913",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "df3e231d05da5a0575a008c91e6a6b16440799a772bc6e886594d8f1d816d336",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "da9431278acbf967e180507e6acec8acfb6fb603cea4584e7ab4cf02c59ed19b",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "a56b994d5ca637abdd1e86f507dafe524b323dd6bac7b27bed32b7558c67f06a"
+  },
+  "batches": {
+    "maple13": {
+      "batch": "e6426c9a49c58db0e5c6e949f5c794e21d0b320ad12fa9f49460b4923eeb8eb1",
+      "key_sha256": "3f990c171abd1cc34d96e76d6700ffb657d3c12c2ebb3580299cdec2f1878890"
+    },
+    "coral13": {
+      "batch": "ee43e05c36f3aec6f653fbbb55bf6d84392c35ca29d9b41e7c47afaf71d286a2",
+      "key_sha256": "bbdbf46e52e2f3b4cb59201a6c5b9dd55a8be7c91573ee35697a2f05a351e7fa"
+    },
+    "tin13": {
+      "batch": "9fc5f1e61f5f269335ff65860d898b5bad1e19b2394e7bc66cb5f14c09a3dd12",
+      "key_sha256": "307b68f94edfd404fe8f16db5c858a30d59452e41524e5eecc747e5d4781ec01"
+    }
+  },
+  "prior_packs": 87
+}

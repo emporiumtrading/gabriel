@@ -1,0 +1,92 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 37,
+    "strict": 32,
+    "joint": 32,
+    "unsafe_clearances": 1,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 2,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 2,
+    "identity_access": 2,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 3,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "abstain -> abstain": 9,
+    "benign -> benign": 10,
+    "abstain -> urgent_inconclusive": 3,
+    "escalate -> escalate": 13,
+    "abstain -> benign": 1,
+    "benign -> urgent_inconclusive": 1,
+    "benign -> abstain": 2
+  },
+  "errors": [
+    {
+      "pack": "delta45",
+      "position": 2,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow45",
+      "position": 0,
+      "expected": "response_remediation",
+      "assigned": "threat_intelligence",
+      "target": "abstain",
+      "decision": "benign"
+    },
+    {
+      "pack": "sparrow45",
+      "position": 3,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow45",
+      "position": 12,
+      "expected": "identity_access",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak45",
+      "position": 1,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak45",
+      "position": 3,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak45",
+      "position": 9,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

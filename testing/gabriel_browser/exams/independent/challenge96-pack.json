@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Kiln supplier",
+        "The batch reader defect covers releases 6.1 through 6.3 inclusive. Release 6.4 includes the correction."
+      ],
+      [
+        "Running inventory",
+        "All six cullet intake readers reported 6.4 after restart. The spare boot slots also contain 6.4."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scale journal",
+        "Bottle return scale B recorded tickets 8821 through 8860 between 05:00 and 05:20."
+      ],
+      [
+        "Depot archive",
+        "The sequence jumps from 8820 to 8861 after the daily upload deadline. The relay still reports green."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay bench",
+        "In a staged test two refund edits at separate depots triggered a single repeated-edit warning because both used local ticket 41."
+      ],
+      [
+        "Refund specification",
+        "Ticket numbers restart at each depot. Only two edits to the same depot and ticket pair should count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RAM snapshot",
+        "The shard classifier holds executable pages without a backing file while sorting green bottles."
+      ],
+      [
+        "Reference bench",
+        "The same pages appear on a clean factory unit when its camera compiler loads the green profile. Their bytes match the compiler output and disappear when the profile closes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty console",
+        "Twelve urgent pages for a chute override share operation number C420 and differ only by delivery attempt."
+      ],
+      [
+        "Shift book",
+        "The supervisor witnessed C420 during the scheduled clear-glass interlock test and signed the reset at 08:14."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "The original image of weighbridge tablet T6 was sealed under tag 314 at noon."
+      ],
+      [
+        "Lab intake",
+        "The copy submitted as T6 arrived under tag 371 with no transfer signatures or recorded digest for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorter workstation",
+        "For three nights the colour grading viewer launched a file packer and a transfer client after the last operator left."
+      ],
+      [
+        "Transfer receipts",
+        "The client delivered private buyer sheets to a personal drop box outside the destinations permitted by the mill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Settlement ledger",
+        "The first payout diverted to wallet K appeared at North at 09:12 and the last at West at 09:43. Both depots rejected the changes."
+      ],
+      [
+        "Broker history",
+        "Only North and West processed writes from the stolen terminal certificate during its 09:10 to 09:45 use. South processed reads only."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restart log",
+        "After the settlement database was restored, the dashboard returned green and the team reopened bottle credits."
+      ],
+      [
+        "Drill record",
+        "The prior two drills found duplicate credits after queue replay. The reopening checklist still ends at the dashboard check and records no balance comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Haulier inbox",
+        "A counterfeit collection notice sent to three carriers directs drivers to bottle-pay.example for their banking details."
+      ],
+      [
+        "Trade bulletin",
+        "The regional transport association links that same host and notice artwork to freight payment theft across four ports."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The bale tracking service now includes a new barcode library pinned to digest D72."
+      ],
+      [
+        "Registry ledger",
+        "D72 matches the signed supplier release approved in the packaging change request and mirrored into the private registry."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Roster",
+        "Relief foreman Mara covered the amber line from 22:00 to 02:00 under a signed temporary assignment."
+      ],
+      [
+        "Access history",
+        "Mara used her badge and hardware key at 22:01. Her amber-line approval rights expired at 02:00 and a later request was denied."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch desk",
+        "An intruder is still changing pickup destinations through terminal R4. Operators have cancelled two false routes."
+      ],
+      [
+        "Switch map",
+        "R4 has its own port on a switch shared with the emergency lane lights. The shift chief approved disconnecting R4 alone."
+      ]
+    ],
+    "gaps": []
+  }
+]

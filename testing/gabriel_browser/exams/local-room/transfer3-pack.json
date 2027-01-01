@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The endpoint hunt uncovered recurring archive creation by an unexpected service."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "An independent audit confirmed sensitive files were delivered to an unauthorized destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "A disk acquisition was handed off twice without a custody signature."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The receiving team cannot verify the original image hash."
+      ]
+    ],
+    "gaps": [
+      "Original signed manifest"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "A dependency scanner noticed a new library version in the release pipeline."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The signed build attestation and published package hash matched the approved upgrade for this release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The recovery exercise rebuilt a local file service from its last trusted checkpoint."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "Service owners verified that restored file hashes and functional checks matched the approved baseline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The partner feed flags a relay as infrastructure once linked to a fraud campaign."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The feed lacks validity dates and the address is shared by many organizations."
+      ]
+    ],
+    "gaps": [
+      "Current independent indicator sightings"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "An installed firmware image may be missing a patch for an unsupported device family."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "Inventory lists the manufacturer but omits the exact revision needed to determine applicability."
+      ]
+    ],
+    "gaps": [
+      "Verified firmware version"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "A newly privileged session appeared under a suspended operator login."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The operator denied authorizing the session and the session modified payment permissions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "An executable module appeared in a partial volatile memory snapshot."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The relevant code pages were missing so the analyst could not distinguish a normal library from a suspicious sample."
+      ]
+    ],
+    "gaps": [
+      "Complete executable image"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The log collector showed an ingestion delay during a planned certificate rotation."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "Independent sequence reconciliation verified every queued event was delivered and the delay matched the approved maintenance window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "A priority alert appeared in a queue of repeated account notices."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The bank verified an unauthorized debit and confirmed the funds left the account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The new detection rule correctly ignored the safe regression sample."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The verified test plan expected silence for that input and the malicious control triggered exactly as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The response coordinator is considering network isolation for a laboratory printer."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "The change owner has yet to decide whether to approve the proposal."
+      ]
+    ],
+    "gaps": [
+      "Confirmed dependencies and authorization"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-20T15:22:00Z",
+        "The apparent blast radius covers three regional offices based on workstation names."
+      ],
+      [
+        "2026-11-20T15:43:00Z",
+        "All sites use the same naming scheme and the mapping to physical devices is unavailable."
+      ]
+    ],
+    "gaps": [
+      "Distinct device identifiers"
+    ]
+  }
+]

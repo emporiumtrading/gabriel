@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "08:09",
+        "A response coordinator recalled a containment order while it was in the approval queue."
+      ],
+      [
+        "08:57",
+        "The incident commander verified the signed cancellation for that order. Queue history confirms cancellation preceded execution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "A threat feed and a reseller disagree about the reputation of a network block."
+      ],
+      [
+        "08:57",
+        "Both copied the same expired bulletin. Neither has a current ownership record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "Membership in a payroll approval group changed on a public holiday."
+      ],
+      [
+        "08:57",
+        "The approver repudiated the enrollment. Independent records show that the newly enrolled account issued unauthorized payments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "Two regression dashboards disagree about whether the latest rule missed alerts."
+      ],
+      [
+        "08:57",
+        "Reference labels are unavailable. The dashboards use different sample populations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "A memory dump includes a module intercepting text as it is rendered."
+      ],
+      [
+        "08:57",
+        "The signed binary matches the approved screen reader. The accessibility owner verified its installation on that exact desktop."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "A timeline places the same employee in two affected regions at once."
+      ],
+      [
+        "08:57",
+        "Sites use different clock standards. Without offsets or session identifiers the two activity groups cannot be linked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "A new dependency appeared in a production build despite a frozen manifest."
+      ],
+      [
+        "08:57",
+        "The vendor disavowed the package. An independently reviewed capture confirms it transmitted confidential pricing data without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "A collector reported twice the expected event volume after failback."
+      ],
+      [
+        "08:57",
+        "Duplicate identifiers account for every excess entry. The approved replay log and independent sequence audit match exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "The disaster recovery team discovered its reserve copy missing during a restore."
+      ],
+      [
+        "08:57",
+        "Vault receipts confirm deliberate unauthorized destruction of the last recovery copy. The custodian denies ordering deletion."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "A notification queue shows one critical alarm simultaneously marked open and closed."
+      ],
+      [
+        "08:57",
+        "Only the display title survived deduplication. The originating alert identifiers and recorded times are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "An old version number triggered a vulnerability warning for a document viewer."
+      ],
+      [
+        "08:57",
+        "The installed digest matches the signed fixed edition. The vendor verified this release retains the old display number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "An unusual parent process triggered a batch of print jobs at a research centre."
+      ],
+      [
+        "08:57",
+        "The custodian confirmed that the jobs disclosed restricted abstracts without permission to an outside recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:09",
+        "The custody log describes an evidence transfer between two offices."
+      ],
+      [
+        "08:57",
+        "A timestamp was handwritten without a time zone. The courier record is unavailable and custody continuity remains unresolved."
+      ]
+    ],
+    "gaps": []
+  }
+]

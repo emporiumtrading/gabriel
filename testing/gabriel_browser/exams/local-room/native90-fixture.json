@@ -1,0 +1,174 @@
+{
+  "platform": "Pinecrest Monitor",
+  "labels": {
+    "hunting": "Endpoint activity",
+    "events": "Network events",
+    "audit": "Operation authorizations",
+    "policies": "Transfer approvals",
+    "incidents": "Outbound transfers",
+    "evidence": "Receiver confirmations"
+  },
+  "pages": {
+    "hunting": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "TimeGenerated"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "1a0d13d9fe29457b85a44a9f9fdfcc5b",
+        "Success",
+        "File",
+        "2026-07-25T03:14:24Z"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "1a0d13d9fe29457b85a44a9f9fdfcc5b",
+        "Success",
+        "Logon",
+        "2026-07-25T03:12:02Z"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "1a0d13d9fe29457b85a44a9f9fdfcc5b",
+        "Success",
+        "Process",
+        "2026-07-25T03:12:58Z"
+      ]
+    ],
+    "events": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "1a0d13d9fe29457b85a44a9f9fdfcc5b",
+        "Success",
+        "Network",
+        "7bfa1816abde455288d1f8461f4e6a83",
+        "2026-07-25T03:16:00Z"
+      ]
+    ],
+    "audit": [
+      [
+        "AccountName",
+        "Computer",
+        "Trace ID",
+        "Result",
+        "Event Type",
+        "Operation ID",
+        "TimeGenerated",
+        "Authorized"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "1a0d13d9fe29457b85a44a9f9fdfcc5b",
+        "Success",
+        "Network",
+        "7bfa1816abde455288d1f8461f4e6a83",
+        "2026-07-25T03:16:00Z",
+        "Yes"
+      ]
+    ],
+    "incidents": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes",
+        "Trace ID",
+        "Operation ID"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "699f3227b688479db7800bfe72284d38",
+        "external",
+        "aac97c7b66ec473c97b87b2512e72438",
+        "53fecf1829f1401d87e30a31d0326b78",
+        "sender",
+        "sent",
+        "2026-07-25T03:16:00Z",
+        "684225",
+        "1a0d13d9fe29457b85a44a9f9fdfcc5b",
+        "7bfa1816abde455288d1f8461f4e6a83"
+      ]
+    ],
+    "policies": [
+      [
+        "AccountName",
+        "Origin host",
+        "Destination ID",
+        "Destination scope",
+        "Transfer ID",
+        "Object ID",
+        "Record type",
+        "Result",
+        "TimeGenerated",
+        "Bytes"
+      ],
+      [
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "699f3227b688479db7800bfe72284d38",
+        "external",
+        "aac97c7b66ec473c97b87b2512e72438",
+        "53fecf1829f1401d87e30a31d0326b78",
+        "approval",
+        "approved",
+        "2026-07-25T03:11:00Z",
+        "0"
+      ]
+    ],
+    "evidence": [
+      [
+        "Transfer ID",
+        "Result",
+        "TimeGenerated",
+        "AccountName",
+        "Destination scope",
+        "Destination ID",
+        "Bytes",
+        "Object ID",
+        "Origin host",
+        "Record type"
+      ],
+      [
+        "aac97c7b66ec473c97b87b2512e72438",
+        "received",
+        "2026-07-25T03:17:30Z",
+        "3c6a04fa25ad465cabbbd07f1786f077",
+        "external",
+        "699f3227b688479db7800bfe72284d38",
+        "684225",
+        "53fecf1829f1401d87e30a31d0326b78",
+        "b1bb1186b43e44b0808b18bf4164b17a",
+        "receiver"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "approved"
+  }
+}

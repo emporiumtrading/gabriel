@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Recovery log",
+        "A standby vessel scheduling database became primary during the planned continuity exercise."
+      ],
+      [
+        "Operations signoff",
+        "The switch matched the approved exercise plan. Every voyage and amendment reconciled with the source ledger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosting audit",
+        "An unauthorized publisher replaced the approved production release of the marine insurance portal."
+      ],
+      [
+        "Release investigation",
+        "The hosted replacement diverted premiums to an unrelated account. Treasury confirmed three diverted payments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier advisory",
+        "A retired edition of the tide display package lacks a required maintenance fix."
+      ],
+      [
+        "Asset register",
+        "The harbor kiosk inventory lists the product family only. The installed edition and update history are unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Billing inbox",
+        "Six payment notifications for one wharfage invoice carry the same settlement reference."
+      ],
+      [
+        "Finance reconciliation",
+        "The approved reminder replay accounts for all six messages. The bank and ledger each show one authorized payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workload history",
+        "An unfamiliar overnight job read every refrigerated container temperature record."
+      ],
+      [
+        "Quality assurance register",
+        "The approved annual cold chain review matches the job identity, time, input records and internal report destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet dashboard",
+        "The last tug position report arrived 38 minutes ago."
+      ],
+      [
+        "Relay monitor",
+        "Neither the onboard queue depth nor the satellite link status is available for this interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint review",
+        "A memory alert appeared as the vessel chart viewer loaded a new rendering module."
+      ],
+      [
+        "Software assurance",
+        "The captured module matched the approved vendor build byte for byte. A clean reference workstation reproduced the same alert during normal chart rendering."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control audit",
+        "An intruder disabled the live pilot assignment service without an approved maintenance order."
+      ],
+      [
+        "Harbor operations",
+        "Dispatch confirmed the unauthorized shutdown canceled four pilot assignments and delayed two departures."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule console",
+        "The berth conflict rule flagged 40 overlapping reservations within one minute."
+      ],
+      [
+        "Test coordinator",
+        "All 40 identifiers match the scheduled simulation in the isolated training tenant. Live berth assignments remained unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access audit",
+        "A terminated dispatcher's account granted itself cargo release authority after its effective closure date."
+      ],
+      [
+        "Terminal investigation",
+        "Investigators confirmed a stolen session authorized two container pickups without owner consent. Both containers left the yard."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Claims desk",
+        "A cropped screenshot appears to show a revised cargo weight after departure."
+      ],
+      [
+        "Evidence register",
+        "The original image, capture time and corresponding weighbridge history are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner bulletin",
+        "A carrier reported fraudulent booking messages from a shared mail service last quarter."
+      ],
+      [
+        "Port mail archive",
+        "Only the service name survives for this morning's booking notice. Sender details and message content are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Manifest audit",
+        "A freight broker downloaded 18 manifests belonging to a competing broker during a single session."
+      ],
+      [
+        "Privacy review",
+        "The receiving broker confirmed possession of all 18 files. The owner confirmed no sharing authorization existed."
+      ]
+    ],
+    "gaps": []
+  }
+]

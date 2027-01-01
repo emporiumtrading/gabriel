@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Recovery monitor",
+        "Following the declared cleanup the restored chromatography workstation began altering signed results again."
+      ],
+      [
+        "Backup investigation",
+        "The restored startup job belonged to the intruder and overwrote six new results with the same forged values as before."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Asset catalog",
+        "The mass spectrometry console lists a library family approaching end of support."
+      ],
+      [
+        "Service notebook",
+        "A technician recorded a backport visit but omitted the installed revision and whether this console received the fix."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Indicator feed",
+        "A regional bulletin linked a shared hosting address to a campaign targeting marine institutes."
+      ],
+      [
+        "Provider records",
+        "The lab contacted only its contracted tide service on that address. Signed tenant logs match every request to the approved survey schedule and payload."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process history",
+        "A stolen lab login launched an unapproved batch utility beneath the mineral assay viewer on five desktops."
+      ],
+      [
+        "File integrity monitor",
+        "That utility replaced the five analysts' raw spectra with ransom notes during the unusual launches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sandbox notes",
+        "An unknown particle detector plugin left a short fragment of executable code in a worker process."
+      ],
+      [
+        "Crash archive",
+        "The dump ends before the calling thread and module list. No intact plugin or matching reference build survived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident board",
+        "The simulation team reported apparent tampering across three radar test nodes between 14:00 and 14:08."
+      ],
+      [
+        "Exercise controller",
+        "Signed drill records account for every write on exactly those nodes and minutes. Fleet snapshots confirm no changes elsewhere."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud inventory",
+        "An unfamiliar base layer appears in the atmospheric model worker image copied to a second region."
+      ],
+      [
+        "Build history",
+        "The mirror kept the layer name but dropped its digest and origin attestation. The original builder has expired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A terminated contractor used a retained session to grant their personal account administrator privileges on the genetics portal."
+      ],
+      [
+        "Portal audit",
+        "The newly elevated account opened restricted family records outside the contractor's former study."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm queue",
+        "The duty analyst grouped 37 cleanroom pressure alerts into one incident and sent one page."
+      ],
+      [
+        "Shift supervisor",
+        "All 37 carried the same controller event ID. The signed deduplication policy covers this controller and the required page was acknowledged on time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Switch log",
+        "The network team isolated two animal tracking gateways for ten minutes while redundant receivers took traffic."
+      ],
+      [
+        "Change record",
+        "The signed containment order matches both ports, operator and interval. Receiver counts confirm uninterrupted tracking and the ports returned as scheduled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection history",
+        "A compromised maintainer altered the production rule to exclude every sample export from oncology workstations."
+      ],
+      [
+        "Regression runner",
+        "The changed rule missed all nine confirmed data theft events in replay and production missed the tenth during the theft."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody register",
+        "The custodian copied a microscope controller image to a new exhibit drive under transfer order 71."
+      ],
+      [
+        "Independent examiner",
+        "Both media match the intake digest and the signed order covers those serial numbers, handlers and transfer times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit dashboard",
+        "The neutrino lab collector shows a 46 minute delay for tunnel sensors."
+      ],
+      [
+        "Clock service",
+        "The tunnel time reference restarted that hour. No independent receipt timestamps or sequence counters remain to distinguish skew from loss."
+      ]
+    ],
+    "gaps": []
+  }
+]

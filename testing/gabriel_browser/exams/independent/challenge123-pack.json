@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Operations controller's warrant",
+        "During the scheduled failover exercise the controller directed the map room to disconnect its primary imaging bench while the reserve bench accepted requests. Both bench identifiers and the exercise window are listed."
+      ],
+      [
+        "Independent duty log",
+        "The primary bench lost connectivity inside that window. The reserve handled the whole queue, and the primary accepted the controller's numbered test request after reconnection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Accession service history",
+        "Between the noon and evening deposits, the same service identity changed the release dates on eleven restricted files across the coastal and inland catalogues. Original deposit deeds show all eleven were under seal that day."
+      ],
+      [
+        "Public copy desk vouchers",
+        "Both districts delivered copies under the altered dates. The first and last vouchers bound the observed disclosure period, and six distinct accession numbers appear across the two desks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalogue rule review",
+        "The amended bulk-copy rule counts distinct accessions per reader. The previous form counted each page image separately and repeatedly flagged the digitisation of a single long register."
+      ],
+      [
+        "Examiner's replay sheet",
+        "A recorded single-register job produced no notice under the amendment. An independent fixture with the same page count spread across the threshold number of accessions produced the expected notice."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reading room duty console",
+        "Six urgent notices for removal of the same folio share one gate transaction identifier. Their arrival times follow each of six reconnects by the desk display."
+      ],
+      [
+        "Dispatch counterfoil",
+        "The folio left on the registrar's signed conservation order at the time of that gate transaction. The receiving conservator countersigned the same accession and seal number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "District audit intake",
+        "The central journal holds no Deeds Annex access events between the morning and evening dispatches. Its delivery counters resume at the next day's opening."
+      ],
+      [
+        "Annex shift book",
+        "The duty officer issued twelve reader slips in that interval. The book records neither the local recorder's sequence number nor a handover of the dispatch pouch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation capture worksheet",
+        "An examiner found an executable contour-tracing routine in the film reader's working memory. Its anonymous allocation disappeared when the edge enhancement control was switched off."
+      ],
+      [
+        "Preservation lab reference run",
+        "On a freshly provisioned reader the signed factory film package generated the same routine, byte for byte, when the technician selected edge enhancement on a blank leader."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Personnel separation register",
+        "A temporary registrar returned their badge at noon on Friday. The signed separation entry terminated their authority over sealed deposits at that time."
+      ],
+      [
+        "Access office session ledger",
+        "On Monday a still-active session in that registrar's name granted an outside reader inspection rights to a sealed adoption index. The reader used that grant that afternoon."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Imaging bench activity trace",
+        "Whenever the duty clerk closed a conservation job, a second background job read the most recent sealed frame. That extra read recurred across four clerks on the same bench."
+      ],
+      [
+        "Preservation lab observation",
+        "An examiner closed a test job containing a unique dummy frame. The background job copied it to a visitor's print queue, which has no assignment to the imaging bench."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Estate review worksheet",
+        "The district seal printers appeared on the retirement list because their front panels display the generation name used for an unsupported controller. The worksheet identifies eight chassis by serial number."
+      ],
+      [
+        "Depot service acceptance records",
+        "Each of those eight serial numbers has a signed installation record for the supported replacement controller, with its current maintenance release. Depot inventory reconciles all eight old boards to surrender receipts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Preservation service deployment history",
+        "At 07:42 the office's hosted transcriber picked up a revised language package. Its billing record identifies a second storage tenancy receiving the resulting transcripts."
+      ],
+      [
+        "Storage tenancy ownership register",
+        "The receiving tenancy belongs to a former bidding firm. Its receipt lists three restricted oral-history transcripts from the new run. The office's processing agreement names only its own tenancy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration acceptance sheet",
+        "Staff rebuilt the catalogue after a confirmed diversion of record requests. Before reopening they tested searches and compared the catalogue entries with the preservation master."
+      ],
+      [
+        "Post-reopening delivery receipt",
+        "The first test request for a sealed map went to the same outside mailbox documented in the original diversion. The duty registrar recovered the test marker from that mailbox's receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conservation lab instrument journal",
+        "A technician imaged two accession laptops on successive shifts. The journal records each laptop's property tag and the time its image was written."
+      ],
+      [
+        "Property desk carbon receipt",
+        "Both image carriers arrived in plain sleeves under a single dispatch number. The receipt lists the two laptops together and leaves the carrier serial fields empty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custodian exchange circular",
+        "A partner archive reported a particular rental relay in a theft inquiry last winter. Its report ties the tenant to the relay only for the week of the theft."
+      ],
+      [
+        "Public catalogue visitor tally",
+        "Yesterday the same relay address requested the office's freely available opening-hours sheet. The tally shows a network address and page title but carries no subscriber identifier."
+      ]
+    ],
+    "gaps": []
+  }
+]

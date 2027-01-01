@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Staff directory",
+        "A temporary usher appears on the permanent admissions roster."
+      ],
+      [
+        "Approval desk",
+        "The extension form has no signature and the theatre manager is away."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Clinic desk",
+        "Two rooms reported appointment changes on the same afternoon."
+      ],
+      [
+        "Booking ledger",
+        "Only the final schedule survives, with no terminal names or edit times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory lab",
+        "An unknown resident program was caught replacing invoice totals in the running editor."
+      ],
+      [
+        "Accounts desk",
+        "The altered amounts reached customers without staff approval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager",
+        "Nine freezer warnings arrived together after a scheduled battery test."
+      ],
+      [
+        "Dispatch book",
+        "All nine carried the same test receipt and the duty engineer cleared the single drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiln inventory",
+        "The dashboard still shows a release retired last winter."
+      ],
+      [
+        "Vendor manifest",
+        "The installed build includes the supported service extension and all applicable repairs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build archive",
+        "An unauthorized library appeared in the published map reader after signing review."
+      ],
+      [
+        "Privacy team",
+        "The added component sent private route histories to an unrelated operator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network desk",
+        "A ferry kiosk was cut off from ticket sales during boarding."
+      ],
+      [
+        "Duty log",
+        "The captain approved the scheduled isolation drill and the reserve counter handled every passenger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit intake",
+        "A sealed drive arrived with two different collection dates on its sleeve."
+      ],
+      [
+        "Courier receipt",
+        "The sender field is blank and the first recorded handoff was yesterday."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore report",
+        "The library catalog came back after a disk replacement."
+      ],
+      [
+        "Branch desk",
+        "No one has compared returned loans with the paper slips collected during downtime."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "An intruder replaced the payroll diversion check with a condition that never matched."
+      ],
+      [
+        "Payroll review",
+        "Three diverted payments passed silently before staff discovered the unauthorized change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud exchange",
+        "Several charities reported the same imitation relief fund collecting donations."
+      ],
+      [
+        "Bank liaison",
+        "Our donor receipts match the fraudulent beneficiary and three transfers were lost."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop monitor",
+        "A loom controller launched a rarely seen drawing utility overnight."
+      ],
+      [
+        "Mill supervisor",
+        "The signed pattern conversion job on the approved night roster produced those drawings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recorder",
+        "Someone erased the berth camera audit stream during an unloading shift."
+      ],
+      [
+        "Independent archive",
+        "A revoked contractor account destroyed all six hours of retained footage without consent."
+      ]
+    ],
+    "gaps": []
+  }
+]

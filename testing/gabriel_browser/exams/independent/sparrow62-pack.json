@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Behavior survey",
+        "On one mastering machine the metering utility alone launches a background copier each time an unreleased mix closes."
+      ],
+      [
+        "File audit",
+        "The copier sent each private mix to a reseller who advertised the stolen recordings before release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intel desk",
+        "A bulletin lists the filename of a fake vintage compressor installer circulating among producers."
+      ],
+      [
+        "Download log",
+        "The studio recorded that common filename but kept neither the file digest nor the originating site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Session map",
+        "Twenty project directories across three studios showed the same unexpected track rename."
+      ],
+      [
+        "Edit journal",
+        "The signed album naming pass accounts for every changed path and all source audio digests remain unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample lab",
+        "An unsigned effects module allocates executable memory when the workstation loads a custom preset."
+      ],
+      [
+        "Capture notes",
+        "The memory snapshot excludes the allocated pages and the module stopped before its behavior could be recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Support desk",
+        "The studio runs the unsupported build of a remote collaboration component covered by a supplier notice about unauthorized room entry."
+      ],
+      [
+        "Session review",
+        "The supplier confirmed that an outsider used the documented defect on this build to enter a locked recording room and copy takes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio monitor",
+        "The recording suite audit sensor reports a full buffer during a long mixing session."
+      ],
+      [
+        "Log desk",
+        "The local event counter reset before upload and the central dashboard has no receipt count for that hour."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition log",
+        "The engineer made separate forensic images of both halves of the studio sample array using read only equipment."
+      ],
+      [
+        "Custody audit",
+        "Independent verification matched each image to its source and all transfers carry the assigned examiners' signatures."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account ledger",
+        "A guest engineer gained mixing rights from a new device for ninety minutes on Sunday."
+      ],
+      [
+        "Booking desk",
+        "The producer signed the exact access window and device enrollment, and the session ended with automatic privilege removal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response console",
+        "The studio disabled a stolen producer account but left an active delegated publishing grant in place."
+      ],
+      [
+        "Distributor",
+        "The intruder used that grant after the disablement to publish two unauthorized releases under the producer's name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test bench",
+        "The new correlation query groups vocal stem exports by artist instead of project."
+      ],
+      [
+        "Replay notes",
+        "The test collection contains only one project per artist and the intended behavior for shared artists is unspecified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery test",
+        "The team restored a damaged multitrack session from offline media and reapplied the signed edit history."
+      ],
+      [
+        "Listening room",
+        "Every stem passed comparison with its approved reference and the producer verified the rebuilt session before reopening bookings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Priority queue",
+        "A muted series of demo sharing alerts includes one successful external download of an embargoed album."
+      ],
+      [
+        "Label desk",
+        "The recipient confirmed obtaining the album with a stolen review link and demanded payment to keep it private."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build log",
+        "The online sample store deployed a newly built audio preview worker from a mirror registry."
+      ],
+      [
+        "Provenance log",
+        "The mirror omitted the source revision and signing attestation and the original build record has expired."
+      ]
+    ],
+    "gaps": []
+  }
+]

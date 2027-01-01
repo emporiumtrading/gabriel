@@ -1,0 +1,41 @@
+[
+  {
+    "observations": [
+      [
+        "Turtle tracking rule",
+        "The revised speed check flagged a tagged turtle travelling aboard a rescue launch."
+      ],
+      [
+        "Validation replay",
+        "The signed rescue itinerary reproduced the expected warning and all ordinary swimming tracks passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reef survey login record",
+        "A diver's account enrolled a replacement phone the night before departure."
+      ],
+      [
+        "Expedition coordinator",
+        "The handover sheet names no recipient and the diver is still at sea."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sanctuary receiver log",
+        "Someone deliberately stopped patrol log delivery while a trawler crossed the reserve."
+      ],
+      [
+        "Harbor investigation",
+        "Camera footage shows the trawler's skipper cutting the receiver cable just before the feed went silent."
+      ]
+    ],
+    "gaps": []
+  }
+]

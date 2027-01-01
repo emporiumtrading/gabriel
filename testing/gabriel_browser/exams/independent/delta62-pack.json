@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Custody review",
+        "A sealed memory card from the seabed camera was removed from the evidence safe between intake and imaging."
+      ],
+      [
+        "Security review",
+        "Footage shows an unauthorized visitor switching the tagged card for a blank one and leaving with the original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account history",
+        "A former fellow's disabled account was reactivated and granted edit rights to the protected seal tracking register."
+      ],
+      [
+        "Access review",
+        "An unauthorized session reversed the departure controls and used the new permissions to erase 63 tracking records without research approval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Search notebook",
+        "A retrospective search found a cluster of unusual directory listings before sunrise on the whale acoustics server."
+      ],
+      [
+        "Field diary",
+        "Expedition clocks were reset during a crossing and no independent time reference survives to compare the listings with the scheduled census."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Station metrics",
+        "The coastal research station recorded twice its usual number of salinity readings for one tide cycle."
+      ],
+      [
+        "Calibration notes",
+        "A second calibrated probe ran beside the first under an approved trial and the telemetry archive contains exactly one record per probe per minute."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery checks",
+        "The rebuilt marine specimen catalog acquired a second copy of a previously removed fraudulent collection entry minutes after reopening."
+      ],
+      [
+        "Review panel",
+        "An intruder reused a surviving synchronization account to restore the forgery and the prior review's required account closure was never completed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response queue",
+        "An operator submitted a revocation request for the research buoy fleet's shared upload token following a lost field tablet."
+      ],
+      [
+        "Provider record",
+        "The provider returned a receipt without completion status and the last available authentication event predates the request."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process lab",
+        "The bathymetry viewer loaded an unfamiliar module into memory while rendering a deep trench survey."
+      ],
+      [
+        "Vendor lab",
+        "The module is the verified graphics driver supplied with the workstation and its memory contents match a clean render of the same survey."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Asset review",
+        "A safety notice covers a vulnerable optional file sharing module on the institute's sediment mapping appliances."
+      ],
+      [
+        "Service sheets",
+        "The sheets identify the appliances but omit licensed modules and the remote station has not returned its configuration report."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Watch desk",
+        "An alert links five large downloads of unpublished plankton photographs to an expedition guest terminal."
+      ],
+      [
+        "Cruise office",
+        "The visiting researchers and the public tour shared that terminal and the booking register does not identify who used it that afternoon."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Indicator review",
+        "An intelligence feed associated a file digest with a suspected ocean survey lure."
+      ],
+      [
+        "Publisher note",
+        "The feed publisher withdrew the entry after verifying the digest belongs to the original signed ocean current atlas distributed by the institute."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test harness",
+        "A newly tuned rule suppressed 52 warnings about repeated access to the dolphin tagging archive."
+      ],
+      [
+        "Regression suite",
+        "All 52 were exact duplicates from the approved replay fixture and the rule retained the first warning for every distinct event as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident map",
+        "A confirmed data thief copied the protected reef coordinate archive from the institute server."
+      ],
+      [
+        "Vessel audit",
+        "The same stolen account also retrieved restricted nesting locations from both research ships, extending the incident beyond the shore archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build review",
+        "The hosted image used for sonar processing now pulls its base layer from a different registry."
+      ],
+      [
+        "Release office",
+        "The approved mirror migration preserved the signed layer digest and a clean rebuild produced the identical sonar image."
+      ]
+    ],
+    "gaps": []
+  }
+]

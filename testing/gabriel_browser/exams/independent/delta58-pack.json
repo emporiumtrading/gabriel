@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Industry bulletin",
+        "A fraud circular names a host once used by a bogus dental chair auction and now listed on a lease renewal invoice."
+      ],
+      [
+        "Registrar records",
+        "The lessor acquired the expired domain two years after the auction closed and has operated its verified billing service there continuously since purchase."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access history",
+        "A former broker enrolled a new sign-in factor and gave himself refund privileges a month after his agency agreement ended."
+      ],
+      [
+        "Settlement review",
+        "The broker admitted using the still-active account without permission to direct two scanner deposits into his own account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor circular",
+        "Only the first production run of the compressor rental meter needs a controller update before support ends."
+      ],
+      [
+        "Service ledger",
+        "The controller was replaced last spring but the technician recorded neither its production lot nor the installed software revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint trace",
+        "The handpiece rental calculator started a screen recording utility on three evenings, a pattern absent from the other sales laptops."
+      ],
+      [
+        "Training calendar",
+        "Staff filmed product tutorials that week but the calendar omits equipment assignments and the recorder retained no output location."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "The panoramic scanner demonstration app created a short-lived executable region whenever a customer rotated a sample jaw model."
+      ],
+      [
+        "Reference bench",
+        "A clean manufacturer image generated identical bytes during rotation and the vendor matched them to its runtime graphics compiler."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch journal",
+        "A forged lease extension appeared first at the Bristol counter at 09:24 and propagated to two satellite desks before replication stopped at 09:31."
+      ],
+      [
+        "Contract review",
+        "The clinic confirmed deliberate misuse of its signature on those three copies and a search across every other branch found none."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet collector",
+        "The mobile dental van delivered a week's worth of chair usage logs in one batch with consecutive sequence numbers."
+      ],
+      [
+        "Depot receipt",
+        "The lease calls for weekly synchronization at the depot and every local meter entry reached the archive on time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intake photographs",
+        "The returned scanner's sealed storage card bears a different serial number from the card later presented in a dispute over billable scans."
+      ],
+      [
+        "Custodian statement",
+        "The receiving clerk admitted substituting a card with inflated counts after signing the transfer receipt to increase the final invoice."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test report",
+        "After a change to the double billing rule, two charges for the same curing light on the same day no longer produced a warning when their hire intervals were disjoint."
+      ],
+      [
+        "Billing specification",
+        "The approved condition requires overlapping intervals and all overlapping examples still triggered in the release tests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Support ticket",
+        "A technician wants to disconnect the workshop gateway while staff investigate unexplained remote changes to rental chair counters."
+      ],
+      [
+        "Workshop diagram",
+        "The last drawing shows the gateway also serving the loaner dispatch desk and no current routing plan or shutdown delegation is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "The hosted lease quotation service now includes an additional PDF font package pulled in by its invoice renderer."
+      ],
+      [
+        "Release attestation",
+        "The package and its digest match the reviewed supplier manifest and rebuilding from the approved dependency list produced the same image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore rehearsal",
+        "Counterfeit end-of-term buyout offers resumed after the team restored a backup of the customer portal and stopped recurring when it rebuilt from the verified release."
+      ],
+      [
+        "Change inquiry",
+        "A reseller admitted planting the fraudulent offer template in the backup to collect deposits and the team reproduced the recurrence with that backup alone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paging console",
+        "Eight urgent overdue return notices for portable suction units collapsed into a single reminder under the clinic group name."
+      ],
+      [
+        "Dispatch notes",
+        "The first notice lacks an asset tag and the original messages expired before staff could tell how many separate pickups were at risk."
+      ]
+    ],
+    "gaps": []
+  }
+]

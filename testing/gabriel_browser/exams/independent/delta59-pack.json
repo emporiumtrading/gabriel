@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The revised overdue notice detector generated 300 duplicate alerts during a replay in the municipal library test tenant."
+      ],
+      [
+        "Test plan",
+        "Engineers deliberately repeated one fixture 300 times to measure suppression and every alert carries the reserved test identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector",
+        "Central library gate readers stopped reporting for six minutes, then delivered the complete sequence with original timestamps."
+      ],
+      [
+        "Work order",
+        "The city approved a six minute collector switchover at that time and local counters reconcile to every received record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore review",
+        "After the reading room booking service was restored, the same intruder resumed changing bookings through a retained session."
+      ],
+      [
+        "Lessons register",
+        "The prior incident review required session revocation before reopening and the recovery checklist records that step as skipped."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch audit",
+        "The confirmed intruder's session fetched restricted borrower addresses from Elm and River branches."
+      ],
+      [
+        "Query ledger",
+        "The same session also copied 219 records from Hill, expanding the incident to three branches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory review",
+        "A digitization station held executable memory outside the installed program files while processing a newspaper reel."
+      ],
+      [
+        "Lab record",
+        "The approved optical recognition engine generates these pages at runtime and a clean reference run produced identical code and call stacks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intel bulletin",
+        "A watchlist names an address associated with counterfeit book renewal notices last winter."
+      ],
+      [
+        "Registry",
+        "The address was reassigned in May to the city's approved audiobook service and the current certificate and signed service notice match that assignment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert queue",
+        "A priority alert groups four rejected print releases at the children's desk under one card number."
+      ],
+      [
+        "Print desk",
+        "The card reader and manual entry panel share that identifier in the alert and the underlying attempts expired before review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build ledger",
+        "The library catalog image acquired a new signing identity during the Sunday release."
+      ],
+      [
+        "Trust register",
+        "The city approved that rotation and the image digest matches the independently reproduced release from reviewed source."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hunt notebook",
+        "A search for periodic outbound connections found a nightly pulse from the archive room every 45 minutes."
+      ],
+      [
+        "Asset register",
+        "Two microfilm scanners and a staff workstation share the recorded address and no device records survive for those nights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch register",
+        "A vendor bulletin covers two releases of the self checkout controller used in city branches."
+      ],
+      [
+        "Inventory",
+        "The West branch lists the product family alone and its last version report predates a controller replacement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access audit",
+        "A circulation assistant account granted itself director privileges and downloaded the restricted personnel register."
+      ],
+      [
+        "Personnel office",
+        "The assistant was on leave, denies using the account and has no authority to approve role changes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response log",
+        "The duty officer requested isolation of a public internet terminal following a suspicious download."
+      ],
+      [
+        "Console",
+        "The command remains queued and the terminal has sent neither an acknowledgement nor a connectivity report since the request."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "The sealed disk image from the mayoral papers kiosk differs from the copy returned by the examiner."
+      ],
+      [
+        "Custody log",
+        "Video and signed access records show an unassigned contractor replacing the evidence drive after sealing and removing its original tag."
+      ]
+    ],
+    "gaps": []
+  }
+]

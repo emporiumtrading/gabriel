@@ -1,0 +1,3 @@
+{"started": 12, "batch": "bef2a93603c3fa8a68374503754c3d1c69446f17dbb4d36fc2df64d09b4436c1", "original": "dcd428284eaeb030d1ebe74c0b09cf586cc90d4faa7a8208131ea3f8725ed0d0"}
+{"lead": "identity_access", "peer": "threat_intelligence", "votes": [["escalate", 1], ["escalate", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "witnessed_misuse", "decision": "escalate"}
+{"lead": "identity_access", "peer": "threat_intelligence", "decision": "escalate", "disputed": false}

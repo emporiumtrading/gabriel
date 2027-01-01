@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Gauge card transfer sheet",
+        "The evidence copy of the disputed pier recording passed from the duty surveyor to the archive clerk under the seal number recorded on the quay."
+      ],
+      [
+        "Archive intake comparison",
+        "The clerk verified the copy against the acquisition digest. The apparent extra copy is the sealed retention duplicate required by the harbour records schedule, with a matching transfer receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule acceptance worksheet",
+        "A proposed tide-rate detector fired twice on the same archived spring-tide trace when the test runner played it back at two sampling intervals. The acceptance worksheet calls for a firing on each replay."
+      ],
+      [
+        "Control-room rule registry",
+        "Both firings carried the registered fixture identifier. The control-room registry shows the candidate rule ran only in the scheduled acceptance job."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harbour publication historian",
+        "Between the first and second pilot launches, the public feed for North Sill carried depth figures that had been replaced after receipt. Both neighbouring feeds retained the figures received from their gauges."
+      ],
+      [
+        "Duty surveyor's reconciliation",
+        "The surveyor matched every North Sill substitution to a write outside the authorised corrections register. Two pilot tablets displayed the substituted figures during that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Coastal exchange bulletin",
+        "The address receiving an instrument heartbeat appeared on a circulated list of suspect weather relays. The listing identified the previous network tenant and expired before this watch."
+      ],
+      [
+        "Hydrographic exchange registry",
+        "The exchange confirmed its current relay lease and matched the captured heartbeat to the scheduled inter-port feed check for that buoy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm desk disposition history",
+        "The desk had dismissed a raised-water warning as a repeat. That disposition actually silenced three later alarms for separate berths, each requiring its own acknowledgement."
+      ],
+      [
+        "Duty supervisor review",
+        "Two independent gauges confirmed the alarm conditions. An unapproved suppression entry kept all three warnings off the operator board until the supervisor restored them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Post-restoration acceptance run",
+        "During the first live watch after the rebuild, the restored tide service again published a changed datum for East Stair. The independent staff gauge and both survey benchmarks agreed on the original datum."
+      ],
+      [
+        "Rebuild sign-off review",
+        "The replacement service had reloaded the same unauthorised datum correction from its recovery copy. The harbourmaster withdrew the new tables from service a second time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Survey workstation behaviour history",
+        "On three night watches a process outside the approved survey workload read the restricted berth soundings just after the hydrographer signed out."
+      ],
+      [
+        "Custodian's transfer review",
+        "Independent transfer receipts match the files read by that process to deliveries at a private recipient. The custodian confirmed that none of the three deliveries was authorised."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident command change ledger",
+        "The duty commander approved isolation of the spare wave receiver for the documented switchover exercise at slack tide. The order specifies the receiver and its return time."
+      ],
+      [
+        "Pilot station handover record",
+        "The pilot station observed the planned handover to the paired receiver and the spare's reconnection under the same order. The live channel delivered every scheduled reading."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "West Reach collection ledger",
+        "No health reports from the pressure gauge reached the collector during the fog watch. Reports resumed before the engineer boarded."
+      ],
+      [
+        "Instrument maintenance book",
+        "The local recorder rolled over before collection. The shore receiver kept no acknowledgements from that watch, leaving the last successful handoff unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Manufacturer service circular",
+        "The supplier assigned an urgent repair to one revision of the harbour radar gateway. The enclosure label covers both the affected and unaffected revisions."
+      ],
+      [
+        "Quayside asset inventory",
+        "The fitted board's revision and last service date are blank in the asset record. The procurement receipt identifies only the shared enclosure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted gauge software inventory",
+        "The package installed on the hosted tide-chart workers differed from the release approved by the hydrographic maintainer. The discrepancy appeared on every worker that received the overnight component refresh."
+      ],
+      [
+        "Harbour publishing acceptance record",
+        "Those workers inserted a false shoaling notice into delivered charts. The maintainer rejected the installed package and reproduced the false notice from that component in its acceptance record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Port identity register",
+        "The temporary sounding-team account belonged to the named relief surveyor for the full spring-tide shift. Its instrument-reading entitlement was approved and set to expire with the shift."
+      ],
+      [
+        "Watch access reconciliation",
+        "The recorded sign-in used that surveyor's assigned factor at the designated pier terminal. The session performed the scheduled read and closed before the entitlement expired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Buoy controller crash inventory",
+        "A short-lived region in a decoder's memory appeared in the crash summary. Only its length and allocation time survived."
+      ],
+      [
+        "Instrument laboratory intake",
+        "The controller had restarted before a memory image was collected. The laboratory received neither the region's contents nor a matching decoder specimen."
+      ]
+    ],
+    "gaps": []
+  }
+]

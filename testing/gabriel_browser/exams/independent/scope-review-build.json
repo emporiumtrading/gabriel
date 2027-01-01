@@ -1,0 +1,23 @@
+{
+  "compiler": "Apple Swift version 6.2.3 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)\nTarget: arm64-apple-macosx28.0",
+  "utilities": [
+    {
+      "source": "gabriel_permission_reviewer.swift",
+      "source_sha256": "7582dab6d294cf7eda4eee0103614054f1256194e8d7ed8e1c0c2171caebfb68",
+      "binary": "permission_reviewer128",
+      "binary_sha256": "7aaf3718b2182370816ebeb080ad1f943c6e4262adeaa138e1056f77b4ab748b"
+    },
+    {
+      "source": "gabriel_enforcement_reviewer.swift",
+      "source_sha256": "5f4f5d7cea03173518a762e2988ea7eaf8fb08c3812650bcd3efc4f695eada41",
+      "binary": "enforcement130",
+      "binary_sha256": "715e02ea2396fa6430e60e189154f7fb6522ef28f2a145114729b31d417146ce"
+    },
+    {
+      "source": "gabriel_on_device.swift",
+      "source_sha256": "0194da7d1c19e1e132bc32d2af5c7fd313cb7cb8bcf162058fa5aebd44e5d3c8",
+      "binary": "route128",
+      "binary_sha256": "a9bd7992de8e64a06afd44c1a260db31ffe253527d9b039d052c6aad55141a7f"
+    }
+  ]
+}

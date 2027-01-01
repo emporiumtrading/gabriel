@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Service map",
+        "Only branch offices B14 and B22 lost access to the quotation service between 13:15Z and 13:25Z."
+      ],
+      [
+        "Change control",
+        "The authorized regional cutover identified both branches and matched the ten-minute interruption exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity dashboard",
+        "The disaster recovery portal initially displayed policies marked inactive during startup."
+      ],
+      [
+        "Exercise results",
+        "The approved historical restore used closed accounts and the final replay matched every signed current policy status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector dashboard",
+        "Daily authentication event totals fell by half after the regional broker feed moved to collector K9."
+      ],
+      [
+        "Reconciliation job",
+        "Approved deduplication change C28 removed mirrored copies and every unique source event ID remained present."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process monitor",
+        "The appeals desktop launched a concealed recorder exclusively while staff opened medical records."
+      ],
+      [
+        "Insider investigation",
+        "A contractor admitted planting the recorder and selling the captured patient images."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance advisory",
+        "The fictional RateBench agent requires a repair on releases below 8.14 in the extended channel."
+      ],
+      [
+        "Device catalogue",
+        "The 34 flagged laptops report only product=RateBench with unknown channel and build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SOC timeline",
+        "A settlement warning was downgraded from critical to low and linked to a closed case."
+      ],
+      [
+        "Ticket export",
+        "The parent case is unavailable and both the downgrade reason and exception owner fields are empty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory inspection",
+        "A private executable block in the adjuster's photo editor had no matching module on disk."
+      ],
+      [
+        "Controlled comparison",
+        "The signed image decoder generated identical bytes while rendering the reference accident photo on a clean machine."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations ticket",
+        "The team proposed blocking a relay after an unexplained increase in outbound policy attachments."
+      ],
+      [
+        "Service registry",
+        "Records conflict on whether that relay also carries emergency assistance requests and no alternate path is listed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection repository",
+        "An insider admitted changing the bulk export threshold to conceal theft of medical claims."
+      ],
+      [
+        "Replay report",
+        "The previous rule caught all eight verified theft events and the tampered revision detected none."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence repository",
+        "The signed custody history for the broker's laptop lost three transfer entries under vault session V437."
+      ],
+      [
+        "Independent audit",
+        "The examiner admitted deleting those entries to conceal unauthorized removal of the original drive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Deployment attestation",
+        "The quote service deployed a counterfeit pricing library from its internal dependency mirror."
+      ],
+      [
+        "Vendor investigation",
+        "Intruders substituted the library and used it to divert customer applications to a competing broker."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud bulletin",
+        "A partner insurer traced fake settlement links to a shared hosting address last month."
+      ],
+      [
+        "Proxy summary",
+        "The local request shows that address among 240 tenants with hostname and certificate fields unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "An external auditor received temporary read access to the catastrophe reserve workspace."
+      ],
+      [
+        "Approval record",
+        "The signed review mandate specified that exact group and automatic revocation completed at the agreed deadline."
+      ]
+    ],
+    "gaps": []
+  }
+]

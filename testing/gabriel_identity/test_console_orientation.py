@@ -170,3 +170,96 @@ def test_generated_layout_changes_preserve_review_boundary(labels):
     for row in (a, b):
         assert not row['navigation_granted'] and not row['external_actions_authorized']
         assert row['status'] == 'analyst_review_required'
+
+
+def test_automatic_scope_filters_before_limit_and_diversifies_modules():
+    root="https://console.example.org"
+    links=[root+"/unlisted-"+str(i) for i in range(24)]
+    links += [root+"/alerts?view=all",root+"/settings","https://other.invalid/events"]
+    links += [root+"/app/list"+str(i)+"/alerts" for i in range(24)]
+    links += [root+"/backups",root+"/exposure",root+"/cloud"]
+    snapshot=visible(*links)
+    automatic=orient(snapshot,case_id=str(uuid4()),evidence_id=str(uuid4()),
+                     evidence_digest="b"*64,source_url=root+"/home",automatic=True)
+    assert automatic["observed_link_count"]==len(links)
+    elected=automatic["read_only_candidates"]
+    assert len(elected)==20
+    assert elected[:4]==[root+"/app/list0/alerts",*links[-3:]]
+    assert set(elected)<=set(links[27:])
+    assert not automatic["navigation_granted"]
+    assert review(snapshot)["read_only_candidates"]==links[:20]
+
+
+def automatic(snapshot):
+    return orient(
+        snapshot,
+        case_id=str(uuid4()),
+        evidence_id=str(uuid4()),
+        evidence_digest="a" * 64,
+        source_url="https://console.example.org/home",
+        automatic=True,
+    )
+
+
+def test_label_inference_only_prioritizes_admitted_views():
+    from gabriel.identity.local_investigation import hinted_role
+
+    origin = "https://console.example.org"
+    links = [origin + "/docs/view-" + str(i) for i in range(25)]
+    unsafe = [
+        origin + "/delete",
+        origin + "/unknown",
+        origin + "/docs/export-file",
+        "https://else.invalid/metrics",
+    ]
+    snapshot = visible(*links, *unsafe)
+    snapshot["link_roles"] = [None] * 24 + ["identity_access"] * 5
+    result = automatic(snapshot)
+    assert result["candidate_roles"] == {links[-1]: "identity_access"}
+    assert result["read_only_candidates"] == [links[-1], *links[:19]]
+    assert not result["navigation_granted"]
+    assert (
+        hinted_role(origin + "/audit", {origin + "/audit": "alert_triage"})
+        == "identity_access"
+    )
+    with pytest.raises(InvalidConsoleOrientation):
+        review(snapshot)
+
+
+@pytest.mark.parametrize(
+    "hints",
+    [
+        [],
+        ["unknown"],
+        ["identity_access", None],
+        [True],
+        [[]],
+        None,
+        {"text": "raw label"},
+    ],
+)
+def test_invalid_label_projection_fails_closed(hints):
+    with pytest.raises(InvalidConsoleOrientation):
+        automatic(
+            dict(visible("https://console.example.org/details"), link_roles=hints)
+        )
+
+
+def test_disagreement_between_visible_labels_abstains():
+    from gabriel.identity.local_investigation import observed_role
+    from hashlib import sha256
+
+    link = "https://console.example.org/details"
+    data = automatic(
+        dict(visible(link, link), link_roles=["identity_access", "alert_triage"])
+    )
+    assert data["candidate_roles"] == {}
+    digest = sha256(link.encode()).digest()
+    samples = [
+        dict(tab="one", candidates={digest: "identity_access"}),
+        dict(tab="two", candidates={digest: "alert_triage"}),
+    ]
+    assert observed_role(link, "one", samples) == "identity_access"
+    samples.append(dict(tab="one", candidates={digest: "alert_triage"}))
+    assert observed_role(link, "one", samples) is None
+    assert observed_role(link, "two", samples) == "alert_triage"

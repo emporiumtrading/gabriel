@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "20:06",
+        "A vendor patch bulletin references the version of a component in the image catalog."
+      ],
+      [
+        "20:48",
+        "The product edition and patch status are missing from the catalog."
+      ]
+    ],
+    "gaps": [
+      "Installed edition unknown"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A network isolation action cut off a regional clinic."
+      ],
+      [
+        "20:48",
+        "The medical director verified the unauthorized isolation caused an outage of patient scheduling."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "Log delivery paused on a remote sensor overnight."
+      ],
+      [
+        "20:48",
+        "The collector owner verified the pause matched a scheduled upgrade and every buffered message arrived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A database restore finished before the recovery verification step."
+      ],
+      [
+        "20:48",
+        "Service owners cannot locate the reconciliation results."
+      ]
+    ],
+    "gaps": [
+      "No acceptance signoff"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "Unauthorized modifications affected several sites in the same district."
+      ],
+      [
+        "20:48",
+        "The sites confirmed that one unapproved batch erased their shipment records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A supplier attributed a reputation change to a new campaign."
+      ],
+      [
+        "20:48",
+        "The external source omitted the indicator list."
+      ]
+    ],
+    "gaps": [
+      "No corroboration"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A memory analysis tool reported a potentially suspicious binary."
+      ],
+      [
+        "20:48",
+        "Its digest and signer matched a verified approved accessibility application on the device."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A login was followed by a change to privileged account membership."
+      ],
+      [
+        "20:48",
+        "The account owner denied authorizing the elevation that exposed private correspondence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "An unusual process wrote to the warehouse catalog after hours."
+      ],
+      [
+        "20:48",
+        "The warehouse owner confirmed the unauthorized writes corrupted pricing data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A new dependency appeared in a build pipeline after a package update."
+      ],
+      [
+        "20:48",
+        "The package signature and build manifest exactly matched the authorized release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "Two forensic collection receipts arrived for the same device."
+      ],
+      [
+        "20:48",
+        "The evidence custodian verified that both matched the approved original and its documented preservation copy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "Two severity alerts with the same title entered the queue."
+      ],
+      [
+        "20:48",
+        "The source omitted the identifiers needed to distinguish duplicates."
+      ]
+    ],
+    "gaps": [
+      "Incident keys missing"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "20:06",
+        "A rule regression fixture produced an unexpected number of matches."
+      ],
+      [
+        "20:48",
+        "The validation team has no specification of the expected threshold."
+      ]
+    ],
+    "gaps": [
+      "Baseline unavailable"
+    ]
+  }
+]

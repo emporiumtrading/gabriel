@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "11:02",
+        "A payroll operator registered a login factor on the chief accountant's profile."
+      ],
+      [
+        "12:15",
+        "The accountant denied approval. A signed settlement record confirms the new session sent funds to an unknown recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A regional relay's event stream has an empty interval."
+      ],
+      [
+        "12:15",
+        "The source clock and delivery journal are unavailable for comparison."
+      ]
+    ],
+    "gaps": [
+      "Source record unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "Duplicate critical notifications arrived on the overnight pager."
+      ],
+      [
+        "12:15",
+        "The duty officer confirmed that every identifier matches the approved quarterly fire drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A service deployment changed the destination of client invoices."
+      ],
+      [
+        "12:15",
+        "An unrelated organization verified receipt of private invoices. The service owner denied authorizing the change."
+      ]
+    ],
+    "gaps": [
+      "Detailed start time unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "Two departments share a similar label in the incident timeline."
+      ],
+      [
+        "12:15",
+        "Original asset keys and timestamps are missing. The current record cannot establish overlap."
+      ]
+    ],
+    "gaps": [
+      "Source record unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A restored training database contains last year's benefit rates."
+      ],
+      [
+        "12:15",
+        "The restore point and validation checklist match the authorized historical exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A temporary quarantine interrupted medical appointment reminders."
+      ],
+      [
+        "12:15",
+        "The shift lead denied granting permission. Two independent delivery records confirm the cancellation of all reminders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A filter update reduced a correlation engine's alert count."
+      ],
+      [
+        "12:15",
+        "The signed test results match the approved duplicate suppression policy and verify retention of all unique positives."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A desktop binary is mentioned in a memory inspection note."
+      ],
+      [
+        "12:15",
+        "The laboratory has neither the sample nor the original capture."
+      ]
+    ],
+    "gaps": [
+      "Source record unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A campus address appears in a commercial reputation service."
+      ],
+      [
+        "12:15",
+        "The publisher confirmed a mistaken listing and a signed correction matches the current campus assignment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A custodian found the archive seal on a forensic drive broken."
+      ],
+      [
+        "12:15",
+        "Independent footage and a forged checkout slip document the unauthorized removal of the original media."
+      ]
+    ],
+    "gaps": [
+      "Detailed start time unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "An unusual background task copied private research journals after hours."
+      ],
+      [
+        "12:15",
+        "The journals were published on a personal site. The editor confirmed disclosure without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:02",
+        "A vendor bulletin affects some versions of a dispatch package."
+      ],
+      [
+        "12:15",
+        "The local component inventory and patch report are missing."
+      ]
+    ],
+    "gaps": [
+      "Source record unavailable"
+    ]
+  }
+]

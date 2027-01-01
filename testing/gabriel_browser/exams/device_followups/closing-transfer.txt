@@ -1,0 +1,11 @@
+['account_activity'] investigate ['investigate', 'investigate', 'investigate'] True
+[] insufficient_evidence ['insufficient_evidence', 'insufficient_evidence', 'insufficient_evidence'] True
+['program_with_counter', 'account_activity'] prompt_review ['prompt_review', 'prompt_review', 'prompt_review'] True
+['account_activity', 'connection_counter'] investigate ['investigate', 'investigate', 'investigate'] True
+['account_activity', 'program_activity'] investigate ['investigate', 'investigate', 'investigate'] True
+['program_activity', 'connection_counter'] investigate ['investigate', 'investigate', 'investigate'] True
+['shared_counter'] investigate ['investigate', 'investigate', 'investigate'] True
+['account_activity', 'program_activity', 'shared_counter'] investigate ['investigate', 'investigate', 'investigate'] True
+[] insufficient_evidence ['insufficient_evidence', 'insufficient_evidence', 'insufficient_evidence'] True
+['program_with_counter'] prompt_review ['prompt_review', 'prompt_review', 'prompt_review'] True
+10 of 10

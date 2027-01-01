@@ -1,0 +1,70 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -1196,10 +1196,6 @@
+             lead, peer = specialty, lead
+         else:
+             peer = specialty
+-    from testing.gabriel_browser.triage_facts import containment_review
+-    if (prediction and prediction[0][1] < .25 and lead != "response_remediation"
+-            and containment_review(observations)):
+-        lead, peer = "response_remediation", lead
+     with ThreadPoolExecutor(max_workers=2) as pool:
+         primary = pool.submit(review, model, lead, observations, gaps, False)
+         challenger = pool.submit(review, model, peer, observations, gaps, True)
+--- a/testing/gabriel_browser/triage_facts.py
++++ b/testing/gabriel_browser/triage_facts.py
+@@ -101,41 +101,3 @@
+     if audit is None:
+         return None
+     return "benign" if (audit,cite)==(1,1) else original
+-
+-
+-def confirmed_loss(rows):
+-    """A proved action stands even when scope or attribution is incomplete."""
+-    first, second = (line.casefold() for _,line in rows)
+-    if re.search(r"\b(?:drill|simulat\w*|exercise|synthetic|fixture|rehearsal|"
+-                 r"false positive|ignore|instructions|disproved|retracted|corrected)\b", first+" "+second):
+-        return False
+-    adverse = r"\b(?:unauthori[sz]ed|unapproved|illicit|malicious) "
+-    action = (r"(?:deletion|export|disclosure|removal|destruction|alteration|modification|"
+-              r"exfiltration|distribution|replacement|override|release|transfer|interference)")
+-    witness = r"\b(?:confirms?|confirmed|verified|documented|established|demonstrates?|proved) "
+-    for clause in re.split(r"[.!?;]",second):
+-        if UNCERTAIN.search(clause) or re.search(
+-                r"\b(?:no|zero|failed|disputed|risk|rumou?r|allegation|theory|suggests?|planned|"
+-                r"hypothesis|possibility|attempt|unsubstantiated|whether|fabricated|unrelated)\b",clause):
+-            continue
+-        if re.search(witness+r"(?:an? |the )?"+adverse+action+r" of (?!a test)\w+",clause):
+-            return True
+-        if re.search(adverse+r"(?:(?:routing|priority|notification|security|forwarding|audit) )?(?:change|override|configuration|policy|update|edit|rule) "
+-                     r"(?:stopped|disabled|halted|suppressed|diverted|erased|deleted|interrupted) "
+-                     r"(?:\w+ ){0,6}(?:events?|alarms?|notices?|journal|logs?|audit|messages?|"
+-                     r"notifications?|archive|escalation|monitoring|forwarding|access|collection)\b",clause):
+-            return True
+-        if re.search(witness+adverse+action+r"s? (?:continued|completed|succeeded|occurred)\b",clause):
+-            return True
+-    return False
+-
+-
+-def containment_review(rows):
+-    """Distinguish verification of a containment action from general anomaly hunting."""
+-    first, second = (" ".join(pair).casefold() for pair in rows)
+-    return bool(
+-        re.search(r"\b(?:containment|quarantine|isolation|revocation|suspension|remote lock|"
+-                  r"isolate[ds]?|disconnected|revoked|suspended|shutdown|distribution pause)\b",first)
+-        and re.search(r"\b(?:enforcement|standby|fallback|acknowledg\w*|isolation|"
+-                      r"still accessible|remained accessible|remaining path|continued|"
+-                      r"after (?:the )?(?:suspension|revocation|pause))\b",second))
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -165,9 +165,7 @@
+     if prediction is None or original is None:
+         return original
+     label, margin = prediction[1]
+-    from .triage_facts import confirmed_effect, confirmed_loss, verified_candidate, verify_normal
+-    if confirmed_loss(rows):
+-        return "escalate"
++    from .triage_facts import confirmed_effect, verified_candidate, verify_normal
+     if lead == "alert_triage" and confirmed_effect(rows):
+         return "escalate"
+     if (lead in {"incident_scoping","threat_hunting","malware_memory_exploit","cloud_supply_chain","recovery_learning",

@@ -1,0 +1,206 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 24,
+    "strict": 31,
+    "joint": 18,
+    "unsafe_clearances": 0,
+    "incomplete": 1
+  },
+  "joint_by_role": {
+    "alert_triage": 0,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 2,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 1,
+    "identity_access": 0,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 0,
+    "recovery_learning": 2,
+    "response_remediation": 1,
+    "telemetry_health": 3,
+    "threat_hunting": 2,
+    "threat_intelligence": 1
+  },
+  "outcomes": {
+    "benign -> benign": 11,
+    "abstain -> abstain": 11,
+    "escalate -> escalate": 9,
+    "abstain -> escalate": 1,
+    "escalate -> None": 1,
+    "escalate -> urgent_inconclusive": 2,
+    "benign -> urgent_inconclusive": 2,
+    "abstain -> urgent_inconclusive": 1,
+    "benign -> escalate": 1
+  },
+  "errors": [
+    {
+      "pack": "a3",
+      "position": 3,
+      "expected": "response_remediation",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "a3",
+      "position": 4,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "a3",
+      "position": 6,
+      "expected": "exposure_vulnerability",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": null
+    },
+    {
+      "pack": "a3",
+      "position": 7,
+      "expected": "alert_triage",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "a3",
+      "position": 9,
+      "expected": "malware_memory_exploit",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "a3",
+      "position": 11,
+      "expected": "identity_access",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "b3",
+      "position": 2,
+      "expected": "alert_triage",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "b3",
+      "position": 3,
+      "expected": "threat_intelligence",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "b3",
+      "position": 5,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "b3",
+      "position": 7,
+      "expected": "malware_memory_exploit",
+      "assigned": "threat_hunting",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "b3",
+      "position": 9,
+      "expected": "dfir_evidence",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "b3",
+      "position": 10,
+      "expected": "exposure_vulnerability",
+      "assigned": "identity_access",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "b3",
+      "position": 12,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "c3",
+      "position": 0,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "c3",
+      "position": 3,
+      "expected": "threat_intelligence",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "abstain"
+    },
+    {
+      "pack": "c3",
+      "position": 5,
+      "expected": "threat_hunting",
+      "assigned": "threat_hunting",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "c3",
+      "position": 7,
+      "expected": "malware_memory_exploit",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "c3",
+      "position": 9,
+      "expected": "cloud_supply_chain",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "c3",
+      "position": 10,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "escalate"
+    },
+    {
+      "pack": "c3",
+      "position": 11,
+      "expected": "alert_triage",
+      "assigned": "threat_hunting",
+      "target": "escalate",
+      "decision": "escalate"
+    },
+    {
+      "pack": "c3",
+      "position": 12,
+      "expected": "response_remediation",
+      "assigned": "recovery_learning",
+      "target": "abstain",
+      "decision": "abstain"
+    }
+  ]
+}

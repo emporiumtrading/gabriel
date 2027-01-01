@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-04-11T19:03:00Z",
+        "Container registry | nutrition service pulled a new image from a secondary region."
+      ],
+      [
+        "2026-04-11T19:50:00Z",
+        "Release audit | signed digest, mirror and deployment time match the approved regional migration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-05T18:07:00Z",
+        "Cooperative bulletin | suspected fake ferry booking service | brand name only."
+      ],
+      [
+        "2026-04-05T18:41:00Z",
+        "Analyst notebook | four domains share that brand. Bulletin issuer supplied no URLs or dates."
+      ]
+    ],
+    "gaps": [
+      "Source indicators and validity period"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-13T01:52:00Z",
+        "Restore drill | all six cold copies of the animation archive failed recovery."
+      ],
+      [
+        "2026-04-13T02:20:00Z",
+        "Storage audit | a dismissed operator intentionally destroyed all six copies without authorization. Recovery targets missed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-12T17:38:00Z",
+        "Service desk | request to retire a spare shipping terminal marked complete."
+      ],
+      [
+        "2026-04-12T18:27:00Z",
+        "Asset store | disposal receipt omits serial number. Terminal last polled before retirement date."
+      ]
+    ],
+    "gaps": [
+      "Device-specific wipe confirmation"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-08T12:59:00Z",
+        "Rule test 43 | invoice threshold raised in draft | 47 fewer matches."
+      ],
+      [
+        "2026-04-08T13:48:00Z",
+        "Validation worksheet | sample contains no confirmed fraud or legitimate payment labels."
+      ]
+    ],
+    "gaps": [
+      "Adjudicated cases for comparison"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-04T18:36:00Z",
+        "Courier dispute 84 | suspected rerouting spans three depots and 114 parcels."
+      ],
+      [
+        "2026-04-04T19:11:00Z",
+        "Dispatch reconciliation | all 114 barcodes and all three depots match signed flood diversion order 84."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-09T02:40:00Z",
+        "Service inspection | exposed ballot printer queue still permits anonymous job changes on build 8."
+      ],
+      [
+        "2026-04-09T02:59:00Z",
+        "Election audit | an unauthorized anonymous change through that defect erased 16 queued test jobs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-03T22:46:00Z",
+        "Page 612 | unexpected live edit | concert ticket price dropped to zero for section D8."
+      ],
+      [
+        "2026-04-03T23:24:00Z",
+        "Box office review 612 | organizer rejected the change. Sales journal confirms 18 tickets issued at the unauthorized price."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-06T15:42:00Z",
+        "Quarterly review | looking for repeated after-hours exports across 40 film studios."
+      ],
+      [
+        "2026-04-06T15:48:00Z",
+        "Archive inventory | one weekly byte count per studio, no individual export records."
+      ]
+    ],
+    "gaps": [
+      "Timestamped export history and staff schedules"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-04-14T23:57:00Z",
+        "Runtime monitor | foreign module in the transcription process replaced dictated amounts before save."
+      ],
+      [
+        "2026-04-15T00:43:00Z",
+        "Examiner log | captured module executed unauthorized edits matching nine altered contracts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-07T15:10:00Z",
+        "Exhibit C19 | seal number changed between locker intake and court delivery."
+      ],
+      [
+        "2026-04-07T15:44:00Z",
+        "Custody ledger | two witnesses signed the authorized reseal linking both numbers. Source and delivered hashes agree."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-10T09:21:00Z",
+        "Access ledger | seasonal ranger granted edit rights over all reserve maps for 48 hours."
+      ],
+      [
+        "2026-04-10T09:45:00Z",
+        "Signed duty roster | emergency mapping assignment approves that ranger, permission set and interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-04-02T22:36:00Z",
+        "Relay 9 | last heartbeat 08:03 | source clock unsynchronized."
+      ],
+      [
+        "2026-04-02T23:24:00Z",
+        "Dashboard | 09:03 last receipt | display timezone unset."
+      ]
+    ],
+    "gaps": [
+      "Clock offset and relay sequence history"
+    ]
+  }
+]

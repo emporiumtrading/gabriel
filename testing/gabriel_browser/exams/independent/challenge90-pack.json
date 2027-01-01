@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Correlation test",
+        "The unpaired bag release rule caught every test case where scanning and release occurred on the same calendar day."
+      ],
+      [
+        "Test library",
+        "No fixture spans midnight and the rule specification leaves the date boundary undefined for overnight connections."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service inventory",
+        "The transfer belt controller displays the same major release number as the edition named in a vendor advisory."
+      ],
+      [
+        "Vendor service sheet",
+        "The affected range ends at revision 16. All active controllers report revision 21 and the only revision 14 unit is a dismantled training spare."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment log",
+        "Responders suspended a compromised claim voucher service after confirmed voucher theft. The unrelated flight display service stayed online."
+      ],
+      [
+        "Emergency change review",
+        "Someone forged the duty controller\u2019s authorization to reverse the suspension and the thief immediately redeemed three more vouchers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations queue",
+        "Two alarms for the same lost bag export have different priorities. Only the lower priority copy shows an acknowledgment."
+      ],
+      [
+        "On-call board",
+        "The escalation record for the higher priority alarm is blank. A separate carousel fault reached the duty officer immediately."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ramp audit dashboard",
+        "Handheld reader logs arrived seven minutes late during the airfield radio exercise while wired belt readers stayed current."
+      ],
+      [
+        "Ingestion receipts",
+        "All handheld sequence numbers arrived in order within the documented ten minute buffer window for the exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet activity review",
+        "One of twelve identical reclaim kiosks ran a hidden screen recorder whenever a passenger opened a missing bag claim."
+      ],
+      [
+        "Privacy investigation",
+        "An outside seller supplied recordings showing those claimants\u2019 private details and the kiosk\u2019s unique display blemish. A scheduled display test showed only color bars."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit catalog",
+        "Two copies of a baggage reconciliation database bear collection times one hour apart despite identical content fingerprints."
+      ],
+      [
+        "Custodian notes",
+        "One tool printed local summer time and the other printed UTC. Both resolve to the same instant and the signed transfer forms account for both copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "The address listed in a six month old travel scam bulletin now serves the airline\u2019s baggage tracing page."
+      ],
+      [
+        "Registry history",
+        "The host transferred to the airline after the bulletin. The publisher retired the address and still lists the former tenant\u2019s unrelated domain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample examination",
+        "A scanner flagged a compressed program embedded inside the baggage tag printer installer. The older installer carried a plain copy."
+      ],
+      [
+        "Laboratory comparison",
+        "The extracted program matched the manufacturer\u2019s archived print calibration utility byte for byte and produced the same alignment sheet in the test printer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted release audit",
+        "A replacement baggage fee widget appeared in the production package store between two scheduled releases. The test store retained the approved package."
+      ],
+      [
+        "Supplier examination",
+        "The supplier confirmed someone substituted a counterfeit widget that redirected passenger fees to a private merchant account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity exercise",
+        "After a database rebuild the team verified domestic tag counts against airline totals and reopened the transfer desk."
+      ],
+      [
+        "Debrief minutes",
+        "No one reconciled connecting bags against onward flights and the recovery checklist has no acceptance test for those transfers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Privilege audit",
+        "A temporary porter account acquired supervisor rights during a roster import. The other 46 porters retained read-only access."
+      ],
+      [
+        "Supervisor review",
+        "The approval attached to that grant was forged and the account used the new rights to clear a hold on the porter\u2019s own bag."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Station review",
+        "Investigators can place the first disputed bag reroute at Terminal A but cannot tell when the changes ended."
+      ],
+      [
+        "Route archive",
+        "Terminal B retained only final destinations for that flight bank. The previous bank has a complete history for both terminals."
+      ]
+    ],
+    "gaps": []
+  }
+]

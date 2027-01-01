@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Roaming exchange",
+        "A fraudulent settlement request uses the exact domain and signing fingerprint in a carrier consortium extortion bulletin."
+      ],
+      [
+        "Consortium update",
+        "Investigators verified the same criminal group still controls both and collected ransom payments through that domain this week."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Backbone controller",
+        "Change N318 withdrew the test voice gateway from both transit peers for eight minutes."
+      ],
+      [
+        "Operations record",
+        "The approved failover rehearsal specified both withdrawals and synthetic calls completed on the designated standby gateway."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Softphone crash dump",
+        "The client held a private executable page outside the listed audio libraries."
+      ],
+      [
+        "Debugger report",
+        "The dump contains only the page map and the codec also generates native instructions during calls."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Carrier inventory",
+        "The voicemail cluster advertises build family 11.6 and the supplier notice covers revisions through 11.6.9."
+      ],
+      [
+        "Maintenance feed",
+        "The active slot changed after service and only the standby slot reports its exact revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud queue",
+        "Override O91 demoted 46 high-priority SIM replacement alerts to informational and closed them without review."
+      ],
+      [
+        "Carrier inquiry",
+        "The dealer admitted creating O91 to conceal fraudulent replacements he sold to an accomplice."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Post-restore audit",
+        "Fraudulent international forwarding resumed on 74 lines immediately after the subscriber database rebuild."
+      ],
+      [
+        "Recovery review",
+        "The team confirmed the restore point contained the intruder's forwarding entries and acceptance tests had skipped them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Porting rule replay",
+        "The duplicate port request detector ignored 27 retransmissions bearing the same request UUID."
+      ],
+      [
+        "Control fixtures",
+        "The approved rule counts distinct UUIDs per number and every pair with separate UUIDs produced one match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Radio network collector",
+        "Cell group CG-82 shows received=0 for management audit records while call counters continue to advance."
+      ],
+      [
+        "Relay status",
+        "The collector reports last_ack=03:17Z and the base station buffer occupancy is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lawful records vault",
+        "Capture C57 lists two acquisition operators for a single read-only call record snapshot."
+      ],
+      [
+        "Signed witness log",
+        "The required dual-control procedure recorded one collector and one witness against the same verified source digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Device update registry",
+        "The hosted release channel distributed a modem package whose digest differs from the manufacturer's signed manifest."
+      ],
+      [
+        "Publisher inquiry",
+        "Investigators verified that an intruder substituted that package to steal subscriber data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Switch operations EDR",
+        "A route planner began spawning a graph export utility after every topology refresh on nine consoles."
+      ],
+      [
+        "Reference console",
+        "The approved fiber mapping extension reproduced that process ancestry and identical graph files on a clean install."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workforce directory",
+        "A field engineer retained access to the core provisioning console after moving to an outside contractor payroll."
+      ],
+      [
+        "Sponsor ledger",
+        "The contractor extension is pending review and the previous assignment has an open end date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Subscriber API",
+        "Correlation ID R251 spans two regional proxies before trace sampling drops to one percent."
+      ],
+      [
+        "Billing store",
+        "Three subscriber partitions recorded reads under the shared proxy account during that interval."
+      ]
+    ],
+    "gaps": []
+  }
+]

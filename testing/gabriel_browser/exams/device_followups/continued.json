@@ -1,0 +1,122 @@
+{
+  "interleaved": true,
+  "onward": [
+    [
+      "incident_scoping",
+      "incident_scoping"
+    ],
+    [
+      "incident_scoping",
+      "incident_scoping"
+    ],
+    [
+      "telemetry_health",
+      "telemetry_health"
+    ],
+    [
+      "telemetry_health",
+      "telemetry_health"
+    ],
+    [
+      "telemetry_health",
+      "telemetry_health"
+    ],
+    [
+      "identity_access",
+      "threat_hunting"
+    ],
+    [
+      "identity_access",
+      "identity_access"
+    ],
+    [
+      "identity_access",
+      "identity_access"
+    ],
+    [
+      "identity_access",
+      "threat_hunting"
+    ],
+    [
+      "identity_access",
+      "identity_access"
+    ],
+    [
+      "identity_access",
+      "identity_access"
+    ]
+  ],
+  "onward_visits": [
+    "events",
+    "timeline",
+    "monitoring",
+    "audit",
+    "cloud",
+    "alerts",
+    "detections",
+    "evidence",
+    "threats",
+    "backups",
+    "exposure",
+    "endpoints",
+    "dependencies",
+    "incidents"
+  ],
+  "onward_ever_cited": 11,
+  "onward_returned": 11,
+  "onward_cited": 11,
+  "onward_unavailable": 0,
+  "answers": 13,
+  "challenged": 13,
+  "unavailable": 0,
+  "alternative_domains": [
+    "dfir_evidence",
+    "identity_access",
+    "incident_scoping",
+    "telemetry_health"
+  ],
+  "alternative_returns": 13,
+  "alternative_cited": 13,
+  "independent_visits": [
+    "timeline",
+    "monitoring",
+    "audit",
+    "evidence",
+    "backups"
+  ],
+  "domains": 9,
+  "cross_role": 6,
+  "visits": [
+    "timeline",
+    "backups",
+    "cloud",
+    "evidence",
+    "audit",
+    "endpoints",
+    "threats",
+    "exposure",
+    "monitoring",
+    "incidents",
+    "dependencies",
+    "alerts",
+    "detections",
+    "events"
+  ],
+  "returned": 14,
+  "cited": 13,
+  "senders": [
+    "alert_triage",
+    "cloud_supply_chain",
+    "detection_engineering",
+    "dfir_evidence",
+    "exposure_vulnerability",
+    "identity_access",
+    "incident_scoping",
+    "malware_memory_exploit",
+    "recovery_learning",
+    "response_remediation",
+    "telemetry_health",
+    "threat_hunting",
+    "threat_intelligence"
+  ]
+}

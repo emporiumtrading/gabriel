@@ -1,0 +1,10 @@
+{
+  "cases": 12,
+  "outcomes": {
+    "benign -> gap": 4,
+    "attack -> gap": 4,
+    "gap -> gap": 4
+  },
+  "calls": 36,
+  "journal": "53b1b3c46a30789476994947afaab2e99423d47196ab297f20c64c280d523626"
+}

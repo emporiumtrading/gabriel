@@ -1,0 +1,174 @@
+{
+  "pages": {
+    "hunting": [
+      [
+        "Result",
+        "Event Type",
+        "TimeGenerated",
+        "Trace ID",
+        "AccountName",
+        "Computer"
+      ],
+      [
+        "Success",
+        "Process",
+        "2026-10-19T13:38:00Z",
+        "7495105ceb3e43a8961566f69e7ac587",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b"
+      ],
+      [
+        "Success",
+        "File",
+        "2026-10-19T13:39:00Z",
+        "7495105ceb3e43a8961566f69e7ac587",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b"
+      ],
+      [
+        "Success",
+        "Logon",
+        "2026-10-19T13:37:00Z",
+        "7495105ceb3e43a8961566f69e7ac587",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b"
+      ]
+    ],
+    "events": [
+      [
+        "AccountName",
+        "Trace ID",
+        "Operation ID",
+        "Computer",
+        "TimeGenerated",
+        "Result",
+        "Event Type"
+      ],
+      [
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "7495105ceb3e43a8961566f69e7ac587",
+        "9f51ef5e0b0d423a9425c95f50454fe8",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b",
+        "2026-10-19T13:40:00Z",
+        "Success",
+        "Network"
+      ]
+    ],
+    "audit": [
+      [
+        "Operation ID",
+        "Trace ID",
+        "Authorized",
+        "Result",
+        "AccountName",
+        "TimeGenerated",
+        "Event Type",
+        "Computer"
+      ],
+      [
+        "9f51ef5e0b0d423a9425c95f50454fe8",
+        "7495105ceb3e43a8961566f69e7ac587",
+        "Yes",
+        "Success",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "2026-10-19T13:40:00Z",
+        "Network",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b"
+      ]
+    ],
+    "incidents": [
+      [
+        "Destination ID",
+        "Origin host",
+        "Bytes",
+        "Record type",
+        "AccountName",
+        "Operation ID",
+        "Trace ID",
+        "Destination scope",
+        "Object ID",
+        "TimeGenerated",
+        "Transfer ID",
+        "Result"
+      ],
+      [
+        "b9f640eb8df0419ab6981e4d1baa9bea",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b",
+        "165875",
+        "sender",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "9f51ef5e0b0d423a9425c95f50454fe8",
+        "7495105ceb3e43a8961566f69e7ac587",
+        "external",
+        "bc76a01e00334f109a8f33f861efb25d",
+        "2026-10-19T13:40:00Z",
+        "dc011f53f9014029ba1dccbd4f882c41",
+        "sent"
+      ]
+    ],
+    "evidence": [
+      [
+        "Bytes",
+        "Result",
+        "Origin host",
+        "TimeGenerated",
+        "Transfer ID",
+        "Object ID",
+        "Destination scope",
+        "Destination ID",
+        "AccountName",
+        "Record type"
+      ],
+      [
+        "157683",
+        "received",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b",
+        "2026-10-19T13:42:00Z",
+        "dc011f53f9014029ba1dccbd4f882c41",
+        "bc76a01e00334f109a8f33f861efb25d",
+        "external",
+        "b9f640eb8df0419ab6981e4d1baa9bea",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "receiver"
+      ]
+    ],
+    "policies": [
+      [
+        "Destination scope",
+        "Bytes",
+        "Result",
+        "Transfer ID",
+        "Record type",
+        "AccountName",
+        "TimeGenerated",
+        "Destination ID",
+        "Object ID",
+        "Origin host"
+      ],
+      [
+        "external",
+        "0",
+        "denied",
+        "dc011f53f9014029ba1dccbd4f882c41",
+        "approval",
+        "2967305e6d4d4f3cb106ec7c4a02a587",
+        "2026-10-19T13:36:00Z",
+        "b9f640eb8df0419ab6981e4d1baa9bea",
+        "bc76a01e00334f109a8f33f861efb25d",
+        "8a4747bc0cc64a4eb0cfe7513fe4607b"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "disputed"
+  },
+  "platform": "Ochre Loom",
+  "labels": {
+    "hunting": "Endpoint trail",
+    "events": "Session index",
+    "audit": "Permission checks",
+    "incidents": "Dispatch log",
+    "evidence": "Intake totals",
+    "policies": "Consent archive"
+  }
+}

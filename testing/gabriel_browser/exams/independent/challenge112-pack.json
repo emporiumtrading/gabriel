@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "GatePetal containment proposal",
+        "Operators proposed isolating the frame registration controller during a maintenance break. The proposal remains pending and no isolation has occurred."
+      ],
+      [
+        "Transport engineer",
+        "The dependency map omits the tension regulator. Whether a standby controller can take over before disconnection has yet to be tested."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "BellReel duty queue",
+        "Six high severity notices arrived after the pager bridge restarted. Each carries the original event identifier, occurrence time and identical payload from a closed scanner drill."
+      ],
+      [
+        "Bridge reconciliation",
+        "The approved queue replay delivered exactly those six receipts. The originating alarm ledger records one drill event and no new occurrences."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "FlickerFen reputation bulletin",
+        "A regional campaign report lists the network address now advertised by the intertitle translation exchange. The report omits the observation date."
+      ],
+      [
+        "Hosting cooperative",
+        "Several tenants share the address. Historical tenant assignments and the campaign hostname are unavailable, leaving the indicator association unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "DustLark behavior survey",
+        "Across four retouch workstations the scratch removal process repeatedly launched an unfamiliar file mover after artists logged out. Normal overnight jobs launch only the render helper."
+      ],
+      [
+        "Studio transfer register",
+        "The mover delivered embargoed rushes to an outside recipient on each occasion. The studio confirmed these transfers and the use of the tool were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ChromaLoft deployment manifest",
+        "The hosted dye transfer worker shipped a replacement color library absent from the signed release inventory. Its storage policy now permits public retrieval of private reference prints."
+      ],
+      [
+        "Release authority",
+        "The publisher disowned the replacement component and the policy change. Independent cloud access records confirm anonymous downloads of two restricted prints."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Perforama rule specification",
+        "The export correlation rule requires a rights hold and a completed print transfer for the same reel. A cancelled transfer must produce zero matches."
+      ],
+      [
+        "Regression lab",
+        "The approved test set produced one match for the completed transfer under hold and none for the cancelled transfer or the unrelated reel. Each result matched the signed expectation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "EmulsionQuay volatile capture",
+        "The unknown module resident in the grain viewer copied unreleased frame buffers into a concealed archive. Memory analysis recovered the module and the archived images."
+      ],
+      [
+        "Isolated sample review",
+        "Independent examination reproduced the covert copying with marked test frames. The archive owner confirmed the module and all copying were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "MatteOrchard support advisory",
+        "Only early builds of the optical matte reader require the corrective patch. Later builds in the same release family include the fix."
+      ],
+      [
+        "Projector inventory",
+        "The restoration bench reports the release family alone. Its build tag is illegible and the maintenance ledger lacks a patch receipt."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "LanternWeft evidence intake",
+        "A second evidence bag number appeared on the forensic image of a tinting workstation. The signed custody ledger records a witnessed transfer into a replacement bag after the label tore."
+      ],
+      [
+        "Independent examiner",
+        "The examiner verified both seal numbers against the handoff receipt and recomputed the original acquisition digest successfully. Every custody interval is accounted for."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SilverThaw recovery record",
+        "After a disk failure the sound restoration service was rebuilt from the approved clean image and the optical tracks restored from the last verified snapshot."
+      ],
+      [
+        "Independent playback check",
+        "All recovered track digests matched the offline catalog. The archivist verified sync at every reel change and two full production cycles completed without recurrence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lumenleaf reel history",
+        "The first destructive edit struck the nitrate scan master at 04:11. By 04:24 the same job had overwritten both regional access copies. The sound archive retained its original tracks."
+      ],
+      [
+        "Preservation director",
+        "The director reviewed the three affected assets and confirmed all three overwrites were unauthorized. The entry point remains unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SprocketVale grant register",
+        "Both archive custodians approved conservator Tali Wen on enrolled console Fawn for temporary splice-map editor privileges on reel Juniper from 13:00 to 13:45 UTC on May 2."
+      ],
+      [
+        "Directory audit",
+        "Wen authenticated with the registered key on Fawn at 13:02, edited only Juniper splice marks and signed out at 13:37. Automatic revocation at 13:45 removed the grant and invalidated all remaining sessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bathglass scanner relay",
+        "The wet-gate sensor last acknowledged delivery before the rinse cycle. Its next heartbeat carries a fresh sequence counter."
+      ],
+      [
+        "Collector diagnostics",
+        "Neither the relay spool nor the collector receipt log survived the retention cutoff. The number of audit events generated between heartbeats is unknown."
+      ]
+    ],
+    "gaps": []
+  }
+]

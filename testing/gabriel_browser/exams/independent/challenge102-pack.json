@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "ShadeHarbor containment order",
+        "The incident commander authorized responder Lin to isolate only the west shade gateway from 14:00 to 14:20 after manual shade control was verified."
+      ],
+      [
+        "Independent switch and operator record",
+        "Lin isolated only the named gateway at 14:02 and restored connectivity at 14:18. The operator confirmed manual control throughout the interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trelliscope behavior review",
+        "Unlike every normal tray counting run, the counting process spawned a file transfer utility after each shift for three nights."
+      ],
+      [
+        "Independent transfer receipts",
+        "The utility delivered private breeder notebooks to an outside personal account on all three occasions. The breeding director confirmed the disclosures were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SproutDial maintenance notice",
+        "The supplier limits the controller defect to firmware builds before 8.4 in the heated bench series."
+      ],
+      [
+        "Nursery inventory",
+        "The heated bench controllers report only major version 8. Their patch receipts were archived without serial numbers, leaving the installed minor builds unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RootLedger restoration report",
+        "The recovery team rebuilt the seedling register from Sunday's sealed backup and replayed Monday's planting entries before reopening."
+      ],
+      [
+        "Nursery auditor",
+        "The auditor verified the approved restore point against the trusted baseline and reconciled every recovered tray assignment with independent paper records before signing off."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Personnel separation register",
+        "The nursery terminated the seasonal coordinator on Friday and withdrew all account privileges that afternoon without delegation or extension."
+      ],
+      [
+        "LeafRoster authentication audit",
+        "On Monday the former coordinator's individual account successfully signed in and granted itself permanent administrator access to the grower directory."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "CanopyKiln deployment attestation",
+        "The published greenhouse cloud image included a substituted nutrient reporting dependency absent from the signed component manifest."
+      ],
+      [
+        "Release authority review",
+        "The release board disowned the substitution and verified that the replacement published confidential nutrient formulas to a public bucket."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "MossVault evidence ledger",
+        "The examiner moved the irrigation console image from locker H to cold storage at noon. Acquisition and intake digests match."
+      ],
+      [
+        "Custodian's paper register",
+        "A countersigned transfer permit names that examiner, image seal and noon handoff. The receiving custodian recorded the intact seal and accepted custody at noon."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vinebell queue history",
+        "A dispatcher marked six distinct emergency alarms from separate propagation rooms as duplicates of a closed ticket, cancelling every page."
+      ],
+      [
+        "Duty supervisor",
+        "The supervisor confirmed six independent emergencies went unreported and repudiated the dispatcher's suppression of those alerts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dewloom collector",
+        "The mist controller audit feed shows an eleven minute interval without delivered events between two regular heartbeats."
+      ],
+      [
+        "Relay diagnostics",
+        "The relay keeps neither local queue history nor source event counts, so idle time and lost delivery look identical."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "PollenSlate volatile capture",
+        "An executable sample resident in the pollination kiosk's memory matched a confirmed destructive malware specimen byte for byte."
+      ],
+      [
+        "Independent forensic review",
+        "The examiner linked that running sample to the deletion of protected pollination histories. The records owner confirmed the deletions were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "PetalWatch bulletin",
+        "A regional campaign report lists an address shared by hundreds of hosted growers. The report omits the associated domain and observation date."
+      ],
+      [
+        "OrchidSpan destination summary",
+        "The greenhouse contacted that address once last season. Only the hosting provider is recorded, leaving the tenant and any overlap with the campaign unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "BloomLatch regression run",
+        "The revised correlation rule ignored two simulated vent overrides during the service window and matched the same pair immediately after it."
+      ],
+      [
+        "Safety team's approved test specification",
+        "The signed fixture table requires exactly those results for the service crew's test bench. A separate replay confirmed the exception never applied to a production bench."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Glassfern incident timeline",
+        "Two device names appeared in the affected equipment list during the east house cutover. The final event under MistCart precedes the first under FernCart by four seconds, both bearing chassis serial YR77."
+      ],
+      [
+        "Engineering change register",
+        "The signed work order authorized the east house technician to rename chassis YR77 from MistCart to FernCart at that minute. The technician's witnessed completion record identifies a single cart throughout."
+      ]
+    ],
+    "gaps": []
+  }
+]

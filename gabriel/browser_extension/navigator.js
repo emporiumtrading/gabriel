@@ -106,7 +106,61 @@ export function readOnlyURL(value) {
   return value;
 }
 
-export function inspectConsole() {
+export function inspectConsole(localReview=false) {
+  // Runs in an isolated document. Return closed role names only. Labels are
+  // untrusted routing clues, never evidence or navigation permissions.
+  const vocabulary = [
+    // Whole, visible list labels only. Never infer a URL or transmit the text.
+    ["telemetry_health", /^(?:monitoring|service health|collector gaps)$/],
+    ["alert_triage", /^(?:alerts|alert queue|alarm list)$/],
+    ["detection_engineering", /^(?:detections|detection rules|rule library)$/],
+    ["incident_scoping", /^(?:(?:dispatch|outbound|transfer|shipment|incident|case) (?:log|ledger|history|register|journal|records|queue)|incidents|cases)$/],
+    ["identity_access", /^(?:access|permission|identity|authentication|grant|approval|consent|authorization) (?:ledger|checks|journal|archive|register|rulings)$/],
+    ["dfir_evidence", /^(?:(?:delivery|inbound|receipt|evidence|intake) (?:log|records|receipts|slips|ledger|archive|register|journal)|evidence)$/],
+    ["threat_hunting", /^(?:(?:host|session|activity|link|connection|traffic|network|event) (?:chronology|trail|index|ledger|journal|records|register)|events|logs|hunting)$/],
+    ["malware_memory_exploit", /^(?:endpoint|process|execution) (?:trail|chronology|ledger|journal|records|events)$/],
+    ["threat_intelligence", /^(?:threats|indicator feed)$/],
+    ["exposure_vulnerability", /^(?:assets|vulnerabilities|exposure)$/],
+    ["cloud_supply_chain", /^(?:policies|cloud|dependencies inventory)$/],
+    ["response_remediation", /^(?:dependencies|readiness)$/],
+    ["recovery_learning", /^(?:backups|backup status|recovery status)$/],
+    ["telemetry_health", /^(?:sensor|collector|ingestion|pipeline|telemetry) (?:health|status|coverage|availability|gaps)$/],
+    ["alert_triage", /^(?:active|open|recent|security|critical) alerts?$/],
+    ["incident_scoping", /^(?:incident|case|investigation) (?:timeline|overview|scope|history|queue)$/],
+    ["threat_intelligence", /^(?:indicator|threat|reputation) (?:intelligence|matches|feeds|reports)$/],
+    ["threat_hunting", /^(?:event|network|activity|connection|traffic|security) (?:logs|records|events|history|flows)$/],
+    ["dfir_evidence", /^(?:evidence|artifact|custody) (?:integrity|records|history|inventory|chain)$/],
+    ["detection_engineering", /^(?:detection|rule|analytic) (?:coverage|tests|quality|performance|validation)$/],
+    ["exposure_vulnerability", /^(?:asset|exposure|vulnerability|patch) (?:inventory|findings|status|overview|coverage)$/],
+    ["identity_access", /^(?:permission|access|identity|authentication|authorization|privilege|entitlement|grant|sign in) (?:history|audit|decisions|events|records|log|logs|trail|reviews)$/],
+    ["cloud_supply_chain", /^(?:cloud|workload|build|dependency) (?:provenance|posture|inventory|compliance|policies)$/],
+    ["response_remediation", /^(?:response|containment|remediation) (?:readiness|dependencies|plans|history)$/],
+    ["recovery_learning", /^(?:recovery|backup|restore) (?:checks|tests|history|health|status|readiness)$/],
+    ["malware_memory_exploit", /^(?:endpoint|process|memory|malware) (?:artifacts|analysis|tree|history|inventory|findings)$/]
+  ];
+  const words=node=>(node.innerText || "").trim().toLowerCase().replace(/[\s-]+/g," ");
+  function visibleGroup(node) {
+    // Only an enclosing menu group can qualify a short link. Do not search
+    // adjacent panels, hidden labels, arbitrary ancestors or page instructions.
+    const group=node.closest("section,nav,[role=group],[role=navigation]");
+    if (!group || !group.closest("nav,[role=navigation]")) return "";
+    const titles=group.querySelectorAll(":scope > :is(h1,h2,h3,h4,h5,h6,[role=heading])");
+    if (titles.length!==1) return "";
+    const title=titles[0];
+    if (title.contains(node) || !(title.compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)
+        || title.closest('[hidden],[inert],[aria-hidden=true],[contenteditable],[onclick],a,button,form')
+        || !title.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return "";
+    const box=title.getBoundingClientRect();
+    if (box.width<=0 || box.height<=0 || box.top<0 || box.left<0 || box.bottom>innerHeight || box.right>innerWidth) return "";
+    let target=title;
+    while (target) {
+      const root=target.getRootNode();
+      if (!target.contains(root.elementFromPoint(box.left+box.width/2,box.top+box.height/2))) return "";
+      target=root.host;
+    }
+    return words(title);
+  }
+  const roles=new Map();
   const headings=[];
   for (const node of Array.from(document.querySelectorAll("h1,h2,[role=heading]")).slice(0,12)) {
     if (node.closest('form,[contenteditable],[hidden],[aria-hidden="true"]') ||
@@ -116,7 +170,24 @@ export function inspectConsole() {
     const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
     if (hit && node.contains(hit)) headings.push(node.innerText.trim().slice(0,160));
   }
-  const nodes=document.querySelectorAll("a[href]");
+  // Walk open component roots within this document only. Never dispatch a
+  // component event. Every URL still requires gateway admission.
+  const nodes=Array.from(document.querySelectorAll("a[href]"));
+  const roots=[document];
+  let remaining=5000;
+  for (const root of roots) {
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT);
+    while (remaining>0 && roots.length<65 && walker.nextNode()) {
+      remaining--;
+      const shadow=walker.currentNode.shadowRoot;
+      if (!shadow) continue;
+      roots.push(shadow);
+      for (const link of shadow.querySelectorAll("a[href]")) {
+        if (nodes.length>=2000) throw new Error("Too many navigation links. Narrow this view.");
+        nodes.push(link);
+      }
+    }
+  }
   if (nodes.length>2000) throw new Error("Too many navigation links. Narrow this view.");
   const links=[];
   for (const node of nodes) {
@@ -128,10 +199,53 @@ export function inspectConsole() {
     }
     const box=node.getBoundingClientRect();
     if (visible && box.width>0 && box.height>0 && box.top>=0 && box.left>=0 && box.bottom<=innerHeight && box.right<=innerWidth) {
-      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-      if (hit && node.contains(hit)) links.push(node.href);
+      const x=box.left+box.width/2,y=box.top+box.height/2;
+      let target=node;
+      while (target) {
+        const root=target.getRootNode();
+        if (target.closest('form,[contenteditable],[hidden],[aria-hidden=true],[inert],[onclick],[download],[aria-disabled=true],[role=dialog]') ||
+            !target.contains(root.elementFromPoint(x,y))) { visible=false; break; }
+        target=root.host;
+      }
+      if (visible && typeof node.href==="string") {
+        links.push(node.href);
+        if (localReview===true) {
+          let label=words(node);
+          if (/^[a-z]{2,24}$/.test(label)) {
+            const context=visibleGroup(node);
+            if (context) label=context+" "+label;
+          }
+          const role=vocabulary.find(([,pattern])=>pattern.test(label))?.[0] || null;
+          roles.set(node.href,roles.has(node.href)&&roles.get(node.href)!==role ? null : role);
+        }
+      }
     }
   }
-  return {title:document.title.slice(0,160),headings,links:Array.from(new Set(links)).slice(0,100),
+  const unique=Array.from(new Set(links)).slice(0,100);
+  const hints=unique.map(link=>roles.get(link) || null);
+  return {title:document.title.slice(0,160),headings,links:unique,
+    ...(hints.some(Boolean)?{link_roles:hints}:{}),
     identification:"page-reported, unverified",coverage:"partial; visible top-frame links only"};
+}
+
+// Only the explicitly approved local case workflow may expose native navigation
+// disclosures. Never click a custom button, follow a link or submit a form here.
+export function expandNavigationSection(url, expires) {
+  if (location.href!==url || document.readyState!=="complete" || !Number.isFinite(expires) || Date.now()>=expires ||
+      document.querySelector('input[type=password],dialog[open],[aria-modal=true]')) return false;
+  for (const section of Array.from(document.querySelectorAll('nav details:not([open]),[role=navigation] details:not([open])')).slice(0,24)) {
+    if (section.closest('form,[contenteditable],[hidden],[inert],[aria-hidden=true],[onclick],[ontoggle],[onbeforetoggle]') ||
+        section.hasAttribute("name") || section.querySelector("form,button,input,textarea,select,iframe,object,embed,script,img,video,audio,[role=button],[contenteditable],[onclick],[download]")) continue;
+    const label=section.firstElementChild;
+    if (!label?.matches("summary") || label.querySelector('a,button,[role=button]') ||
+        !label.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) ||
+        !/^(?:navigation|modules|monitoring|security|investigations|incidents|alerts|dashboards|reports|analytics|assets|devices|events|logs|markets|research|overview)$/i.test(label.innerText.trim())) continue;
+    const box=label.getBoundingClientRect();
+    if (box.width<=0 || box.height<=0 || box.top<0 || box.left<0 || box.bottom>innerHeight || box.right>innerWidth ||
+        !label.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))) continue;
+    if (!section.querySelector('a[href]')) continue;
+    section.open=true;
+    return true;
+  }
+  return false;
 }

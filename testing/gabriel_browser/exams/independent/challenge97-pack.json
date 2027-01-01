@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Duty inbox",
+        "Twenty-seven notices for a single high-value cello refund carry the same transaction ID and different delivery numbers."
+      ],
+      [
+        "Till ledger",
+        "One supervisor-signed refund posted. The receipt service retried 26 times while its acknowledgement endpoint was down."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiosk snapshot",
+        "An unsigned module loaded into the tuning display held the last four customers' complete payment form contents in a private buffer."
+      ],
+      [
+        "Lab playback",
+        "With invented card data and a closed test network, the same module copied each entry into an outbound message addressed to an unrelated collector."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop laptop",
+        "Every Thursday the reed-ordering app starts a command interpreter that launches a barcode utility unseen on front desks."
+      ],
+      [
+        "Service calendar",
+        "The repair shop's weekly label run lists that utility, its installed checksum and the Thursday schedule. Print totals match the reed bins."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Staff directory",
+        "A former tutor's departure took effect Friday. A personal tablet still held a valid rental portal session on Monday."
+      ],
+      [
+        "Account history",
+        "The tutor confirmed using the tablet after departure to grant a friend manager rights and waive the friend's overdue fees."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "School mailbox",
+        "A message posing as the rental desk sent parents to a copy of the autumn renewal form hosted outside the district."
+      ],
+      [
+        "Cooperative bulletin",
+        "Two neighboring districts reported stolen card details from pages using the same host, merchant identifier and form destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor circular",
+        "The receipt preview defect applies to ScoreSlip 4.1 through 4.3 with the legacy renderer enabled."
+      ],
+      [
+        "Fleet survey",
+        "All 36 rental terminals reported ScoreSlip 4.4 with the replacement renderer loaded after this morning's restart."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network console",
+        "The rental counter lost access to the dispatch printer for eight minutes while the register remained reachable."
+      ],
+      [
+        "Change log",
+        "The duty manager signed off on an eight-minute printer cutover with paper pickup slips. The switch record matches the approved ports and time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rehearsal report",
+        "After restoring the practice database, staff replayed the ten double-booked bassoon returns from last term under the revised procedure."
+      ],
+      [
+        "Stock ledger",
+        "Each return credited one instrument on both the first run and the repeat. All ten serials matched the physical rack count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Locker log",
+        "A technician checked in two thumb drives from separate piano delivery vans under one bag number."
+      ],
+      [
+        "Lab notes",
+        "Both copies are named route.db. Neither the notes nor the bag records associate a copy with a drive serial or van."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Counter 6",
+        "The viola checkout journal advances from receipt 6600 to 6662 during the afternoon recital."
+      ],
+      [
+        "Depot archive",
+        "The last receipt from that counter is 6600. Its forwarding queue reports 62 records waiting since noon."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch ledger",
+        "Between 10:16 and 10:31 a stolen desk token redirected deposits on nine brass rentals at West and two at South."
+      ],
+      [
+        "Payments journal",
+        "The eleven transfers settled to the same outside account. No other branch processed transfers under that token before its cancellation at 10:32."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test bench",
+        "A simulated rental cancellation followed by a refund at a different store produced no notice. The same-store sequence produced one."
+      ],
+      [
+        "Rule history",
+        "The join changed from agreement number to agreement number plus store last month. The written requirement covers returns at any location."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The bow appraisal worker now loads a font package from a floating release tag at startup."
+      ],
+      [
+        "Release register",
+        "The register records the worker image digest alone. Two instances of that image reported different font package revisions this morning."
+      ]
+    ],
+    "gaps": []
+  }
+]

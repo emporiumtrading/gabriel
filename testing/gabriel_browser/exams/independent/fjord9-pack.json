@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Quay 7 intake",
+        "The seal on the voyage recorder drive differs from the number on its dispatch slip."
+      ],
+      [
+        "Bonded store ledger",
+        "Both custodians signed the resealing record after customs inspection. The drive serial and image digest match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Chart build register",
+        "The chart publisher pulled a counterfeit tide library after someone replaced the pinned package in the hosted registry."
+      ],
+      [
+        "Registry provider",
+        "The provider confirmed a hostile overwrite and matched the substituted package digest to the one in the build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ferry desk",
+        "Ticket sales resumed from a spare server after yesterday’s outage."
+      ],
+      [
+        "Return-to-service sheet",
+        "The last successful restore test predates the fare migration. No one has reconciled the overnight bookings yet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shipowners exchange",
+        "Three Baltic operators linked forged bunkering invoices to the same pair of domains."
+      ],
+      [
+        "Port fraud bureau",
+        "Investigators confirmed the domains belong to the invoice diversion ring and matched both to this morning’s local forgery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Buoy station 12",
+        "The shore receiver saw no weather records for 18 minutes, then received all 108 together."
+      ],
+      [
+        "Radio service log",
+        "The scheduled antenna swap lasted exactly those 18 minutes. The onboard buffer replayed every sequence number in order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pilot tablet dump",
+        "A short executable fragment in private memory has no corresponding file on disk."
+      ],
+      [
+        "Lab notebook",
+        "Only one page survived capture. It could be generated chart-renderer code, but the surrounding bytes are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Terminal watch",
+        "An intruder is still issuing bogus release orders. The duty officer has authorized disconnecting the dispatch link."
+      ],
+      [
+        "Harbour engineering",
+        "That link also carries emergency tug calls. The radio fallback needs a crew check before cutover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Night queue",
+        "Twelve urgent cards for the dry dock carry the same event number and drill tag."
+      ],
+      [
+        "Watch supervisor",
+        "All twelve are copies of the scheduled muster test. The signed exercise exception covers this berth and time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Winch service sheet",
+        "The loader console runs the discontinued 4.6 branch, but the build suffix has rubbed off the label."
+      ],
+      [
+        "Maker bulletin",
+        "Only builds before 4.6.8 need the brake display fix. The yard has no record of the last patch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vessel operations",
+        "Investigators traced the first deliberate manifest alteration to berth C at 03:14 and the last to ferry 8 at 04:05."
+      ],
+      [
+        "Fleet audit",
+        "The same intruder altered records on two more ferries during that interval. The other nine vessels retained their original manifests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay bench",
+        "The paired departure rule fired when two sailings were 59 seconds apart but stayed silent at exactly 60."
+      ],
+      [
+        "Test catalogue",
+        "The specification says “within a minute” and the approved examples omit the boundary case."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crew portal",
+        "A new phone was enrolled on the retired purser’s account and its session was granted payroll privileges."
+      ],
+      [
+        "Personnel office",
+        "The purser had left in May. The office confirmed an impostor obtained the enrolment and used the account to redirect wages."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Engine room workstation",
+        "For the first time this month the fuel calculator launched a compression utility at midnight."
+      ],
+      [
+        "Chief engineer",
+        "The approved month-end export produced that exact parent and child pair on three sister ships. The archive matches the signed fuel return."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Kennel equipment list",
+        "The scanner lists the infusion console under a recalled firmware family."
+      ],
+      [
+        "Manufacturer service desk",
+        "The signed build certificate confirms the corrected release. The scanner used the unchanged chassis number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pathology lab",
+        "The file recovered from the slide reader matches a known extortion program byte for byte."
+      ],
+      [
+        "Isolated sample report",
+        "The specimen encrypted the lab’s dummy slides and left a demand for payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Emergency clinic queue",
+        "Six warnings for vaccine cabinet access arrived under one ticket, with two different urgency ratings."
+      ],
+      [
+        "Shift lead",
+        "The ticket lost the original event numbers. We cannot tell whether these are repeats or separate calls."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Referral desk",
+        "An unexpected wave of patient record changes reached five branches between 11:02 and 11:17."
+      ],
+      [
+        "Migration register",
+        "Every changed record falls inside the approved microchip correction list. The five sites and time window match the scheduled run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Barn collector",
+        "Surgery audit records stopped reaching the archive at 21:08 while the collector continued reporting normal uptime."
+      ],
+      [
+        "Provider review",
+        "The intruder deliberately disabled the surgery feed at 21:08 and erased its local backlog."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Locum rota",
+        "A relief vet’s pass still opens the prescribing portal a day after the recorded contract end."
+      ],
+      [
+        "Practice manager",
+        "An extension was discussed, but the signed roster is missing and no one has checked the active sessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Specimen room",
+        "The original disk image of the pharmacy terminal no longer matches the digest recorded at handover."
+      ],
+      [
+        "Custody review",
+        "Video and the independent write log confirm a contractor deliberately replaced the sealed image to conceal stock theft."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Imaging inventory",
+        "An unfamiliar compression component appeared in the hosted radiology viewer this morning."
+      ],
+      [
+        "Release office",
+        "The supplier’s signed component list includes that exact digest in the approved upgrade installed at dawn."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reception workstation",
+        "The appointment program spawned an unfamiliar screen recorder only during card payments."
+      ],
+      [
+        "Endpoint review",
+        "A second till showed the same pattern. Investigators confirmed an intruder installed the recorder to steal payment details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Equine ward",
+        "Staff proposed cutting off the stable network after two unexplained console freezes."
+      ],
+      [
+        "Duty engineer",
+        "We have no approval for a shutdown and have yet to test whether foaling monitors can run independently."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Post-restore review",
+        "After the clean rebuild, the extortion crew returned through the same overlooked support connection and locked fresh case notes."
+      ],
+      [
+        "Practice review board",
+        "The last two return-to-service checklists omitted the agreed reconnection test. Both incidents followed sign-off."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rural practice bulletin",
+        "Two clinics reported unfamiliar reminders from a domain shared by several animal charities."
+      ],
+      [
+        "Regional exchange",
+        "The only reputation report is a year old. Neither clinic kept a full message for comparison with the current fraud reports."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test harness",
+        "The overnight prescribing rule flagged a single order twice in the simulated ward."
+      ],
+      [
+        "Fixture review",
+        "The approved test deliberately submits two distinct prescriptions with the same display number. Each matched once as specified."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Digital cinema recovery",
+        "The restored distribution service delivered a substituted final reel to five theaters after the incident team reopened deliveries."
+      ],
+      [
+        "Post-restore inspection",
+        "The recovery snapshot retained a confirmed unauthorized reel replacement. All five receipts match the substituted reel and fail the approved master comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Streaming rights timeline",
+        "Unauthorized regional license changes began at 16:02 in the preview catalog and reached the public catalog at 16:11."
+      ],
+      [
+        "Playback reconciliation",
+        "Between 16:11 and 16:19, 43 out-of-territory sessions actually played restricted footage across three titles. All other titles preserved their territory restrictions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Live production exercise",
+        "The response team disabled a test contribution feed during a scheduled rehearsal of emergency source isolation."
+      ],
+      [
+        "Switching desk checks",
+        "The targeted test feed stopped on both redundant paths. All on-air feeds stayed available and every control change matched the rehearsal log."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Offline editing suite RAM sample",
+        "A memory fragment from a retired compositor contains a thread return address in an unmapped region."
+      ],
+      [
+        "Dump catalog",
+        "The capture lacks the unload history and the corresponding code page. The fragment cannot establish whether the address belonged to a recently unloaded effect."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcast incident inbox",
+        "A delayed archive deletion warning and a scheduled retention notice share a tape library identifier. They entered separate priority queues."
+      ],
+      [
+        "Routing review",
+        "Both concern a retired rehearsal library. Missing job identifiers prevent a decision on grouping and escalation priority."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Caption export rule test",
+        "An unapproved rule revision silently passed all eight restricted export fixtures that the approved baseline flagged."
+      ],
+      [
+        "Production replay",
+        "The unauthorized revision was active when three prohibited caption exports completed without alerts. Replaying the same records against the approved rule flags all three."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Production evidence locker",
+        "A seized camera card was returned under its original exhibit number with a different hardware serial and altered footage."
+      ],
+      [
+        "Custody investigation",
+        "The signed checkout history and vault recording confirm an unauthorized substitution during transit. The original exhibit is missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive behavior survey",
+        "A search across a year of media access found recurring reads of the first and last frames of every unreleased episode at weekly intervals."
+      ],
+      [
+        "Preservation scheduler",
+        "Every read corresponds to a signed frame integrity sample in the approved archive maintenance plan. The entire series matches the sampling schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio threat exchange",
+        "A historical advisory associates a subtitle hosting network with fraudulent download advertisements."
+      ],
+      [
+        "Reputation archive",
+        "The advisory names only the parent network. Tenant attribution for the former studio endpoint is unavailable and the endpoint was retired last season."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Film studio audit collector",
+        "The render cluster appeared to stop emitting job start records at midnight while completed job counts continued to increase."
+      ],
+      [
+        "Partition accounting",
+        "The scheduled rollover placed new starts in the next UTC partition. All source sequence numbers are present exactly once with normal delivery latency."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Casting portal entitlement audit",
+        "A temporary screening role acquired access to confidential contract attachments outside its approved project."
+      ],
+      [
+        "Document audit",
+        "The inherited right was used to download eleven contracts without authorization. The portal recorded completed transfers for all eleven."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Animation asset pipeline",
+        "A new font rendering package appeared in the immutable build manifest after a platform refresh."
+      ],
+      [
+        "Dependency audit",
+        "The approved typesetting engine introduced the package. Its origin, version and digest match the signed dependency lock and the independently rebuilt artifact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audio console software register",
+        "A vendor update covers a codec bundled only with the extended dubbing edition. A stored spare reports the common base version."
+      ],
+      [
+        "Entitlement archive",
+        "The edition receipt is missing and the offline inventory lists no optional codecs by name. Applicability of the update remains unknown."
+      ]
+    ],
+    "gaps": []
+  }
+]

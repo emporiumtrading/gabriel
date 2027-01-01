@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "14:21",
+        "Data loss affected three separate facilities during one shift."
+      ],
+      [
+        "14:38",
+        "All three directors independently reported destroyed schedules and denied authorizing the deletions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "After restoring the reservations service the acceptance checks were interrupted."
+      ],
+      [
+        "14:38",
+        "Neither the backup owner nor the service team recorded a validation outcome."
+      ]
+    ],
+    "gaps": [
+      "No post-recovery baseline"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "An external reputation feed listed the company training domain."
+      ],
+      [
+        "14:38",
+        "The feed publisher verified a test marker matched the authorized awareness exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A containment action shut down all dispatch terminals."
+      ],
+      [
+        "14:38",
+        "The commander rejected that action as unauthorized and the dispatcher confirmed emergency service disruption."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A dormant account received temporary privileges for payroll processing."
+      ],
+      [
+        "14:38",
+        "The privilege ledger verified the account, permissions and time matched the approved rotation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A detection rule fired on a regression fixture."
+      ],
+      [
+        "14:38",
+        "The stored test results omit the expected disposition."
+      ]
+    ],
+    "gaps": [
+      "Missing acceptance criteria"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A memory scan labeled a binary sample as unusual."
+      ],
+      [
+        "14:38",
+        "The file and its digest were not retained."
+      ]
+    ],
+    "gaps": [
+      "Unavailable artifact"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "The log collector heartbeat slowed during a weekend window."
+      ],
+      [
+        "14:38",
+        "Operations verified the delay matched authorized maintenance and every buffered event arrived intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A severity notification appeared twice in the incident queue."
+      ],
+      [
+        "14:38",
+        "The copies lack alert identifiers and cannot be grouped."
+      ]
+    ],
+    "gaps": [
+      "Original notification unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A forensic custodian found the preserved evidence copy replaced."
+      ],
+      [
+        "14:38",
+        "The vault owner repudiated the replacement and an independent audit confirmed destruction of the original without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "A patch inventory check flagged a component as past its support date."
+      ],
+      [
+        "14:38",
+        "The vendor verified the installed version matches an approved extended support contract and all patches are current."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "The cloud deployment inventory lists a workload with two owners."
+      ],
+      [
+        "14:38",
+        "The ownership export ended before it reached the assignment history."
+      ]
+    ],
+    "gaps": [
+      "Missing assignment history"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "14:21",
+        "An unusual process tree altered equipment calibration values."
+      ],
+      [
+        "14:38",
+        "The technician denied authorizing those writes and a physical inspection confirmed damage to the equipment."
+      ]
+    ],
+    "gaps": []
+  }
+]

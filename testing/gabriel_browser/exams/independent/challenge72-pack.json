@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Build attestation",
+        "The release contained a deliberately substituted reporting component absent from the approved dependency list."
+      ],
+      [
+        "Platform investigation",
+        "The substituted component disclosed private reports to an outside party in three deployed projects."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test report",
+        "The revised correlation rule ignored all scheduled inventory runs and matched every positive control."
+      ],
+      [
+        "Change register",
+        "The rule owner approved that exception for the exact inventory fixtures used in the regression suite."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Product advisory",
+        "The affected releases end at version 4.7. The supported correction is version 4.8."
+      ],
+      [
+        "Patch verification",
+        "Every running copy on the scheduling servers reports version 4.8 following the approved update."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paging history",
+        "Six pages share one alert identifier and the same event time."
+      ],
+      [
+        "Drill register",
+        "The duty manager verified that identifier and all six notifications against the approved paging rehearsal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "A disk image arrived with a case number and a receipt digest."
+      ],
+      [
+        "Acquisition log",
+        "Neither the original digest nor the identity of the person who transferred the image was recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access ledger",
+        "A dismissed operator used a retained payroll privilege after the account termination deadline."
+      ],
+      [
+        "Payroll audit",
+        "The operator redirected two payments without authority and both transfers settled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore journal",
+        "The recovery team rebuilt the catalog from the approved snapshot during a continuity exercise."
+      ],
+      [
+        "Acceptance record",
+        "Restored entries matched the trusted baseline and every checkout test passed before reopening."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examination",
+        "The resident sample matched a confirmed destructive program in the laboratory reference collection."
+      ],
+      [
+        "Isolated analysis",
+        "The same sample destroyed the test documents in two independent observations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process history",
+        "An unfamiliar rendering process ran under the print scheduler on ten kiosks for the first time overnight."
+      ],
+      [
+        "Operations journal",
+        "The kiosk team verified the process tree, machines and timing against its authorized poster refresh."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector dashboard",
+        "The east relay received no audit events for eleven minutes."
+      ],
+      [
+        "Sensor console",
+        "The relay's last heartbeat predates the silence. Local delivery counters are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Storage history",
+        "An intruder destroyed order records on two archive nodes between 03:12 and 03:17."
+      ],
+      [
+        "Fleet reconciliation",
+        "Both nodes lost records during that interval. The other eight archives retained every order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation bulletin",
+        "A six-month-old campaign report lists the address now associated with a courier portal."
+      ],
+      [
+        "Hosting directory",
+        "The address serves multiple tenants and the report gives no hostname or tenant identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment authorization",
+        "The incident lead approved temporary isolation of a retired test terminal during a drill."
+      ],
+      [
+        "Network change record",
+        "Only that terminal was isolated for the approved window. All dependent services remained available."
+      ]
+    ],
+    "gaps": []
+  }
+]

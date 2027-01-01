@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Regional intelligence report",
+        "A group targeting hospital purchasing teams recently rented space on a shared hosting network."
+      ],
+      [
+        "Proxy totals",
+        "A purchasing terminal reached the same network. The aggregate record omits the tenant, requested host and transferred content."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection console",
+        "The new removable media rule emitted two alerts on a surgical simulation workstation during a regression run."
+      ],
+      [
+        "Test harness",
+        "The approved fixture expected exactly those two matches and no others. Both event identifiers and the rule version agree with the signed run record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody manifest",
+        "A network capture from the pharmacy clean room arrived with a timestamp forty minutes earlier than the documented start of collection."
+      ],
+      [
+        "Clock archive",
+        "The capture appliance's offset history expired. The independent acquisition record has no start time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response ticket",
+        "An urgent request proposes disabling the shared interface between the hospital warehouse and the supply cabinets."
+      ],
+      [
+        "Operations desk",
+        "The approval field is blank. Neither the dependency review nor a current interface state is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory analysis",
+        "A foreign module embedded in the central sterilizer reporting process altered completed cycle summaries in memory."
+      ],
+      [
+        "Independent recorder",
+        "The module overwrote twelve failed test cycles with false passes in the reporting database. The original instrument readings confirm the falsification."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sensor dashboard",
+        "Central visibility into the hospital's ventilation control network ended abruptly while every monitored switch stayed online."
+      ],
+      [
+        "Local audit mirror",
+        "An intruder disabled the sensor forwarding service and cleared the buffered security events for that network."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Authentication service",
+        "The hospital bed tracking service exchanged its workload credential and opened a fresh session in the east wing."
+      ],
+      [
+        "Credential ledger",
+        "The approved rotation lists that workload, key fingerprint, wing and time. The old key expired as planned and the session used only the assigned read permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package inventory",
+        "A counterfeit dependency entered the hospital laundry scheduling service through a substituted release artifact."
+      ],
+      [
+        "Platform audit",
+        "The substituted package deleted the cluster's live scheduling queues and halted all linen dispatch jobs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Version audit",
+        "An unpatched hospital parking controller runs the exact build covered by a vendor access control advisory."
+      ],
+      [
+        "Controller journal",
+        "An outside session abused the documented defect and erased all active gate schedules without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavioral hunt",
+        "A command interpreter spawned from the dietary kiosk launcher on seven hospital kiosks before breakfast."
+      ],
+      [
+        "Fleet orchestration",
+        "The approved menu cache refresh accounts for every process, script digest and destination on precisely those seven kiosks. All outputs match the release manifest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery worksheet",
+        "The hospital restored both cafeteria till controllers from a trusted image during an authorized disaster recovery exercise."
+      ],
+      [
+        "Validation monitor",
+        "Both image signatures, all test totals and the full overnight reconciliation passed. The failed service condition never returned during the planned observation window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident board",
+        "Two hospital campuses reported the same instrument dashboard error within an hour of a suspected compromise at the central workshop."
+      ],
+      [
+        "Network history",
+        "The campus links lack retained flow records and the reports contain no common transaction identifiers or reliable onset times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch queue",
+        "A severe device management alarm at the rehabilitation campus closed under a temporary maintenance exception."
+      ],
+      [
+        "Exception register",
+        "The exemption covers one device group only. The alert lost its group field and the original routing decision is unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "Build attestation",
+        "A malicious dependency replaced the approved component in the cloud build."
+      ],
+      [
+        "Registry investigation",
+        "Confirmed an intruder published the tampered package to production."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment request",
+        "An operator requested immediate network isolation of a dispatch terminal."
+      ],
+      [
+        "Change log",
+        "The request cites a possible compromise without supporting findings."
+      ]
+    ],
+    "gaps": [
+      "Evidence of compromise and isolation authorization"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Process tree",
+        "A drawing application launched an unusual inventory tool."
+      ],
+      [
+        "Behavior baseline",
+        "No other designer workstation shows that parent and child pairing."
+      ]
+    ],
+    "gaps": [
+      "Tool approval and execution purpose"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Regional bulletin",
+        "A fraud campaign recently used a shared hosting address."
+      ],
+      [
+        "Reputation feed",
+        "The address now serves several unrelated tenants."
+      ]
+    ],
+    "gaps": [
+      "Tenant attribution at the time of contact"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Collector ledger",
+        "Log delivery paused during the approved sensor restart."
+      ],
+      [
+        "Archive audit",
+        "Every queued event arrived intact within the planned latency window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "The lab confirmed the recovered sample is ransomware."
+      ],
+      [
+        "Volatile memory review",
+        "Analysts verified the same malicious program was encrypting user files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody register",
+        "A disk image changed hands without a transfer signature."
+      ],
+      [
+        "Forensic intake",
+        "The collection timestamp predates the recorded seizure."
+      ]
+    ],
+    "gaps": [
+      "Original acquisition record and verified handoff"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Paging history",
+        "Six duplicate alerts share one exercise identifier."
+      ],
+      [
+        "Duty officer",
+        "Confirmed every page came from the authorized severity drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore verification",
+        "The rebuilt server passed every trust check in the scheduled recovery rehearsal."
+      ],
+      [
+        "Exercise review",
+        "Confirmed the apparent recurrence was a scripted drill event."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Authentication audit",
+        "A stolen session granted an intruder administrator privileges."
+      ],
+      [
+        "Account owner",
+        "Confirmed the attacker replaced both login factors without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "The appliance reports a release near the affected version boundary."
+      ],
+      [
+        "Vendor advisory",
+        "Only certain maintenance builds lack the security fix."
+      ]
+    ],
+    "gaps": [
+      "Installed build number and backport status"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Rule test report",
+        "The correlation rule fired on the approved positive regression fixture."
+      ],
+      [
+        "Replay manifest",
+        "Confirmed the match used only synthetic events in the test index."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "Investigators confirmed the intruder entered through kiosk 8 at noon."
+      ],
+      [
+        "Asset review",
+        "Verified unauthorized file theft on both affected kiosks by 12:14."
+      ]
+    ],
+    "gaps": []
+  }
+]

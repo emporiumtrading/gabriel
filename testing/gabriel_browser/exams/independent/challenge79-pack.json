@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Ocean buoy operations",
+        "The duty manager approved temporary isolation of the spare relay for a battery service window."
+      ],
+      [
+        "Network review",
+        "Only the designated spare went offline during the approved window and the primary maintained delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory intake",
+        "A copy of a radar operator archive arrived without a collector signature or acquisition time."
+      ],
+      [
+        "Evidence register",
+        "The original medium is unavailable for comparison and the first recorded digest was taken after transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch console",
+        "Three warnings about the same hail mosaic arrived from separate regions."
+      ],
+      [
+        "Routing journal",
+        "The originating event identifiers and regional delivery times were absent from the export."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wind tunnel inventory",
+        "An overnight rendering utility appeared on every instrumentation workstation."
+      ],
+      [
+        "Test director record",
+        "The signed utility, workstation roster and run times exactly match the approved airflow visualization trial."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build investigation",
+        "An unauthorized publisher deliberately substituted a modified terrain library in the flight simulation release."
+      ],
+      [
+        "Validation lab",
+        "The distributed library corrupted elevation values in all three reference scenarios and the original passed each comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A former contractor used a revoked entitlement to open restricted propulsion test records after departure."
+      ],
+      [
+        "Data custodian",
+        "The contractor acknowledged taking copies without permission and the transfer receipts match the restricted files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Weather exchange bulletin",
+        "A partner reported abuse at a shared hosting provider used by several climate archives."
+      ],
+      [
+        "Station records",
+        "Only the provider name survived aggregation and the destination tenant cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forecast quality plan",
+        "The team authorized a rule rehearsal using fabricated pressure readings in a separate test queue."
+      ],
+      [
+        "Evaluation report",
+        "All warnings came from the registered rehearsal records and matched the expected decisions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Balloon station schedule",
+        "Operations approved a six-minute receiver pause during antenna alignment."
+      ],
+      [
+        "Downlink ledger",
+        "The pause matched the booked interval and every buffered sounding arrived in sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Avionics maintenance bulletin",
+        "Only the earlier revision of the ground display package requires replacement."
+      ],
+      [
+        "Hangar inventory",
+        "The console inventory lists the product family but lacks revision and patch details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Laboratory findings",
+        "A malicious program recovered from the satellite image processor deliberately destroyed queued scenes during controlled observation."
+      ],
+      [
+        "Operations archive",
+        "The same program erased twenty queued scenes on the processor before the morning delivery deadline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity calendar",
+        "The seasonal forecasting team scheduled a failover exercise on the reserve cluster."
+      ],
+      [
+        "Exercise signoff",
+        "The observed transition followed the exercise plan and all restored forecasts matched the signed reference set."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Flight dynamics audit",
+        "An intruder replaced maneuver estimates on two planning workstations before the rehearsal."
+      ],
+      [
+        "Simulator replay",
+        "Both stations used the substituted estimates and produced invalid trajectories during the first run."
+      ]
+    ],
+    "gaps": []
+  }
+]

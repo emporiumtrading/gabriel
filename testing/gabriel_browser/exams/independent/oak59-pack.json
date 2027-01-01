@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Collector",
+        "The wheel room audit stream stopped immediately after the relay recorded a manual shutdown by user L12."
+      ],
+      [
+        "Access review",
+        "Investigators confirmed a stolen session issued the shutdown and erased the relay queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch console",
+        "The label printer still appears under the old firmware family in a weekly exposure summary."
+      ],
+      [
+        "Vendor matrix",
+        "Its installed maintenance build includes the listed fix and remains supported through next year."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory lab",
+        "A recovered sample in the shop till's volatile memory held captured customer card records from that shift."
+      ],
+      [
+        "Sample review",
+        "An isolated test confirmed the same sample copied dummy card entries into a hidden collection file without operator consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "A stolen editor account narrowed the dispatch fraud rule to match only test receipts during a series of diverted orders."
+      ],
+      [
+        "Replay bench",
+        "All six verified diversion records matched the prior rule and none matched the edited version."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation log",
+        "The shipping terminal was removed from the studio network for twenty minutes while parcel labels moved to a spare."
+      ],
+      [
+        "Change record",
+        "The duty manager authorized that exact isolation drill and verified the spare before the switch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "An image of a slip casting workstation arrived in a sealed bag bearing two consecutive seal numbers."
+      ],
+      [
+        "Transfer sheet",
+        "The handoff between seals lists neither a custodian nor a source image digest to verify continuity."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process survey",
+        "Every Friday the studio photo viewer starts an uncommon batch utility on the portfolio station."
+      ],
+      [
+        "Job register",
+        "The approved thumbnail workflow names that exact signed utility, parent application and weekly run time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Roster",
+        "A visiting potter's booking account was due to lose tutor privileges after the winter course."
+      ],
+      [
+        "Account export",
+        "The export lists the account name but omits effective roles and active session status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild log",
+        "The lesson reservation server completed a restore from the Sunday snapshot."
+      ],
+      [
+        "Acceptance sheet",
+        "The integrity comparison and recurrence checks have no recorded results."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case map",
+        "The glazing desk and two clay ordering terminals share a work order referenced in an incident report."
+      ],
+      [
+        "Timeline",
+        "The report lists no device identifiers or first and last activity times for the disputed edits."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intel bulletin",
+        "A ceramics supplier consortium traced a fake invoice campaign to a dedicated domain and a unique payment reference."
+      ],
+      [
+        "Mail archive",
+        "The same domain sent the studio a forged clay invoice bearing that reference and the real supplier disowned the bill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build ledger",
+        "The glaze calculator release contains an undeclared component substituted under a stolen publisher identity."
+      ],
+      [
+        "Cloud review",
+        "The component sent private recipe sheets to a storage account outside the cooperative without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert desk",
+        "Nine high priority kiln cabinet alarms carry the same event number and contact reading."
+      ],
+      [
+        "Service book",
+        "A booked door switch test produced that event and the paging service retried delivery eight times."
+      ]
+    ],
+    "gaps": []
+  }
+]

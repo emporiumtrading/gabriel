@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "09:53",
+        "One employee account appears to have signed in through two gateways."
+      ],
+      [
+        "11:16",
+        "Session identifiers are missing. A separate audit confirms unauthorized destruction of retained documents. The actor is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:53",
+        "An account switched between VPN regions within seconds."
+      ],
+      [
+        "11:16",
+        "Session identifiers are unavailable. The company network team cannot determine which devices used those exits."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:53",
+        "A second regional login appeared on a technician account."
+      ],
+      [
+        "11:16",
+        "The approved split gateway configuration matched the session. The signed device log independently verified all activity as authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:53",
+        "A customer support account signed in from a shared proxy."
+      ],
+      [
+        "11:16",
+        "Device identifiers are missing for the session. An independent investigation confirmed unauthorized disclosure of private support transcripts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:53",
+        "An employee account showed a sign-in in a different time zone."
+      ],
+      [
+        "11:16",
+        "Only proxy addresses were available. Session identifiers are unknown and the reported deletion was a simulation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:53",
+        "The same account login was reported from two shared addresses."
+      ],
+      [
+        "11:16",
+        "Session identifiers were not retained. Independent records confirm unauthorized deletion of billing history. The person responsible remains unidentified."
+      ]
+    ],
+    "gaps": []
+  }
+]

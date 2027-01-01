@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "GlideBadge endpoint history",
+        "On three idle evenings the badge printer process started a file copier and sent membership portraits to a private drive. Its usual child process only formats cards."
+      ],
+      [
+        "Membership secretary",
+        "The drive owner returned copies of the portraits. We prohibited that export and never approved a copier on the badge station."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "TurnpointVault custody register",
+        "The evidence officer authorized a second sealed copy of the contest logger image for the appeals panel and signed the handover to its clerk."
+      ],
+      [
+        "Panel receipt",
+        "The clerk verified the seal number, acquisition timestamp and matching image digest against the original record at the scheduled handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Soaring federation bulletin",
+        "A winter campaign used an address now listed beside the WaveWindow forecast feed."
+      ],
+      [
+        "Hosting directory",
+        "The address serves multiple tenants. Historical allocation dates and the campaign hostname are unavailable for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "CableWatch test plan",
+        "The approved detector regression specifies one alert for two identical winch release records within ten seconds and silence for a pair eleven seconds apart."
+      ],
+      [
+        "Isolated fixture report",
+        "The test operator replayed both synthetic pairs against the specified rule revision. The close pair produced exactly one match and the eleven-second control produced none, as expected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RidgeRoster timeline",
+        "Unauthorized cancellations began at 07:10 on the training board and reached the cross-country booking desk at 07:18. The last cancellation was at 07:23."
+      ],
+      [
+        "Launch marshal",
+        "Both desks lost confirmed slots without permission. The separate visiting pilot register retained every reservation throughout the interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "BungeeLog collector",
+        "The hill launch sensor last delivered an audit batch at dawn. Its next sequence number is unavailable."
+      ],
+      [
+        "Relay monitor",
+        "The receiver stopped recording heartbeats during a clock adjustment. It cannot establish whether events accumulated upstream."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "CloudSail release comparison",
+        "The deployed competition scoring package contained an extra results publisher absent from the signed component manifest."
+      ],
+      [
+        "Competition director",
+        "That unapproved component published the confidential judges' notes to the public leaderboard. Spectators provided copies of the notes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "HangarBook restore record",
+        "The maintenance lead completed the authorized rebuild of the sailplane inspection register from Friday's verified backup and reapplied the weekend entries."
+      ],
+      [
+        "Inspector reconciliation",
+        "Every recovered inspection and due date matched the signed paper sheets. The rebuilt service passed the playbook checks through the next launch day."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "TowTab alert queue",
+        "Two high severity payout alerts share a tug registration. The second has a fresh transaction ID and a different beneficiary from the closed ticket."
+      ],
+      [
+        "Club treasurer",
+        "The bank confirmed the second transfer settled to a stranger. I never authorized that payment from our towing fund."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "ThermalMap vendor advisory",
+        "The offline chart reader defect affects releases through 4.6. The vendor confirms the fix in supported release 4.7."
+      ],
+      [
+        "Fleet inventory",
+        "After the approved patch, all six briefing tablets reported running reader 4.7 and passed the vendor's check for the fix."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "LaunchLedger duty order",
+        "The chief instructor approved temporary logbook editor privileges for relief instructor Miro on the tandem register from noon to 14:00."
+      ],
+      [
+        "Access audit",
+        "Miro's enrolled account received only the tandem editor grant at noon. It expired automatically at 14:00 and the following session had read access only."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "RetrieveNet response ticket",
+        "The coordinator proposed isolating the trailer dispatch gateway pending a dependency review. The request remains undecided."
+      ],
+      [
+        "Radio desk",
+        "The network diagram does not establish whether remote retrieve calls share that gateway. No isolation action has been recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "VarioDesk memory examination",
+        "The resident sample in the flight analysis workstation's memory matched the lab's confirmed destructive malware reference. Its open file list contained the damaged flight traces."
+      ],
+      [
+        "Flight recorder custodian",
+        "The workstation overwrote those original traces without authorization. Independent logger copies confirm the loss of recorded altitude data."
+      ]
+    ],
+    "gaps": []
+  }
+]

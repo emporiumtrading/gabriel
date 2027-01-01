@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "09:28",
+        "After the backup restore the service failed recovery verification."
+      ],
+      [
+        "11:14",
+        "The director confirmed an unauthorized rollback erased patient appointments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "The storage workload moved to a different cloud region."
+      ],
+      [
+        "11:14",
+        "An approved migration manifest matched the workload, administrator, destination and time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A disruption affected both regional offices according to a single intake message."
+      ],
+      [
+        "11:14",
+        "No branch logs or asset lists were retained to determine the extent."
+      ]
+    ],
+    "gaps": [
+      "Impact still unverified"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A custodian transferred a forensic capture between evidence lockers."
+      ],
+      [
+        "11:14",
+        "The signed custody ledger matched both seals and the approved transfer exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A binary sample identified in volatile memory altered laboratory records."
+      ],
+      [
+        "11:14",
+        "The lab manager denied approval for the program that corrupted stored measurements."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "Suppression of repeated availability alarms coincided with a drill."
+      ],
+      [
+        "11:14",
+        "The alert policy matched the approved exercise window and authorized alarm list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A process with unusual parentage appeared once on a kiosk."
+      ],
+      [
+        "11:14",
+        "The behavior recording stops before the process starts its work."
+      ]
+    ],
+    "gaps": [
+      "No executable metadata"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A regional intelligence feed associated two domains with the same organization."
+      ],
+      [
+        "11:14",
+        "The partner could not identify the source of the attribution."
+      ]
+    ],
+    "gaps": [
+      "No independent evidence"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "The audit ingestion pipeline went silent at the depot."
+      ],
+      [
+        "11:14",
+        "The sensor owner confirmed an unauthorized configuration disabled all audit collection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A correlation regression test triggered a high severity detection."
+      ],
+      [
+        "11:14",
+        "The signed fixture matched the expected rule result in the approved testing environment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "An account received a new authentication factor."
+      ],
+      [
+        "11:14",
+        "The enrollment receipt lacks a user or approver identifier."
+      ]
+    ],
+    "gaps": [
+      "No session history"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "A vulnerability inventory names an obsolete software library."
+      ],
+      [
+        "11:14",
+        "The vendor bulletin covers only one edition and the edition field is blank."
+      ]
+    ],
+    "gaps": [
+      "Version unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:28",
+        "An isolation order took the ticketing center offline."
+      ],
+      [
+        "11:14",
+        "The service desk verified the unauthorized containment caused a six hour outage."
+      ]
+    ],
+    "gaps": []
+  }
+]

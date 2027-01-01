@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Runtime inspection",
+        "A new executable memory region appeared in the hosted spreadsheet worker during a formula recalculation."
+      ],
+      [
+        "Compiler trace",
+        "The sanctioned formula compiler reproduced every byte from the same workbook. All regions belonged to that single scheduled calculation and were released on completion."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workload analytics",
+        "A backup worker launched an unfamiliar file listing utility in the design namespace for the first time this quarter."
+      ],
+      [
+        "Job scheduler",
+        "A storage migration ran concurrently but the scheduler retained neither child process IDs nor the utility fingerprint."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Firewall history",
+        "A temp operator excluded the entire clinical network from the response bridge in defiance of the order to isolate one kiosk."
+      ],
+      [
+        "Service monitor",
+        "The exclusion blocked every clinical station from retrieving urgent results until the rule was reverted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campaign advisory",
+        "The regional fraud desk tied a cluster of imitation payroll domains to a single payout diversion campaign."
+      ],
+      [
+        "Bank review",
+        "Two employees followed links to those exact domains. The bank confirmed their wages settled in the campaign's collection account without their consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Failover report",
+        "The rebuilt subscription service passed health checks after rollback to Sunday's snapshot."
+      ],
+      [
+        "Recovery checklist",
+        "The report ends before billing reconciliation and the last trusted subscription count was recorded before the weekend imports."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case timeline",
+        "Investigators traced the first unrequested edits to a vendor session in the south booking workspace at 09:06."
+      ],
+      [
+        "Booking ledger",
+        "The same session canceled 36 paid reservations across south and north before revocation at 09:21. Neither workspace granted the vendor cancellation rights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Escalation audit",
+        "A guest operator marked all live cash transfer alarms as duplicates of a closed test event outside their remit."
+      ],
+      [
+        "On-call review",
+        "The grouping canceled every page and left three fraudulent transfers unchallenged through settlement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service inventory",
+        "The patch agent moved all nine meeting gateways in ring B to the supported maintenance release at noon."
+      ],
+      [
+        "Maintenance review",
+        "The approved noon rollout names that agent, release and all nine hosts. Runtime checks confirm the fix on each gateway and no changes elsewhere."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector dashboard",
+        "The sandbox audit feed paused for seven minutes as relay R2 switched queues at 14:00."
+      ],
+      [
+        "Delivery reconciliation",
+        "The signed cutover covered only R2 and that seven-minute interval. Every sandbox event arrived once in sequence and production latency stayed steady."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Login history",
+        "A finance user enrolled a replacement security key minutes after a help desk call."
+      ],
+      [
+        "Support archive",
+        "The call ticket names the account but its verification recording and the replacement key serial are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cluster audit",
+        "The release controller pinned the west analytics pool to image digest 8da2 at 04:20."
+      ],
+      [
+        "Release ledger",
+        "Signed plan W32 matches the controller, pool, digest and window. Inventory confirms only those six planned workers changed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection lab",
+        "The new export rule raised fewer matches after switching the join from device to user."
+      ],
+      [
+        "Replay archive",
+        "Only aggregate counts survived the baseline run. Several device records share a user and the expected pairings were never saved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody ledger",
+        "A contractor without evidence duties replaced the sealed browser history bundle in case H22 after intake."
+      ],
+      [
+        "Forensic comparison",
+        "The independent intake copy proves the replacement removed every visit to the disputed payment portal."
+      ]
+    ],
+    "gaps": []
+  }
+]

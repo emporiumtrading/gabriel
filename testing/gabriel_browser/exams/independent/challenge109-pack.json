@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Fleet behavior review",
+        "Across four crossings the baggage label program repeatedly launched an unfamiliar address collector after the last foot passenger checked in. The fleet owner prohibits this tool."
+      ],
+      [
+        "Privacy investigation",
+        "The collector delivered the travelers\u2019 home addresses to a private marketing firm that acknowledged receiving them without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gangway log receiver",
+        "Delivery of boarding counts paused for twelve minutes during the crossing. The receiver records arrival time only."
+      ],
+      [
+        "Deck sensor console",
+        "The local queue counter reset before inspection and the previous transmission history is unavailable. We cannot reconcile the missing interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted booking inventory",
+        "The deployed passenger receipt component was replaced with a package from an unapproved publisher. The release owner rejects the substitution."
+      ],
+      [
+        "Cloud storage audit",
+        "The replacement component copied live passenger receipts into a public bucket outside the ferry company account. External readers downloaded them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "A copy of the lost baggage workstation image arrived with a handwritten time and no collector signature."
+      ],
+      [
+        "Custody register",
+        "The transfer between vessel and shore is absent from the register and the original acquisition receipt cannot be located. The image origin remains uncertain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty controller",
+        "The signed containment order permits network isolation of the aft lounge ticket printer alone from noon until quarter past. The staffed ticket window will cover reprints."
+      ],
+      [
+        "Switch audit",
+        "Only the aft printer port was isolated at noon and restored at quarter past. The ticket window stayed connected throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional indicator desk",
+        "A reputation warning for the ferry timetable host refers to a previous address holder. The reporting bureau withdrew the indicator after checking the reassignment date."
+      ],
+      [
+        "Harbor directory",
+        "The current address belongs to the contracted timetable service. Its ownership records and published timetable destination match the observed passenger inquiries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration log",
+        "After the approved seat allocation rebuild the crew reconciled every cabin assignment against the trusted departure snapshot and recorded a full match."
+      ],
+      [
+        "Purser review",
+        "Two subsequent crossings completed without another double allocation. The purser verified both manifests and added the successful reconciliation check to the recovery playbook."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiosk inventory",
+        "The cabin upgrade terminals report the product family but omit the installed software revision."
+      ],
+      [
+        "Vendor bulletin",
+        "Only the earlier maintenance branch needs the corrective patch. The fleet purchase date spans both branches and installation records are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seat finder tablet",
+        "A volatile memory scan marked an unfamiliar executable region while the accessible deck map was open."
+      ],
+      [
+        "Analysis bench",
+        "The capture lacks the region contents and module list. A rendering buffer and a foreign program remain plausible explanations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pass office",
+        "A seasonal clerk held valid privileges to issue islander passes in June. The office revoked that access on July first and denies any subsequent grant."
+      ],
+      [
+        "Membership audit",
+        "The clerk used the surviving privileged session on July third to grant free annual passes to relatives. All six passes became active."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Voyage change history",
+        "Unauthorized cancellations began at the west berth desk at dusk and reached both return booking counters eight minutes later. The last cancellation occurred before departure."
+      ],
+      [
+        "Passenger services",
+        "All three affected counters lost confirmed bookings. The duty managers and passengers deny requesting any of the cancellations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch alert queue",
+        "Five urgent missed departure warnings share one ticket identifier from the standby lane. The queue grouped them as duplicates."
+      ],
+      [
+        "Terminal supervisor",
+        "The approved dispatch rehearsal deliberately replayed that warning five times. The identifier belongs to our empty training sailing and the grouping matches the drill sheet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detector regression report",
+        "The approved duplicate boarding test passed. The correlation rule flagged a repeated pass on one sailing and ignored the same pass on separate sailings."
+      ],
+      [
+        "Independent quality observer",
+        "I compared the alert archive against the sealed test schedule. Only the expected duplicate triggered and every input was a synthetic ticket."
+      ]
+    ],
+    "gaps": []
+  }
+]

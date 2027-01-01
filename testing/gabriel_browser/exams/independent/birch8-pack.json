@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Benefits desk",
+        "A caller impersonating a caseworker persuaded support to replace her sign-in phone."
+      ],
+      [
+        "Account history",
+        "The caller used the replacement phone to enter her account and divert three benefit payments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Waste collection dashboard",
+        "A truck appeared to skip an entire route when its identifier changed from 99 to 100."
+      ],
+      [
+        "Replay notes",
+        "The two-digit matching expression dropped every three-digit identifier from a complete route log."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Traffic control room",
+        "A dispatcher asked to disconnect the signal console after an unexplained timing change."
+      ],
+      [
+        "Shift log",
+        "The engineer has yet to establish who changed the timing or whether local control is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bus depot",
+        "The central console stopped receiving gate entries just after the last departure."
+      ],
+      [
+        "Gate attendant",
+        "The local recorder shows a green light but its event counter is unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pool equipment register",
+        "The chlorine controller belongs to a series with a manufacturer security update."
+      ],
+      [
+        "Maintenance contractor",
+        "The service sticker records a visit but omits the installed software release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional transit bulletin",
+        "A server used for imitation fare notices also hosts hundreds of small businesses."
+      ],
+      [
+        "Council mailroom",
+        "The shortened address in a reported message has expired, leaving only the server address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Civil registry",
+        "A planned disaster exercise moved birth registrations to the standby site for one hour."
+      ],
+      [
+        "Return to service report",
+        "All certificates issued during that hour reconciled exactly after the primary site resumed work."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Water dispatch",
+        "Four districts paged the same crew for a single pressure alarm."
+      ],
+      [
+        "Dispatch tickets",
+        "All four pages trace to one scheduled hydrant test and its shared routing list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Housing office",
+        "The person who stole a visitor laptop used it to enter the rent system at 09:12."
+      ],
+      [
+        "Download history",
+        "Before access ended at 09:26 the thief copied tenant files from wards five and six."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Parking appeals office",
+        "Two exports bearing the same citation number show different vehicle plates."
+      ],
+      [
+        "Records clerk",
+        "Both arrived on unsealed drives without the original camera files or transfer receipts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "City mapping service",
+        "A publisher reported that someone stole its package account and substituted a map widget."
+      ],
+      [
+        "Build records",
+        "The city shipped that exact substitute, which sent residents\u2019 address searches to the thief."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Library desktop records",
+        "Once a month the catalog program starts a speech synthesizer on just three computers."
+      ],
+      [
+        "Accessibility coordinator",
+        "Running the scheduled talking-book preview on those terminals reproduced the entire sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Permit kiosk",
+        "A program running only in memory copied applicants\u2019 passport scans to a stranger\u2019s server."
+      ],
+      [
+        "Laboratory notebook",
+        "The recovered program sent a uniquely marked test document to the same destination."
+      ]
+    ],
+    "gaps": []
+  }
+]

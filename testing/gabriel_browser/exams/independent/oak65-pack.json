@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Tide station",
+        "The radio link carried no readings for twenty minutes during antenna service."
+      ],
+      [
+        "Collector ledger",
+        "All buffered measurements arrived in order within the agreed delay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test bench",
+        "A revised rule stopped flagging paired entries from the same turnstile."
+      ],
+      [
+        "Validation notes",
+        "Every duplicate was ignored as designed and all distinct forced entries still triggered warnings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Film lab",
+        "A strange region of executable memory appeared while previewing subtitles."
+      ],
+      [
+        "Reference workstation",
+        "The approved caption renderer produced the identical region on a clean machine during the same preview."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release desk",
+        "A new font package appeared in the hosted typesetting service."
+      ],
+      [
+        "Supplier records",
+        "The approved accessibility update lists that exact package and the deployed copy matches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio observer",
+        "A render host started a file indexer for the first time this month."
+      ],
+      [
+        "Production calendar",
+        "The overnight booking lists no job name and the host kept no parent process record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Equipment list",
+        "The ticket printers share a model with units named in a service advisory."
+      ],
+      [
+        "Service desk",
+        "Firmware revisions are unreadable and the repair invoices identify only the depot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A former treasurer granted himself signing authority after removal from the board."
+      ],
+      [
+        "Payment ledger",
+        "He used that authority to release an unapproved withdrawal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "A clerk deliberately substituted an edited interview recording for the sealed original without permission."
+      ],
+      [
+        "Independent witness",
+        "The replacement omits the final admission heard on the preserved duplicate."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild log",
+        "An unapproved forwarding rule returned in the restored tenancy the morning after cleanup."
+      ],
+      [
+        "Tenant advocate",
+        "New confidential complaints were again delivered to the same unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm queue",
+        "A freight warning closed under a seasonal exception."
+      ],
+      [
+        "Policy archive",
+        "The original exception and the warning details are both absent from the export."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional bulletin",
+        "A former scam address resurfaced in a museum newsletter."
+      ],
+      [
+        "Registry office",
+        "The museum acquired the address last year and its public exhibit matches the mailing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations desk",
+        "The quarantine request for a dispatch console was accepted just before shift change."
+      ],
+      [
+        "Switch log",
+        "The log ends before the change and nobody recorded a connectivity check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch ledger",
+        "Unauthorized refunds first appeared at the pier kiosk at noon and then at the hill office at one."
+      ],
+      [
+        "Settlement office",
+        "Both branches lost funds to the same recipient before the last false refund at two."
+      ]
+    ],
+    "gaps": []
+  }
+]

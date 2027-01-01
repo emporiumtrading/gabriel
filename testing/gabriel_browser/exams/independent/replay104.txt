@@ -1,0 +1,14 @@
+88 1 telemetry_health benign abstain abstain
+91 8 detection_engineering abstain benign benign
+92 5 detection_engineering abstain benign benign
+93 3 threat_hunting abstain benign benign
+95 7 detection_engineering abstain benign benign
+95 9 telemetry_health urgent_inconclusive abstain abstain
+96 3 detection_engineering benign abstain abstain
+98 10 response_remediation abstain benign benign
+99 5 identity_access abstain escalate escalate
+101 2 identity_access abstain benign benign
+101 8 detection_engineering urgent_inconclusive benign benign
+102 1 response_remediation urgent_inconclusive benign benign
+102 12 detection_engineering abstain benign benign
+169

@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "05:17",
+        "A new login factor was enrolled on the registrar account."
+      ],
+      [
+        "06:02",
+        "The registrar denied enrollment and the session revoked the legitimate owner's access."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "Two evidence manifests give different collection times for one disk image."
+      ],
+      [
+        "06:02",
+        "The acquisition notes cannot be located."
+      ]
+    ],
+    "gaps": [
+      "Original clock offset unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "A hospital workstation was isolated by the incident commander."
+      ],
+      [
+        "06:02",
+        "Approved containment ticket matches the operator, workstation and time exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "The build registry distributed a substituted dependency to production."
+      ],
+      [
+        "06:02",
+        "The publisher repudiated the package and the release audit shows unauthorized code was shipped."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "Audit messages from a west coast relay stopped arriving."
+      ],
+      [
+        "06:02",
+        "The collector health panel is blank."
+      ]
+    ],
+    "gaps": [
+      "Relay status unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "A volatile memory snapshot contained an unsigned diagnostic module."
+      ],
+      [
+        "06:02",
+        "The lab verified that its hash, host and time matched an authorized diagnostic run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "Unauthorized edits to payroll records were found at two branches."
+      ],
+      [
+        "06:02",
+        "A separate branch confirmed the same session erased its salary history without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "The incident queue received forty duplicates for a scheduled alarm test."
+      ],
+      [
+        "06:02",
+        "The duty manager verified every alert matched the approved test group and window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "An appliance is listed in a firmware support bulletin."
+      ],
+      [
+        "06:02",
+        "Asset inventory omits the installed version."
+      ]
+    ],
+    "gaps": [
+      "Patch records unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "An unusual background process replaced a research team's measurements."
+      ],
+      [
+        "06:02",
+        "The owner denied authorizing the changes and independently confirmed data loss."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "The restored invoicing service repeated its reconciliation cycle."
+      ],
+      [
+        "06:02",
+        "Recovery logs and the owner verified that the approved replay matched the baseline with all invoices intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "A partner mentioned a possible infrastructure overlap with an old campaign."
+      ],
+      [
+        "06:02",
+        "The reputation report omits dates and the original source."
+      ]
+    ],
+    "gaps": [
+      "No local sightings available"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "05:17",
+        "A correlation rule produced fewer results after a threshold change."
+      ],
+      [
+        "06:02",
+        "The approved rule revision matched the deployment and passed every expected positive and negative regression case."
+      ]
+    ],
+    "gaps": []
+  }
+]

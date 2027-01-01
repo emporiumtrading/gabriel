@@ -10,3 +10,5 @@ Dockerfile* text eol=lf
 
 # Keep reviewed extension bytes identical on Windows checkouts.
 gabriel/browser_extension/* text eol=lf
+
+gabriel/browser_extension/*.png binary

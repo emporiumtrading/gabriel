@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "07:23",
+        "A seasonal benefits account gained the ability to issue refunds."
+      ],
+      [
+        "08:31",
+        "The account processed unauthorized refunds. The benefits director repudiated both the grant and the resulting transactions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:23",
+        "An incident timeline suggests one session was active in two warehouses simultaneously."
+      ],
+      [
+        "08:31",
+        "The clocks use different origins. Missing time offsets prevent the analyst from establishing overlap."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:23",
+        "A collector shows a larger event volume than the source after an outage."
+      ],
+      [
+        "08:31",
+        "A signed replay manifest matches all duplicates. The archive operator verified every sequence number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:23",
+        "An overtime clerk used temporary permissions to issue a batch of payments."
+      ],
+      [
+        "08:31",
+        "The approved access record matches the clerk, period and exact payments. The ledger owner independently verified the batch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:23",
+        "A regional incident timeline places two damaged branch systems in the same hour."
+      ],
+      [
+        "08:31",
+        "Clock offsets are unknown. Independent custody records confirm unauthorized destruction of records at both locations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:23",
+        "A collector's volume report shows a surge after a restart."
+      ],
+      [
+        "08:31",
+        "The transmission ledger is missing. Duplicate delivery cannot be distinguished from a genuine increase."
+      ]
+    ],
+    "gaps": []
+  }
+]

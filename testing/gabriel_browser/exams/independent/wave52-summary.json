@@ -1,0 +1,98 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 38,
+    "strict": 32,
+    "joint": 31,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 3,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 2,
+    "identity_access": 2,
+    "incident_scoping": 1,
+    "malware_memory_exploit": 2,
+    "recovery_learning": 3,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "escalate -> escalate": 13,
+    "abstain -> abstain": 9,
+    "benign -> benign": 10,
+    "abstain -> escalate": 4,
+    "benign -> abstain": 3
+  },
+  "errors": [
+    {
+      "pack": "delta52",
+      "position": 4,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "delta52",
+      "position": 5,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta52",
+      "position": 6,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "delta52",
+      "position": 11,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow52",
+      "position": 4,
+      "expected": "exposure_vulnerability",
+      "assigned": "cloud_supply_chain",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "oak52",
+      "position": 2,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "oak52",
+      "position": 7,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "oak52",
+      "position": 8,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

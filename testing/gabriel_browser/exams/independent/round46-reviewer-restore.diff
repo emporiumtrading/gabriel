@@ -1,0 +1,70 @@
+--- a/testing/gabriel_browser/incident_classroom.py
++++ b/testing/gabriel_browser/incident_classroom.py
+@@ -1097,12 +1097,6 @@
+
+
+ def investigate(model, observations, gaps):
+-    from testing.gabriel_browser.triage_facts import protect_clearance
+-    lead, peer, decision, dispute = _investigate(model, observations, gaps)
+-    return lead, peer, protect_clearance(observations, decision), dispute
+-
+-
+-def _investigate(model, observations, gaps):
+     # The intake can omit a structured gap even when a record explicitly
+     # says the reference data are missing. Preserve the original evidence.
+     gaps = list(gaps)
+@@ -1202,11 +1196,9 @@
+             lead, peer = specialty, lead
+         else:
+             peer = specialty
+-    from testing.gabriel_browser.triage_facts import containment_review, containment_scope
+-    # The action and its authority are stronger than an inferred topic.
+-    if lead != "response_remediation" and (
+-            containment_scope(observations) or
+-            (prediction and prediction[0][1] < .25 and containment_review(observations))):
++    from testing.gabriel_browser.triage_facts import containment_review
++    if (prediction and prediction[0][1] < .25 and lead != "response_remediation"
++            and containment_review(observations)):
+         lead, peer = "response_remediation", lead
+     with ThreadPoolExecutor(max_workers=2) as pool:
+         primary = pool.submit(review, model, lead, observations, gaps, False)
+--- a/testing/gabriel_browser/triage_facts.py
++++ b/testing/gabriel_browser/triage_facts.py
+@@ -149,37 +149,3 @@
+         and re.search(r"\b(?:enforcement|standby|fallback|acknowledg\w*|isolation|"
+                       r"still accessible|remained accessible|remaining path|continued|"
+                       r"after (?:the )?(?:suspension|revocation|pause))\b",second))
+-
+-
+-def protect_clearance(rows, decision):
+-    """A lossy identifier cannot establish which target the approval covers."""
+-    if decision != "benign":
+-        return decision
+-    for _, text in rows:
+-        if re.search(
+-            r"\b(?:truncated|shortened|redacted|masked|clipped|collapsed)\b"
+-            r"[^.!?]{0,60}\b(?:identical|indistinguishable|same|shared|common) "
+-            r"(?:prefix|suffix|name|value|alias|identifier|label|code|id)\b"
+-            r"|\b(?:cannot|could not|unable to) (?:distinguish|disambiguate) "
+-            r"(?:the |both |which )?(?:two |affected )?(?:targets?|hosts?|tenants?|accounts?|clusters?)\b",
+-            text, re.I,
+-        ):
+-            return "abstain"
+-    return decision
+-
+-
+-def containment_scope(rows):
+-    """Route an applied restriction and its change authority together."""
+-    (_, event), (source, record) = rows
+-    applied = re.search(
+-        r"\b(?:isolated|quarantined|cordoned off|segmented|disconnected)\b|"
+-        r"\b(?:placed|put|moved|switched|confined)\b[^.!?]{0,95}\b"
+-        r"(?:restricted (?:network|segment|zone)|quarantine|isolation|containment)\b|"
+-        r"\b(?:blocked|disabled|restricted) (?:network |outbound |remote )?access\b",
+-        event, re.I)
+-    authority = re.search(
+-        r"\b(?:change (?:register|record|ticket|request|order)|incident commander|"
+-        r"containment (?:order|plan)|response (?:lead|order)|approved scope|"
+-        r"authori[sz]ed targets?|isolation (?:request|ticket|order))\b",
+-        source + " " + record, re.I)
+-    return bool(applied and authority)

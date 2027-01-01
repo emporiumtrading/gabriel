@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Validation sheet",
+        "The test route change should produce a dispatch warning within thirty seconds."
+      ],
+      [
+        "Replay monitor",
+        "The recording stops nine seconds after the change and the warning history was not saved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier notice",
+        "The ticket printer advisory covers builds 70 through 78 and lists build 79 as corrected."
+      ],
+      [
+        "Fleet attestation",
+        "Every active printer reported signed build 79 after the authorized overnight upgrade."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Three priority notifications mention a fare console reset on the east line."
+      ],
+      [
+        "Paging archive",
+        "The export omits console identifiers and original event times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore comparison",
+        "A tampered backup reintroduced forged service closures into the public journey planner after restoration."
+      ],
+      [
+        "Passenger information desk",
+        "The planner hid fourteen operating routes for two hours and the control desk confirmed no closures were issued."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance order",
+        "Dispatch approved a two-minute pause in vehicle position uploads during the radio handover."
+      ],
+      [
+        "Ingest ledger",
+        "The pause matched the handover window and all buffered positions arrived in sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control history",
+        "A stolen dispatcher session diverted six night buses from two depots between 22:10 and 22:17."
+      ],
+      [
+        "Service review",
+        "Both depots denied requesting the changes and confirmed eleven stops went unserved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Roster approval",
+        "A relief controller was assigned temporary access to the tunnel desk for the evening shift."
+      ],
+      [
+        "Permission history",
+        "The grant matched the controller and desk, expired at shift end and left no active sessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation journal",
+        "An unfamiliar display layout editor ran on the timetable server at midnight."
+      ],
+      [
+        "Rollout audit",
+        "Its signature, operator, time and resulting platform maps match the approved accessibility update."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations request",
+        "The duty manager proposed disconnecting the platform announcement relay for inspection."
+      ],
+      [
+        "Service map",
+        "The backup relay is listed without a current readiness result or station assignments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Examiner notes",
+        "The station recorder archive was copied from a portable drive labeled West Loop."
+      ],
+      [
+        "Collection register",
+        "Two recorders use that name and the drive entry lacks a serial number or source digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build comparison",
+        "An unapproved component added to the deployed kiosk package copied commuter profiles into a public storage folder."
+      ],
+      [
+        "Storage audit",
+        "An unaffiliated visitor downloaded the files containing 320 private travel histories."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network bulletin",
+        "The unfamiliar address belongs to the new passenger count clearinghouse under the signed service agreement."
+      ],
+      [
+        "Connection records",
+        "The peer certificate matches the registered clearinghouse key and only scheduled aggregate counts were delivered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "An unrecognized program on the crew terminal read the confidential driver roster and sent it to an outside file account."
+      ],
+      [
+        "Transfer review",
+        "The receiving account acknowledged the complete roster and its owner had no permission to receive staff records."
+      ]
+    ],
+    "gaps": []
+  }
+]

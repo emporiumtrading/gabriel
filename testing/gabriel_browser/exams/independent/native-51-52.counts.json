@@ -1,0 +1,16 @@
+{
+  "supervisor": 308,
+  "alert_triage": 9,
+  "identity_access": 18,
+  "detection_engineering": 16,
+  "threat_hunting": 11,
+  "exposure_vulnerability": 10,
+  "cloud_supply_chain": 15,
+  "recovery_learning": 11,
+  "telemetry_health": 12,
+  "incident_scoping": 15,
+  "response_remediation": 10,
+  "dfir_evidence": 9,
+  "threat_intelligence": 8,
+  "malware_memory_exploit": 12
+}

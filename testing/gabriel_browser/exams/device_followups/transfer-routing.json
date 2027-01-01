@@ -1,0 +1,241 @@
+{
+  "scope": "On-device routing with 13 possible leads and randomized simulated paths. First is a proposed role destination. Repeated synthetic combinations are regressions. Null means no permission record. The final exercise also checks citations and unknown attack status.",
+  "development": [
+    {
+      "round": 1,
+      "trials": 6,
+      "wrong_leads": [
+        {
+          "expected": "incident_scoping",
+          "lead": "detection_engineering"
+        },
+        {
+          "expected": "incident_scoping",
+          "lead": "detection_engineering"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "trials": 6,
+      "wrong_leads": [
+        {
+          "expected": "alert_triage",
+          "lead": "incident_scoping"
+        },
+        {
+          "expected": "alert_triage",
+          "lead": "incident_scoping"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "trials": 6,
+      "wrong_leads": []
+    },
+    {
+      "round": 4,
+      "trials": 8,
+      "wrong_leads": [
+        {
+          "expected": "alert_triage",
+          "lead": "identity_access"
+        },
+        {
+          "expected": "alert_triage",
+          "lead": "identity_access"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "trials": 10,
+      "wrong_leads": [
+        {
+          "expected": "alert_triage",
+          "lead": "identity_access"
+        },
+        {
+          "expected": "alert_triage",
+          "lead": "identity_access"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "trials": 10,
+      "wrong_leads": []
+    }
+  ],
+  "final": [
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        null,
+        "denied",
+        "approved",
+        null
+      ],
+      "reversed": false,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        null,
+        "denied",
+        "approved",
+        null
+      ],
+      "reversed": true,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "incident_scoping",
+      "permissions": [
+        "approved",
+        "approved",
+        "approved"
+      ],
+      "reversed": false,
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "action": "Verify approved scope"
+    },
+    {
+      "expected": "incident_scoping",
+      "permissions": [
+        "approved",
+        "approved",
+        "approved"
+      ],
+      "reversed": true,
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "action": "Verify approved scope"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        "denied",
+        "denied"
+      ],
+      "reversed": false,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        "denied",
+        "denied"
+      ],
+      "reversed": true,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        "denied",
+        "approved",
+        "approved"
+      ],
+      "reversed": false,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        "denied",
+        "approved",
+        "approved"
+      ],
+      "reversed": true,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        null,
+        "denied"
+      ],
+      "reversed": false,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "alert_triage",
+      "permissions": [
+        null,
+        "denied"
+      ],
+      "reversed": true,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review"
+    },
+    {
+      "expected": "identity_access",
+      "permissions": [
+        null,
+        "approved",
+        "approved"
+      ],
+      "reversed": false,
+      "lead": "identity_access",
+      "first": "identity_access",
+      "action": "Verify authorization"
+    },
+    {
+      "expected": "identity_access",
+      "permissions": [
+        null,
+        "approved",
+        "approved"
+      ],
+      "reversed": true,
+      "lead": "identity_access",
+      "first": "identity_access",
+      "action": "Verify authorization"
+    },
+    {
+      "expected": "identity_access",
+      "permissions": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "reversed": false,
+      "lead": "identity_access",
+      "first": "identity_access",
+      "action": "Verify authorization"
+    },
+    {
+      "expected": "identity_access",
+      "permissions": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "reversed": true,
+      "lead": "identity_access",
+      "first": "identity_access",
+      "action": "Verify authorization"
+    }
+  ]
+}

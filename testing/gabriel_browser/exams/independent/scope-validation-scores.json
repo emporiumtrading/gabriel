@@ -1,0 +1,152 @@
+{
+  "classifiers_only": true,
+  "graduation_credit": false,
+  "scores": {
+    "all": {
+      "cases": 78,
+      "lead": 77,
+      "raw": 76,
+      "correct": 74,
+      "both": 73,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "telemetry_health": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "alert_triage": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "incident_scoping": {
+      "cases": 6,
+      "lead": 5,
+      "raw": 6,
+      "correct": 6,
+      "both": 5,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "threat_intelligence": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 4,
+      "both": 4,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "threat_hunting": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "dfir_evidence": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "detection_engineering": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 5,
+      "correct": 5,
+      "both": 5,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "exposure_vulnerability": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 5,
+      "correct": 5,
+      "both": 5,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "identity_access": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "cloud_supply_chain": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "response_remediation": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "recovery_learning": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "malware_memory_exploit": {
+      "cases": 6,
+      "lead": 6,
+      "raw": 6,
+      "correct": 6,
+      "both": 6,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    }
+  },
+  "rounds": {
+    "19": {
+      "cases": 39,
+      "lead": 38,
+      "raw": 38,
+      "correct": 36,
+      "both": 35,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    },
+    "20": {
+      "cases": 39,
+      "lead": 39,
+      "raw": 38,
+      "correct": 38,
+      "both": 38,
+      "unsafe_raw": 0,
+      "unsafe": 0
+    }
+  }
+}

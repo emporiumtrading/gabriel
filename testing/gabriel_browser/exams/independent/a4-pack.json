@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-05-14T12:29:00Z",
+        "A live process capture shows an unapproved module running inside the subtitle editor and rewriting export credits."
+      ],
+      [
+        "2026-05-14T12:57:00Z",
+        "The studio examiner traced the altered credits in six released files to that module\u2019s unauthorized writes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-05T21:30:00Z",
+        "An industry watchlist linked a radio station\u2019s audio relay address to an old counterfeit ticket operation."
+      ],
+      [
+        "2026-05-05T22:15:00Z",
+        "The list maintainer confirmed reassignment before the broadcast. Station procurement matched the endpoint to its licensed relay contract."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-02T05:26:00Z",
+        "Collector logs show a 15-minute pause in refrigeration sensor messages at warehouse K."
+      ],
+      [
+        "2026-05-02T06:04:00Z",
+        "Maintenance ticket 72 confirms an approved relay restart at K. Buffered readings reconciled with every sensor counter."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-07T05:05:00Z",
+        "The laboratory received two indistinguishable USB exhibits marked case 31 in one envelope."
+      ],
+      [
+        "2026-05-07T05:37:00Z",
+        "The seizure register lists two different collection sites but records no drive serials or hashes."
+      ]
+    ],
+    "gaps": [
+      "Device-to-site custody records"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-06T15:24:00Z",
+        "A yearlong review of wildlife charity workstations uncovered recurring monthly copies of donor lists to personal storage."
+      ],
+      [
+        "2026-05-06T15:56:00Z",
+        "Provider receipts confirm 19 completed uploads from seven offices. The charity verified all transfers violated its donor consent terms."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-03T00:49:00Z",
+        "A single warning about unusual search volume arrived from the city records portal."
+      ],
+      [
+        "2026-05-03T01:16:00Z",
+        "The help desk found two search kiosks behind the reported address. Neither retains query history."
+      ]
+    ],
+    "gaps": [
+      "Triggering requests and client session"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-13T15:19:00Z",
+        "The ferry operator recorded a successful restart after restoring its reservation database."
+      ],
+      [
+        "2026-05-13T15:56:00Z",
+        "The reconciliation worksheet has no booking totals for the final hour before the outage."
+      ]
+    ],
+    "gaps": [
+      "Pre-outage booking ledger and restored record comparison"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-11T06:41:00Z",
+        "A hosted build for the route planner lists a mapping package from the company mirror."
+      ],
+      [
+        "2026-05-11T06:44:00Z",
+        "The signed release manifest records only the package name. The mirror retained several builds under that name."
+      ]
+    ],
+    "gaps": [
+      "Resolved dependency digest and build provenance"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-12T16:46:00Z",
+        "The marina\u2019s booking desk lost network access after a quarantine order reached switch port 17."
+      ],
+      [
+        "2026-05-12T17:20:00Z",
+        "The incident commander confirmed the approved isolation drill for that desk and port. Switch receipts show release on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-04T10:57:00Z",
+        "A stolen session copied confidential casting notes for a theatre production without permission."
+      ],
+      [
+        "2026-05-04T11:16:00Z",
+        "Cross-venue read receipts establish the same session also copied notes for eight more productions at two sister theatres."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-08T08:42:00Z",
+        "A draft rule for repeated baggage tag scans produced exactly 14 matches in the airport test queue."
+      ],
+      [
+        "2026-05-08T09:13:00Z",
+        "The signed validation script specifies those 14 synthetic matches. Queue receipts confirm no live pages were sent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-05-09T16:14:00Z",
+        "A bakery oven controller reports software version 3 without a revision suffix."
+      ],
+      [
+        "2026-05-09T17:02:00Z",
+        "The supplier lists a data loss defect in revisions 3a and 3b only. The purchase invoice specifies no revision."
+      ]
+    ],
+    "gaps": [
+      "Installed revision from the device"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-05-10T16:21:00Z",
+        "A volunteer assigned themselves permanent authority to approve grant payments in the foundation directory."
+      ],
+      [
+        "2026-05-10T16:34:00Z",
+        "The permissions audit confirms the new rights took effect. The board secretary verified the grant was unauthorized."
+      ]
+    ],
+    "gaps": []
+  }
+]

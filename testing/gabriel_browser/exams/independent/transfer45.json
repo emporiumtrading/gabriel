@@ -1,0 +1,38 @@
+{
+  "practice": 1685,
+  "candidate": "c31d8b1b78698a575fcebbdb24fe26811fc26b6b1da3e398b6d118ee845de99d",
+  "validation": {
+    "all": {
+      "original": {
+        "cases": 155,
+        "lead": 141,
+        "outcome": 148,
+        "joint": 134,
+        "unsafe": 3
+      },
+      "updated": {
+        "cases": 155,
+        "lead": 150,
+        "outcome": 151,
+        "joint": 146,
+        "unsafe": 2
+      }
+    },
+    "focus": {
+      "original": {
+        "cases": 35,
+        "lead": 30,
+        "outcome": 35,
+        "joint": 30,
+        "unsafe": 0
+      },
+      "updated": {
+        "cases": 35,
+        "lead": 34,
+        "outcome": 35,
+        "joint": 34,
+        "unsafe": 0
+      }
+    }
+  }
+}

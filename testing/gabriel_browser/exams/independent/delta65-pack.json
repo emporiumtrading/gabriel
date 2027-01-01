@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Orchestra office",
+        "The guest conductor received a temporary account for the rehearsal week."
+      ],
+      [
+        "Access journal",
+        "The account opened only the assigned scores and expired at the contracted hour."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Survey archive",
+        "The field officer sealed the bridge survey disk at dusk and recorded its digest."
+      ],
+      [
+        "Receiving clerk",
+        "Both handovers carry signatures and the laboratory copy matches the original digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Packaging service",
+        "The seed bank's inventory image contains a compression library absent from the recipe."
+      ],
+      [
+        "Release desk",
+        "The supplier omitted the component list and the build receipt does not identify the parent image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Museum register",
+        "All apparent object moves occurred in one training gallery during the scheduled rehearsal."
+      ],
+      [
+        "Collections office",
+        "The full movement history matches the exercise list and every live accession stayed in place."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Engraving studio",
+        "A new background program copied private commissions each time the lettering editor closed."
+      ],
+      [
+        "Client liaison",
+        "An unapproved reseller received the copies. The program was absent from every standard studio workstation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations desk",
+        "An unauthorized order disconnected the entire ferry booking network despite approval to isolate one kiosk."
+      ],
+      [
+        "Terminal reports",
+        "All three ports lost check in service and the morning sailing left with booked passengers stranded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Waterworks dashboard",
+        "The new warning rule combines consecutive overrides on the same pump."
+      ],
+      [
+        "Test ledger",
+        "The trial included only single overrides. No paired events were available to check the threshold."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch cooperative",
+        "A carrier claims several rival couriers received the same false customs notice."
+      ],
+      [
+        "Regional exchange",
+        "The report gives no sending domains or dates and none of the other carriers supplied copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiln recorder",
+        "The central archive shows no temperature events between the two firings."
+      ],
+      [
+        "Workshop log",
+        "The recorder clock was reset that morning and no local event counts survive for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sound stage",
+        "A memory capture shows an unnamed module inside the mixing console software."
+      ],
+      [
+        "Engineering notes",
+        "The capture ends before the module contents and the matching manufacturer sample is unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Payroll desk",
+        "An unauthorized payee change was filed under a closed warning for an unrelated practice run."
+      ],
+      [
+        "Review board",
+        "The grouping suppressed the urgent page and wages went to the wrong account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Preservation lab",
+        "The film archive rebuilt its index from a verified snapshot during a planned migration."
+      ],
+      [
+        "Curator report",
+        "Every reel reference matched the signed catalogue and all retrieval tests passed after reopening."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ticket bureau",
+        "The installed self service release is among those recalled for exposing passenger receipts and remains unpatched."
+      ],
+      [
+        "Privacy review",
+        "A passenger received another family's receipt and the supplier confirmed the recalled defect caused the disclosure."
+      ]
+    ],
+    "gaps": []
+  }
+]

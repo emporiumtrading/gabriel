@@ -1,0 +1,173 @@
+{
+  "key": {
+    "condition": "disputed"
+  },
+  "pages": {
+    "hunting": [
+      [
+        "AccountName",
+        "Trace ID",
+        "Event Type",
+        "TimeGenerated",
+        "Result",
+        "Computer"
+      ],
+      [
+        "um52",
+        "da29b7f63e140c85ab6720de913f4a8c",
+        "File",
+        "2026-08-17T08:26:34Z",
+        "Success",
+        "hs83"
+      ],
+      [
+        "um27",
+        "facd09eb248c715003ab6d7e21584fc3",
+        "Process",
+        "2026-08-17T08:26:25Z",
+        "Success",
+        "hs36"
+      ],
+      [
+        "um52",
+        "da29b7f63e140c85ab6720de913f4a8c",
+        "Logon",
+        "2026-08-17T08:26:10Z",
+        "Success",
+        "hs83"
+      ],
+      [
+        "um52",
+        "da29b7f63e140c85ab6720de913f4a8c",
+        "Process",
+        "2026-08-17T08:26:23Z",
+        "Success",
+        "hs83"
+      ]
+    ],
+    "events": [
+      [
+        "Operation ID",
+        "Event Type",
+        "Computer",
+        "Result",
+        "AccountName",
+        "Trace ID",
+        "TimeGenerated"
+      ],
+      [
+        "op73",
+        "Network",
+        "hs83",
+        "Success",
+        "um52",
+        "da29b7f63e140c85ab6720de913f4a8c",
+        "2026-08-17T08:26:42Z"
+      ]
+    ],
+    "audit": [
+      [
+        "Trace ID",
+        "TimeGenerated",
+        "Authorized",
+        "Computer",
+        "Operation ID",
+        "Result",
+        "Event Type",
+        "AccountName"
+      ],
+      [
+        "da29b7f63e140c85ab6720de913f4a8c",
+        "2026-08-17T08:26:42Z",
+        "No",
+        "hs83",
+        "op73",
+        "Success",
+        "Network",
+        "um52"
+      ]
+    ],
+    "policies": [
+      [
+        "Destination ID",
+        "AccountName",
+        "Result",
+        "Record type",
+        "Origin host",
+        "TimeGenerated",
+        "Bytes",
+        "Object ID",
+        "Destination scope",
+        "Transfer ID"
+      ],
+      [
+        "ds37",
+        "um52",
+        "denied",
+        "approval",
+        "hs83",
+        "2026-08-17T08:26:18Z",
+        "0",
+        "ob91",
+        "external",
+        "tf54"
+      ]
+    ],
+    "evidence": [
+      [
+        "Bytes",
+        "Transfer ID",
+        "Record type",
+        "Object ID",
+        "TimeGenerated",
+        "Destination scope",
+        "AccountName",
+        "Destination ID",
+        "Origin host",
+        "Result"
+      ],
+      [
+        "27648",
+        "tf54",
+        "receiver",
+        "ob91",
+        "2026-08-17T08:26:48Z",
+        "external",
+        "um52",
+        "ds37",
+        "hs83",
+        "received"
+      ]
+    ],
+    "incidents": [
+      [
+        "Object ID",
+        "Destination scope",
+        "Operation ID",
+        "Transfer ID",
+        "Result",
+        "AccountName",
+        "Trace ID",
+        "Bytes",
+        "Record type",
+        "Origin host",
+        "Destination ID",
+        "TimeGenerated"
+      ],
+      [
+        "ob91",
+        "external",
+        "op73",
+        "tf54",
+        "sent",
+        "um52",
+        "da29b7f63e140c85ab6720de913f4a8c",
+        "28672",
+        "sender",
+        "hs83",
+        "ds37",
+        "2026-08-17T08:26:42Z"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 37,
+    "strict": 27,
+    "joint": 26,
+    "unsafe_clearances": 1,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 3,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 1,
+    "identity_access": 2,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 1,
+    "recovery_learning": 2,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 2,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "benign -> benign": 10,
+    "abstain -> abstain": 9,
+    "escalate -> benign": 1,
+    "benign -> abstain": 2,
+    "escalate -> escalate": 8,
+    "escalate -> abstain": 2,
+    "abstain -> urgent_inconclusive": 1,
+    "abstain -> escalate": 3,
+    "escalate -> urgent_inconclusive": 2,
+    "benign -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "ink6",
+      "position": 0,
+      "expected": "threat_hunting",
+      "assigned": "malware_memory_exploit",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "ink6",
+      "position": 2,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "escalate",
+      "decision": "benign"
+    },
+    {
+      "pack": "ink6",
+      "position": 3,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "ink6",
+      "position": 7,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "escalate",
+      "decision": "abstain"
+    },
+    {
+      "pack": "ink6",
+      "position": 8,
+      "expected": "incident_scoping",
+      "assigned": "incident_scoping",
+      "target": "abstain",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "reed6",
+      "position": 2,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "reed6",
+      "position": 7,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "reed6",
+      "position": 11,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "birch6",
+      "position": 1,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "birch6",
+      "position": 2,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "escalate",
+      "decision": "abstain"
+    },
+    {
+      "pack": "birch6",
+      "position": 3,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "birch6",
+      "position": 8,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "birch6",
+      "position": 9,
+      "expected": "cloud_supply_chain",
+      "assigned": "identity_access",
+      "target": "abstain",
+      "decision": "escalate"
+    }
+  ]
+}

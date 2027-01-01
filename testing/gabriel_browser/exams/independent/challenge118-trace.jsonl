@@ -1,0 +1,1 @@
+{"lead": "response_remediation", "peer": "recovery_learning", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}

@@ -1,0 +1,711 @@
+{
+  "scope": "On-device supervisor with synthetic pending roles and two freshly offered routes. No incidents, historical evidence or live browser sessions.",
+  "before": [
+    {
+      "options": [
+        "threat_hunting",
+        "malware_memory_exploit"
+      ],
+      "pending": "threat_hunting",
+      "lead": "threat_hunting",
+      "first": "threat_hunting"
+    },
+    {
+      "options": [
+        "threat_hunting",
+        "malware_memory_exploit"
+      ],
+      "pending": "malware_memory_exploit",
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit"
+    },
+    {
+      "options": [
+        "malware_memory_exploit",
+        "dfir_evidence"
+      ],
+      "pending": "malware_memory_exploit",
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit"
+    },
+    {
+      "options": [
+        "malware_memory_exploit",
+        "dfir_evidence"
+      ],
+      "pending": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "exposure_vulnerability"
+      ],
+      "pending": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "exposure_vulnerability"
+      ],
+      "pending": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "exposure_vulnerability",
+        "threat_intelligence"
+      ],
+      "pending": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "exposure_vulnerability",
+        "threat_intelligence"
+      ],
+      "pending": "threat_intelligence",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "threat_intelligence",
+        "detection_engineering"
+      ],
+      "pending": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence"
+    },
+    {
+      "options": [
+        "threat_intelligence",
+        "detection_engineering"
+      ],
+      "pending": "detection_engineering",
+      "lead": "detection_engineering",
+      "first": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "incident_scoping"
+      ],
+      "pending": "detection_engineering",
+      "lead": "detection_engineering",
+      "first": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "incident_scoping"
+      ],
+      "pending": "incident_scoping",
+      "lead": "incident_scoping",
+      "first": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "alert_triage"
+      ],
+      "pending": "incident_scoping",
+      "lead": "incident_scoping",
+      "first": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "alert_triage"
+      ],
+      "pending": "alert_triage",
+      "lead": "alert_triage",
+      "first": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "cloud_supply_chain"
+      ],
+      "pending": "alert_triage",
+      "lead": "alert_triage",
+      "first": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "cloud_supply_chain"
+      ],
+      "pending": "cloud_supply_chain",
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain"
+    },
+    {
+      "options": [
+        "cloud_supply_chain",
+        "identity_access"
+      ],
+      "pending": "cloud_supply_chain",
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain"
+    },
+    {
+      "options": [
+        "cloud_supply_chain",
+        "identity_access"
+      ],
+      "pending": "identity_access",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "response_remediation"
+      ],
+      "pending": "identity_access",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "response_remediation"
+      ],
+      "pending": "response_remediation",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "recovery_learning"
+      ],
+      "pending": "response_remediation",
+      "lead": "response_remediation",
+      "first": "response_remediation"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "recovery_learning"
+      ],
+      "pending": "recovery_learning",
+      "lead": "recovery_learning",
+      "first": "recovery_learning"
+    },
+    {
+      "options": [
+        "recovery_learning",
+        "telemetry_health"
+      ],
+      "pending": "recovery_learning",
+      "lead": "recovery_learning",
+      "first": "recovery_learning"
+    },
+    {
+      "options": [
+        "recovery_learning",
+        "telemetry_health"
+      ],
+      "pending": "telemetry_health",
+      "lead": "telemetry_health",
+      "first": "telemetry_health"
+    },
+    {
+      "options": [
+        "telemetry_health",
+        "threat_hunting"
+      ],
+      "pending": "telemetry_health",
+      "lead": "telemetry_health",
+      "first": "telemetry_health"
+    },
+    {
+      "options": [
+        "telemetry_health",
+        "threat_hunting"
+      ],
+      "pending": "threat_hunting",
+      "lead": "threat_hunting",
+      "first": "threat_hunting"
+    }
+  ],
+  "after": [
+    {
+      "options": [
+        "threat_hunting",
+        "malware_memory_exploit"
+      ],
+      "pending": "threat_hunting",
+      "lead": "threat_hunting",
+      "first": "threat_hunting"
+    },
+    {
+      "options": [
+        "threat_hunting",
+        "malware_memory_exploit"
+      ],
+      "pending": "malware_memory_exploit",
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit"
+    },
+    {
+      "options": [
+        "malware_memory_exploit",
+        "dfir_evidence"
+      ],
+      "pending": "malware_memory_exploit",
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit"
+    },
+    {
+      "options": [
+        "malware_memory_exploit",
+        "dfir_evidence"
+      ],
+      "pending": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "exposure_vulnerability"
+      ],
+      "pending": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "exposure_vulnerability"
+      ],
+      "pending": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "exposure_vulnerability",
+        "threat_intelligence"
+      ],
+      "pending": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "exposure_vulnerability",
+        "threat_intelligence"
+      ],
+      "pending": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence"
+    },
+    {
+      "options": [
+        "threat_intelligence",
+        "detection_engineering"
+      ],
+      "pending": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence"
+    },
+    {
+      "options": [
+        "threat_intelligence",
+        "detection_engineering"
+      ],
+      "pending": "detection_engineering",
+      "lead": "detection_engineering",
+      "first": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "incident_scoping"
+      ],
+      "pending": "detection_engineering",
+      "lead": "detection_engineering",
+      "first": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "incident_scoping"
+      ],
+      "pending": "incident_scoping",
+      "lead": "incident_scoping",
+      "first": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "alert_triage"
+      ],
+      "pending": "incident_scoping",
+      "lead": "incident_scoping",
+      "first": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "alert_triage"
+      ],
+      "pending": "alert_triage",
+      "lead": "alert_triage",
+      "first": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "cloud_supply_chain"
+      ],
+      "pending": "alert_triage",
+      "lead": "alert_triage",
+      "first": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "cloud_supply_chain"
+      ],
+      "pending": "cloud_supply_chain",
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain"
+    },
+    {
+      "options": [
+        "cloud_supply_chain",
+        "identity_access"
+      ],
+      "pending": "cloud_supply_chain",
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain"
+    },
+    {
+      "options": [
+        "cloud_supply_chain",
+        "identity_access"
+      ],
+      "pending": "identity_access",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "response_remediation"
+      ],
+      "pending": "identity_access",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "response_remediation"
+      ],
+      "pending": "response_remediation",
+      "lead": "response_remediation",
+      "first": "response_remediation"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "recovery_learning"
+      ],
+      "pending": "response_remediation",
+      "lead": "response_remediation",
+      "first": "response_remediation"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "recovery_learning"
+      ],
+      "pending": "recovery_learning",
+      "lead": "recovery_learning",
+      "first": "recovery_learning"
+    },
+    {
+      "options": [
+        "recovery_learning",
+        "telemetry_health"
+      ],
+      "pending": "recovery_learning",
+      "lead": "recovery_learning",
+      "first": "recovery_learning"
+    },
+    {
+      "options": [
+        "recovery_learning",
+        "telemetry_health"
+      ],
+      "pending": "telemetry_health",
+      "lead": "telemetry_health",
+      "first": "telemetry_health"
+    },
+    {
+      "options": [
+        "telemetry_health",
+        "threat_hunting"
+      ],
+      "pending": "telemetry_health",
+      "lead": "telemetry_health",
+      "first": "telemetry_health"
+    },
+    {
+      "options": [
+        "telemetry_health",
+        "threat_hunting"
+      ],
+      "pending": "threat_hunting",
+      "lead": "threat_hunting",
+      "first": "threat_hunting"
+    }
+  ],
+  "fresh": [
+    {
+      "options": [
+        "malware_memory_exploit",
+        "alert_triage"
+      ],
+      "pending": "malware_memory_exploit",
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit"
+    },
+    {
+      "options": [
+        "malware_memory_exploit",
+        "alert_triage"
+      ],
+      "pending": "alert_triage",
+      "lead": "alert_triage",
+      "first": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "dfir_evidence"
+      ],
+      "pending": "alert_triage",
+      "lead": "alert_triage",
+      "first": "alert_triage"
+    },
+    {
+      "options": [
+        "alert_triage",
+        "dfir_evidence"
+      ],
+      "pending": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "threat_intelligence"
+      ],
+      "pending": "dfir_evidence",
+      "lead": "dfir_evidence",
+      "first": "dfir_evidence"
+    },
+    {
+      "options": [
+        "dfir_evidence",
+        "threat_intelligence"
+      ],
+      "pending": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence"
+    },
+    {
+      "options": [
+        "threat_intelligence",
+        "telemetry_health"
+      ],
+      "pending": "threat_intelligence",
+      "lead": "threat_intelligence",
+      "first": "threat_intelligence"
+    },
+    {
+      "options": [
+        "threat_intelligence",
+        "telemetry_health"
+      ],
+      "pending": "telemetry_health",
+      "lead": "telemetry_health",
+      "first": "telemetry_health"
+    },
+    {
+      "options": [
+        "telemetry_health",
+        "threat_hunting"
+      ],
+      "pending": "telemetry_health",
+      "lead": "telemetry_health",
+      "first": "telemetry_health"
+    },
+    {
+      "options": [
+        "telemetry_health",
+        "threat_hunting"
+      ],
+      "pending": "threat_hunting",
+      "lead": "threat_hunting",
+      "first": "threat_hunting"
+    },
+    {
+      "options": [
+        "threat_hunting",
+        "incident_scoping"
+      ],
+      "pending": "threat_hunting",
+      "lead": "threat_hunting",
+      "first": "threat_hunting"
+    },
+    {
+      "options": [
+        "threat_hunting",
+        "incident_scoping"
+      ],
+      "pending": "incident_scoping",
+      "lead": "incident_scoping",
+      "first": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "response_remediation"
+      ],
+      "pending": "incident_scoping",
+      "lead": "incident_scoping",
+      "first": "incident_scoping"
+    },
+    {
+      "options": [
+        "incident_scoping",
+        "response_remediation"
+      ],
+      "pending": "response_remediation",
+      "lead": "response_remediation",
+      "first": "response_remediation"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "exposure_vulnerability"
+      ],
+      "pending": "response_remediation",
+      "lead": "response_remediation",
+      "first": "response_remediation"
+    },
+    {
+      "options": [
+        "response_remediation",
+        "exposure_vulnerability"
+      ],
+      "pending": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "exposure_vulnerability",
+        "cloud_supply_chain"
+      ],
+      "pending": "exposure_vulnerability",
+      "lead": "exposure_vulnerability",
+      "first": "exposure_vulnerability"
+    },
+    {
+      "options": [
+        "exposure_vulnerability",
+        "cloud_supply_chain"
+      ],
+      "pending": "cloud_supply_chain",
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain"
+    },
+    {
+      "options": [
+        "cloud_supply_chain",
+        "detection_engineering"
+      ],
+      "pending": "cloud_supply_chain",
+      "lead": "cloud_supply_chain",
+      "first": "cloud_supply_chain"
+    },
+    {
+      "options": [
+        "cloud_supply_chain",
+        "detection_engineering"
+      ],
+      "pending": "detection_engineering",
+      "lead": "detection_engineering",
+      "first": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "identity_access"
+      ],
+      "pending": "detection_engineering",
+      "lead": "detection_engineering",
+      "first": "detection_engineering"
+    },
+    {
+      "options": [
+        "detection_engineering",
+        "identity_access"
+      ],
+      "pending": "identity_access",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "recovery_learning"
+      ],
+      "pending": "identity_access",
+      "lead": "identity_access",
+      "first": "identity_access"
+    },
+    {
+      "options": [
+        "identity_access",
+        "recovery_learning"
+      ],
+      "pending": "recovery_learning",
+      "lead": "recovery_learning",
+      "first": "recovery_learning"
+    },
+    {
+      "options": [
+        "recovery_learning",
+        "malware_memory_exploit"
+      ],
+      "pending": "recovery_learning",
+      "lead": "recovery_learning",
+      "first": "recovery_learning"
+    },
+    {
+      "options": [
+        "recovery_learning",
+        "malware_memory_exploit"
+      ],
+      "pending": "malware_memory_exploit",
+      "lead": "malware_memory_exploit",
+      "first": "malware_memory_exploit"
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Acquisition job",
+        "Two disk captures from adjuster laptop ADJ17 share evidence_id=E331 but have different SHA-256 values."
+      ],
+      [
+        "Intake journal",
+        "The signed acquisition receipt identifies the laptop but contains neither digest nor a capture job ID."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "A forged repair estimate silently copied saved credentials from the isolated examiner profile."
+      ],
+      [
+        "Volatile capture",
+        "The document process held those stolen credentials inside a bundle addressed to a known fraud ring."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore report",
+        "The reinstated premium ledger accepted connections after an unexplained service interruption."
+      ],
+      [
+        "Validation dashboard",
+        "The transaction reconciliation task remains unrun and no trusted closing balance is attached."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit monitor",
+        "The claims API continued serving requests after its audit destination changed to an unregistered sink at 11:08Z."
+      ],
+      [
+        "Control plane log",
+        "The confirmed intruder session S118 redirected that feed and deliberately erased the original audit archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "EDR process tree",
+        "On underwriting-8 the rating application spawned an unfamiliar spreadsheet process for each commercial quote."
+      ],
+      [
+        "Reference build",
+        "The approved actuarial add-in produced the same child hash and command signature on a clean desktop."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Identity provider",
+        "An impostor obtained a replacement passkey on the broker account by impersonating its owner."
+      ],
+      [
+        "Session review",
+        "The unauthorized key K74 approved session R63 and the impostor granted himself payment approval rights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Threat feed",
+        "A broker callback hostname appears in an old list of fraudulent renewal sites."
+      ],
+      [
+        "Industry correction",
+        "The feed publisher withdrew that entry after verifying the insurer's ownership and signed callback records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint inventory",
+        "The claims viewer appears in a bulletin for an unsupported embedded document reader."
+      ],
+      [
+        "Installed feature audit",
+        "Every flagged endpoint runs the vendor's supported viewer-only edition that excludes the affected component."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Transfer chronology",
+        "The theft of policyholder records started on claims-vdi3 at 06:11Z and reached renewals-vdi2 at 06:46Z."
+      ],
+      [
+        "Data loss monitor",
+        "Only those two desktops exported stolen records under transfer ID X29 before cutoff at 07:02Z."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule inventory",
+        "The duplicate payout rule groups transactions by masked account suffix within a 24-hour window."
+      ],
+      [
+        "Validation ledger",
+        "All reference cases use distinct suffixes and no expected result covers unrelated accounts with the same ending."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network access control",
+        "The fraud desk laptop entered restricted segment 73 at 12:20Z with action=quarantine."
+      ],
+      [
+        "Change ledger",
+        "Approved containment rehearsal C80 covered that spare device after a second desk took over live claims."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case console",
+        "Six malware notices on quote-vdi7 share source_event=AE93 and reference a single sample."
+      ],
+      [
+        "Analyst disposition",
+        "The approved antivirus certification sample matched its test manifest and six subscriptions reported that same check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Storage review",
+        "The policy archive template allows either private access or access by external partners."
+      ],
+      [
+        "Deployment export",
+        "The active bucket's policy field reads unavailable and no effective grants were captured."
+      ]
+    ],
+    "gaps": []
+  }
+]

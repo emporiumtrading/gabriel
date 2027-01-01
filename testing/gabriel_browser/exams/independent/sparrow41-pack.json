@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Cultural property bulletin",
+        "A private exchange linked a proposed exhibition loan domain to forged ownership claims."
+      ],
+      [
+        "Registry history",
+        "The bulletin lacks an observation date and the domain changed owners recently. No loan or document exchange has started."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intake sheet",
+        "A sealed gallery tablet received a temporary exhibit number before formal seizure registration."
+      ],
+      [
+        "Custodian log",
+        "Both numbers resolve to the same device and intact seal. Countersigned transfers cover the entire interval and the extraction matches its intake digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Validation harness",
+        "A rule for unrecorded object removals remained silent on simulated nested transport crates."
+      ],
+      [
+        "Scenario results",
+        "Every nested object had an approved parent movement. All unmanifested controls triggered individually and the entire labeled suite passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Delegation graph",
+        "A visiting curator group appears to inherit deaccession review rights through a legacy committee."
+      ],
+      [
+        "Policy export",
+        "Missing deny rules prevent determining effective access. Deaccession workflows are suspended during review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Accession history",
+        "Location codes changed simultaneously for objects across three wings during an overnight migration."
+      ],
+      [
+        "Movement reconciliation",
+        "The approved migration crosswalk accounts for all 318 records within the planned interval. Physical bays are unchanged and no other records differ."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory snapshot",
+        "An audio guide prototype contains a thread starting in an unnamed executable region."
+      ],
+      [
+        "Runtime provenance",
+        "The approved speech engine generated every instruction in the region. A clean replay reproduced the code and thread lifetime."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Container provenance",
+        "The virtual gallery release references a texture processing layer absent from the approved build."
+      ],
+      [
+        "Registry review",
+        "An unauthorized layer replacement was confirmed. The distributed image applied a forged sponsor logo to public exhibit renderings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Gallery audit bus",
+        "Three scanners have no central audit watermark after switching from wired docks to wireless sync during a closed rehearsal."
+      ],
+      [
+        "Dock ledger",
+        "Local counters reset at switchover. Surviving receipts cannot establish whether every rehearsal event reached the archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collection usage survey",
+        "A retrospective search for unusually broad browsing found sequential reads of every restricted infrared scan across unrelated exhibits."
+      ],
+      [
+        "Storage ledger",
+        "The reads correspond to a confirmed unauthorized copy of the conservation archive to a private collection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Conservation workstation",
+        "The installed multispectral image reader has the obsolete parser revision listed in a vendor defect report."
+      ],
+      [
+        "Service analysis",
+        "The vendor confirmed deliberate misuse of this defect caused unauthorized overwrite of six conservation notes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Disaster recovery log",
+        "The restored artifact catalog initially had fewer thumbnail references than the baseline."
+      ],
+      [
+        "Restore verification",
+        "Scheduled derivative rebuilding completed within target. Image checksums, object links, search results and access restrictions all matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Withdrawal exercise",
+        "The ticketing system revoked all test passes and reported success at entrance kiosks."
+      ],
+      [
+        "Offline terminal",
+        "One portable scanner has no acknowledgment. Its enforcement state is unknown and it remains locked in the training room."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case dispatcher",
+        "Confirmed illicit provenance changes were routed to visitor feedback instead of the collections security desk."
+      ],
+      [
+        "Workflow audit",
+        "An unauthorized routing edit deliberately diverted seven urgent notices and suppressed escalation until after opening."
+      ]
+    ],
+    "gaps": []
+  }
+]

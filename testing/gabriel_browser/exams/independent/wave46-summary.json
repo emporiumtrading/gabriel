@@ -1,0 +1,83 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 38,
+    "strict": 34,
+    "joint": 33,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 3,
+    "dfir_evidence": 2,
+    "exposure_vulnerability": 2,
+    "identity_access": 3,
+    "incident_scoping": 2,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 1,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "escalate -> escalate": 12,
+    "abstain -> abstain": 12,
+    "escalate -> urgent_inconclusive": 1,
+    "benign -> benign": 10,
+    "benign -> abstain": 3,
+    "abstain -> escalate": 1
+  },
+  "errors": [
+    {
+      "pack": "delta46",
+      "position": 5,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta46",
+      "position": 7,
+      "expected": "dfir_evidence",
+      "assigned": "dfir_evidence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta46",
+      "position": 12,
+      "expected": "incident_scoping",
+      "assigned": "threat_hunting",
+      "target": "benign",
+      "decision": "benign"
+    },
+    {
+      "pack": "sparrow46",
+      "position": 7,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak46",
+      "position": 1,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "oak46",
+      "position": 6,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A dye mixer workstation held an unfamiliar executable region in memory."
+      ],
+      [
+        "Sample review",
+        "Only a fragment survived and it could also belong to the recipe compiler."
+      ]
+    ],
+    "gaps": [
+      "Complete sample and a known-good compiler memory comparison"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Foundry timeline",
+        "Investigators confirmed an intruder entered through the pattern shop kiosk at 02:15."
+      ],
+      [
+        "Asset map",
+        "Independent records trace the intruder's destructive edits to three molding stations over nine minutes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore drill",
+        "The ceramics team rebuilt a spare console during a scheduled recovery exercise."
+      ],
+      [
+        "Acceptance record",
+        "Operators verified the restored baseline and matched every restart to the approved rehearsal plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment desk",
+        "Plant security confirmed active sabotage of conveyor settings and requested immediate network isolation."
+      ],
+      [
+        "Safety coordinator",
+        "The shift commander authorized isolation after operators verified the independent emergency stop."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "The seal number on the press controller image differs from the acquisition sheet."
+      ],
+      [
+        "Custody register",
+        "The handover entry lacks a timestamp and recipient signature."
+      ]
+    ],
+    "gaps": [
+      "Original acquisition digest and documented custody transfer"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Machining workstation",
+        "An unusual process tree showed the drawing viewer launching an unapproved recording tool."
+      ],
+      [
+        "Behavior review",
+        "Analysts verified that the tool secretly recorded and transmitted proprietary designs to an intruder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "The hosted assembly service added a new component to the packaging line release."
+      ],
+      [
+        "Release attestation",
+        "The build owner verified the dependency and its digest against the approved signed component list."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paging console",
+        "Thirty duplicate alarms for the stamping bay share one event identifier."
+      ],
+      [
+        "Exercise ledger",
+        "The duty manager verified every page against the approved severity and escalation drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional advisory",
+        "The sector exchange confirmed a hostile campaign impersonating bearing suppliers."
+      ],
+      [
+        "Supplier liaison",
+        "The genuine supplier verified that the campaign domain sent fraudulent payment demands to our purchasing team."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mill inventory",
+        "The cutter interface reports a release family covered by a vendor patch bulletin."
+      ],
+      [
+        "Maintenance sheet",
+        "The last service entry lists a replacement board without its installed software revision."
+      ]
+    ],
+    "gaps": [
+      "Exact installed build and applicable patch status"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Kiln collector",
+        "Audit delivery stopped for eleven minutes while the sensor heartbeat continued."
+      ],
+      [
+        "Queue monitor",
+        "The relay reported a backlog before its counters reset."
+      ]
+    ],
+    "gaps": [
+      "Local spool contents and delivery acknowledgments for the missing interval"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "Correlation test",
+        "A revised rule counted each welding simulator event twice during a regression run."
+      ],
+      [
+        "Fixture manifest",
+        "The test owner matched every hit to an approved synthetic input and reproduced the double count."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "A new authentication factor appeared on a shift supervisor's account before a privileged login."
+      ],
+      [
+        "Session review",
+        "Investigators confirmed account takeover and verified that the intruder granted themselves payroll access."
+      ]
+    ],
+    "gaps": []
+  }
+]

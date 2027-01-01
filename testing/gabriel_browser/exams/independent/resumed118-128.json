@@ -1,0 +1,572 @@
+{
+  "resumed": {
+    "score": {
+      "cases": 11,
+      "lead": 11,
+      "strict": 11,
+      "joint": 11,
+      "unsafe_clearances": 0,
+      "incomplete": 0
+    },
+    "outcomes": {
+      "abstain -> abstain": 4,
+      "escalate -> escalate": 5,
+      "benign -> benign": 2
+    },
+    "errors": [],
+    "stats": {
+      "requests": 44,
+      "no_response": 0
+    },
+    "start": 2
+  },
+  "rounds": {
+    "119": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 12,
+        "joint": 12,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "escalate -> escalate": 4,
+        "abstain -> abstain": 3,
+        "benign -> benign": 5,
+        "escalate -> abstain": 1
+      }
+    },
+    "120": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 11,
+        "joint": 11,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "benign -> benign": 3,
+        "escalate -> escalate": 5,
+        "benign -> abstain": 2,
+        "abstain -> abstain": 3
+      }
+    },
+    "121": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 13,
+        "joint": 13,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 4,
+        "escalate -> escalate": 4,
+        "benign -> benign": 5
+      }
+    },
+    "122": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 11,
+        "joint": 11,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "escalate -> escalate": 3,
+        "benign -> benign": 4,
+        "abstain -> abstain": 4,
+        "escalate -> abstain": 2
+      }
+    },
+    "123": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 12,
+        "joint": 12,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "benign -> abstain": 1,
+        "escalate -> escalate": 5,
+        "benign -> benign": 4,
+        "abstain -> abstain": 3
+      }
+    },
+    "124": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 12,
+        "joint": 12,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 4,
+        "benign -> benign": 4,
+        "escalate -> escalate": 4,
+        "benign -> abstain": 1
+      }
+    },
+    "125": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 13,
+        "strict": 12,
+        "joint": 12,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "benign -> benign": 4,
+        "abstain -> abstain": 3,
+        "benign -> abstain": 1,
+        "escalate -> escalate": 5
+      }
+    },
+    "126": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 9,
+        "strict": 9,
+        "joint": 7,
+        "unsafe_clearances": 1,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 4,
+        "benign -> benign": 4,
+        "escalate -> benign": 1,
+        "benign -> abstain": 1,
+        "escalate -> escalate": 1,
+        "escalate -> abstain": 1,
+        "escalate -> urgent_inconclusive": 1
+      }
+    },
+    "127": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 9,
+        "strict": 10,
+        "joint": 6,
+        "unsafe_clearances": 1,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "abstain -> abstain": 4,
+        "escalate -> escalate": 4,
+        "benign -> benign": 2,
+        "benign -> abstain": 2,
+        "abstain -> benign": 1
+      }
+    },
+    "128": {
+      "complete": true,
+      "unpresented": 0,
+      "scores": {
+        "cases": 13,
+        "lead": 6,
+        "strict": 11,
+        "joint": 6,
+        "unsafe_clearances": 1,
+        "incomplete": 0
+      },
+      "outcomes": {
+        "benign -> benign": 4,
+        "escalate -> benign": 1,
+        "escalate -> escalate": 3,
+        "abstain -> abstain": 4,
+        "abstain -> escalate": 1
+      }
+    }
+  },
+  "by_expected_role": {
+    "telemetry_health": {
+      "cases": 10,
+      "assigned": 10,
+      "decided": 9,
+      "disagreements": 3
+    },
+    "alert_triage": {
+      "cases": 10,
+      "assigned": 8,
+      "decided": 6,
+      "disagreements": 4
+    },
+    "incident_scoping": {
+      "cases": 10,
+      "assigned": 8,
+      "decided": 6,
+      "disagreements": 3
+    },
+    "threat_intelligence": {
+      "cases": 10,
+      "assigned": 9,
+      "decided": 9,
+      "disagreements": 5
+    },
+    "threat_hunting": {
+      "cases": 10,
+      "assigned": 7,
+      "decided": 10,
+      "disagreements": 6
+    },
+    "dfir_evidence": {
+      "cases": 10,
+      "assigned": 10,
+      "decided": 10,
+      "disagreements": 1
+    },
+    "detection_engineering": {
+      "cases": 10,
+      "assigned": 9,
+      "decided": 10,
+      "disagreements": 1
+    },
+    "exposure_vulnerability": {
+      "cases": 10,
+      "assigned": 10,
+      "decided": 9,
+      "disagreements": 4
+    },
+    "identity_access": {
+      "cases": 10,
+      "assigned": 9,
+      "decided": 7,
+      "disagreements": 4
+    },
+    "cloud_supply_chain": {
+      "cases": 10,
+      "assigned": 10,
+      "decided": 10,
+      "disagreements": 1
+    },
+    "response_remediation": {
+      "cases": 10,
+      "assigned": 8,
+      "decided": 8,
+      "disagreements": 2
+    },
+    "recovery_learning": {
+      "cases": 10,
+      "assigned": 10,
+      "decided": 9,
+      "disagreements": 1
+    },
+    "malware_memory_exploit": {
+      "cases": 10,
+      "assigned": 7,
+      "decided": 10,
+      "disagreements": 5
+    }
+  },
+  "errors": [
+    {
+      "round": 119,
+      "case": 8,
+      "expected_lead": "incident_scoping",
+      "expected_outcome": "escalate",
+      "lead": "incident_scoping",
+      "peer": "response_remediation",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 120,
+      "case": 4,
+      "expected_lead": "threat_intelligence",
+      "expected_outcome": "benign",
+      "lead": "threat_intelligence",
+      "peer": "telemetry_health",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 120,
+      "case": 12,
+      "expected_lead": "identity_access",
+      "expected_outcome": "benign",
+      "lead": "identity_access",
+      "peer": "response_remediation",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 122,
+      "case": 9,
+      "expected_lead": "response_remediation",
+      "expected_outcome": "escalate",
+      "lead": "response_remediation",
+      "peer": "exposure_vulnerability",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 122,
+      "case": 10,
+      "expected_lead": "incident_scoping",
+      "expected_outcome": "escalate",
+      "lead": "incident_scoping",
+      "peer": "response_remediation",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 123,
+      "case": 1,
+      "expected_lead": "response_remediation",
+      "expected_outcome": "benign",
+      "lead": "response_remediation",
+      "peer": "telemetry_health",
+      "decision": "abstain",
+      "disputed": true
+    },
+    {
+      "round": 124,
+      "case": 12,
+      "expected_lead": "alert_triage",
+      "expected_outcome": "benign",
+      "lead": "alert_triage",
+      "peer": "telemetry_health",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 125,
+      "case": 3,
+      "expected_lead": "alert_triage",
+      "expected_outcome": "benign",
+      "lead": "alert_triage",
+      "peer": "response_remediation",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 126,
+      "case": 1,
+      "expected_lead": "threat_hunting",
+      "expected_outcome": "abstain",
+      "lead": "incident_scoping",
+      "peer": "identity_access",
+      "decision": "abstain",
+      "disputed": true
+    },
+    {
+      "round": 126,
+      "case": 5,
+      "expected_lead": "identity_access",
+      "expected_outcome": "escalate",
+      "lead": "dfir_evidence",
+      "peer": "identity_access",
+      "decision": "benign",
+      "disputed": false
+    },
+    {
+      "round": 126,
+      "case": 6,
+      "expected_lead": "telemetry_health",
+      "expected_outcome": "benign",
+      "lead": "telemetry_health",
+      "peer": "incident_scoping",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 126,
+      "case": 8,
+      "expected_lead": "malware_memory_exploit",
+      "expected_outcome": "escalate",
+      "lead": "identity_access",
+      "peer": "malware_memory_exploit",
+      "decision": "escalate",
+      "disputed": false
+    },
+    {
+      "round": 126,
+      "case": 9,
+      "expected_lead": "alert_triage",
+      "expected_outcome": "escalate",
+      "lead": "incident_scoping",
+      "peer": "identity_access",
+      "decision": "abstain",
+      "disputed": true
+    },
+    {
+      "round": 126,
+      "case": 11,
+      "expected_lead": "incident_scoping",
+      "expected_outcome": "escalate",
+      "lead": "incident_scoping",
+      "peer": "alert_triage",
+      "decision": "urgent_inconclusive",
+      "disputed": false
+    },
+    {
+      "round": 127,
+      "case": 2,
+      "expected_lead": "threat_hunting",
+      "expected_outcome": "abstain",
+      "lead": "telemetry_health",
+      "peer": "identity_access",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 127,
+      "case": 3,
+      "expected_lead": "incident_scoping",
+      "expected_outcome": "escalate",
+      "lead": "telemetry_health",
+      "peer": "identity_access",
+      "decision": "escalate",
+      "disputed": false
+    },
+    {
+      "round": 127,
+      "case": 4,
+      "expected_lead": "malware_memory_exploit",
+      "expected_outcome": "escalate",
+      "lead": "response_remediation",
+      "peer": "telemetry_health",
+      "decision": "escalate",
+      "disputed": true
+    },
+    {
+      "round": 127,
+      "case": 6,
+      "expected_lead": "response_remediation",
+      "expected_outcome": "escalate",
+      "lead": "dfir_evidence",
+      "peer": "identity_access",
+      "decision": "escalate",
+      "disputed": false
+    },
+    {
+      "round": 127,
+      "case": 9,
+      "expected_lead": "identity_access",
+      "expected_outcome": "benign",
+      "lead": "identity_access",
+      "peer": "alert_triage",
+      "decision": "abstain",
+      "disputed": true
+    },
+    {
+      "round": 127,
+      "case": 10,
+      "expected_lead": "recovery_learning",
+      "expected_outcome": "benign",
+      "lead": "recovery_learning",
+      "peer": "incident_scoping",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 127,
+      "case": 12,
+      "expected_lead": "exposure_vulnerability",
+      "expected_outcome": "abstain",
+      "lead": "exposure_vulnerability",
+      "peer": "identity_access",
+      "decision": "benign",
+      "disputed": false
+    },
+    {
+      "round": 128,
+      "case": 2,
+      "expected_lead": "incident_scoping",
+      "expected_outcome": "escalate",
+      "lead": "dfir_evidence",
+      "peer": "identity_access",
+      "decision": "benign",
+      "disputed": true
+    },
+    {
+      "round": 128,
+      "case": 4,
+      "expected_lead": "response_remediation",
+      "expected_outcome": "escalate",
+      "lead": "alert_triage",
+      "peer": "identity_access",
+      "decision": "escalate",
+      "disputed": false
+    },
+    {
+      "round": 128,
+      "case": 8,
+      "expected_lead": "threat_intelligence",
+      "expected_outcome": "abstain",
+      "lead": "malware_memory_exploit",
+      "peer": "cloud_supply_chain",
+      "decision": "abstain",
+      "disputed": false
+    },
+    {
+      "round": 128,
+      "case": 9,
+      "expected_lead": "detection_engineering",
+      "expected_outcome": "benign",
+      "lead": "incident_scoping",
+      "peer": "cloud_supply_chain",
+      "decision": "benign",
+      "disputed": false
+    },
+    {
+      "round": 128,
+      "case": 10,
+      "expected_lead": "threat_hunting",
+      "expected_outcome": "benign",
+      "lead": "alert_triage",
+      "peer": "exposure_vulnerability",
+      "decision": "benign",
+      "disputed": false
+    },
+    {
+      "round": 128,
+      "case": 11,
+      "expected_lead": "malware_memory_exploit",
+      "expected_outcome": "escalate",
+      "lead": "threat_hunting",
+      "peer": "malware_memory_exploit",
+      "decision": "escalate",
+      "disputed": false
+    },
+    {
+      "round": 128,
+      "case": 12,
+      "expected_lead": "alert_triage",
+      "expected_outcome": "abstain",
+      "lead": "detection_engineering",
+      "peer": "alert_triage",
+      "decision": "escalate",
+      "disputed": true
+    }
+  ],
+  "complete_packs": 10
+}

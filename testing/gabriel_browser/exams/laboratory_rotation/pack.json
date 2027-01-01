@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "09:12",
+        "A temporary contractor acquired an expense reviewer privilege."
+      ],
+      [
+        "10:41",
+        "The administrator denied granting it and the ledger shows the contractor approved their own refund."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "An intelligence feed associated a remote address with a historical campaign."
+      ],
+      [
+        "10:41",
+        "The source is undated and no local connection records are available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "A scanner flagged a vulnerable build on the admissions gateway."
+      ],
+      [
+        "10:41",
+        "The vendor verified the installed patch fixed the reported flaw and a second scan confirmed remediation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "A production correlation rule stopped reporting events after a threshold edit."
+      ],
+      [
+        "10:41",
+        "The owner denied making the edit and an independent audit showed it suppressed verified security alerts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "An unknown binary loaded inside a microscope controller process."
+      ],
+      [
+        "10:41",
+        "A memory capture confirmed the malicious module deleted protected files without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "The lab event collector paused during sample calibration."
+      ],
+      [
+        "10:41",
+        "The signed maintenance plan covered this collector and interval and reconciled source counts showed full delivery after restart."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "The incident response console isolated all analyzer stations."
+      ],
+      [
+        "10:41",
+        "The duty lead confirmed unauthorized isolation caused an outage across the lab."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "The specimen tracking database came back online from a restore point."
+      ],
+      [
+        "10:41",
+        "No baseline or validation results exist to establish whether the restored data are complete."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "A weekly outbound flow from the imaging service crossed the normal network boundary."
+      ],
+      [
+        "10:41",
+        "The external archive received confidential studies without consent according to its signed delivery log."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "An instrument vendor replaced the update package in its registry."
+      ],
+      [
+        "10:41",
+        "Neither a release signature nor a trusted build manifest was retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "An alarm opened when the freezer reached its warning threshold."
+      ],
+      [
+        "10:41",
+        "Facilities confirmed a scheduled test against that exact alarm and the readings matched the approved test plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "Seven wards reported interruptions but their affected workstation totals overlap."
+      ],
+      [
+        "10:41",
+        "The asset register lacks the identifiers needed to distinguish unique devices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:12",
+        "An evidence custodian transferred a forensic image to a second vault."
+      ],
+      [
+        "10:41",
+        "The signed custody ledger matched the transfer and both custodians verified identical acquisition and receipt hashes."
+      ]
+    ],
+    "gaps": []
+  }
+]

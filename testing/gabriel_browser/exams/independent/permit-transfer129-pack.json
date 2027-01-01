@@ -1,0 +1,158 @@
+[
+  {
+    "observations": [
+      [
+        "Community ceramics studio",
+        "The weekend rota reserves the kiln room for the duty technician on Sunday morning. A second member was booked to use the glazing tables in the next room."
+      ],
+      [
+        "Building concierge",
+        "One person came in from the glazing tables and entered the kiln room at 09:20. The concierge could see a studio apron through the glass but could not see the wearer's face or badge."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Oral history curator",
+        "The festival editor could take home a copy of the public talk. The closed family interview was excluded from the release and the curator declined the editor's separate request for it."
+      ],
+      [
+        "Festival sound desk",
+        "The editor delivered a file labelled Public Talk to the sound desk. On playback it contained the complete closed family interview, including the family introduction. The editor confirmed this was the copy taken home."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Festival interpreter booking",
+        "The captioner could send the organisers' final subtitle file to the contracted projection desk by secure transfer. The booking identifies the desk's account by its customer number because the desk trades under two names."
+      ],
+      [
+        "Projection desk intake",
+        "The incoming transfer used the desk's newer trading name. The delivery receipt carries the booked customer number, and the sole attachment matches the subtitle file listed on the running sheet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Book club editorial record",
+        "The author cleared the advance chapter for the six reading-panel mailboxes only. The publicity mailbox belonged to the ticket agency and was expressly excluded."
+      ],
+      [
+        "Ticket agency correspondence register",
+        "The agency's publicity mailbox received the complete advance chapter in a message from the club. Its register preserves the delivery receipt and the chapter attachment, which opens through to the final page."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Allotment society minutes",
+        "The early letter offered plot holders a gate pass only until Friday. Before Friday, the committee voted to extend existing passes through Sunday so the harvest crews could finish. The signed resolution took effect immediately."
+      ],
+      [
+        "Weekend gatekeeper",
+        "On Saturday a listed plot holder presented the existing pass, brought a barrow through the gate and signed the harvest register."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dance school guest access agreement",
+        "The visiting choreographer could stream class recordings until 18:00 UTC on the last day of the residency. The school recorded that the agreement ended that day without an extension."
+      ],
+      [
+        "Class video platform",
+        "The guest identity started a fresh stream of the final class recording at 18:37 UTC that day. The service's synchronized playback records show the first nine minutes delivered and acknowledged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grocer's scale service order",
+        "The technician was asked to read and report the display setting on the produce scale. The signed order reserved all changes to the shop manager, who was away that day."
+      ],
+      [
+        "Trade inspector's visit notes",
+        "While weighing test weights that afternoon, the inspector watched the technician switch the scale from kilograms to pounds and leave it displaying pounds for the next customer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Citizens' radio traffic log",
+        "The announcer tried twice to open the upstairs transmitter cupboard using a studio-only pass. The announcer then radioed the building steward from the landing."
+      ],
+      [
+        "Facilities door recorder",
+        "Across the entire visit the cupboard controller rejected two presentations. The latch and door contacts stayed closed, and continuous cabinet footage shows the announcer leaving without opening it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Print cooperative order",
+        "The mapmaker ordered one A3 print of the blue walking map for collection by the library. The order authorizes the library to collect the proof, even if the mapmaker has already collected a personal copy."
+      ],
+      [
+        "Library accession card",
+        "The library courier collected one A3 blue proof under the matching order number. Its trail legend, scale and revision match the walking map named on the order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Costume workshop dispatch book",
+        "The matinee company booked a boxed cape for delivery to its wardrobe desk. The evening company had a separate desk across the same theatre foyer."
+      ],
+      [
+        "Courier collection office",
+        "The route sheet records one cape box left in the foyer against a signature reading Wardrobe. A single stylus serves both desks, and the courier did not mark a desk number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Town hall key loan",
+        "The caretaker lent the decorating team a store key that could be used through noon. The tower clock log places a team member at the store as the clock began striking twelve."
+      ],
+      [
+        "Store supervisor's camera",
+        "The camera shows the team unlocking the store at a displayed 12:02. Its maintenance sheet allows for a three-minute clock error in either direction since the last reset."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Neighbourhood noticeboard",
+        "A draft motion in the committee folder would let the volunteer moderator move posts off the public board. The current handbook gives that power to the chair. The minutes for the meeting that considered the motion are missing."
+      ],
+      [
+        "Hosted forum activity report",
+        "The moderator moved a public post into the members' area the next morning. The hosting service timestamps the move but keeps no record of committee votes."
+      ]
+    ],
+    "gaps": []
+  }
+]

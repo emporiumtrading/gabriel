@@ -1,0 +1,101 @@
+{
+  "scope": "Generated two-tab exercise with simulated permissions, the actual local room, on-device specialist reviewer and local supervisor before the later changes to challenge inheritance and duties.",
+  "runs": [
+    {
+      "question": "Compare severity with the affected asset",
+      "lead": "exposure_vulnerability",
+      "visits": [
+        "exposure_vulnerability",
+        "exposure_vulnerability"
+      ],
+      "returns": [
+        {
+          "state": "unlinked",
+          "cited": 3,
+          "checks": []
+        },
+        {
+          "state": "additional",
+          "cited": 4,
+          "checks": [
+            "review_exposure_context"
+          ]
+        }
+      ],
+      "challenges": [
+        {
+          "step": "Could missing telemetry explain the result? Check sensor coverage and delivery.",
+          "cited": [
+            1,
+            4
+          ]
+        }
+      ]
+    }
+  ],
+  "three_tab_run": [
+    {
+      "question": "Compare severity with the affected asset",
+      "lead": "exposure_vulnerability",
+      "visits": [
+        "exposure_vulnerability",
+        "exposure_vulnerability"
+      ],
+      "returns": [
+        {
+          "state": "unlinked",
+          "cited": 3,
+          "checks": []
+        },
+        {
+          "state": "additional",
+          "cited": 4,
+          "checks": [
+            "review_exposure_context"
+          ]
+        }
+      ],
+      "challenges": [
+        {
+          "step": "Could missing telemetry explain the result? Check sensor coverage and delivery.",
+          "cited": [
+            1,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "reviewer": "telemetry_health",
+      "visits": [
+        "dfir_evidence",
+        "telemetry_health",
+        "telemetry_health"
+      ],
+      "answers": [
+        {
+          "state": "unlinked",
+          "cited": 7,
+          "checks": []
+        },
+        {
+          "state": "additional",
+          "cited": 8,
+          "checks": [
+            "assess_visibility_gaps"
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "recipient": "telemetry_health",
+          "cited": [
+            1,
+            4,
+            8
+          ]
+        }
+      ]
+    }
+  ]
+}

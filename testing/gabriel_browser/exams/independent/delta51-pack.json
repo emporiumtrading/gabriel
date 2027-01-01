@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Pager audit",
+        "A stolen dispatcher login marked all isotope vault alarms duplicates of a closed drill."
+      ],
+      [
+        "Duty log",
+        "Three distinct critical alarms never reached the on-call team during a confirmed vault breach."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review",
+        "A microscopy correlation now joins downloads and print events on workstation name instead of device ID."
+      ],
+      [
+        "Replay report",
+        "The fixture contains only unique names. Results for shared workstations were never recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scanner",
+        "Two beam monitors report a retired firmware branch after a scheduled maintenance window."
+      ],
+      [
+        "Vendor attestation",
+        "Both serials run the approved extended support build with all fixes applied. The scanner uses the old branch label."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Registry receipts",
+        "The cryo lab published a replacement solver dependency to its private cloud repository at 04:10."
+      ],
+      [
+        "Release ledger",
+        "The signed release authorizes that exact artifact digest, repository, publisher and time. Inventory shows only the intended solver changed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector graph",
+        "Audit delivery from the polar station paused for twelve minutes at midnight."
+      ],
+      [
+        "Maintenance receipt",
+        "The approved satellite handover covered exactly that interval and station. All buffered sequence numbers arrived intact afterward."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quarantine console",
+        "A hijacked responder session lifted isolation on the infected tissue imaging station despite a signed hold."
+      ],
+      [
+        "Network recorder",
+        "Within a minute the released host resumed sending restricted biopsy images to the intruder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "An intruder replaced the sealed disk image from spectrometer 8 with a blank volume under the original exhibit number."
+      ],
+      [
+        "Custodian report",
+        "The sole image now contains zeros and fails its intake digest. The source drive was recycled yesterday."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint history",
+        "A plate reader launched a compression utility after midnight on four consecutive Sundays, a new pattern this quarter."
+      ],
+      [
+        "Lab scheduler",
+        "The service calendar lists weekend work but retains neither job arguments nor the operator behind those launches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instrument historian",
+        "The confirmed intrusion began on sequencer Q4 at 09:11 and corrupted its calibration table."
+      ],
+      [
+        "Storage journal",
+        "The same intruder erased run folders on Q5 at 09:19. No other sequencer accepted writes through containment at 09:30."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional research CERT",
+        "The observatory credential theft campaign uses a dedicated relay with certificate fingerprint R61."
+      ],
+      [
+        "Mail investigation",
+        "A lure using that exact relay and certificate captured a telescope operator's password and the campaign crew used it to steal proposals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory",
+        "The fellowship office requested closure of visiting scientist Rena's account on Friday."
+      ],
+      [
+        "Authentication archive",
+        "A session appears on Saturday under the same display name. The export omits the principal ID and renewal records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild checklist",
+        "The lab restored its ocean buoy archive from a snapshot predating the breach."
+      ],
+      [
+        "Acceptance log",
+        "Only folder counts were compared. Neither calibration signatures nor the previously compromised processing job were checked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "The diffraction viewer holds executable pages absent from its on-disk image during rendering."
+      ],
+      [
+        "Validation bench",
+        "The approved shader compiler reproduced every page byte for byte with the same signed viewer and crystal dataset."
+      ]
+    ],
+    "gaps": []
+  }
+]

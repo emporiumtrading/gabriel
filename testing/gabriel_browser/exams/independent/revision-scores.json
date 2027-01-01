@@ -1,0 +1,11 @@
+{
+  "revision": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 11,
+    "joint": 10,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "ed5cd5fb2896617d9d847934dca41b695d7d9aa75fc24dc895435db2ee743756"
+  }
+}

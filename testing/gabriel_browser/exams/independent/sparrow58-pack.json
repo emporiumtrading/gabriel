@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Catalog search",
+        "The morning search returned blank titles for an entire director's collection at three reading rooms."
+      ],
+      [
+        "Index journal",
+        "All three rooms used the same temporary index during a scheduled title correction. The blank results lasted eleven minutes and the master catalog remained intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Projection report",
+        "After a failed color profile rollout, staff restored the last approved settings and projected every reference strip against a calibrated chart."
+      ],
+      [
+        "Season review",
+        "The restored colors held across thirty screenings. The revised handover guide now requires a chart comparison before each profile release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Review desk",
+        "A series of warnings about unreleased footage leaving the archive vanished from the urgent queue during the festival."
+      ],
+      [
+        "Case history",
+        "A festival volunteer admitted marking the warnings as approved publicity requests so staff would overlook his sales of private screening copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scanning bench",
+        "A film grain preview process began launching a second image exporter whenever the operator stepped away for lunch."
+      ],
+      [
+        "Test reel",
+        "A numbered frame inserted for the inquiry appeared in a dealer's private catalog. The second exporter sent it there without permission, and no approved scanner uses that program."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Storage console",
+        "A second organization appears as a possible recipient of preservation snapshots in the hosted vault configuration."
+      ],
+      [
+        "Migration record",
+        "The export omits the receiving organization's identifier and whether the sharing agreement took effect. The archive cannot match it to the contracted cold store."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio circular",
+        "An industry group linked a fake restoration grant campaign to a particular document hosting service."
+      ],
+      [
+        "Donor correspondence",
+        "A donor invitation points to that service, but the shortened link has expired. The surviving copy identifies neither the tenant nor the destination folder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Splice monitor",
+        "The revised comparison reports a missing frame only when both neighboring frames have distinct time codes."
+      ],
+      [
+        "Reference set",
+        "The trial reels contain no repeated time codes. The team has no scored example of a real omission during a freeze frame."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vault dashboard",
+        "Humidity readings for the nitrate room stayed at exactly the same value for six hours while adjacent rooms fluctuated."
+      ],
+      [
+        "Collector log",
+        "The receiver stamps each refresh with its own time and discards the probe sequence number. The technician cannot tell fresh measurements from cached readings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crash image",
+        "The film repair viewer stopped on a damaged title card with an unrecognized block of instructions in its working memory."
+      ],
+      [
+        "Lab inventory",
+        "The viewer can generate filters while running. The capture excludes the block's origin and the lab lacks the matching filter package for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Accession ledger",
+        "A preservation copy of a silent comedy arrived with a different reel number from the one on the donor's shipping receipt."
+      ],
+      [
+        "Transfer slips",
+        "A witnessed renumbering at intake links both numbers to the same sealed drive. Each custodian signed for it and the bitstream matches the donor's original digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rights desk",
+        "A visiting conservator retained permission to annotate a restricted print beyond the date on her original appointment."
+      ],
+      [
+        "Registrar file",
+        "The owner signed a two day extension before the appointment ended. The temporary grant covered annotations alone and expired on the revised date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Equipment register",
+        "The sound restoration suite kept an unsupported optical track reader after the manufacturer withdrew its final firmware revision."
+      ],
+      [
+        "Factory report",
+        "The manufacturer confirmed that a deliberately altered import abused the defect fixed in the replacement model. The reader overwrote protected sound masters during that import."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident call",
+        "A stranger was replacing digitized credits with advertising when the director approved taking the editing suite off the archive network."
+      ],
+      [
+        "Switch log",
+        "The first disconnection left a second link in the grading room active. Staff closed that link after one further unauthorized replacement and the writes ceased."
+      ]
+    ],
+    "gaps": []
+  }
+]

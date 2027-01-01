@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Restoration log",
+        "The loyalty team reopened point redemption after restoring balances from the midnight backup."
+      ],
+      [
+        "Reconciliation report",
+        "The verifier sampled only dormant accounts and could not compare post-midnight redemptions with the recovered totals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Login trail",
+        "A wholesale buyer's profile enrolled a second passkey just before a large order from a shared office."
+      ],
+      [
+        "Device records",
+        "The enrollment record lacks a device binding and the buyer has yet to confirm who added the factor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Escalation audit",
+        "An intruder marked every high-severity gift card page as a repeat of a closed test warning."
+      ],
+      [
+        "Dispatch history",
+        "The grouping suppressed all eleven live theft notifications and the overnight responder received none before cashout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Component inventory",
+        "The size guide service pulled a new image layer containing a replacement measurement library from the retailer's mirror."
+      ],
+      [
+        "Release attestation",
+        "The release owner approved that exact library and layer for the size guide, and the deployed digest matches the signed build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet survey",
+        "Six picking terminals started a rare clipboard utility as a child of the warehouse scanner application."
+      ],
+      [
+        "Software register",
+        "The warehouse uses a similar helper for serial numbers, but the survey retained neither executable fingerprints nor launch arguments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detector review",
+        "A revision to the bulk coupon rule switched its grouping field from shopper to household."
+      ],
+      [
+        "Fixture archive",
+        "The only retained examples use one shopper per household, leaving shared addresses and split orders untested."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "A scanner flagged a packed executable in the shipping label workstation's print service."
+      ],
+      [
+        "Printer lab",
+        "The sample matched the authorized driver package for that station byte for byte and reproduced only the documented label rendering behavior."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campaign analysis",
+        "An industry exchange linked a lookalike loyalty site to a regional rewards theft ring through its dedicated collection domain."
+      ],
+      [
+        "Abuse desk",
+        "The registrar's seized submission records confirm that ring collected private member details from 43 of our shoppers through the reported site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Log pipeline",
+        "Order audit delivery ran eight minutes late while the east stream changed partitions at 02:00."
+      ],
+      [
+        "Change verification",
+        "Operations approved that exact stream migration and delay window, and every source sequence arrived once within the approved ten minutes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident reconstruction",
+        "Analysts traced the first unauthorized payout edit to seller desk T7 at 08:11 and later edits to T9 through 08:28."
+      ],
+      [
+        "Settlement review",
+        "The same intruder diverted payouts from both desks during those seventeen minutes, and the remaining desks reconciled cleanly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic vault",
+        "A compromised custodian account replaced the original returns kiosk recording with a shortened copy after collection."
+      ],
+      [
+        "Examiner report",
+        "The witnessed capture digest differs and the replacement omits the refund theft itself, permanently removing that footage from the sole archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch scanner",
+        "Three storefront nodes still advertise an older major version of the shopping basket engine."
+      ],
+      [
+        "Vendor verification",
+        "The vendor validated the installed builds on all three against its supported backport list, including the complete fix required by the approved rollout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quarantine audit",
+        "A hijacked responder account isolated the only live tax calculation gateway despite a rejected containment request."
+      ],
+      [
+        "Checkout traces",
+        "The isolation severed the required dependency and halted paid orders in every store until connectivity returned."
+      ]
+    ],
+    "gaps": []
+  }
+]

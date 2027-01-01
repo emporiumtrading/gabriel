@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "Two acquisition manifests give different hashes for the same seized image."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The custody ledger lacks the intervening handover and the original cannot be compared."
+      ]
+    ],
+    "gaps": [
+      "Verified acquisition record"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "A payroll account acquired an administrator role after a new factor was registered."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The account owner denied the registration and the privilege approval was explicitly rejected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "Network quarantine has been proposed for a shared dispatch gateway."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The isolation change has no decision and a downstream emergency service has not been mapped."
+      ]
+    ],
+    "gaps": [
+      "Containment authorization and dependency map"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "A regression replay produced no match for the negative fixture in the new correlation rule."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The signed regression plan requires this negative control to stay silent and the positive fixture matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "The incident timeline now places the same unauthorized document export on three separately managed terminals."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "Independent network records confirm completed transfers from all three assets to an unapproved destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "A partner bulletin associates an address with a campaign from last winter."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The hosting provider reassigned the address and the bulletin has no current ownership history."
+      ]
+    ],
+    "gaps": [
+      "Current indicator validation"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "A recurring outlier in process ancestry on design workstations led to unapproved archive creation."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "Job owners confirmed that neither the child process nor the collection was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "An inventory scanner flagged the banner version as missing a vendor fix."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "Authenticated build inventory confirms the signed backport is installed and the vendor lists this revision as fixed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "The rebuilt service restored from the designated clean snapshot."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "Independent restore validation matched the trusted baseline and the approved recovery exercise passed all checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "A release inventory now lists an unsigned dependency outside the approved software bill of materials."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The build attestation confirms that an unapproved component reached the production artifact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "Five duplicate alerts appeared after dispatch retransmitted one already closed notification."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "All notification IDs and payloads match the approved replay ticket and no new alert was emitted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "A volatile memory snapshot contains an unidentified executable region."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "The dump ended before the backing image and signer could be collected."
+      ]
+    ],
+    "gaps": [
+      "Executable provenance"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-11-10T09:11:00Z",
+        "The field office collector shows no receipts after its queue restarted."
+      ],
+      [
+        "2026-11-10T09:20:00Z",
+        "A branch sensor reports 82 pending records but the central ingestion watermark is unavailable."
+      ]
+    ],
+    "gaps": [
+      "Current ingestion delay"
+    ]
+  }
+]

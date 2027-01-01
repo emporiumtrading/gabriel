@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Mountain lodge",
+        "Two copies of the locker camera export carry different checksums."
+      ],
+      [
+        "Pickup register",
+        "The register lists a single envelope without naming the original recording or its custodian."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alpine operators' bulletin",
+        "A counterfeit lift pass offer directs skiers to a domain used in a cross-border payment scam."
+      ],
+      [
+        "Regional fraud bureau",
+        "Analysts confirmed the same gang controls that domain and collected stolen card details there yesterday."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lodge commander",
+        "The duty officer approved isolating the check-in terminal after an intruder began erasing bookings."
+      ],
+      [
+        "Network team",
+        "Disconnecting that terminal stopped the remote deletions without closing the other desks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Resort switchboard",
+        "The overnight operator muted a cluster of lost pass notifications."
+      ],
+      [
+        "Duty sheet",
+        "The original priorities and the reason for the exception are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pass fraud review",
+        "An unauthorized threshold change silenced every verified resale example in the regression set."
+      ],
+      [
+        "Internal interview",
+        "The reseller admitted raising that threshold to conceal his own illicit pass sales."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Resort booking platform",
+        "The managed build service pulled an altered reservation library from its private mirror."
+      ],
+      [
+        "Supplier investigation",
+        "A rogue maintainer admitted substituting that package to copy guest payment details."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch recovery",
+        "The rebuilt patrol board displays yesterday's rescue assignments."
+      ],
+      [
+        "Readiness form",
+        "The team has yet to verify radio dispatch or check whether new assignments survive a restart."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rental workshop",
+        "The fitting utility began launching a small database reader between customer visits."
+      ],
+      [
+        "Bench diary",
+        "The shop has no record of normal child processes for the newly installed boot scanner."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trail map kiosk",
+        "An unfamiliar executable region appeared in memory whenever the terrain rotated."
+      ],
+      [
+        "Graphics lab",
+        "The signed terrain engine produced identical bytes on a clean kiosk during normal shader compilation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ski patrol",
+        "The summit station sent no lift records during the morning inspection."
+      ],
+      [
+        "Relay report",
+        "A scheduled antenna rotation held the messages locally and every numbered event arrived afterward."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instructor roster",
+        "A guest coach was allowed to sign lesson refunds for one afternoon."
+      ],
+      [
+        "Delegation ledger",
+        "The ski school director approved that exact shift and the permission expired when the shift ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Snowmaking inventory",
+        "The controller family appears in a bulletin covering two obsolete firmware branches."
+      ],
+      [
+        "Service depot",
+        "The last invoice lists a replacement unit without a software revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mountain office",
+        "All ticket desks on the north slope lost reservations for twelve minutes."
+      ],
+      [
+        "Cable crew",
+        "The booked fiber splice served precisely those desks and its recorded start and finish match the outage."
+      ]
+    ],
+    "gaps": []
+  }
+]

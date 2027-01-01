@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Acquisition notes",
+        "The seized teller workstation image shows a creation time five hours earlier than the evidence receipt."
+      ],
+      [
+        "Custody ledger",
+        "The examiner documented local time at UTC minus five and both signed image hashes match after transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process inventory",
+        "A rarely observed converter launched under the trade blotter only on quarter-end workstations."
+      ],
+      [
+        "Controlled replay",
+        "The authorized regulatory export reproduced that exact process tree when report_mode was set to quarterly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Entitlement journal",
+        "An intruder using a stolen payroll session granted its own account the payment release role."
+      ],
+      [
+        "Approval history",
+        "The role owner denied delegation and the same account released four payments to the intruder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted build log",
+        "The reconciliation worker pulled a revised currency library from a mirror absent from last month's manifest."
+      ],
+      [
+        "Artifact catalog",
+        "The current approved source list and signed artifact digest are unavailable for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory snapshot",
+        "The trading chart viewer contains a private executable allocation with no file mapping."
+      ],
+      [
+        "Examiner notes",
+        "The dump includes only the allocation table and lacks both the page bytes and a clean runtime comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Resilience rehearsal",
+        "The recovered card ledger initially trailed the primary by 48 authorizations at checkpoint C31."
+      ],
+      [
+        "Acceptance log",
+        "The planned 48-entry replay completed once and all account balances matched the signed closing totals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Settlement collector",
+        "Partition 8 of the payment audit stream last reported offset 7790 at 16:11 UTC."
+      ],
+      [
+        "Broker monitor",
+        "The producer heartbeat is stale and the queue depth query returned null for the same interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Treasury session journal",
+        "The hijacked session T71 first read the liquidity book on desk-4 at 10:03 UTC and reached desk-9 six minutes later."
+      ],
+      [
+        "Access reconciliation",
+        "The intruder's final export ended at 10:16 UTC and the two desks account for all 37 stolen rows."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations queue",
+        "Three urgent beneficiary change alerts were merged under case Q18 because the payee name matched."
+      ],
+      [
+        "Fraud desk",
+        "Three distinct victims confirmed theft under different transfer IDs and the supervisor reopened each alert at critical priority."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint console",
+        "A confirmed intruder is erasing loan records on node L8 and isolation would disconnect the signing queue."
+      ],
+      [
+        "Duty manager",
+        "The manager verified deletion of 22 records and authorized quarantine after transferring the queue to L9."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Query replay",
+        "The cash deposit rule adds the amounts in both the provisional and final records of a single posting."
+      ],
+      [
+        "Test ledger",
+        "A valid deposit with one posting_id crossed the threshold only when the query counted both states."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Terminal inventory",
+        "Branch kiosk K72 remains on an unsupported release lacking the statement disclosure fix."
+      ],
+      [
+        "Supplier investigation",
+        "The supplier confirmed a thief used that specific defect on K72 to obtain private statements."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Banking consortium",
+        "A merchant refund scam and the disputed remittance service use the same certificate issuer."
+      ],
+      [
+        "Indicator register",
+        "The report lists neither a matching certificate fingerprint nor a domain held by the group during that period."
+      ]
+    ],
+    "gaps": []
+  }
+]

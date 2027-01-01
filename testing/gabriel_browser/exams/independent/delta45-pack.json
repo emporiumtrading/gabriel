@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Endpoint history",
+        "A drawing application started a file indexer on nine engineering laptops after midnight."
+      ],
+      [
+        "Job calendar",
+        "A design migration is listed but the workstation assignments are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "Invoice release 8.2 switched its PDF library to the internal accessibility fork."
+      ],
+      [
+        "Release board",
+        "Signed exception covers this release alone and the deployed library digest matches the reviewed fork."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule editor",
+        "A sequence detector now compares events by device instead of employee."
+      ],
+      [
+        "Fixture service",
+        "Tests stopped before the shared workstation cases ran."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "Both ticket kiosks still report the older base package after weekend servicing."
+      ],
+      [
+        "Vendor attestation",
+        "The signed backport on both serials covers the bulletin and remains supported through December."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment console",
+        "An intruder issued a quarantine order for the entire call centre under a hijacked responder account."
+      ],
+      [
+        "Switch records",
+        "The order disconnected 84 active agents and interrupted emergency callbacks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore report",
+        "The shipping database passed row counts after a snapshot rollback."
+      ],
+      [
+        "Operations log",
+        "No dispatch cycle has completed since the rollback to check for recurring omissions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "The west archive held audit records locally for the scheduled twelve minute relay move."
+      ],
+      [
+        "Receipt ledger",
+        "Every buffered sequence arrived intact within the approved delivery window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "An unsigned executable region appeared in the training simulator during playback."
+      ],
+      [
+        "Analysis bench",
+        "The approved simulator compiler reproduced identical bytes from the signed lesson on a clean host."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case timeline",
+        "Confirmed invoice tampering on the Bristol terminal began at 09:14 under session Q9."
+      ],
+      [
+        "Branch reconciliation",
+        "Q9 also diverted two Leeds payments at 09:22, extending losses beyond Bristol."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner intelligence",
+        "Two banks tied a distinctive redirect domain to the same supplier impersonation campaign."
+      ],
+      [
+        "Fraud desk",
+        "Our supplier received a forged notice from that domain and sent funds to the impersonator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory log",
+        "A second security key was enrolled for the treasury supervisor during travel."
+      ],
+      [
+        "Service desk",
+        "The case mentions a lost key but the caller verification field is blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "A dismissed contractor used a retained token to replace exhibit E17 after sealing."
+      ],
+      [
+        "Custody ledger",
+        "The replacement omits six minutes of footage present in the witnessed original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager audit",
+        "A stolen dispatcher account marked all payroll alarms as duplicates of a closed ticket."
+      ],
+      [
+        "Duty journal",
+        "Three separate payroll emergencies went unpaged because of that grouping."
+      ]
+    ],
+    "gaps": []
+  }
+]

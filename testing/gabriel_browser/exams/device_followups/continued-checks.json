@@ -1,0 +1,72 @@
+{
+  "scope": "Mac local queue and on-device model, generated specialist outputs and simulated page changes. The probe removes selected routes, not the underlying findings. No live tabs, database or provider.",
+  "selection": [
+    {
+      "remaining": 13,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 12,
+      "lead": "identity_access",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 11,
+      "lead": "exposure_vulnerability",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 10,
+      "lead": "cloud_supply_chain",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 9,
+      "lead": "dfir_evidence",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 8,
+      "lead": "threat_intelligence",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 7,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 6,
+      "lead": "malware_memory_exploit",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 5,
+      "lead": "detection_engineering",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 4,
+      "lead": "incident_scoping",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 3,
+      "lead": "recovery_learning",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 2,
+      "lead": "response_remediation",
+      "basis": "local model priority"
+    },
+    {
+      "remaining": 1,
+      "lead": "telemetry_health",
+      "basis": "registered owner"
+    }
+  ],
+  "reported_issues_still_open": 13,
+  "workbench_integration": "pending Docker recovery"
+}

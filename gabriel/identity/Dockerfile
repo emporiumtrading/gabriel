@@ -49,7 +49,7 @@ COPY gabriel/identity/browser_sessions.py gabriel/identity/browser_cli.py gabrie
 COPY gabriel/identity/browser_observations.py gabriel/identity/schema_v12.sql /app/gabriel/identity/
 COPY gabriel/identity/browser_navigation.py gabriel/identity/schema_v21.sql /app/gabriel/identity/
 COPY gabriel/identity/schema_v22.sql /app/gabriel/identity/
-COPY gabriel/identity/browser_gateway.py gabriel/identity/gateway_cli.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/browser_gateway.py gabriel/identity/browser_review.py gabriel/identity/gateway_cli.py /app/gabriel/identity/
 COPY gabriel/identity/reports.py gabriel/identity/environment.py /app/gabriel/identity/
 COPY gabriel/identity/browser_text_review.py gabriel/identity/browser_memory.py /app/gabriel/identity/
 COPY gabriel/identity/specialist_qualification.py /app/gabriel/identity/
@@ -60,18 +60,20 @@ COPY gabriel/hermes/runtime.py gabriel/hermes/server.py gabriel/hermes/prepare_r
 COPY gabriel/identity/hermes_qualification.py gabriel/identity/hermes_bridge.py gabriel/identity/hermes_supervisor.py gabriel/identity/browser_hermes.py gabriel/identity/mcp_gateway.py gabriel/identity/schema_v30.sql gabriel/identity/schema_v31.sql gabriel/identity/schema_v32.sql gabriel/identity/schema_v33.sql gabriel/identity/schema_v34.sql gabriel/identity/schema_v35.sql /app/gabriel/identity/
 COPY gabriel/identity/installation.py gabriel/identity/backup_archive.py gabriel/identity/oidc_validation.py /app/gabriel/identity/
 RUN mkdir -p /var/lib/gabriel-workbench && chown 10001:10001 /var/lib/gabriel-workbench && chmod 700 /var/lib/gabriel-workbench
-COPY gabriel/identity/guardian_ui/ /app/gabriel/identity/guardian_ui/
-COPY gabriel/identity/workbench.py gabriel/identity/workbench_browser.py gabriel/identity/workbench_cli.py gabriel/identity/response_proposals.py gabriel/identity/detection_proposals.py gabriel/identity/oidc_flow.py gabriel/identity/search_drafts.py gabriel/identity/model_answer_reviews.py gabriel/identity/model_evaluation_followups.py /app/gabriel/identity/
-COPY gabriel/identity/analyst_views.py gabriel/identity/operations.py gabriel/identity/console_compatibility.py gabriel/identity/ai_egress_proxy.py /app/gabriel/identity/
+COPY --chmod=u=rwX,go=rX gabriel/identity/guardian_ui/ /app/gabriel/identity/guardian_ui/
+COPY --chmod=0644 gabriel/identity/workbench.py gabriel/identity/workbench_browser.py gabriel/identity/workbench_cli.py gabriel/identity/response_proposals.py gabriel/identity/detection_proposals.py gabriel/identity/oidc_flow.py gabriel/identity/search_drafts.py gabriel/identity/model_answer_reviews.py gabriel/identity/model_evaluation_followups.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/analyst_views.py gabriel/identity/operations.py gabriel/identity/console_compatibility.py gabriel/identity/ai_egress_proxy.py /app/gabriel/identity/
 COPY gabriel/identity/case_workflow.py gabriel/identity/schema_v13.sql gabriel/identity/schema_v36.sql gabriel/identity/schema_v37.sql gabriel/identity/schema_v38.sql gabriel/identity/schema_v39.sql gabriel/identity/schema_v40.sql gabriel/identity/schema_v41.sql gabriel/identity/schema_v42.sql gabriel/identity/schema_v43.sql gabriel/identity/schema_v44.sql gabriel/identity/schema_v45.sql gabriel/identity/schema_v46.sql gabriel/identity/schema_v47.sql gabriel/identity/schema_v48.sql gabriel/identity/schema_v49.sql gabriel/identity/schema_v50.sql gabriel/identity/schema_v51.sql gabriel/identity/schema_v52.sql gabriel/identity/schema_v53.sql gabriel/identity/schema_v54.sql gabriel/identity/schema_v55.sql gabriel/identity/schema_v56.sql gabriel/identity/schema_v57.sql gabriel/identity/schema_v58.sql gabriel/identity/schema_v59.sql gabriel/identity/schema_v60.sql /app/gabriel/identity/
-COPY gabriel/identity/case_graph.py gabriel/identity/schema_v61.sql gabriel/identity/schema_v62.sql gabriel/identity/schema_v63.sql gabriel/identity/schema_v64.sql gabriel/identity/schema_v65.sql gabriel/identity/schema_v66.sql gabriel/identity/report_grants.py /app/gabriel/identity/
+COPY gabriel/identity/case_graph.py gabriel/identity/schema_v61.sql gabriel/identity/schema_v62.sql gabriel/identity/schema_v63.sql gabriel/identity/schema_v64.sql gabriel/identity/schema_v65.sql gabriel/identity/schema_v66.sql gabriel/identity/schema_v67.sql gabriel/identity/report_grants.py /app/gabriel/identity/
 COPY gabriel/identity/specialists.py gabriel/identity/specialist_contracts.py gabriel/identity/schema_v14.sql /app/gabriel/identity/
 COPY gabriel/identity/memory.py gabriel/identity/schema_v15.sql /app/gabriel/identity/
 COPY gabriel/identity/model_evaluation.py gabriel/identity/model_protocol.py gabriel/identity/model_routes.py gabriel/identity/model_transport.py gabriel/identity/model_worker.py /app/gabriel/identity/
 COPY gabriel/identity/model_input.py /app/gabriel/identity/
 COPY gabriel/identity/attack_patterns.py gabriel/identity/hunt_playbooks.py /app/gabriel/identity/
-COPY gabriel/identity/wazuh_events.py gabriel/identity/source_events.py gabriel/identity/console_orientation.py /app/gabriel/identity/
+COPY gabriel/identity/wazuh_events.py gabriel/identity/source_events.py gabriel/identity/console_orientation.py gabriel/identity/orientation_schema.py /app/gabriel/identity/
 COPY gabriel/identity/attack_pattern_runs.py gabriel/identity/schema_v23.sql /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/device_inquiries.py gabriel/identity/browser_comparisons.py gabriel/identity/browser_timing.py gabriel/identity/browser_delivery.py gabriel/identity/browser_traces.py gabriel/identity/browser_sequences.py gabriel/identity/browser_peers.py gabriel/identity/investigation_report.py gabriel/identity/device_handoffs.py gabriel/identity/team_instruction.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/surface_memory.py gabriel/identity/hunt_pivots.py gabriel/identity/hunt_challenges.py gabriel/identity/page_context.py gabriel/identity/hermes_dispatch.py gabriel/identity/field_review.py gabriel/identity/token_review.py gabriel/identity/device_review.py gabriel/identity/role_lessons.py gabriel/identity/evidence_ranking.py gabriel/identity/evidence_centroids.json gabriel/identity/specialist_team.py gabriel/identity/adaptive_skills.py gabriel/identity/hunt_questions.py gabriel/identity/route_learning.py gabriel/identity/hunt_reasoning.py gabriel/identity/browser_table_facts.py gabriel/identity/specialist_followups.py gabriel/identity/local_investigation.py gabriel/identity/hunt_followup.py gabriel/identity/hunt_session.py gabriel/identity/hunt_comparison.py gabriel/identity/hunt_render.py gabriel/identity/hunt_review.py gabriel/identity/hunt_brief.py /app/gabriel/identity/
 COPY gabriel/identity/browser_events.py gabriel/identity/browser_specialists.py gabriel/identity/schema_v24.sql gabriel/identity/schema_v26.sql /app/gabriel/identity/
 COPY gabriel/identity/specialist_analysis_runs.py gabriel/identity/schema_v20.sql /app/gabriel/identity/
 COPY gabriel/identity/provider_onboarding.py gabriel/identity/schema_v19.sql gabriel/identity/specialist_analysis.py /app/gabriel/identity/
@@ -85,7 +87,11 @@ COPY tooling/scripts/gabriel_report_archive.py /app/gabriel/identity/report_arch
 COPY gabriel/identity/catalog_fragments/ /app/gabriel/identity/catalog_fragments/
 COPY gabriel/identity/catalog_integration/ /app/gabriel/identity/catalog_integration/
 COPY gabriel/identity/investigation_skills/ /app/gabriel/identity/investigation_skills/
+# A private checkout may supply owner-only source files. Normalize just the
+# packaged application, never the mounted evidence or credential directories.
+RUN chmod -R a+rX /app/gabriel
 USER 10001:10001
+RUN python -c "from gabriel.identity import browser_review, device_handoffs, investigation_report, workbench"
 ENTRYPOINT ["python", "-m", "gabriel.identity.cli"]
 
 FROM runtime AS test
@@ -96,6 +102,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements-test.txt
 ENV PYTHONPATH=/app:/repo
 WORKDIR /repo
 COPY conftest.py pytest.ini /repo/
+COPY tooling/scripts/gabriel_device_review.py /repo/tooling/scripts/
 COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare.py tooling/scripts/gabriel_provider_keys.py tooling/scripts/gabriel_evidence_keys.py tooling/scripts/gabriel_install.py tooling/scripts/gabriel_backup_keys.py tooling/scripts/gabriel_toolbus_prepare.py /repo/tooling/scripts/
 COPY testing/gabriel_identity/ /repo/testing/gabriel_identity/
 COPY testing/gabriel_model_lab/ /repo/testing/gabriel_model_lab/
@@ -107,6 +114,7 @@ COPY tooling/scripts/gabriel_extension_package.py tooling/scripts/gabriel_candid
 COPY gabriel/identity/checkpoint_cli.py /app/gabriel/identity/
 COPY gabriel/identity/provider_probe.py gabriel/identity/model_lab.py /app/gabriel/identity/
 COPY gabriel/identity/model_validation.py /app/gabriel/identity/
+RUN chmod -R a+rX /repo /app/gabriel
 RUN python -c "import ast,pathlib; [ast.parse(p.read_text(),filename=str(p)) for p in pathlib.Path('/repo/testing/gabriel_identity').rglob('*.py')]"
 USER 10001:10001
 ENTRYPOINT ["python", "tooling/scripts/pytest_isolated.py", "all", "testing/gabriel_identity", "--strict", "--parallel", "1"]

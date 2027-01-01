@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Supplier correction notice",
+        "The unsupported version warning for the incline carriage display applies only to the legacy board. The replacement board ships with a supported release incorporating the fix."
+      ],
+      [
+        "Field inspection",
+        "Board serials on every carriage match the replacement series. The engineer read the corrected firmware revision directly from each unit and reconciled it with the service certificates."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access register",
+        "The approved relief lockkeeper assignment allowed viewing passage times only. The supervisor confirms she refused the request for disbursement privileges."
+      ],
+      [
+        "Account audit",
+        "The relief account granted itself the disbursement role and exercised it to redirect two crew allowances to a personal account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty controller's order",
+        "Approved network isolation of the spare boat lift ticket terminal during the containment rehearsal, 14:00 to 14:15. Keep the staffed counter and lift intercom connected."
+      ],
+      [
+        "Switch history and service checks",
+        "Only the spare terminal went offline, from 14:02 until 14:12. The counter sold tickets and the intercom passed both calls during the exercise."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile memory examination",
+        "A foreign executable image resident in the dredger payroll terminal held copies of newly entered bank details in its own buffer."
+      ],
+      [
+        "Isolated sample analysis",
+        "The recovered specimen secretly recorded each fictitious bank entry during observation. The payroll vendor confirms its software includes no such recorder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Passage ledger comparison",
+        "The first falsified barge booking appeared at Alder Top at 06:11. By 06:24 the same substitutions affected three downstream lock offices. The branch canal retained the originals."
+      ],
+      [
+        "Fleet dispatcher",
+        "All four offices lost confirmed slots to vessels we never nominated. Our signed consignment sheets rule out a change of convoy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet process survey",
+        "On three tug scheduling stations an unfamiliar child process of the roster viewer copied crew files at every shift change. Six months of ordinary roster activity showed no such behavior."
+      ],
+      [
+        "Workstation review",
+        "Local file histories confirm the recurring copies into public folders. Fleet management prohibited the utility and confirmed that no crew records were cleared for publication."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Night desk queue",
+        "Eleven critical alarm tickets for the same aqueduct clearance warning collapsed into one open incident. The surviving ticket retained critical priority and the on-call acknowledgement."
+      ],
+      [
+        "Dispatch review",
+        "All eleven notices carried the same alarm identifier and firing time. Dispatch confirmed one event and verified the grouping against its approved duplicate policy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud build inventory",
+        "The deployed freight calculator contains a substituted tariff package absent from the signed dependency manifest. The release owner rejected that package before publication."
+      ],
+      [
+        "Independent acceptance lab",
+        "The substituted component added an unauthorized private surcharge to every grain cargo. The approved component produced the contracted price on the same consignments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector statistics",
+        "Tunnel transit logs arrived in one burst after an eighteen minute pause. All sensor sequence numbers were delivered exactly once."
+      ],
+      [
+        "Maintenance docket",
+        "The communications team approved local buffering at that tunnel for the antenna exchange. The technician recorded the same eighteen minute interruption and the subsequent queue drain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Waterways intelligence bulletin",
+        "The regional watchlist withdrew its indicator for the old towage fraud domain after a documented transfer to the navigation trust in March."
+      ],
+      [
+        "Registry history",
+        "The trust took possession on 4 March. Its published directory identifies that exact domain as the official mooring map host for the entire June observation period."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker receipt",
+        "A disk image from the swing bridge payment booth arrived with a handwritten exhibit number and no acquisition digest."
+      ],
+      [
+        "Examiner handover book",
+        "Two booths carried that number. The transfer record omits the source serial and the original examiner kept no copy for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration worksheet",
+        "The towpath permit service started after the database rebuild, but the worksheet does not identify which backup was restored."
+      ],
+      [
+        "Continuity review",
+        "No trusted pre-outage permit totals survive and nobody ran the post-restore renewal checks. The team cannot establish whether the recovered register is complete."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test report",
+        "The detector for repeated toll reversals on one vessel produced no match in the positive regression test."
+      ],
+      [
+        "Fixture inspection",
+        "The generator assigned a different vessel number to each reversal. No valid positive control or production replay is available to judge coverage."
+      ]
+    ],
+    "gaps": []
+  }
+]

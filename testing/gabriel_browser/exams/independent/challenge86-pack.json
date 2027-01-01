@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Transit rehearsal",
+        "A clean installation from the signed baseline reproduced every expected start time across two simulated midnight changes."
+      ],
+      [
+        "Independent timing rack",
+        "The live shadow run agreed with the reference clock throughout the night. The revised handover checklist caught the original drift in a separate drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bellwire inbox",
+        "All notices carry the same fault number and opening time, with a different delivery attempt on each."
+      ],
+      [
+        "Dome desk",
+        "The duty engineer acknowledged that fault locally during a scheduled brake test. The pager bridge received the acknowledgment after reconnecting."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Snapshot index",
+        "The dump preserved the region map but omitted the pages containing the instructions and the thread stacks."
+      ],
+      [
+        "Renderer notes",
+        "The supported graphics engine also creates executable regions of this size. The crash report lacks the module list needed to attribute this one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Southern sky exchange",
+        "The exchange leased that address for its signed circulars through June. Every contact in the observatory record falls in May."
+      ],
+      [
+        "Network abuse desk",
+        "The reported fraud infrastructure first occupied the address in August under a different tenant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instrument locker",
+        "Two identical drives arrived in one unmarked pouch. The intake clerk recorded neither serial number."
+      ],
+      [
+        "Copy worksheet",
+        "The examiner recorded a digest for the copy but left the source drive blank. Both originals have since gone back into service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Nightglass process history",
+        "On six nights a thumbnail worker launched an unlisted coin miner after the last observer left. It stopped each morning when the first preview opened."
+      ],
+      [
+        "Equipment office",
+        "The scanner has no approved overnight jobs. The miner's accepted work was credited to an outsider's payout account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Visitor register",
+        "The fellowship ended in March. The fellow returned the only issued authenticator and denied approving any April work."
+      ],
+      [
+        "Starpass history",
+        "An outsider enrolled a replacement factor under a forged sponsorship letter and used the resulting session to approve both exports. The named sponsor confirmed the forgery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Focalink console",
+        "Motor counters advanced through the interval but the audit sender reset its sequence on restart."
+      ],
+      [
+        "Summit collector",
+        "The intake has no records for that interval and the local spool expired before delivery receipts could be checked."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Nebula build receipt",
+        "The workshop pulled an imitation package from a public registry after an unapproved change to the managed dependency mirror."
+      ],
+      [
+        "Publisher incident desk",
+        "The publisher confirmed that the exact package digest belonged to a counterfeit release that sent confidential build data to its operator. The workshop recorded that transfer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meridian replay",
+        "The repeated records describe one motion under the same command number. The specification counts distinct commands within a minute."
+      ],
+      [
+        "Acceptance notebook",
+        "Two separate forbidden commands inside the minute produced exactly one warning. Replaying either record alone produced none."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Glasspath journal",
+        "The cart replaced 18 science frames on the eastern volume between 03:12 and 03:19 with a ransom demand."
+      ],
+      [
+        "Mirror ledger",
+        "All 18 changes trace to the cart. The western volume stayed read-only throughout the shift and every frame matches its sealed original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Safety interlock map",
+        "The gateway may carry the only rain closure signal for the auxiliary roof. The bypass drawing is unsigned."
+      ],
+      [
+        "Shift handover",
+        "No one has confirmed an independent closure path or recorded permission to interrupt the shared link."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Prismworks service card",
+        "The manufacturer shipped the correction for long-support appliances as build 71c without changing the display version."
+      ],
+      [
+        "Bench inventory",
+        "Both active controllers and the cold spare attest to build 71c with the manufacturer's corrected package digest."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -14,7 +14,8 @@ from gabriel.identity.browser_navigation import readonly_page
 from gabriel.identity.browser_sessions import VERSION as BROWSER_VERSION, checked_page_url
 from gabriel.identity.service import AccessDenied,_audit,connection,identifier
 
-VERSION = 'gabriel-console-orientation-v2'
+from gabriel.identity.orientation_schema import RUN_PREFIX, VERSION
+
 DISCOVERY_KEYS = frozenset({'title','headings','links','identification','coverage'})
 MAX_LINKS = 100
 MAX_CANDIDATES = 20
@@ -73,7 +74,7 @@ def candidate(url, origin):
         return False
 
 
-def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
+def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url, automatic=False):
     """Return a bounded list of possible read-only pages for analyst review.
 
     The caller must verify case/observation rights and evidence content/digest
@@ -84,7 +85,9 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
     valid_uuid(evidence_id)
     require(type(evidence_digest) is str and re.fullmatch(r'[0-9a-f]{64}',evidence_digest) is not None)
     page = strict_source(source_url)
-    require(type(snapshot) is dict and set(snapshot) == DISCOVERY_KEYS)
+    require(type(snapshot) is dict)
+    extra = {"link_roles"} if automatic and "link_roles" in snapshot else set()
+    require(set(snapshot) == DISCOVERY_KEYS | extra)
     require(snapshot['identification'] == 'page-reported, unverified')
     require(snapshot['coverage'] == 'partial; visible top-frame links only')
     require(type(snapshot['title']) is str and len(snapshot['title']) <= 160)
@@ -95,10 +98,21 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
     require(all(type(x) is str and len(x) <= 1024 for x in links))
     require(len(canonical(snapshot)) <= 131072)
     origin=(page.scheme,page.netloc)
+    link_roles = {}
+    if extra:
+        from gabriel.identity.local_investigation import MODULES
+        roles=snapshot["link_roles"]
+        require(type(roles) is list and len(roles)==len(links))
+        require(all(r is None or (type(r) is str and r in MODULES) for r in roles))
+        for link,role in zip(links,roles):
+            link_roles[link]=role if link_roles.get(link,role)==role else None
     admitted=[]
     for url in links:
         if url != source_url and candidate(url, origin) and url not in admitted:
             admitted.append(url)
+    if automatic:
+        from gabriel.identity.local_investigation import distinct_sections
+        admitted=distinct_sections("https://"+page.netloc,admitted,link_roles)
     admitted=admitted[:MAX_CANDIDATES]
     labels=' '.join([snapshot['title'],*snapshot['headings']]).lower()
     hints=[family for family,pattern in (
@@ -121,6 +135,7 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
         observed_link_count=len(links),
         read_only_candidate_count=len(admitted),
         read_only_candidates=admitted,
+        **({"candidate_roles":{url:link_roles[url] for url in admitted if link_roles.get(url)}} if link_roles else {}),
         status='analyst_review_required' if admitted else 'no_supported_navigation_candidates',
         console_vendor='unknown',
         console_semantics='unverified',
@@ -137,7 +152,17 @@ def orient(snapshot, *, case_id, evidence_id, evidence_digest, source_url):
     )
 
 
-def process(service,human,peer,context,observation_id,snapshot):
+def process(service,human,peer,context,observation_id,snapshot,*,room=None,remember=False):
+    # Two concurrent captures must not both plan against an empty room.
+    # Revalidate permissions after waiting. Never hold a DB transaction here.
+    from contextlib import nullcontext
+
+    with room.publication if room is not None and room.queue else nullcontext():
+        return _process(service, human, peer, context, observation_id, snapshot,
+                        room=room, remember=remember)
+
+
+def _process(service,human,peer,context,observation_id,snapshot,*,room,remember):
     """Bind a visible-structure review to accessible, verified browser evidence."""
     observation_id=identifier(observation_id)
     with connection(service._dsn) as conn:
@@ -154,15 +179,78 @@ def process(service,human,peer,context,observation_id,snapshot):
                 (p.organization_id,lease['id'],observation['created_at'])).fetchone():
             raise AccessDenied('console_orientation_page_binding_changed')
         artifact=service._captured_artifact(conn,p,observation,lease)
-        service._verify(conn,artifact)
+        verified=service._verify(conn,artifact)
         service._custody(conn,p,artifact,'accessed')
         value=orient(snapshot,case_id=str(lease['case_id']),evidence_id=str(artifact['id']),
-            evidence_digest=artifact['digest'],source_url=context['page_url'])
+            evidence_digest=artifact['digest'],source_url=context['page_url'],automatic=room is not None)
         case_id=lease['case_id'];parent_id=artifact['id']
+        pending=[]
+        unvisited = []
+        comparisons = []
+        referrals = []
+        operations = set()
+        peer_questions = {}
+        pages = {}
+        case_questions = None
+        # The stored purpose is authoritative even when a caller requests
+        # replay. Coverage gaps can influence model choices just like findings.
+        prior_permissions = (
+            room is not None and remember is True
+            and service._case(conn, p, case_id)["purpose"] == "investigation"
+        )
+        if prior_permissions:
+            from gabriel.identity.browser_review import previous_gaps
+            from gabriel.identity.specialist_followups import CaseQuestions
+            case_questions = CaseQuestions(case_id)
+            prior = previous_gaps(
+                service,
+                conn,
+                p,
+                case_id,
+                room.run_id,
+                pending=pending,
+                unvisited=unvisited,
+                comparisons=comparisons,
+                operations=operations,
+                peer_questions=peer_questions,
+                pages=pages,
+                case_questions=case_questions,
+                referrals=referrals if room.reviews else None,
+            )
+            if pages:
+                from gabriel.identity.route_learning import apply_page_hints
+                apply_page_hints(value, pages)
+            pending.extend(role for role in unvisited if role not in pending)
+        else:
+            prior=[]
+    if room is not None and (room.queue or comparisons or operations or peer_questions or (case_questions and any(case_questions.pages.values()))):
+        from gabriel.identity.cases import iso
+        lessons=[]
+        refresh_lessons=None
+        if room.queue and prior_permissions:
+            from gabriel.identity.route_learning import examples
+            def refresh_lessons():
+                return examples(service.retrieve_memory(human,case_id),case_id)
+            lessons=refresh_lessons()
+        value["supervision"]=room.plan(case_id,prior,case_questions=case_questions,pending=pending,comparisons=comparisons,referrals=referrals,operations=operations,peer_questions=peer_questions,lessons=lessons,refresh_lessons=refresh_lessons,lease=str(lease["id"]),evidence=str(parent_id),
+            digest=artifact["digest"],when=iso(observation["observed_at"]).replace("+00:00","Z"),
+            content=verified.decode("utf-8"),orientation=value,survey=snapshot)
+        with connection(service._dsn) as conn:
+            service._observer(conn,human,peer,context)
     holder=service.acquire(human,case_id,uuid5(observation_id,VERSION),canonical(value).decode(),
-        'Browser console orientation - analyst review required',approved=True,parent_id=parent_id,
+        RUN_PREFIX+room.run_id if room is not None else 'Browser console orientation - analyst review required',approved=True,parent_id=parent_id,
         redaction_state='user_declared_redacted')
     with connection(service._dsn) as conn:
         p,_,_=service._observer(conn,human,peer,context)
+        if room is not None:
+            from gabriel.identity.cases import iso
+            ordered=room.record(case_id,lease=str(lease['id']),evidence=str(parent_id),digest=artifact['digest'],
+                when=iso(observation['observed_at']).replace('+00:00','Z'),content=verified.decode('utf-8'),
+                orientation=value,survey=snapshot)
+            _audit(conn,'browser.local_view_recorded',p,identifier(holder['id']))
         _audit(conn,'browser.console_orientation_reviewed',p,observation_id)
+    if room is not None:
+        from gabriel.identity.local_investigation import public_routing
+
+        value = public_routing(dict(value, investigation_views=ordered))
     return dict(value,orientation_evidence_id=str(holder['id']))

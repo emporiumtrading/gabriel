@@ -1,0 +1,37 @@
+{
+  "build": {
+    "triage_facts.py": "8f81fe23c3a548b455ffe4eb64cbaf367754ed4d172aaec0bb59d31fb1db7d14",
+    "evidence_review.py": "2b13c8ed44a10316eb10bd2de694946934e9bc8051cae15b56e9fe2583cccdfe",
+    "focus_lessons.py": "585c8eea9533581de5e893fe0be9c04b11fbeb257740903d77c2d99787ca0c5c",
+    "semantic_review.py": "7bd66a04996c0c8b3d48caa94f9d6db481db8bef8818fa942519b567a10e2f1e",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "62c61d3f687975bea7ae741a141bf71289a878c37ab04f2eb6bf3bda0825d985",
+    "semantic_weights.json": "86c8f2bb21861c7315376908ce8bb944d7399be4e36717e76d560f8d1d68f166",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "3a428b3d3cbcddd10bf130cc613b28d884657193696bfb1c53d241890012ab96",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "df29b506773e6c5f3c1864d433c71bac274071a44eb5c23c33b3a25e240edfa1",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "6b2a58419b282796bc15ad1d6b8731ef0d2ddb9ccf06b091315e621bc93db996",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "2446a1a1c67aaddb8f74eb2a417aedc8907830b84e813346c139c1578f613ea4",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "81e8cfef3d8c38a9d13b7a928ccc22c659b85d5b7afa63f30575ccea4aa5f70f"
+  },
+  "batches": {
+    "delta39": {
+      "batch": "8efd44d31a9b717e2415b8db195cf530788137f1eb5b19eac8e78d37ef94649c",
+      "key_sha256": "c5ae90a54a814c2ad4acc238bad825347696ad0318e38e768d672dbb28eaa638"
+    },
+    "sparrow39": {
+      "batch": "ac8ea4f4c3f4364a78d81661b556b9e9f5a9734a490649db00dedd4c4e5f9005",
+      "key_sha256": "92303489672af1654d94344b8ebe45f2999d3a2576992efc4508a767ddd1b545"
+    },
+    "oak39": {
+      "batch": "d5446febfa8a4e18c5a46dee57d9356e63533c6076abea8ed2486947e189e709",
+      "key_sha256": "0847b2e0e893778c9560acea3b5373321b05d255ee20a193c4bd55cdc537f807"
+    }
+  },
+  "prior_packs": 171
+}

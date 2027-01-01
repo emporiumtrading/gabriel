@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Volatile evidence",
+        "A malicious module in the auction display process changed winning bidder numbers in memory."
+      ],
+      [
+        "Auction review",
+        "The altered numbers sent two lots to accomplices instead of the winning bidders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch log",
+        "The wind farm team suspended remote maintenance on turbine seven for fifteen minutes."
+      ],
+      [
+        "Controller record",
+        "The shutdown matched the approved containment drill and remote maintenance resumed on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory monitor",
+        "The telescope emitted no audit events during the eclipse."
+      ],
+      [
+        "Receiver journal",
+        "The receiver kept no heartbeat history, so delivery during the observation cannot be verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pattern review",
+        "A hidden recording utility ran only during confidential orchestra auditions."
+      ],
+      [
+        "Rights investigation",
+        "The operator sold those unauthorized recordings to a fan site. The purchased files match the utility output."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration journal",
+        "The rebuilt dairy traceability system loaded yesterday\u2019s backup."
+      ],
+      [
+        "Exercise review",
+        "The team never checked whether the intervening milk lot entries were recovered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trackside alarm desk",
+        "Twenty rail crossing alerts were marked as duplicates."
+      ],
+      [
+        "Duty review",
+        "All twenty carried the same approved test pulse number. The original ticket remained open until the technician signed off."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Museum access ledger",
+        "A visiting conservator received read access to the textile collection from 09:00 to 11:00 only."
+      ],
+      [
+        "Curator review",
+        "The signed request matches that collection and time window. Access ended automatically at 11:00."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Simulation log",
+        "The tide gauge rule ignored a single extreme reading and alerted after three consecutive extremes."
+      ],
+      [
+        "Acceptance record",
+        "Both results matched the approved persistence threshold for the scheduled simulation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit intake",
+        "A wildlife camera card arrived in a bag with a broken seal."
+      ],
+      [
+        "Ranger log",
+        "The card changed hands twice before hashing and neither transfer identifies the recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet review",
+        "A service bulletin named the model of kiln controller installed at the pottery works."
+      ],
+      [
+        "Manufacturer certificate",
+        "The approved replacement boards in every kiln fall outside the affected serial range."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harbor incident map",
+        "A saboteur erased berth assignments at two ferry piers between noon and 12:08."
+      ],
+      [
+        "Port reconciliation",
+        "The other six piers retained their assignments. Both affected piers cancelled departures."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Consortium notice",
+        "A counterfeit seed seller operates under an alias also used by a local nursery."
+      ],
+      [
+        "Research desk",
+        "The notice supplies no registration number or domain to distinguish the two businesses."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosting audit",
+        "An intruder made a private animation studio storage bucket public."
+      ],
+      [
+        "Disclosure review",
+        "Unrelated visitors downloaded unreleased episodes during the exposure."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,81 @@
+--- a/testing/gabriel_browser/evidence_review.py
++++ b/testing/gabriel_browser/evidence_review.py
+@@ -46,25 +46,20 @@
+     uncertain = gaps or UNRESOLVED.search(rows[1][1])
+     if lead == "telemetry_health" and delivery_conflict(rows):
+         uncertain = True
+-    if re.search(r"\b(?:unverified|unexplained|unsigned|different subject|mismatched|"
+-                 r"not authorized|not verified|disagree|unclear|not approved|unmatched|"
+-                 r"refused|denied|not recorded|rejected|unrelated|never)\b", rows[1][1], re.I):
+-        uncertain = True
+     if original == "benign" and (adverse or uncertain or label != "benign"):
+         original = "abstain"
+     if original == "escalate" and (adverse or label == "attack"):
+         return original
+-    if label == "attack" and original != "escalate" and margin >= .25:
++    if label == "attack" and original != "escalate" and (adverse or margin >= .2):
+         from .semantic_review import review_uncertainty
+-        if prediction[0] and prediction[0][0] == lead:
++        if prediction[0] and prediction[0][0] == lead and margin >= .25:
+             return review_uncertainty(infer, model, lead, peer, rows, gaps, original, prediction)
+     if adverse or original == "benign":
+         return original
+-    clearable = label == "benign" and not uncertain and (
+-        bool(POSITIVE.search(rows[1][1])) or source_proof(lead, rows[1][1]))
++    clearable = label == "benign" and not uncertain and bool(POSITIVE.search(rows[1][1]))
+     if not clearable and (original == "abstain" or label == "attack"):
+         return original
+-    question, challenge = SOURCE_TESTS[lead]
++    question = GUIDANCE[lead]
+     assessment, citation = infer(
+         model, f"{lead}. {question} What does the independent follow-up establish? Cite it. "
+         "Do not infer misconduct from an anomaly or a missing record alone.", rows, gaps,
+@@ -74,8 +69,8 @@
+         return None
+     if assessment == 0 and clearable and citation == 1:
+         check, ref = infer(
+-            model, f"{peer}. {challenge} Check actual exceptions, not hypothetical risks. "
+-            "Which conclusion is supported by the second record? Cite that record.",
++            model, f"{peer}. {question} Challenge the explanation. Look for a different subject, "
++            "unverified remainder, real harmful effect or missing prerequisite. Cite the check.",
+             rows, gaps, ["Unresolved exception", "Full match with a verified normal cause",
+                          "Actual harm", "Unconfirmed plan only"])
+         if check is None:
+@@ -92,37 +87,3 @@
+         if check == 2 and ref in (0,1):
+             return "abstain"
+     return original
+-
+-
+-# These questions separate what each source can prove from risk ranking.
+-SOURCE_TESTS = {
+-    "dfir_evidence": (
+-        "Does the follow-up bind the same exhibit to a documented custody event and an integrity check? "
+-        "Compare digests only within the same representation. Normalize timestamps before inferring a discrepancy.",
+-        "Check identity of the item, signatures or witnesses, and integrity across the handoff. "
+-        "A matching timestamp alone cannot disambiguate two exhibits."),
+-    "telemetry_health": (
+-        "Did a measured reconciliation account for the observed discrepancy, including buffering, sampling or replay?",
+-        "Check the actual coverage period, unique sequence or source totals. A service restart or empty queue alone is insufficient."),
+-    "alert_triage": (
+-        "Does independent routing or source evidence explain the observed severity or multiplicity of notifications?",
+-        "Check that all notices resolve to documented test or legitimate activity. A common title cannot prove that."),
+-    "detection_engineering": (
+-        "Was the observed trigger or omission explained by a verified fixture, negative control or reproduced counting artifact?",
+-        "Compare input identity and actual outcome to the intended behavior. Reject a missing ground truth or a real adverse outcome."),
+-}
+-
+-
+-def source_proof(role, text):
+-    # Only propose a second review. These patterns never authorize clearance.
+-    concepts = {
+-        "dfir_evidence": (r"hash\w*|digest\w*|checksums?|sha-?256|integrity|byte.identical",
+-                          r"custod\w*|signed|transfer\w*|receipts?|witness\w*|sealed|certified"),
+-        "telemetry_health": (r"all|every|zero|exactly|complete|full|distinct|unique|once|reconciled",
+-                             r"sequence\w*|events?|delivered|records?|receipts?|offsets?|samples?|received|arrived"),
+-        "alert_triage": (r"same|single|original|one|identical|replay\w*|deduplicat\w*",
+-                         r"notices?|deliver\w*|routing|subscriptions?|source|alerts?|incident|notifications?|pages?"),
+-        "detection_engineering": (r"duplicate\w*|counted|boundary|group\w*|positive|negative|distinct|aggregat\w*|replay\w*",
+-                                  r"threshold|expected|control|valid|unique|fixture|synthetic|test|reproduc\w*"),
+-    }
+-    return all(re.search(r"\b(?:"+pattern+r")\b", text, re.I) for pattern in concepts[role])

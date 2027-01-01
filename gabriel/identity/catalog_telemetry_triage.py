@@ -293,6 +293,14 @@ def _telemetry_result(name: str, document: dict) -> dict:
     return result
 
 
+def severe_signal(data):
+    if data["severity"] not in {"critical", "high"} or data["state"] not in {"open", "unknown"}:
+        return None
+    if data["state"] == "unknown" or data["count"] == 0:
+        return "reported_uncertain_severe_count"
+    return "reported_unresolved_high_or_critical_count"
+
+
 def _alert_result(name: str, document: dict) -> dict:
     rows = [fact for fact in document["facts"]
             if fact["type"] == "triage_signal" and fact["data"]["check"] == name]
@@ -316,6 +324,9 @@ def _alert_result(name: str, document: dict) -> dict:
         "reported_signal_count": sum(fact["data"]["count"] for fact in rows),
         "reported_unresolved_fact_count": len(unresolved),
         "reported_unresolved_high_or_critical_count": len(severe),
+        "reported_uncertain_severe_count": sum(
+            severe_signal(f["data"]) == "reported_uncertain_severe_count" for f in severe
+        ),
         "unknown_confidence_count": sum(fact["data"]["confidence"] == "unknown" for fact in rows),
         "unknown_linkage_count": sum(fact["data"]["linked"] == "unknown" for fact in rows),
         "unknown_authority_count": sum(fact["data"]["authorized"] == "unknown" for fact in rows),

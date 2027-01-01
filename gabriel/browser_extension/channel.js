@@ -1,10 +1,96 @@
 import {inspectPage} from "./collector.js";
-import {inspectNavigationIdentity, validatePlan, approvedURL, readOnlyURL, inspectConsole} from "./navigator.js";
+import {inspectNavigationIdentity, validatePlan, approvedURL, readOnlyURL, inspectConsole, expandNavigationSection} from "./navigator.js";
 import {inspectEventSection} from "./events.js";
 
 // A browser process exit erases session storage before disconnect can run.
 // Keep only an unrelated random marker and time. Never persist tab identity,
 // account, content, endpoint, lease, ticket or authority across a restart.
+// Optional coverage hints only. Persist salted scope/route digests and visit times.
+// No saved digest ever grants a destination. The caller intersects with live links.
+const MAP_PREFIX="gabriel.view-map.";
+export const MENU_LIMIT=24;
+const MAX_AGE=7*86400000;
+let memoryQueue=Promise.resolve();
+function serializeMap(op) {
+  const done=memoryQueue.then(op);
+  memoryQueue=done.catch(()=>{});
+  return done;
+}
+async function mapHash(parts) {
+  const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(parts)));
+  return Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,"0")).join("");
+}
+async function scopedMap(endpoint,caseId) {
+  const store=await chrome.storage.local.get(null);
+  const salt=store.installation_id;
+  if (!salt || !endpoint || !caseId) throw new Error("Missing coverage scope");
+  const key=MAP_PREFIX+await mapHash([salt,endpoint,caseId]);
+  const now=Date.now();
+
+  const valid=t=>Number.isSafeInteger(t) && t<=now && now-t<MAX_AGE;
+  const history=valid(store[key]?.at) ? store[key].visits : {};
+  const visits=Object.fromEntries(Object.entries(history||{}).filter(([id,t])=>/^[0-9a-f]{64}$/.test(id)&&valid(t)));
+  return {key,visits,now};
+}
+export function pruneViewHistory() {
+  return serializeMap(async()=>{
+    const values=await chrome.storage.local.get(null);
+    const now=Date.now();
+    for (const [key,row] of Object.entries(values)) {
+      if (!key.startsWith(MAP_PREFIX)) continue;
+      const visits=Object.entries(row?.visits||{}).filter(([id,t])=>
+        /^[0-9a-f]{64}$/.test(id) && Number.isSafeInteger(t) && t<=now && now-t<MAX_AGE);
+      if (!visits.length) await chrome.storage.local.remove(key);
+      else if (visits.length!==Object.keys(row.visits).length)
+        await chrome.storage.local.set({[key]:{at:Math.max(...visits.map(v=>v[1])),visits:Object.fromEntries(visits)}});
+    }
+  });
+}
+export function forgetViewHistory(endpoint,caseId) {
+  return serializeMap(async()=>{
+    const {installation_id:salt}=await chrome.storage.local.get("installation_id");
+    if (salt) await chrome.storage.local.remove(MAP_PREFIX+await mapHash([salt,endpoint,caseId]));
+  });
+}
+export function prioritizeViews(session,selected,links,check) {
+  return serializeMap(async()=>{
+    check();
+    const {key,visits,now}=await scopedMap(session.endpoint,session.case_id);
+    if (!session.organization_id || !selected.account_label) throw new Error("Missing account scope");
+    const route=url=>mapHash([key,session.organization_id,selected.account_label,url]);
+    const ranked=await Promise.all(links.map(async url=>({url,last:visits[await route(url)]||0})));
+    visits[await route(selected.page_url)]=now;
+    check();
+    const recent=Object.fromEntries(Object.entries(visits).sort((a,b)=>b[1]-a[1]).slice(0,512));
+    await chrome.storage.local.set({[key]:{at:now,visits:recent}});
+    check();
+    return ranked.sort((a,b)=>a.last-b.last).map(x=>x.url);
+  });
+}
+
+// Reorder only pending, already-admitted views. A fresh ranking cannot add a
+// destination, rewind the cursor or redirect a scheduled revisit.
+export function orderPending(queue,index,layouts,ordered) {
+  const rank=new Map(ordered.map((url,i)=>[url,i]));
+  const slots=[];
+  for(let i=index+1;i<queue.length;i++) {
+    if (!Object.hasOwn(layouts,queue[i])) slots.push(i);
+  }
+  const pending=slots.map(i=>queue[i]).sort((a,b)=>
+    (rank.get(a)??rank.size)-(rank.get(b)??rank.size));
+  slots.forEach((position,i)=>{queue[position]=pending[i];});
+}
+
+// Only permute the still-unvisited portion of this tab's existing queue.
+export function applyReviewHints(queue,start,layouts,hints) {
+  if (!Array.isArray(hints) || hints.length>20 || !hints.every(x=>typeof x==="string")) return;
+  // Only the next move is authorized by this ranking. Recheck the rest
+  // after the capture instead of persisting withdrawn secondary preferences.
+  if (Object.hasOwn(layouts,queue[start])) return;
+  const next=hints.find(url=>queue.includes(url,start) && !Object.hasOwn(layouts,url));
+  if (next) orderPending(queue,start-1,layouts,[next]);
+}
+
 const RECOVERY = "gabriel.interruption.";
 export async function recoveryStatus(channels) {
   const active = new Set(channels.map(row => row.session?.marker));
@@ -40,12 +126,13 @@ async function persist(values, revision) {
 
 function safeURL(value) { return approvedURL(value); }
 
-async function checkedLayout(selected, previous) {
-  const values=await chrome.scripting.executeScript({target:{tabId:selected.tab_id,documentIds:[selected.document_id]},func:inspectConsole});
+async function checkedLayout(selected, previous, localReview) {
+  const values=await chrome.scripting.executeScript({target:{tabId:selected.tab_id,documentIds:[selected.document_id]},func:inspectConsole,args:[localReview===true]});
   if (values.length!==1 || values[0].frameId!==0 || values[0].documentId!==selected.document_id || !values[0].result)
     throw new Error("Console changed during discovery.");
   const survey=values[0].result;
-  const structure=JSON.stringify([survey.title,survey.headings,[...survey.links].sort()]);
+  const routes=survey.link_roles ? survey.links.map((url,i)=>[url,survey.link_roles[i]]) : [...survey.links];
+  const structure=JSON.stringify([survey.title,survey.headings,routes.sort()]);
   const signature=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(structure)))).join(".");
   if (previous && signature!==previous)
     throw new Error("Console layout changed. Coverage is partial. Check the account, version and read-only pages before pairing again.");
@@ -67,10 +154,10 @@ function wireContext(selected) {
   return {...selected, document_id: [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-")};
 }
 
-async function current(selected, collect = false) {
+async function current(selected, collect = false, tables = false) {
   const tab = await chrome.tabs.get(selected.tab_id);
   if (tab.incognito || safeURL(tab.url) !== selected.page_url) throw new Error("Page changed. Stop and obtain fresh pairing.");
-  const results = await chrome.scripting.executeScript({target: {tabId: selected.tab_id, documentIds: [selected.document_id]}, func: inspectPage, args: [collect]});
+  const results = await chrome.scripting.executeScript({target: {tabId: selected.tab_id, documentIds: [selected.document_id]}, func: inspectPage, args: [collect,tables]});
   if (results.length !== 1 || results[0].frameId !== 0 || results[0].documentId !== selected.document_id || results[0].result?.page_url !== selected.page_url)
     throw new Error("Document changed or visibility was lost. Fresh pairing is required.");
   return results[0].result;
@@ -80,7 +167,7 @@ async function request(session, operation, body) {
   const controller = new AbortController();
   // Revocation must survive concurrent Stop/Pause events that cancel ordinary work.
   if (operation !== "disconnect") inflight.add(controller);
-  const timer = setTimeout(() => controller.abort(), operation === "ai-review" ? 40000 : 15000);
+  const timer = setTimeout(() => controller.abort(), operation === "ai-review" ? 40000 : operation === "orientation-review" && session.local_investigation ? 35000 : 15000);
   try {
     const response = await fetch(session.endpoint + "/v1/browser/" + operation, {method: "POST", redirect: "error", credentials: "omit",
       cache: "no-store", referrerPolicy: "no-referrer", signal: controller.signal,
@@ -196,7 +283,7 @@ async function handle(message) {
       await persist({session: {endpoint: target, token: result.token, context: selected, marker, expires_at: result.expires_at,
         lease_id: result.lease_id, organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id,
         sharing_approved: result.sharing_approved, scheduled_review_enabled: result.scheduled_review_enabled, discovery_enabled: result.discovery_enabled,
-        ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
+        view_memory_allowed:result.view_memory_allowed===true,local_investigation:result.local_investigation===true, ai_review_enabled: result.ai_review_enabled === true, sequence: 0}}, revision);
       return {message: "Paired. Sharing requires preview and explicit approval.", expires_at: result.expires_at,
         organization_id: result.organization_id, case_id: result.case_id, task_id: result.task_id};
     }
@@ -224,6 +311,11 @@ async function handle(message) {
         } else if (reviewed_plan!==signature) throw new Error("Review the current navigation plan before scheduling it.");
       }
       await persist({monitoring: {enabled: true, state: "scheduled", mode: message.mode,
+        // Only the new local Workbench confirmation covers the larger queue.
+        approvedViews:message.approvedViews===32 && session.local_investigation && !session.ai_review_enabled &&
+          message.expectedLease===session.lease_id && message.mode==="discover" ? 32 : 20,
+        rememberViews:message.rememberViews===true && session.view_memory_allowed===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
+        inspectMenus:message.inspectMenus===true && session.local_investigation && !session.ai_review_enabled && message.mode==="discover",
         ai_approved: session.ai_review_enabled && message.ai_approved === true,
         last_tick: Date.now(), last_checked: null, last_capture: null, captures: 0, max_captures: message.mode === "discover" ? 32 : 8, unchanged: 0, digests: {}, queue:[selected.page_url], cursor:0}}, revision);
       return {message: "Scheduled review enabled for this tab until pairing expiry. Visibility remains partial; browser sleep can interrupt review."};
@@ -250,12 +342,27 @@ async function handle(message) {
       const {monitoring: schedule}=await storage.get("monitoring");
       const discovery=message.monitorTick && schedule?.mode==="discover";
       const layouts={...schedule?.layouts};
-      if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url]);
+      if (discovery && layouts[selected.page_url]) await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
       const queue=discovery ? [...schedule.queue] : plan.destinations;
+      if (session.local_investigation && !discovery) throw new Error("Automatic scope changed.");
+      const viewLimit=discovery && schedule.approvedViews===32 && session.local_investigation && !session.ai_review_enabled ? 32 : 20;
       const start=discovery ? schedule.cursor % queue.length : 0;
+      if (discovery && session.local_investigation && !session.ai_review_enabled)
+        applyReviewHints(queue,start,layouts,plan.pending_views);
       let processed=0;
       for (let index=start;index<queue.length;index++) {
         if (discovery && processed>=2) break;
+        // The first capture in a tick can change the supervisor's next
+        // request. Refresh the order without adding destinations or grants.
+        if (discovery && processed && session.local_investigation && !session.ai_review_enabled) {
+          stillCurrent(revision);
+          await current(selected);
+          const next=await request(session,"navigation-plan",{context:wireContext(selected)});
+          stillCurrent(revision);
+          if (validatePlan(next,selected)!==signature || next.monitoring_approved!==true)
+            throw new Error("Automatic scope changed.");
+          applyReviewHints(queue,index,layouts,next.pending_views);
+        }
         const destination=queue[index];
         stillCurrent(revision);
         if (Date.parse(plan.expires_at) <= Date.now()) throw new Error("Navigation grant expired. Stop and pair again.");
@@ -291,28 +398,62 @@ async function handle(message) {
         await request(session, "heartbeat", {context: wireContext(selected)});
         await current(selected);
         if (discovery) {
-          const checked=await checkedLayout(selected,layouts[selected.page_url]);
+          if (schedule.inspectMenus && session.local_investigation && !session.ai_review_enabled &&
+              (intent || !layouts[selected.page_url])) {
+            // A fresh document can start with collapsed navigation. Revalidate
+            // identity and collect the actual visible layout after each expansion.
+            const expiry=Math.min(Date.parse(session.expires_at),Date.parse(plan.expires_at));
+            for (let step=0;step<MENU_LIMIT;step++) {
+              stillCurrent(revision);
+              if (Date.now()>=expiry) throw new Error("Discovery expired.");
+              const result=await chrome.scripting.executeScript({
+                target:{tabId:selected.tab_id,documentIds:[selected.document_id]},
+                func:expandNavigationSection,args:[selected.page_url,expiry]});
+              stillCurrent(revision);
+              if (result.length!==1 || result[0].documentId!==selected.document_id ||
+                  result[0].frameId!==0 || typeof result[0].result!=="boolean") throw new Error("Unverified menu state.");
+              if (!result[0].result) break;
+              await new Promise(resolve=>setTimeout(resolve,160));
+              stillCurrent(revision);
+              await current(selected);
+              await navigationIdentity(selected.tab_id, selected.page_url, selected.account_label, plan.contract_version);
+            }
+            stillCurrent(revision);
+            await request(session,"heartbeat",{context:wireContext(selected)});
+          }
+          const checked=await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
           layouts[selected.page_url]=checked.signature;
           stillCurrent(revision);
         }
         const receipt=await capture(selected, session, revision, tour, intent, message.monitorTick === true);
         if (discovery) {
-          const {survey}=await checkedLayout(selected,layouts[selected.page_url]);
+          const {survey}=await checkedLayout(selected,layouts[selected.page_url],session.local_investigation);
           if (receipt) {
             const orientation=await request(session,"orientation-review",{context:wireContext(selected),observation_id:receipt.observation_id,snapshot:survey});
             stillCurrent(revision);
             tour.sections.at(-1).orientation=orientation;
             await persist({tour},revision);
           }
-          for (const link of survey.links) {
+          // Unreviewed links and arbitrary queries cannot expand the approved route set.
+          const views=session.local_investigation ? (receipt ? tour.sections.at(-1).orientation.investigation_views : []) : survey.links;
+          const candidates=views.filter(link=>!session.local_investigation || survey.links.includes(link));
+          let ordered=candidates;
+          if (receipt && session.local_investigation && schedule.rememberViews && !session.ai_review_enabled) {
+            ordered=await prioritizeViews(session,selected,candidates,()=>stillCurrent(revision));
+          }
+          for (const link of ordered) {
+            if (session.local_investigation && !survey.links.includes(link)) continue;
             try {
               readOnlyURL(link);
-              if (new URL(link).origin===new URL(selected.page_url).origin && !queue.includes(link) && queue.length<20) queue.push(link);
+              if (new URL(link).origin===new URL(selected.page_url).origin && !queue.includes(link) && queue.length<viewLimit) queue.push(link);
             } catch { /* Unsupported links confer no navigation authority. */ }
           }
+          if (receipt && session.local_investigation) orderPending(queue,index,layouts,ordered);
           processed++;
           const {monitoring: latest}=await storage.get("monitoring");
-          await persist({monitoring:{...latest,queue,layouts,cursor:(index+1)%queue.length,interface_title:survey.title,
+          await persist({monitoring:{...latest,queue,layouts,last_tick:Date.now(),revisitStart:latest.revisitStart ?? views.includes(queue[0]),
+            cursor:session.local_investigation && !(latest.revisitStart ?? views.includes(queue[0])) && queue.length>1 && index+1===queue.length ? 1 : (index+1)%queue.length,
+            interface_title:survey.title,
             discovery_coverage:survey.coverage,identified_by:survey.identification,
             page_hints:receipt ? tour.sections.at(-1).orientation.reported_page_candidates : latest.page_hints,
             orientation_candidate_count:receipt ? tour.sections.at(-1).orientation.read_only_candidate_count : latest.orientation_candidate_count,
@@ -465,7 +606,7 @@ async function capture(selected, session, revision, tour, intent = null, dedupli
     const structured = await chrome.scripting.executeScript({target: {tabId: selected.tab_id, documentIds: [selected.document_id]}, func: inspectEventSection, args: [selected.account_label]});
         if (structured.length !== 1 || structured[0].frameId !== 0 || structured[0].documentId !== selected.document_id || structured[0].result === undefined)
           throw new Error("Event document changed during collection.");
-        const view = structured[0].result === null ? await current(selected, true) : structured[0].result;
+        const view = structured[0].result === null ? await current(selected, true, session.local_investigation === true) : structured[0].result;
         if (deduplicate && structured[0].result === null && !view.content.split("\n").some(line=>line.trim()===selected.account_label))
           throw new Error("Declared account label is no longer visibly identifiable. Check the account and pair again.");
         let hash = null;

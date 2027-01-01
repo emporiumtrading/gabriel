@@ -1,0 +1,29 @@
+{
+  "delta51": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 11,
+    "joint": 11,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "5769820af1cba369a79a0be44914de22cec54d6d83994056a4af513e0190699e"
+  },
+  "sparrow51": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 7,
+    "joint": 7,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "0b72df7b474b26d02ef4c7844d60cd201b94ca08a517efd7f713898e6cec97f2"
+  },
+  "oak51": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 10,
+    "joint": 10,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "fbc482acc39ccc25470d4e279534c03ac7770936471e44a963bb024e05226477"
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "visits": [
+    [
+      "overview",
+      "events",
+      "alerts",
+      "assets",
+      "backups",
+      "policies",
+      "dependencies",
+      "endpoints",
+      "incidents"
+    ],
+    [
+      "overview",
+      "monitoring",
+      "cloud",
+      "evidence",
+      "detections",
+      "audit",
+      "logs",
+      "threats",
+      "hunting"
+    ]
+  ],
+  "route_checks": 18,
+  "changes": [
+    {
+      "tab": 0,
+      "visit": 4,
+      "deferred": "backups",
+      "selected": "assets"
+    },
+    {
+      "tab": 1,
+      "visit": 3,
+      "deferred": "audit",
+      "selected": "cloud"
+    },
+    {
+      "tab": 1,
+      "visit": 4,
+      "deferred": "audit",
+      "selected": "evidence"
+    }
+  ],
+  "pages": 18,
+  "claims": 2,
+  "disconnected": 2,
+  "moves": 16,
+  "captures": 18,
+  "rejected_after_stop": 2,
+  "accepted_questions": [
+    {
+      "page": "evidence",
+      "sender": "dfir_evidence",
+      "recipient": "dfir_evidence"
+    },
+    {
+      "page": "policies",
+      "sender": "cloud_supply_chain",
+      "recipient": "cloud_supply_chain"
+    },
+    {
+      "page": "policies",
+      "sender": "incident_scoping",
+      "recipient": "cloud_supply_chain"
+    },
+    {
+      "page": "audit",
+      "sender": "threat_hunting",
+      "recipient": "identity_access"
+    }
+  ],
+  "checks": [
+    "alert_triage",
+    "cloud_supply_chain",
+    "detection_engineering",
+    "dfir_evidence",
+    "exposure_vulnerability",
+    "identity_access",
+    "incident_scoping",
+    "malware_memory_exploit",
+    "recovery_learning",
+    "response_remediation",
+    "telemetry_health",
+    "threat_hunting",
+    "threat_intelligence"
+  ],
+  "reviews": [
+    "alert_triage",
+    "cloud_supply_chain",
+    "detection_engineering",
+    "dfir_evidence",
+    "exposure_vulnerability",
+    "identity_access",
+    "incident_scoping",
+    "malware_memory_exploit",
+    "recovery_learning",
+    "response_remediation",
+    "telemetry_health",
+    "threat_hunting",
+    "threat_intelligence"
+  ],
+  "provisional_steps": [
+    [
+      "2026-07-10T10:27:00Z",
+      "process",
+      "blocked"
+    ],
+    [
+      "2026-07-10T10:28:00Z",
+      "file",
+      "observed"
+    ],
+    [
+      "2026-07-10T10:29:00Z",
+      "network",
+      "blocked"
+    ],
+    [
+      "2026-07-10T10:30:00Z",
+      "authentication",
+      "success"
+    ]
+  ],
+  "mapping": "partial",
+  "action": "Prompt review",
+  "steps": 6,
+  "opinion": "escalate",
+  "replayed_after_restart": true,
+  "scope": "Separate generated browser control using the pre-existing anonymous template."
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "15:21",
+        "An emergency response order disconnected an archive replica during production hours."
+      ],
+      [
+        "15:58",
+        "The approved isolation plan matches the exact replica and interval. Service monitors verified uninterrupted availability."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:21",
+        "A build mirror serves two release packages under the same label."
+      ],
+      [
+        "15:58",
+        "Neither package digest nor publisher signature is available. The contents have not been compared."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:21",
+        "The audit collector replayed messages from a standby stream."
+      ],
+      [
+        "15:58",
+        "The signed replay log matches the approved window. Independent totals verified full delivery without extra events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:21",
+        "Two reputation feeds identify different operators of a relay."
+      ],
+      [
+        "15:58",
+        "Both rely on a single expired advisory with no current assignment data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:21",
+        "A cloud release job installed a package from a new publisher."
+      ],
+      [
+        "15:58",
+        "Neither signature nor digest is available. A separate review confirmed unauthorized disclosure of customer files by this release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "15:21",
+        "A response order isolated the regional operations centre."
+      ],
+      [
+        "15:58",
+        "The director repudiated the order. The unauthorized isolation caused a confirmed outage across the centre."
+      ]
+    ],
+    "gaps": []
+  }
+]

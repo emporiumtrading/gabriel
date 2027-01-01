@@ -1,0 +1,119 @@
+[
+  {
+    "observations": [
+      [
+        "06:00",
+        "Several threat feeds flag an address belonging to a shared gateway."
+      ],
+      [
+        "06:32",
+        "All cite the same expired bulletin. The current subscriber is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "A central log collector fell silent after an administrative change."
+      ],
+      [
+        "06:32",
+        "Independent audit records confirmed unauthorized deletion of retained events by that administrator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "Two external reports reference a stale reputation listing for an address."
+      ],
+      [
+        "06:32",
+        "A local device sent confidential records to that address without consent. The privacy owner confirmed the disclosure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "A new chain of processes appears in the weekly summary."
+      ],
+      [
+        "06:32",
+        "The host names and executable identities were lost. There is no comparable baseline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "A vendor advisory identifies a relay provider as suspicious."
+      ],
+      [
+        "06:32",
+        "The provider and a second reputation service both rely on one undated report. Tenant ownership is uncertain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "An engineer recovered a graphics driver from a memory image on a classroom display."
+      ],
+      [
+        "06:32",
+        "The signed driver digest matches the approved accessibility package. The manufacturer verified the installed build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "An expired threat bulletin lists a former upload destination."
+      ],
+      [
+        "06:32",
+        "A local audit confirms unauthorized disclosure of customer addresses to that destination yesterday."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "A collector stopped audit delivery while the campus switched power sources."
+      ],
+      [
+        "06:32",
+        "The approved switchover record matches that collector and interval. Sequence reconciliation verified complete delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "06:00",
+        "A process tree contains an unfamiliar utility running across the lending terminals."
+      ],
+      [
+        "06:32",
+        "The branch manager confirmed that the utility erased private transaction histories without approval."
+      ]
+    ],
+    "gaps": []
+  }
+]

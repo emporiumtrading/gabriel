@@ -1,0 +1,36 @@
+{
+  "build": {
+    "evidence_review.py": "2b13c8ed44a10316eb10bd2de694946934e9bc8051cae15b56e9fe2583cccdfe",
+    "focus_lessons.py": "585c8eea9533581de5e893fe0be9c04b11fbeb257740903d77c2d99787ca0c5c",
+    "semantic_review.py": "f711143355ef3726502fb64fc1e4f8f9b2a0bddb5e1d980ef05a08e7002a047c",
+    "semantic_features.swift": "d97082d8dc91e458bc39becef8bf5a03cf586a785790d2075c26b1c24631ab56",
+    "gabriel_local_reviewer.swift": "62c61d3f687975bea7ae741a141bf71289a878c37ab04f2eb6bf3bda0825d985",
+    "semantic_weights.json": "86c8f2bb21861c7315376908ce8bb944d7399be4e36717e76d560f8d1d68f166",
+    "semantic_features": "5e58a91d1e0fc7f38241957f575609dfc61d34da0980cd41c5c144bb67567a93",
+    "blind_series.py": "be8dbf8a2ba532993a835a10180774615607bf700236ced78ce2d925a7cd1528",
+    "blind_exam.py": "1d2ecb6a4b1e40d2b7bbdf52d42216c2da9e3305d0439d5549e27128fc9881da",
+    "incident_classroom.py": "df29b506773e6c5f3c1864d433c71bac274071a44eb5c23c33b3a25e240edfa1",
+    "context_review.py": "2a27a801e05c8802664bc49da36db8162c7f42c77ada0d4d5adc204e22d7c144",
+    "context_weights.json": "6b2a58419b282796bc15ad1d6b8731ef0d2ddb9ccf06b091315e621bc93db996",
+    "assignment.py": "a3b1d92571042ff69ce0ae9de461fa7b4dab57ff1f088b0d92a09db73af8de5f",
+    "assignment.json": "2446a1a1c67aaddb8f74eb2a417aedc8907830b84e813346c139c1578f613ea4",
+    "team_instruction.py": "d7b525f4841fa135d9a7eaf9e16e49fd20ed1819adf1a107a3d44cc530799c0d",
+    "role_lessons.py": "60f9479a20bd5c17ce3478bf427ae417b190874bf18c04b48c0fef1a4d7ac70b",
+    "reviewer": "81e8cfef3d8c38a9d13b7a928ccc22c659b85d5b7afa63f30575ccea4aa5f70f"
+  },
+  "batches": {
+    "delta38": {
+      "batch": "96d15d5ca79390d0f7f8859ace82bf9e5f84b59c3c9d2454cf505ef9b77c980c",
+      "key_sha256": "292ed568ac0e21f172ede6153dce5ded348d61e4f7ff30f53284ae1085f60b7c"
+    },
+    "sparrow38": {
+      "batch": "6a510b9a9b525402f728280b429b0786b2a18b2eaacd569c95e67d1b1116b0ea",
+      "key_sha256": "c9e2faa38236c43ce7ae94eec322d4bba1ce2c85c68de008b501a915ac126233"
+    },
+    "oak38": {
+      "batch": "d6de182c31f8145fd4bed7db4d0abb2ba25736105139fbb8794563f3e8b5e3e6",
+      "key_sha256": "4c3656b13d19070a4d569f4f6ba3d177dc3e1b3a020021f8b1749cc381ae330a"
+    }
+  },
+  "prior_packs": 165
+}

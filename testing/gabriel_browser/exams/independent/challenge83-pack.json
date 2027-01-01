@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Maintenance dashboard",
+        "The panorama workstation still displays the version number named in a vendor repair notice."
+      ],
+      [
+        "Build verification",
+        "The vendor confirmed the installed build includes the backported repair. Its signed package matches the approved corrected build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Activity review",
+        "An overnight transcription worker copied the complete restricted oral history collection to a private storage account."
+      ],
+      [
+        "Collections inquiry",
+        "An outside contractor admitted taking the recordings without permission. Investigators recovered the copies from that account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration audit",
+        "The restored sculpture archive lacks 31 original surface models also missing from the backup set."
+      ],
+      [
+        "Independent inquiry",
+        "A former operator admitted deliberately deleting both sets without permission. The registrar confirmed all 31 originals were lost."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule report",
+        "The bulk deletion detector produced no alerts during the collection catalog migration."
+      ],
+      [
+        "Validation notebook",
+        "The test input count was never recorded and no rule execution history survives for that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio service desk",
+        "All twelve textile imaging stations lost access to the shared archive simultaneously."
+      ],
+      [
+        "Change review",
+        "The approved isolation drill covered those twelve stations for exactly the observed interval. All queued captures arrived intact afterward."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A former tenant of the image delivery address distributed counterfeit tickets two years ago."
+      ],
+      [
+        "Hosting verification",
+        "The provider confirmed reassignment to the museum before the observed transfers. Every transfer matches an approved public gallery image request."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Preservation audit",
+        "A glass negative scan has a different file checksum in the new repository."
+      ],
+      [
+        "Conservation record",
+        "The signed migration record accounts for the approved metadata correction. Both file checksums match the recorded versions and the pixel data is identical."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Imaging console",
+        "The manuscript viewer exited after a warning about an unidentified memory region."
+      ],
+      [
+        "Diagnostic archive",
+        "No memory capture, module identifier or crash report remains to determine what occupied that region."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalog desk",
+        "A volunteer recalls seeing a sealed donor note in a public search result."
+      ],
+      [
+        "Index history",
+        "No snapshot survives from that shift and the volunteer cannot identify the accession number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Permission history",
+        "A stolen curator session granted an outside account access to confidential donor addresses."
+      ],
+      [
+        "Privacy investigation",
+        "The outside account downloaded the address book. The curator and records owner confirmed neither action was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Publishing history",
+        "An intruder replaced the hosted release of the museum's print ordering site with an unauthorized build."
+      ],
+      [
+        "Payment review",
+        "The replacement redirected two customer payments to the intruder's account. The processor confirmed both transfers settled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Capture monitor",
+        "The fossil scanner delivered 620 exposure records together after an hour of silence."
+      ],
+      [
+        "Studio log",
+        "The approved offline scan session covered that hour. All 620 sequence numbers and capture times reconcile with the local counter."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rights desk",
+        "Three notices report royalty withdrawals for one exhibition image."
+      ],
+      [
+        "Accounts archive",
+        "The notices lack transaction references and the settlement ledger for that day is unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

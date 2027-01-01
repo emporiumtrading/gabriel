@@ -1,0 +1,34 @@
+{
+  "answers": 13,
+  "domains": 9,
+  "cross_role": 6,
+  "visits": [
+    "threats",
+    "audit",
+    "exposure",
+    "monitoring",
+    "backups",
+    "cloud",
+    "endpoints",
+    "evidence",
+    "dependencies",
+    "events",
+    "alerts",
+    "timeline",
+    "incidents",
+    "detections"
+  ],
+  "returned": 9,
+  "cited": 9,
+  "senders": [
+    "alert_triage",
+    "cloud_supply_chain",
+    "detection_engineering",
+    "exposure_vulnerability",
+    "malware_memory_exploit",
+    "recovery_learning",
+    "response_remediation",
+    "telemetry_health",
+    "threat_intelligence"
+  ]
+}

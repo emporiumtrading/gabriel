@@ -32,7 +32,7 @@ function createChannel(storage,id) {
   };
 }
 const code=readFileSync(new URL("../../gabriel/browser_extension/worker.js",import.meta.url),"utf8");
-vm.runInNewContext(code.replace(/^import .*?;\n/,""),{chrome,createChannel});
+vm.runInNewContext(code.replace(/^(?:import .*?;\n)+/,""),{chrome,createChannel});
 const run=(leases,approved=true,ai_approved=false)=>new Promise(resolve=>{
   listener({operation:"group-start",leases,approved,ai_approved},{url:"popup.html",id:"test"},resolve);
 });

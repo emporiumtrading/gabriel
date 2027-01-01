@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Review queue",
+        "Two warnings about advance copies were merged under one ISBN and closed when the paperback download was blocked."
+      ],
+      [
+        "Rights desk",
+        "The second warning concerns the hardback. An unauthorized reviewer received the embargoed text and published extracts overnight."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild checklist",
+        "After the index database was restored the subject index passed a full comparison against the signed edition."
+      ],
+      [
+        "Editorial signoff",
+        "The names index still lacks its reference copy. Editors cannot verify the regenerated cross references before release."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample review",
+        "A suspicious block embedded in a dust jacket proof resolves to a compressed monochrome thumbnail with an obsolete preview header."
+      ],
+      [
+        "Prepress bench",
+        "The licensed jacket exporter produced the same block from the original artwork. Decoding it yielded the expected miniature cover and no executable content."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor notice",
+        "The unsupported trapping engine remains affected unless the separate hotfix for spot colours was installed."
+      ],
+      [
+        "Maintenance book",
+        "The main update succeeded on the newspaper server. The spot colour installer ended with an unreadable result and the engine reports the same release number with or without that fix."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Industry watch",
+        "A flagged hosting address also appears in the acknowledgments portal links printed on author proofs."
+      ],
+      [
+        "Hosting cooperative",
+        "The abusive tenant left before the address was reassigned. The publisher's registered portal has held it continuously since the reassignment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Imposition history",
+        "An altered advertising plate was withdrawn from the east edition at noon. The same plate number occurs in three satellite editions."
+      ],
+      [
+        "Edition register",
+        "The satellite plants reuse plate numbers independently and have yet to return the page images needed to identify which editions carried the alteration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test report",
+        "A new rule stopped flagging corrected folios on facing pages, prompting concern that it missed page substitutions."
+      ],
+      [
+        "Fixture results",
+        "The exclusion applies only to folio text within the approved margin. Every planted body text change still triggered a warning and the released book matched its approved proof."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive manifest",
+        "The seized proof bundle and its review copy show different dates across the midnight custody transfer."
+      ],
+      [
+        "Examiner ledger",
+        "The two dates resolve to the same instant after accounting for the recorded time zones. Both sealed copies match the intake digest and every handover is signed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Desktop trace",
+        "Only two of forty editorial machines start a speech utility when a confidential manuscript opens."
+      ],
+      [
+        "Accessibility desk",
+        "Both machines serve rotating staff. The utility is approved for some editors but the trace identifies only the shared workstation and records no output destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Emergency change ticket",
+        "The approved suspension stopped fraudulent reprint orders at the warehouse but left the independent print partner connected."
+      ],
+      [
+        "Partner dispatch",
+        "The partner shipped three unauthorized runs after the suspension. Its duty manager has approved an immediate order hold while the warehouse remains suspended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release ledger",
+        "The hosted compositor rejected an unsigned hyphenation bundle. The paperback build service accepted the same substituted package from a compromised mirror."
+      ],
+      [
+        "Production proof",
+        "The substituted dictionary inserted unauthorized promotional text into 600 printed copies. Rebuilding with the signed dictionary restored the approved pages."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Spool dashboard",
+        "The edition counter appeared to fall by half immediately after the switch to duplex proofing."
+      ],
+      [
+        "Meter reconciliation",
+        "The display now counts sheets. Both face records arrived for every sheet and all page identifiers reconciled with the press log."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Contributor console",
+        "Revocation ended the guest editor's magazine access but a separate imprint still recognized the editor as a royalty administrator."
+      ],
+      [
+        "Royalty desk",
+        "After revocation the editor diverted two authors' disbursements to a personal account through the imprint. Both transfers settled without author consent."
+      ]
+    ],
+    "gaps": []
+  }
+]

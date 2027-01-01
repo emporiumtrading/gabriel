@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Publisher trust feed",
+        "A type specimen mirror was listed as a fraudulent storefront in the morning reputation bulletin."
+      ],
+      [
+        "Independent registry",
+        "The bulletin issuer retracted a transposed hostname. Archived certificates and mirror ownership records match the approved font distributor throughout."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay bench",
+        "A previously passing detector for unsigned audiobook substitutions now misses every positive fixture while the fixture digests remain unchanged."
+      ],
+      [
+        "Control history",
+        "The audit review confirmed an unauthorized change to the deployed matching criteria that disabled detection of these substitutions across the catalog."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore rehearsal",
+        "A restored digital atlas opens and its page checksums match the backup manifest."
+      ],
+      [
+        "Acceptance report",
+        "The interactive map overlay verification did not finish. The restored edition remains isolated from publication."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Monthly baseline survey",
+        "A search across idle typesetting windows found three recurring bursts of glossary reads absent from the prior quarter."
+      ],
+      [
+        "Workload archive",
+        "Historical task arguments expired before comparison with the indexing cycle. Reads stayed inside the glossary service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reader inventory",
+        "A fixed-layout preview appliance reports the same release family as a page decoder listed in a maintenance advisory."
+      ],
+      [
+        "Build manifest",
+        "The decoder revision and vendor backport status are absent. The appliance is offline awaiting inventory reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Image transfer log",
+        "The sealed disk copy from a proofing station no longer matches its intake digest. The original storage medium remains sealed."
+      ],
+      [
+        "Custody audit",
+        "An authenticated vault recording and the write journal confirm a deliberate unauthorized replacement of the evidence copy after handoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert broker",
+        "Six illustration export warnings share a book number but carry distinct job tokens. The broker collapsed them into one low-priority ticket."
+      ],
+      [
+        "Dispatch journal",
+        "The mapping between job tokens and export requests is unavailable. All files remain in the internal review queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "EPUB validation log",
+        "The intake chart shows a twelve-minute silence across all four validators during a scheduled buffer rotation."
+      ],
+      [
+        "Receipt ledger",
+        "All 841 signed sequence numbers arrived exactly once within the allowed delay. Event timestamps span the entire chart interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rights ledger",
+        "A copyediting session acquired royalty statement export privileges outside the approved access schedule and without a grant."
+      ],
+      [
+        "Access audit",
+        "The unauthorized privilege was exercised to download restricted statements. The approval ledger confirms no exception."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dependency manifest",
+        "The braille edition build introduced an unfamiliar nested contraction dictionary package."
+      ],
+      [
+        "Provenance service",
+        "The signed accessibility toolkit update declares that exact dependency and digest. Independent rebuilds reproduce the complete package tree."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "The comic reader retained executable anonymous pages after closing a vector panel."
+      ],
+      [
+        "Runtime trace",
+        "The approved animation compiler accounts for every page and execution address. A clean reference run reproduced the same allocations and release timing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Distribution history",
+        "Unauthorized substitutions of chapter endnotes reached two public editions between 06:14 and 06:31."
+      ],
+      [
+        "Edition comparison",
+        "Signed page snapshots and download receipts establish 38 altered copies across both editions. All other formats match the approved originals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release hold",
+        "An unauthorized serial installment appeared in the subscriber feed. The primary delivery queue was suspended at 18:42."
+      ],
+      [
+        "Delivery receipts",
+        "A secondary queue continued sending the unapproved installment after suspension. Four additional deliveries completed before its isolation."
+      ]
+    ],
+    "gaps": []
+  }
+]

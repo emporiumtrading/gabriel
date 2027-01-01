@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Resort maintenance plan",
+        "Management authorized a scheduled restoration drill on a separate copy of the spa diary."
+      ],
+      [
+        "Validation record",
+        "The restored copy matched the signed baseline and staff reconciled every appointment without changing live bookings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hotel evidence register",
+        "The handover sheet lists two front desk drive images under a single bag number without individual seals."
+      ],
+      [
+        "Laboratory receipt",
+        "One image arrived without its acquisition digest and the courier could not identify the originating desk."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Kiosk memory review",
+        "The unfamiliar resident module appeared only while the department store accessibility reader was running."
+      ],
+      [
+        "Software assurance",
+        "The module matched the approved publisher sample byte for byte and the same behavior occurred on a clean reference kiosk."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reservation audit",
+        "An intruder using a stolen desk session cancelled eighteen prepaid bookings at the east lodge between noon and 12:08."
+      ],
+      [
+        "Guest services",
+        "All eighteen guests disputed the cancellations and six had to relocate when rooms were resold."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hotel change register",
+        "Operations approved a ten minute pause in log forwarding during the lobby switch replacement."
+      ],
+      [
+        "Collector receipt",
+        "The lobby queue replayed all sequence numbers after nine minutes and the source totals reconcile."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Retail test plan",
+        "The approved training exercise called for one warning on a simulated duplicate payout and none on an ordinary sale."
+      ],
+      [
+        "Rule test report",
+        "The replay produced only the expected payout warning and both records remained in the training store."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Retail partner bulletin",
+        "A hosting address was associated with a counterfeit storefront last quarter."
+      ],
+      [
+        "Network summary",
+        "The gift shop contacted that shared address yesterday but the destination tenant and hostname were unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release audit",
+        "An unauthorized change to the hosted booking application replaced the approved deposit beneficiary with an outsider's account."
+      ],
+      [
+        "Finance reconciliation",
+        "Three guest deposits reached the fraudulent beneficiary before the original release was restored."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Store alert console",
+        "Six refund warnings cite the same transaction and differ only in retry number."
+      ],
+      [
+        "Till reconciliation",
+        "The supervisor approved that return and the settlement ledger shows a single credit for the receipt amount."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A terminated cashier retained a manager grant and used it to redeem customer loyalty balances without permission."
+      ],
+      [
+        "Fraud ledger",
+        "The cashier admitted the redemptions and the retailer reimbursed the affected members."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor notice",
+        "The maintenance advisory applies only to one release of the hotel laundry controller."
+      ],
+      [
+        "Facilities inventory",
+        "The inventory lists the model family but no installed release or patch history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Store incident desk",
+        "The proposed containment would disconnect a stockroom terminal that may also serve the checkout lanes."
+      ],
+      [
+        "Service map",
+        "The checkout dependency diagram predates the remodel and no current failover test is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Warehouse behavior review",
+        "An unapproved utility copied the complete customer delivery roster to an external account after closing, unlike routine dispatch jobs."
+      ],
+      [
+        "Privacy investigation",
+        "The outside recipient acknowledged receiving the stolen roster and supplied a copy matching the warehouse records."
+      ]
+    ],
+    "gaps": []
+  }
+]

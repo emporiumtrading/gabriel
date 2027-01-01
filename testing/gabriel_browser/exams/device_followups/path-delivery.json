@@ -1,0 +1,698 @@
+{
+  "scope": "Synthetic offline Mac trials with simulated tabs, permissions and evidence. Capture numbers reflect publication order. The local room verifies joins. The on-device reviewers receive normalized checks only.",
+  "runs": [
+    {
+      "variant": "path-delivered",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "logs",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ]
+      ],
+      "identity_citations": [
+        5,
+        13,
+        22,
+        7
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [
+        [
+          11,
+          [
+            "incomplete"
+          ]
+        ],
+        [
+          25,
+          [
+            "identity_change"
+          ]
+        ]
+      ],
+      "branch_reviews": {},
+      "traces": [
+        {
+          "state": "identity_change",
+          "owner": "identity_access",
+          "cited": [
+            11,
+            14,
+            19,
+            25
+          ],
+          "steps": [
+            {
+              "parent": null,
+              "category": "authentication",
+              "outcome": "success",
+              "cited": [
+                25
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "process",
+              "outcome": "observed",
+              "cited": [
+                11
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "file",
+              "outcome": "observed",
+              "cited": [
+                14
+              ]
+            },
+            {
+              "parent": 2,
+              "category": "network",
+              "outcome": "success",
+              "cited": [
+                19
+              ]
+            }
+          ]
+        }
+      ],
+      "tests": [],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [
+        {
+          "trace": 1,
+          "steps": [
+            1,
+            2,
+            4
+          ],
+          "cited": [
+            25,
+            11,
+            19,
+            13,
+            22
+          ]
+        }
+      ],
+      "forensic_checks": [
+        "matched_trace_and_delivery",
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [
+        {
+          "choice": "escalate",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        5,
+        13,
+        22
+      ],
+      "sequences": []
+    },
+    {
+      "variant": "parallel-delivered",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "policies",
+          true
+        ],
+        [
+          2,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "dependencies",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "events",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "identity_citations": [
+        5,
+        13,
+        22,
+        7
+      ],
+      "audit_history": [],
+      "unavailable": [],
+      "trace_history": [
+        [
+          11,
+          [
+            "incomplete"
+          ]
+        ],
+        [
+          24,
+          [
+            "identity_change"
+          ]
+        ]
+      ],
+      "branch_reviews": {},
+      "traces": [
+        {
+          "state": "identity_change",
+          "owner": "identity_access",
+          "cited": [
+            11,
+            14,
+            19,
+            24
+          ],
+          "steps": [
+            {
+              "parent": null,
+              "category": "authentication",
+              "outcome": "success",
+              "cited": [
+                24
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "process",
+              "outcome": "observed",
+              "cited": [
+                14
+              ]
+            },
+            {
+              "parent": 1,
+              "category": "file",
+              "outcome": "observed",
+              "cited": [
+                11
+              ]
+            },
+            {
+              "parent": 2,
+              "category": "network",
+              "outcome": "success",
+              "cited": [
+                19
+              ]
+            },
+            {
+              "parent": 2,
+              "category": "network",
+              "outcome": "success",
+              "cited": [
+                19
+              ]
+            }
+          ]
+        }
+      ],
+      "tests": [],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "authorization_checks": [],
+      "transfer_records": [],
+      "trace_leads": [],
+      "forensic_checks": [
+        "validate_evidence_provenance",
+        "coordinate_memory_dump_analysis"
+      ],
+      "dispositions": [
+        {
+          "choice": "escalate",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        5,
+        13,
+        22
+      ],
+      "sequences": []
+    }
+  ]
+}

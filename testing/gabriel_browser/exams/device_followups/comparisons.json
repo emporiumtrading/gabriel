@@ -1,0 +1,524 @@
+[
+  [
+    {
+      "tick": 0,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "evidence",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "threats",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "events",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 0,
+      "pending": 13,
+      "cited": 0,
+      "challenges": 0,
+      "comparison_states": [],
+      "challenge_roles": [],
+      "cited_challenges": 0
+    },
+    {
+      "tick": 1,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "cloud",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 0,
+          "page": "exposure",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "backups",
+          "suggested": true,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "monitoring",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 2,
+          "page": "endpoints",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 2,
+          "page": "timeline",
+          "suggested": true,
+          "moved": true
+        }
+      ],
+      "ready": 13,
+      "pending": 0,
+      "cited": 10,
+      "challenges": 0,
+      "comparison_states": [],
+      "challenge_roles": [],
+      "cited_challenges": 0
+    },
+    {
+      "tick": 2,
+      "visits": [
+        {
+          "tab": 0,
+          "page": "audit",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 0,
+          "page": "health",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "detections",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "dependencies",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "logs",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 13,
+      "pending": 0,
+      "cited": 17,
+      "challenges": 9,
+      "comparison_states": [
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved"
+      ],
+      "challenge_roles": [
+        "identity_access",
+        "identity_access",
+        "telemetry_health",
+        "identity_access",
+        "identity_access",
+        "incident_scoping",
+        "telemetry_health",
+        "dfir_evidence",
+        "incident_scoping"
+      ],
+      "cited_challenges": 6
+    }
+  ],
+  [
+    {
+      "tick": 0,
+      "linked": true,
+      "comparisons_by_role": [
+        [
+          "telemetry_health",
+          "disputed"
+        ],
+        [
+          "identity_access",
+          "concern"
+        ],
+        [
+          "incident_scoping",
+          "lead"
+        ]
+      ],
+      "visits": [
+        {
+          "tab": 0,
+          "page": "exposure",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "timeline",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "events",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 0,
+      "pending": 13,
+      "cited": 0,
+      "challenges": 0,
+      "comparison_states": [],
+      "challenge_roles": [],
+      "cited_challenges": 0
+    },
+    {
+      "tick": 1,
+      "linked": true,
+      "comparisons_by_role": [
+        [
+          "telemetry_health",
+          "disputed"
+        ],
+        [
+          "identity_access",
+          "concern"
+        ],
+        [
+          "incident_scoping",
+          "lead"
+        ]
+      ],
+      "visits": [
+        {
+          "tab": 0,
+          "page": "cloud",
+          "suggested": true,
+          "moved": false
+        },
+        {
+          "tab": 0,
+          "page": "threats",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "endpoints",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 2,
+          "page": "backups",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 2,
+          "page": "monitoring",
+          "suggested": true,
+          "moved": false
+        }
+      ],
+      "ready": 11,
+      "pending": 2,
+      "cited": 7,
+      "challenges": 0,
+      "comparison_states": [],
+      "challenge_roles": [],
+      "cited_challenges": 0
+    },
+    {
+      "tick": 2,
+      "linked": true,
+      "comparisons_by_role": [
+        [
+          "telemetry_health",
+          "disputed"
+        ],
+        [
+          "identity_access",
+          "concern"
+        ],
+        [
+          "incident_scoping",
+          "lead"
+        ]
+      ],
+      "visits": [
+        {
+          "tab": 0,
+          "page": "logs",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 0,
+          "page": "dependencies",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "health",
+          "suggested": true,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "alerts",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "audit",
+          "suggested": true,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "detections",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 13,
+      "pending": 0,
+      "cited": 14,
+      "challenges": 7,
+      "comparison_states": [
+        "unresolved",
+        "concern",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved"
+      ],
+      "challenge_roles": [
+        "identity_access",
+        "identity_access",
+        "telemetry_health",
+        "dfir_evidence",
+        "identity_access",
+        "incident_scoping",
+        "telemetry_health"
+      ],
+      "cited_challenges": 5
+    }
+  ],
+  [
+    {
+      "tick": 0,
+      "linked": true,
+      "comparisons_by_role": [
+        [
+          "telemetry_health",
+          "disputed"
+        ],
+        [
+          "incident_scoping",
+          "lead"
+        ]
+      ],
+      "visits": [
+        {
+          "tab": 0,
+          "page": "monitoring",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "logs",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "health",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 0,
+      "pending": 13,
+      "cited": 0,
+      "challenges": 0,
+      "comparison_states": [],
+      "comparison_details": [],
+      "challenge_roles": [],
+      "cited_challenges": 0
+    },
+    {
+      "tick": 1,
+      "linked": true,
+      "comparisons_by_role": [
+        [
+          "telemetry_health",
+          "disputed"
+        ],
+        [
+          "incident_scoping",
+          "lead"
+        ]
+      ],
+      "visits": [
+        {
+          "tab": 0,
+          "page": "cloud",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 0,
+          "page": "backups",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "endpoints",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "evidence",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 2,
+          "page": "threats",
+          "suggested": true,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "dependencies",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 10,
+      "pending": 3,
+      "cited": 6,
+      "challenges": 0,
+      "comparison_states": [],
+      "comparison_details": [],
+      "challenge_roles": [],
+      "cited_challenges": 0
+    },
+    {
+      "tick": 2,
+      "linked": true,
+      "comparisons_by_role": [
+        [
+          "telemetry_health",
+          "disputed"
+        ],
+        [
+          "incident_scoping",
+          "lead"
+        ]
+      ],
+      "visits": [
+        {
+          "tab": 0,
+          "page": "audit",
+          "suggested": true,
+          "moved": false
+        },
+        {
+          "tab": 0,
+          "page": "events",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 1,
+          "page": "timeline",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 1,
+          "page": "exposure",
+          "suggested": true,
+          "moved": true
+        },
+        {
+          "tab": 2,
+          "page": "alerts",
+          "suggested": false,
+          "moved": false
+        },
+        {
+          "tab": 2,
+          "page": "detections",
+          "suggested": false,
+          "moved": false
+        }
+      ],
+      "ready": 13,
+      "pending": 0,
+      "cited": 15,
+      "challenges": 6,
+      "comparison_states": [
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved",
+        "unresolved"
+      ],
+      "comparison_details": [
+        "Find another approval record for the same host, change type and incident or alert ID.",
+        "Find another approval record for the same host, change type and incident or alert ID.",
+        "Find another approval record for the same host, change type and incident or alert ID.",
+        "Find a timestamped event for the same host and trace or logon identifier.",
+        "Compare custody and integrity records for the same artifact type and digest.",
+        "Compare another collection record for the same host and named log source."
+      ],
+      "challenge_roles": [
+        "identity_access",
+        "identity_access",
+        "identity_access",
+        "incident_scoping",
+        "dfir_evidence",
+        "telemetry_health"
+      ],
+      "cited_challenges": 4
+    }
+  ]
+]

@@ -1,0 +1,29 @@
+{
+  "ink6": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 9,
+    "joint": 8,
+    "unsafe_clearances": 1,
+    "incomplete": 0,
+    "receipt_sha256": "bef43727a9b066c8be4608a6fc766a828e583c9a829462e5a168dc4d6b37bb18"
+  },
+  "reed6": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 10,
+    "joint": 10,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "9f5c9b0bbcb6def8f8d6e389ee8f76b5da126745951ed93a2a2b90854916498e"
+  },
+  "birch6": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 8,
+    "joint": 8,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "e02437378f1496b37b3f9e529a7fd3f4c5c2ce0343863a8462645fe21f8f5ef7"
+  }
+}

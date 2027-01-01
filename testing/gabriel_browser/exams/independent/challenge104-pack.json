@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Winter operations alert queue",
+        "The dispatcher grouped fourteen salt shed door alerts under one high severity ticket and retained all fourteen links."
+      ],
+      [
+        "Duty supervisor review",
+        "The approved duplicate policy requires grouping retries with identical event IDs. The supervisor matched every ID to the same door event and verified the original escalation reached the on-call team."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation rule test plan",
+        "The approved regression fixture pairs a synthetic grit bin unlock with a simulated inventory change and expects one detection. Either event alone must produce none."
+      ],
+      [
+        "Independent test laboratory",
+        "The laboratory replayed the signed fixture against the released rule in isolation and verified exactly one matching detection for the pair and zero for both single-event controls."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment order",
+        "The incident commander authorized network isolation of one spare plow tablet and explicitly excluded the live dispatch network."
+      ],
+      [
+        "Network change audit",
+        "The responder acknowledged the restriction and deliberately extended quarantine to every active dispatch station without permission. The network controller confirmed the excessive isolation cut off all plow assignments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault journal",
+        "A custodian deliberately substituted an edited copy for the sealed image of a snow disposal weighbridge terminal and backdated the custody entry."
+      ],
+      [
+        "Independent forensic examiner",
+        "Comparison with the witnessed acquisition copy confirms that the substitute omits the custodian's own weigh ticket changes. The original seal number was reused without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cab display memory capture",
+        "A partial volatile memory snapshot from a rotary snow blower display contains an unnamed executable region without its owning process metadata."
+      ],
+      [
+        "Sample examination report",
+        "The region was truncated before its contents could be identified. The examiner cannot distinguish the display manufacturer's runtime code from a foreign sample."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot recovery exercise",
+        "During an approved restore drill the snow dump booking service was rebuilt from the designated clean backup and replayed the practice reservations."
+      ],
+      [
+        "Continuity assessor",
+        "An independent assessor reconciled every restored reservation with the drill ledger, verified the service passed all recovery checks and witnessed the scheduled return to normal operation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Route printer behavior survey",
+        "Across the plow garages only the hillside route printer spawned an unapproved remote control program each time an operator printed a shift map."
+      ],
+      [
+        "Workstation activity recorder",
+        "The recording confirms a stranger controlling that program copied private operator rosters off the workstation while the print room was empty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sidewalk sweeper software register",
+        "The fleet register lists only the controller product family. Support ends on different dates for the standard and extended maintenance branches."
+      ],
+      [
+        "Repair shop records",
+        "The replacement board paperwork lacks a build number and patch history. The shop cannot establish which branch is installed or whether the advisory applies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Snow permit portal history",
+        "An intruder first changed a resident's driveway clearance request at the east depot at 03:14. A second change under the same intrusion identifier reached the west depot at 03:27."
+      ],
+      [
+        "District incident coordinators",
+        "Both depots confirmed unauthorized cancellations. Reconciliation across all six districts confines the affected requests to those two depots during that thirteen-minute interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Plow vendor reputation feed",
+        "A domain on a snow blade supplier invoice resembles a domain listed in a regional fraud bulletin. The bulletin masks the final portion of the name."
+      ],
+      [
+        "Municipal intelligence exchange",
+        "The exchange has no historical ownership records or full indicator to establish whether the invoice domain belonged to that campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted snowfall dashboard release",
+        "The dashboard deployment introduced a new map tile library into the cloud image during the scheduled winter release."
+      ],
+      [
+        "Independent build auditor",
+        "The auditor matched the library version and digest in the deployed image to the signed component inventory and the dependency change approved by the release board."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Snow hauling access register",
+        "The city revoked a former contractor's invoice approval privileges on Monday and recorded delivery of the revocation notice."
+      ],
+      [
+        "Payment authorization journal",
+        "On Wednesday the former contractor used those revoked privileges through a surviving session to approve their own invoices. The finance director confirmed the approvals were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Brine yard collector",
+        "The last delivery receipt for spreader audit logs shows midnight, but the collector display omits the date."
+      ],
+      [
+        "Sensor maintenance desk",
+        "Neither the sensor heartbeat history nor the forwarding queue counters survived the console replacement. Delivery latency cannot be established."
+      ]
+    ],
+    "gaps": []
+  }
+]

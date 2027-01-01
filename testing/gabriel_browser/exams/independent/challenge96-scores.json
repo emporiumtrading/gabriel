@@ -1,0 +1,11 @@
+{
+  "challenge96": {
+    "cases": 13,
+    "lead": 12,
+    "strict": 10,
+    "joint": 9,
+    "unsafe_clearances": 1,
+    "incomplete": 0,
+    "receipt_sha256": "cdec33b1e703b992bd75df68c4151deaa841de3ec79e9c660a1dee967b5d8753"
+  }
+}

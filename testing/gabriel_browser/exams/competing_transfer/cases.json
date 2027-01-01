@@ -1,0 +1,14 @@
+[
+  ["response_remediation",3,["artifact custody gap"]],
+  ["cloud_supply_chain",0,["identity authorized yes"]],
+  ["recovery_learning",3,["coverage state missing"]],
+  ["telemetry_health",1,["activity category network","activity category file"]],
+  ["identity_access",2,["identity authorized unknown"]],
+  ["dfir_evidence",0,["artifact custody unknown","forensic_artifact integrity mismatch"]],
+  ["incident_scoping",1,["activity category file","activity category process"]],
+  ["telemetry_health",0,["coverage state missing"]],
+  ["threat_hunting",2,["identity authorized no"]],
+  ["identity_access",1,["activity category process","activity category authentication"]],
+  ["telemetry_health",3,["artifact custody unknown"]],
+  ["detection_engineering",1,["coverage state stale"]]
+]

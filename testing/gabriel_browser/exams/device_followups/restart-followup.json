@@ -1,0 +1,32 @@
+{
+  "scope": "Local model, synthetic approvals, in-memory reconstruction between rooms. Database coverage uses separate HTTPS integration tests.",
+  "initial_attempt": "Unsupported single-segment document slugs excluded. No route authorized.",
+  "supported_routes": [
+    {
+      "question": "Compare severity with the affected asset",
+      "selected": "exposure_vulnerability",
+      "visited": "exposure_vulnerability",
+      "checks": [
+        "review_exposure_context"
+      ],
+      "citations": [
+        1,
+        2
+      ],
+      "old_references_exposed": false
+    },
+    {
+      "question": "Compare severity with the affected asset",
+      "selected": "exposure_vulnerability",
+      "visited": "exposure_vulnerability",
+      "checks": [
+        "review_exposure_context"
+      ],
+      "citations": [
+        1,
+        2
+      ],
+      "old_references_exposed": false
+    }
+  ]
+}

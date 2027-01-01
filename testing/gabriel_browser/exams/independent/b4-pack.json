@@ -1,0 +1,179 @@
+[
+  {
+    "observations": [
+      [
+        "2026-09-01T14:06:00+00:00",
+        "The registrar confirmed a stolen session changed final marks in the nursing course without approval."
+      ],
+      [
+        "2026-09-01T14:18:00+00:00",
+        "A college-wide audit found 16 changes by that session across nursing and pharmacy, with no other courses affected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-02T14:07:00+00:00",
+        "An urgent print notification flagged 38 sealed answer sheets released to a visitor badge."
+      ],
+      [
+        "2026-09-02T14:20:00+00:00",
+        "The proctor witnessed the visitor take all 38 sheets and confirmed they had no permission to collect them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-03T14:08:00+00:00",
+        "Policy audit shows an unauthorized edit excluded overseas tuition refunds from the finance warning rule."
+      ],
+      [
+        "2026-09-03T14:22:00+00:00",
+        "A replay against the payment ledger confirmed the change suppressed six mandatory warnings in production."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-04T14:09:00+00:00",
+        "A hosted signing service issued a school app release using a publisher account after its authorization expired."
+      ],
+      [
+        "2026-09-04T14:24:00+00:00",
+        "The app store confirmed 74 installs of that release. The school publisher verified the build was distributed without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-05T14:10:00+00:00",
+        "A supplier bulletin covers a faulty privacy setting on the wireless edition of a label printer."
+      ],
+      [
+        "2026-09-05T14:26:00+00:00",
+        "Warehouse purchase receipts list the model family but omit the edition and installed options."
+      ]
+    ],
+    "gaps": [
+      "Device variant and current privacy setting"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-09-06T14:11:00+00:00",
+        "The freight office mail gateway removed 32 copies of a forged invoice from staff inboxes."
+      ],
+      [
+        "2026-09-06T14:28:00+00:00",
+        "The duty manager matched every removal receipt to the approved purge list and confirmed no other mail was removed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-07T14:12:00+00:00",
+        "The campus directory granted a substitute instructor temporary access to two class registers."
+      ],
+      [
+        "2026-09-07T14:30:00+00:00",
+        "The department chair verified the signed assignment, both course codes and the Friday expiry against the effective rights."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-08T14:13:00+00:00",
+        "A freight industry watchlist identified the customs broker\u2019s current phone number as a scam contact."
+      ],
+      [
+        "2026-09-08T14:32:00+00:00",
+        "The watchlist editor verified the broker\u2019s reassignment paperwork and withdrew the entry. Call receipts match the approved broker line."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-09T14:14:00+00:00",
+        "The archive ledger shows a clerk reopened the sealed copy of a bus camera recording at 14:03."
+      ],
+      [
+        "2026-09-09T14:34:00+00:00",
+        "An independent witness signed the court-approved inspection log for that clerk and time. Both seal numbers and file hashes match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-10T14:15:00+00:00",
+        "The emergency drill log records a successful restart of the library checkout service."
+      ],
+      [
+        "2026-09-10T14:36:00+00:00",
+        "The branch report ends before the first loan and includes no comparison with the offline returns ledger."
+      ]
+    ],
+    "gaps": [
+      "First completed checkout and reconciliation of offline returns"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-09-11T14:16:00+00:00",
+        "The mailroom dashboard lists 54 barcode reads for the morning shift."
+      ],
+      [
+        "2026-09-11T14:38:00+00:00",
+        "The sorter counter shows 61 passes, including retries. It does not count unique parcels."
+      ]
+    ],
+    "gaps": [
+      "Reader receipts and retry totals for the same shift"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-09-12T14:17:00+00:00",
+        "A memory image shows an unauthorized process recording keystrokes in the language lab."
+      ],
+      [
+        "2026-09-12T14:40:00+00:00",
+        "A disk examiner recovered the process output containing students\u2019 private messages copied without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-09-13T14:18:00+00:00",
+        "A review of last term\u2019s cafeteria refunds sought recurring cashier pairs that had escaped routine checks."
+      ],
+      [
+        "2026-09-13T14:42:00+00:00",
+        "The payment archive retained daily till totals but discarded cashier identifiers and individual refunds."
+      ]
+    ],
+    "gaps": [
+      "Transaction history and staffing assignments"
+    ]
+  }
+]

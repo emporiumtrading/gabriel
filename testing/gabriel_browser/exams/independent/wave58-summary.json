@@ -1,0 +1,57 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 36,
+    "joint": 36,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 3,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 2,
+    "incident_scoping": 3,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 3,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "benign -> abstain": 3,
+    "escalate -> escalate": 13,
+    "abstain -> abstain": 13,
+    "benign -> benign": 10
+  },
+  "errors": [
+    {
+      "pack": "delta58",
+      "position": 0,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow58",
+      "position": 10,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak58",
+      "position": 2,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

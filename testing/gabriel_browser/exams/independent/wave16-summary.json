@@ -1,0 +1,66 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 35,
+    "joint": 35,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 3,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 2,
+    "identity_access": 2,
+    "incident_scoping": 3,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 2,
+    "response_remediation": 2,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "escalate -> escalate": 12,
+    "abstain -> abstain": 13,
+    "benign -> abstain": 3,
+    "benign -> benign": 10,
+    "escalate -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "maple16",
+      "position": 2,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "maple16",
+      "position": 4,
+      "expected": "response_remediation",
+      "assigned": "response_remediation",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "coral16",
+      "position": 0,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "tin16",
+      "position": 8,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

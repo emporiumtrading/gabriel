@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "04:03",
+        "An intelligence provider reported a new indicator for a software distribution site."
+      ],
+      [
+        "04:51",
+        "Its correction confirmed a parsing error and the application owner verified the exact destination matched the authorized update service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A login notification appeared during the migration of a shared directory account."
+      ],
+      [
+        "04:51",
+        "The logs lack session identifiers and the help desk cannot establish which operator signed in."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A proposed alert threshold reduced daily rule matches by ninety percent."
+      ],
+      [
+        "04:51",
+        "The validation set has no reference labels and the positives removed by this threshold were never reviewed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A medical device vendor bulletin lists an affected firmware branch."
+      ],
+      [
+        "04:51",
+        "Two inventories disagree about the installed version and the device label is unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A publisher substitution warning interrupted the nightly pipeline rehearsal."
+      ],
+      [
+        "04:51",
+        "Outside the rehearsal the vendor confirmed an unauthorized release was shipped to customers on the production channel."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "The disaster recovery team began validating the backups after a restoration test."
+      ],
+      [
+        "04:51",
+        "The independent archive operator confirmed unauthorized deletion of the production recovery copies during the test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A file scanner quarantined a sample described as malicious during a laboratory exercise."
+      ],
+      [
+        "04:51",
+        "The lab manager verified its digest matched the approved inert antivirus test sample."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "The incident commander requested a timeline of data loss across several divisions."
+      ],
+      [
+        "04:51",
+        "Records from three divisions establish unauthorized destruction of their engineering drawings during the same hour."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "The event collection dashboard showed a three minute delay on a monitoring relay."
+      ],
+      [
+        "04:51",
+        "An independent reconciliation confirmed the planned queue drain and verified all source sequence numbers matched exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "Repeated severity notifications arrived from two mirrored alert queues."
+      ],
+      [
+        "04:51",
+        "The original alert payloads expired and no event identifiers survived to verify whether they are duplicates."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A hunt for rare endpoint behavior found a recurring task in an unusual time slot."
+      ],
+      [
+        "04:51",
+        "The activity sample ended before execution and no historical baseline is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A containment playbook put a training workstation into isolation during a planned readiness test."
+      ],
+      [
+        "04:51",
+        "The change coordinator verified the approved isolation and rollback matched the named device and time exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "04:03",
+        "A forensic evidence handover raised a custody warning after a change of courier."
+      ],
+      [
+        "04:51",
+        "The evidence manager verified the approved substitution and matched each sealed item to its signed custody record."
+      ]
+    ],
+    "gaps": []
+  }
+]

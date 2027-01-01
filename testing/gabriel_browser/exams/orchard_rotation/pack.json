@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "09:05",
+        "A supplier bulletin lists a packing cooperative's old mail relay as suspicious."
+      ],
+      [
+        "09:22",
+        "Ownership changed after publication. The current operator is unconfirmed."
+      ]
+    ],
+    "gaps": [
+      "Current ownership and independent sightings"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "The sorting service was restored after a planned storage replacement."
+      ],
+      [
+        "09:22",
+        "A signed restore exercise report confirms a clean baseline, reconciled totals and completed functional checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "A former seasonal worker's disabled account was reactivated and granted payment approval."
+      ],
+      [
+        "09:22",
+        "The account owner repudiated the session. Finance confirmed an unauthorized payment was approved by that account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "The refrigerated warehouse collector shows a flat event count after midnight."
+      ],
+      [
+        "09:22",
+        "The agent status page is also blank. The source event totals were not retained."
+      ]
+    ],
+    "gaps": [
+      "Collector heartbeat and original log delivery counts"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "The forensic archive includes two copies of a scale terminal disk image with different digests."
+      ],
+      [
+        "09:22",
+        "A courier receipt confirms one delivery. Neither copy has a verifiable acquisition record."
+      ]
+    ],
+    "gaps": [
+      "Original acquisition digest and custody signatures"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "The published crate-label image contains a substituted dependency absent from the signed build manifest."
+      ],
+      [
+        "09:22",
+        "The release owner denies approving the component. An independent audit confirmed unauthorized modification of the published image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "Two incident timelines place an interruption at different depots thirty minutes apart."
+      ],
+      [
+        "09:22",
+        "The first depot uses local time and the second records a timestamp without a zone."
+      ]
+    ],
+    "gaps": [
+      "Clock offsets and shared incident identifiers"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "A revised alert rule ignored the simulated dispatch event used as a negative control."
+      ],
+      [
+        "09:22",
+        "The approved regression suite confirms this exclusion is intentional. All positive controls triggered as expected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "A repeated unusual sequence of file activity occurred on several produce grading stations outside normal hours."
+      ],
+      [
+        "09:22",
+        "An independent audit linked the same program to unauthorized deletion of quality records. Operations denied any scheduled work."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "The duty desk received nine identical high priority notifications for the same test alert identifier."
+      ],
+      [
+        "09:22",
+        "The approved paging drill log confirms nine duplicate notifications and the suppression exception for this exact identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "An advisory lists the conveyor console software family in an affected release range."
+      ],
+      [
+        "09:22",
+        "The inventory identifies only the vendor and product family."
+      ]
+    ],
+    "gaps": [
+      "Installed build and patch status"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "A volatile memory capture shows an unfamiliar executable loaded on the weighing terminal."
+      ],
+      [
+        "09:22",
+        "Independent sample analysis found an exact match with the vendor's signed, approved calibration utility. The calibration log confirms authorized use."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:05",
+        "An isolation action disconnected the shipping gateway without authorization."
+      ],
+      [
+        "09:22",
+        "The containment owner rejected the change. An independent service monitor confirmed the resulting outage prevented dispatch."
+      ]
+    ],
+    "gaps": []
+  }
+]

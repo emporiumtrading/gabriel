@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "The sealed copy of a dock camera drive changed digest after intake.",
+        "The original still matches its witnessed acquisition record."
+      ],
+      [
+        "Vault footage shows a clerk replacing the copy outside the transfer procedure.",
+        "A second examination confirms only the disputed unloading interval was cut."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A volatile capture from a gantry display contains executable pages absent from its disk image.",
+        "The pages contain fragments of tide chart labels."
+      ],
+      [
+        "The chart vendor documents an in-memory font renderer.",
+        "An isolated clean display generated identical pages while drawing the same labels."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A forged release first appeared on the east weighbridge at 04:12.",
+        "Two dispatch terminals accepted the same counterfeit order before 04:19."
+      ],
+      [
+        "Gate records confirm both loads left without the owner's consent.",
+        "A complete review of the other six terminals found no copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A rebuilt booking kiosk resumed issuing counterfeit pickup slips within an hour.",
+        "The restoration checklist had trusted a saved print template without comparison."
+      ],
+      [
+        "A clean rehearsal using that template reproduced the forged payee substitution.",
+        "The owner confirms no such payment redirection was permitted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A tow manifest appliance reports the release family named in a vendor advisory.",
+        "The bulletin applies only to builds before the March correction."
+      ],
+      [
+        "The supplier sometimes backports fixes without changing the banner.",
+        "The unit's build receipt and patch ledger are both missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A retired pilot's login remained active past the final shift.",
+        "A new authentication factor was registered after the pilot surrendered all devices."
+      ],
+      [
+        "The pilot disavows the registration and subsequent berth approvals.",
+        "The port authority confirms those approvals used the newly elevated account without permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A revised rule stopped counting paired empty pallet scans as theft.",
+        "The written specification excludes returns with matching receipts."
+      ],
+      [
+        "A replay of 60 documented returns produced no warnings.",
+        "Every staged unreceipted removal still raised one warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A reputation bulletin lists the address used by a tug scheduling service.",
+        "The bulletin describes a different tenant on a shared relay."
+      ],
+      [
+        "The provider dates that tenant's removal to last winter.",
+        "Current connections present the contracted scheduler's verified certificate."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Berth six stopped sending crane audit records for nine minutes.",
+        "The collector buffered 417 events during an antenna change."
+      ],
+      [
+        "The maintenance docket covers that exact interval.",
+        "All 417 sequence numbers arrived once after the link returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A stowage planner launched a drawing converter every night this week.",
+        "The same parent process usually starts only the print preview."
+      ],
+      [
+        "A supervisor recalls a trial to generate overnight hull diagrams.",
+        "Neither the trial roster nor the child command history survives."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The duty console merged five high severity seal warnings into one ticket.",
+        "Only the last warning still has a container number."
+      ],
+      [
+        "The dispatcher remembers a repeated page during handover.",
+        "The grouping history expired before anyone compared the original messages."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The yard manager requested isolation of the tally station after a disputed export.",
+        "A switch label suggests its circuit also carries tug dispatch traffic."
+      ],
+      [
+        "The wiring diagram predates the quay extension.",
+        "Neither the current port mapping nor authority to interrupt dispatch is on file."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A new library appeared in the refrigerated freight service image.",
+        "The component inventory ties it to the temperature chart package."
+      ],
+      [
+        "The signed upgrade request names that exact dependency.",
+        "An independent build from the approved lock file reproduces the image."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "tick": 0,
+    "visits": [
+      {
+        "tab": 0,
+        "page": "cloud",
+        "suggested": false,
+        "moved": false
+      },
+      {
+        "tab": 1,
+        "page": "timeline",
+        "suggested": false,
+        "moved": false
+      },
+      {
+        "tab": 2,
+        "page": "backups",
+        "suggested": false,
+        "moved": false
+      }
+    ],
+    "ready": 0,
+    "pending": 13,
+    "cited": 0,
+    "challenges": 0,
+    "cited_challenges": 0
+  },
+  {
+    "tick": 1,
+    "visits": [
+      {
+        "tab": 0,
+        "page": "health",
+        "suggested": true,
+        "moved": true
+      },
+      {
+        "tab": 0,
+        "page": "audit",
+        "suggested": true,
+        "moved": true
+      },
+      {
+        "tab": 1,
+        "page": "evidence",
+        "suggested": true,
+        "moved": true
+      },
+      {
+        "tab": 1,
+        "page": "exposure",
+        "suggested": true,
+        "moved": true
+      },
+      {
+        "tab": 2,
+        "page": "endpoints",
+        "suggested": true,
+        "moved": true
+      },
+      {
+        "tab": 2,
+        "page": "threats",
+        "suggested": true,
+        "moved": true
+      }
+    ],
+    "ready": 13,
+    "pending": 0,
+    "cited": 7,
+    "challenges": 0,
+    "cited_challenges": 0
+  },
+  {
+    "tick": 2,
+    "visits": [
+      {
+        "tab": 0,
+        "page": "dependencies",
+        "suggested": false,
+        "moved": false
+      },
+      {
+        "tab": 0,
+        "page": "events",
+        "suggested": false,
+        "moved": false
+      },
+      {
+        "tab": 1,
+        "page": "alerts",
+        "suggested": false,
+        "moved": false
+      },
+      {
+        "tab": 1,
+        "page": "logs",
+        "suggested": false,
+        "moved": false
+      },
+      {
+        "tab": 2,
+        "page": "monitoring",
+        "suggested": true,
+        "moved": true
+      },
+      {
+        "tab": 2,
+        "page": "detections",
+        "suggested": false,
+        "moved": true
+      }
+    ],
+    "ready": 13,
+    "pending": 0,
+    "cited": 10,
+    "challenges": 7,
+    "cited_challenges": 3
+  }
+]

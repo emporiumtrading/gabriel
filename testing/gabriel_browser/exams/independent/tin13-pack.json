@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Storm recovery journal",
+        "The rebuilt outage map passed a startup check after service resumed."
+      ],
+      [
+        "After action review",
+        "Crews have yet to reconcile restored tickets or check whether the earlier corruption returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Utility incident timeline",
+        "An intruder altered invoices on the western billing server between noon and two."
+      ],
+      [
+        "Regional reconciliation",
+        "The same fraudulent edits reached two branch servers within that interval and diverted payments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch access history",
+        "A retired dispatcher\u2019s account enrolled a new authentication factor and opened a privileged session."
+      ],
+      [
+        "Fraud review",
+        "The retiree denied the login and investigators traced the session to a confirmed account thief."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Substation log collector",
+        "All feeder sensor logs arrived forty minutes late on Sunday."
+      ],
+      [
+        "Transport ledger",
+        "The planned radio outage accounts for the delay and every queued sequence number arrived intact."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter rule notebook",
+        "A proposed correlation joins meter changes by street address within ten minutes."
+      ],
+      [
+        "Test inventory",
+        "The fixtures cover detached homes only. Shared buildings have no measured false positive rate."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meter bench memory capture",
+        "A short fragment of unfamiliar executable code remained in volatile memory."
+      ],
+      [
+        "Lab notes",
+        "The fragment lacks its parent process and the team has no clean sample of the diagnostic utility."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control room queue",
+        "Six transformer warnings arrived under the same grouping tag."
+      ],
+      [
+        "Shift notebook",
+        "Operators disagree on whether the suppression exception covers this district. The original event IDs are missing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Load forecasting workstation",
+        "A spreadsheet launched a numerical solver every night despite an empty office."
+      ],
+      [
+        "Analyst reproduction",
+        "The signed overnight demand study reproduced the full process tree and output files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grid operations desk",
+        "The operator isolated a dispatch training network during the morning shift."
+      ],
+      [
+        "Change supervisor",
+        "The approved exercise ordered that isolation and independent checks confirmed only training links were affected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control room evidence register",
+        "A seized laptop image changed after its first sealed handover."
+      ],
+      [
+        "Custody investigation",
+        "Video shows a contractor deliberately substituting an altered copy to conceal stolen grid drawings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional utility exchange",
+        "Three utilities linked a fraudulent rebate campaign to the same external domain."
+      ],
+      [
+        "Provider abuse report",
+        "The provider confirmed the domain collected stolen customer credentials from all three service areas."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wind farm cloud inventory",
+        "A new library appears in the turbine reporting service build manifest."
+      ],
+      [
+        "Release register",
+        "The deployment record omits the image identifier and the component approval sheet is incomplete."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Relay maintenance list",
+        "The relay panel displays a version covered by a supplier recall."
+      ],
+      [
+        "Supplier inspection",
+        "The installed boards all carry the corrected firmware. The display reports the enclosure revision."
+      ]
+    ],
+    "gaps": []
+  }
+]

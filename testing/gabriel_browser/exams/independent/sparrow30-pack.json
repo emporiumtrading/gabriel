@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Flow summary",
+        "Between 08:00Z and 08:20Z only depots N2 and N5 switched freight traffic to the standby tunnel."
+      ],
+      [
+        "Change record",
+        "Approved exercise NET71 covered exactly those two depots and the same twenty-minute failover window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch dashboard",
+        "The fictional FreightDesk client still displays version 4.2 on the 18 devices flagged by advisory FD7."
+      ],
+      [
+        "Package audit",
+        "Every flagged endpoint carries signed backport FD7-R2 which the vendor lists as corrected without a version change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule catalogue",
+        "The outbound volume rule aggregates bytes by source address over 15 minutes behind a shared depot gateway."
+      ],
+      [
+        "Replay report",
+        "The reference set contains only single-device traffic and gives no expected result for concurrent devices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SOC inbox",
+        "Cases 610 and 615 share src_host=yard-31 but carry severity=low and severity=critical respectively."
+      ],
+      [
+        "Ticket export",
+        "Both rows omit the originating event references and the reason for the priority change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody log",
+        "Two captures named yard9.raw have different SHA-256 values under exhibit Y9."
+      ],
+      [
+        "Intake receipt",
+        "The original acquisition digest and collector signature fields are both blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolated sample report",
+        "The counterfeit consignment viewer encrypted 43 decoy files and displayed a payment demand."
+      ],
+      [
+        "RAM examination",
+        "Process 4180 held the ransom text and a list matching all 43 encrypted files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Switch audit",
+        "Port 22 on dock-switch4 moved to the quarantine VLAN for eight minutes at 05:10Z."
+      ],
+      [
+        "Work order",
+        "Approved drill Q18 isolated a spare scanner on that port after verifying the live loading lane used a separate uplink."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Post-restore review",
+        "The same extortionist regained access to the fleet portal after rebuilds R51 and R55."
+      ],
+      [
+        "Snapshot audit",
+        "Both restores reintroduced the intruder's concealed administrator account from compromised snapshot B09."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regional fraud exchange",
+        "Three freight operators confirmed stolen settlement payments through claims-freight.invalid in campaign C84."
+      ],
+      [
+        "Gateway receipts",
+        "A local clerk's payment reached that exact fraudulent domain under the same bogus carrier identity reported in C84."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forwarder metrics",
+        "The east hub's DNS stream peaked at lag_seconds=930 while its local queue kept growing."
+      ],
+      [
+        "Delivery audit",
+        "Planned link migration CH44 buffered sequence 6001 through 7912 and the receiver acknowledged every record in order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Infrastructure preview",
+        "The cloud archive template offers both tenant-only and anonymous read policies for proof-of-delivery images."
+      ],
+      [
+        "Deployment receipt",
+        "The deployed revision is listed but policy_id and effective permissions are absent from the export."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint trace",
+        "On dispatch-33 a hidden recorder ran under the shift planner only while customer payment forms were visible."
+      ],
+      [
+        "Insider inquiry",
+        "The contractor admitted planting that recorder and selling the captured customer details from dispatch-33."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access history",
+        "Temporary user shift-91 gained dispatch supervisor rights from 21:00Z until 23:00Z."
+      ],
+      [
+        "Approval ledger",
+        "The signed relief assignment specified that group and interval and automatic revocation completed at 23:00Z."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "12:14",
+        "An audit collector shows missing sequence numbers at midnight."
+      ],
+      [
+        "13:32",
+        "A restart also reset the sequence counter. Delivery acknowledgements are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "A reputation feed flags a shared conference platform."
+      ],
+      [
+        "13:32",
+        "Two services cite the same stale indicator bulletin. Its coverage dates and customer allocation remain unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "Incident impact has spread across several distribution sites."
+      ],
+      [
+        "13:32",
+        "Three site managers independently verified unauthorized destruction of their order histories."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "A membership review found a temporary finance role on a support account."
+      ],
+      [
+        "13:32",
+        "The approved access ledger matches the account, permission and expiration exactly. Independent review confirmed timely removal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "A regression harness found an unexpectedly high match rate for a detection rule."
+      ],
+      [
+        "13:32",
+        "The expected outcomes were omitted from the test set. False positives cannot be distinguished from valid detections."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "The build system began downloading a dependency from a different package repository."
+      ],
+      [
+        "13:32",
+        "The vendor signed the migration notice. The approved mirror, digest and release version match the installed package."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "The emergency isolation queue lists two appliances as pending."
+      ],
+      [
+        "13:32",
+        "No execution receipts are available. Connectivity after the request is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "A volatile memory image contains a sample mimicking a print driver."
+      ],
+      [
+        "13:32",
+        "Independent analysts confirmed the counterfeit driver transmitted private documents without consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "The emergency notification service sent multiple alarms to an overnight team."
+      ],
+      [
+        "13:32",
+        "The signed drill manifest matches the exact notification sequence, recipients and time. The coordinator verified the approved drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "A forensic exhibit changed hands between two custodians at a courthouse."
+      ],
+      [
+        "13:32",
+        "Both custodians confirmed unauthorized destruction of the evidence drive during transit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "The restored database has a different replica count after the rebuild."
+      ],
+      [
+        "13:32",
+        "The approved recovery plan matches the new topology. Independent integrity and service acceptance checks passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "Rare processes appeared in a chain under an unfamiliar parent on a kiosk."
+      ],
+      [
+        "13:32",
+        "Independent logs confirm the programs deleted protected receipts without authorization."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:14",
+        "An unsupported package is listed by a vulnerability bulletin for a storage controller."
+      ],
+      [
+        "13:32",
+        "The deployed release and network reachability are absent from the inventory. Applicability remains uncertain."
+      ]
+    ],
+    "gaps": []
+  }
+]

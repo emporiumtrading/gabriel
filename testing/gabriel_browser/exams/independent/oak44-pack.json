@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Access review export",
+        "An archived vendor support role includes a custom permission named batch maintenance with no description."
+      ],
+      [
+        "Operations lead interview",
+        "The role is disabled, has no members and cannot issue sessions. The retired permission catalog is missing so its former write authority is unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Appliance version scan",
+        "A seed counting terminal reports a software version covered by a security advisory for an optional remote console."
+      ],
+      [
+        "Vendor technician attestation",
+        "The deployed edition excludes the affected console entirely. A signed component inventory and inspection of every terminal confirmed the exclusion."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detector test log",
+        "The seed certificate monitoring rule correctly rejected all expired approval tokens in its offline test suite."
+      ],
+      [
+        "Validation engineer notes",
+        "A clock fixture failed before the exact expiration boundary was exercised. The boundary result remains unknown and the candidate is still in review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Historical inventory index",
+        "Two old seed catalog snapshots disagree on the origin codes assigned to a discontinued variety."
+      ],
+      [
+        "Records officer statement",
+        "The first two quarterly exports are unavailable. The start date and number of historical lots carrying the discrepancy cannot be determined and no lots remain in use."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorting line event collector",
+        "Audit traffic for seed lot certification fell to zero on all four packing lines while production counters continued advancing."
+      ],
+      [
+        "Platform administrator finding",
+        "An unauthorized change to the collector's event selection removed certification records from every shipment log for two hours. Source rollover destroyed the missing records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture analysis",
+        "An unauthorized resident process on the auction display terminal held complete copies of private bid forms in its heap."
+      ],
+      [
+        "Forensic analyst review",
+        "The recovered thread trace and buffer contents confirm that the unauthorized process recorded private form entries during live bidding. No conclusion about onward transmission was possible."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident board",
+        "A hundred identical low-priority sample cabinet alerts were routed to one agricultural quality desk ticket."
+      ],
+      [
+        "Shift coordinator review",
+        "All hundred messages came from the approved cabinet sensor acceptance run. The grouping and assigned desk match the signed test plan and each simulated event was accounted for."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment drill report",
+        "The packaging tablet continued showing a green network icon after the exercise controller requested isolation."
+      ],
+      [
+        "Network technician interview",
+        "The capture device was offline and the policy acknowledgment is missing. The tablet remains physically disconnected in the test room and policy enforcement is unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Domain reputation digest",
+        "A private seed auction portal appeared on an industry list of counterfeit storefronts."
+      ],
+      [
+        "Exchange analyst correction",
+        "The exchange retracted the listing after confirming it had confused two similarly spelled domains. All historical ownership and certificate records for the portal match the authorized operator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic storage ledger",
+        "A sealed drive from a seed grader has a valid image checksum but no vault checkout record during its transfer to the examination room."
+      ],
+      [
+        "Evidence custodian interview",
+        "The receiving examiner signed for the drive. The releasing custodian and departure time cannot be established and no physical damage was observed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Managed storage change feed",
+        "An unauthorized change enabled external sharing for a private crop licensing document collection."
+      ],
+      [
+        "Cloud service owner review",
+        "The provider recorded successful external downloads of five protected contracts. The licensing office confirmed none of the recipients had permission."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seasonal access analysis",
+        "An exploratory review of otherwise unflagged catalog activity uncovered repeated downloads of sealed bids immediately before auction close."
+      ],
+      [
+        "Auction auditor findings",
+        "Every download came from a bidder account without any entitlement to view competitors' bids. The disclosure of six confidential bids is confirmed in the response logs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore acceptance log",
+        "The recovered seed order database initially displayed quantities ten times larger than the historical sales report."
+      ],
+      [
+        "Warehouse supervisor reconciliation",
+        "The database uses individual packets and the sales report uses packs of ten. Every converted value and replayed transaction matched the approved recovery point."
+      ]
+    ],
+    "gaps": []
+  }
+]

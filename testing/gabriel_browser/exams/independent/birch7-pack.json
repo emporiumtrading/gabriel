@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Barn operations",
+        "A request to disconnect the ventilation console cites possible remote interference."
+      ],
+      [
+        "Duty manager",
+        "No one has supplied the reported commands or cleared the switch to manual control."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Orchard gateway",
+        "Weather readings accumulated locally while the scheduled radio swap was underway."
+      ],
+      [
+        "Central archive",
+        "Every sequence number arrived in order when the new radio came online."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cooperative inquiry",
+        "The thief first entered through the weighbridge terminal at 03:10."
+      ],
+      [
+        "Transfer ledger",
+        "By 03:42 the thief had copied grower banking records from both grain depots."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Packing line monitor",
+        "One crate scan triggered a double shipment warning at the shift boundary."
+      ],
+      [
+        "Bench replay",
+        "Overlapping time windows counted the same scan twice with a single input record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Farm payroll desk",
+        "A caller posing as a departed picker took over her account and redirected her wages."
+      ],
+      [
+        "Login history",
+        "The caller enrolled a new phone after the picker\u2019s access should have ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "A drone recording appeared to predate its sealed card by exactly one hour."
+      ],
+      [
+        "Examiner worksheet",
+        "Converting local time to UTC reconciled the entries, and both copies matched the intake checksum."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Greenhouse software inventory",
+        "A climate dashboard update introduced an unfamiliar charting library."
+      ],
+      [
+        "Vendor release manifest",
+        "The library and its exact checksum match the signed dependency list for that update."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grain auction workstation",
+        "A program found in live memory was recording bidders\u2019 keystrokes and sending them offsite."
+      ],
+      [
+        "Isolated examination",
+        "The recovered program captured and transmitted the examiner\u2019s dummy bids as well."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Combine fleet review",
+        "One yield mapping application started a file compression utility after midnight."
+      ],
+      [
+        "Field technician",
+        "The dealer sometimes collects diagnostics overnight but keeps no visit history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Irrigation controller label",
+        "The firmware family includes units recalled for a security defect."
+      ],
+      [
+        "Service invoice",
+        "The replacement board is listed without its revision or update history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Growers association",
+        "Six farms received fake seed invoices linking to the same lookalike portal."
+      ],
+      [
+        "Hosting provider",
+        "The seized portal held passwords taken from growers across two counties."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dairy pager",
+        "Eleven urgent notices cite the same change to a milking schedule."
+      ],
+      [
+        "Night supervisor",
+        "The pager strips event numbers and the original notices have expired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Seed bank exercise log",
+        "Staff deliberately took the primary catalog offline during the annual continuity drill."
+      ],
+      [
+        "Post-drill reconciliation",
+        "Every restored seed lot matched its paper record and the scheduled switchover finished on time."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "observations": [
+      [
+        "2026-12-06T12:12:00Z",
+        "An examiner flagged the custody record for a seized workstation image."
+      ],
+      [
+        "2026-12-06T15:22:00Z",
+        "An independent audit verified unauthorized destruction of the only preserved image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-06T12:12:00Z",
+        "The forensic courier delivered a sealed storage device without the custody receipt."
+      ],
+      [
+        "2026-12-06T15:22:00Z",
+        "The archive has no scan of the intake form."
+      ]
+    ],
+    "gaps": [
+      "Custody acknowledgments"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-06T12:12:00Z",
+        "The evidence technician catalogued a forensic export image at intake."
+      ],
+      [
+        "2026-12-06T15:22:00Z",
+        "The custody ledger lacks a signature for the prior handover."
+      ]
+    ],
+    "gaps": [
+      "Prior custodian signature"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-12-06T12:12:00Z",
+        "The forensic acquisition was copied to the approved archive."
+      ],
+      [
+        "2026-12-06T15:22:00Z",
+        "The custodian verified matching source and destination digests and a complete chain of custody."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-06T12:12:00Z",
+        "A forensic audit traced a write to a sealed evidence drive."
+      ],
+      [
+        "2026-12-06T15:22:00Z",
+        "The administrator confirmed unauthorized deletion of the original acquisition files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-12-06T12:12:00Z",
+        "An acquisition was logged during a shift transition."
+      ],
+      [
+        "2026-12-06T15:22:00Z",
+        "The source checksum is unavailable so the examiner cannot verify the duplicate."
+      ]
+    ],
+    "gaps": [
+      "Source digest"
+    ]
+  }
+]

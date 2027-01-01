@@ -1,0 +1,13 @@
+{"lead": "alert_triage", "peer": "incident_scoping", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "matched_resolution", "decision": "benign"}
+{"lead": "detection_engineering", "peer": "threat_hunting", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "matched_resolution", "decision": "benign"}
+{"lead": "response_remediation", "peer": "recovery_learning", "votes": [["abstain", 1], ["benign", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "dfir_evidence", "peer": "response_remediation", "votes": [["escalate", 1], ["escalate", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "witnessed_misuse", "decision": "escalate"}
+{"lead": "malware_memory_exploit", "peer": "threat_hunting", "votes": [["escalate", 0], ["benign", 0]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "recovery_learning", "peer": "response_remediation", "votes": [["benign", 1], ["benign", 1]], "finding": ["benign", 1], "prior": "benign", "reason": "matched_resolution", "decision": "benign"}
+{"lead": "threat_hunting", "peer": "cloud_supply_chain", "votes": [["escalate", 1], ["escalate", 0]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "exposure_vulnerability", "peer": "incident_scoping", "votes": [["abstain", 1], ["abstain", 1]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "incident_scoping", "peer": "response_remediation", "votes": [["escalate", 0], ["escalate", 0]], "finding": ["escalate", 1], "prior": "attack", "reason": "witnessed_misuse", "decision": "escalate"}
+{"lead": "threat_intelligence", "peer": "exposure_vulnerability", "votes": [["abstain", 0], ["escalate", 0]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}
+{"lead": "cloud_supply_chain", "peer": "exposure_vulnerability", "votes": [["benign", 1], ["benign", 1]], "finding": ["abstain", 1], "prior": "benign", "reason": "corroborated_normal", "decision": "benign"}
+{"lead": "identity_access", "peer": "response_remediation", "votes": [["abstain", 1], ["benign", 1]], "finding": ["escalate", 1], "prior": "attack", "reason": "credible_harm", "decision": "escalate"}
+{"lead": "telemetry_health", "peer": "detection_engineering", "votes": [["abstain", 0], ["abstain", 1]], "finding": ["abstain", 1], "prior": "gap", "reason": "missing_evidence", "decision": "abstain"}

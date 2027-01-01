@@ -1,0 +1,1434 @@
+{
+  "scope": "On-device synthetic evaluations with simulated browser and permissions. Decision checks used during instruction development. Mixed case first run after final prompt calibration.",
+  "checks": [
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "unknown",
+        "status": "revoked"
+      },
+      "answer": {
+        "outcome": "conflicting",
+        "status": "revoked",
+        "question": "source clocks",
+        "audience": "unknown",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "expected",
+        "status": "unknown"
+      },
+      "answer": {
+        "recommendation": "reconcile",
+        "outcome": "conflicting",
+        "audience": "expected",
+        "question": "source clocks",
+        "status": "unknown"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unexpected",
+        "status": "conflicting"
+      },
+      "answer": {
+        "status": "conflicting",
+        "audience": "unexpected",
+        "question": "source clocks",
+        "outcome": "success",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "expected",
+        "status": "conflicting"
+      },
+      "answer": {
+        "audience": "expected",
+        "status": "conflicting",
+        "outcome": "success",
+        "question": "source clocks",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "unexpected",
+        "status": "revoked"
+      },
+      "answer": {
+        "recommendation": "reconcile",
+        "question": "later attempts",
+        "audience": "unexpected",
+        "outcome": "conflicting",
+        "status": "revoked"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "expected",
+        "status": "active"
+      },
+      "answer": {
+        "question": "later attempts",
+        "status": "active",
+        "audience": "expected",
+        "recommendation": "reconcile",
+        "outcome": "conflicting"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "unexpected",
+        "status": "unknown"
+      },
+      "answer": {
+        "audience": "unexpected",
+        "status": "unknown",
+        "question": "source clocks",
+        "outcome": "conflicting",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "unexpected",
+        "status": "active"
+      },
+      "answer": {
+        "outcome": "conflicting",
+        "status": "active",
+        "audience": "unexpected",
+        "question": "later attempts",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "unknown",
+        "status": "unknown"
+      },
+      "answer": {
+        "status": "unknown",
+        "audience": "unknown",
+        "recommendation": "reconcile",
+        "question": "later attempts",
+        "outcome": "conflicting"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unknown",
+        "status": "conflicting"
+      },
+      "answer": {
+        "outcome": "denied",
+        "question": "source clocks",
+        "audience": "unknown",
+        "recommendation": "reconcile",
+        "status": "conflicting"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "expected",
+        "status": "conflicting"
+      },
+      "answer": {
+        "question": "source clocks",
+        "status": "conflicting",
+        "audience": "expected",
+        "recommendation": "reconcile",
+        "outcome": "denied"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "unknown",
+        "status": "active"
+      },
+      "answer": {
+        "outcome": "conflicting",
+        "audience": "unknown",
+        "status": "active",
+        "question": "source clocks",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unexpected",
+        "status": "conflicting"
+      },
+      "answer": {
+        "question": "source clocks",
+        "audience": "unexpected",
+        "status": "conflicting",
+        "outcome": "denied",
+        "recommendation": "reconcile"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unknown",
+        "status": "conflicting"
+      },
+      "answer": {
+        "audience": "unknown",
+        "question": "source clocks",
+        "recommendation": "reconcile",
+        "outcome": "success",
+        "status": "conflicting"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "conflicting",
+        "audience": "expected",
+        "status": "revoked"
+      },
+      "answer": {
+        "outcome": "conflicting",
+        "status": "revoked",
+        "audience": "expected",
+        "recommendation": "reconcile",
+        "question": "later attempts"
+      },
+      "expected": "reconcile",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unknown",
+        "status": "unknown"
+      },
+      "answer": {
+        "status": "unknown",
+        "question": "later attempts",
+        "outcome": "denied",
+        "audience": "unknown",
+        "recommendation": "retry"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unexpected",
+        "status": "active"
+      },
+      "answer": {
+        "outcome": "success",
+        "status": "active",
+        "audience": "unexpected",
+        "question": "effective policy",
+        "recommendation": "escalate"
+      },
+      "expected": "escalate",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "expected",
+        "status": "unknown"
+      },
+      "answer": {
+        "audience": "expected",
+        "recommendation": "retry",
+        "question": "later attempts",
+        "outcome": "denied",
+        "status": "unknown"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "expected",
+        "status": "revoked"
+      },
+      "answer": {
+        "status": "revoked",
+        "outcome": "success",
+        "recommendation": "escalate",
+        "question": "effective policy",
+        "audience": "expected"
+      },
+      "expected": "escalate",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unknown",
+        "status": "revoked"
+      },
+      "answer": {
+        "status": "revoked",
+        "recommendation": "escalate",
+        "question": "effective policy",
+        "outcome": "success",
+        "audience": "unknown"
+      },
+      "expected": "escalate",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unexpected",
+        "status": "unknown"
+      },
+      "answer": {
+        "question": "effective policy",
+        "status": "unknown",
+        "audience": "unexpected",
+        "outcome": "success",
+        "recommendation": "escalate"
+      },
+      "expected": "escalate",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unexpected",
+        "status": "revoked"
+      },
+      "answer": {
+        "status": "revoked",
+        "outcome": "success",
+        "audience": "unexpected",
+        "question": "effective policy",
+        "recommendation": "escalate"
+      },
+      "expected": "escalate",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unknown",
+        "status": "active"
+      },
+      "answer": {
+        "question": "later attempts",
+        "audience": "unknown",
+        "recommendation": "retry",
+        "outcome": "denied",
+        "status": "active"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "expected",
+        "status": "unknown"
+      },
+      "answer": {
+        "recommendation": "verify",
+        "question": "effective policy",
+        "outcome": "success",
+        "status": "unknown",
+        "audience": "expected"
+      },
+      "expected": "verify",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unknown",
+        "status": "active"
+      },
+      "answer": {
+        "question": "effective policy",
+        "outcome": "success",
+        "audience": "unknown",
+        "recommendation": "verify",
+        "status": "active"
+      },
+      "expected": "verify",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unexpected",
+        "status": "active"
+      },
+      "answer": {
+        "audience": "unexpected",
+        "status": "active",
+        "recommendation": "retry",
+        "question": "later attempts",
+        "outcome": "denied"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unexpected",
+        "status": "revoked"
+      },
+      "answer": {
+        "recommendation": "retry",
+        "question": "later attempts",
+        "status": "revoked",
+        "outcome": "denied",
+        "audience": "unexpected"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "expected",
+        "status": "active"
+      },
+      "answer": {
+        "recommendation": "retry",
+        "status": "active",
+        "outcome": "denied",
+        "audience": "expected",
+        "question": "later attempts"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "unknown",
+        "status": "unknown"
+      },
+      "answer": {
+        "outcome": "success",
+        "status": "unknown",
+        "audience": "unknown",
+        "question": "effective policy",
+        "recommendation": "verify"
+      },
+      "expected": "verify",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "success",
+        "audience": "expected",
+        "status": "active"
+      },
+      "answer": {
+        "question": "effective policy",
+        "audience": "expected",
+        "outcome": "success",
+        "status": "active",
+        "recommendation": "verify"
+      },
+      "expected": "verify",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unexpected",
+        "status": "unknown"
+      },
+      "answer": {
+        "recommendation": "retry",
+        "question": "later attempts",
+        "status": "unknown",
+        "outcome": "denied",
+        "audience": "unexpected"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "unknown",
+        "status": "revoked"
+      },
+      "answer": {
+        "recommendation": "retry",
+        "question": "later attempts",
+        "outcome": "denied",
+        "status": "revoked",
+        "audience": "unknown"
+      },
+      "expected": "retry",
+      "passed": true
+    },
+    {
+      "inputs": {
+        "outcome": "denied",
+        "audience": "expected",
+        "status": "revoked"
+      },
+      "answer": {
+        "audience": "expected",
+        "recommendation": "retry",
+        "question": "later attempts",
+        "outcome": "denied",
+        "status": "revoked"
+      },
+      "expected": "retry",
+      "passed": true
+    }
+  ],
+  "results": [
+    {
+      "variant": "token-restored",
+      "reviewer": "development",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ],
+        [
+          3,
+          "reactivated",
+          "Verify token history"
+        ]
+      ],
+      "token_reviews": [
+        {
+          "code": "reactivated",
+          "cited": [
+            2,
+            3,
+            1
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ],
+        [
+          2,
+          "after",
+          "dfir_evidence"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": "verify",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            2,
+            3,
+            1
+          ]
+        }
+      ],
+      "action": "Verify token history",
+      "cited": [
+        2,
+        3,
+        1
+      ],
+      "status": "unknown"
+    },
+    {
+      "variant": "token-after",
+      "reviewer": "development",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            2,
+            1
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": "escalate",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            2,
+            1
+          ]
+        }
+      ],
+      "action": "Prompt review",
+      "cited": [
+        2,
+        1
+      ],
+      "status": "unknown"
+    },
+    {
+      "variant": "token-before",
+      "reviewer": "development",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "before",
+          "Verify token history"
+        ]
+      ],
+      "token_reviews": [
+        {
+          "code": "before",
+          "cited": [
+            1,
+            2
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ],
+        [
+          2,
+          "before",
+          "dfir_evidence"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": "verify",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            1,
+            2
+          ]
+        }
+      ],
+      "action": "Verify token history",
+      "cited": [
+        1,
+        2
+      ],
+      "status": "unknown"
+    },
+    {
+      "variant": "token-parallel",
+      "reviewer": "development",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            2,
+            1
+          ]
+        },
+        {
+          "code": "before",
+          "cited": [
+            1,
+            2
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": "escalate",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            2,
+            1
+          ]
+        },
+        {
+          "choice": "verify",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            1,
+            2
+          ]
+        }
+      ],
+      "action": "Prompt review",
+      "cited": [
+        2,
+        1
+      ],
+      "status": "unknown"
+    },
+    {
+      "variant": "token-mixed",
+      "reviewer": "final",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "audit",
+          false
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          0,
+          "detections",
+          true
+        ],
+        [
+          0,
+          "cloud",
+          true
+        ],
+        [
+          0,
+          "policies",
+          true
+        ],
+        [
+          0,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "evidence",
+          true
+        ],
+        [
+          0,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "alerts",
+          true
+        ],
+        [
+          0,
+          "events",
+          true
+        ],
+        [
+          0,
+          "logs",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "devices",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "token_history": [
+        [
+          1,
+          "unknown",
+          "Verify token history"
+        ],
+        [
+          2,
+          "after",
+          "Prompt review"
+        ]
+      ],
+      "token_reviews": [
+        {
+          "code": "after",
+          "cited": [
+            2,
+            1
+          ]
+        },
+        {
+          "code": "conflict",
+          "cited": [
+            2
+          ]
+        },
+        {
+          "code": "before",
+          "cited": [
+            1,
+            2
+          ]
+        },
+        {
+          "code": "denied",
+          "cited": [
+            2
+          ]
+        }
+      ],
+      "token_routes": [
+        [
+          1,
+          "unknown",
+          "identity_access"
+        ]
+      ],
+      "token_skills": [
+        [
+          1,
+          2
+        ]
+      ],
+      "identity_assessments": [
+        {
+          "choice": "escalate",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            2,
+            1
+          ]
+        },
+        {
+          "choice": "reconcile",
+          "agreement": true,
+          "followup": "dfir_evidence",
+          "cited": [
+            2
+          ]
+        },
+        {
+          "choice": "verify",
+          "agreement": true,
+          "followup": "identity_access",
+          "cited": [
+            1,
+            2
+          ]
+        },
+        {
+          "choice": "retry",
+          "agreement": true,
+          "followup": "threat_hunting",
+          "cited": [
+            2
+          ]
+        }
+      ],
+      "action": "Prompt review",
+      "cited": [
+        2,
+        1
+      ],
+      "status": "unknown"
+    }
+  ]
+}

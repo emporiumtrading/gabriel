@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Depot radio receiver",
+        "The four humidity probes in the bassoon cabinet all stopped reporting when the cabinet crossed the loading door at 07:16. A single uninterrupted block of readings arrived at 07:41."
+      ],
+      [
+        "Refrigerated carrier docket",
+        "For today's move to the rehearsal annex, the carrier signed out that cabinet at 07:16 and docked its recorder at 07:41. The docket lists all four probe serials and calls for local recording in transit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rights cooperative examiner",
+        "A pay-to-download listing delivered a rehearsal stem bearing the rental house's individually numbered listening watermark L-61. The cooperative holds redistribution rights and has never offered this stem for download or authorized that listing."
+      ],
+      [
+        "Listening-room issue ledger",
+        "L-61 belongs to the solo viola stem. The piano reduction and the quartet mix issued in the same booking each carry a different number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Title transfer registry",
+        "The release-custodian account reassigned a concertina's title to the holder of a hire voucher. The signed hire voucher granted possession for a weekend and expressly reserved title to the rental house."
+      ],
+      [
+        "Custodian token witness",
+        "The registry receipt names token K-8. The custodian had reported K-8 stolen the previous evening and disputes the transfer. The witness desk still held the replacement token in its sealed envelope at the time of signing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch hold journal",
+        "Twenty-one instrument collection orders were cancelled with a dispatcher credential after its theft was reported. The pickup desk actually turned away two vans before the paper slips took over."
+      ],
+      [
+        "Rental counter reconciliation",
+        "The dispatch supervisor disowned all twenty-one cancellations. Each has a matching live hire agreement, and the paper slips record the two rejected vans returning on a later run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Residency settlement replay",
+        "After the ledger restore, all 46 ensemble residency fees balanced in the local books. Two replayed fees refer to receipts issued before the outage."
+      ],
+      [
+        "Festival settlement agent",
+        "The agent acknowledges receipt of the replay batch but returns only a batch total. Its itemized statement for the outage period is still pending, so the two earlier receipts cannot be matched to credits at the agent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch acceptance checklist",
+        "The loan kiosk's parts manifest still names the receipt viewer revision covered by a supplier notice about exposed customer slips. The checklist records only the viewer family and revision."
+      ],
+      [
+        "Equipment supplier service desk",
+        "The supplier shipped two configurations under that revision. Only the public-preview configuration is covered by the notice. Its dispatch card for this branch lacks the configuration suffix."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop camera archive",
+        "A clip of the pedal-harp parts locker appears twice with different end frames. Both files carry the same export ticket, and neither includes the camera's original frame counter."
+      ],
+      [
+        "Archive handover register",
+        "The register records one shortened viewing copy and one recorder export, both on the same drive. The label naming which file came straight from the recorder came loose before intake."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Publisher exchange bulletin",
+        "Other libraries report unsolicited buyout offers signed with a particular violet clef stamp. The attachment contains a cropped image of the stamp but no original signed message."
+      ],
+      [
+        "Royalty correspondence desk",
+        "A buyout inquiry in the queue has the same stamp. The desk has previously received that artwork on legitimate stationery, and its scan contains neither a reply address nor a document number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Royalty exception detector",
+        "A settlement for track BR-04 rang the underpayment bell at exactly one cent below the floor. The entry appeared in the afternoon review queue with an otherwise ordinary publisher code."
+      ],
+      [
+        "Clearing cooperative test register",
+        "The cooperative had reserved BR-04 and that publisher code for its quarterly one-cent boundary check. Its signed completion slip identifies the same settlement receipt and records a zero posting to the payment ledger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bow-tracking archive",
+        "The same reader visited thirty closed rental records in shelf order before opening time. On each record it read just the frog photograph and the repair tag."
+      ],
+      [
+        "Insurer's survey receipt",
+        "The insurer commissioned a pre-opening bow-condition survey and returned thirty paired photographs and repair tags. Its signed receipt matches the reader serial, the shelf sequence and the half-hour appointment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Repair bench activity recorder",
+        "An unlisted process rewrote twelve local pedal-calibration files and put a payment demand on the bench display. The twelve files would no longer open in the calibration reader."
+      ],
+      [
+        "Instrument maker's service lab",
+        "On an isolated spare bench the lab examined the recovered program. It transformed a fresh calibration sheet into unreadable data and displayed the same demand, including the same claim number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audition booth monitor",
+        "The booth raised a preview-download alert during the same minute that a rehearsal voucher was redeemed twice. The monitor retained the booth address shared by six stations."
+      ],
+      [
+        "Voucher clearing desk",
+        "The duplicate-redemption receipt identifies station C. Download receipts from that minute lost their station field when the receipt roll changed, and the six stations were all occupied."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Catalogue build receipt",
+        "The reed-grading catalogue was published under a new build identity that had no previous releases. Its package receipt cites the maker's November grade table and release parcel 402."
+      ],
+      [
+        "Maker's release office",
+        "The office's independently signed handover for parcel 402 authorizes the new build identity by its full identifier and gives a catalogue digest matching the distributed copy."
+      ]
+    ],
+    "gaps": []
+  }
+]

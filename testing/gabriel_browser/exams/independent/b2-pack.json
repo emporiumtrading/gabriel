@@ -1,0 +1,181 @@
+[
+  {
+    "observations": [
+      [
+        "2026-06-02T10:12:00+00:00",
+        "The district event collector stopped receiving library badge scans for exactly twelve minutes during an input switch."
+      ],
+      [
+        "2026-06-02T10:50:00+00:00",
+        "Facilities verified the approved switch window and reader list. All buffered sequence numbers arrived intact on the replacement input."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-03T10:13:00+00:00",
+        "A university reputation feed flagged an address listed as a former exam impersonation site when students opened the bursary portal."
+      ],
+      [
+        "2026-06-03T10:51:00+00:00",
+        "The feed publisher retracted the stale entry. Campus IT matched the exact destination and certificate to its approved bursary provider for the visit window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-04T10:14:00+00:00",
+        "A scheduled assessment marked thirty classroom projectors for a vulnerable firmware banner still visible after the service visit."
+      ],
+      [
+        "2026-06-04T10:52:00+00:00",
+        "Signed device reports match the approved repair order for all thirty units. The manufacturer confirms their installed patched build retains the old banner."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-05T10:15:00+00:00",
+        "The production policy history shows a contractor silently removed the grade amendment condition from the district warning rule after their change request was denied."
+      ],
+      [
+        "2026-06-05T10:53:00+00:00",
+        "Independent replay confirms the altered rule suppressed eleven required notifications. The policy owner verified the edit was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-06T10:16:00+00:00",
+        "A sealed copy of the examination appeal recordings failed its intake digest check when presented to the review panel."
+      ],
+      [
+        "2026-06-06T10:54:00+00:00",
+        "The custody vault audit confirms an unauthorized replacement of that copy after sealing. The original retained by the registrar still matches its signed digest."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-07T10:17:00+00:00",
+        "The hosted package registry distributed a modified attendance library under a previously approved release number."
+      ],
+      [
+        "2026-06-07T10:55:00+00:00",
+        "The build ledger confirms two school deployments consumed the substituted digest. The release signer verified the replacement was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-08T10:18:00+00:00",
+        "A chemistry simulation closed unexpectedly during an ordinary class. The crash summary gives only a generic memory access fault."
+      ],
+      [
+        "2026-06-08T10:56:00+00:00",
+        "The lab workstation retained a zero-byte dump and the application log ends before the failing instruction."
+      ]
+    ],
+    "gaps": [
+      "Usable crash dump, module list and fault context"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-06-09T10:19:00+00:00",
+        "The district is estimating the reach of a reported blank timetable page. The only ticket identifies a shared school portal."
+      ],
+      [
+        "2026-06-09T10:57:00+00:00",
+        "Service records map that portal to five campuses but contain no campus breakdown or confirmed failed requests."
+      ]
+    ],
+    "gaps": [
+      "Affected accounts, campuses and request outcomes"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-06-10T10:20:00+00:00",
+        "The student meal service restored a prior database snapshot during the scheduled resilience exercise."
+      ],
+      [
+        "2026-06-10T10:58:00+00:00",
+        "The cafeteria lead signed off the approved exercise record after every meal credit reconciled and service resumed within the agreed target."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-11T10:21:00+00:00",
+        "After the district blocked a stolen staff tablet, the device console recorded cancellation of the pending lock by an account outside the response team."
+      ],
+      [
+        "2026-06-11T10:59:00+00:00",
+        "The tablet acknowledged the cancellation and remained unlocked. The duty manager confirmed no exception was granted and ordered containment reinstated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-06-12T10:22:00+00:00",
+        "A visiting lecturer appears twice in the summer course directory with different department affiliations."
+      ],
+      [
+        "2026-06-12T11:00:00+00:00",
+        "The registrar export excludes internal account identifiers and the directory does not show effective teaching permissions."
+      ]
+    ],
+    "gaps": [
+      "Account linkage, appointment dates and effective grants"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-06-13T10:23:00+00:00",
+        "A low priority notification counted 24 course page refreshes in a minute from the shared study hall browser."
+      ],
+      [
+        "2026-06-13T11:01:00+00:00",
+        "The help desk located the browser asset but the notification stores neither the triggering threshold nor a session identifier."
+      ]
+    ],
+    "gaps": [
+      "Original notification parameters and browser session history"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-06-14T10:24:00+00:00",
+        "An analyst sampled six months of research lab sign-ins to look for recurring access between terms without waiting for a warning."
+      ],
+      [
+        "2026-06-14T11:02:00+00:00",
+        "The archive includes only daily login totals per building and cannot distinguish individual users or repeat visits."
+      ]
+    ],
+    "gaps": [
+      "Per-user history and academic calendar exceptions"
+    ]
+  }
+]

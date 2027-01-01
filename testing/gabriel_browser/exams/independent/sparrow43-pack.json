@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Batch genealogy",
+        "Two historical lot exports disagree about the first shipment assigned to a retired packing line."
+      ],
+      [
+        "Records manager",
+        "A missing transition ledger prevents determining how many archived consignments differ. No inventory from that period remains in circulation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior review",
+        "A quarterly search for unusual scale terminal usage found repeated midnight reductions to accepted weights across unrelated farms."
+      ],
+      [
+        "Internal audit",
+        "Independent scale tapes and payment records prove intentional unauthorized reductions to grower settlements during those sessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cold store syslog",
+        "The central audit index stops at pallet scan 814 while the signed handheld journal continues to 966."
+      ],
+      [
+        "Shift supervisor",
+        "The recorder audit confirms an unauthorized operator deliberately disabled forwarding for the remaining 152 scans. Those events never reached the central index."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier reputation service",
+        "A customs broker fax gateway appears in a recent forged delivery note bulletin."
+      ],
+      [
+        "Exchange analyst",
+        "The exchange retracted a digit transposition in the listed number. Carrier assignment records and signed receipts confirm the legitimate gateway handled every local fax."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery ledger",
+        "Rebuilt inventory initially omitted cartons awaiting grading at the checkpoint."
+      ],
+      [
+        "Stock controller",
+        "Scheduled journal replay restored every missing carton before cutover. Counts, allocation rights and sample picks matched the independent floor register within target."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorter inventory",
+        "A legacy camera controller advertises the firmware family listed in an image decoder advisory."
+      ],
+      [
+        "Maintenance engineer",
+        "The signed hardware inventory confirms that every installed unit uses the alternate camera board without the affected decoder. The vendor applicability table excludes that board."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "On-call console",
+        "Twenty freezer door warnings were grouped as a single low severity facilities call."
+      ],
+      [
+        "Duty engineer",
+        "All twenty belong to the planned contact test on an empty freezer. The facilities desk acknowledged the grouped call within the prescribed test window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shipment suspension log",
+        "The warehouse suspended dispatch after confirming forged release orders. An offline loading lane still recorded successful releases."
+      ],
+      [
+        "Loading supervisor",
+        "Two loads actually left under forged orders after the hold. The lane was then physically closed and the remaining stock secured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay harness",
+        "A proposed detector for duplicate lot certificates passes all examples with identical barcode strings."
+      ],
+      [
+        "Quality analyst",
+        "The suite contains no labeled examples of legitimately reprinted certificates. We cannot yet measure false alarms on reprints. The rule is offline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access log",
+        "A dispatch-only session acquired the ability to approve supplier refunds and approved two within minutes."
+      ],
+      [
+        "Finance controller",
+        "Both refunds were unauthorized. The signed delegation book and role history confirm the session had no valid approval grant."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile capture",
+        "A retired grading workstation holds a block of unfamiliar machine instructions outside its executable files."
+      ],
+      [
+        "Vision engineer",
+        "The available dump lacks runtime allocation history. The origin of the code cannot be confirmed and the retired workstation is disconnected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted warehouse plan",
+        "A cold room reporting job references a managed queue through an inherited project alias."
+      ],
+      [
+        "Platform administrator",
+        "The alias map is missing from the exported configuration. The destination owner cannot be established. Scheduling is disabled and the queue is empty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition console",
+        "The original grading terminal drive and its forensic image have matching digests."
+      ],
+      [
+        "Evidence clerk",
+        "The signature for transfer from the packing shed to the imaging room is absent. No independent record accounts for possession during transit. Both items are now sealed."
+      ]
+    ],
+    "gaps": []
+  }
+]

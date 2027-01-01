@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Optics register",
+        "The spectrometer still displays the release number listed in the service recall."
+      ],
+      [
+        "Factory certificate",
+        "The serial and installed module checksum match the corrected build that retained the old display number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "University consortium",
+        "Three observatories traced forged grant notices to the same lookalike funding domain."
+      ],
+      [
+        "Registrar liaison",
+        "The registrar confirmed that domain collected stolen credentials and identified two sister sites under the same operator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Magnet room",
+        "The technician requested permission to disconnect a noisy control terminal."
+      ],
+      [
+        "Facilities diagram",
+        "The cable may also carry the cooling alarm and nobody on shift can confirm a separate path."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Visitor desk",
+        "A former fellow signed into the telescope booking service six months after departure."
+      ],
+      [
+        "Appointments register",
+        "A signed visiting appointment restored booking rights that morning and the fellow confirmed the login."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Replay bench",
+        "The filter discarded genuine after-hours exports whenever the observation name contained the word training."
+      ],
+      [
+        "Data office",
+        "A dismissed contractor deliberately used that name to steal unpublished sky surveys without raising a warning."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cryostat workstation",
+        "An overnight charting job opened a command window and searched every mounted volume."
+      ],
+      [
+        "Instrument team",
+        "The old disk survey utility behaves similarly but nobody saved the command line."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Compute cluster",
+        "The diffraction notebook pulled an unfamiliar solver from the institute mirror."
+      ],
+      [
+        "Release manifest",
+        "Its signature and digest match the approved replacement listed in the new environment specification."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive vault",
+        "A camera recorded a contractor replacing the seized detector disk with a blank spare."
+      ],
+      [
+        "Intake station",
+        "The original serial and seal differ from the ones on the disk the contractor returned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Proposal database",
+        "The observation schedule changed at two mountain stations between 02:12 and 02:20."
+      ],
+      [
+        "Replication report",
+        "A third station was offline and neither copy identifies where the edits began."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Microscopy lab",
+        "A suspicious binary fragment appeared in several live image buffers."
+      ],
+      [
+        "Reference instrument",
+        "The certified calibration slide reproduced those exact bytes as its embedded grayscale test strip."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty console",
+        "A standing exception hid twelve high priority notices of remote shutter overrides."
+      ],
+      [
+        "Review board",
+        "An intruder created the exception to conceal the unauthorized overrides confirmed by camera footage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recommissioning sheet",
+        "The restored photon counter passed a short dark run after last week\u2019s outage."
+      ],
+      [
+        "Calibration journal",
+        "No long exposure comparison survives from before the outage to judge the remaining drift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Beamline dashboard",
+        "Pulse records stop at 14:03 although the run sheet continues until 14:19."
+      ],
+      [
+        "Acquisition cabinet",
+        "The local spool shows a restart but has no delivery receipts for the last sixteen minutes."
+      ]
+    ],
+    "gaps": []
+  }
+]

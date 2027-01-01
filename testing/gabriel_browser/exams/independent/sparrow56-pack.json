@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Depot link",
+        "Repair bay logs arrived at headquarters in a single burst, four hours behind the vehicle lift readings."
+      ],
+      [
+        "Forwarder receipt",
+        "The scheduled line replacement ended at noon. Every buffered sequence number arrived once and the local totals match the central archive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Inspection archive",
+        "The disc submitted for an accident inquiry differs from the sealed original at the exact frames showing the failed brake test."
+      ],
+      [
+        "Custody review",
+        "The shift manager admitted replacing those frames before delivery. Two independently sealed copies preserve the original footage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Parts terminal",
+        "The maintenance bulletin lists an urgent defect on two revisions of the axle ordering appliance."
+      ],
+      [
+        "Stock register",
+        "The depot logged the chassis family alone. No one recorded which board went into service or whether the supplier installed the update."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Bay computer",
+        "The alignment application started a shell and a compression utility during three night shifts."
+      ],
+      [
+        "Workshop check",
+        "The vendor sometimes collects diagnostics overnight. No task history or archive contents remain to compare with a normal service run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Contractor portal",
+        "A terminated mechanic's active session acquired authority to release vehicles after the final shift."
+      ],
+      [
+        "Personnel review",
+        "The mechanic confirmed using the retained session to grant himself dispatch rights and release his own van without an inspection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Repair coordinator",
+        "The team proposed cutting off the fuel card gateway after drivers reported strange balances."
+      ],
+      [
+        "Continuity sheet",
+        "The emergency fueling route has never been tested and the approval field is blank. No record shows whether the cutoff went ahead."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dispatch notices",
+        "A single red banner replaced a dozen vehicle release warnings after the service desk combined them."
+      ],
+      [
+        "Queue record",
+        "The original notices have expired and the banner lists no vehicle numbers. Staff cannot establish whether the group covered one release or twelve."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Return to service",
+        "Fraudulent work orders resumed within an hour of restoring the scheduler from its nightly backup."
+      ],
+      [
+        "Rebuild review",
+        "The restored image carried the intruder's recurring task. A clean rebuild removed it and a full week of reconciled orders showed no further additions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop timeline",
+        "An intruder began approving fictitious brake inspections at the tire desk at 06:12 and stopped at 06:37."
+      ],
+      [
+        "Fleet ledger",
+        "All nine false certificates trace to that desk and two satellite bays using its connection. Independent records clear the other seven bays for the entire shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Carrier circular",
+        "A trucking association listed the address used by the parts catalog in a warning about counterfeit suppliers."
+      ],
+      [
+        "Address history",
+        "The association withdrew the listing after verifying reassignment to the genuine distributor. The depot contacted the new tenant only after the handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mileage check",
+        "A revised odometer comparison stopped raising tickets whenever a replacement dashboard started at zero."
+      ],
+      [
+        "Historical replay",
+        "Every documented replacement cleared correctly and all known unexplained rollbacks still raised tickets, including one on a recently repaired bus."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service tablet",
+        "A new component appeared in the rugged tablet image under a publisher absent from last quarter's inventory."
+      ],
+      [
+        "Supplier attestation",
+        "The signed release manifest names the subcontractor and its printer driver. The installed file matches the approved build and uses the documented permissions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Diagnostic sample",
+        "An engine reader left a block of executable memory with no file name during a torque simulation."
+      ],
+      [
+        "Bench comparison",
+        "A factory reader running the signed simulator produced identical bytes from the same calibration table. Both blocks disappeared when simulation ended."
+      ]
+    ],
+    "gaps": []
+  }
+]

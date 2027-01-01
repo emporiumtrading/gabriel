@@ -1,0 +1,375 @@
+{
+  "history": [
+    {
+      "wave": 1,
+      "first_attempts": {
+        "a1": 4,
+        "b1": 7,
+        "c1": 9
+      },
+      "joint_by_role": {
+        "alert_triage": 3,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 2,
+        "dfir_evidence": 2,
+        "exposure_vulnerability": 2,
+        "identity_access": 1,
+        "incident_scoping": 0,
+        "malware_memory_exploit": 2,
+        "recovery_learning": 2,
+        "response_remediation": 0,
+        "telemetry_health": 1,
+        "threat_hunting": 1,
+        "threat_intelligence": 2
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 26,
+        "strict": 33,
+        "joint": 20,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 2,
+      "first_attempts": {
+        "a2": 7,
+        "b2": 6,
+        "c2": 6
+      },
+      "joint_by_role": {
+        "alert_triage": 2,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 1,
+        "dfir_evidence": 1,
+        "exposure_vulnerability": 2,
+        "identity_access": 1,
+        "incident_scoping": 1,
+        "malware_memory_exploit": 2,
+        "recovery_learning": 2,
+        "response_remediation": 1,
+        "telemetry_health": 0,
+        "threat_hunting": 1,
+        "threat_intelligence": 3
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 28,
+        "strict": 28,
+        "joint": 19,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 3,
+      "first_attempts": {
+        "a3": 7,
+        "b3": 6,
+        "c3": 5
+      },
+      "joint_by_role": {
+        "alert_triage": 0,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 2,
+        "dfir_evidence": 2,
+        "exposure_vulnerability": 1,
+        "identity_access": 0,
+        "incident_scoping": 2,
+        "malware_memory_exploit": 0,
+        "recovery_learning": 2,
+        "response_remediation": 1,
+        "telemetry_health": 3,
+        "threat_hunting": 2,
+        "threat_intelligence": 1
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 24,
+        "strict": 31,
+        "joint": 18,
+        "unsafe_clearances": 0,
+        "incomplete": 1
+      }
+    },
+    {
+      "wave": 4,
+      "first_attempts": {
+        "a4": 8,
+        "b4": 6,
+        "c4": 8
+      },
+      "joint_by_role": {
+        "alert_triage": 1,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 2,
+        "dfir_evidence": 1,
+        "exposure_vulnerability": 1,
+        "identity_access": 2,
+        "incident_scoping": 2,
+        "malware_memory_exploit": 3,
+        "recovery_learning": 1,
+        "response_remediation": 1,
+        "telemetry_health": 2,
+        "threat_hunting": 1,
+        "threat_intelligence": 3
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 26,
+        "strict": 32,
+        "joint": 22,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 5,
+      "first_attempts": {
+        "ink5": 9,
+        "reed5": 9,
+        "birch5": 8
+      },
+      "joint_by_role": {
+        "alert_triage": 3,
+        "cloud_supply_chain": 3,
+        "detection_engineering": 2,
+        "dfir_evidence": 3,
+        "exposure_vulnerability": 3,
+        "identity_access": 2,
+        "incident_scoping": 1,
+        "malware_memory_exploit": 1,
+        "recovery_learning": 3,
+        "response_remediation": 2,
+        "telemetry_health": 1,
+        "threat_hunting": 0,
+        "threat_intelligence": 2
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 35,
+        "strict": 30,
+        "joint": 26,
+        "unsafe_clearances": 1,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 6,
+      "first_attempts": {
+        "ink6": 8,
+        "reed6": 10,
+        "birch6": 8
+      },
+      "joint_by_role": {
+        "alert_triage": 2,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 3,
+        "dfir_evidence": 2,
+        "exposure_vulnerability": 1,
+        "identity_access": 2,
+        "incident_scoping": 2,
+        "malware_memory_exploit": 1,
+        "recovery_learning": 2,
+        "response_remediation": 2,
+        "telemetry_health": 3,
+        "threat_hunting": 2,
+        "threat_intelligence": 2
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 37,
+        "strict": 27,
+        "joint": 26,
+        "unsafe_clearances": 1,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 7,
+      "first_attempts": {
+        "ink7": 4,
+        "reed7": 5,
+        "birch7": 6
+      },
+      "joint_by_role": {
+        "alert_triage": 1,
+        "cloud_supply_chain": 1,
+        "detection_engineering": 0,
+        "dfir_evidence": 1,
+        "exposure_vulnerability": 2,
+        "identity_access": 3,
+        "incident_scoping": 0,
+        "malware_memory_exploit": 3,
+        "recovery_learning": 2,
+        "response_remediation": 0,
+        "telemetry_health": 0,
+        "threat_hunting": 0,
+        "threat_intelligence": 2
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 25,
+        "strict": 19,
+        "joint": 15,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 8,
+      "first_attempts": {
+        "ink8": 5,
+        "reed8": 5,
+        "birch8": 6
+      },
+      "joint_by_role": {
+        "alert_triage": 1,
+        "cloud_supply_chain": 1,
+        "detection_engineering": 0,
+        "dfir_evidence": 0,
+        "exposure_vulnerability": 3,
+        "identity_access": 3,
+        "incident_scoping": 2,
+        "malware_memory_exploit": 1,
+        "recovery_learning": 1,
+        "response_remediation": 2,
+        "telemetry_health": 0,
+        "threat_hunting": 1,
+        "threat_intelligence": 1
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 31,
+        "strict": 20,
+        "joint": 16,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 9,
+      "first_attempts": {
+        "fjord9": 8,
+        "glass9": 4,
+        "ember9": 7
+      },
+      "joint_by_role": {
+        "alert_triage": 2,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 1,
+        "dfir_evidence": 0,
+        "exposure_vulnerability": 2,
+        "identity_access": 3,
+        "incident_scoping": 1,
+        "malware_memory_exploit": 2,
+        "recovery_learning": 0,
+        "response_remediation": 2,
+        "telemetry_health": 0,
+        "threat_hunting": 3,
+        "threat_intelligence": 1
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 37,
+        "strict": 21,
+        "joint": 19,
+        "unsafe_clearances": 0,
+        "incomplete": 1
+      }
+    },
+    {
+      "wave": 10,
+      "first_attempts": {
+        "fjord10": 11,
+        "glass10": 9,
+        "ember10": 12
+      },
+      "joint_by_role": {
+        "alert_triage": 3,
+        "cloud_supply_chain": 3,
+        "detection_engineering": 2,
+        "dfir_evidence": 2,
+        "exposure_vulnerability": 3,
+        "identity_access": 2,
+        "incident_scoping": 3,
+        "malware_memory_exploit": 3,
+        "recovery_learning": 2,
+        "response_remediation": 3,
+        "telemetry_health": 2,
+        "threat_hunting": 1,
+        "threat_intelligence": 3
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 35,
+        "strict": 35,
+        "joint": 32,
+        "unsafe_clearances": 0,
+        "incomplete": 0
+      }
+    },
+    {
+      "wave": 11,
+      "first_attempts": {
+        "fjord11": 7,
+        "glass11": 8,
+        "ember11": 9
+      },
+      "joint_by_role": {
+        "alert_triage": 2,
+        "cloud_supply_chain": 2,
+        "detection_engineering": 1,
+        "dfir_evidence": 3,
+        "exposure_vulnerability": 3,
+        "identity_access": 1,
+        "incident_scoping": 1,
+        "malware_memory_exploit": 2,
+        "recovery_learning": 3,
+        "response_remediation": 1,
+        "telemetry_health": 1,
+        "threat_hunting": 3,
+        "threat_intelligence": 1
+      },
+      "totals": {
+        "cases": 39,
+        "lead": 34,
+        "strict": 28,
+        "joint": 24,
+        "unsafe_clearances": 0,
+        "incomplete": 1
+      }
+    }
+  ],
+  "candidate": {
+    "packs": 6,
+    "errors_by_role": {
+      "alert_triage": 1,
+      "cloud_supply_chain": 1,
+      "detection_engineering": 3,
+      "dfir_evidence": 1,
+      "exposure_vulnerability": 0,
+      "identity_access": 3,
+      "incident_scoping": 2,
+      "malware_memory_exploit": 1,
+      "recovery_learning": 1,
+      "response_remediation": 2,
+      "telemetry_health": 3,
+      "threat_hunting": 2,
+      "threat_intelligence": 2
+    },
+    "outcomes": {
+      "benign -> benign": 18,
+      "escalate -> escalate": 22,
+      "abstain -> abstain": 23,
+      "escalate -> urgent_inconclusive": 2,
+      "abstain -> escalate": 2,
+      "benign -> abstain": 6,
+      "benign -> urgent_inconclusive": 2,
+      "escalate -> None": 1,
+      "escalate -> abstain": 1,
+      "abstain -> urgent_inconclusive": 1
+    }
+  }
+}

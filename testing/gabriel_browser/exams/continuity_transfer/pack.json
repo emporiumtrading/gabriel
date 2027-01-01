@@ -1,0 +1,80 @@
+[
+  {
+    "observations": [
+      [
+        "10:08",
+        "A sensor stopped sending events during a planned restart."
+      ],
+      [
+        "11:01",
+        "The approved restart covered this sensor and interval. Source and receiver totals matched exactly with no missing events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "10:08",
+        "An event collector went offline during an authorized upgrade."
+      ],
+      [
+        "11:01",
+        "The upgrade was approved but a separate audit confirms unauthorized deletion of audit records during the outage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "10:08",
+        "Log delivery resumed from a collector following a disconnect."
+      ],
+      [
+        "11:01",
+        "Only the receiver totals remain. Source counts are unavailable and continuity is unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "10:08",
+        "A monitoring relay paused intake for a scheduled migration."
+      ],
+      [
+        "11:01",
+        "The operator verified the exact migration window and relay against the approved ticket. Replay sequence numbers match exactly with no missing records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "10:08",
+        "The monitoring dashboard shows a healthy sensor after a reset."
+      ],
+      [
+        "11:01",
+        "There is no record of the reset interval and the collector has no retained sequence history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "10:08",
+        "A sensor stopped reporting before a planned maintenance window."
+      ],
+      [
+        "11:01",
+        "A separate review confirmed unauthorized destruction of the sensor archive. The change owner denied approval."
+      ]
+    ],
+    "gaps": []
+  }
+]

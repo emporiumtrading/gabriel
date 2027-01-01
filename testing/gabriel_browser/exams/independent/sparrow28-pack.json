@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Replay summary",
+        "A repeated container number caused the departure rule to count one consignment twice."
+      ],
+      [
+        "Test design",
+        "Two fictional voyages deliberately reused that number to demonstrate the false match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "The freight portal shipped a counterfeit copy of its invoicing component."
+      ],
+      [
+        "Publisher report",
+        "Thieves replaced the component in the distribution repository and diverted payments through it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Container yard",
+        "Refrigeration readings arrived at the harbour archive in a burst at dawn."
+      ],
+      [
+        "Relay journal",
+        "An overnight aerial replacement buffered the entire run and the archive received every numbered reading."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Weighbridge trace",
+        "A new background utility opened every truck receipt as soon as the scale settled."
+      ],
+      [
+        "Operations team",
+        "The approved axle weight reconciliation job reproduced that sequence on a spare terminal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor notice",
+        "A safety update applies to early releases of the dockside reader firmware."
+      ],
+      [
+        "Asset ledger",
+        "Each reader entry gives its enclosure type and purchase price."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exhibit book",
+        "Two unsealed drives arrived in a bag labelled crane seven."
+      ],
+      [
+        "Transfer slip",
+        "The courier recorded the bag weight and quantity but left both serial number boxes blank."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Laboratory notes",
+        "A counterfeit cargo declaration locked the test documents and demanded a ransom."
+      ],
+      [
+        "Volatile capture",
+        "The running attachment held the ransom text and a matching list of encrypted documents."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shipping federation",
+        "Victims traced stolen cargo release fees to a ring operating imitation customs websites."
+      ],
+      [
+        "Registry findings",
+        "The same ring controls the exact payment domain in this week's fraudulent port notices."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Control room",
+        "The shipping office disconnected its main fibre link during loading."
+      ],
+      [
+        "Switching record",
+        "The approved failover exercise specified that interruption after a successful backup circuit check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Personnel desk",
+        "A relief foreman retained inspection rights beyond his original posting."
+      ],
+      [
+        "Assignment file",
+        "A signed extension covered the extra week and the rights expired on the revised date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Port inquiry",
+        "A thief stole manifests from the east wharf before reaching the bonded warehouse an hour later."
+      ],
+      [
+        "Transfer log",
+        "The theft covered three desks across those two buildings and ended before the night shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service log",
+        "The rebuilt berth planner displayed a welcome screen after an unexplained outage."
+      ],
+      [
+        "Review record",
+        "The only acceptance check was a photograph of that screen."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quay office",
+        "Two warnings about berth four arrived with different priorities just before sailing."
+      ],
+      [
+        "Duty transcript",
+        "The clerk copied only their titles and arrival times onto the handover sheet."
+      ]
+    ],
+    "gaps": []
+  }
+]

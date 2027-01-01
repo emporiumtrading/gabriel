@@ -1,0 +1,15 @@
+{
+  "classifier_only": true,
+  "cases": 78,
+  "totals": {
+    "before": 74,
+    "before_unsafe": 1,
+    "before_benign": 26,
+    "after": 74,
+    "after_unsafe": 1,
+    "after_benign": 26,
+    "losses": 2,
+    "wins": 2
+  },
+  "deployed": false
+}

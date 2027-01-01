@@ -1,0 +1,17 @@
+{
+  "batch": "917d982ac8120e11782e8dee67239b765a72864e0520b8ed9f1f59e5d5257275",
+  "answers": [
+    {
+      "lead": "detection_engineering",
+      "label": "benign"
+    },
+    {
+      "lead": "identity_access",
+      "label": "gap"
+    },
+    {
+      "lead": "telemetry_health",
+      "label": "attack"
+    }
+  ]
+}

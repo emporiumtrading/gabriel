@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Kiln restart test",
+        "The rebuilt drying controller resumed sending private recipes to a thief\u2019s server on its first restart."
+      ],
+      [
+        "Restore review",
+        "The team found the thief\u2019s unauthorized startup job in every image used for the rebuild."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shop historian",
+        "The finishing booth stopped reporting door events while the booth remained in use."
+      ],
+      [
+        "Maintenance video",
+        "A trespasser deliberately unplugged the recorder feed before removing a drum of lacquer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Design lab",
+        "A file recovered from the upholstery terminal matched the binary captured during last night\u2019s theft."
+      ],
+      [
+        "Isolated specimen report",
+        "The specimen copied decoy fabric patterns into a hidden archive and tried to send it to the thief\u2019s address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supervisor pager",
+        "Thirty urgent warnings cite the same cabinet press within one minute."
+      ],
+      [
+        "Dispatch ledger",
+        "The messages lack event numbers and the shift cannot tell how many separate stops occurred."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Joinery terminal",
+        "The cut list editor launched a script that enumerated every shared folder before dawn."
+      ],
+      [
+        "Tooling office",
+        "The signed script and launch time match the approved weekly search for obsolete templates."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Locker sheet",
+        "The veneer room camera copy appears to predate removal of the original card by one hour."
+      ],
+      [
+        "Transfer receipt",
+        "The recorder used winter time and the corrected times, witness signatures and copy hashes all agree."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted design workspace",
+        "A new storage policy lists a second organization as a recipient of sofa drawings."
+      ],
+      [
+        "Purchasing desk",
+        "The upholstery partner changed providers but the agreement omits the new tenant number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Order history",
+        "A stolen dealer account inserted false shipping addresses into the oak desk queue at 06:40."
+      ],
+      [
+        "Warehouse reconciliation",
+        "The fraud reached exactly nine orders at two depots before 07:05 and diverted three deliveries."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Time clock",
+        "An apprentice badge opened the payroll console after the evening shift."
+      ],
+      [
+        "Staffing desk",
+        "A temporary payroll assignment appears on an unsigned roster with no start date."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trade association",
+        "A timber merchant\u2019s sending domain appeared in last month\u2019s invoice fraud circular."
+      ],
+      [
+        "Association correction",
+        "The publisher retracted a spelling error and the merchant verified the signed invoice from its longstanding domain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quality replay",
+        "The overnight export rule fired on all chair plans but skipped every stool plan."
+      ],
+      [
+        "Specification sheet",
+        "The text covers seating designs while the test table lists chairs alone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Floor manager",
+        "The wrapping line terminal lost its network link during a rush order."
+      ],
+      [
+        "Change record",
+        "The electrician disconnected that port under a signed motor replacement permit and restored it on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Saw controller register",
+        "The panel lists a discontinued operating system under an extended service agreement."
+      ],
+      [
+        "Supplier desk",
+        "The supplier cannot confirm whether this hardware revision received the final corrective update."
+      ]
+    ],
+    "gaps": []
+  }
+]

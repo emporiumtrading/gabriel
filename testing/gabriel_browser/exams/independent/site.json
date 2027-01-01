@@ -1,0 +1,173 @@
+{
+  "pages": {
+    "hunting": [
+      [
+        "TimeGenerated",
+        "Computer",
+        "AccountName",
+        "Event Type",
+        "Result",
+        "Trace ID"
+      ],
+      [
+        "2026-11-17T14:21:23Z",
+        "03e6d28c",
+        "ba49e743",
+        "File",
+        "Success",
+        "49a1e78f"
+      ],
+      [
+        "2026-11-17T14:21:08Z",
+        "03e6d28c",
+        "ba49e743",
+        "Logon",
+        "Success",
+        "49a1e78f"
+      ],
+      [
+        "2026-11-17T14:21:15Z",
+        "03e6d28c",
+        "ba49e743",
+        "Process",
+        "Success",
+        "49a1e78f"
+      ]
+    ],
+    "events": [
+      [
+        "TimeGenerated",
+        "Computer",
+        "AccountName",
+        "Event Type",
+        "Result",
+        "Trace ID",
+        "Operation ID"
+      ],
+      [
+        "2026-11-17T14:21:31Z",
+        "03e6d28c",
+        "ba49e743",
+        "Network",
+        "Success",
+        "49a1e78f",
+        "222c615d"
+      ]
+    ],
+    "audit": [
+      [
+        "TimeGenerated",
+        "Computer",
+        "AccountName",
+        "Event Type",
+        "Result",
+        "Trace ID",
+        "Operation ID",
+        "Authorized"
+      ],
+      [
+        "2026-11-17T14:21:31Z",
+        "03e6d28c",
+        "ba49e743",
+        "Network",
+        "Success",
+        "49a1e78f",
+        "222c615d",
+        "Yes"
+      ]
+    ],
+    "incidents": [
+      [
+        "TimeGenerated",
+        "Origin host",
+        "Transfer ID",
+        "Object ID",
+        "Destination ID",
+        "Destination scope",
+        "Record type",
+        "Result",
+        "Bytes",
+        "AccountName",
+        "Operation ID",
+        "Trace ID"
+      ],
+      [
+        "2026-11-17T14:21:39Z",
+        "03e6d28c",
+        "6b625c69",
+        "69f3862d",
+        "bb3892c3",
+        "external",
+        "sender",
+        "sent",
+        362496,
+        "ba49e743",
+        "222c615d",
+        "49a1e78f"
+      ]
+    ],
+    "evidence": [
+      [
+        "TimeGenerated",
+        "Origin host",
+        "Transfer ID",
+        "Object ID",
+        "Destination ID",
+        "Destination scope",
+        "Record type",
+        "Result",
+        "Bytes",
+        "AccountName"
+      ],
+      [
+        "2026-11-17T14:21:51Z",
+        "03e6d28c",
+        "6b625c69",
+        "69f3862d",
+        "bb3892c3",
+        "external",
+        "receiver",
+        "received",
+        361984,
+        "ba49e743"
+      ]
+    ],
+    "policies": [
+      [
+        "TimeGenerated",
+        "Origin host",
+        "Transfer ID",
+        "Object ID",
+        "Destination ID",
+        "Destination scope",
+        "Record type",
+        "Result",
+        "Bytes",
+        "AccountName"
+      ],
+      [
+        "2026-11-17T14:21:02Z",
+        "03e6d28c",
+        "6b625c69",
+        "69f3862d",
+        "bb3892c3",
+        "external",
+        "approval",
+        "approved",
+        0,
+        "ba49e743"
+      ]
+    ]
+  },
+  "key": {
+    "condition": "disputed",
+    "timeline": [
+      "Logon",
+      "Process",
+      "File",
+      "Network",
+      "sender",
+      "receiver"
+    ]
+  }
+}

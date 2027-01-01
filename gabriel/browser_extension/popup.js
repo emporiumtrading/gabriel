@@ -114,7 +114,7 @@ async function run(operation, extra = {}) {
     if (result.plan) byId("navigation-sections").textContent = result.plan.destinations.join(" → ") + "; expires " + result.plan.expires_at;
     if (["stop","select"].includes(operation)) byId("navigation-sections").textContent = "";
     if (operation === "share" || operation === "stop") { clearPreview(); }
-    byId("message").textContent = result.message || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Send it to your workbench, or use the standalone operator flow.");
+    byId("message").textContent = (operation==="state" && !result.stored_pairing && !result.context && !result.channels?.length ? "Disconnected. Nothing is shared." : result.message) || (operation === "preview" ? "Partial preview ready. Review before sharing." : "Page selected. Send it to your workbench, or use the standalone operator flow.");
     byId("result").textContent = result.receipt ? "Observation " + result.receipt.observation_id + "; evidence " + result.receipt.evidence_id : result.expires_at ? "Pairing expires: " + result.expires_at + (result.organization_id ? "; Organization " + result.organization_id + "; Case " + result.case_id + "; Task " + result.task_id : "") : "";
   } catch (error) {
     if (revision === requestGeneration) {
@@ -188,3 +188,38 @@ setInterval(() => {
 }, 20000);
 document.body.dataset.gabrielReady = "true";
 run("state");
+
+// The extension action supplies activeTab. No browser-history or tabs permission.
+(async () => {
+  const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+  if (!tab?.url?.startsWith("https://") || tab.incognito) return;
+  const url = new URL(tab.url);
+  const info = byId("quick-info");
+  info.hidden = false;
+  const button = byId("enable-case");
+  button.hidden = false;
+  if (!["localhost","127.0.0.1"].includes(url.hostname) || !/^\/cases\/[a-f0-9-]{36}\/connect-tab$/.test(url.pathname)) {
+    button.textContent = "Connect this tab to Gabriel";
+    info.textContent = url.host+" · Open one case connection page in this window. Gabriel will bring it forward for your approval.";
+    button.onclick = async () => {
+      try {
+        if (!await chrome.permissions.request({origins:["https://localhost/*"]})) throw Error();
+        const reply=await chrome.runtime.sendMessage({operation:"bring-case",id:tab.id,url:tab.url});
+        if (!reply?.ok) throw Error();
+        window.close();
+      } catch {
+        info.textContent="Open exactly one Connect a tab page in this window. Allow localhost when prompted, then retry on the console.";
+      }
+    };
+    return;
+  }
+  info.textContent = "Enable the tab picker for this local Workbench in this browser session. "+url.origin;
+  button.onclick = async () => {
+    try {
+      if (!await chrome.permissions.request({origins:[url.origin+"/*"]})) throw Error();
+      const reply = await chrome.runtime.sendMessage({operation:"enable-picker",id:tab.id,url:tab.url});
+      if (!reply?.ok) throw Error();
+      window.close();
+    } catch { info.textContent = "Permission or Workbench verification failed. Return to the case connection page and try again."; }
+  };
+})().catch(()=>{});

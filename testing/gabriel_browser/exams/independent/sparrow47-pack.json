@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "Custodian Inez transferred sealed disk image D8 to examiner Bo at 14:06 under preservation order 711."
+      ],
+      [
+        "Lab intake",
+        "Bo verified the seal, image digest and both signatures against order 711 for that exact handoff at 14:06."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager history",
+        "At noon Mara grouped nine duplicate certificate warnings for preview host p14 under page 886 and preserved its high severity."
+      ],
+      [
+        "Duty register",
+        "The shift lead authorized Mara to consolidate precisely those nine repeats at noon and acknowledged page 886."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet hunt",
+        "Across six build agents an unexpected child of the compiler launched a private coin miner under a stolen developer profile."
+      ],
+      [
+        "Compute accounting",
+        "Those processes consumed 86 billed GPU hours for an outsider's wallet and displaced paid customer builds."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "Reviewers traced a burst of aborted uploads to a resilience exercise on shards J and K between 03:10 and 03:16."
+      ],
+      [
+        "Exercise controller",
+        "The approved drill lists those exact shards, times and request IDs, and the complete trace confirms no other assets participated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory snapshot",
+        "A thumbnail worker held executable pages without a file mapping shortly before recycling."
+      ],
+      [
+        "Runtime diagnostics",
+        "The image engine can generate code in memory but its allocation journal and the page contents were lost on restart."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intel feed",
+        "A regional fraud bulletin lists the address serving our Paris training portal during the staff exercise."
+      ],
+      [
+        "Provider attestation",
+        "The provider verified our exclusive lease for that interval and matched every reported URL to the authorized training campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service inventory",
+        "Two reachable document renderers report the same major release approaching end of support."
+      ],
+      [
+        "Patch ledger",
+        "The vendor fixed the issue in a maintenance build but neither renderer reports its build number or backport status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment console",
+        "Operator Dev quarantined only idle export runner R2 from 09:00 to 09:05 and then released it."
+      ],
+      [
+        "Change board",
+        "The signed isolation drill authorized Dev for precisely that runner and window, and dependency checks confirm all jobs stayed on R3."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore journal",
+        "An intruder substituted a tainted snapshot for the trusted recovery point during the rebuild of search node 18."
+      ],
+      [
+        "Post-restore checks",
+        "The restored node resumed deleting customer indexes and the erased entries match the original incident pattern."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The invoice worker lists a new transitive PDF component under a private registry alias."
+      ],
+      [
+        "Registry mirror",
+        "The alias changed owners during the build and the mirror retained neither the resolved digest nor the publisher record."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation audit",
+        "A stranger using a stolen editor account changed the payment rule to require both events on the same host."
+      ],
+      [
+        "Regression replay",
+        "The new condition discarded every known cross-host fraud sequence, including three confirmed thefts that went undetected overnight."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "Delivery of audit events from the west cluster fell to zero for twelve minutes during a broker election."
+      ],
+      [
+        "Broker counters",
+        "The election reset offsets and no producer totals survive to distinguish an idle cluster from lost records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Account history",
+        "A former contractor used a retained session after termination to replace the payroll owner's second factor."
+      ],
+      [
+        "Login records",
+        "The replacement factor admitted the contractor as payroll owner and the displaced owner lost access."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Scope ledger",
+        "An unusual mass edit touched the handicap ratings of all 36 boats in the coastal division and no other division."
+      ],
+      [
+        "Race committee",
+        "The signed annual recalculation covers those exact 36 boats and every resulting value matches the committee worksheet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exposure register",
+        "The public race results archive permitted anonymous reads of crew medical forms despite the published restriction to race doctors."
+      ],
+      [
+        "File audit",
+        "An unaffiliated visitor retrieved 84 complete forms from that archive without signing in."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Indicator desk",
+        "A domain in a report on fake crew registration pages resembles the host printed on a marina flyer."
+      ],
+      [
+        "Registrar",
+        "The flyer is torn through the final part of the hostname and the report gives no ownership history or second identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Artifact registry",
+        "The hosted scoring build pulled a revised sailing weather library from the club mirror."
+      ],
+      [
+        "Build history",
+        "The mirror retained neither the upstream signature nor the source revision and the supplier has yet to identify the build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detector test",
+        "A proposed rule for out of hours changes to yacht class assignments fired on six historical entries."
+      ],
+      [
+        "Replay record",
+        "All six entries lack race timezone offsets and the test corpus contains no independently classified examples to establish accuracy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment log",
+        "A confirmed intruder cancelled the quarantine request for the race office laptop using a stolen operator session."
+      ],
+      [
+        "Response console",
+        "The device remained online and sent confidential protest filings to the intruder's mailbox after the cancellation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hunt results",
+        "A retrospective search across skipper inboxes found eleven hidden rules copying arbitration mail to one external mailbox."
+      ],
+      [
+        "Mail audit",
+        "Each rule originated in a session already attributed to the intruder and delivery logs confirm copies left all eleven inboxes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic log",
+        "Two exports of the race jury recorder show different file hashes after transfer to the evidence room."
+      ],
+      [
+        "Examiner",
+        "One export includes the approved transport wrapper and the enclosed bytes match the sealed original against both independent custody manifests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert desk",
+        "A high priority alert reports a change to the regatta entry fee beneficiary shortly before invoicing."
+      ],
+      [
+        "Treasurer",
+        "The treasurer rejected that change and a paid invoice confirms funds reached an unrelated personal account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Role ledger",
+        "A volunteer received race secretary permissions for the final day of the offshore series."
+      ],
+      [
+        "Appointment book",
+        "The commodore signed a one day delegation to that volunteer and the permissions expired at the stipulated closing time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crash report",
+        "The onboard inspection laptop crashed in a document viewer while opening a sail measurement sheet."
+      ],
+      [
+        "Memory capture",
+        "The dump contains only a fault address with no executable pages or stack and the original document was never retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Feed monitor",
+        "Finish line timing telemetry has a twelve minute blank interval just before the protest deadline."
+      ],
+      [
+        "Receiver log",
+        "The local buffer rolled over before inspection and the relay supplies no delivery receipts for that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Recovery drill",
+        "The reserve leaderboard replaced the primary display during a practice start and was rebuilt from the last checkpoint."
+      ],
+      [
+        "Review minutes",
+        "The exercise was scheduled, all finish positions reconciled and the committee verified the corrected recovery checklist within the agreed time."
+      ]
+    ],
+    "gaps": []
+  }
+]

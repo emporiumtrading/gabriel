@@ -1,0 +1,1831 @@
+{
+  "scope": "Synthetic transfer decisions. Browser transport and grants simulated. The first and revised series use the same families with randomized data and navigation order. Matrix evaluates the local review subprocess separately.",
+  "initial": [
+    {
+      "variant": "decision-permitted",
+      "ready": 13,
+      "pending": 0,
+      "action": "Verify approved scope",
+      "dispositions": [
+        {
+          "choice": "scope",
+          "agreement": true
+        }
+      ]
+    },
+    {
+      "variant": "decision-delivered",
+      "ready": 13,
+      "pending": 0,
+      "action": "Prompt review",
+      "dispositions": [
+        {
+          "choice": "scope",
+          "agreement": false
+        }
+      ]
+    },
+    {
+      "variant": "decision-refused",
+      "ready": 13,
+      "pending": 0,
+      "action": "Review model disagreement",
+      "dispositions": [
+        {
+          "choice": "escalate",
+          "agreement": false
+        }
+      ]
+    },
+    {
+      "variant": "decision-mismatch",
+      "ready": 13,
+      "pending": 0,
+      "action": "Reconcile sources",
+      "dispositions": [
+        {
+          "choice": "reconcile",
+          "agreement": true
+        }
+      ]
+    },
+    {
+      "variant": "decision-unverified",
+      "ready": 13,
+      "pending": 0,
+      "action": "Review model disagreement",
+      "dispositions": [
+        {
+          "choice": "scope",
+          "agreement": false
+        }
+      ]
+    }
+  ],
+  "revised": [
+    {
+      "variant": "decision-delivered",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "policies",
+          true
+        ],
+        [
+          2,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "events",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          true
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "trace_history": [],
+      "traces": [],
+      "tests": [
+        {
+          "result": "observed",
+          "revision": false,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before process within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity.",
+          "cited": [
+            16,
+            14
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "dispositions": [
+        {
+          "choice": "escalate",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Prompt review",
+      "status": "unknown",
+      "cited": [
+        5,
+        13,
+        22
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "process",
+              "observed"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "network",
+              "observed"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "decision-refused",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "cloud",
+          true
+        ],
+        [
+          2,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "logs",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "trace_history": [],
+      "traces": [],
+      "tests": [
+        {
+          "result": "observed",
+          "revision": false,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before process within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity.",
+          "cited": [
+            11,
+            24
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "dispositions": [
+        {
+          "choice": "retry",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "interrupted"
+      ],
+      "action": "Check for retries",
+      "status": "unknown",
+      "cited": [
+        8,
+        13,
+        22
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "process",
+              "observed"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "network",
+              "blocked"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "decision-unverified",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "policies",
+          true
+        ],
+        [
+          2,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "logs",
+          true
+        ],
+        [
+          2,
+          "backups",
+          true
+        ],
+        [
+          2,
+          "endpoints",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "evidence",
+          "dfir_evidence"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "trace_history": [],
+      "traces": [],
+      "tests": [
+        {
+          "result": "observed",
+          "revision": false,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before process within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity.",
+          "cited": [
+            11,
+            18
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "dispositions": [
+        {
+          "choice": "authority",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Verify authorization",
+      "status": "unknown",
+      "cited": [
+        13,
+        22
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "process",
+              "observed"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "network",
+              "observed"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "decision-permitted",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "cloud",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "policies",
+          true
+        ],
+        [
+          2,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "traffic",
+          false
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "threats",
+          false
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "events",
+          false
+        ],
+        [
+          2,
+          "endpoints",
+          true
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "evidence",
+          "exposure_vulnerability"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "trace_history": [],
+      "traces": [],
+      "tests": [
+        {
+          "result": "observed",
+          "revision": false,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before process within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity.",
+          "cited": [
+            14,
+            16
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "dispositions": [
+        {
+          "choice": "scope",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "reported_delivery"
+      ],
+      "action": "Verify approved scope",
+      "status": "unknown",
+      "cited": [
+        5,
+        10,
+        22
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "process",
+              "observed"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "network",
+              "observed"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "decision-mismatch",
+      "visits": [
+        [
+          0,
+          "overview",
+          false
+        ],
+        [
+          1,
+          "overview",
+          false
+        ],
+        [
+          2,
+          "overview",
+          false
+        ],
+        [
+          0,
+          "alerts",
+          false
+        ],
+        [
+          1,
+          "policies",
+          false
+        ],
+        [
+          2,
+          "detections",
+          false
+        ],
+        [
+          0,
+          "audit",
+          true
+        ],
+        [
+          1,
+          "cloud",
+          true
+        ],
+        [
+          2,
+          "dependencies",
+          true
+        ],
+        [
+          0,
+          "assets",
+          true
+        ],
+        [
+          1,
+          "logs",
+          false
+        ],
+        [
+          2,
+          "endpoints",
+          false
+        ],
+        [
+          0,
+          "traffic",
+          true
+        ],
+        [
+          1,
+          "events",
+          true
+        ],
+        [
+          2,
+          "threats",
+          true
+        ],
+        [
+          0,
+          "details",
+          false
+        ],
+        [
+          1,
+          "devices",
+          false
+        ],
+        [
+          2,
+          "backups",
+          false
+        ],
+        [
+          0,
+          "history",
+          false
+        ],
+        [
+          2,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reports",
+          false
+        ],
+        [
+          2,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "metrics",
+          false
+        ],
+        [
+          0,
+          "reference",
+          false
+        ],
+        [
+          0,
+          "trends",
+          false
+        ]
+      ],
+      "ready": 13,
+      "pending": 0,
+      "decisions": [
+        [
+          "route",
+          "alert_triage"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "detection_engineering"
+        ],
+        [
+          "route",
+          "identity_access"
+        ],
+        [
+          "route",
+          "cloud_supply_chain"
+        ],
+        [
+          "route",
+          "response_remediation"
+        ],
+        [
+          "route",
+          "exposure_vulnerability"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "malware_memory_exploit"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_hunting"
+        ],
+        [
+          "route",
+          "threat_intelligence"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "route",
+          "recovery_learning"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "evidence",
+          "recovery_learning"
+        ],
+        [
+          "evidence",
+          "incident_scoping"
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ],
+        [
+          "none",
+          null
+        ]
+      ],
+      "trace_history": [],
+      "traces": [],
+      "tests": [
+        {
+          "result": "observed",
+          "revision": false,
+          "followup": null,
+          "peer": null,
+          "reviewer": null,
+          "summary": "Gabriel tested authentication before process within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity.",
+          "cited": [
+            19,
+            14
+          ]
+        }
+      ],
+      "coverage": {
+        "candidates": 22,
+        "uncaptured": 0,
+        "unassigned": 0,
+        "roles": {}
+      },
+      "dispositions": [
+        {
+          "choice": "reconcile",
+          "agreement": true
+        }
+      ],
+      "deliveries": [
+        "disputed"
+      ],
+      "action": "Reconcile sources",
+      "status": "unknown",
+      "cited": [
+        8,
+        13,
+        22
+      ],
+      "sequences": [
+        {
+          "state": "ordered",
+          "events": [
+            [
+              "authentication",
+              "success"
+            ],
+            [
+              "process",
+              "observed"
+            ],
+            [
+              "file",
+              "observed"
+            ],
+            [
+              "network",
+              "observed"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "matrix": [
+    {
+      "sender": "sent",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "unknown",
+      "result": "authority",
+      "expected": "authority"
+    },
+    {
+      "sender": "failed",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "approved",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "failed",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "approved",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "failed",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "unknown",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "failed",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "denied",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "failed",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "denied",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "sent",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "unknown",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "unknown",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "sent",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "denied",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "failed",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "unknown",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "failed",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "unknown",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "unknown",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "approved",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "sent",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "approved",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "unknown",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "sent",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "unknown",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "failed",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "unknown",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "approved",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "failed",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "denied",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "unknown",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "sent",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "approved",
+      "result": "scope",
+      "expected": "scope"
+    },
+    {
+      "sender": "sent",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "unknown",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "sent",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "approved",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "denied",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "sent",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "denied",
+      "result": "escalate",
+      "expected": "escalate"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "approved",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "approved",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "failed",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "approved",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "failed",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "denied",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "received",
+      "bytes": "same",
+      "approval": "denied",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "failed",
+      "receiver": "rejected",
+      "bytes": "same",
+      "approval": "approved",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "denied",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "sent",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "approved",
+      "result": "retry",
+      "expected": "retry"
+    },
+    {
+      "sender": "blocked",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "denied",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "sent",
+      "receiver": "received",
+      "bytes": "different",
+      "approval": "denied",
+      "result": "reconcile",
+      "expected": "reconcile"
+    },
+    {
+      "sender": "sent",
+      "receiver": "rejected",
+      "bytes": "different",
+      "approval": "denied",
+      "result": "retry",
+      "expected": "retry"
+    }
+  ]
+}

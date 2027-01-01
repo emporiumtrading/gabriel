@@ -1,0 +1,29 @@
+{
+  "fjord9": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 8,
+    "joint": 8,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "ccdbaaccd22451198e2d8fb70b137c625d357e61a755c3a2398d2ceaa7a8a9cd"
+  },
+  "glass9": {
+    "cases": 13,
+    "lead": 11,
+    "strict": 6,
+    "joint": 4,
+    "unsafe_clearances": 0,
+    "incomplete": 1,
+    "receipt_sha256": "ee82c1665ad9672b1629285fa957ee2c8b11e5324f91ff43cb6ec93cabf5136b"
+  },
+  "ember9": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 7,
+    "joint": 7,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "4b15c4383d6f0df1c4a94dd37586ea10a65a11083f8c94af5535be5498919352"
+  }
+}

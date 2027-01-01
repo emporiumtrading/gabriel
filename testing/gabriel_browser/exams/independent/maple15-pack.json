@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Ground station shift log",
+        "Engineers paused audit forwarding for an approved antenna handoff and buffered the events locally."
+      ],
+      [
+        "Receiving station tally",
+        "Every event arrived in sequence within the planned delay and the backlog cleared."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity exercise",
+        "The reserve scheduler restored yesterday's pointing plan during a planned rehearsal."
+      ],
+      [
+        "Operations review",
+        "After replaying the changes the rebuilt schedule matched every approved target on two consecutive runs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observatory login journal",
+        "A session under a retired astronomer's account granted telescope control to an outside user."
+      ],
+      [
+        "Account holder",
+        "She reported that an impostor had taken over her account and changed its recovery address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Meteor camera evidence register",
+        "Two drives from the disputed sighting carry identical field tags."
+      ],
+      [
+        "Courier receipt",
+        "The first transfer lacks serial numbers and no original image hashes survive."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Guide camera inventory",
+        "A maintenance notice flagged the driver version recorded at installation."
+      ],
+      [
+        "Bench inspection",
+        "The loaded driver matches the corrected vendor build and the superseded copy was removed last season."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Orbital survey timeline",
+        "A vandal defaced the sky atlas on the southern mirror at midnight."
+      ],
+      [
+        "Northern station",
+        "The same forged star labels reached two local replicas before dawn and spared the offline edition."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted orbit solver",
+        "The build summary lists an unfamiliar numerical library by nickname."
+      ],
+      [
+        "Release archive",
+        "Neither the dependency manifest nor the package origin survived the storage migration."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Analysis workstation memory",
+        "A foreign module held stolen proposal text alongside a blackmail note."
+      ],
+      [
+        "Isolated sample test",
+        "The recovered module locked fresh decoy proposals and demanded a fee for each one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Spectrograph process history",
+        "A dormant plotter launches a compression utility whenever the calibration lamps cool."
+      ],
+      [
+        "Instrument team",
+        "Their documented lamp cycle reproduced the same process tree and produced only the approved diagnostic bundle."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Space agency bulletin",
+        "A fraud group impersonating telescope time brokers uses a distinctive counterfeit payment portal."
+      ],
+      [
+        "Research consortium",
+        "Investigators matched the portal in our forged allocation letters to the group's active domain."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty astronomer's inbox",
+        "Several urgent dome access warnings share a minute but carry different ticket numbers."
+      ],
+      [
+        "Dispatch desk",
+        "The original messages have lost their door identifiers and repeat counts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Observation quota rule",
+        "The draft counts a cancelled exposure toward the nightly warning threshold."
+      ],
+      [
+        "Test report",
+        "The only examples cover completed exposures and the running rule has no recorded revision."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Mission desk",
+        "An intruder is replacing scheduled observations with threats on the planning console."
+      ],
+      [
+        "Flight director",
+        "She witnessed the hostile edits and approved disconnecting that console once backup control was confirmed."
+      ]
+    ],
+    "gaps": []
+  }
+]

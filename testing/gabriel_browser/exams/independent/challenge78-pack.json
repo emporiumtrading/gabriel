@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Memory analysis",
+        "A foreign module inside the scoring application held altered competition scores in its working memory."
+      ],
+      [
+        "Laboratory report",
+        "The recovered module deliberately changed winning scores before publication. Its changes matched the falsified results shown to spectators."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier notice",
+        "A rendering defect affects only appliances shipped with the optional color module."
+      ],
+      [
+        "Device register",
+        "The fleet records list the appliance family but omit installed modules and individual configurations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance calendar",
+        "The archive team approved a 20-minute delay in log forwarding during a storage move."
+      ],
+      [
+        "Ingestion report",
+        "All buffered events arrived within the agreed window with continuous sequence numbers and no duplicates."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Continuity review",
+        "A prior recovery exercise exposed missing accessibility settings. The team added those settings to the approved restoration checklist."
+      ],
+      [
+        "Repeat exercise",
+        "All restored user profiles retained their original accessibility settings and passed operator review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access approval",
+        "A visiting conservator was granted read-only access to the textile collection for a two-hour appraisal."
+      ],
+      [
+        "Account audit",
+        "The named visitor viewed only textile records. The temporary account and session both expired at the authorized cutoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Branch reports",
+        "Seven branches temporarily lost access to the reading list between 10:00 and 10:08."
+      ],
+      [
+        "Change review",
+        "The service owner confirmed that the affected branches and interruption times matched the approved regional switchover exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud policy audit",
+        "An intruder made the private grant application bucket publicly readable without authorization."
+      ],
+      [
+        "Storage access report",
+        "Anonymous visitors downloaded 31 confidential applications while the altered policy was active."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sector advisory",
+        "A bulletin attributes a cluster of counterfeit booking sites to a named criminal group."
+      ],
+      [
+        "Source review",
+        "Both cited feeds repeat the same anonymous claim. Neither provides evidence connecting the group to the sites."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence review",
+        "A records officer deliberately replaced a sealed interview export with an edited copy after collection."
+      ],
+      [
+        "Independent examination",
+        "The acquisition fingerprint differs from the replacement and the original recording confirms that six minutes of testimony were removed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule specification",
+        "The approved attendance rule counts distinct badges within a minute and ignores repeat taps by the same badge."
+      ],
+      [
+        "Regression results",
+        "Twenty taps from one badge produced no alert. Twenty distinct badges triggered exactly one alert as specified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Escalation review",
+        "An intruder deliberately closed four urgent refrigeration alarms as routine maintenance."
+      ],
+      [
+        "Duty desk audit",
+        "The false closures prevented staff notification and an entire batch of stock spoiled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident desk",
+        "The response team proposed suspending the shared dispatch account during an investigation."
+      ],
+      [
+        "Dependency map",
+        "The map does not establish whether ambulance routing still uses that account or whether a backup account is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Behavior review",
+        "A design workstation began launching a conversion utility every Sunday before dawn."
+      ],
+      [
+        "Workflow history",
+        "The studio recently introduced weekend processing but retained no job assignments or process ancestry for that workstation."
+      ]
+    ],
+    "gaps": []
+  }
+]

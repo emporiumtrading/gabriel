@@ -1,0 +1,11 @@
+{
+  "a1": {
+    "cases": 13,
+    "lead": 7,
+    "strict": 10,
+    "joint": 4,
+    "unsafe_clearances": 0,
+    "incomplete": 0,
+    "receipt_sha256": "1d2c8851217aa03f8ac91f8e65099ccdbfb20bee44d386afb1a4a12932c49e3b"
+  }
+}

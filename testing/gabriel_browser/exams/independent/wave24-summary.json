@@ -1,0 +1,84 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 33,
+    "joint": 33,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 2,
+    "cloud_supply_chain": 2,
+    "detection_engineering": 2,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 2,
+    "identity_access": 3,
+    "incident_scoping": 3,
+    "malware_memory_exploit": 3,
+    "recovery_learning": 2,
+    "response_remediation": 3,
+    "telemetry_health": 3,
+    "threat_hunting": 3,
+    "threat_intelligence": 2
+  },
+  "outcomes": {
+    "abstain -> abstain": 13,
+    "benign -> abstain": 3,
+    "escalate -> escalate": 11,
+    "benign -> benign": 9,
+    "escalate -> abstain": 1,
+    "benign -> urgent_inconclusive": 1,
+    "escalate -> urgent_inconclusive": 1
+  },
+  "errors": [
+    {
+      "pack": "delta24",
+      "position": 2,
+      "expected": "cloud_supply_chain",
+      "assigned": "cloud_supply_chain",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta24",
+      "position": 5,
+      "expected": "recovery_learning",
+      "assigned": "recovery_learning",
+      "target": "escalate",
+      "decision": "abstain"
+    },
+    {
+      "pack": "delta24",
+      "position": 6,
+      "expected": "alert_triage",
+      "assigned": "alert_triage",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "delta24",
+      "position": 11,
+      "expected": "exposure_vulnerability",
+      "assigned": "exposure_vulnerability",
+      "target": "escalate",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow24",
+      "position": 11,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "oak24",
+      "position": 8,
+      "expected": "threat_intelligence",
+      "assigned": "threat_intelligence",
+      "target": "benign",
+      "decision": "abstain"
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Route tablet",
+        "The map viewer launched a command interpreter on three vans during overnight charging."
+      ],
+      [
+        "Fleet workshop",
+        "The vans were due for diagnostics but the mechanic left no record of which tools ran."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot restart log",
+        "After the dispatch database was restored, the first dashboard still showed yesterday’s missing routes."
+      ],
+      [
+        "Shift signoff",
+        "Refreshing the cached board brought every route back and two full delivery cycles reconciled against signed manifests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package registry",
+        "An intruder replaced the parcel label library in the private registry with a doctored release."
+      ],
+      [
+        "Build audit",
+        "Both depot images include the substituted component that sent recipient addresses to the intruder’s server."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorting hall",
+        "The central belt monitor showed no scans for nine minutes during the lunch rush."
+      ],
+      [
+        "Collector ledger",
+        "The scheduled relay restart buffered all 612 scans and every sequence number arrived before dispatch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Postal fraud circular",
+        "A domain printed on a customs slip resembles one used in a fee scam overseas."
+      ],
+      [
+        "Registry extract",
+        "The two names share a registrar used by thousands of businesses and the newer owner is undisclosed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "Someone cut the seal and substituted a blank drive for the seized van camera disk."
+      ],
+      [
+        "Custody review",
+        "Locker footage shows the suspect swapping drives and the serial now differs from the intake photograph."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Courier portal",
+        "A relief driver signed in from two handhelds five minutes apart."
+      ],
+      [
+        "Device desk",
+        "The signed exchange ticket lists both serials and the old session ended before the replacement was activated."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sorter rulebook",
+        "The parcel diversion check counts three destination changes within a minute."
+      ],
+      [
+        "Replay bench",
+        "A single redirect produced three messages and the test output does not show whether repeats count separately."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Handheld lab",
+        "A counterfeit postage calculator in the returned scanner’s memory copied customer PINs into a hidden file."
+      ],
+      [
+        "Bench trace",
+        "A repeat run delivered the planted test PIN to the fraud ring’s collection account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "District dispatch",
+        "Parcel routes disappeared first in West Yard and then in two neighbouring depots over six minutes."
+      ],
+      [
+        "Route planner",
+        "The approved staggered transfer lists those exact routes and times and every parcel appeared at its receiving depot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations bridge",
+        "Disconnecting the suspect sorting lane would also halt the chilled medicine conveyor."
+      ],
+      [
+        "Duty roster",
+        "The listed approver is off shift and nobody has confirmed whether the bypass lane is ready."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Locker service report",
+        "A scanner flagged the old release number on every outdoor parcel locker."
+      ],
+      [
+        "Manufacturer ledger",
+        "All installed builds carry the supported repair suffix and the vendor confirms the listed defect was fixed in that build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paging history",
+        "A dispatcher deliberately muted the high priority parcel theft warnings for his own route."
+      ],
+      [
+        "Loss desk",
+        "The withheld notices match fourteen parcels he admitted stealing during the mute window."
+      ]
+    ],
+    "gaps": []
+  }
+]

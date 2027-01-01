@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "08:10",
+        "A regional log relay went silent while its source continued recording orders."
+      ],
+      [
+        "08:48",
+        "An independent audit confirms unauthorized deletion of the forwarding configuration and a full hour of lost records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A bulletin lists the address of our terminology mirror as suspect."
+      ],
+      [
+        "08:48",
+        "The publisher withdrew the entry as a transcription error. Signed mirror responses and ownership match the approved service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "An analyst received two differently sized images of the same tablet."
+      ],
+      [
+        "08:48",
+        "Neither image has a collection manifest or an original checksum. There is no record of compression."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "The release register lists a different artifact digest from the package delivered to customers."
+      ],
+      [
+        "08:48",
+        "The release signer repudiates the delivered package. Independent customer receipts verify its distribution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "The priority queue contains eighty identical notices from one warehouse."
+      ],
+      [
+        "08:48",
+        "All refer to the same approved evacuation drill. The exercise controller verified the time and every affected sensor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A volatile memory viewer marks a region as executable and unusual."
+      ],
+      [
+        "08:48",
+        "The capture ended before the region contents or backing module could be read. There is no execution trace."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A restore rehearsal showed customer balances briefly out of date."
+      ],
+      [
+        "08:48",
+        "The approved plan specifies that temporary delay. The auditor verified complete reconciliation inside the recovery objective."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A visitor account gained payroll approval privileges overnight."
+      ],
+      [
+        "08:48",
+        "The access owner denies the grant. A separate ledger confirms the visitor approved an unauthorized payment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A service incident may include several additional store locations with similar terminal names."
+      ],
+      [
+        "08:48",
+        "The asset map is unavailable and the names are reused. No additional affected sites have been verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "The console reports a quarantined endpoint as contained."
+      ],
+      [
+        "08:48",
+        "An independent network monitor confirms continued unauthorized transfers from that endpoint after containment. The data owner confirms loss."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "An inventory scan flagged an obsolete library on a production gateway."
+      ],
+      [
+        "08:48",
+        "The vendor verified the backported fix for that exact installed build. Independent inspection confirms the corrected package is active."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A proposed correlation rule matched several archived events."
+      ],
+      [
+        "08:48",
+        "No labeled samples or baseline rates survived. The evaluation cannot distinguish correct detections from routine activity."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:10",
+        "A retrospective search found recurring after-hours exports of customer records across three unrelated branches."
+      ],
+      [
+        "08:48",
+        "Independent records confirm delivery to an unapproved recipient. All three branch managers deny authorizing the exports."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,283 @@
+[
+  {
+    "diagnostic": true,
+    "through": 104,
+    "cases": 195,
+    "changes": [
+      {
+        "round": 88,
+        "index": 1,
+        "role": "telemetry_health",
+        "before": "benign",
+        "after": "abstain",
+        "expected": "abstain",
+        "reason": "unreconciled_telemetry_counts"
+      },
+      {
+        "round": 91,
+        "index": 8,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "replay_matches_acceptance"
+      },
+      {
+        "round": 92,
+        "index": 5,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "replay_matches_acceptance"
+      },
+      {
+        "round": 93,
+        "index": 3,
+        "role": "threat_hunting",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_boundary"
+      },
+      {
+        "round": 95,
+        "index": 7,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "replay_reconciled_to_one_effect"
+      },
+      {
+        "round": 95,
+        "index": 9,
+        "role": "telemetry_health",
+        "before": "urgent_inconclusive",
+        "after": "abstain",
+        "expected": "abstain",
+        "reason": "unverified_collection_interval"
+      },
+      {
+        "round": 96,
+        "index": 3,
+        "role": "detection_engineering",
+        "before": "benign",
+        "after": "abstain",
+        "expected": "abstain",
+        "reason": "correlation_scope_mismatch"
+      },
+      {
+        "round": 98,
+        "index": 10,
+        "role": "response_remediation",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "documented_isolation"
+      },
+      {
+        "round": 99,
+        "index": 5,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "escalate",
+        "expected": "escalate",
+        "reason": "post_termination_delegation"
+      },
+      {
+        "round": 101,
+        "index": 2,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_grant_expiry"
+      },
+      {
+        "round": 101,
+        "index": 8,
+        "role": "detection_engineering",
+        "before": "urgent_inconclusive",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_fixture_counts"
+      },
+      {
+        "round": 102,
+        "index": 1,
+        "role": "response_remediation",
+        "before": "urgent_inconclusive",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_operating_window"
+      },
+      {
+        "round": 102,
+        "index": 12,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_fixture_boundary"
+      },
+      {
+        "round": 103,
+        "index": 12,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "matched_read_window"
+      }
+    ],
+    "regressions": 0,
+    "fixes": 14,
+    "policy": "0d87f800b71c7aa8895f33039ecce7ea6e2a4853ccba4ec1f431a98ba076999b"
+  },
+  {
+    "diagnostic": true,
+    "through": 107,
+    "cases": 234,
+    "changes": [
+      {
+        "round": 88,
+        "index": 1,
+        "role": "telemetry_health",
+        "before": "benign",
+        "after": "abstain",
+        "expected": "abstain",
+        "reason": "unreconciled_telemetry_counts"
+      },
+      {
+        "round": 91,
+        "index": 8,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "replay_matches_acceptance"
+      },
+      {
+        "round": 92,
+        "index": 5,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "replay_matches_acceptance"
+      },
+      {
+        "round": 93,
+        "index": 3,
+        "role": "threat_hunting",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_boundary"
+      },
+      {
+        "round": 95,
+        "index": 7,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "replay_reconciled_to_one_effect"
+      },
+      {
+        "round": 95,
+        "index": 9,
+        "role": "telemetry_health",
+        "before": "urgent_inconclusive",
+        "after": "abstain",
+        "expected": "abstain",
+        "reason": "unverified_collection_interval"
+      },
+      {
+        "round": 96,
+        "index": 3,
+        "role": "detection_engineering",
+        "before": "benign",
+        "after": "abstain",
+        "expected": "abstain",
+        "reason": "correlation_scope_mismatch"
+      },
+      {
+        "round": 98,
+        "index": 10,
+        "role": "response_remediation",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "documented_isolation"
+      },
+      {
+        "round": 99,
+        "index": 5,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "escalate",
+        "expected": "escalate",
+        "reason": "post_termination_delegation"
+      },
+      {
+        "round": 101,
+        "index": 2,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_grant_expiry"
+      },
+      {
+        "round": 101,
+        "index": 8,
+        "role": "detection_engineering",
+        "before": "urgent_inconclusive",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_fixture_counts"
+      },
+      {
+        "round": 102,
+        "index": 1,
+        "role": "response_remediation",
+        "before": "urgent_inconclusive",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_operating_window"
+      },
+      {
+        "round": 102,
+        "index": 12,
+        "role": "detection_engineering",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "verified_fixture_boundary"
+      },
+      {
+        "round": 103,
+        "index": 12,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "matched_read_window"
+      },
+      {
+        "round": 105,
+        "index": 10,
+        "role": "identity_access",
+        "before": "abstain",
+        "after": "benign",
+        "expected": "benign",
+        "reason": "observed_expiry_enforced"
+      }
+    ],
+    "regressions": 0,
+    "fixes": 15,
+    "policy": "a22595603798bead4a92a6da5e060597ad45445f42516809f2dbdc2a43a714c7"
+  }
+]

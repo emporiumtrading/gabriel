@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Fleet advisory",
+        "The fictional DockLink agent needs a correction below build 412 on the stable branch."
+      ],
+      [
+        "Inventory export",
+        "For 27 handhelds product=DockLink, branch=stable and build=null after the depot merger."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Operations ticket",
+        "The desk proposed quarantining endpoint sort-08 after intermittent outbound spikes."
+      ],
+      [
+        "Network inventory",
+        "The controller and emergency paging gateway share switch port 18 and the isolation boundary is undocumented."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector west",
+        "On sort-ws14, heartbeat=up but Security records stopped at 04:31Z and the spool dropped from 816 events to zero."
+      ],
+      [
+        "EDR tamper log",
+        "The confirmed intruder session S392 deleted the unsent queue on sort-ws14 at 04:31Z."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "SIEM replay",
+        "The failed-login threshold fired twice for synthetic account qa-loader when the same event_id entered both streams."
+      ],
+      [
+        "Fixture ledger",
+        "Case D62 intentionally duplicated that record and the distinct-event counter returned the expected single failure."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner feed",
+        "A carrier reported an invoice fraud site on shared address 198.51.100.18 last quarter."
+      ],
+      [
+        "Proxy summary",
+        "The depot connection to 198.51.100.18 has server_name=null and the address now serves 160 tenants."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "EDR timeline",
+        "Confirmed freight data theft began at 01:06Z on dispatch-07 and reached billing-02 at 01:18Z under session F631."
+      ],
+      [
+        "Egress ledger",
+        "F631 sent stolen invoices from only those two hosts to 192.0.2.41 before termination at 01:27Z."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory review",
+        "The parcel viewer on desk-39 contained a private executable region of 64 KiB outside its loaded modules."
+      ],
+      [
+        "Clean-room trace",
+        "The signed viewer's barcode compiler generated identical bytes from the reference label on a clean endpoint."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore job",
+        "Job R205 returned exit_code=0 after restoring the route database from a snapshot of uncertain origin."
+      ],
+      [
+        "Acceptance log",
+        "The only completed check is service_state=running with no comparison against trusted route totals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process audit",
+        "On pick-24 the scanner client spawned a new label renderer 842 times in one shift."
+      ],
+      [
+        "Lab baseline",
+        "Approved release R16 reproduced that parent and child pair once per item on the same 842-item batch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package attestation",
+        "The deployed routing image included a counterfeit metrics module absent from the signed build manifest."
+      ],
+      [
+        "Registry investigation",
+        "The publisher confirmed criminals replaced that module in mirror M5 and stole shipment records through it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition log",
+        "The dispatch laptop image lists capture_end=16:22+02:00 and vault_received=14:29Z."
+      ],
+      [
+        "Vault receipt",
+        "The signed seven-minute transfer for exhibit E45 preserves the acquisition SHA-256 and both custodian signatures."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Four high priority pages share event_uuid=91b2 and host=bay-kiosk3."
+      ],
+      [
+        "Pager audit",
+        "The approved paging drill DR72 sent event 91b2 through four subscriptions before the first acknowledgement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "An impostor registered factor F38 on the dispatcher account after a fraudulent help desk reset."
+      ],
+      [
+        "Token history",
+        "F38 approved session S701 which granted the impostor unauthorized fleet administrator rights."
+      ]
+    ],
+    "gaps": []
+  }
+]

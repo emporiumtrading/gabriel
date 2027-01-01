@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "16:20",
+        "A recovery exercise lists the secondary archive as restored."
+      ],
+      [
+        "16:50",
+        "Only the file count survived. The acceptance record and application checks are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "An incident affected two more depots than the initial timeline suggested."
+      ],
+      [
+        "16:50",
+        "Independent custodians confirm the same unauthorized deletion of shipment records at each depot."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "A seasonal user acquired permission to settle travel claims."
+      ],
+      [
+        "16:50",
+        "The user processed unauthorized payments. The finance supervisor denies authorizing the new role."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "A build provenance dashboard attributes one package to two release jobs."
+      ],
+      [
+        "16:50",
+        "Both jobs use a mutable tag. Neither digest nor signed manifest is available."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "A memory sample flagged for screen capture originated on an editing station."
+      ],
+      [
+        "16:50",
+        "The binary digest matches the approved captioning application. A signed installation record and operator verification cover the session."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "A library on a field appliance falls outside the vendor support window."
+      ],
+      [
+        "16:50",
+        "The installed revision and exposure details are missing. Exploitability cannot be determined."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "Partner reputation reports disagree about an address in a rented network."
+      ],
+      [
+        "16:50",
+        "Both services quote one expired advisory. Its original tenant no longer uses the address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "A regression replay found that a rule excluded a previously matched sample."
+      ],
+      [
+        "16:50",
+        "The approved exception matches this exact negative fixture. Independent replay verified all positive cases still triggered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "An emergency response order disconnected a hospital appointment service."
+      ],
+      [
+        "16:50",
+        "The on-call lead repudiated the instruction. The unauthorized disconnection caused an outage independently recorded by the service monitor."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "An examiner repackaged a forensic image for archival storage."
+      ],
+      [
+        "16:50",
+        "Two witnesses verified the approved custody handoff and matching acquisition hashes at both ends."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "Dozens of critical alarm notifications share a subject line."
+      ],
+      [
+        "16:50",
+        "No alert identifiers survived and the delivery history is incomplete. The number of independent events remains unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "The audit collector reported a burst of late events after a route change."
+      ],
+      [
+        "16:50",
+        "Each sequence number matches an approved buffered replay. Independent accounting verified full delivery without additional events."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "16:20",
+        "A process tree on a conference kiosk included an unfamiliar child application."
+      ],
+      [
+        "16:50",
+        "Independent records show the child application disclosed confidential attendee records without authorization."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -1,0 +1,1007 @@
+{
+  "scope": "Synthetic local exercises. Repeated templates, fresh identifiers, randomized links. The supervisor ranks roles. The pending queue is rule based. Candidate order is normalized for the last phase.",
+  "timeline": [
+    {
+      "phase": "baseline",
+      "records": [
+        [ "Logon", "identity_access", null, "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "File", "threat_intelligence", null, "dfir_evidence", 16, true, 0 ]
+      ]
+    },
+    {
+      "phase": "file provenance",
+      "records": [
+        [ "Logon", "identity_access", null, "identity_access", 16, true, 0 ],
+        [ "Network", "threat_intelligence", null, "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", null, "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "identity_access", null, "identity_access", 16, true, 0 ],
+        [ "Network", "threat_intelligence", null, "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", null, "dfir_evidence", 16, true, 0 ]
+      ]
+    },
+    {
+      "phase": "network baseline",
+      "records": [
+        [ "Logon", "detection_engineering", null, "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", null, "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "threat_intelligence", null, "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", null, "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "identity_access", null, "identity_access", 16, true, 0 ],
+        [ "Network", "threat_intelligence", null, "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", null, "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", null, "dfir_evidence", 16, true, 0 ]
+      ]
+    },
+    {
+      "phase": "task only",
+      "records": [
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "detection_engineering", "detection_engineering", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_intelligence", "threat_intelligence", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "detection_engineering", "detection_engineering", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ]
+      ]
+    },
+    {
+      "phase": "process baseline and routing safeguard",
+      "records": [
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ],
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ]
+      ]
+    },
+    {
+      "phase": "canonical order",
+      "records": [
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ]
+      ]
+    },
+    {
+      "phase": "final",
+      "records": [
+        [ "Logon", "identity_access", "identity_access", "identity_access", 16, true, 0 ],
+        [ "Network", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "Process", "threat_hunting", "threat_hunting", "threat_hunting", 16, true, 0 ],
+        [ "File", "dfir_evidence", "dfir_evidence", "dfir_evidence", 16, true, 0 ]
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "phase": "task only",
+      "options": [
+        "malware_memory_exploit",
+        "exposure_vulnerability",
+        "threat_intelligence",
+        "recovery_learning",
+        "telemetry_health",
+        "detection_engineering",
+        "cloud_supply_chain",
+        "alert_triage",
+        "identity_access",
+        "dfir_evidence",
+        "threat_hunting",
+        "incident_scoping",
+        "response_remediation"
+      ],
+      "decisions": [
+        {
+          "question": "Compare installed and affected versions",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Group duplicate notifications by source ID",
+          "expected": "alert_triage",
+          "lead": "alert_triage",
+          "first": "alert_triage"
+        },
+        {
+          "question": "Compare the sample with a known reference",
+          "expected": "malware_memory_exploit",
+          "lead": "malware_memory_exploit",
+          "first": "malware_memory_exploit"
+        },
+        {
+          "question": "Compare build provenance with the release",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Compare observed behavior with a normal baseline",
+          "expected": "threat_hunting",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Verify the proposed target and dependencies",
+          "expected": "response_remediation",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Verify the access grant and expiry",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Check the indicator validity period",
+          "expected": "threat_intelligence",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Compare earliest and latest verified events",
+          "expected": "incident_scoping",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Compare restored state with a trusted baseline",
+          "expected": "recovery_learning",
+          "lead": "recovery_learning",
+          "first": "recovery_learning"
+        },
+        {
+          "question": "Check the last complete interval on each sensor",
+          "expected": "telemetry_health",
+          "lead": "telemetry_health",
+          "first": "telemetry_health"
+        },
+        {
+          "question": "Trace custody transitions",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare expected and observed matches",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        }
+      ]
+    },
+    {
+      "phase": "canonical order",
+      "options": [
+        "cloud_supply_chain",
+        "recovery_learning",
+        "threat_hunting",
+        "dfir_evidence",
+        "alert_triage",
+        "incident_scoping",
+        "response_remediation",
+        "detection_engineering",
+        "identity_access",
+        "exposure_vulnerability",
+        "threat_intelligence",
+        "telemetry_health",
+        "malware_memory_exploit"
+      ],
+      "decisions": [
+        {
+          "question": "Compare installed and affected versions",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Compare the sample with a known reference",
+          "expected": "malware_memory_exploit",
+          "lead": "malware_memory_exploit",
+          "first": "malware_memory_exploit"
+        },
+        {
+          "question": "Check the last complete interval on each sensor",
+          "expected": "telemetry_health",
+          "lead": "telemetry_health",
+          "first": "telemetry_health"
+        },
+        {
+          "question": "Compare build provenance with the release",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Verify the access grant and expiry",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Verify the proposed target and dependencies",
+          "expected": "response_remediation",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Trace custody transitions",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare earliest and latest verified events",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Check the indicator validity period",
+          "expected": "threat_intelligence",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Group duplicate notifications by source ID",
+          "expected": "alert_triage",
+          "lead": "alert_triage",
+          "first": "alert_triage"
+        },
+        {
+          "question": "Compare restored state with a trusted baseline",
+          "expected": "recovery_learning",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Compare observed behavior with a normal baseline",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Compare expected and observed matches",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        }
+      ]
+    },
+    {
+      "phase": "refined review duties 1",
+      "options": [
+        "threat_intelligence",
+        "cloud_supply_chain",
+        "exposure_vulnerability",
+        "telemetry_health",
+        "alert_triage",
+        "recovery_learning",
+        "response_remediation",
+        "incident_scoping",
+        "identity_access",
+        "threat_hunting",
+        "malware_memory_exploit",
+        "dfir_evidence",
+        "detection_engineering"
+      ],
+      "decisions": [
+        {
+          "question": "Compare installed and affected versions",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Compare expected and observed matches",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Trace custody transitions",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare earliest and latest verified events",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Verify the proposed target and dependencies",
+          "expected": "response_remediation",
+          "lead": "response_remediation",
+          "first": "response_remediation"
+        },
+        {
+          "question": "Check the last complete interval on each sensor",
+          "expected": "telemetry_health",
+          "lead": "telemetry_health",
+          "first": "telemetry_health"
+        },
+        {
+          "question": "Check the indicator validity period",
+          "expected": "threat_intelligence",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Verify the access grant and expiry",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Compare build provenance with the release",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Group duplicate notifications by source ID",
+          "expected": "alert_triage",
+          "lead": "alert_triage",
+          "first": "alert_triage"
+        },
+        {
+          "question": "Compare restored state with a trusted baseline",
+          "expected": "recovery_learning",
+          "lead": "recovery_learning",
+          "first": "recovery_learning"
+        },
+        {
+          "question": "Compare the sample with a known reference",
+          "expected": "malware_memory_exploit",
+          "lead": "malware_memory_exploit",
+          "first": "malware_memory_exploit"
+        },
+        {
+          "question": "Compare observed behavior with a normal baseline",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        }
+      ]
+    },
+    {
+      "phase": "refined review duties 1",
+      "options": [
+        "alert_triage",
+        "identity_access",
+        "cloud_supply_chain",
+        "recovery_learning",
+        "dfir_evidence",
+        "detection_engineering",
+        "threat_intelligence",
+        "malware_memory_exploit",
+        "incident_scoping",
+        "exposure_vulnerability",
+        "telemetry_health",
+        "threat_hunting",
+        "response_remediation"
+      ],
+      "decisions": [
+        {
+          "question": "Verify publisher and collection date",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Request independent indicator records",
+          "expected": "threat_intelligence",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Request a second behavioral source",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Request control plane audit records",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Check rollback readiness",
+          "expected": "recovery_learning",
+          "lead": "response_remediation",
+          "first": "response_remediation"
+        },
+        {
+          "question": "Check whether a compensating control applies",
+          "expected": "response_remediation",
+          "lead": "response_remediation",
+          "first": "response_remediation"
+        },
+        {
+          "question": "Verify the administrative task and scope",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Check for reassignment or shared hosting",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Check for authorized repackaging",
+          "expected": "identity_access",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Verify which entities share an identifier",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Compare severity with the affected asset",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Verify approved exception scope",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Verify who authorized the action",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Compare the principal and device with enrollment",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request independent delivery receipts",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Check the deployed workload identity",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request the original alert history",
+          "expected": "alert_triage",
+          "lead": "alert_triage",
+          "first": "alert_triage"
+        },
+        {
+          "question": "Check session timing against privilege changes",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Request the action receipt",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Verify the exact change manifest",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Check the order of related events",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Check for recurrence after restoration",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Check the exact maintenance exception",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Request current inventory evidence",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Check memory acquisition integrity",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare source timestamps with ingestion time",
+          "expected": "incident_scoping",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Request a second source for the timeline",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Verify the approved restore point",
+          "expected": "recovery_learning",
+          "lead": "recovery_learning",
+          "first": "recovery_learning"
+        },
+        {
+          "question": "Request positive and negative controls",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Request service validation results",
+          "expected": "telemetry_health",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Request an independent authentication record",
+          "expected": "threat_hunting",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request the original collection receipt",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare acquisition digests",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Verify any planned interruption",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request independent behavioral observations",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Check for parser or rule drift",
+          "expected": "telemetry_health",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Verify legitimate instrumentation",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Compare scope with the approved project",
+          "expected": "cloud_supply_chain",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Verify actual reachability",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        }
+      ]
+    },
+    {
+      "phase": "refined review duties 2",
+      "options": [
+        "exposure_vulnerability",
+        "threat_intelligence",
+        "detection_engineering",
+        "dfir_evidence",
+        "malware_memory_exploit",
+        "recovery_learning",
+        "identity_access",
+        "cloud_supply_chain",
+        "incident_scoping",
+        "response_remediation",
+        "telemetry_health",
+        "alert_triage",
+        "threat_hunting"
+      ],
+      "decisions": [
+        {
+          "question": "Check whether a compensating control applies",
+          "expected": "response_remediation",
+          "lead": "response_remediation",
+          "first": "response_remediation"
+        },
+        {
+          "question": "Verify the approved restore point",
+          "expected": "recovery_learning",
+          "lead": "recovery_learning",
+          "first": "recovery_learning"
+        },
+        {
+          "question": "Check the exact maintenance exception",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Request service validation results",
+          "expected": "telemetry_health",
+          "lead": "telemetry_health",
+          "first": "telemetry_health"
+        },
+        {
+          "question": "Check session timing against privilege changes",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Check for parser or rule drift",
+          "expected": "telemetry_health",
+          "lead": "telemetry_health",
+          "first": "telemetry_health"
+        },
+        {
+          "question": "Check for recurrence after restoration",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Compare the principal and device with enrollment",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request the action receipt",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Verify which entities share an identifier",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Check for authorized repackaging",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Verify actual reachability",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Verify legitimate instrumentation",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Check memory acquisition integrity",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Request independent delivery receipts",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare source timestamps with ingestion time",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Request the original collection receipt",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Verify the exact change manifest",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Compare severity with the affected asset",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Verify any planned interruption",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Verify who authorized the action",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request control plane audit records",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request an independent authentication record",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Verify publisher and collection date",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Compare scope with the approved project",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Compare acquisition digests",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Request independent behavioral observations",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Check for reassignment or shared hosting",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Request independent indicator records",
+          "expected": "threat_intelligence",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Check rollback readiness",
+          "expected": "recovery_learning",
+          "lead": "recovery_learning",
+          "first": "recovery_learning"
+        },
+        {
+          "question": "Request the original alert history",
+          "expected": "alert_triage",
+          "lead": "alert_triage",
+          "first": "alert_triage"
+        },
+        {
+          "question": "Request current inventory evidence",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Check the deployed workload identity",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Request a second behavioral source",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Request positive and negative controls",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Request a second source for the timeline",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Check the order of related events",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        },
+        {
+          "question": "Verify the administrative task and scope",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Verify approved exception scope",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        }
+      ]
+    },
+    {
+      "phase": "final primary check",
+      "options": [
+        "cloud_supply_chain",
+        "incident_scoping",
+        "alert_triage",
+        "recovery_learning",
+        "telemetry_health",
+        "threat_intelligence",
+        "response_remediation",
+        "malware_memory_exploit",
+        "dfir_evidence",
+        "exposure_vulnerability",
+        "detection_engineering",
+        "threat_hunting",
+        "identity_access"
+      ],
+      "decisions": [
+        {
+          "question": "Check the last complete interval on each sensor",
+          "expected": "telemetry_health",
+          "lead": "telemetry_health",
+          "first": "telemetry_health"
+        },
+        {
+          "question": "Check the indicator validity period",
+          "expected": "threat_intelligence",
+          "lead": "threat_intelligence",
+          "first": "threat_intelligence"
+        },
+        {
+          "question": "Compare the sample with a known reference",
+          "expected": "malware_memory_exploit",
+          "lead": "malware_memory_exploit",
+          "first": "malware_memory_exploit"
+        },
+        {
+          "question": "Verify the proposed target and dependencies",
+          "expected": "response_remediation",
+          "lead": "response_remediation",
+          "first": "response_remediation"
+        },
+        {
+          "question": "Trace custody transitions",
+          "expected": "dfir_evidence",
+          "lead": "dfir_evidence",
+          "first": "dfir_evidence"
+        },
+        {
+          "question": "Group duplicate notifications by source ID",
+          "expected": "alert_triage",
+          "lead": "alert_triage",
+          "first": "alert_triage"
+        },
+        {
+          "question": "Compare build provenance with the release",
+          "expected": "cloud_supply_chain",
+          "lead": "cloud_supply_chain",
+          "first": "cloud_supply_chain"
+        },
+        {
+          "question": "Verify the access grant and expiry",
+          "expected": "identity_access",
+          "lead": "identity_access",
+          "first": "identity_access"
+        },
+        {
+          "question": "Compare expected and observed matches",
+          "expected": "detection_engineering",
+          "lead": "detection_engineering",
+          "first": "detection_engineering"
+        },
+        {
+          "question": "Compare restored state with a trusted baseline",
+          "expected": "recovery_learning",
+          "lead": "recovery_learning",
+          "first": "recovery_learning"
+        },
+        {
+          "question": "Compare installed and affected versions",
+          "expected": "exposure_vulnerability",
+          "lead": "exposure_vulnerability",
+          "first": "exposure_vulnerability"
+        },
+        {
+          "question": "Compare observed behavior with a normal baseline",
+          "expected": "threat_hunting",
+          "lead": "threat_hunting",
+          "first": "threat_hunting"
+        },
+        {
+          "question": "Compare earliest and latest verified events",
+          "expected": "incident_scoping",
+          "lead": "incident_scoping",
+          "first": "incident_scoping"
+        }
+      ]
+    }
+  ],
+  "timeline_columns": [
+    "activity",
+    "model",
+    "first_view_if_measured",
+    "pending_route",
+    "timestamps",
+    "check_withdrawn",
+    "pending_after_conflict"
+  ]
+}

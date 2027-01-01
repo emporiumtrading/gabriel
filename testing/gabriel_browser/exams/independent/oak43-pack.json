@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Console firmware inventory",
+        "A retired mixing desk carries a daughterboard from a series covered by a vendor security correction for certain production lots."
+      ],
+      [
+        "Repair shop report",
+        "The lot sticker is missing and the electronic inventory identifies only the series. The desk is disconnected and its patch eligibility remains unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "External abuse exchange",
+        "Two rights protection services identified a file sharing host as a distributor of stolen unreleased concert recordings."
+      ],
+      [
+        "Rights investigator statement",
+        "The host distributed an unauthorized copy bearing the unique watermark of the studio's private review master. The service provider independently confirmed public distribution."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Regression runner",
+        "The new alert for unscheduled master replacement fired on one of three nearly identical simulated writes."
+      ],
+      [
+        "Test engineer signoff",
+        "Two writes were authorized by valid session grants. The third fell outside its grant and triggered exactly as specified. The complete positive and negative suite passed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence intake scanner",
+        "The time printed on a sealed mixer cartridge receipt is one hour earlier than the acquisition entry in the central ledger."
+      ],
+      [
+        "Examiner reconciliation",
+        "The receipt uses local standard time and the ledger uses UTC. Conversion gives the same instant and the full signed transfer history, seal serial and image digest match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Authorization service",
+        "A guest reviewer obtained permanent erase privileges on protected multitrack sessions through an unapproved membership change."
+      ],
+      [
+        "Studio manager reconciliation",
+        "The reviewer used those privileges to delete two protected sessions without consent. The deletion audit matches the missing masters."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore comparison",
+        "A broadcast archive restored from an unauthorized modified backup served altered sponsor credits on its first day back online."
+      ],
+      [
+        "Program director review",
+        "The approved masters and as-aired recordings confirm that the altered credits reached three broadcasts after the archive was declared recovered."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process memory snapshot",
+        "The sound editor mapped a second copy of its signal processor library under an anonymous file descriptor."
+      ],
+      [
+        "Audio software engineer report",
+        "The approved plug-in sandbox deliberately uses an in-memory copy. Every loaded text section matches the signed library and sandbox startup records account for both mappings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Studio incident drill",
+        "A remote session termination request for a training console returned an accepted status with no completion receipt."
+      ],
+      [
+        "Exercise observer",
+        "The console was disconnected before session validation and remains in the locked lab. The team cannot confirm whether the session ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted build log",
+        "The waveform editor now downloads an audio resampling dependency from a different repository address."
+      ],
+      [
+        "Release manager verification",
+        "The address is the approved internal cache introduced during migration. Package digests and publisher signatures match the approved lockfile for every build."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Archive behavior survey",
+        "A retrospective search for unusually sparse bulk reads found twelve overnight sessions reading only the first blocks of old audio files."
+      ],
+      [
+        "Catalog team interview",
+        "The team once sampled file headers but retained no job history for that season. The storage pool is retired and no explanation for those reads has been verified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Broadcast change journal",
+        "A program title changed across multiple regional station feeds during a live performance."
+      ],
+      [
+        "Continuity editor reconciliation",
+        "The signed amendment and complete playout history match exactly across all eight scheduled regions from 19:15 to 19:22 UTC. No other feeds changed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Concert hall syslog relay",
+        "The archived audio desk audit stream ends at sequence 690 and resumes at 707 after an equipment swap."
+      ],
+      [
+        "Stage engineer interview",
+        "The old desk was returned before anyone recorded its final counter. The replacement began at 707 and there is no way to tell whether intervening events were generated. Current collection is complete."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert workflow history",
+        "An unauthorized bulk acknowledgment closed eleven critical master recording export cases before any page was sent."
+      ],
+      [
+        "Duty supervisor review",
+        "The team confirmed that nobody inspected those cases and the false acknowledgments concealed three actual unauthorized exports."
+      ]
+    ],
+    "gaps": []
+  }
+]

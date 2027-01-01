@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Gateway audit",
+        "The confirmed intruder's session S48 entered through support-web at 10:03Z and read tenant T17 through 10:11Z."
+      ],
+      [
+        "Storage audit",
+        "All 31 stolen objects map to T17 and the full session history shows no other tenant reads."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector metrics",
+        "At 03:10Z exporter=api-west reported queue_depth=1842 and ingestion_lag=312s."
+      ],
+      [
+        "Delivery ledger",
+        "Scheduled broker rotation CHG-814 ended at 03:12Z and all 1842 queued event IDs were acknowledged once."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Disaster exercise",
+        "The restored issue tracker showed 216 fewer tickets at the initial checkpoint."
+      ],
+      [
+        "Recovery journal",
+        "The planned transaction replay restored all 216 and tenant-level checksums matched the source before reopening."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Asset inventory",
+        "The public webhook gateway reports branch 6.4 and the internal bulletin covers builds 6.4.0 through 6.4.8."
+      ],
+      [
+        "Package inventory",
+        "The gateway uses a vendor fork with build suffix local and two pending maintenance records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "The desktop sync client held an unsigned module outside its recorded release inventory."
+      ],
+      [
+        "Isolated analysis",
+        "That module collected decoy session cookies and delivered them to a confirmed criminal collection service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition log",
+        "Disk snapshot snap-415 was exported twice under exhibit E7 with different SHA-256 digests."
+      ],
+      [
+        "Custody register",
+        "Both exports share the same intake timestamp and only one has a signed handoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint timeline",
+        "On build-47 a test runner spawned an unregistered archive utility only during private repository builds."
+      ],
+      [
+        "Forensics report",
+        "Investigators matched that child process's output to proprietary sources recovered from the intruder's storage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Abuse feed",
+        "The outbound address 192.0.2.61 appeared in a phishing infrastructure report 93 days ago."
+      ],
+      [
+        "Hosting registry",
+        "The reported network is a shared edge pool with weekly tenant reassignment."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Change queue",
+        "Request C87 proposes quarantining node n17 while it holds the sole active lease for the payment queue."
+      ],
+      [
+        "Failover controller",
+        "The alternate reports readiness=unknown and the isolation request remains pending."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The revised failed-login counter produced zero matches for 80 events across eight tenants."
+      ],
+      [
+        "Fixture manifest",
+        "Each tenant had ten failures against a per-tenant threshold of twelve and the twelve-event positive control fired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Image inventory",
+        "The checkout container gained dependency render-core at version 3.8.2 in build B927."
+      ],
+      [
+        "Build attestation",
+        "Its digest and builder identity match the signed lockfile update and approved release manifest for B927."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "User u631 registered a new passkey and granted billing-admin to a second account in session S120."
+      ],
+      [
+        "Provider inquiry",
+        "The provider verified session theft and the account owner disavowed both changes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager feed",
+        "Group G92 combined 14 admin export alerts across six tenants under severity=low."
+      ],
+      [
+        "Routing history",
+        "Two source alerts carried severity=critical and the inherited exception references a retired team."
+      ]
+    ],
+    "gaps": []
+  }
+]

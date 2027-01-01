@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Ingestion metrics",
+        "Delivery latency climbed to 18 minutes for the two archive collectors during certificate rotation."
+      ],
+      [
+        "Maintenance reconciliation",
+        "Both collectors match the approved window and host list. All sequence numbers arrived once and normal latency resumed on schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campaign bulletin",
+        "A regional extortion crew operates a dedicated upload domain identified by a unique certificate and victim receipt format."
+      ],
+      [
+        "Egress inspection",
+        "A workstation delivered restricted designs to that domain without authorization. The certificate and returned receipt both match the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hunt notebook",
+        "A rare inventory executable ran from a user folder on one lab desktop and contacted several internal servers."
+      ],
+      [
+        "Asset catalog",
+        "The lab uses a similarly named utility but the executable hash and server transaction records were never captured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild report",
+        "The team restored the order gateway and marked the recurrence check complete after a ten-minute smoke test."
+      ],
+      [
+        "Service monitor",
+        "The prior symptom appeared only at daily rollover. The next rollover has yet to occur and baseline integrity results are pending."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Platform inventory",
+        "The cluster admitted a newly published sidecar digest across the four reporting pods."
+      ],
+      [
+        "Release ledger",
+        "Signed provenance, package inventory and running configuration match the approved four-pod rollout exactly."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "An original disk capture failed its preservation digest after transfer into long-term custody."
+      ],
+      [
+        "Immutable storage journal",
+        "An unauthorized operator replaced that capture with a blank image and purged the only prior version."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation dashboard",
+        "A service creation rule produced no match during the overnight validation window."
+      ],
+      [
+        "Fixture runner",
+        "The runner recorded a submission attempt but retained neither an ingestion receipt nor the test event body."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Paging history",
+        "A critical payment alert was downgraded and suppressed as a duplicate of a closed training ticket."
+      ],
+      [
+        "Case audit",
+        "A confirmed intruder changed the exception to cover live payments, preventing escalation of three real fraud cases."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "A process on the engineering desktop created executable memory containing an unfamiliar native code fragment."
+      ],
+      [
+        "Compiler trace",
+        "The fragment, thread and allocation sequence exactly match the signed runtime's approved local simulation job, reproduced independently."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Software inventory",
+        "The scanner flagged the old base version on both internet-facing ticket kiosks."
+      ],
+      [
+        "Patch attestation",
+        "Both kiosks run the vendor's signed fixed backport. Authenticated checks confirm the affected component is patched on each."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation ledger",
+        "A network operator outside the approved response roster imposed quarantine across the entire call center without an incident order."
+      ],
+      [
+        "Voice gateway",
+        "The enforced isolation disconnected 62 active customer calls and blocked the emergency callback desk."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sign-in logs",
+        "A new security key was enrolled just before a payroll administrator opened a remote session."
+      ],
+      [
+        "Help desk",
+        "A replacement request exists but the record omits the key serial number and caller verification result."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident timeline",
+        "The first unauthorized file overwrite occurred on intake-2 at 08:12. Matching destructive writes reached two downstream shares by 08:19."
+      ],
+      [
+        "Storage audit",
+        "The same intruder session erased customer uploads on all three assets. The remaining seven shares rejected its writes."
+      ]
+    ],
+    "gaps": []
+  }
+]

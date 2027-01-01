@@ -1,0 +1,183 @@
+[
+  {
+    "observations": [
+      [
+        "2026-02-05T19:08:00Z",
+        "A regional bulletin lists a six-character file digest prefix and an undated publisher alias."
+      ],
+      [
+        "2026-02-05T19:12:00Z",
+        "University catalog contains two unrelated installers with that prefix and different publishers. Neither has execution history."
+      ]
+    ],
+    "gaps": [
+      "Full digest and publication date from the bulletin"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-02-08T13:18:00Z",
+        "A new correlation rule generated 81 pages from a single synthetic train cancellation in the evaluation queue."
+      ],
+      [
+        "2026-02-08T13:37:00Z",
+        "Signed test plan specifies that cancellation and 81 expected station matches. Replay audit confirms all pages stayed in the evaluation queue."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-07T14:39:00Z",
+        "Camera recorder export R17 arrived at the courthouse with a sealed bag number and a blank acquisition digest field."
+      ],
+      [
+        "2026-02-07T15:12:00Z",
+        "Intake workstation produced a repeatable checksum for R17. The handover sheet lists only a device model."
+      ]
+    ],
+    "gaps": [
+      "Original acquisition hash and device serial binding"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-02-09T20:48:00Z",
+        "An equipment inventory identifies a cold storage controller by family code only."
+      ],
+      [
+        "2026-02-09T20:56:00Z",
+        "Vendor maintenance sheet lists a defect limited to one optional firmware branch. Purchase records allow either branch."
+      ]
+    ],
+    "gaps": [
+      "Installed firmware and optional module inventory"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-02-04T11:55:00Z",
+        "Port authority confirmed a stolen contractor session downloaded restricted manifests from berth 4."
+      ],
+      [
+        "2026-02-04T12:41:00Z",
+        "Object access receipts link that same session to completed reads of 36 additional manifests across berths 2 and 7."
+      ]
+    ],
+    "gaps": [
+      "Coverage of the offshore terminal"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-02-11T21:44:00Z",
+        "Build provenance for the pharmacy mobile release records an unsigned replacement of the approved dispensing library after review."
+      ],
+      [
+        "2026-02-11T22:01:00Z",
+        "Registry receipt confirms publication with the replacement digest. The release manager verified the substitution was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-02T07:53:00Z",
+        "Mine gateway MG3 reports 428 meter events for the morning shift."
+      ],
+      [
+        "2026-02-02T08:13:00Z",
+        "Central archive shows 407 events under MG3. Shift boundaries use local time at the mine and UTC at the archive."
+      ]
+    ],
+    "gaps": [
+      "Aligned source and collector sequence ranges"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "2026-02-10T10:12:00Z",
+        "A payroll clerk account received permanent salary approval rights from an unassigned administrator account."
+      ],
+      [
+        "2026-02-10T10:17:00Z",
+        "Directory history confirms the grant took effect. The payroll owner rejected the change and confirmed neither account had delegation authority."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-06T20:19:00Z",
+        "A retrospective search across printing plants found the same unregistered job copying customer artwork from five workstations every Sunday."
+      ],
+      [
+        "2026-02-06T20:26:00Z",
+        "Historical transfer receipts confirm delivery to a private account outside the company. The data owner confirmed no release was permitted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-03T17:13:00Z",
+        "Fraud console grouped 32 duplicate refund warnings under receipt W907."
+      ],
+      [
+        "2026-02-03T17:36:00Z",
+        "Till journal ties all 32 warnings to a single simulated receipt in signed cashier training run W907. Settlement ledger shows zero transfers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-13T04:40:00Z",
+        "A credit union switched member statements to a restored database copy and recorded a twelve-minute service pause."
+      ],
+      [
+        "2026-02-13T04:53:00Z",
+        "Signed continuity exercise log matches the switch and pause. Independent reconciliation verified every statement and the measured restoration time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-12T15:51:00Z",
+        "A bottling line workstation lost access to the production network during the afternoon shift."
+      ],
+      [
+        "2026-02-12T16:03:00Z",
+        "Switch audit ties the isolation and subsequent release to an approved containment exercise for that exact asset and time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "2026-02-14T06:37:00Z",
+        "A graphics workstation crash report lists an unnamed memory region without permissions or contents."
+      ],
+      [
+        "2026-02-14T06:44:00Z",
+        "Crash collector retained only the stack summary. The rendering process restarted normally with no recorded integrity violations."
+      ]
+    ],
+    "gaps": [
+      "Memory pages and allocation history for the unnamed region"
+    ]
+  }
+]

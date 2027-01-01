@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Lot history",
+        "Someone replaced grower codes on twelve plum lots at the east shed between 14:03 and 14:11. Complete journals at the other sheds show no changes."
+      ],
+      [
+        "Investigator interview",
+        "A clerk admitted deliberately redirecting those twelve payouts and identified the east shed terminal and shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore exercise",
+        "A rebuilt cold store dashboard initially showed yesterday\u2019s bin counts, then caught up after the documented replay finished."
+      ],
+      [
+        "Stock reconciliation",
+        "Two independent physical counts matched the restored figures across all rooms through the next shift."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build attestations",
+        "The hosted crate label release contains a substitute component absent from the signed dependency inventory."
+      ],
+      [
+        "Supplier investigation",
+        "The supplier confirmed a deliberate unauthorized substitution and recovered diverted copies of the cooperative\u2019s shipping manifests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation history",
+        "After each auction closed, an unapproved desktop utility on the apple sorter opened the sealed bid register and copied it to removable storage."
+      ],
+      [
+        "Compliance review",
+        "The buyer surrendered the drive and acknowledged paying an operator to collect those bids in secret."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crash report",
+        "The citrus camera viewer stopped with an unfamiliar executable region in memory. The report retained its size but no bytes."
+      ],
+      [
+        "Vendor laboratory",
+        "A legitimate image decoder allocates similar regions in some builds. The laboratory lacks the failed sample and cannot attribute this one."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Switch records",
+        "The network team isolated the kiwi packing kiosk for ten minutes while the second line took over ticket printing."
+      ],
+      [
+        "Change approval",
+        "The operations manager authorized that exact kiosk, interval and fallback line for a scheduled containment drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The double payment detector fired on a peach consignment when a test fixture replayed the same settlement receipt twice."
+      ],
+      [
+        "Bank ledger",
+        "Both receipt references resolve to a single cleared transfer. The bank confirms no second debit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty console",
+        "Thirty critical notices about a stopped cherry grader share a single alarm serial across three paging groups."
+      ],
+      [
+        "Service log",
+        "The mechanic recorded that serial during the scheduled stop test and signed off normal operation a minute later."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector ledger",
+        "No scale audit records arrived from Pear Hall during the final 48 minutes of packing."
+      ],
+      [
+        "Weighbridge receipts",
+        "The printer issued 93 consecutive tickets in that interval. Its local audit queue expired before inspection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "The bag holding the original dispatch tablet bears a different seal number from the one recorded at seizure."
+      ],
+      [
+        "Depot handover",
+        "The night custodian logged an unsealed tablet without a serial number. No witness can establish which device was rebagged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access history",
+        "A former bookkeeper\u2019s account regained payroll approval rights overnight and approved a new payee after employment ended."
+      ],
+      [
+        "Fraud inquiry",
+        "The departing bookkeeper admitted arranging the unauthorized reinstatement to approve payments to a personal account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A bulletin lists the address of the cooperative\u2019s new freight booking portal as a former fraud site."
+      ],
+      [
+        "Hosting registry",
+        "The provider attests that it reassigned the address to the contracted carrier six months after the last reported sighting and before the first booking."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance records",
+        "The cooperative bought a supported update for the optical sizing software, but the installer left the completion field blank."
+      ],
+      [
+        "Equipment survey",
+        "The controller shows only a chassis revision. The running software build needed to determine whether the service advisory applies is unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

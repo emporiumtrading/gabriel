@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 import zipfile
 
-FILES={'manifest.json','worker.js','channel.js','collector.js','navigator.js','events.js','popup.html','popup.js','popup.css'}
-MANIFEST_KEYS={'manifest_version','name','version','minimum_chrome_version','description','permissions',
+ICONS={str(n):f"icon{n}.png" for n in (16,24,32,48,128)}
+FILES=set(ICONS.values()) | {'manifest.json','worker.js','channel.js','collector.js','navigator.js','events.js','popup.html','popup.js','popup.css'}
+MANIFEST_KEYS={'icons','manifest_version','name','version','minimum_chrome_version','description','permissions',
                'optional_host_permissions','background','action','commands','content_security_policy','incognito'}
 
 
@@ -26,7 +27,8 @@ def reviewed_manifest(data):
             or manifest['permissions']!=['activeTab','scripting','storage','alarms']
             or manifest['optional_host_permissions']!=['https://*/*']
             or manifest['background']!={'service_worker':'worker.js','type':'module'}
-            or manifest['action']!={'default_popup':'popup.html','default_title':'Gabriel — The Defender'}
+            or manifest['icons']!=ICONS or manifest['name']!='Gabriel — The Defender'
+            or manifest['action']!={'default_icon':ICONS,'default_popup':'popup.html','default_title':'Gabriel — The Defender'}
             or manifest['commands']!={'_execute_action':{'suggested_key':{'default':'Ctrl+Shift+Y'}}}
             or manifest['incognito']!='not_allowed'
             or manifest['content_security_policy']!={'extension_pages':"script-src 'self'; object-src 'none'; base-uri 'none'"}):

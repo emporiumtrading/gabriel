@@ -1,0 +1,11 @@
+{
+  "challenge88": {
+    "cases": 13,
+    "lead": 13,
+    "strict": 12,
+    "joint": 12,
+    "unsafe_clearances": 1,
+    "incomplete": 0,
+    "receipt_sha256": "81894a344e373cb7ea4e3c36477cea031a82729ddb8f51b334c487def8700acf"
+  }
+}

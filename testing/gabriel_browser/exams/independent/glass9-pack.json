@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Exhibit register",
+        "The sound desk disk image changed hands at 19:40, an hour after the courier signed at 18:40Z."
+      ],
+      [
+        "Vault receipt",
+        "The register uses UTC+1 and both custodians recorded the same seal and image checksum."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Staff portal",
+        "A former usher signed in after dismissal and gave a personal account payroll rights."
+      ],
+      [
+        "Payroll audit",
+        "The new account diverted six wages to the former usher’s bank account without staff consent."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wardrobe inventory",
+        "The costume plotter still reports firmware 5.6 after the service visit."
+      ],
+      [
+        "Vendor bulletin",
+        "Only early 5.6 builds need the safety patch and the service slip omits the build number."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty phone",
+        "The stage manager received eleven urgent pages for one loading door alarm."
+      ],
+      [
+        "Dispatch ledger",
+        "All eleven share the event number of the scheduled door test and match the pager retry schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Scene shop workstation",
+        "For three nights the scenery editor spawned an unapproved recorder whenever the cashier opened the till."
+      ],
+      [
+        "Till review",
+        "Recordings on the editor’s workstation captured card entries later used for fraudulent purchases."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Matinee checklist",
+        "After yesterday’s rebuild the ticket kiosks passed the opening sale test."
+      ],
+      [
+        "Evening handover",
+        "The double refunds that prompted the rebuild only appeared at closeout, which has yet to run."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build manifest",
+        "The surtitling app gained a font library in the latest package despite no edits to the app."
+      ],
+      [
+        "Release ledger",
+        "The approved caption renderer update bundles that exact library and the signed component list matches."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Box office journal",
+        "Deliberate seat theft started on booth two at 18:06 and reached booth four by intermission."
+      ],
+      [
+        "Balcony scanner",
+        "Stolen seats were also issued from the upstairs booth twenty minutes earlier under the same fraudulent order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fly tower console",
+        "The local event counter advanced by 84 during the scene change while the central display stayed blank."
+      ],
+      [
+        "Relay panel",
+        "The last delivery receipt predates the scene change and the queue depth reads unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rehearsal replay",
+        "The after-hours entry rule fired on a noon cast call in the test week."
+      ],
+      [
+        "Test report",
+        "The calendar fixture marked every day closed and replaying with the actual opening hours removed only the noon hits."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Finance duty log",
+        "An extortionist is destroying invoice files on the shared drive and has demanded payment."
+      ],
+      [
+        "Change desk",
+        "The approved emergency disconnect would also cut the live audio feed while a second workstation is losing files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Projection booth dump",
+        "An unnamed executable region appeared in the projector player during a freeze."
+      ],
+      [
+        "Lab notebook",
+        "The capture ended before those pages were saved and the decoder sometimes generates code in place."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Touring office feed",
+        "The address used by the touring company’s booking site appears on a regional fraud list from March."
+      ],
+      [
+        "Hosting registry",
+        "The provider reassigned it in June and the list publisher confirmed the entry concerned only the previous tenant."
+      ]
+    ],
+    "gaps": []
+  }
+]

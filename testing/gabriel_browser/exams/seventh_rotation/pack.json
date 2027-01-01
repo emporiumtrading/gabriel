@@ -1,0 +1,185 @@
+[
+  {
+    "observations": [
+      [
+        "01:04",
+        "An accounting import affected several offices outside the designated pilot."
+      ],
+      [
+        "01:42",
+        "Controllers in both regions independently confirmed the unauthorized import destroyed invoice histories."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "02:04",
+        "A release pipeline replaced a dependency with an internally signed fork."
+      ],
+      [
+        "02:42",
+        "The artifact digest, release identity and destination matched an approved build exception."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "03:04",
+        "A transit operator restored its route planner from a standby copy."
+      ],
+      [
+        "03:42",
+        "The acceptance worksheet is missing from the handover packet."
+      ]
+    ],
+    "gaps": [
+      "Passenger timetable reconciliation unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "04:04",
+        "The forensic image was signed at pickup and transferred to storage."
+      ],
+      [
+        "04:42",
+        "The laboratory cannot find the validation manifest for the stored copy."
+      ]
+    ],
+    "gaps": [
+      "No comparison digest available"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "05:04",
+        "An account obtained an unrestricted billing role during a migration."
+      ],
+      [
+        "05:42",
+        "The owner denied granting the privilege and confirmed it exposed confidential records."
+      ]
+    ],
+    "gaps": [
+      "Approval record missing"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "06:04",
+        "An alert grouping policy combined warnings from two rooms at a water plant."
+      ],
+      [
+        "06:42",
+        "The approved alarm test covered both rooms and all grouped warnings matched its schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "07:04",
+        "A rule regression run stopped matching retired device identifiers."
+      ],
+      [
+        "07:42",
+        "The revised detection specification explicitly approved this exclusion and all remaining fixtures matched."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "08:04",
+        "An operator initiated network isolation on the radiology floor."
+      ],
+      [
+        "08:42",
+        "The incident commander rejected the isolation as unauthorized and staff documented an outage."
+      ]
+    ],
+    "gaps": [
+      "Containment worksheet unavailable"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "09:04",
+        "An external indicator was described as active in a threat feed."
+      ],
+      [
+        "09:42",
+        "The publisher omitted the sighting date and reputation source."
+      ]
+    ],
+    "gaps": [
+      "No independent sightings"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "10:04",
+        "A memory scan reported an unfamiliar executable inside a graphics worker."
+      ],
+      [
+        "10:42",
+        "Software inventory verified that the binary and signature matched an approved rendering extension."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "11:04",
+        "A recurring maintenance process rewrote a sample archive during the night."
+      ],
+      [
+        "11:42",
+        "The curator confirmed the unauthorized job corrupted the stored specimens."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "12:04",
+        "A security patch bulletin names a component used in a flight simulator."
+      ],
+      [
+        "12:42",
+        "The installed version and support status are absent from the inventory."
+      ]
+    ],
+    "gaps": [
+      "Affected release unknown"
+    ]
+  },
+  {
+    "observations": [
+      [
+        "13:04",
+        "The monitoring collector received only half of an expected sensor interval."
+      ],
+      [
+        "13:42",
+        "Operators cannot locate the ingestion verification record for the second half."
+      ]
+    ],
+    "gaps": [
+      "No delivery audit"
+    ]
+  }
+]

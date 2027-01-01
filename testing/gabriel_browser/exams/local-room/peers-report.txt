@@ -1,0 +1,141 @@
+Gabriel | Browser investigation report
+Run 7079245f-68a8-4cec-9d70-f18b5dae2b8f
+Partial coverage · 18 selected views from 18 recorded captures.
+Rebuilt with current local rules. This snapshot may cover a run still in progress.
+18 linked views identified across tabs. 0 without a recorded capture. Unseen links and hidden controls are outside this count.
+Capture integrity was checked. Source accuracy and compromise remain unverified.
+
+Assessment and escalation
+Prompt review · Verify the specialist concerns below.
+Verify cross-host activity · Compare the endpoint observations with the approved service and sign-in records. [3, 15, 17, 18]
+Recovery Learning · Reported recovery-validation failures require review before accepting recovery. [8]
+  Alternative to check · A test-environment mismatch can explain recovery-validation failure.
+Threat Intelligence · A reported current indicator match warrants contextual verification; it does not establish malicious activity. [16]
+  Alternative to check · Shared infrastructure or an obsolete indicator can explain a reported match.
+Exposure Vulnerability · Review reported reachable high/critical exposures; vulnerability is not evidence of exploitation. [7]
+  Alternative to check · Compensating controls or an outdated inventory can change reported exposure.
+Cloud Supply Chain · Review reported cloud or component findings against the approved deployment baseline. [12]
+  Alternative to check · Approved deployment changes or a stale baseline can explain configuration findings.
+No containment or external notification is performed by this report.
+
+Cross-host activity
+Two tabs report matching source, destination, account label and service port within one minute. Check approved automation, account ownership and source independence. Each local session applies only to its own host. These observations do not establish a shared session or compromise. [3, 15, 17, 18]
+2026-04-08T07:19:24Z · Source · process (success) [18]
+2026-04-08T07:19:44Z · Source · network (success) [15]
+2026-04-08T07:19:54Z · Destination · authentication (success) [17]
+2026-04-08T07:21:04Z · Destination · file (success) [3]
+
+Timing hypotheses
+A timing match alone does not establish cause or intent.
+Gabriel tested network before process within 900 seconds on the same device and account. The proposed order or interval did not hold. Check clocks and alternative orderings. One tab only. Verify with an independent source. [15, 18]
+Follow-up after an unsupported prediction. Gabriel tested process before network within 60 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. One tab only. Verify with an independent source. [15, 18]
+Gabriel tested authentication before file within 900 seconds on the same device and account. Timing fits the proposed sequence. Challenge it against authorized activity. One tab only. Verify with an independent source. [3, 17]
+Incident Scoping asked Cloud Supply Chain · Compare scope with the approved project. Gabriel also suggested Threat Hunting. [7]
+  Open question. No additional check on the same subject could be verified. [7]
+Telemetry Health asked Telemetry Health · Check the last complete interval on each sensor. [9]
+  Open question. No additional check on the same subject could be verified. [6, 9]
+
+Open specialist checks
+Response Remediation · incomplete response check. Which response dependencies still need verification? [14]
+
+Reported observations and open questions
+Cloud Supply Chain · Policy drift · Approval is unknown. Check the change record before assigning intent. [12]
+Incident Scoping · Two tabs report matching source, destination, account label and service port within one minute. Check approved automation, account ownership and source independence. Each local session applies only to its own host. These observations do not establish a shared session or compromise. [3, 15, 17, 18]
+Threat Hunting · Verify the sequence against an independent source for the shared logon identifier. [3, 17]
+Threat Hunting · Verify the sequence against an independent source for the shared logon identifier. [15, 18]
+Telemetry Health · Collection is incomplete. Confirm the missing interval before inferring inactivity. [11]
+Identity Access · Privilege grant · Reported as approved. Verify the actor, time and scope before clearing. [5]
+
+Observed scope
+Labels are local to this report. They identify observations, not confirmed victims.
+Host 1 [3, 17]
+Account 1 [3, 15, 17, 18]
+Host 2 [15, 18]
+
+Event reconstruction and competing explanations
+1. Host 1, Account 1 · logon identifier · ordered [3, 17]
+One tab only. Obtain independent records before inferring a connection. Verify the source clock and the identifier's lifetime.
+  2026-04-08T07:19:54Z · authentication (success) [17]
+    Validated activity rows 1 [17]
+  2026-04-08T07:21:04Z · file (success) [3]
+    Validated activity rows 1 [3]
+Test related activity against routine work or identifier reuse. Compare the original session and change records.
+2. Host 2, Account 1 · logon identifier · ordered [15, 18]
+One tab only. Obtain independent records before inferring a connection. Verify the source clock and the identifier's lifetime.
+  2026-04-08T07:19:24Z · process (success) [18]
+    Validated activity rows 1 [18]
+  2026-04-08T07:19:44Z · network (success) [15]
+    Validated activity rows 1 [15]
+Test related activity against routine work or identifier reuse. Compare the original session and change records.
+Network activity alone cannot establish a transfer. Check independent destination and delivery records.
+
+Specialist coverage
+Incident Scoping
+  Reported scope: 4 supplied entity keys across 8 facts; keys do not verify identity. [3, 4, 5, 10, 12, 15, 17, 18]
+  review incident evidence gaps · review_required [3, 4, 5, 10, 12, 15, 17, 18]
+  correlate system events · review_required [3, 4, 5, 10, 12, 15, 17, 18]
+Threat Hunting
+  Test whether the supplied activity has an approved administrative explanation using an existing scoped search. [3, 5, 10, 12, 15, 17, 18]
+  summarize hunt hypotheses · analyzed [3, 5, 10, 12, 15, 17, 18]
+Malware Memory Exploit
+  Review supplied malware or memory artifact assertions for a benign explanation; no independent binary or memory analysis was performed. [13]
+  review malware memory artifacts · review_required [13]
+  review memory dump integrity · review_required [13]
+  review memory artifact custody · review_required [13]
+  review memory artifact scope · review_required [13]
+  review exploit authorization context · review_required [13]
+Dfir Evidence
+  Reported artifact checks: 19; integrity/custody discrepancies: 0. [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  validate evidence provenance · case_verification_unavailable [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  coordinate memory dump analysis · review_required [13]
+  audit provenance · analyzed [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+Recovery Learning
+  Reported recovery-validation failures require review before accepting recovery. [8]
+  review recovery baselines · analyzed [8]
+  review incident closure evidence · review_required [8]
+Response Remediation
+  Reported planning checks are incomplete or contradictory; exact-action authorization is not assessed or granted. [14]
+  review response dependencies · analyzed [14]
+  analyze response dependencies · review_required [14]
+Alert Triage
+  Reported alerts: 1; unresolved high/critical: 0. [4]
+  prioritize escalation queue · review_required [4]
+Identity Access
+  Reported sensitive identity changes lacking confirmed authorization: 0; supplied authentication-failure counts total: 0. Counts may overlap. [3, 5, 15, 17, 18]
+  review privileged access changes · review_required [5]
+Telemetry Health
+  Reported coverage: 1 available, 0 stale, 1 missing. [6, 11]
+  assess visibility gaps · analyzed [6, 11]
+Threat Intelligence
+  A reported current indicator match warrants contextual verification; it does not establish malicious activity. [16]
+  review indicator freshness · analyzed [16]
+Detection Engineering
+  Supplied detection-test records: 1; expected matches missed: 0; unexpected matches: 0. [9]
+  review detection regression · analyzed [9]
+Exposure Vulnerability
+  Review reported reachable high/critical exposures; vulnerability is not evidence of exploitation. [7]
+  review exposure context · analyzed [7]
+Cloud Supply Chain
+  Review reported cloud or component findings against the approved deployment baseline. [12]
+  review cloud change assertions · analyzed [10, 12]
+
+Evidence index
+Numbers refer to retained case evidence. Capture times can differ from event times.
+[1] 41dd85f1-9648-4318-8651-0e65023e792e · captured 2026-12-28T23:04:56.562000Z · 0 table rows skipped
+[2] d672e2ef-af81-405d-9d67-ab87dfcfedfe · captured 2026-12-28T23:04:56.560000Z · 0 table rows skipped
+[3] f4eb21eb-0196-4ae3-9ab8-384d618df303 · captured 2026-12-28T23:04:59.051000Z · 0 table rows skipped
+[4] 39e9c899-8bc6-4c17-a65c-65ae8bb2fb1e · captured 2026-12-28T23:04:59.877000Z · 0 table rows skipped
+[5] 29dcf704-0f1a-4d23-ae3d-3a34f83ec041 · captured 2026-12-28T23:05:01.589000Z · 0 table rows skipped
+[6] 21c4c3c0-13b9-40c9-ab10-98c2760116ed · captured 2026-12-28T23:05:01.629000Z · 0 table rows skipped
+[7] 7f19810d-2e68-49c9-aea9-94fc14e30728 · captured 2026-12-28T23:05:03.008000Z · 0 table rows skipped
+[8] dc97849d-0b30-4fe4-b080-3dba022d007a · captured 2026-12-28T23:05:04.154000Z · 0 table rows skipped
+[9] 9ccc64c9-85e3-45e1-a218-406670b278f9 · captured 2026-12-28T23:05:06.272000Z · 0 table rows skipped
+[10] 86a9e111-1547-46d2-bbfc-142da33c2852 · captured 2026-12-28T23:05:06.275000Z · 0 table rows skipped
+[11] 250310c1-9af4-4ab6-b8d6-0016f13b4eb1 · captured 2026-12-28T23:05:08.096000Z · 0 table rows skipped
+[12] e3cf1a4a-c18b-43b8-ae7b-afe674f3c59c · captured 2026-12-28T23:05:09.237000Z · 0 table rows skipped
+[13] 6c81df96-9ed0-4e70-90ca-0bd56cd92712 · captured 2026-12-28T23:05:12.003000Z · 0 table rows skipped
+[14] c74143d2-c279-42ea-ab0f-c638ad6a1cdf · captured 2026-12-28T23:05:12.019000Z · 0 table rows skipped
+[15] 6bc348b3-18db-4769-9f2d-bfb1d12f5ed7 · captured 2026-12-28T23:05:13.620000Z · 0 table rows skipped
+[16] 5799f90b-f02f-4fd1-ac43-51b843996254 · captured 2026-12-28T23:05:15.261000Z · 0 table rows skipped
+[17] c91fb056-0ee9-4b04-97af-708da8b4233e · captured 2026-12-28T23:05:18.583000Z · 0 table rows skipped
+[18] 4595f3c5-24c6-4a6a-88c0-b20d7098b356 · captured 2026-12-28T23:05:18.629000Z · 0 table rows skipped

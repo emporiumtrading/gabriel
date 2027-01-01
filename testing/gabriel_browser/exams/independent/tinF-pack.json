@@ -1,0 +1,41 @@
+[
+  {
+    "observations": [
+      [
+        "Branch manager",
+        "A weekend transfer authorized a rental clerk to approve refunds at the airport counter until Monday morning."
+      ],
+      [
+        "Permissions history",
+        "The clerk received only the agreed privilege and lost it when the transfer ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet receiver",
+        "Mileage logs from nine rental vans stopped arriving just before the ferry crossing."
+      ],
+      [
+        "Depot technician",
+        "The vans are still away and nobody has checked whether their onboard recorders kept collecting readings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule revision history",
+        "Someone changed the double rental rule to ignore overlapping bookings made by a single clerk."
+      ],
+      [
+        "Fraud inquiry",
+        "The clerk admitted making the unauthorized edit to conceal the overlapping rentals documented in his private ledger."
+      ]
+    ],
+    "gaps": []
+  }
+]

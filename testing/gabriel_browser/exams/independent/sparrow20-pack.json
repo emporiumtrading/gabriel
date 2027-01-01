@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Bench notes",
+        "A compressed fragment in the sonar display's memory resembled an executable file."
+      ],
+      [
+        "Reference test",
+        "The factory demonstration unit produced identical bytes when loading the approved seabed map."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Review notebook",
+        "The new rule pairs catch corrections and weighbridge readings by vessel name alone."
+      ],
+      [
+        "Trial report",
+        "The trial lacks expected results for boats that share a name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workshop ticket",
+        "A fleet advisory flagged an obsolete release on the net winch controller."
+      ],
+      [
+        "Service certificate",
+        "The technician verified the corrected build on that unit before the advisory's inventory snapshot was imported."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Coastal bulletin",
+        "A foreign port warned of fake quota offers from a commercial mail service."
+      ],
+      [
+        "Local correspondence",
+        "The offer here shares only the mail provider and the bulletin gives no sender address."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pier dashboard",
+        "Landing reports stopped reaching the central collector after midnight."
+      ],
+      [
+        "Receiver log",
+        "The local buffer counter is blank and the last delivery receipt has no timestamp."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crew report",
+        "The skipper lost access just after a stranger persuaded the help desk to replace her recovery number."
+      ],
+      [
+        "Account history",
+        "The impersonator used that number to seize her account and revoke her sessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package ledger",
+        "An unapproved component appeared in the fish market's invoicing release."
+      ],
+      [
+        "Publisher report",
+        "Thieves substituted the component at the distribution service and used it to divert invoice payments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody worksheet",
+        "The seized chart plotter appears twice under different exhibit numbers."
+      ],
+      [
+        "Transfer register",
+        "A signed renumbering form links both entries to the same serial number and intact seal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty phone",
+        "Seven urgent pages referred to one freezer alarm at the fish market."
+      ],
+      [
+        "Dispatch audit",
+        "The planned siren check generated one event and six duplicate reminders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Activity trace",
+        "The catch estimator unexpectedly started a screen recorder whenever inspectors opened confidential bids."
+      ],
+      [
+        "Crew inquiry",
+        "A contractor admitted planting the recorder to sell those private images to rival buyers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet chronology",
+        "Six trawlers vanished from the harbour display for fifteen minutes while all others stayed visible."
+      ],
+      [
+        "Exercise log",
+        "The approved blackout rehearsal names precisely those six vessels and the same interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Harbour desk",
+        "Operators proposed cutting the dock network during an unexplained run of scale errors."
+      ],
+      [
+        "Maintenance board",
+        "The team cannot establish whether that cut would also disable freezer alarms."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Postmortem",
+        "A thief regained control of the quota database minutes after each of two rebuilds."
+      ],
+      [
+        "Restore review",
+        "Both rebuilds reinstated the thief's hidden account from the same tainted backup."
+      ]
+    ],
+    "gaps": []
+  }
+]

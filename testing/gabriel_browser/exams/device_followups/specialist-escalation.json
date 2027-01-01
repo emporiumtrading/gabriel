@@ -1,0 +1,408 @@
+{
+  "scope": "Local synthetic alert and hunting summaries, simulated receipts, no live case. Repeated policy conditions across generated skill pairs. Final trial adds a telemetry specialist.",
+  "runs": [
+    {
+      "total": 20,
+      "matched": 10
+    },
+    {
+      "total": 20,
+      "matched": 10
+    },
+    {
+      "total": 20,
+      "matched": 20
+    },
+    {
+      "total": 35,
+      "matched": 35
+    }
+  ],
+  "final": [
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "analyze_command_control_beaconing",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "analyze_command_control_beaconing",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "analyze_command_control_beaconing",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "analyze_command_control_beaconing",
+      "state": "unknown",
+      "count": 2,
+      "expired": true,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "recognize_known_good_activity",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "recognize_known_good_activity",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "recognize_known_good_activity",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "recognize_known_good_activity",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "unknown",
+      "count": 2,
+      "expired": true,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "analyze_user_behavior_deviation",
+      "hunt": "hunt_apt_behavior",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "analyze_user_behavior_deviation",
+      "hunt": "hunt_apt_behavior",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "analyze_user_behavior_deviation",
+      "hunt": "hunt_apt_behavior",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "analyze_user_behavior_deviation",
+      "hunt": "hunt_apt_behavior",
+      "state": "unknown",
+      "count": 2,
+      "expired": true,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_multi_stage_incidents",
+      "hunt": "investigate_unauthorized_remote_access",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_multi_stage_incidents",
+      "hunt": "investigate_unauthorized_remote_access",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_multi_stage_incidents",
+      "hunt": "investigate_unauthorized_remote_access",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_multi_stage_incidents",
+      "hunt": "investigate_unauthorized_remote_access",
+      "state": "unknown",
+      "count": 2,
+      "expired": true,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "match_historical_incident_similarity",
+      "hunt": "investigate_smb_lateral_movement",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "match_historical_incident_similarity",
+      "hunt": "investigate_smb_lateral_movement",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "match_historical_incident_similarity",
+      "hunt": "investigate_smb_lateral_movement",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 2,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "match_historical_incident_similarity",
+      "hunt": "investigate_smb_lateral_movement",
+      "state": "unknown",
+      "count": 2,
+      "expired": true,
+      "expected": "alert_triage",
+      "roles": 2,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_multiple_alerts",
+      "hunt": "detect_unauthorized_scheduled_tasks",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 3,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_multiple_alerts",
+      "hunt": "detect_unauthorized_scheduled_tasks",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_multiple_alerts",
+      "hunt": "detect_unauthorized_scheduled_tasks",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_attack_chain_alerts",
+      "hunt": "detect_living_off_land_activity",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 3,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_attack_chain_alerts",
+      "hunt": "detect_living_off_land_activity",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "correlate_attack_chain_alerts",
+      "hunt": "detect_living_off_land_activity",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "investigate_phishing_alerts",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 3,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "investigate_phishing_alerts",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "investigate_phishing_alerts",
+      "hunt": "hunt_ransomware_pre_encryption",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "investigate_macos_persistence",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 3,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "investigate_macos_persistence",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "identify_ransomware_precursors",
+      "hunt": "investigate_macos_persistence",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "assess_geolocation_anomalies",
+      "hunt": "detect_remote_desktop_misuse",
+      "state": "open",
+      "count": 1,
+      "expired": false,
+      "expected": "alert_triage",
+      "roles": 3,
+      "lead": "alert_triage",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "assess_geolocation_anomalies",
+      "hunt": "detect_remote_desktop_misuse",
+      "state": "unknown",
+      "count": 2,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    },
+    {
+      "alert": "assess_geolocation_anomalies",
+      "hunt": "detect_remote_desktop_misuse",
+      "state": "open",
+      "count": 0,
+      "expired": false,
+      "expected": "threat_hunting",
+      "roles": 3,
+      "lead": "threat_hunting",
+      "basis": "local model priority"
+    }
+  ]
+}

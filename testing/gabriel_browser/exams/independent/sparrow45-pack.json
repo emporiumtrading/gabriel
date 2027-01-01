@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Isolation desk",
+        "Support placed the regional search cluster on a restricted network during a billing incident."
+      ],
+      [
+        "Change register",
+        "The incident commander requested one regional restriction. Both cluster names were truncated to the same prefix in the exported order."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Intel bulletin",
+        "A fraud campaign rented addresses from the same coastal hosting range as the new customer portal relay."
+      ],
+      [
+        "Provider register",
+        "Only the current lease holder is listed. The relay's assignment on the bulletin dates cannot be reconstructed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Registry audit",
+        "A contractor replaced the signed invoice component with an unreviewed build after release freeze."
+      ],
+      [
+        "Build attestation",
+        "Three production deployments consumed that replacement and issued invoices with a substituted payment destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager queue",
+        "Six vault warnings joined alert P73 under the maintenance exception."
+      ],
+      [
+        "Duty calendar",
+        "Two vault teams shared that window. The exception export omits the tenant selection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule history",
+        "Engineer Lu changed the retry correlation window from 60 to 90 seconds for QA workspace Cypress."
+      ],
+      [
+        "Test report",
+        "Cypress owner signed off Lu's exact change. Replay grouped all expected retries and the production rule stayed unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Host analytics",
+        "On runner J7 a scheduler launched a rarely seen disk inventory process at midnight and wrote a report to the asset bucket."
+      ],
+      [
+        "Operations manifest",
+        "The signed job for J7 matches the process hash, parent, run time and report destination. Execution ended after the single scheduled scan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Tenant timeline",
+        "A bulk address edit started in the Oslo workspace at 02:11 and appeared in Dublin five minutes later."
+      ],
+      [
+        "Replication history",
+        "The Dublin records lack origin IDs and the first Oslo checkpoint predates the change by twelve hours."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "The recovered PDF preview worker held an unsigned module with copies of private attachment contents in its send buffer."
+      ],
+      [
+        "Network recorder",
+        "Transfers from that module delivered the attachments to a personal file drop outside the company's sharing policy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore console",
+        "Recovery lead Noor rebuilt the east catalog from backup K6 and rotated its service identity during drill D12."
+      ],
+      [
+        "Continuity review",
+        "D12 authorized Noor's exact steps on east alone. Full record reconciliation passed and the previous identity failed all follow-up checks."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence locker",
+        "Snapshot N54 of the hosted mail appliance was sealed at 18:40 with a matching intake checksum."
+      ],
+      [
+        "Collector journal",
+        "The case transfer record begins at 18:33. Two snapshots were taken before handoff and neither carries a volume identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Log pipeline",
+        "An unassigned principal shortened production audit retention from a year to one hour and triggered immediate expiry."
+      ],
+      [
+        "Archive reconciliation",
+        "The expiry erased the only copies of eleven months of tenant audit history contrary to the locked records schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "Only the unsupported edition of the hosted document viewer remained on node V9 after the fleet update."
+      ],
+      [
+        "Vendor case",
+        "Investigators confirmed the retired edition's access defect let a visitor download eight private contracts on V9."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "Automation disabled the four departing interns and revoked their active sessions at 17:00 UTC."
+      ],
+      [
+        "HR reconciliation",
+        "The signed departure roster matches all four account IDs, the scheduled time and the automation identity. No other accounts changed."
+      ]
+    ],
+    "gaps": []
+  }
+]

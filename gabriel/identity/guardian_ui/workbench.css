@@ -195,3 +195,15 @@ summary{cursor:pointer;color:var(--blue)}
 .member-list details[open]{flex:1 0 100%;min-width:0;max-width:100%}
 .member-list button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @container(max-width:645px){.member-list li{display:block}.member-list summary,.member-list a{display:block;padding-block:12px}.member-list summary{display:list-item}}
+
+/* Case-scoped local review */
+#auto-tabs > div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.5rem;align-items:center;padding:.7rem 0;border-top:1px solid #34495e}
+#auto-tabs label{display:flex;align-items:center;gap:.6rem;margin:0;overflow-wrap:anywhere}
+#auto-tabs input[type=checkbox]{width:1.1rem;height:1.1rem;flex:none;margin:0}
+#auto-tabs input:not([type]){min-width:0;width:100%}
+#auto-section button{margin:.65rem .6rem .4rem 0}
+#room-results h3{border-top:1px solid #34495e;padding-top:.9rem;margin-top:1.15rem}
+#room-results strong,#room-results summary{text-transform:capitalize}
+#room-results p{margin:.35rem 0 .8rem;max-width:86ch;overflow-wrap:anywhere}
+#room-results a{display:inline-block;font-variant-numeric:tabular-nums;margin-right:.5em}
+#room-status{color:var(--accent);font-weight:600}

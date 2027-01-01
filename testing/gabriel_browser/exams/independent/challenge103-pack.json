@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Evidence intake",
+        "A drive image labeled as the endpaper pasting console arrived without an acquisition digest or collector signature."
+      ],
+      [
+        "Custody register",
+        "Two consoles were collected that shift. The handoff receipt omits the media serial numbers so neither original can be tied to this image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Book trades bulletin",
+        "A regional campaign brief lists an address once used by the marbling pattern exchange as a possible indicator but gives no observation date."
+      ],
+      [
+        "Reputation archive",
+        "The address served many tenants. Historical ownership records do not identify which tenant held it during the campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cross-line incident timeline",
+        "The first destructive edit erased the spine widths on case maker East at 06:12. The same session erased them on West at 06:19. Those two machines were the only affected assets through session close at 06:21."
+      ],
+      [
+        "Production supervisor",
+        "Both crews confirmed the loss of their saved dimensions and stopped their runs. I authorized no deletions on either case maker."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Process history",
+        "Across six night shifts the book plough workstation launched an unregistered copying tool as a child of the trim previewer. The normal process tree on every other shift ends at the previewer."
+      ],
+      [
+        "Transfer review",
+        "Independent transfer records show the tool delivered restricted page scans to a personal account on each of those nights. The bindery owner denied permission for the tool and all six transfers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile memory examination",
+        "The sample recovered from the edge gilding workstation's memory matches a confirmed file destroyer byte for byte. Its live process held the deleted stencil files open."
+      ],
+      [
+        "File audit and owner statement",
+        "The same process deleted the entire stencil library. The engraver confirmed the files were lost and explicitly denied authorizing their deletion."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted build audit",
+        "The production release of the jacket layout platform deployed a substituted rendering dependency absent from the signed component manifest. That dependency sent private jacket proofs to an outside storage account."
+      ],
+      [
+        "Publisher review",
+        "The publisher verified copies of the unreleased proofs in that account and confirmed that neither the component substitution nor the disclosure was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector health chart",
+        "The gluing drum sensor feed has a twelve minute hole in event delivery. The collector's last heartbeat predates the interval."
+      ],
+      [
+        "Retention report",
+        "The local log buffer rotated before collection. No sequence numbers remain to distinguish a quiet interval from lost telemetry."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule replay",
+        "The detector flagged a routine folded section count as a bulk deletion because its comparison used sheets counted instead of sheets removed. A regression fixture with zero removals reproduced the false alarm."
+      ],
+      [
+        "Gatherer counter journal",
+        "The signed job record for that exact event shows the scheduled count of 800 sheets. All 800 remained in the gathering pockets and the independent removal counter stayed at zero."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment permit",
+        "The incident commander authorized Nia to isolate only the idle rounding machine R6 from 14:00 through 14:20 for a drill after checking the backing line could run independently."
+      ],
+      [
+        "Switch audit",
+        "Nia applied network isolation to R6 at 14:00 and removed it at 14:20. Connectivity tests verified the block and subsequent reconnection while the backing line stayed online."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild record",
+        "The repair team rebuilt the headband order service from the approved Sunday restore point during scheduled disaster recovery practice."
+      ],
+      [
+        "Acceptance worksheet",
+        "An independent operator verified all restored orders against the trusted Sunday ledger, matched the service files to the clean baseline and completed a test order successfully."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm desk",
+        "The escalation queue reopened a severe foil reel warning with the identical event identifier, source time and payload as yesterday's closed ticket."
+      ],
+      [
+        "Service desk archive",
+        "An approved ticket migration replayed that exact closed warning into the queue. The migration receipt identifies both ticket numbers and confirms a single original alarm."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access approval",
+        "The shop manager approved a temporary die librarian grant for Mira's account on the gilt lettering catalog from 09:10 to 09:40, limited to reading die records."
+      ],
+      [
+        "Directory audit",
+        "Mira received read-only access to that catalog at 09:10. The grant expired automatically at 09:40 and the next access check confirmed removal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Supplier advisory",
+        "The patch bulletin for the thread sewing controller identifies affected firmware builds within series K and excludes later revisions in the same series."
+      ],
+      [
+        "Maintenance inventory",
+        "The installed controller is marked K but its build number is unreadable. The last service record lacks a patch result."
+      ]
+    ],
+    "gaps": []
+  }
+]

@@ -62,6 +62,11 @@ def units(provider, inputs, outputs):
     return (31818*inputs + 68182*outputs + 999999)//1000000
 
 
+def case_usage(folder):
+    # Case reviews consume free quota but must never be scored as exercises.
+    return [ev.load_json(p) for p in (folder/'.case-usage').glob('*.json')]
+
+
 def capacity(provider, history, now):
     require(provider in LIMITS,'free_provider_required')
     day=[r for r in history if now-r['time']<86400]
@@ -113,7 +118,7 @@ def execute(root, client, packets, batches, manifest, *, score=False, clock=time
     if not score:
         require(client.provider==provider,'client_provider_mismatch')
     binding=ev.digest(manifest)
-    history=[]; generations=set()
+    history=case_usage(root); generations=set()
     for role in ROLES:
         packet=packets[role]
         folder=root/role

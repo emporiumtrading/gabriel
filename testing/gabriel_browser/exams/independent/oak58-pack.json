@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Fleet review",
+        "A search of groomer terminals for unexpected night activity turned up repeated route uploads during a week of closures."
+      ],
+      [
+        "Training roster",
+        "Every upload came from a registered simulator and matched a scheduled instructor exercise in the practice account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Instructor directory",
+        "A former instructor signed into the school portal on the first day of the holiday programme."
+      ],
+      [
+        "Staffing notes",
+        "The school recalls seasonal instructors for that programme but the final roster and the account renewal record are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Locker service ticket",
+        "Staff isolated a locker kiosk after it issued the same locker number to two customers."
+      ],
+      [
+        "Repair log",
+        "A worn receipt feeder released an earlier slip with the new one and a supervised test after replacement confirmed distinct assignments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patrol recorder",
+        "A technician exported a disputed radio call to a portable drive before the recorder cycled over the original."
+      ],
+      [
+        "Handover form",
+        "The form lists two exports of different lengths without identifying which one the patrol supervisor sealed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Loyalty ledger restore",
+        "The restored points ledger contains fewer redemptions than the closing tally from the mountain restaurants."
+      ],
+      [
+        "Exercise notes",
+        "The team recorded neither the recovery cutoff nor the time the restaurants submitted their last batch."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lodge booking history",
+        "A guest reported an unfamiliar change to a lesson reservation at the valley lodge."
+      ],
+      [
+        "Branch records",
+        "The other lodges use the same booking service but only the valley lodge retained a history of edits for that weekend."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Photo booth dump",
+        "An unregistered program running inside the souvenir photo viewer captured images from private sessions after guests deleted them."
+      ],
+      [
+        "Runtime recording",
+        "The same program transmitted the recovered photographs to an extortionist who sent copies back with a payment demand."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm change history",
+        "A stolen administrator session raised the duplicate pass threshold above the maximum entries possible in a day."
+      ],
+      [
+        "Replay results",
+        "A week of confirmed pass sharing now produces no warnings while the prior rule catches every documented instance."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Trail map release",
+        "The hosted map catalogue distributed a replacement package that silently sent visitors' saved locations to an outside buyer."
+      ],
+      [
+        "Publisher audit",
+        "The original signed release contains no such component and the catalogue operator traced the replacement to a compromised publishing account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Resort association notice",
+        "Several resorts received fake season pass renewal letters directing guests to a distinctive imitation payment site."
+      ],
+      [
+        "Guest report",
+        "A guest supplied a letter with the identical address and a receipt showing the impersonator collected the renewal fee."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rental desk warning",
+        "The system flagged a rapid succession of zero price ski rentals before opening."
+      ],
+      [
+        "Race office register",
+        "Every issue matches a prepaid junior race reservation and each serial appears once on the signed equipment sheet."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Snow report service",
+        "A software inventory flagged the public snow report widget for a flaw in its optional comments feature."
+      ],
+      [
+        "Deployment record",
+        "The installed edition excludes that feature and the vendor verified the deployed build is unaffected."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lift event counter",
+        "The summit turnstiles counted 417 passes during an hour for which the central feed reported zero entries."
+      ],
+      [
+        "Relay journal",
+        "A hijacked service account diverted those records to a private server and sent false empty summaries in their place."
+      ]
+    ],
+    "gaps": []
+  }
+]

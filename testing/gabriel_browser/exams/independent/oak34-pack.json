@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Forensic acquisition",
+        "The roaming dispute capture lists source interface tap-8 while the acquisition warrant worksheet lists tap-3."
+      ],
+      [
+        "Custody register",
+        "The signed intake record identifies the capture by filename alone and both taps were active that day."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service desk",
+        "The incident router consolidated 213 cell outage alerts into one critical ticket under parent_link=F38."
+      ],
+      [
+        "Fiber operations",
+        "A documented accidental cut severed F38 and the dependency map confirms every grouped cell uses that span."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted analytics inventory",
+        "The call quality archive now permits reads by a second service principal from a partner tenant."
+      ],
+      [
+        "Vendor directory",
+        "Two contractors use that tenant and the principal owner field is unset."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty commander",
+        "The shift lead authorized isolation of mediation host md-7 after confirming active theft of roaming files."
+      ],
+      [
+        "Fabric controller",
+        "Quarantine Q65 stopped the illicit transfers from md-7 while its standby maintained settlement processing."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Edge scanner",
+        "The customer router fleet displays a software branch listed in a supplier defect notice."
+      ],
+      [
+        "Vendor verification",
+        "The installed patch IDs match the corrected backport and the vendor excluded those exact device builds."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Carrier investigation",
+        "The stolen dealer session entered through retail-kiosk-42 at 16:03Z and ended at 16:19Z in the activation portal."
+      ],
+      [
+        "Subscriber ledger",
+        "All 12 unauthorized eSIM changes came from that session and complete transaction history excludes other accounts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Billing worker EDR",
+        "A rating engine spawned a hidden file copier only when corporate call records were processed."
+      ],
+      [
+        "Investigator report",
+        "The copier's output matched the stolen call records recovered from the intruder's storage."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Messaging abuse exchange",
+        "A short link in a customer notice shares an address with a domain in a regional smishing report."
+      ],
+      [
+        "Passive DNS",
+        "The shared redirect provider handled 640 unrelated domains on that address during the reported period."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Backup validation",
+        "The restored number portability service answers health checks and returns the expected carrier count."
+      ],
+      [
+        "Acceptance ledger",
+        "Route reconciliation is still running and the first post-restore port request remains queued."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dealer portal",
+        "An overnight shift lead received temporary rights to reverse failed top-ups across six stores."
+      ],
+      [
+        "Access certification",
+        "The signed delegation lists those six stores and the grant expired automatically at shift handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Signaling test harness",
+        "The location anomaly rule matched three simulated country changes by arrival time but only one by event time."
+      ],
+      [
+        "Review notes",
+        "Two competing drafts specify different clock fields for the same correlation window."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Handset bench",
+        "A memory inspection found an unfamiliar module in the carrier diagnostics application during a headset test."
+      ],
+      [
+        "Reference image",
+        "The factory-signed echo calibrator produced the identical module bytes and unloaded normally when the test ended."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network audit service",
+        "Collection for the prepaid balance platform fell from 18 active exporters to zero while balance writes continued."
+      ],
+      [
+        "Independent management recording",
+        "The intruder who stole prepaid credits deliberately disabled all 18 audit exporters."
+      ]
+    ],
+    "gaps": []
+  }
+]

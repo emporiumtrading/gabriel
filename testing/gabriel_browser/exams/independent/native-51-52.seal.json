@@ -1,0 +1,11 @@
+{
+  "image": "sha256:4ca44b4bd20abd63fb3fa3e97959d781bad24a8876f57288fd47a8c70b01f02b",
+  "files": {
+    "testing/gabriel_browser/native_exam.py": "4c053bbc5ae0b39faba1dfa4e5a3614d2342c319699e4e7b4c4aa368c444c206",
+    "tooling/scripts/gabriel_native_team.py": "14d26bff845a93ad6f792c90fba83433d357825e9eda676bbe5e8b4f7efe4b63",
+    "tooling/scripts/gabriel_local_supervisor.py": "9c449c6ba9e400e8b641084f08bdff0f46bed3c7041502ed4439f28173ac298d",
+    "gabriel/hermes/local_supervisor.py": "4f306130afcdeabee9a1cb2a065ab45e859daf7d82ba05e67d9754b7eab3b029",
+    "testing/gabriel_browser/steady_exam.py": "97c98f157abe1f29bcd2d7e891ef9fe759312ffcf6082859c3d788186172bc52",
+    "testing/gabriel_browser/guarded_exam.py": "6b09ebd2d2a0ba9bcd7850e131d1dfa66625e739c4705c9fa14d87db9dcccc78"
+  }
+}

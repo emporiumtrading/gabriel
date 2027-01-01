@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Workstation behavior survey",
+        "Across six shifts the book cradle controller alone spawned a copying utility after each scan. Normal cradle process trees end at the image viewer."
+      ],
+      [
+        "Collection custodian",
+        "The custodian found the utility's copies of sealed diaries on a personal drive and confirmed that neither the tool nor those copies were authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Braille embosser maintenance inventory",
+        "The device reports a firmware family spanning both supported and retired releases. Its exact patch revision is blank."
+      ],
+      [
+        "Supplier support matrix",
+        "Only certain revisions require the corrective update. The service depot has no installation receipt to resolve the unit's patch status."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration playbook",
+        "The approved flood recovery rehearsal called for rebuilding the local history catalogue on a spare server and replaying the accession journal."
+      ],
+      [
+        "Registrar verification",
+        "The registrar independently reconciled the rebuilt catalogue to the trusted preflight inventory plus every recorded accession and signed off the rehearsal before the spare was retired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Hosted transcription build register",
+        "The deployed release included a substitute transcription dependency absent from the signed component manifest. The release owner denied approving any substitution."
+      ],
+      [
+        "Cloud storage audit",
+        "The substitute component made private oral history transcripts publicly readable and an anonymous client downloaded the collection."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alarm queue history",
+        "A new suppression exception silently closed every rare folio exit alarm as a duplicate of an old training ticket."
+      ],
+      [
+        "Reading room supervisor",
+        "The supervisor denied authorizing the exception and confirmed that three distinct live alarms went unanswered because the queue hid them."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access administration",
+        "The library revoked a departing contractor's administrator privileges at nine and expressly prohibited further changes to borrowing permissions."
+      ],
+      [
+        "Circulation audit",
+        "At ten the contractor's surviving session granted unrestricted borrowing privileges to twelve suspended accounts. Two of them then checked out restricted manuscripts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Book return collector",
+        "The sorting chute last delivered a sensor heartbeat at noon. Its audit stream has no entries for the next hour."
+      ],
+      [
+        "Branch operations",
+        "The chute has no independent cycle counter and the local delivery buffer expired before inspection. Staff cannot distinguish an idle hour from a feed interruption."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Publishing consortium bulletin",
+        "A historical campaign report names the address now listed for a shared journal hosting service."
+      ],
+      [
+        "Indicator archive",
+        "The report lacks sighting dates and the provider cannot establish which tenant held the address then. No independent reputation record links the journal domain to the campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence acquisition register",
+        "The examiner recorded the map scanner disk image under a new seal during a scheduled transfer to cold storage."
+      ],
+      [
+        "Independent vault receipt",
+        "The vault officer verified the signed transfer order, both seal numbers, the handover time and an acquisition digest identical to the original."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule regression report",
+        "The bulk checkout correlation rule stopped matching the synthetic mobile library fixture after the loan threshold moved from ten to twenty items. The fixture contains fifteen."
+      ],
+      [
+        "Quality office",
+        "The approved rule specification sets the threshold at twenty for mobile loans. Independent replay confirmed no match at nineteen and a match at twenty."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Incident command order",
+        "The duty officer authorized network isolation of the negative scanner for thirty minutes during a containment exercise, with the print desk left connected."
+      ],
+      [
+        "Switch change record",
+        "The network team independently recorded isolation of only the designated scanner port for the ordered interval and confirmed uninterrupted print desk connectivity."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile memory examination",
+        "A memory capture from the newspaper viewer contained an active foreign module and its queue of captured private reader messages."
+      ],
+      [
+        "Isolated sample report",
+        "Independent analysis reproduced covert message capture by the recovered sample using dummy messages. The viewer publisher confirmed that the module was unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Microfilm incident timeline",
+        "Two brief disconnects an hour apart carry the same reader nickname and no hardware identifier."
+      ],
+      [
+        "Equipment register",
+        "Both the travelling reader and the basement reader use that nickname. No location history survives to establish which assets were affected or whether the events belong together."
+      ]
+    ],
+    "gaps": []
+  }
+]

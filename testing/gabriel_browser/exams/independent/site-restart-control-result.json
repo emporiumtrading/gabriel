@@ -1,0 +1,108 @@
+{
+  "fixture_sha256": "18eff0c502f60e20223576a24ca259a6057f33552cef5dfd7974a9072e064240",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "alerts",
+        "detections",
+        "endpoints",
+        "cloud",
+        "audit",
+        "logs",
+        "backups",
+        "dependencies",
+        "incidents"
+      ],
+      [
+        "overview",
+        "monitoring",
+        "assets",
+        "policies",
+        "threats",
+        "events",
+        "evidence",
+        "hunting"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "logs",
+        "selected": "detections"
+      },
+      {
+        "tab": 0,
+        "visit": 5,
+        "deferred": "logs",
+        "selected": "cloud"
+      },
+      {
+        "tab": 1,
+        "visit": 3,
+        "deferred": "events",
+        "selected": "assets"
+      },
+      {
+        "tab": 1,
+        "visit": 4,
+        "deferred": "events",
+        "selected": "policies"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "cloud",
+        "sender": "incident_scoping",
+        "recipient": "cloud_supply_chain"
+      },
+      {
+        "page": "incidents",
+        "sender": "identity_access",
+        "recipient": "incident_scoping"
+      }
+    ],
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "action": "Verify approved scope",
+    "steps": 6,
+    "opinion": "scope",
+    "digest": "2568d0a73ea1ccd6cd399a2414fccdf3c4b9527b7e56fc7ceab340e8ed26c35c"
+  }
+}

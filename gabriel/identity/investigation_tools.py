@@ -24,7 +24,6 @@ from gabriel.identity.grounded_skills import SKILL_NAMES as GROUNDED_SKILLS, eva
 from gabriel.identity.model_evaluation import digest
 from gabriel.identity.service import AccessDenied,IdentityError,_audit,connection,identifier
 from gabriel.identity.specialist_analysis import ROLE_TYPES,analyze
-from gabriel.identity.specialist_analysis_runs import verified_input
 from gabriel.identity.specialist_contracts import ROLES,role_name
 
 VERSION='gabriel-investigation-toolkit-v4'
@@ -349,6 +348,7 @@ def execute(service,token,case_id,input_evidence_id,role,name,*,job_id=None,vaul
             current=job(service,conn,p,job_id)
             if current['case_id']!=case['id'] or current['input_evidence_id']!=identifier(input_evidence_id) or current['role']!=role:
                 raise AccessDenied('specialist_tool_job_mismatch')
+        from gabriel.identity.specialist_analysis_runs import verified_input
         original,document,refs=verified_input(service,conn,p,case,identifier(input_evidence_id))
         return p,original,facts_for(document,role),refs
     with connection(service._dsn) as conn:

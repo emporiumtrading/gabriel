@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Endpoint trace",
+        "A handheld sync client launched an archive utility at midnight for the first time in ninety days."
+      ],
+      [
+        "Warehouse scheduler",
+        "A job ran under the same service name but its command history expired. The archive contents were never indexed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pager history",
+        "All critical seal alarms for yard 3 were closed as duplicates of a battery warning by dispatcher K."
+      ],
+      [
+        "Internal review",
+        "K admitted deliberately silencing the queue to conceal three stolen trailers. None of the three alerts reached patrol."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector dashboard",
+        "Audit traffic stopped for eleven minutes on the locker gateway during a certificate swap."
+      ],
+      [
+        "Delivery receipts",
+        "The approved eleven-minute maintenance covered that gateway alone. All buffered sequence numbers arrived once within the agreed delay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation controller",
+        "An operator bypassed the incident commander's hold and quarantined every terminal on the live ferry ramp."
+      ],
+      [
+        "Bridge recording",
+        "The operator stated the aim was to halt sailings. The quarantine disabled loading checks and stranded two departures."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault",
+        "An examiner replaced the seized dock recorder image with a shorter copy after intake, invalidating its custody seal."
+      ],
+      [
+        "Custody hearing",
+        "The examiner acknowledged cutting the loading sequence to hide a payoff. The original exhibit is irretrievable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Release scanner",
+        "Every routing terminal reports build 8.2 with a support warning for the embedded map reader."
+      ],
+      [
+        "Vendor attestation",
+        "The signed fleet exception covers exactly those serials. All carry the supported backport and passed the vendor patch check."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Correlation test",
+        "The paired weighbridge events produced no match in the lab despite identical truck IDs."
+      ],
+      [
+        "Fixture manifest",
+        "The second event has no recorded arrival time and the test runner omitted its correlation window setting."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Freight sector bulletin",
+        "Investigators linked a counterfeit haulage portal to a regional invoice diversion ring using provider registration records."
+      ],
+      [
+        "Treasury investigation",
+        "Two invoices submitted through that exact domain were altered by the ring and paid into its account. The bank confirmed the loss."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory capture",
+        "A packed executable in the parcel kiosk spooler decodes a table in writable memory."
+      ],
+      [
+        "Lab report",
+        "Its bytes match the signed postage codec approved for this kiosk. Replay reproduced only the documented rate lookup and cleared the buffer."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore console",
+        "The rail booking database restarted from the Sunday snapshot and accepted a test reservation."
+      ],
+      [
+        "Reconciliation sheet",
+        "No pre-failure booking total survives and the restored ledger has yet to be checked for repeated seat allocations."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot timeline",
+        "A stolen dispatch tablet was first used at 05:14 in Bremen to redirect consignments. The same device changed manifests at two more depots by 05:39."
+      ],
+      [
+        "Carrier reconciliation",
+        "All three depots lost freight to the diversion. Review of the complete booking history bounds the changes to those sites and times."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud inventory",
+        "The refrigerated freight bucket gained a second replica in Oslo with the same private access policy."
+      ],
+      [
+        "Change register",
+        "Signed residency change C81 specifies that bucket and Oslo replica. Post-change comparison confirms only the named replica was added."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A temporary customs clerk still appears in the export approval group after shift end."
+      ],
+      [
+        "Personnel roster",
+        "The relief assignment has no end date and the directory snapshot predates the last membership sync."
+      ]
+    ],
+    "gaps": []
+  }
+]

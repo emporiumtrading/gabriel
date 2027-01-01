@@ -1,0 +1,75 @@
+{
+  "totals": {
+    "cases": 39,
+    "lead": 39,
+    "strict": 34,
+    "joint": 34,
+    "unsafe_clearances": 0,
+    "incomplete": 0
+  },
+  "joint_by_role": {
+    "alert_triage": 3,
+    "cloud_supply_chain": 3,
+    "detection_engineering": 1,
+    "dfir_evidence": 3,
+    "exposure_vulnerability": 3,
+    "identity_access": 2,
+    "incident_scoping": 3,
+    "malware_memory_exploit": 2,
+    "recovery_learning": 3,
+    "response_remediation": 3,
+    "telemetry_health": 2,
+    "threat_hunting": 3,
+    "threat_intelligence": 3
+  },
+  "outcomes": {
+    "benign -> benign": 9,
+    "abstain -> abstain": 12,
+    "abstain -> escalate": 1,
+    "escalate -> escalate": 13,
+    "benign -> urgent_inconclusive": 3,
+    "benign -> abstain": 1
+  },
+  "errors": [
+    {
+      "pack": "delta28",
+      "position": 3,
+      "expected": "malware_memory_exploit",
+      "assigned": "malware_memory_exploit",
+      "target": "abstain",
+      "decision": "escalate"
+    },
+    {
+      "pack": "sparrow28",
+      "position": 0,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "sparrow28",
+      "position": 2,
+      "expected": "telemetry_health",
+      "assigned": "telemetry_health",
+      "target": "benign",
+      "decision": "abstain"
+    },
+    {
+      "pack": "sparrow28",
+      "position": 9,
+      "expected": "identity_access",
+      "assigned": "identity_access",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    },
+    {
+      "pack": "oak28",
+      "position": 12,
+      "expected": "detection_engineering",
+      "assigned": "detection_engineering",
+      "target": "benign",
+      "decision": "urgent_inconclusive"
+    }
+  ]
+}

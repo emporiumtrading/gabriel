@@ -231,3 +231,21 @@ def test_v14_upgrade_and_interrupted_ddl_preserve_prior_case(tenant,cases,case,m
         assert conn.execute('SELECT max(version) AS v FROM gabriel_identity.migrations').fetchone()['v']==14
     migrate(tenant.db.owner)
     assert cases.get_case(tenant.token,case['id'])['case']['title']==case['title']
+
+
+def test_reviewed_routing_retrains_after_withdrawal(tenant,cases,case):
+    import json
+    from gabriel.identity.route_learning import VERSION,examples,recommendation
+    def rank():
+        data=examples(cases.retrieve_memory(tenant.token,case['id']),case['id'])
+        return recommendation(data,'alert_triage',['threat_hunting','identity_access'])
+    for i in range(4):
+        other=cases.create_case(tenant.token,'Generated routing example')
+        raw=json.dumps([VERSION,'alert_triage','identity_access'])
+        item=cases.acquire(tenant.token,other['id'],uuid4(),raw,'Generated preference',approved=True)
+        row=propose(tenant,cases,other,item,scope='organization',kind='preference',topic='routing.test.'+str(i))
+        assert rank() is None
+        approve(tenant,cases,row)
+    assert rank()=='identity_access'
+    cases.forget_memory(tenant.token,row['id'])
+    assert rank() is None

@@ -491,7 +491,34 @@ class Installation:
                 self.operator('revoke')
         finally: self.compose('stop','hermes','investigation-tools','identity-db')
 
-    def open(self,password,*,ai_egress=False,username=None,identity_mode='local',oidc_setup=False):
+    def attach_local_team(self, directory):
+        root=external(directory)
+        private(root)
+        if root==self.root or self.root in root.parents or root in self.root.parents:
+            raise ValueError("team_queue_must_be_separate")
+        for name in ("priority","reviews"):
+            private(root/name)
+            if any((root/name).iterdir()):
+                raise ValueError("team_queue_not_empty")
+        fd=os.open(root/"ready",os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            info=os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode & 0o077
+                    or os.read(fd,64)!=b"gabriel-native-team-v1"):
+                raise ValueError("team_not_ready")
+            try:
+                fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
+            except BlockingIOError:
+                pass
+            else:
+                raise ValueError("team_not_running")
+        finally:
+            os.close(fd)
+        self.env.update(GABRIEL_HERMES_QUEUE=str(root/"priority"),GABRIEL_DEVICE_QUEUE=str(root/"reviews"))
+        for overlay in ("compose.gabriel-local-hermes.yml","compose.gabriel-device-review.yml"):
+            self.command.extend(["--file",str(REPO/overlay)])
+
+    def open(self,password,*,ai_egress=False,username=None,identity_mode='local',oidc_setup=False,local_team=None):
         if type(ai_egress) is not bool:raise ValueError('invalid_ai_egress_option')
         self.require_current_toolbus_tls()
         if identity_mode not in {'local','oidc'} or type(oidc_setup) is not bool or (oidc_setup and identity_mode!='local'):
@@ -502,6 +529,10 @@ class Installation:
             self.env['GABRIEL_OIDC_SETTINGS_FILE']='/var/lib/gabriel-workbench/oidc-settings.json'
         else:
             self.env.pop('GABRIEL_OIDC_SETTINGS_FILE',None)
+        if local_team is not None:
+            if ai_egress:
+                raise ValueError("local_team_requires_offline_mode")
+            self.attach_local_team(local_team)
         if ai_egress:self.command.extend(['--file',str(REPO/'compose.gabriel-specialist-ai.yml')])
         if oidc_setup or identity_mode=='oidc':
             self.operator('oidc-check',{'port':self.config['port']})
@@ -993,6 +1024,7 @@ def main():
     parser.add_argument('--legacy-manifest-sha256',help='Previously trusted backup.json digest for a legacy v1 backup only')
     parser.add_argument('--max-snapshot-minutes',type=int,help='Compare snapshot age with this target during verification or restore')
     parser.add_argument('--max-restore-minutes',type=int,help='Compare local restore duration with this target')
+    parser.add_argument('--local-team',help='Attach a running offline team using its private queue root')
     parser.add_argument('--ai-egress',action='store_true',help='Allow the opened workbench to reach its fixed AI provider; requires qualified configuration and own key')
     parser.add_argument('--settings-file',help='Private JSON settings file for configure-oidc')
     parser.add_argument('--identity-mode',choices=('local','oidc'),default='local',help='Use local pilot accounts or require OIDC for workbench sign-in')
@@ -1021,6 +1053,8 @@ def main():
             raise ValueError('backup_check_only')
         if args.allow_unverified_source and args.command not in {'prepare','rebuild'}:
             raise ValueError('source_override_only_for_prepare_or_rebuild')
+        if args.local_team and (args.command!='open' or args.ai_egress):
+            raise ValueError("local_team_only_for_offline_open")
         if args.ai_egress and args.command!='open':raise ValueError('ai_egress_only_for_open')
         if args.settings_file and args.command!='configure-oidc':raise ValueError('settings_file_only_for_oidc_configuration')
         if args.command=='configure-oidc' and not args.settings_file:raise ValueError('oidc_settings_file_required')
@@ -1059,7 +1093,7 @@ def main():
                     secret=password(args)
                     print('Starting Gabriel workbench; this can take a few minutes…',file=sys.stderr)
                     result=installation.open(secret,ai_egress=args.ai_egress,username=args.username,
-                        identity_mode=args.identity_mode,oidc_setup=args.oidc_setup)
+                        identity_mode=args.identity_mode,oidc_setup=args.oidc_setup,local_team=args.local_team)
                 elif args.command=='status':
                     raw=installation.compose('ps','--all','--format','json').decode().strip()
                     rows=json.loads(raw) if raw.startswith('[') else [json.loads(line) for line in raw.splitlines()]

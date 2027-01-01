@@ -1,0 +1,8 @@
+{
+  "fixture_sha256": "b7243cc1dd4dd3caaf1a3ec8bd280b2536e5ba8e94b7a32503ad6295bccb15a0",
+  "original_expected_action": "Reconcile sources",
+  "first_attempt": "Failed after 18 visits. Diagnostic was truncated.",
+  "diagnostic_replay": "Failed. All 13 reviews returned. Actual action was Prompt review.",
+  "correction": "Preserve urgent priority and cite the disputed evidence in the brief. The additional integration check requires both the alert and reconciliation, no confirmed delivery timeline, unknown authority and a reconcile recommendation.",
+  "counts_as_fresh_success": false
+}

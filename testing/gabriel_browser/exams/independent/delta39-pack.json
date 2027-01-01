@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Warehouse response record",
+        "A dockside label station was disconnected after an unexplained queue spike. Its local jobs are paused and dispatch is on hold."
+      ],
+      [
+        "Quarantine status",
+        "The print relay has no recent status report. Cancellation of pending copies at the relay remains unconfirmed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Freight risk queue",
+        "The alert manager merged a hazardous cargo destination change into a routine address correction ticket and suppressed the urgent page."
+      ],
+      [
+        "Port duty log",
+        "The unauthorized change diverted a container to the wrong depot. The high-priority warning remained in the clerical queue until delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rail consignment history",
+        "A review traced 312 apparent reversals to two intermodal yards between 01:00 and 01:12. No other yard recorded a reversal."
+      ],
+      [
+        "Cutover journal",
+        "All 312 records correspond one-to-one to the approved booking migration window and yard list. Each retained its original settlement value and destination."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Freight booking deployment inventory",
+        "The staging service references a container image imported through a regional registry mirror."
+      ],
+      [
+        "Provenance index",
+        "The mirror retained the image digest but lost the upstream build reference. The origin of the unpublished image remains unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ferry ticketing failback",
+        "The replacement database initially showed 28 fewer boarding validations than the departure ledger."
+      ],
+      [
+        "Restoration sign-off",
+        "All 28 were in the documented offline buffer. Replay restored every validation exactly once and all sailing totals passed reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Voyage recorder accession",
+        "The forensic archive contains two exhibit numbers for the same bridge recording."
+      ],
+      [
+        "Evidence registry",
+        "A signed split receipt links the master and authorized listening copy. Their audio digests match and the sealed master has a continuous vault history."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cargo scanner maintenance ledger",
+        "Four kiosks retained a withdrawn image parser build. The supplier confirms the installed barcode extension falls within the affected configuration."
+      ],
+      [
+        "Incident analysis",
+        "The supplier confirmed actual misuse of the uncorrected parser defect on one kiosk. It accepted falsified clearance images that released two held consignments."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Dry dock directory review",
+        "A temporary berth planner group appeared to inherit payment release rights from a shared operations role."
+      ],
+      [
+        "Effective rights report",
+        "The approved separation policy excludes temporary groups from payment release. The access evaluator confirmed read-only planning rights for every member."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Shipyard design workstation RAM",
+        "A suspended process contained an unregistered module and an in-memory queue holding restricted hull drawings."
+      ],
+      [
+        "Volatile analysis",
+        "Thread traces confirm that the unauthorized module copied drawings from the active design session. The queued bytes match the confidential originals."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Container terminal log broker",
+        "All crane controllers sent heartbeats during the shift. The collector indexed no operator events from the west gantry after its schema upgrade."
+      ],
+      [
+        "Decoder metrics",
+        "Rejected frames have no equipment tags. The broker cannot determine whether west gantry records reached the collector."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Customs rule harness",
+        "A revised correlation rule ignored 22 duplicate manifest acknowledgements and raised one warning for each of 14 conflicting declarations."
+      ],
+      [
+        "Acceptance replay",
+        "All 36 labeled fixtures matched the approved results in both message orders. The prior duplicate warning regression did not recur."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Exploratory fleet query",
+        "A retrospective search for unusually synchronized activity found repeated printer spool resets across six refrigerated depots at shift change."
+      ],
+      [
+        "Historical service data",
+        "The resets ended last quarter. Archived process records omit the initiating job and the shift automation calendar is incomplete."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maritime fraud exchange",
+        "Two shipping associations independently attributed a counterfeit berth reservation portal to an active deposit fraud operation."
+      ],
+      [
+        "Harbor payment records",
+        "The portal fingerprint matches the exchange bulletin exactly. A terminal paid a fraudulent deposit through that portal and the funds were diverted."
+      ]
+    ],
+    "gaps": []
+  }
+]

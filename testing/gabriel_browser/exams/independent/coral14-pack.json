@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Service desk",
+        "The conference interpreting bridge was isolated during a live handover."
+      ],
+      [
+        "Change supervisor",
+        "The approved failover drill covered that bridge and the standby carried every call as planned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Interpreter roster",
+        "A dismissed contractor used a retained session to grant herself reviewer privileges."
+      ],
+      [
+        "Access audit",
+        "The contractor admitted taking the role without permission and the grant bears her session identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Translator workstation",
+        "The glossary editor launched an unfamiliar helper after a bilingual import."
+      ],
+      [
+        "Desktop team",
+        "The helper exited before inspection and the team has no process baseline for this language pack."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule owner",
+        "A signed change deliberately excluded synthetic subtitle exports from the bulk download rule."
+      ],
+      [
+        "Replay bench",
+        "All synthetic fixtures stayed quiet and every equivalent real export above the threshold fired."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence custodian",
+        "A reviewer admitted replacing a seized dictation file to hide a client's instructions."
+      ],
+      [
+        "Forensic comparison",
+        "The sealed original matches the intake digest and contains the passage missing from the replacement."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Captioning archive",
+        "No audit entries arrived from the overnight booth for two hours."
+      ],
+      [
+        "Shift desk",
+        "The booth's heartbeat was intermittent and nobody can confirm whether any calls occurred."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Vendor notice",
+        "The translation editor's desktop build appears on a list of releases with a faulty document reader."
+      ],
+      [
+        "Patch inventory",
+        "Every installed reader has the approved backport and passed the publisher's verification test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner bulletin",
+        "A newly registered domain resembling a localization agency appeared on a regional watchlist."
+      ],
+      [
+        "Agency registrar",
+        "The agency verified ownership and its signed launch notice names that exact domain for its new dialect service."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Project ledger",
+        "A confidential transcript appeared in a second project folder sometime over the weekend."
+      ],
+      [
+        "Workspace history",
+        "The earliest retained snapshot already contains both copies and excludes the partner workspaces."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Analyst's dump",
+        "An unrecognized module in the subtitling application held private captions copied from unrelated projects."
+      ],
+      [
+        "Sample review",
+        "The isolated module secretly sent marked test captions to the same unauthorized recipient."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration diary",
+        "The rebuilt translation memory initially showed fewer segments than the original database."
+      ],
+      [
+        "Acceptance review",
+        "Every difference was an approved duplicate removal and both subsequent restore trials reproduced the verified corpus."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty analyst",
+        "An intruder suppressed all urgent warnings about downloads from the legal translation queue."
+      ],
+      [
+        "Case review",
+        "The intruder admitted burying the warnings and the exception history confirms each deliberate dismissal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build inventory",
+        "The cloud image for the speech engine contains an unlisted tokenizer package."
+      ],
+      [
+        "Release desk",
+        "The supplier's component list stops at the previous image and the current build manifest is unavailable."
+      ]
+    ],
+    "gaps": []
+  }
+]

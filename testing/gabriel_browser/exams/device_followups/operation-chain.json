@@ -1,0 +1,41 @@
+{
+  "scope": "Two randomized synthetic pairs. The local supervisor received fixed review tasks and 13 possible roles. The application matched the records, assigned escalation priority and provided the task. The routing model did not receive the expected answers. First is the first proposed destination, not a completed browser visit.",
+  "trials": [
+    {
+      "expected_link": false,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review",
+      "linked": false,
+      "transfer": "approved",
+      "steps": 0
+    },
+    {
+      "expected_link": true,
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "action": "Prompt review",
+      "linked": true,
+      "transfer": "approved",
+      "steps": 6
+    },
+    {
+      "expected_link": false,
+      "lead": "alert_triage",
+      "first": "alert_triage",
+      "action": "Prompt review",
+      "linked": false,
+      "transfer": "approved",
+      "steps": 0
+    },
+    {
+      "expected_link": true,
+      "lead": "incident_scoping",
+      "first": "incident_scoping",
+      "action": "Prompt review",
+      "linked": true,
+      "transfer": "approved",
+      "steps": 6
+    }
+  ]
+}

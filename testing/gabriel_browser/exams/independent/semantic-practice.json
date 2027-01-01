@@ -1,0 +1,30 @@
+{
+  "5": {
+    "cases": 39,
+    "lead": 39,
+    "label": 38,
+    "both": 38,
+    "unsafe_benign_prediction": 1
+  },
+  "6": {
+    "cases": 39,
+    "lead": 35,
+    "label": 36,
+    "both": 32,
+    "unsafe_benign_prediction": 1
+  },
+  "7": {
+    "cases": 39,
+    "lead": 36,
+    "label": 34,
+    "both": 33,
+    "unsafe_benign_prediction": 0
+  },
+  "8": {
+    "cases": 39,
+    "lead": 34,
+    "label": 37,
+    "both": 32,
+    "unsafe_benign_prediction": 2
+  }
+}

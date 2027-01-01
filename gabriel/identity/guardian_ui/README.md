@@ -9,7 +9,7 @@
 5. In the extension, refresh tab status, select two to eight fresh pairings under **Parallel discovery** and confirm the displayed scope. Start the group. Each tab can succeed or fail independently. Check the individual status and saved observations.
 6. Stop individual tabs in the extension or use **Stop all case connections** for the Workbench group. If revocation is uncertain, stop locally and check server receipts.
 
-Discovery is limited to the approved origin and requires a visible, unambiguous account label. Use read-only accounts. A link can still have side effects. The extension checks at most 20 pages and accepts up to 32 changed captures per tab during a 15-minute grant, subject to earlier expiry and interruption. Browser scheduling, permissions, inaccessible frames and layout changes can limit coverage. A heartbeat alone does not prove collection. Workbench discovery does not grant external AI sharing.
+Discovery is limited to the approved origin and requires a visible, unambiguous account label. Use read-only accounts. A link can still have side effects. A new local Workbench investigation can authorize up to 32 views and 32 changed captures per tab for 15 minutes, subject to earlier expiry and interruption. Earlier approvals and popup discovery remain limited to 20 pages. Browser scheduling, permissions, inaccessible frames and layout changes can limit coverage. A heartbeat alone does not prove collection. Workbench discovery does not grant external AI sharing.
 
 ## Follow a run
 

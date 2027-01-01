@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Correlation tests",
+        "The revised cue-sheet rule ignores repeat saves by the same editor within four seconds and still flags changes by a second editor."
+      ],
+      [
+        "Review record",
+        "The detection owner approved precisely that condition. Every signed fixture passed, including the four-second boundary and separate-editor cases."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Campaign bulletin",
+        "A domain seen in a regional film prize scam shares a hosting address with the studio\u2019s new awards portal."
+      ],
+      [
+        "Hosting directory",
+        "Hundreds of tenants share the address. No dated ownership record or certificate history ties the portal to the campaign."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Network controls",
+        "A quarantine order for the ingest cart is marked submitted while a live sports feed still depends on the same switch."
+      ],
+      [
+        "Operations desk",
+        "The switch has returned no receipt. The backup feed\u2019s readiness and the incident commander\u2019s decision are absent from the handover."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Forensic intake",
+        "A drive image from the motion capture bay arrived under a fresh seal with a checksum recorded on arrival."
+      ],
+      [
+        "Courier manifest",
+        "The pickup sheet names a different seal. No witness record or pre-shipment hash accounts for the change."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Audit pipeline",
+        "A trespasser disabled the camera vault log forwarder and purged the local spool before departing."
+      ],
+      [
+        "Delivery reconciliation",
+        "Exactly 318 recorded door transactions vanished from central audit history and the retention service confirms no surviving copy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Artifact registry",
+        "A publisher outside the approved build team replaced the locked render dependency with a counterfeit package in the release image."
+      ],
+      [
+        "Output inspection",
+        "All 18 trailers built with the substitute carry the publisher\u2019s payment banner. Rebuilding with the signed component removes it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Endpoint activity",
+        "The conform editor spawned a command-line converter on every cut, producing 143 tiny preview clips overnight."
+      ],
+      [
+        "Job manifest",
+        "The supervisor scheduled precisely those 143 conversions on this workstation. Executable signature, output hashes and process ancestry match the signed job."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Edit room reports",
+        "Two bays displayed the same altered title sequence ten minutes apart, one from cache and one from shared storage."
+      ],
+      [
+        "Asset catalog",
+        "The edit history begins after both sightings. The first affected copy and distribution list are unknown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Session ledger",
+        "A visiting composer gained temporary write privileges on score folder M3 from 10:00 to 11:30 using a registered second factor."
+      ],
+      [
+        "Access review",
+        "The producer\u2019s grant matches the composer, folder, permission and interval. The session expired on schedule with no other grants."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample analysis",
+        "A counterfeit font installer carried a resident module whose memory image matches the one recovered from the titling workstation."
+      ],
+      [
+        "Controlled playback",
+        "The recovered module destroyed the test title files on execution, reproducing the unauthorized losses on the workstation byte for byte."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild checklist",
+        "The archive team restored the Foley index on an isolated spare and ran the full search and retrieval suite."
+      ],
+      [
+        "Exercise review",
+        "The approved continuity drill covered only that spare. All 620 entries matched the trusted baseline and the spare was retired as scheduled."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Queue audit",
+        "Two high-priority dialogue leak tickets were collapsed into one because both mention the same episode."
+      ],
+      [
+        "Duty notes",
+        "Each ticket came from a different alert provider. Neither original event identifier survived to establish whether one or two incidents require paging."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Maintenance inventory",
+        "The live caption server remained on retired build 5.2 after the vendor issued a fix for caption replacement."
+      ],
+      [
+        "Vendor incident report",
+        "The vendor traced the unauthorized replacement of the opening credits during broadcast to exploitation of that specific unpatched defect."
+      ]
+    ],
+    "gaps": []
+  }
+]

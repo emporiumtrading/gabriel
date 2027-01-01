@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Build provenance",
+        "The airport transfer widget now resolves a different compression library digest."
+      ],
+      [
+        "Release attestation",
+        "The new digest matches the approved dependency update, the signed lockfile and an independent rebuild. All deployed copies match."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile image parser",
+        "An offline capture from a retired kiosk shows an unnamed executable region in the boarding pass renderer."
+      ],
+      [
+        "Capture quality",
+        "The backing pages are absent from the partial dump. Neither the runtime compiler nor an unknown module can be established as its source."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Partner reputation exchange",
+        "One feed lists the new baggage quote hostname as suspicious while another has no classification."
+      ],
+      [
+        "Resolver history",
+        "The domain appeared only in an unpublished partner catalog. No queries or connections occurred and independent attribution is pending."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch inventory",
+        "A vendor bulletin covers some builds of the coach timetable reader in a disconnected standby appliance."
+      ],
+      [
+        "Build manifest",
+        "The package revision is absent and the vendor backport status cannot be established from the major version alone."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule test runner",
+        "The cruise refund duplication detector passed the single-currency fixture set."
+      ],
+      [
+        "Coverage report",
+        "The mixed-currency fixture was missing and the release remains in staging. Expected behavior for those cases is unverified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rail audit collector",
+        "Seat change events stopped reaching the archive for 19 minutes while local sequence numbers advanced by 407."
+      ],
+      [
+        "Independent control log",
+        "An unauthorized collector change deliberately discarded all 407 audit messages. No archive copies survived."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fare desk queue",
+        "Fifty priority alerts for duplicate fare credits share the same correlation token and arrived at three queues."
+      ],
+      [
+        "Dispatch reconciliation",
+        "All fifty were expected copies of one signed on-call routing exercise. Every destination acknowledged the exercise and the production ledger was unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Entitlement ledger",
+        "A read-only hotel rate service received settlement approval privileges outside any authorized change."
+      ],
+      [
+        "Settlement journal",
+        "The service used that privilege to approve four unauthorized payout changes before revocation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore drill",
+        "The restored ski shuttle schedule initially displayed one fewer departure than the source snapshot."
+      ],
+      [
+        "Recovery validation",
+        "The missing row was an approved cancellation in the replay journal. Full record comparison and end-to-end reservation checks passed at the target time."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quarterly behavior review",
+        "A search across sleeper train sales found a recurring pattern of short cabin holds at midnight on Sundays without prior alerts."
+      ],
+      [
+        "Inventory journal",
+        "Each result matches the scheduled berth allocation rehearsal in the isolated simulator. All holds expired on schedule with zero production writes."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence register",
+        "A sealed disk image of the itinerary cache has matching acquisition and intake digests."
+      ],
+      [
+        "Transfer receipt",
+        "The intermediate storage handoff lacks a timestamp and a receiving signature. The sealed original remains offline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Booking revision history",
+        "Unauthorized changes replaced the destination on twelve ferry vouchers between 03:22 and 03:29 UTC."
+      ],
+      [
+        "Fleet reconciliation",
+        "Complete before and after snapshots across six ports confirm the twelve altered vouchers were confined to two ports and no other trips changed."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Containment console",
+        "A ticket exchange worker was isolated following confirmed unauthorized voids."
+      ],
+      [
+        "Post-isolation validation",
+        "A second active replica continued issuing unauthorized voids until the isolation boundary was expanded. The exchange ledger confirms two additional losses."
+      ]
+    ],
+    "gaps": []
+  }
+]

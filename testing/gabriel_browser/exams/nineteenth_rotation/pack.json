@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "09:02",
+        "Two forensic exports of a mailbox disagree on the date of the last deletion."
+      ],
+      [
+        "10:17",
+        "The acquisition records omit timezone and custody information for both copies."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "The build registry recorded a change of publisher for a signed dependency."
+      ],
+      [
+        "10:17",
+        "The release owner denied the change and verified an unauthorized package was shipped to customers."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "The response log showed a containment exception on an isolated workstation."
+      ],
+      [
+        "10:17",
+        "The response lead denied the exception and independent records confirm unauthorized deletion of incident files after isolation was lifted."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "A dormant employee account gained a privileged directory role."
+      ],
+      [
+        "10:17",
+        "The directory owner confirmed the grant was unauthorized and the identity audit recorded successful use of that role."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "An external indicator feed linked a domain to a historical fraud campaign."
+      ],
+      [
+        "10:17",
+        "The feed owner retracted the listing as a transcription error and confirmed the domain has always belonged to our approved supplier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "An ingestion dashboard reported no DNS records for a branch during a scheduled collector move."
+      ],
+      [
+        "10:17",
+        "The branch collector replayed the complete backlog and the independent source totals reconcile for every minute."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "A memory scanner flagged executable pages owned by a transcription application."
+      ],
+      [
+        "10:17",
+        "The vendor reproduced those pages on a clean system and the signed runtime matched the approved just-in-time compiler byte for byte."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "After a service outage, the recovery team reported a successful restore of order records."
+      ],
+      [
+        "10:17",
+        "No reconciliation was performed and the last verified backup predates the last day of orders."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "A new correlation rule matched all historical positives in the validation set."
+      ],
+      [
+        "10:17",
+        "The analyst could not locate any normal traffic in the validation data."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "A library inventory lists a package with a critical vendor advisory."
+      ],
+      [
+        "10:17",
+        "The advisory applies only to a specific compilation option and build records are unavailable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "Investigators need to determine the blast radius of a document sharing alert across multiple business units."
+      ],
+      [
+        "10:17",
+        "Only a tenant total remains and neither recipients nor affected files can be identified."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "A queue received forty duplicate alerts about a payment file within one minute."
+      ],
+      [
+        "10:17",
+        "Every alert references the same approved synthetic test event and the exercise coordinator confirmed its exact identifier."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "09:02",
+        "A fleet baseline comparison found an unfamiliar recurring transfer from six kiosks outside business hours."
+      ],
+      [
+        "10:17",
+        "A recipient audit independently confirmed the unauthorized delivery of private customer records in those transfers."
+      ]
+    ],
+    "gaps": []
+  }
+]

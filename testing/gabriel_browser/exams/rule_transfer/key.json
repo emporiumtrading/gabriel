@@ -1,0 +1,21 @@
+{
+  "batch": "2ad97fe9a753094b29d6b0076f0eef1f474a36f33d5bf52ccbb0ad3647266b55",
+  "answers": [
+    {
+      "lead": "detection_engineering",
+      "label": "gap"
+    },
+    {
+      "lead": "detection_engineering",
+      "label": "attack"
+    },
+    {
+      "lead": "detection_engineering",
+      "label": "benign"
+    },
+    {
+      "lead": "detection_engineering",
+      "label": "gap"
+    }
+  ]
+}

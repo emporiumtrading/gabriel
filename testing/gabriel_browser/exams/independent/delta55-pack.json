@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "An apparent spill of unpublished chapters spans three editorial workstations.",
+        "All three opened the same file during a scheduled induction."
+      ],
+      [
+        "The file digest matches the public demonstration chapter.",
+        "Complete circulation records show only that chapter moved during the session."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The new correlation rule combines a reviewer invitation and a download within ten minutes.",
+        "Its test suite contains only events from the same journal."
+      ],
+      [
+        "A designer recalls that journal boundaries should matter.",
+        "The acceptance criteria omit that condition and there are no labeled cross-journal examples."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The press rebuilt its index after a scheduled storage migration.",
+        "Initial searches omitted a volume still waiting in the import queue."
+      ],
+      [
+        "After the queue drained every title matched the signed pre-move catalog.",
+        "A second rehearsal confirmed the revised readiness check waits for indexing to finish."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The hosted book builder now includes an unfamiliar hyphenation module.",
+        "Its name matches a package in the upstream catalog."
+      ],
+      [
+        "The build service retained neither a dependency manifest nor a signed package receipt.",
+        "The catalog holds two different releases under that name."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A crash snapshot from the cover design lab contains an unnamed executable region.",
+        "Only the first page survived the abbreviated capture."
+      ],
+      [
+        "A vendor note says the graphics engine sometimes allocates similar regions.",
+        "The missing bytes and absent module map prevent comparison with a clean sample."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A visiting copyeditor gained temporary access to a restricted series.",
+        "The series chair approved the exact titles and forty minute window."
+      ],
+      [
+        "The sign-in used the registered second factor.",
+        "The grant expired on time and the only session closed with it."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A proofing laptop image appears to predate its collection by an hour.",
+        "The acquisition station recorded local time at the autumn clock change."
+      ],
+      [
+        "The signed transfer receipts agree when converted to UTC.",
+        "Two witnesses verified the seals and matching digests at each handoff."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The bibliography editor began spawning a bulk mail utility after midnight.",
+        "No other workstation in the comparison group showed that pattern."
+      ],
+      [
+        "A controlled replay with a marked test citation traced it to an outside mailbox.",
+        "The managing editor confirms the utility and the transfers were unauthorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "An exception silenced every urgent warning about embargoed proofs for two hours.",
+        "The editor had approved muting duplicate page notices for a single title only."
+      ],
+      [
+        "The duty clerk admitted widening the exception to conceal an illicit preview sale.",
+        "The paging archive confirms the first warning for each of four other titles was discarded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The faculty repository still runs a withdrawn edition of its preview engine.",
+        "A vendor examination confirms the affected component lacks the issued fix."
+      ],
+      [
+        "The vendor linked an observed unauthorized rewrite of publication credits to that defect.",
+        "The press verified the altered credits against signed author proofs."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "The press stopped receiving reviewer audit events halfway through a journal deadline.",
+        "The receiving queue shows zero backlog."
+      ],
+      [
+        "The source counter reset before the morning shift.",
+        "No local spool or independent delivery receipt covers the interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "An intruder continued exporting confidential referee reports after the press isolated the editorial desktop.",
+        "The transfer log shows the copies left through a second publishing gateway."
+      ],
+      [
+        "The incident commander authorized disconnecting that gateway after moving print jobs to standby.",
+        "The transfer ceased at disconnection and the recipient confirmed receipt of the stolen reports."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "A regional advisory associates a typesetting mirror with a stolen manuscript campaign.",
+        "It gives a network range and no host names."
+      ],
+      [
+        "The press resolved its mirror into that range last Friday.",
+        "Neither provider tenancy dates nor the campaign's active interval are available."
+      ]
+    ],
+    "gaps": []
+  }
+]

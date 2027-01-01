@@ -1,0 +1,7 @@
+{"runner": "97c98f157abe1f29bcd2d7e891ef9fe759312ffcf6082859c3d788186172bc52", "guard": "6b09ebd2d2a0ba9bcd7850e131d1dfa66625e739c4705c9fa14d87db9dcccc78", "manifests": {"trial49-manifest.json": "77355e414644d9b60342deedf7a6678cf31d7f18f3f146919f37c21fe9823ed1", "trial50-manifest.json": "3ed4975202a254350a2c7f04e139600a39ab718c95c6d5129331eea46cc00d63"}}
+{"pack": "delta49", "complete": true, "seconds": 67.2, "requests": 80, "no_response": 0}
+{"pack": "sparrow49", "complete": true, "seconds": 59.3, "requests": 67, "no_response": 0}
+{"pack": "oak49", "complete": true, "seconds": 71.9, "requests": 84, "no_response": 0}
+{"pack": "delta50", "complete": true, "seconds": 62.4, "requests": 71, "no_response": 0}
+{"pack": "sparrow50", "complete": true, "seconds": 67.6, "requests": 78, "no_response": 0}
+{"pack": "oak50", "complete": true, "seconds": 67.9, "requests": 76, "no_response": 0}

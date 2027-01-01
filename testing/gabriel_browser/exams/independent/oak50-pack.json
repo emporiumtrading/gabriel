@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Network change history",
+        "During a response drill a contractor isolated the live court transcription service despite explicit authorization for the training room alone."
+      ],
+      [
+        "Judicial inquiry",
+        "The contractor admitted deliberately blocking testimony capture for a relative's hearing. The court confirmed a permanent loss of eighteen minutes of proceedings."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Case chronology",
+        "At 08:11 an intruder used a stolen council laptop to replace meeting agendas on the central portal. Three district mirrors copied the changes by 08:19."
+      ],
+      [
+        "Publication audit",
+        "The full revision ledger confirms those four sites alone displayed forged agendas until 09:05. Two public hearings were postponed as a result."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration record",
+        "The cemetery search portal passed its startup checks after a database rollback."
+      ],
+      [
+        "Records office",
+        "The burial register comparison covers only the first district and the repeat corruption test has no recorded result."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package inventory",
+        "A new font dependency appeared in the council minutes publishing service after the accessibility release."
+      ],
+      [
+        "Release attestation",
+        "The signed accessibility manifest specifies the exact package digest. A complete image comparison found only the approved font and license files."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Detection review",
+        "The duplicate refund rule fired on two sanitation credits issued a month apart."
+      ],
+      [
+        "Test archive",
+        "The deployed rule revision is unknown and the fixture omits which billing cycle each credit corrected. Expected matching behavior cannot be established."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Workstation baseline",
+        "A recreation center registration client launched a spreadsheet importer under a service account for the first time."
+      ],
+      [
+        "Support record",
+        "A data migration was discussed but the job list is unavailable. Neither the input workbook nor the initiating user was captured."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Notification ledger",
+        "A dispatcher set all overnight reservoir perimeter alerts to informational, preventing nine pages to the on-call team."
+      ],
+      [
+        "Internal affairs transcript",
+        "The dispatcher admitted downgrading those alerts to let accomplices remove copper. Security recovered footage of the theft during the missed pages."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Retention dashboard",
+        "The building inspection audit archive shed ninety daily partitions in one night."
+      ],
+      [
+        "Records authorization",
+        "The signed disposal schedule lists exactly those expired partitions. Independent counts verify every newer record and all legal holds remain accessible."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "State fraud exchange",
+        "Investigators identified the counterfeit municipal grant domain in city correspondence as part of a statewide impersonation campaign using shared registrant records."
+      ],
+      [
+        "Victim liaison",
+        "Three community groups supplied receipts showing payments to the ring through that exact domain. The promised grants were fictitious and the payments were lost."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custody audit",
+        "The evidence clerk substituted a blank memory card for the sealed original from a municipal tow camera."
+      ],
+      [
+        "Inspector interview",
+        "The clerk admitted destroying the original to conceal an improper tow. The only recording of the pickup was lost."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sign-in report",
+        "An additional authenticator was enrolled for the city arborist shortly before a weekend login."
+      ],
+      [
+        "Help desk journal",
+        "A handset replacement request exists but the caller verification field is empty and the arborist has not confirmed possession."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch dashboard",
+        "The public works permit viewer reports an older release than the standard support list permits."
+      ],
+      [
+        "Supplier service record",
+        "The signed extended maintenance agreement covers every installed copy through next year. On-device checks confirm the required security fixes on each copy."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory examiner",
+        "An unsigned in-memory module on the archives reader decodes compressed page images and disappears when the document closes."
+      ],
+      [
+        "Preservation lab",
+        "A clean installation of the city's approved microfilm reader produced identical bytes and behavior. The captured module handled only the selected pages."
+      ]
+    ],
+    "gaps": []
+  }
+]

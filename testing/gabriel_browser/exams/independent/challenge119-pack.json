@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Workstation process monitor",
+        "A hunt across packing desks found an unfamiliar screen recorder launched by the peach shift planner at every roster opening, a process tree absent from the other desks."
+      ],
+      [
+        "Endpoint inventory team",
+        "The team confirmed the recorder was prohibited and recovered its recordings of confidential crew assignments from the affected desk."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Pear block collector",
+        "The collector stopped reporting delivery acknowledgments for pruning calendar events at dusk. Its local delivery counters reset overnight."
+      ],
+      [
+        "Central audit archive",
+        "The archive holds no pruning events for that interval and retains no heartbeat records to distinguish idle time from interrupted delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Volatile memory examiner",
+        "A fragment of executable memory from the fig harvest planner lacked its surrounding pages and owning process metadata."
+      ],
+      [
+        "Sample laboratory",
+        "The submitted fragment was too short to determine behavior or distinguish a routine runtime allocation from foreign code. No corresponding binary was retained."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty queue",
+        "Sixteen late picking alerts for the Mirabelle crew were grouped under one ticket and fifteen duplicate notifications were suppressed."
+      ],
+      [
+        "Dispatch supervisor log",
+        "The supervisor approved grouping those sixteen retries after checking that all carried the same dispatch number and the original ticket remained assigned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restore exercise report",
+        "The plum orchard rebuilt its frost watch rota from a trusted snapshot and replayed all approved swaps before reopening bookings."
+      ],
+      [
+        "Independent continuity review",
+        "Crew leaders reconciled every restored assignment with paper rosters and signed off on the revised recovery checklist after a successful repeat drill."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Evidence vault journal",
+        "A custodian replaced the sealed forensic image of a cherry booking terminal after intake and discarded the original without a release order."
+      ],
+      [
+        "Independent evidence examiner",
+        "The replacement failed the intake digest check and lacked the booking database present in the witnessed acquisition. The examiner confirmed no substitution was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Grower exchange bulletin",
+        "A regional campaign report lists a shared hosting address previously associated with fake citrus shift invitations but gives no dates for the tenancy."
+      ],
+      [
+        "Orchard mail gateway",
+        "A satsuma scheduling invitation referenced the same address. The gateway discarded the hostname and message body before review."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Schedule revision history",
+        "Between noon and 12:08 the east and south apple blocks lost every picking reservation. The first deletion came through the south dispatch terminal and the west block remained unchanged."
+      ],
+      [
+        "Crew dispatch desk",
+        "Both affected foremen reported their crews turned away for lack of bookings and denied authorizing any cancellations during that interval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule regression runner",
+        "The new overlap detector stopped flagging adjacent apricot thinning shifts when the first shift ends exactly at the second start time."
+      ],
+      [
+        "Scheduling acceptance review",
+        "The signed rule specification explicitly permits touching intervals and the reviewer verified that a one minute overlap still produced a finding."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Directory audit",
+        "A seasonal picker account acquired orchard administrator privileges two days after termination and used its new rights to revoke the shift manager\u2019s access."
+      ],
+      [
+        "Personnel office",
+        "The office confirmed the departure was final and rejected both the privilege grant and the removal of the active manager."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud deployment inventory",
+        "The nectarine booking service deployed a calendar dependency from an unapproved publisher in place of the pinned component."
+      ],
+      [
+        "Storage access review",
+        "The replacement component made private shift exports publicly readable. The data owner confirmed that neither the substitution nor the disclosure was authorized."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Patch dashboard",
+        "The kiwifruit pollination scheduler appeared overdue because its displayed major version stayed constant after servicing."
+      ],
+      [
+        "Release assurance register",
+        "The installed package digest matches the supported maintenance build carrying the required fix. The release manager approved that build for the pollination hosts."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Isolation controller",
+        "The response team disconnected the quince routing station from the scheduling network while keeping a separate dispatch printer reachable."
+      ],
+      [
+        "Incident commander record",
+        "The commander authorized that precise containment boundary and witnessed the printer issue the standby route sheets required for manual dispatch."
+      ]
+    ],
+    "gaps": []
+  }
+]

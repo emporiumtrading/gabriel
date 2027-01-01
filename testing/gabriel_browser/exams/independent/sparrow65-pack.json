@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Courier manifest",
+        "A recorder from the rowing finals arrived at the examination room in a replacement pouch."
+      ],
+      [
+        "Custodian journal",
+        "Nobody recorded who opened the first pouch or when it changed hands."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rule review",
+        "A saboteur changed the collision warning correlation from either sensor to both sensors."
+      ],
+      [
+        "Replay report",
+        "The altered logic missed all nine genuine single sensor emergencies that the approved version caught."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fraud exchange",
+        "Three cooperatives attributed fake harvest invoices to the same active mail domain."
+      ],
+      [
+        "Mill accountant",
+        "A matching message from that domain diverted the mill's grain payment to the fraud ring."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ticket desk",
+        "Forty warnings share the same event number from the stage lighting desk."
+      ],
+      [
+        "Shift review",
+        "A documented notification retry repeated one rehearsal warning and the original remained open with its assigned operator."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot diary",
+        "The north shed recorded one unexplained gate release at dusk."
+      ],
+      [
+        "Facilities desk",
+        "The other sheds have no surviving entry histories and the start time remains unclear."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Package registry",
+        "An unauthorized publisher replaced the translation bundle used by the hosted ticket store."
+      ],
+      [
+        "Release audit",
+        "The substituted component sent customer correspondence to a stranger's storage account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Service inventory",
+        "The pottery studio installed the supported kiln panel maintenance release on every station."
+      ],
+      [
+        "Manufacturer receipt",
+        "Each running build matches the corrected release listed in the heat display bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Night survey",
+        "The planetarium's projection desks all started a small conversion program at midnight for the first time."
+      ],
+      [
+        "Show producer",
+        "The signed program and run times match the commissioned conversion of the winter sky reels."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Change board",
+        "The incident commander approved a brief disconnect of the spare loom controller after failover."
+      ],
+      [
+        "Plant log",
+        "Only the spare was disconnected and the primary kept every weaving line running."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild ledger",
+        "The orchard team restored its irrigation planner after a weekend outage."
+      ],
+      [
+        "Field notebook",
+        "No one compared the restored watering schedules with the signed seasonal plan."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Sample examiner",
+        "A recovered memory image ties the unknown resident program to the disappearance of dictation files."
+      ],
+      [
+        "Isolated bench",
+        "The same specimen erased every disposable recording and left a payment demand."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Relay monitor",
+        "An intruder deliberately discarded the mine lift audit stream at the forwarding station."
+      ],
+      [
+        "Archive reconciliation",
+        "Three hours of lift records were permanently lost after the local buffer rolled over."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crew office",
+        "A departing deckhand handed back the shared tablet at noon."
+      ],
+      [
+        "Session directory",
+        "The account closure is recorded but the last token revocation receipt is missing."
+      ]
+    ],
+    "gaps": []
+  }
+]

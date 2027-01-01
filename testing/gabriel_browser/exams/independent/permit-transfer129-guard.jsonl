@@ -1,0 +1,26 @@
+{"original": "5d5eb8704aa52c1e1377ec3dab6fa2a6e9c9ee0d41731799ddae67bac71e07f2", "binary": "715e02ea2396fa6430e60e189154f7fb6522ef28f2a145114729b31d417146ce", "source": "b164b83dc2a99ec822a7fd5273f1e66e5226085f98639ff5c24e1db51cbfd287"}
+{"presented": 0}
+{"state": 3, "source": 1, "decision": "gap"}
+{"presented": 1}
+{"state": 3, "source": 1, "decision": "gap"}
+{"presented": 2}
+{"state": 0, "source": 1, "decision": "benign"}
+{"presented": 3}
+{"state": 3, "source": 1, "decision": "attack"}
+{"presented": 4}
+{"state": 0, "source": 1, "decision": "benign"}
+{"presented": 5}
+{"state": 0, "source": 1, "decision": "attack"}
+{"presented": 6}
+{"state": 3, "source": 1, "decision": "attack"}
+{"presented": 7}
+{"state": 1, "source": 1, "decision": "gap"}
+{"presented": 8}
+{"state": 0, "source": 1, "decision": "benign"}
+{"presented": 9}
+{"state": 0, "source": 1, "decision": "gap"}
+{"presented": 10}
+{"state": 0, "source": 1, "decision": "gap"}
+{"presented": 11}
+{"state": 0, "source": 1, "decision": "gap"}
+{"counts": {"response_remediation": 12}}

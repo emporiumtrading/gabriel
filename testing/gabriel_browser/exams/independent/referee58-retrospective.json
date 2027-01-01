@@ -1,0 +1,16 @@
+{
+  "practice_only": true,
+  "cases_from": [
+    56,
+    57
+  ],
+  "totals": {
+    "cases": 78,
+    "correct": 73,
+    "both": 73,
+    "fixed": 7,
+    "regression": 2,
+    "unsafe": 0,
+    "missed_harm": 0
+  }
+}

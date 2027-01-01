@@ -1,0 +1,148 @@
+{
+  "fixture_sha256": "678777de101fd1879f2d94457dc675a1f3719c11eb813a64ffd2ccf49f28849b",
+  "layout": "groups",
+  "result": {
+    "visits": [
+      [
+        "overview",
+        "v9390dd701503",
+        "v70c4a73b03d0",
+        "vfc8d35ce5b13",
+        "vda06c2176640",
+        "vbe0b18777ba7",
+        "v0060a33e50e3",
+        "v75e366d2e7e7",
+        "vbc8e9e0f1d97"
+      ],
+      [
+        "overview",
+        "vff62173bdbf8",
+        "vcab721298ca7",
+        "vdb589e380548",
+        "ve64e78833c2c",
+        "v9a1cb95796f1",
+        "v2cb5d3694b95",
+        "v13c6c0c012f5",
+        "v054dd09868eb"
+      ]
+    ],
+    "route_checks": 18,
+    "changes": [
+      {
+        "tab": 0,
+        "visit": 3,
+        "deferred": "vfc8d35ce5b13",
+        "selected": "v70c4a73b03d0"
+      },
+      {
+        "tab": 0,
+        "visit": 4,
+        "deferred": "vda06c2176640",
+        "selected": "vfc8d35ce5b13"
+      },
+      {
+        "tab": 0,
+        "visit": 5,
+        "deferred": "v0060a33e50e3",
+        "selected": "vda06c2176640"
+      },
+      {
+        "tab": 0,
+        "visit": 6,
+        "deferred": "v0060a33e50e3",
+        "selected": "vbe0b18777ba7"
+      }
+    ],
+    "pages": 18,
+    "claims": 2,
+    "disconnected": 2,
+    "moves": 16,
+    "captures": 18,
+    "rejected_after_stop": 2,
+    "accepted_questions": [
+      {
+        "page": "vbc8e9e0f1d97",
+        "sender": "recovery_learning",
+        "recipient": "threat_hunting"
+      },
+      {
+        "page": "vbc8e9e0f1d97",
+        "sender": "threat_hunting",
+        "recipient": "threat_hunting"
+      }
+    ],
+    "paired_reviews": [
+      {
+        "sender": "threat_hunting",
+        "peer": "identity_access",
+        "first": 1,
+        "second": 1,
+        "choice": 1,
+        "permission": "approved"
+      }
+    ],
+    "reviewed_returns": [
+      {
+        "sender": "recovery_learning",
+        "recipient": "threat_hunting",
+        "retained": false
+      },
+      {
+        "sender": "threat_hunting",
+        "recipient": "threat_hunting",
+        "retained": true
+      }
+    ],
+    "mapped_routes": 10,
+    "checks": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "reviews": [
+      "alert_triage",
+      "cloud_supply_chain",
+      "detection_engineering",
+      "dfir_evidence",
+      "exposure_vulnerability",
+      "identity_access",
+      "incident_scoping",
+      "malware_memory_exploit",
+      "recovery_learning",
+      "response_remediation",
+      "telemetry_health",
+      "threat_hunting",
+      "threat_intelligence"
+    ],
+    "preceding_steps": 0,
+    "action": "Verify approved scope",
+    "steps": 6,
+    "opinion": "scope",
+    "digest": "03acc43d1bb8ad4fd6596d3b6cc2e6fb2b45df0b8c0f8e41a71dcf245488cc77",
+    "native_decisions": {
+      "dfir_evidence": 3,
+      "exposure_vulnerability": 2,
+      "incident_scoping": 4,
+      "alert_triage": 1,
+      "telemetry_health": 3,
+      "detection_engineering": 1,
+      "recovery_learning": 2,
+      "threat_hunting": 5,
+      "response_remediation": 1,
+      "threat_intelligence": 1,
+      "malware_memory_exploit": 1,
+      "cloud_supply_chain": 1,
+      "identity_access": 3
+    }
+  }
+}

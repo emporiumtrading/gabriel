@@ -1,0 +1,17 @@
+{
+  "batch": "918bfdf70f050548231ac6ec7ba3d88502f4eddea19322dcdad1b166d32ddc90",
+  "results": [
+    {
+      "lead": "identity_access",
+      "peer": "alert_triage",
+      "decision": "escalate",
+      "disputed": false
+    },
+    {
+      "lead": "dfir_evidence",
+      "peer": "cloud_supply_chain",
+      "decision": "escalate",
+      "disputed": false
+    }
+  ]
+}

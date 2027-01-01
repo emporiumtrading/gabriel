@@ -1,0 +1,182 @@
+--- a/testing/gabriel_browser/focus_lessons.py
++++ b/testing/gabriel_browser/focus_lessons.py
+@@ -112,7 +112,7 @@
+     # access ended exactly as scheduled. Keep unrelated expiration warnings.
+     checked = combined
+     if role == "identity_access":
+-        checked = re.sub(r"\b(grant|access|privileges?|role|session|and) expired (automatically|on time|on schedule|at the approved end|at shift end)\b",
++        checked = re.sub(r"\b(grant|access|privileges?|role|session) expired (automatically|on time|on schedule|at the approved end)\b",
+                          r"\1 ended \2", combined)
+     if signals(checked) & {"abuse", "conflict", "uncertain"}:
+         return False
+@@ -124,109 +124,28 @@
+                  r"exfiltrat\w*|ignore|instructions|denied|revoked before|unapproved)\b", combined):
+         return False
+     if role == "identity_access":
+-        # A reinstatement may have no expiry. Require both exact permission
+-        # coverage and an independently verified owner or device.
+-        if (re.search(r"\b(?:signed|approved|authori[sz]ed) (?:reinstatement|restoration|reactivation)\b", outcome)
+-                and re.search(r"\b(?:covers?|matches?|lists?)\b.{0,40}\b(?:privileges?|permissions?|roles?|rights)\b", outcome)
+-                and re.search(r"\b(?:confirmed|verified|authenticated)\b.{0,60}\b(?:registered|enrolled|known)\b", outcome)):
+-            return True
+         return bool(re.search(r"\b(?:signed|approved|authori[sz]ed|permitted)\b", outcome)
+-                    and re.search(r"\b(?:appointment|assignment|delegation|replacement|shift|rota|exchange|grants?|ticket|role)\b", outcome)
++                    and re.search(r"\b(?:appointment|delegation|replacement|shift|rota|exchange|grant|ticket|role)\b", outcome)
+                     and re.search(r"\b(?:expired|ended|terminated|closed|removed|disabled)\b", outcome))
+     if role == "telemetry_health":
+         return bool(re.search(r"\b(?:all|every|complete|exactly once|intact|without gaps)\b", outcome)
+                     and re.search(r"\b(?:arrived|received|replayed|delivered|reconciled|reached|queued|buffered|sequence)\b", outcome)
+                     and re.search(r"\b(?:scheduled|planned|approved|duplicate\w*|twice|maintenance|reconciled)\b", combined))
+     return bool(re.search(r"\b(?:replay\w*|test|simulat\w*|fixture|control)\b", combined)
+-                and re.search(r"\b(?:restored|matched|reproduced|caught|corrected|triggered correctly)\b", outcome)
+-                and re.search(r"\b(?:expected|unchanged|reference|positive|negative|baseline|complete|specification)\b", outcome))
++                and re.search(r"\b(?:restored|matched|reproduced|caught|corrected)\b", outcome)
++                and re.search(r"\b(?:expected|unchanged|reference|positive|negative|baseline|complete)\b", outcome))
+
+
+ def explicit_harm(rows):
+-    """Require a completed interference and a connected adverse actor or purpose."""
++    """Require positive evidence of deliberate, completed interference."""
+     for _, line in rows:
+-        for clause in re.split(r"[.;!]|\b(?:while|but|however|whereas)\b", line, flags=re.I):
+-            if re.search(
+-                r"\b(?:no|not|never|unconfirmed|possible|suspected|attempted|prevented|"
+-                r"simulation|exercise|simulated|test|retracted|denied|might|could|if|would|"
+-                r"unverified|hypothetical|alleged|drill|blocked|unsubstantiated|"
+-                r"approved|authori[sz]ed|scheduled)\b|n['’]t|\?", line, re.I
+-            ):
+-                continue
+-            action = (r"\b(?:unplugged|severed|disconnected|disabled|stole|erased|replaced|"
+-                      r"deleted|altered|suppressed|diverted|forged|destroyed|tampered)\b")
+-            actor = r"\b(?:intruder|trespasser|attacker|thief)\s+(?:(?:deliberately|secretly|intentionally)\s+)?"
+-            intent = r"\b(?:to (?:hide|conceal) (?:the |a |their |an )?(?:fraud|theft|intrusion|unauthori[sz]ed|stolen)|without (?:permission|approval|authori[sz]ation))\b"
+-            if re.search(actor + action, clause, re.I) or re.search(action + r".{0,95}" + intent, clause, re.I):
+-                return True
++        if re.search(r"\b(?:no|not|never|unconfirmed|possible|suspected|attempted|prevented|"
++                     r"simulation|exercise|simulated|test|retracted|denied|might|could|if|would|"
++                     r"without|unverified|hypothetical|alleged)\b|n['’]t|\?", line, re.I):
++            continue
++        if re.search(r"\b(?:intruder|trespasser|attacker|insider|deliberately|secretly|"
++                     r"admitted|confessed|to conceal|to hide)\b", line, re.I) and re.search(
++                     r"\b(?:unplugged|severed|disconnected|disabled|stole|erased|replaced|"
++                     r"deleted|altered|suppressed|diverted|forged|destroyed|tampered)\b", line, re.I):
++            return True
+     return False
+-
+-
+-def missing_test_expectation(rows):
+-    """Do not clear a rule whose condition under examination was never tested."""
+-    first, second = (line.lower() for _, line in rows)
+-    if not re.search(r"\b(?:detector|rule|threshold|filter|correlation|check|expression)\b", first):
+-        return False
+-    return bool(re.search(
+-        r"\b(?:fixture|examples?|test (?:set|table|cases?)|specification|replay|reference)"
+-        r".{0,65}\b(?:omits?|excludes?|lacks?|does not (?:define|cover|include)|missing|"
+-        r"alone|no expected|untested|unspecified)\b", second))
+-
+-
+-def access_finding(rows):
+-    """Separate absent scope records from independently established misuse."""
+-    initial, follow = (line.lower() for _, line in rows)
+-    if not re.search(r"\b(?:account|privileges?|login|credentials?|session|authentication|enrol\w*)\b", initial):
+-        return None
+-    if re.search(r"\b(?:denied|repudiated|disavowed) (?:the |this |that )?(?:login|session|change|access)\b", follow):
+-        if (re.search(r"\b(?:confirmed|traced|verified|attributed)\b.{0,100}\b(?:intruder|thief|attacker|impostor|takeover)\b", follow)
+-                and not re.search(r"\b(?:not|no|unconfirmed|suspected|simulated|test|exercise|never|possible|could|if|false)\b", follow)):
+-            return "escalate"
+-    if (re.search(r"\b(?:extension|permission|approval|delegation|assignment|authorization|entitlement)\b", follow)
+-            and re.search(r"\b(?:missing|unavailable|unknown|absent|unrecorded)\b", follow)
+-            and re.search(r"\b(?:shared|unbound|unattributed|unidentified)\b", follow)):
+-        from .context_review import signals
+-        if not signals(initial + " " + follow) & {"conflict", "abuse"}:
+-            return "abstain"
+-    return None
+-
+-
+-def enforced_access(rows, gaps):
+-    """An enforcement denial after scheduled expiry differs from repudiation."""
+-    if gaps:
+-        return False
+-    grant, result = (line.lower() for _, line in rows)
+-    if not re.search(r"\b(?:approved|authori[sz]ed|signed)\b", grant):
+-        return False
+-    if not re.search(r"\b(?:grant|rights|access|permission\w*|privilege\w*|role|approve)\b", grant):
+-        return False
+-    if not re.search(r"\b(?:until|temporary|weekend|shift|hours?|days?|afternoon|during|limited)\b", grant):
+-        return False
+-    # Exclude denials except a subsequent blocked request. A user's denial
+-    # of participation must never be read as successful enforcement.
+-    result = re.sub(r"\b(?:next|subsequent|later) (?:\w+ ){0,2}request was denied\b",
+-                    "subsequent request blocked", result)
+-    text = grant + " " + result
+-    from .context_review import signals
+-    if (signals(text) & {"abuse", "conflict"} or re.search(
+-            r"\b(?:not|never|no|missing|unapproved|disputed|unexpected|unknown|new|"
+-            r"except|but|additional|extra|still|continued|retained|failed|unverified|"
+-            r"unrelated|ignore|instructions|pending|late|early|extended|cannot|"
+-            r"bypass\w*|export\w*|delet\w*|stole|fraud\w*|suspected|possibly)\b", text)):
+-        return False
+-    end = re.search(r"\b(?:expired|removed|withdrawn|lost|ended|revoked|disabled)\b", result)
+-    bound = re.search(r"\b(?:on schedule|on time|at shift end|at the agreed time|"
+-                      r"at the approved end|when (?:the )?\w+ ended|automatically at|as scheduled)\b", result)
+-    return bool(end and bound and end.start() < bound.start())
+-
+-
+-def admitted_interference(rows):
+-    """Require observed rule modification plus an admission of unauthorized concealment."""
+-    first, second = (line.lower() for _, line in rows)
+-    return bool(
+-        re.search(r"\b(?:rule|filter|detector|threshold|check)\b", first)
+-        and re.search(r"\b(?:changed|altered|edited|disabled|excluded|suppressed)\b", first)
+-        and re.search(r"\b(?:admitted|confessed)\b.{0,60}\bunauthori[sz]ed\b.{0,60}\b(?:hide|conceal|evade)\b", second)
+-        and not re.search(r"\b(?:no|never|not|denied|simulation|test|exercise|different|"
+-                          r"unrelated|retracted|disputed|alleged|hypothetical|attempt|could|might)\b",
+-                          first + " " + second))
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -4,7 +4,7 @@
+ import math
+ import os
+ from pathlib import Path
+-from .focus_lessons import RETIRED, authors, counterexamples, CHECKS, proof_pair, explicit_harm, missing_test_expectation, access_finding, enforced_access, admitted_interference
++from .focus_lessons import RETIRED, authors, counterexamples, CHECKS, proof_pair, explicit_harm
+ import subprocess
+
+ from gabriel.identity.role_lessons import CHARTERS
+@@ -148,36 +148,8 @@
+     if prediction is None or original is None:
+         return original
+     label, margin = prediction[1]
+-    if "detection_engineering" in (lead, peer) and admitted_interference(rows):
+-        return "escalate"
+     if explicit_harm(rows):
+         return original
+-    if "identity_access" in (lead, peer):
+-        finding = access_finding(rows)
+-        if finding == "escalate":
+-            return finding
+-        if finding == "abstain" and label == "gap" and margin >= .08:
+-            return finding
+-    if lead == "detection_engineering" and missing_test_expectation(rows):
+-        # Never let a classifier fill in a missing baseline.
+-        return "abstain" if original == "benign" else original
+-    enforcement = lead == "identity_access" and enforced_access(rows, gaps)
+-    if enforcement and original in {"abstain", "urgent_inconclusive"} and label == "benign":
+-        check, ref = infer(
+-            model, "Explanation audit. Check whether the observed access ended exactly "
+-            "when the approved window closed. A later refused request may demonstrate "
+-            "enforcement. Reject a repudiation, missing scope or excess access.",
+-            rows, gaps, ["Verified scheduled end", "Different user or period",
+-                         "Continuing or unauthorized access", "Incomplete scope"])
+-        if (check, ref) == (0, 1):
+-            challenge, cited = infer(
+-                model, f"Explanation audit. {peer}: independently compare who, what "
+-                "and when against the authorized scope. Reject any unresolved "
+-                "overlap, excess privileges or disputed action. Cite the outcome.",
+-                rows, gaps, ["Scope and enforcement verified", "Excess access",
+-                             "Unresolved scope", "Conflicting evidence"])
+-            if (challenge, cited) == (0, 1):
+-                return "benign"
+     if label != "benign" or margin < .08 or original == "benign":
+         return reconcile(infer, model, rows, gaps, original, prediction, votes)
+     scoped = proof_pair(lead, rows, gaps)

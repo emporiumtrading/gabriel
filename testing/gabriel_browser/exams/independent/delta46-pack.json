@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Fleet survey",
+        "An unapproved desktop recorder repeatedly launched beneath a spreadsheet helper on sales workstations."
+      ],
+      [
+        "Privacy review",
+        "Recordings recovered from an outsider\u2019s storage contain confidential customer calls from those sessions."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Analytics history",
+        "An intruder reversed the destination exclusion in the bulk transfer rule."
+      ],
+      [
+        "Regression report",
+        "The changed rule missed all nine previously detected theft cases during replay."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Appliance inventory",
+        "The warehouse gateway advertises a firmware family named in a vendor bulletin."
+      ],
+      [
+        "Maintenance record",
+        "The serial number is present but the installed build and hotfix level were never recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Access review",
+        "A terminated clerk retained an active benefits session after departure."
+      ],
+      [
+        "Benefits audit",
+        "The former clerk used that session to redirect another employee\u2019s reimbursement to his own account."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crash dump",
+        "A finance viewer faulted inside an unfamiliar memory segment while displaying a statement."
+      ],
+      [
+        "Lab notes",
+        "The dump omitted the segment contents and the statement was unavailable for reproduction."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rebuild log",
+        "The restored booking service resumed operation from the same image used before the fraud cleanup."
+      ],
+      [
+        "Settlement review",
+        "The fraudulent surcharge returned on the first live bookings and debited twelve customers again."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Queue history",
+        "Thirty identical cooling alerts collapsed into one high priority page during the generator test."
+      ],
+      [
+        "Shift review",
+        "The approved grouping covered only that generator and all thirty alerts share its test event ID."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Custodian log",
+        "A sealed laptop image moved to the legal hold store under transfer order 19."
+      ],
+      [
+        "Receiving register",
+        "Both witnesses signed for the correct seal and the image digest matches intake."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Reputation feed",
+        "A regional watchlist flagged a shared address used by the corporate conference service."
+      ],
+      [
+        "Provider history",
+        "The listed tenant left last month and every observed connection matched our reserved conference endpoint and schedule."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cluster inventory",
+        "A new sidecar image appeared in the settlement namespace after a registry migration."
+      ],
+      [
+        "Artifact register",
+        "The mirror retained a tag but no digest linking it to the reviewed image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Response journal",
+        "The duty manager authorized disconnecting only the spare packaging controller for ten minutes."
+      ],
+      [
+        "Plant monitor",
+        "Only the spare lost connectivity for the authorized interval and the primary carried every job."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Ingest dashboard",
+        "The eastern relay reports no door events since the night shift began."
+      ],
+      [
+        "Site register",
+        "The building schedule is blank and no local event counters are available for comparison."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Investigation timeline",
+        "A burst of file renames spanned three claims folders from 14:00 to 14:08."
+      ],
+      [
+        "Migration ledger",
+        "The approved records move accounts for every rename, folder and timestamp across the full share."
+      ]
+    ],
+    "gaps": []
+  }
+]

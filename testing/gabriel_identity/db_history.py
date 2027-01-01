@@ -441,7 +441,20 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v67(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=67').fetchone():
+        from pathlib import Path
+        from gabriel.identity import service
+        prior = Path(service.__file__).with_name('schema_v27.sql').read_text()
+        start = prior.index('CREATE FUNCTION gabriel_identity.require_discovered_destination')
+        end = prior.index('REVOKE ALL ON FUNCTION gabriel_identity.require_discovered_destination')
+        conn.execute(prior[start:end].replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION'))
+        conn.execute('ALTER TABLE gabriel_identity.browser_navigation_grants DROP COLUMN discovery_views')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=67')
+
+
 def remove_v66(conn):
+    remove_v67(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=66').fetchone():
         conn.execute("DELETE FROM gabriel_identity.retention_events WHERE event='external_copy_disposition_recorded'")
         conn.execute("""ALTER TABLE gabriel_identity.retention_events DROP CONSTRAINT retention_events_event_check;

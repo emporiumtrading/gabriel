@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Hangar 6 intake",
+        "The sealed recorder drive arrived under tag H91."
+      ],
+      [
+        "Imaging ledger",
+        "The copy bears tag H19 and the transfer slip has no witness signature."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Crew portal",
+        "A dispatcher denied enrolling the second passkey used to sign in at 03:17."
+      ],
+      [
+        "Directory journal",
+        "That same sign-in granted a stranger dispatch supervisor rights without approval."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Range archive",
+        "Engine stand event counts fell to zero for eight minutes."
+      ],
+      [
+        "Relay journal",
+        "Scheduled antenna handover queued all 312 records and delivered them in sequence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Aviation sharing desk",
+        "A newly reported fake parts broker uses the same hosting address as our rivet supplier."
+      ],
+      [
+        "Registry extract",
+        "The address serves 800 storefronts and the broker domain was omitted from the bulletin."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Build registry",
+        "A stolen publisher token replaced the approved airfoil library in the hosted package store."
+      ],
+      [
+        "Build attestation",
+        "Two wing design releases bundled the substituted package that sent drawings to the intruder."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Duty inbox",
+        "Six urgent pages arrived for a single avionics bay door opening."
+      ],
+      [
+        "Paging service",
+        "All six carry the authorized drill ticket and identical event ID from a scheduled fanout test."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fleet inventory",
+        "Seven ground power carts report controller revision 8.2."
+      ],
+      [
+        "Vendor circular",
+        "Only early 8.2 boards require the fix and the cart records omit board serials."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Wind tunnel endpoint",
+        "The plotting utility spawned an unapproved remote desktop tool on three consoles."
+      ],
+      [
+        "Operator recording",
+        "An unknown remote operator used those windows to copy proprietary turbine maps offsite."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Return to service log",
+        "The rebuilt orbit planner passed the first trajectory replay."
+      ],
+      [
+        "Night shift handover",
+        "The clock drift that prompted the rebuild returned during the second replay with no cause recorded."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Test runner",
+        "The paired launch permit check missed every midnight test pair."
+      ],
+      [
+        "Fixture review",
+        "Correcting the simulator\u2019s wrong date restored every expected match with the production rule unchanged."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Apron operations",
+        "An intruder is issuing counterfeit tow orders from the compromised dispatch kiosk."
+      ],
+      [
+        "Switch desk",
+        "The kiosk shares a circuit with a live fueling interlock and the duty chief authorized only a single port shutdown."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Guidance bench RAM capture",
+        "An executable region in the star tracker viewer has no backing file."
+      ],
+      [
+        "Lab notebook",
+        "The viewer also generates code at runtime and the captured pages are unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Depot activity map",
+        "A burst of edits reached eleven tail records across three maintenance bases in nine minutes."
+      ],
+      [
+        "Work order reconciliation",
+        "Every changed tail, base and minute matches the signed fleet renumbering manifest."
+      ]
+    ],
+    "gaps": []
+  }
+]

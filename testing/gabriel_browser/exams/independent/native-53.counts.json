@@ -1,0 +1,20 @@
+{
+  "requests": 233,
+  "no_response": 0,
+  "roles": {
+    "supervisor": 155,
+    "cloud_supply_chain": 8,
+    "threat_hunting": 9,
+    "incident_scoping": 6,
+    "identity_access": 10,
+    "malware_memory_exploit": 6,
+    "alert_triage": 6,
+    "recovery_learning": 4,
+    "response_remediation": 5,
+    "dfir_evidence": 3,
+    "telemetry_health": 8,
+    "detection_engineering": 5,
+    "threat_intelligence": 4,
+    "exposure_vulnerability": 4
+  }
+}

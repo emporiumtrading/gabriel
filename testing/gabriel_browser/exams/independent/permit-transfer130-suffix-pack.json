@@ -1,0 +1,106 @@
+[
+  {
+    "observations": [
+      [
+        "Ridge allotment tap schedule",
+        "Plot 16 could draw water at outlet K until 06:15. Plot 61 had the next slot at the same outlet."
+      ],
+      [
+        "Irrigation controller printout",
+        "Flow started at 06:19. The paper ribbon preserves the digits 1 and 6 from the plot stamp, but a torn feed folded them over each other and their order is unreadable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Rook compost exchange",
+        "A rejected dispatch slip withheld bin C8 from Juniper Farm because its batch certificate had expired."
+      ],
+      [
+        "Bay scale and seal register",
+        "C8 weighed the same before and after Juniper's van left. Its original seal stayed on until the following morning, when the compost exchange emptied it on site."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Fiber co-op connection order",
+        "Alder Block could use strand 4 for acceptance testing at night. Strand 5 served a private circuit and fell outside the order."
+      ],
+      [
+        "Exchange light-meter trace",
+        "The overnight test pulse reached Alder Block. Both strands terminate there, and the meter recorded the common enclosure number without its socket position."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Overnight ad placement docket",
+        "Bay Cycle bought the station's inward-facing display for the evening. The signed docket expressly declined placement on the outward-facing board."
+      ],
+      [
+        "Street frontage time-lapse",
+        "The outward-facing board ran Bay Cycle's evening creative for 22 minutes. Its reflection in the opposite shop window makes the street-facing orientation identifiable."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Typesetting cooperative grant",
+        "The index service at Silver Row could retrieve corrected page proofs for issue 9 on Tuesday. The corrected proofs included the new map insert."
+      ],
+      [
+        "Silver Row ingest ledger",
+        "Tuesday's batch arrived under the index service identity. Its stored page list matches the corrected issue 9 proof set down to the inserted map."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Millbank textile orders",
+        "The loom library refused Cloudspun's request for weave P44. Its contract covered the swatch image only until the autumn launch."
+      ],
+      [
+        "Cloudspun sample mill",
+        "Before launch the mill wove a trial strip from the complete P44 instruction file received under its own account. The strip includes a reverse-side detail absent from the swatch image."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Parcel locker grant",
+        "The weekend collection code issued to Reed Lane covered carton 25 only. Carton 52 was set aside for Flint Walk."
+      ],
+      [
+        "Locker operator's pickup film",
+        "The Reed Lane pickup displayed its weekend code and carried away both cartons. The film resolves 25 and 52 on the end labels as they cross the exit."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Park allotment ballot rules",
+        "The first request for the voting returns was refused on poll day. A later signed motion released aggregate totals to the same neighborhood association once counting ended, with individual ballots sealed."
+      ],
+      [
+        "Association download receipt",
+        "After the counting certificate was posted, the association received a single sheet of totals. The attached copy contains one number per candidate and no ballot rows."
+      ]
+    ],
+    "gaps": []
+  }
+]

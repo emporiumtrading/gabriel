@@ -1,0 +1,171 @@
+[
+  {
+    "observations": [
+      [
+        "Dispatch ledger",
+        "Temperature monitor alerts for one freezer arrived under both refrigeration and facilities queues at the same severity."
+      ],
+      [
+        "Exercise transcript",
+        "The approved paging drill required both queues to acknowledge the same synthetic event. Both acknowledgments arrived on time and physical readings stayed normal."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Permission change history",
+        "An unapproved warehouse directory change granted the inventory reader group write privileges on export certificates."
+      ],
+      [
+        "Document ledger",
+        "The new permission was used to alter issued certificates outside the approved signing workflow."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Provider intelligence",
+        "A newly issued industry abuse report lists the shipping document mirror as a confirmed unauthorized resale endpoint."
+      ],
+      [
+        "Exchange follow-up",
+        "The independent investigation verified two private bills of lading from the depot in the reseller's possession by matching the original document digests."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Restoration audit",
+        "The depot restored its inventory service from a snapshot that still contained unauthorized changes to shipment destinations."
+      ],
+      [
+        "Acceptance reconciliation",
+        "The restored records sent three consignments to unauthorized destinations before the failed recovery was detected. Carrier receipts confirm delivery."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Firmware review",
+        "The freezer gateway model appears on a vendor list for a faulty remote diagnostics component."
+      ],
+      [
+        "Component inventory",
+        "Every installed unit uses the signed hardware variant that ships without the component. The vendor explicitly excludes that variant and device inventories confirm its absence."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Alert logic validation",
+        "The proposed refrigeration override rule passed single-sensor replay in the lab."
+      ],
+      [
+        "Test manifest",
+        "No fixture covers simultaneous overrides on paired probes. The evaluator's grouping behavior is unknown and the rule is unpublished."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Quarantine verification",
+        "A label printer in a scheduled network separation drill continued to emit packets after its restricted policy took effect."
+      ],
+      [
+        "Switch capture",
+        "All observed packets were expected local address announcements confined to the test segment. Every prohibited path failed its connectivity check as planned."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Cloud build review",
+        "A managed container build for the cold chain portal now references a previously unseen package mirror."
+      ],
+      [
+        "Provenance record",
+        "The build failed before fetching packages and no image was released. The mirror's ownership and approval history remain unresolved."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Lot comparison",
+        "An archived label export for one closed shrimp shipment lists a different pallet count from the warehouse snapshot."
+      ],
+      [
+        "Retention report",
+        "The adjacent warehouse snapshots have expired. The duration and extent of the discrepancy across the closed shipments remain unknown and no stock is in circulation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Acquisition register",
+        "A read-only image of the dock weighbridge was sealed at collection and its intake checksum matches."
+      ],
+      [
+        "Courier archive",
+        "The custody log has two conflicting delivery dates and the original transfer slip is unavailable. The image remains sealed pending reconciliation."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Collector health",
+        "Cold storage access events from three seafood depots vanished from the central index while gateway counters continued to increase."
+      ],
+      [
+        "Forwarder audit",
+        "An unauthorized subscription removal stopped delivery for those depots and local rotation permanently erased 231 access records."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Memory snapshot",
+        "A retired sorting station's crash dump shows a worker thread returning through an address without a mapped image name."
+      ],
+      [
+        "Dump inventory",
+        "The stack segment and module table were truncated during collection. The execution origin cannot be determined and the station remains offline."
+      ]
+    ],
+    "gaps": []
+  },
+  {
+    "observations": [
+      [
+        "Historical behavior search",
+        "A proactive review of forklift terminals found simultaneous logouts across separate freezer zones every sixth shift."
+      ],
+      [
+        "Maintenance calendar",
+        "Every occurrence aligns with the approved battery exchange rotation and signed terminal shutdown records. No sessions continued after logout."
+      ]
+    ],
+    "gaps": []
+  }
+]

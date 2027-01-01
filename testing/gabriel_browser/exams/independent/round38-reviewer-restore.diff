@@ -1,0 +1,36 @@
+--- a/testing/gabriel_browser/blind_series.py
++++ b/testing/gabriel_browser/blind_series.py
+@@ -21,7 +21,7 @@
+     from .semantic_review import encoder, FILE
+     extra = [encoder()] if os.environ.get("GABRIEL_CLASSROOM_ENCODER") else []
+     return {p.name: fingerprint(p) for p in (
+-        BASE / "triage_facts.py", BASE / "evidence_review.py", BASE / "focus_lessons.py", BASE / "semantic_review.py", BASE / "semantic_features.swift", ROOT / "tooling/scripts/gabriel_local_reviewer.swift", FILE, *extra,
++        BASE / "evidence_review.py", BASE / "focus_lessons.py", BASE / "semantic_review.py", BASE / "semantic_features.swift", ROOT / "tooling/scripts/gabriel_local_reviewer.swift", FILE, *extra,
+         Path(__file__), BASE / "blind_exam.py", BASE / "incident_classroom.py",
+         BASE / "context_review.py", BASE / "context_weights.json",
+         BASE / "assignment.py", BASE / "assignment.json",
+--- a/testing/gabriel_browser/semantic_review.py
++++ b/testing/gabriel_browser/semantic_review.py
+@@ -165,21 +165,12 @@
+     if prediction is None or original is None:
+         return original
+     label, margin = prediction[1]
+-    from .triage_facts import confirmed_effect, verified_candidate, verify_normal
+-    if lead == "alert_triage" and confirmed_effect(rows):
+-        return "escalate"
+-    if (lead in {"threat_hunting","malware_memory_exploit","cloud_supply_chain","recovery_learning",
+-                 "response_remediation","exposure_vulnerability"} and
+-            original in {"urgent_inconclusive","abstain"} and infer and
+-            prediction[0] and prediction[0][0] == lead and label == "benign" and margin >= .25
+-            and not explicit_harm(rows) and verified_candidate(rows,gaps)):
+-        return verify_normal(infer,model,lead,peer,rows,gaps,original)
+     if lead == "alert_triage" and original != "escalate" and infer:
+         from .context_review import signals
+         import re
+         text = " ".join(line for _, line in rows)
+         if ("abuse" in signals(text) or re.search(
+-                r"\b(?:thief|insider|admitted|unapproved|unauthori[sz]ed|repudiated)\b", text, re.I)):
++                r"\b(?:thief|insider|admitted|unauthori[sz]ed|repudiated)\b", text, re.I)):
+             return triage_impact(infer, model, peer, rows, gaps, original)
+     if lead == "threat_intelligence":
+         check, ref = infer(
