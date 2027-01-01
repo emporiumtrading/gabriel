@@ -1,0 +1,857 @@
+name: Exact R1 live accessibility, keyboard traversal and painted focus sample
+on:
+  push:
+    branches: ['qa/frozen-upgrade-fa74281']
+    paths: ['.github/workflows/gabriel-215-live-a11y.yml']
+permissions:
+  contents: read
+jobs:
+  live-a11y:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, brave]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact combined candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 'd94c21f7df8fbd68d841a24ee519d59dc1b5a91f'
+          persist-credentials: false
+      - name: Verify source and construct read-only test overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'd94c21f7df8fbd68d841a24ee519d59dc1b5a91f'
+          test "$(git rev-parse HEAD^{tree})" = '2a960f4f551c3f46ad8428b5b0e9b36550227d5c'
+          test -z "$(git status --porcelain)"
+          umask 077
+          mkdir -p "$RUNNER_TEMP/a11y-input"
+          cat > "$RUNNER_TEMP/a11y-input/audit.js" <<'QA_JS_EOF'
+          (() => {
+            // A bounded computed-style diagnostic, not a WCAG conformance scanner.
+            // No text, URLs, identifiers, user input or DOM markup leave the browser.
+            const roots = [...document.querySelectorAll('main,nav')].filter((e,i,a)=>!a.some(x=>x!==e&&x.contains(e)));
+            const counts = {measured:0,passing:0,failing:0,unsupported:0,disabled:0};
+            const reasons = {}, findings = new Map();
+            const rgb = s => {
+              const m=s.match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?\s*\)$/);
+              if(!m)return null;
+              return [Number(m[1]),Number(m[2]),Number(m[3]),m[4]===undefined?1:Number(m[4])];
+            };
+            const over=(a,b)=>{
+              const alpha=a[3]+b[3]*(1-a[3]);
+              return alpha===0?[0,0,0,0]:[0,1,2].map(i=>(a[i]*a[3]+b[i]*b[3]*(1-a[3]))/alpha).concat(alpha);
+            };
+            const lum=c=>[0,1,2].map(i=>c[i]/255).map(x=>x<=0.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+            // Bound legacy sRGB linear/radial gradient colors over their ancestor backgrounds.
+            // These are conservative computed-style intervals, not pixel/paint or WCAG certification.
+            // Keep the original diagnostic's omissions and counts separate.
+            const gradient={target:0,proved:0,below:0,inconclusive:0,unsupported:0,records:[]};
+            const validColor=c=>c&&c.every(Number.isFinite)&&c.slice(0,3).every(x=>x>=0&&x<=255)&&c[3]>=0&&c[3]<=1;
+            const clip=(x)=>Math.max(0,Math.min(255,x));
+            const splitTop=s=>{
+              const parts=[];let depth=0,start=0;
+              for(let i=0;i<s.length;i++){
+                if(s[i]==='(')depth++;
+                if(s[i]===')')depth--;
+                if(depth<0)return null;
+                if(s[i]===','&&depth===0){parts.push(s.slice(start,i).trim());start=i+1;}
+              }
+              if(depth!==0)return null;
+              return parts.concat(s.slice(start).trim());
+            };
+            const gradientStops=s=>{
+              const match=s.match(/^(linear|radial)-gradient\((.*)\)$/);
+              if(!match)return null;
+              const parts=splitTop(match[2]);
+              if(!parts)return null;
+              // Reject non-legacy interpolation, multiple layers, and unsupported stop syntax.
+              if(match[1]==='linear'&&/^(?:-?[\d.]+(?:deg|rad|turn|grad)|to (?:left|right|top|bottom)(?: (?:left|right|top|bottom))?)$/.test(parts[0]))parts.shift();
+              if(match[1]==='radial'&&/^(?:(?:ellipse|circle)(?: (?:closest-side|closest-corner|farthest-side|farthest-corner))? )?at (?:center|left|right|top|bottom|-?[\d.]+(?:%|px))(?: (?:center|left|right|top|bottom|-?[\d.]+(?:%|px)))?$/.test(parts[0]))parts.shift();
+              const stops=parts.map(p=>{
+                const m=p.match(/^(rgba?\([^()]+\))(?:\s+-?[\d.]+(?:%|px))?(?:\s+-?[\d.]+(?:%|px))?$/);
+                return m?rgb(m[1]):null;
+              });
+              return stops.length>=2&&stops.every(validColor)?stops:null;
+            };
+            const compositeBounds=(bounds,colors)=>{
+              const amin=Math.min(...colors.map(c=>c[3])),amax=Math.max(...colors.map(c=>c[3]));
+              return [0,1,2].map(i=>{
+                const p=colors.map(c=>c[i]*c[3]);
+                return [clip(Math.min(...p)+(1-amax)*bounds[i][0]),clip(Math.max(...p)+(1-amin)*bounds[i][1])];
+              });
+            };
+            const qaGradient=(el,cs)=>{
+              const fail=reason=>({status:'unsupported',reason});
+              const fg=rgb(cs.color),size=parseFloat(cs.fontSize),weight=parseFloat(cs.fontWeight);
+              if(!validColor(fg)||fg[3]!==1||cs.textShadow!=='none'||(cs.webkitTextFillColor&&cs.webkitTextFillColor!==cs.color)||!Number.isFinite(size)||!Number.isFinite(weight))return fail('foreground');
+              const chain=[];for(let a=el;a;a=a.parentElement)chain.unshift(getComputedStyle(a));
+              let bounds=[[0,255],[0,255],[0,255]],layers=0;
+              for(const s of chain){
+                if(s.opacity!=='1'||s.filter!=='none'||s.mixBlendMode!=='normal'||s.backdropFilter!=='none'||!s.backgroundBlendMode.split(',').every(x=>x.trim()==='normal')||(s.maskImage&&s.maskImage!=='none'))return fail('compositing');
+                if(!s.backgroundClip.split(',').every(x=>['border-box','padding-box'].includes(x.trim())))return fail('clip');
+                const c=rgb(s.backgroundColor);
+                if(!validColor(c))return fail('background_color');
+                bounds=compositeBounds(bounds,[c]);
+                if(s.backgroundImage!=='none'){
+                  const images=splitTop(s.backgroundImage);
+                  if(!images)return fail('image_layers');
+                  for(const image of images.reverse()){
+                    const stops=gradientStops(image);
+                    if(!stops)return fail('nonlegacy_or_unsupported_image');
+                    const painted=compositeBounds(bounds,stops);
+                    // Include the base background as well (e.g. at an unpainted gradient edge).
+                    bounds=bounds.map((b,i)=>[Math.min(b[0],painted[i][0]),Math.max(b[1],painted[i][1])]);layers++;
+                  }
+                }
+              }
+              if(!layers)return fail('no_gradient');
+              const low=lum(bounds.map(b=>b[0])),high=lum(bounds.map(b=>b[1])),l=lum(fg);
+              const ratio=b=>(Math.max(l,b)+.05)/(Math.min(l,b)+.05);
+              const lower=l>=low&&l<=high?1:Math.min(ratio(low),ratio(high));
+              const upper=Math.max(ratio(low),ratio(high));
+              const threshold=size>=24||(size>=18.6666667&&weight>=700)?3:4.5;
+              // Retain unrounded ratios so rounded values cannot create a pass.
+              return {status:lower>=threshold?'proved':upper<threshold?'below':'inconclusive',
+                lower,upper,threshold,layers};
+            };
+            const skip=why=>{counts.unsupported++;reasons[why]=(reasons[why]||0)+1};
+            for(const root of roots) {
+              const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+              let node;
+              while((node=walker.nextNode())) {
+                const el=node.parentElement;
+                if(!el||!node.textContent.trim()||el.closest('script,style,template,noscript,select,textarea,svg,canvas,[hidden]'))continue;
+                const cs=getComputedStyle(el);
+                if(cs.visibility!=='visible'||!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true}))continue;
+                const range=document.createRange();range.selectNodeContents(node);
+                if(![...range.getClientRects()].some(r=>r.width>0&&r.height>0))continue;
+                if(el.closest(':disabled,[aria-disabled="true"]')){counts.disabled++;continue;}
+                let unsupported=null, background=[0,0,0,0];
+                // Check ancestors even after finding an opaque background for opacity or filters.
+                for(let a=el;a;a=a.parentElement){
+                  const s=getComputedStyle(a);
+                  if(s.opacity!=='1'||s.filter!=='none'||s.mixBlendMode!=='normal'||s.backdropFilter!=='none'){unsupported='opacity_filter_or_blend';break;}
+                  if(background[3]===1)continue;
+                  if(s.backgroundImage!=='none'){unsupported='image_or_gradient';break;}
+                  const c=rgb(s.backgroundColor);
+                  if(!c){unsupported='unparsed_background';break;}
+                  if(s.backgroundClip!=='border-box'&&s.backgroundClip!=='padding-box'){unsupported='background_clip';break;}
+                  background=over(background,c);
+                }
+                if(unsupported){
+                  skip(unsupported);
+                  if(unsupported==='image_or_gradient'){
+                    const result=qaGradient(el,cs);gradient.target++;gradient[result.status]++;gradient.records.push(result);
+                  }
+                  continue;
+                }
+                const foreground=rgb(cs.color);
+                if(!foreground||background[3]!==1||cs.textShadow!=='none'||(cs.webkitTextFillColor&&cs.webkitTextFillColor!==cs.color)){
+                  skip('unresolved_text_or_background');continue;
+                }
+                const size=parseFloat(cs.fontSize),weight=parseFloat(cs.fontWeight);
+                if(!Number.isFinite(size)||!Number.isFinite(weight)){skip('unparsed_font');continue;}
+                const paint=over(foreground,background),l1=lum(paint),l2=lum(background);
+                const ratio=(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);
+                const threshold=size>=24||(size>=18.6666667&&weight>=700)?3:4.5;
+                counts.measured++;
+                if(ratio>=threshold){counts.passing++;continue;}
+                counts.failing++;
+                const item={tag:el.tagName.toLowerCase(),foreground:cs.color,background:background.slice(0,3).map(x=>Math.round(x*100)/100),font_size:size,font_weight:weight,ratio:Math.round(ratio*1000)/1000,threshold};
+                const key=JSON.stringify(item);
+                if(!findings.has(key))findings.set(key,{...item,count:0});
+                findings.get(key).count++;
+              }
+            }
+            // Inventory every visible native form control, independently of DOM text walking.
+            // No value, placeholder, label, ID, selector, or DOM text is returned.
+            const forms={visible:0,records:[]};
+            const controlText=(el,cs,pseudo)=>{
+              const fail=reason=>({status:'unsupported',reason});
+              let background=[0,0,0,0];
+              for(let a=el;a;a=a.parentElement){
+                const s=getComputedStyle(a);
+                if(s.opacity!=='1'||s.filter!=='none'||s.mixBlendMode!=='normal'||s.backdropFilter!=='none'||(s.maskImage&&s.maskImage!=='none'))return fail('compositing');
+                if(background[3]===1)continue;
+                if(s.backgroundImage!=='none')return fail('image_or_gradient');
+                if(!['border-box','padding-box'].includes(s.backgroundClip))return fail('background_clip');
+                const c=rgb(s.backgroundColor);
+                if(!validColor(c))return fail('background_color');
+                background=over(background,c);
+              }
+              if(background[3]!==1)return fail('unresolved_background');
+              const fg=rgb(cs.color),size=parseFloat(cs.fontSize),weight=parseFloat(cs.fontWeight);
+              if(!validColor(fg)||cs.textShadow!=='none'||(cs.webkitTextFillColor&&cs.webkitTextFillColor!==cs.color)||!Number.isFinite(size)||!Number.isFinite(weight))return fail('foreground');
+              // Placeholder opacity belongs to the pseudo-element and composites over its field.
+              const opacity=pseudo?Number(cs.opacity):1;
+              if(!Number.isFinite(opacity)||opacity<0||opacity>1)return fail('placeholder_opacity');
+              const paint=over(fg.slice(0,3).concat(fg[3]*opacity),background),a=lum(paint),b=lum(background);
+              const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+              const threshold=size>=24||(size>=18.6666667&&weight>=700)?3:4.5;
+              return {status:ratio>=threshold?'proved':'below',ratio,threshold};
+            };
+            for(const el of document.querySelectorAll('input,textarea,select')){
+              const cs=getComputedStyle(el),rect=el.getBoundingClientRect();
+              if(cs.visibility!=='visible'||!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true})||rect.width<=0||rect.height<=0)continue;
+              const kind=el.tagName==='INPUT'?'input:'+el.type:el.tagName.toLowerCase();
+              forms.visible++;
+              let role;
+              if(el.closest(':disabled,[aria-disabled="true"]'))role='disabled';
+              else if(el.tagName==='SELECT'){
+                if(el.multiple||el.size>1)role='native_widget';
+                else role=el.selectedIndex>=0?'selected':'empty';
+              }else if(el.tagName==='TEXTAREA'||['text','search','password','email','url','tel','number'].includes(el.type)){
+                // Determine presence only; never retain or expose actual text. Empty field not counted as rendered text.
+                if(el.matches(':placeholder-shown'))role='placeholder';
+                else role=el.value.length?'value':'empty';
+              }else if(['button','submit','reset'].includes(el.type)){
+                // Browser default labels need a native reviewer rather than pretending an empty value is visible text.
+                role=el.value.length?'value':'native_widget';
+              }else role='native_widget';
+              if(['disabled','native_widget','empty'].includes(role))forms.records.push({kind,role,status:'excluded'});
+              else forms.records.push({kind,role,...controlText(el,role==='placeholder'?getComputedStyle(el,'::placeholder'):cs,role==='placeholder')});
+            }
+            const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
+            return {counts,gradient,forms,unsupported_reasons:reasons,findings:[...findings.values()],viewport:innerWidth,
+              document_width:document.documentElement.scrollWidth,unique_ids:ids.length===new Set(ids).size,
+              landmarks:document.querySelectorAll('main#main').length===1&&document.querySelectorAll('main h1').length===1&&!!document.documentElement.lang,
+              no_positive_tabindex:![...document.querySelectorAll('[tabindex]')].some(e=>e.tabIndex>0),
+              reduced_motion:matchMedia('(prefers-reduced-motion: reduce)').matches};
+          })()
+          QA_JS_EOF
+          cat > "$RUNNER_TEMP/a11y-input/helper.py" <<'QA_HELPER_EOF'
+          # Test-only overlay; authentic product sources remain unmodified.
+          QA_SOURCE="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f"
+          QA_TREE="2a960f4f551c3f46ad8428b5b0e9b36550227d5c"
+          QA_JS=__AUDIT_JS__
+          QA_ROLES={"button","link","textbox","combobox","checkbox","radio","spinbutton","DisclosureTriangle","searchbox","menuitem","menuitemcheckbox","menuitemradio","tab","slider","switch","listbox"}
+          
+          def qa_ax(cdp,session):
+              nodes=[n for n in cdp.send("Accessibility.getFullAXTree",session=session)["nodes"] if not n.get("ignored")]
+              counts={}
+              unnamed={}
+              live={}
+              for n in nodes:
+                  role=n.get("role",{}).get("value")
+                  if role in QA_ROLES:
+                      counts[role]=counts.get(role,0)+1
+                      if not str(n.get("name",{}).get("value","")).strip():
+                          unnamed[role]=unnamed.get(role,0)+1
+                  if role in ("status","alert"):
+                      props={p["name"]:p["value"].get("value") for p in n.get("properties",[])}
+                      k=role+":"+str(props.get("live","implicit"))
+                      live[k]=live.get(k,0)+1
+              return dict(controls=counts,unnamed=unnamed,live_roles=live)
+          
+          def qa_fixture(cdp,family,tab,output):
+              html="""<!doctype html><html lang="en"><title>QA fixture</title>
+              <style>body,main{background:#000;color:#fff}.bad{color:#777;background:#888}
+              .gradient{background:linear-gradient(#000,#fff)}.trans{background:rgba(255,255,255,.1)}
+              .large{font-size:24px;color:#888}</style><main id="main"><h1>Heading</h1>
+              <p>Good</p><p class="bad">Low</p><p class="gradient">Excluded</p><p class="trans">Composited</p>
+              <p class="large">Large</p><button disabled>Disabled</button><button style="background:#000;color:#fff" aria-label="Named"></button>
+              <button style="background:#000;color:#fff"></button><p role="status" style="background:#000;color:#fff">Status sample</p></main>"""
+              fixture=cdp.send("Target.createTarget",{"url":"data:text/html;base64,"+base64.b64encode(html.encode()).decode()})["targetId"]
+              try:
+                  s=cdp.attach(fixture)
+                  wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
+                  data=cdp.evaluate(s,QA_JS); ax=qa_ax(cdp,s)
+                  checks={"known_text_ratios":data["counts"]==dict(measured=6,passing=5,failing=1,unsupported=1,disabled=1),
+                          "known_gradient_excluded":data["unsupported_reasons"]=={"image_or_gradient":1},
+                          "known_low_contrast_found":len(data["findings"])==1 and data["findings"][0]["ratio"]<4.5,
+                          "unnamed_control_found":ax["unnamed"].get("button")==1,
+                          "named_control_present":ax["controls"].get("button",0)>=2,
+                          "status_in_ax_tree":any(k.startswith("status:") for k in ax["live_roles"])}
+                  # Exercise proof, inadequate contrast, uncertainty, and unsupported interpolation.
+                  # Mutations affect only the inert generated fixture, never the product.
+                  controls={"mixed_interval":data["gradient"]}
+                  for label,bg,color in (
+                      ("dark_pass","linear-gradient(90deg, rgb(0,0,0), rgb(20,20,20))","rgb(255,255,255)"),
+                      ("dark_fail","linear-gradient(90deg, rgb(0,0,0), rgb(20,20,20))","rgb(10,10,10)"),
+                      ("alpha_pass","linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.1))","rgb(255,255,255)"),
+                      ("radial_pass","radial-gradient(ellipse at 75% 0px, rgba(255,255,255,.03), rgba(255,255,255,.1) 720px)","rgb(255,255,255)"),
+                      ("multi_layer_pass","linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.1)), linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.1))","rgb(255,255,255)"),
+                      ("nonlegacy_rejected","linear-gradient(90deg in oklab, rgb(0,0,0), rgb(20,20,20))","rgb(255,255,255)")):
+                      cdp.evaluate(s,"(()=>{const e=document.querySelector('.gradient');e.style.background="+json.dumps(bg)+";e.style.color="+json.dumps(color)+";return true})()")
+                      controls[label]=cdp.evaluate(s,QA_JS)["gradient"]
+                  # Append the native-control method fixture only after prior six assertions are captured.
+                  # All text is generated and no values escape the page.
+                  cdp.evaluate(s,"""(()=>{const box=document.createElement('div');box.innerHTML=`
+                      <style>#qa-form input,#qa-form textarea,#qa-form select{background:rgb(0,0,0);color:rgb(255,255,255);font:16px Arial;text-shadow:none}
+                      #qa-form input::placeholder{color:rgb(255,255,255);opacity:1}
+                      #qa-form .bad{color:rgb(10,10,10)}#qa-form .badp::placeholder{opacity:.02}
+                      #qa-form .unsupported{background:linear-gradient(#000,#fff)}</style>
+                      <div id="qa-form"><input value="ok" aria-label="value">
+                      <input placeholder="ok" aria-label="placeholder"><input class="bad" value="low" aria-label="low">
+                      <input class="badp" placeholder="low" aria-label="low placeholder"><input class="unsupported" value="unknown" aria-label="gradient">
+                      <textarea aria-label="textarea">ok</textarea><select aria-label="select"><option>ok</option></select>
+                      <input aria-label="empty"><input disabled value="disabled" aria-label="disabled"><input type="checkbox" aria-label="checkbox">
+                      <input type="hidden" value="hidden"><input style="display:none" value="hidden" aria-label="hidden"></div>`;
+                      document.querySelector('main').append(box);return true})()""")
+                  form_controls=cdp.evaluate(s,QA_JS)["forms"]
+                  r=dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="fixture",checks=checks,style=data,ax=ax,gradient_controls=controls,form_controls=form_controls)
+                  (output/(family+"-a11y-fixture.json")).write_text(json.dumps(r,indent=2)+"\n")
+                  assert all(checks.values()),"a11y test method fixture failed"
+              finally:
+                  cdp.send("Target.closeTarget",{"targetId":fixture})
+                  cdp.send("Target.activateTarget",{"targetId":tab})
+          
+          import json
+          FOCUS_INIT="""(() => {
+            // Inventory snapshot precedes test-only mutation. Body is merely a navigation
+            // starting point; no product target is programmatically counted as visited.
+            const snapshot=()=>[...document.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')]
+              .filter(e=>e.tabIndex>=0&&!e.matches(':disabled')&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true})&&[...e.getClientRects()].some(r=>r.width>0&&r.height>0));
+            const inventory=snapshot();
+            const scrolls=[...document.querySelectorAll('*')].filter(e=>e.scrollTop||e.scrollLeft).map(e=>[e,e.scrollLeft,e.scrollTop]);
+            const active=document.activeElement;
+            const bodyTabindex=document.body.getAttribute('tabindex');
+            window.__gabrielFocusProbe={active,scrolls,x:scrollX,y:scrollY,inventory,seen:[],snapshot,bodyTabindex};
+            // blur() leaves Chromium's sequential starting point at the old control.
+            // Anchor it on the document itself so the first real Tab starts at the top.
+            document.body.setAttribute('tabindex','-1');
+            document.body.focus({preventScroll:true});
+            return {inventory:inventory.length,initial_index:inventory.indexOf(active),anchored:document.activeElement===document.body};
+          })()"""
+          FOCUS_RESULT="""(() => {
+            const q=window.__gabrielFocusProbe;if(!q)return null;
+            const now=q.snapshot();
+            return {final_inventory:now.length,stable:now.length===q.inventory.length&&now.every((e,i)=>e===q.inventory[i])};
+          })()"""
+          FOCUS_RESET="""(() => {
+            const q=window.__gabrielFocusProbe;if(!q)return false;
+            if(q.bodyTabindex===null)document.body.removeAttribute('tabindex');
+            else document.body.setAttribute('tabindex',q.bodyTabindex);
+            if(q.active&&q.active!==document.body&&q.active.isConnected)q.active.focus({preventScroll:true});
+            else document.activeElement?.blur();
+            for(const e of document.querySelectorAll('*'))if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}
+            for(const [e,x,y] of q.scrolls)if(e.isConnected){e.scrollLeft=x;e.scrollTop=y}
+            scrollTo(q.x,q.y);
+            const restored=document.body.getAttribute('tabindex')===q.bodyTabindex&&document.activeElement===q.active;
+            delete window.__gabrielFocusProbe;
+            return restored;
+          })()"""
+          QA_FOCUS="(() => {\n  // Diagnostics only: keyboard focus and sampled hit-test visibility.\n  // No DOM text, names, selectors, coordinates, screenshot pixels or input values returned.\n  const q = window.__gabrielFocusProbe;\n  const e = document.activeElement;\n  if (!e || e === document.body || e === document.documentElement)\n    return {end:true};\n  const cs = getComputedStyle(e);\n  const rects = [...e.getClientRects()].filter(r=>r.width>0&&r.height>0);\n  let points=0, hits=0;\n  for (const r of rects) {\n    const left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);\n    const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);\n    if(right<=left||bottom<=top)continue;\n    for (const fx of [.15,.5,.85]) for (const fy of [.15,.5,.85]) {\n      const h=document.elementFromPoint(left+(right-left)*fx,top+(bottom-top)*fy);\n      points++;if(h&&(h===e||e.contains(h)))hits++;\n    }\n  }\n  const seen=q.seen.includes(e);\n  if(!seen)q.seen.push(e);\n  const kind=e.matches('a')?'link':e.matches('button')?'button':e.matches('input,select,textarea')?'form':e.matches('summary')?'summary':'other';\n  const color=cs.outlineColor.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);\n  const width=parseFloat(cs.outlineWidth),offset=parseFloat(cs.outlineOffset);\n  // For explicitly solid opaque outside outlines only. A computed outline is neither\n  // evidence of pixel painting nor proof of WCAG focus appearance/contrast.\n  const explicit=cs.outlineStyle==='solid'&&width>0&&offset>=0&&!!color;\n  return {end:false,repeat:seen,kind,focus_visible:e.matches(':focus-visible'),points,hits,\n    outline:explicit?'solid_opaque_outside':cs.outlineStyle==='none'||width===0?'no_computed_outline':'other_outline',\n    shadow:cs.boxShadow!=='none',inventory_visited:q.inventory.includes(e),inventory_index:q.inventory.indexOf(e),\n    outline_width:explicit?width:null,outline_offset:explicit?offset:null};\n})()\n"
+          # Counterfactual outline-only compositor diagnostic. Screenshots and sample RGB
+          # remain transient within the isolated, generated-data browser lab.
+          import math
+          PAINT_GEOM=r"""(() => {
+            const e=document.activeElement,s=getComputedStyle(e);
+            const m=s.outlineColor.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+            const w=parseFloat(s.outlineWidth),o=parseFloat(s.outlineOffset);
+            const rects=[...e.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>[r.left,r.top,r.right,r.bottom]);
+            const W=innerWidth,H=innerHeight,points=new Map();
+            if(m&&s.outlineStyle==='solid'&&w>0&&o>=0){
+              for(const [l,t,r,b] of rects)for(const f of [.25,.5,.75]){
+                const d=o+w/2, x=l+(r-l)*f,y=t+(b-t)*f;
+                for(const [a,c] of [[x,t-d],[x,b+d],[l-d,y],[r+d,y]]){
+                  const ix=Math.floor(a),iy=Math.floor(c);
+                  if(ix>=0&&iy>=0&&ix<W&&iy<H)points.set(ix+','+iy,[ix,iy]);
+                }
+              }
+            }
+            return {width:W,height:H,dpr:devicePixelRatio,rects,scroll:[scrollX,scrollY],
+              active:e!==document.body&&e.matches(':focus-visible'),outline:m&&s.outlineStyle==='solid'&&w>0&&o>=0,
+              color:m?m.slice(1).map(Number):null,points:[...points.values()],w,o};
+          })()"""
+          PAINT_HIDE="""(() => {
+            const e=document.activeElement;
+            if(window.__gabrielPaintProbe)return false;
+            // Keep target attributes untouched. A scoped constructable sheet is the
+            // counterfactual; restore the exact previous sheet list and verify identity.
+            const sheets=[...document.adoptedStyleSheets];
+            const sheet=new CSSStyleSheet();
+            sheet.replaceSync(':focus { outline-color: transparent !important; }');
+            window.__gabrielPaintProbe={e,sheets,sheet,originalStyle:e.getAttribute('style')};
+            document.adoptedStyleSheets=[...sheets,sheet];
+            return document.activeElement===e&&getComputedStyle(e).outlineColor==='rgba(0, 0, 0, 0)';
+          })()"""
+          PAINT_RESTORE="""(() => {
+            const q=window.__gabrielPaintProbe;if(!q)return false;
+            document.adoptedStyleSheets=q.sheets;
+            const now=[...document.adoptedStyleSheets];
+            const ok=document.activeElement===q.e&&q.e.getAttribute('style')===q.originalStyle&&
+              now.length===q.sheets.length&&now.every((s,i)=>s===q.sheets[i])&&!now.includes(q.sheet);
+            delete window.__gabrielPaintProbe;return ok;
+          })()"""
+          PAINT_WAIT="new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))"
+          def qa_rgb_samples(cdp,session,geom):
+              # Full viewport pixels, no scrolling, no page-content or screenshot output.
+              shot=cdp.send("Page.captureScreenshot",{"format":"png","captureBeyondViewport":False,"fromSurface":True},session)["data"]
+              w,h=geom["width"],geom["height"]
+              expr="""(async()=>{
+                const bytes=Uint8Array.from(atob(%s),x=>x.charCodeAt(0));
+                const img=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+                if(img.width!==%d||img.height!==%d){img.close();return null;}
+                const c=new OffscreenCanvas(img.width,img.height),ctx=c.getContext('2d',{willReadFrequently:true});
+                ctx.drawImage(img,0,0);img.close();
+                return %s.map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+              })()"""%(json.dumps(shot),w,h,json.dumps(geom["points"]))
+              return cdp.evaluate(session,expr)
+          def qa_lum(rgb):
+              def f(x):
+                  u=x/255
+                  return u/12.92 if u<=.04045 else ((u+.055)/1.055)**2.4
+              return sum(w*f(x) for w,x in zip((.2126,.7152,.0722),rgb[:3]))
+          def qa_paint_ratio(a,b):
+              x,y=qa_lum(a),qa_lum(b)
+              return (max(x,y)+.05)/(min(x,y)+.05)
+          def qa_paint_scores(a,b,color):
+              if (not isinstance(a,list) or not isinstance(b,list) or len(a)!=len(b) or
+                  any(not isinstance(x,list) or len(x)!=4 or x[3]!=255 or any(type(t) is not int or not 0<=t<=255 for t in x) for x in a+b)):
+                  return None
+              pairs=[(x,y) for x,y in zip(a,b) if max(abs(u-v) for u,v in zip(x[:3],color))<=4]
+              ratios=[qa_paint_ratio(x,y) for x,y in pairs]
+              return dict(matched=len(pairs),changed=sum(x[:3]!=y[:3] for x,y in pairs),contrasting=sum(r>=3 for r in ratios),max_ratio=max(ratios,default=1.0))
+          def qa_paint(cdp,session,idx):
+              out=dict(inventory_index=idx,points=0,matched=0,changed=0,contrasting=0,max_ratio=1.0,stable=False,restored=True,status="capture_error")
+              try:
+                  g=cdp.evaluate(session,PAINT_GEOM)
+                  if not g["outline"]:
+                      out.update(status="no_outline",stable=True);return out
+                  if not g["active"] or g["dpr"]!=1 or not g["points"] or len(g["points"])>120:
+                      out.update(status="unsupported_geometry",points=len(g["points"]));return out
+                  out["points"]=len(g["points"])
+                  a=qa_rgb_samples(cdp,session,g)
+                  attempted=False
+                  try:
+                      attempted=True
+                      out["restored"]=False
+                      hidden=cdp.evaluate(session,PAINT_HIDE)
+                      cdp.evaluate(session,PAINT_WAIT)
+                      h=cdp.evaluate(session,PAINT_GEOM)
+                      b=qa_rgb_samples(cdp,session,g)
+                  finally:
+                      if attempted:
+                          out["restored"]=cdp.evaluate(session,PAINT_RESTORE)
+                          cdp.evaluate(session,PAINT_WAIT)
+                  end=cdp.evaluate(session,PAINT_GEOM)
+                  stable=bool(hidden and not h["outline"] and h["active"] and all(h[k]==g[k] for k in ("width","height","dpr","rects","scroll","w","o")) and end==g)
+                  out["stable"]=stable
+                  if not stable or not out["restored"]:
+                      out["status"]="unstable";return out
+                  if a is None or b is None or len(a)!=out["points"] or len(b)!=out["points"]:
+                      return out
+                  scores=qa_paint_scores(a,b,g["color"])
+                  if scores is None:return out
+                  out.update(scores)
+                  out["status"]="contrasting_sample" if scores["contrasting"] else "no_contrasting_sample"
+              except Exception:
+                  # Do not serialize exception content, images, geometry, DOM or pixel values.
+                  out["status"]="capture_error"
+              return out
+
+          def qa_paint_fixture(cdp,family,tab,output):
+              html="""<!doctype html><html lang=en><title>Generated paint method</title>
+              <style>body{background:#101010;color:white}
+              button{margin:20px;padding:12px}
+              button:focus-visible{outline:3px solid #80dfc9;outline-offset:3px}
+              #low:focus-visible{outline-color:#202020}
+              #none:focus-visible{outline:0;box-shadow:none}
+              .frame{position:relative;width:240px;height:100px}
+              .occluder{position:absolute;inset:0;background:#101010;z-index:4}</style>
+              <main><button>Visible</button><button id=low>Low contrast</button><button id=none>No outline</button>
+              <div class=frame><button>Covered</button><div class=occluder aria-hidden=true></div></div></main>"""
+              target=cdp.send("Target.createTarget",{"url":"data:text/html;base64,"+base64.b64encode(html.encode()).decode()})["targetId"]
+              try:
+                  s=cdp.attach(target)
+                  cdp.send("Target.activateTarget",{"targetId":target})
+                  cdp.send("Emulation.setDeviceMetricsOverride",{"width":768,"height":900,"deviceScaleFactor":1,"mobile":False},s)
+                  wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
+                  assert cdp.evaluate(s,"(() => {window.__paintActivations=0;document.addEventListener('click',()=>window.__paintActivations++);document.querySelector('.frame button').focus();return document.activeElement===document.querySelector('.frame button')})()")
+                  p,paint=qa_keyboard_probe(cdp,s,paint=True,all_paint=True)
+                  clean=cdp.evaluate(s,"({no_activation:window.__paintActivations===0,no_mutation:!window.__gabrielPaintProbe&&document.adoptedStyleSheets.length===0&&[...document.querySelectorAll('button')].every(e=>!e.hasAttribute('style')),seed_restored:document.activeElement===document.querySelector('.frame button')})")
+                  (output/(family+"-paint-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="paint-fixture",probe=p,paint=paint,clean=clean),indent=2)+"\n")
+              finally:
+                  cdp.send("Target.closeTarget",{"targetId":target})
+                  cdp.send("Target.activateTarget",{"targetId":tab})
+
+          def qa_keyboard_probe(cdp,session,paint=False,all_paint=False):
+              start=cdp.evaluate(session,FOCUS_INIT)
+              baseline=start["inventory"]
+              rows=[];termination="bound";paint_rows=[];paint_kinds=set()
+              try:
+                  for _ in range(min(120,max(12,baseline+8))):
+                      keyboard_press(cdp,session,'Tab','Tab',9)
+                      cdp.evaluate(session,"new Promise(r=>requestAnimationFrame(()=>r(true)))")
+                      z=cdp.evaluate(session,QA_FOCUS)
+                      if z["end"]:
+                          termination="end";break
+                      if z["repeat"]:
+                          termination="repeat";break
+                      if paint and (all_paint or z["kind"] not in paint_kinds or z["inventory_index"]==baseline-1):
+                          paint_rows.append(qa_paint(cdp,session,z["inventory_index"]))
+                      paint_kinds.add(z["kind"])
+                      rows.append(z)
+                  final=cdp.evaluate(session,FOCUS_RESULT)
+              finally:
+                  restored=cdp.evaluate(session,FOCUS_RESET)
+              result=dict(inventory=baseline,termination=termination,records=rows,initial_index=start["initial_index"],anchored=start["anchored"],final_inventory=final["final_inventory"],stable=final["stable"],restored=restored)
+              return (result,paint_rows) if paint else result
+
+          def qa_keyboard_fixture(cdp,family,tab,output):
+              html="""<!doctype html><html lang=en><title>Generated focus method</title>
+              <style>body{background:#101010;color:white}button{margin:16px;padding:12px}
+              button:focus-visible{outline:3px solid #80dfc9;outline-offset:3px}
+              #none:focus-visible{outline:0;box-shadow:none}
+              .frame{position:relative;width:180px}.occluder{position:absolute;inset:0;background:#101010;z-index:4}</style>
+              <main><button>Visible</button><button id=none>No outline</button>
+              <div class=frame><button>Covered</button><div class=occluder aria-hidden=true></div></div></main>"""
+              target=cdp.send("Target.createTarget",{"url":"data:text/html;base64,"+base64.b64encode(html.encode()).decode()})["targetId"]
+              try:
+                  s=cdp.attach(target)
+                  cdp.send("Target.activateTarget",{"targetId":target})
+                  wait_for(lambda:cdp.evaluate(s,"document.readyState==='complete'&&!!document.querySelector('main')"))
+                  # Seed focus on the last control, exactly the failure mode observed on
+                  # Live activity. Only the subsequent actual keyboard events count.
+                  assert cdp.evaluate(s,"(() => {window.__focusActivations=0;document.addEventListener('click',()=>window.__focusActivations++);document.querySelector('.frame button').focus();return document.activeElement===document.querySelector('.frame button')})()")
+                  out=qa_keyboard_probe(cdp,s)
+                  fixture_end=cdp.evaluate(s,"({seed_restored:document.activeElement===document.querySelector('.frame button'),no_activation:window.__focusActivations===0,no_body_tabindex:!document.body.hasAttribute('tabindex')})")
+                  (output/(family+"-focus-fixture.json")).write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage="focus-fixture",probe=out,fixture_end=fixture_end),indent=2)+"\n")
+              finally:
+                  cdp.send("Target.closeTarget",{"targetId":target})
+                  cdp.send("Target.activateTarget",{"targetId":tab})
+              qa_paint_fixture(cdp,family,tab,output)
+
+          def qa_live(cdp,family,session,output,name,widths=(390,768,1280),expected_status=False):
+              mark(family+":live-a11y-"+name)
+              rows=[]
+              path=output/(family+"-a11y-"+name+".json")
+              for width in widths:
+                  try:
+                      cdp.send("Emulation.setDeviceMetricsOverride",{"width":width,"height":900,"deviceScaleFactor":1,"mobile":False},session)
+                      # Force layout and wait two paints before computing actual values.
+                      cdp.evaluate(session,"new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+                      style=cdp.evaluate(session,QA_JS)
+                      ax=qa_ax(cdp,session)
+                      checks=dict(exact_width=style["viewport"]==width,
+                          no_page_overflow=style["document_width"]<=width+1,unique_ids=style["unique_ids"],
+                          landmarks=style["landmarks"],no_positive_tabindex=style["no_positive_tabindex"],
+                          named_ax_controls=bool(ax["controls"]) and not ax["unnamed"],
+                          text_sample_nonempty=style["counts"]["measured"]>0,
+                          supported_text_contrast=style["counts"]["failing"]==0)
+                      if expected_status:
+                          checks["status_live_role"]=any(k in ("status:polite","status:implicit") for k in ax["live_roles"])
+                      # Test actual computed preference, not screen-reader behavior. Do not synthesize active work.
+                      cdp.send("Emulation.setEmulatedMedia",{"features":[{"name":"prefers-reduced-motion","value":"reduce"}]},session)
+                      motion=cdp.evaluate(session,"""(() => ({preference:matchMedia('(prefers-reduced-motion: reduce)').matches,
+                        running_infinite:document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.getTiming().iterations===Infinity).length}))()""")
+                      checks["reduced_motion_preference"]=motion["preference"]
+                      checks["no_running_infinite_animation_when_reduced"]=motion["running_infinite"]==0
+                      focus,paint=qa_keyboard_probe(cdp,session,paint=True)
+                      rows.append(dict(width=width,style=style,ax=ax,motion=motion,checks=checks,keyboard_focus=focus,keyboard_paint=paint))
+                  finally:
+                      cdp.send("Emulation.setEmulatedMedia",{"features":[]},session)
+                      cdp.send("Emulation.clearDeviceMetricsOverride",session=session)
+                  path.write_text(json.dumps(dict(source_sha=QA_SOURCE,source_tree=QA_TREE,browser=family,stage=name,rows=rows),indent=2)+"\n")
+              # Never interrupt other original scenarios because of an accessibility finding.
+              # The receipt verifier records an overall failure after the original lab completes.
+          QA_HELPER_EOF
+          cat > "$RUNNER_TEMP/a11y-input/overlay.py" <<'QA_OVERLAY_EOF'
+          import ast,hashlib,sys,subprocess
+          from pathlib import Path
+          src=Path(sys.argv[1]); dst=Path(sys.argv[2]); js=Path(sys.argv[3]).read_text(); helper=Path(sys.argv[4]).read_text().replace("__AUDIT_JS__",repr(js))
+          def once(s,old,new):
+              if s.count(old)!=1:raise ValueError("unexpected anchor: "+old[:90])
+              return s.replace(old,new,1)
+          def blob(d):
+              b=d.read_bytes();return hashlib.sha1(f"blob {len(b)}\0".encode()+b).hexdigest()
+          lab=src/"testing/gabriel_browser/lab.py";wrapper=src/"tooling/scripts/gabriel_browser_check.sh"
+          assert (blob(lab),blob(wrapper))==("247190c442b2d6d0db766b505bed18302a548da6","05a391ae057a156343ad284e3599e1a8816d3013")
+          t=lab.read_text()
+          anchor="def workbench_journey(cdp,family,service,human,case,tls,root,env,output,expected,console_target,extension_origin):"
+          t=once(t,anchor,helper+"\n"+anchor)
+          t=once(t,"            visual_check('claim')\n","            qa_fixture(cdp,family,tab,output)\n            qa_keyboard_fixture(cdp,family,tab,output)\n            visual_check('claim')\n")
+          for name in ("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence"):
+              a="            visual_check("+repr(name)+")\n"
+              t=once(t,a,a+"            qa_live(cdp,family,session,output,"+repr(name)+")\n")
+          # The live status checks occur after real state transitions and after original assertions.
+          for anchor,name,status in [
+              ('            loaded("document.querySelector(\'#local-alerts [role=status]\')?.textContent.includes(\'local reminders ·\')")\n            assert cdp.evaluate', "reminders",True),
+              ('            loaded(\'document.getElementById("live-updates-checked").textContent.startsWith("Last checked:")\')\n','activity-live',True),
+              ('            mark(family+\':workbench-keyboard-consent\')\n','consent',False),
+              ('            assert \'Inspect saved capture evidence and custody\' in accessible_names(cdp,session,\'link\')\n','stopped',False),
+              ('            assert \'This Gabriel session is no longer active.\' in cdp.evaluate(session,\'document.body.innerText\')\n','session-expired',False),
+          ]:
+              hook="            qa_live(cdp,family,session,output,"+repr(name)+",expected_status="+str(status)+")\n"
+              if name=="reminders":
+                  t=once(t,anchor,anchor.replace("            assert cdp.evaluate",hook+"            assert cdp.evaluate"))
+              else:
+                  t=once(t,anchor,anchor+hook)
+          ast.parse(t)
+          dst.mkdir(parents=True,exist_ok=False)
+          (dst/"lab.py").write_text(t)
+          s=once(wrapper.read_text(),'for family in chrome brave; do','for family in "${QA_BROWSER_FAMILY:?missing browser family}"; do')
+          s=once(s,'        -v "$client_dir:/evidence" browser-lab /evidence --browser "$family"',
+                 '        -v "$client_dir:/evidence" -v "${QA_A11Y_HARNESS:?missing overlay}:/repo/testing/gabriel_browser/lab.py:ro" browser-lab /evidence --browser "$family"')
+          (dst/"run.sh").write_text(s)
+          subprocess.run(["bash","-n",str(dst/"run.sh")],check=True)
+          QA_OVERLAY_EOF
+          cat > "$RUNNER_TEMP/a11y-input/receipt.py" <<'QA_RECEIPT_EOF'
+          """Bounded generated receipts; no screenshots, DOM text, URLs or credentials."""
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);dest=Path(sys.argv[2]);family=sys.argv[3]
+          source="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f";tree="2a960f4f551c3f46ad8428b5b0e9b36550227d5c"
+          expected={"chrome":"b866a2964538c825538c454de4867973b926650da57ec12dc3328807d768247b","brave":"590858ed93ab04ac6038db1903e3cece6a557deda5bb25b0e73e9be18306692d"}
+          stages=("claim","case-queue","new-case","case-detail","provenance","specialists","spending","evidence","reminders","activity-live","consent","stopped","session-expired")
+          categories={"ai_protocol_checks":6,"discovery_checks":11,"monitoring_checks":9,"limit_checks":7,"navigation_checks":18,"checks":25,"workbench_checks":42}
+          dest.mkdir(parents=True,exist_ok=True)
+          report=dict(source_sha=source,source_tree=tree,browser=family,scope="live generated loopback browser; partial computed text contrast, keyboard focus hit-test and bounded compositor outline sample including legacy linear/radial gradient intervals and native form text styles; not WCAG conformance or assistive technology qualification",production_admitted=False,independent_review=False,checks={},stages={})
+          def read_one(filename):
+              paths=list(root.rglob(filename))
+              return json.loads(paths[0].read_text()) if len(paths)==1 else None
+          def check(k,v):report["checks"][k]=bool(v)
+          def pinned(r,stage):return bool(r) and (r.get("source_sha"),r.get("source_tree"),r.get("browser"),r.get("stage"))==(source,tree,family,stage)
+          marker=root/"source-sha.txt"
+          check("original_source_marker",marker.is_file() and marker.read_text().strip()==source)
+          fixture=read_one(family+"-a11y-fixture.json")
+          report["fixture"]=fixture
+          check("fixture",pinned(fixture,"fixture") and len(fixture["checks"])==6 and all(fixture["checks"].values()))
+          def valid_gradient(g, target, status=None):
+              if not g or type(target) is not int or target<0 or g.get("target")!=target:return False
+              names=("proved","below","inconclusive","unsupported")
+              if any(type(g.get(k)) is not int or g[k]<0 for k in names):return False
+              records=g.get("records",[])
+              if len(records)!=target or sum(g[k] for k in names)!=target:return False
+              if any(g[k]!=sum(x.get("status")==k for x in records) for k in names):return False
+              for x in records:
+                  if x["status"]=="unsupported":
+                      if not x.get("reason"):return False
+                  else:
+                      lo,hi,t=x["lower"],x["upper"],x["threshold"]
+                      if not 1<=lo<=hi<=21.000001 or t not in (3,4.5) or x["layers"]<1:return False
+                      if x["status"]!=("proved" if lo>=t else "below" if hi<t else "inconclusive"):return False
+              return status is None or g[status]==target
+          expected_controls={"mixed_interval":"inconclusive","dark_pass":"proved","dark_fail":"below","alpha_pass":"proved","radial_pass":"proved","multi_layer_pass":"proved","nonlegacy_rejected":"unsupported"}
+          controls=fixture.get("gradient_controls",{}) if fixture else {}
+          check("gradient_fixture_controls",set(controls)==set(expected_controls) and all(valid_gradient(controls[k],1,v) for k,v in expected_controls.items()))
+          gradient_totals={k:0 for k in ("target","proved","below","inconclusive","unsupported")}
+          gradient_rows_ok=True
+          from collections import Counter
+          import math
+          def valid_forms(f):
+              if not isinstance(f,dict) or type(f.get("visible")) is not int or f["visible"]<0:return False
+              records=f.get("records")
+              if not isinstance(records,list) or len(records)!=f["visible"]:return False
+              kinds={"textarea","select"}|{"input:"+x for x in ("text","search","password","email","url","tel","number","button","submit","reset","checkbox","radio","file","date","datetime-local","month","week","time","color","range","image","hidden")}
+              for x in records:
+                  if x.get("kind") not in kinds:return False
+                  role,status=x.get("role"),x.get("status")
+                  if role in ("disabled","native_widget","empty"):
+                      if status!="excluded" or set(x)!={"kind","role","status"}:return False
+                  elif role in ("value","placeholder","selected"):
+                      if status=="unsupported":
+                          if set(x)!={"kind","role","status","reason"} or not x["reason"]:return False
+                      else:
+                          if set(x)!={"kind","role","status","ratio","threshold"}:return False
+                          a,t=x["ratio"],x["threshold"]
+                          if not math.isfinite(a) or not 1<=a<=21.000001 or t not in (3,4.5):return False
+                          if status!=("proved" if a>=t else "below"):return False
+                  else:return False
+              return True
+          def count_forms(f):
+              return Counter((x["kind"],x["role"],x["status"]) for x in f["records"])
+          fixture_forms=fixture.get("form_controls") if fixture else None
+          fixture_expected=Counter({
+              ("input:text","value","proved"):1,("input:text","placeholder","proved"):1,
+              ("input:text","value","below"):1,("input:text","placeholder","below"):1,
+              ("input:text","value","unsupported"):1,("textarea","value","proved"):1,
+              ("select","selected","proved"):1,("input:text","empty","excluded"):1,
+              ("input:text","disabled","excluded"):1,("input:checkbox","native_widget","excluded"):1})
+          check("native_form_fixture_controls",valid_forms(fixture_forms) and count_forms(fixture_forms)==fixture_expected)
+          form_rows_ok=True;form_totals=Counter();form_roles=Counter();form_kinds=Counter();form_below=[];form_unsupported=[]
+          # Scope: sequential keyboard tab observations, not screen-reader/paint acceptance.
+          def valid_focus_probe(p):
+              if not isinstance(p,dict) or set(p)!={"inventory","termination","records","initial_index","anchored","final_inventory","stable","restored"}:return False
+              if type(p["inventory"]) is not int or p["inventory"]<0 or p["termination"] not in ("end","repeat","bound"):return False
+              if type(p["initial_index"]) is not int or not -1<=p["initial_index"]<p["inventory"]:return False
+              if type(p["final_inventory"]) is not int or p["final_inventory"]<0:return False
+              if any(type(p[k]) is not bool for k in ("anchored","stable","restored")):return False
+              if p["stable"] and p["inventory"]!=p["final_inventory"]:return False
+              rr=p["records"]
+              if not isinstance(rr,list) or len(rr)>min(120,max(12,p["inventory"]+8)):return False
+              for x in rr:
+                  if set(x)!={"end","repeat","kind","focus_visible","points","hits","outline","shadow","inventory_visited","inventory_index","outline_width","outline_offset"}:return False
+                  if x["end"] is not False or x["repeat"] is not False:return False
+                  if any(type(x[k]) is not bool for k in ("focus_visible","shadow","inventory_visited")):return False
+                  if type(x["inventory_index"]) is not int or not -1<=x["inventory_index"]<p["inventory"]:return False
+                  if x["inventory_visited"]!=(x["inventory_index"]>=0):return False
+                  if x["kind"] not in ("link","button","form","summary","other"):return False
+                  if type(x["hits"]) is not int or type(x["points"]) is not int or not 0<=x["hits"]<=x["points"]:return False
+                  if x["outline"] not in ("solid_opaque_outside","no_computed_outline","other_outline"):return False
+                  if x["outline"]=="solid_opaque_outside":
+                      if not all(type(x[k]) in (int,float) and math.isfinite(x[k]) for k in ("outline_width","outline_offset")):return False
+                      if x["outline_width"]<=0 or x["outline_offset"]<0:return False
+                  elif x["outline_width"] is not None or x["outline_offset"] is not None:return False
+              indices=[x["inventory_index"] for x in rr if x["inventory_visited"]]
+              return len(indices)==len(set(indices))
+
+          def complete_focus_probe(p):
+              return (valid_focus_probe(p) and p["anchored"] and p["restored"] and p["stable"] and p["inventory"]>0
+                  and p["termination"] in ("end","repeat") and len(p["records"])==p["inventory"]
+                  and {x["inventory_index"] for x in p["records"]}==set(range(p["inventory"])))
+
+          focus_fixture=read_one(family+"-focus-fixture.json")
+          report["focus_fixture"]=focus_fixture
+          fp=focus_fixture.get("probe") if focus_fixture else None
+          check("keyboard_focus_fixture",pinned(focus_fixture,"focus-fixture") and complete_focus_probe(fp) and fp["inventory"]==3 and fp["initial_index"]==2 and [x["inventory_index"] for x in fp["records"]]==[0,1,2] and focus_fixture.get("fixture_end")=={"seed_restored":True,"no_activation":True,"no_body_tabindex":True} and fp["termination"] in ("end","repeat") and len(fp["records"])==3 and
+              all(x["focus_visible"] for x in fp["records"]) and fp["records"][0]["hits"]>0 and fp["records"][0]["outline"]=="solid_opaque_outside" and
+              fp["records"][1]["hits"]>0 and fp["records"][1]["outline"]=="no_computed_outline" and not fp["records"][1]["shadow"] and
+              fp["records"][2]["points"]>0 and fp["records"][2]["hits"]==0)
+          focus_ok=True;focus_full=True
+          focus_totals=Counter();focus_findings=[]
+
+          # Exact receipt schema and deterministic selection; no screenshot/RGB/DOM data.
+          PAINT_STATUSES={"contrasting_sample","no_contrasting_sample","no_outline","unsupported_geometry","unstable","capture_error"}
+          def valid_paint(x):
+              if not isinstance(x,dict) or set(x)!={"inventory_index","points","matched","changed","contrasting","max_ratio","stable","restored","status"}:return False
+              if type(x["inventory_index"]) is not int or x["inventory_index"]<0 or any(type(x[k]) is not int for k in ("points","matched","changed","contrasting")):return False
+              if not 0<=x["contrasting"]<=x["changed"]<=x["matched"]<=x["points"]<=120:return False
+              if type(x["max_ratio"]) not in (float,int) or not math.isfinite(x["max_ratio"]) or not 1<=x["max_ratio"]<=21.000001:return False
+              if any(type(x[k]) is not bool for k in ("stable","restored")) or x["status"] not in PAINT_STATUSES:return False
+              if x["status"] in ("contrasting_sample","no_contrasting_sample"):
+                  return bool(x["points"] and x["stable"] and x["restored"] and (x["contrasting"]>0)==(x["max_ratio"]>=3)==(x["status"]=="contrasting_sample"))
+              if x["status"]=="no_outline":return x["points"]==x["matched"]==x["changed"]==x["contrasting"]==0 and x["max_ratio"]==1 and x["stable"] and x["restored"]
+              return x["matched"]==x["changed"]==x["contrasting"]==0 and x["max_ratio"]==1
+          def selected_ids(p,all_paint=False):
+              kinds=set();ids=[]
+              for r in p["records"]:
+                  if all_paint or r["kind"] not in kinds or r["inventory_index"]==p["inventory"]-1:ids.append(r["inventory_index"])
+                  kinds.add(r["kind"])
+              return ids
+          def valid_paint_set(p,records,all_paint=False):
+              return (complete_focus_probe(p) and isinstance(records,list) and bool(records) and all(valid_paint(x) for x in records)
+                      and [x["inventory_index"] for x in records]==selected_ids(p,all_paint))
+          paint_fixture=read_one(family+"-paint-fixture.json")
+          report["paint_fixture"]=paint_fixture
+          p=paint_fixture.get("probe") if paint_fixture else None
+          pp=paint_fixture.get("paint") if paint_fixture else None
+          check("paint_fixture_controls",pinned(paint_fixture,"paint-fixture") and valid_paint_set(p,pp,True) and len(pp)==4 and
+                [x["inventory_index"] for x in pp]==[0,1,2,3] and
+                [x["status"] for x in pp]==["contrasting_sample","no_contrasting_sample","no_outline","no_contrasting_sample"] and
+                pp[1]["matched"]>0 and pp[1]["changed"]>0 and 1<pp[1]["max_ratio"]<3 and pp[3]["matched"]==0 and
+                paint_fixture["clean"]=={"no_activation":True,"no_mutation":True,"seed_restored":True})
+          paint_ok=True;paint_totals=Counter();paint_findings=[]
+
+          for stage in stages:
+              r=read_one(family+"-a11y-"+stage+".json")
+              report["stages"][stage]=r
+              check(stage,pinned(r,stage) and [x["width"] for x in r.get("rows",[])]==[390,768,1280] and all(len(x["checks"])==(11 if stage in ("reminders","activity-live") else 10) and all(type(v) is bool and v for v in x["checks"].values()) for x in r["rows"]))
+              for row in r.get("rows",[]) if r else []:
+                  p=row.get("keyboard_focus")
+                  focus_ok=valid_focus_probe(p) and focus_ok
+                  focus_full=complete_focus_probe(p) and focus_full
+                  if valid_focus_probe(p):
+                      rr=p["records"]
+                      focus_totals["state_widths"]+=1
+                      focus_totals["complete_state_widths"]+=int(complete_focus_probe(p))
+                      focus_totals["initially_focused"]+=int(p["initial_index"]>=0)
+                      if not complete_focus_probe(p):
+                          missing=sorted(set(range(p["inventory"]))-{x["inventory_index"] for x in rr})
+                          focus_findings.append(dict(stage=stage,width=row["width"],reason="incomplete_inventory",missing=missing,anchored=p["anchored"],stable=p["stable"],restored=p["restored"],final_inventory=p["final_inventory"]))
+                      focus_totals["inventory_occurrences"]+=p["inventory"]
+                      focus_totals["visited"]+=len(rr)
+                      focus_totals["inventory_visited"]+=sum(x["inventory_visited"] for x in rr)
+                      focus_totals["focus_visible"]+=sum(x["focus_visible"] for x in rr)
+                      focus_totals["visible_hit"]+=sum(x["hits"]>0 for x in rr)
+                      focus_totals["solid_outline"]+=sum(x["outline"]=="solid_opaque_outside" for x in rr)
+                      focus_totals["no_computed_outline"]+=sum(x["outline"]=="no_computed_outline" for x in rr)
+                      focus_totals["other_outline"]+=sum(x["outline"]=="other_outline" for x in rr)
+                      focus_totals["termination_"+p["termination"]]+=1
+                      if not rr or p["termination"]=="bound":
+                          focus_findings.append(dict(stage=stage,width=row["width"],reason="empty_or_bound"))
+                      for i,x in enumerate(rr):
+                          reasons=[]
+                          if not x["focus_visible"]:reasons.append("focus_visible_false")
+                          if not x["hits"]:reasons.append("no_sampled_target_hit")
+                          if x["outline"]=="no_computed_outline" and not x["shadow"]:reasons.append("no_computed_outline_or_shadow")
+                          if reasons:focus_findings.append(dict(stage=stage,width=row["width"],ordinal=i,kind=x["kind"],reasons=reasons))
+
+                  paint=row.get("keyboard_paint")
+                  this_paint_ok=valid_paint_set(p,paint)
+                  paint_ok=paint_ok and this_paint_ok
+                  if this_paint_ok:
+                      paint_totals["state_widths"]+=1
+                      paint_totals["selected"]+=len(paint)
+                      for x in paint:
+                          paint_totals[x["status"]]+=1
+                          paint_totals["points"]+=x["points"]
+                          paint_totals["matched"]+=x["matched"]
+                          paint_totals["changed"]+=x["changed"]
+                          paint_totals["contrasting"]+=x["contrasting"]
+                          if x["status"]!="contrasting_sample":paint_findings.append(dict(stage=stage,width=row["width"],**x))
+                  style=row["style"];g=style.get("gradient",{})
+                  expected_count=style["unsupported_reasons"].get("image_or_gradient",0)
+                  gradient_rows_ok=valid_gradient(g,expected_count,"proved") and gradient_rows_ok
+                  for k in gradient_totals:gradient_totals[k]+=g.get(k,0)
+                  f=style.get("forms")
+                  form_rows_ok=valid_forms(f) and form_rows_ok
+                  if valid_forms(f):
+                      form_totals["visible"]+=f["visible"]
+                      for x in f["records"]:
+                          form_totals[x["status"]]+=1;form_roles[x["role"]]+=1;form_kinds[x["kind"]]+=1
+                          if x["status"]=="below":form_below.append(dict(stage=stage,width=row["width"],**x))
+                          if x["status"]=="unsupported":form_unsupported.append(dict(stage=stage,width=row["width"],**x))
+          report["gradient_totals"]=gradient_totals
+          check("gradient_all_original_omissions_proved",gradient_rows_ok and gradient_totals["target"]==33 and gradient_totals["proved"]==33)
+          report["form_totals"]=dict(form_totals);report["form_roles"]=dict(form_roles);report["form_kinds"]=dict(form_kinds)
+          report["form_below"]=form_below;report["form_unsupported"]=form_unsupported
+          check("native_form_all_visible_accounted",form_rows_ok and form_totals["visible"]==sum(form_totals[k] for k in ("proved","below","unsupported","excluded")) and all(form_roles[k]>0 for k in ("value","placeholder","selected")))
+          check("native_form_supported_text_pass",not form_below and not form_unsupported and form_totals["proved"]>0)
+          report["focus_totals"]=dict(focus_totals);report["focus_findings"]=focus_findings
+          check("keyboard_focus_probe_accounting",focus_ok and focus_totals["state_widths"]==39 and focus_totals["visited"]>0 and focus_totals["inventory_visited"]<=focus_totals["inventory_occurrences"])
+          check("keyboard_focus_complete_inventory",focus_full and focus_totals["complete_state_widths"]==39 and focus_totals["inventory_visited"]==focus_totals["inventory_occurrences"])
+          check("keyboard_focus_sampled_indicator_and_visibility",not focus_findings)
+          report["paint_totals"]=dict(paint_totals);report["paint_findings"]=paint_findings
+          check("keyboard_paint_selection_accounted",paint_ok and paint_totals["state_widths"]==39 and paint_totals["selected"]>0)
+          check("keyboard_paint_sampled_contrast",paint_ok and paint_totals["contrasting_sample"]==paint_totals["selected"]>0 and not paint_findings)
+          original=read_one(family+".json")
+          check("original_browser_pass",bool(original) and original["status"]=="PASS" and original["browser_family"]==family and original["binary_sha256"]==expected[family] and original["extension_version"]=="0.4.1")
+          if original:
+              report["browser_version"]=original["executable_version"];report["browser_binary_sha256"]=original["binary_sha256"]
+              report["original_check_counts"]={k:len(original.get(k,[])) for k in categories}
+              check("original_118_named_checks",report["original_check_counts"]==categories)
+          else:check("original_118_named_checks",False)
+          check("state_transition_checks",bool(original) and original.get("state_contrast_transition_checks")==["live_activity_on","live_activity_off"])
+          packages=list(root.rglob("gabriel-browser-0.4.1.zip"))
+          check("exact_extension_bytes",len(packages)==1 and hashlib.sha256(packages[0].read_bytes()).hexdigest()=="f6a9107765bf110bc6d83e8025dd7ca5bebb3f7aa0a2393981321259e650fced")
+          failure=read_one("failure.json")
+          # Never retain arbitrary exception messages, stack values, URL or text.
+          if failure:report["failure"]={k:failure.get(k) for k in ("status","stage","error_type")}
+          report["status"]="PASS" if all(report["checks"].values()) else "FAIL"
+          (dest/(family+"-a11y-summary.json")).write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({"browser":family,"status":report["status"],"checks":report["checks"]}))
+          sys.exit(0 if report["status"]=="PASS" else 1)
+          QA_RECEIPT_EOF
+          python3 "$RUNNER_TEMP/a11y-input/overlay.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/a11y-overlay" "$RUNNER_TEMP/a11y-input/audit.js" "$RUNNER_TEMP/a11y-input/helper.py"
+          test -z "$(git status --porcelain)"
+      - name: Original full browser journey plus live semantics and contrast
+        shell: bash
+        env:
+          QA_BROWSER_FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          export QA_A11Y_HARNESS="$RUNNER_TEMP/a11y-overlay/lab.py"
+          bash "$RUNNER_TEMP/a11y-overlay/run.sh" "$RUNNER_TEMP/a11y-original"
+          test -z "$(git status --porcelain)"
+      - name: Verify and retain only bounded generated receipts
+        if: always()
+        shell: bash
+        env:
+          QA_BROWSER_FAMILY: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/a11y-input/receipt.py" "$RUNNER_TEMP/a11y-original" "$RUNNER_TEMP/a11y-receipt" "$QA_BROWSER_FAMILY"
+      - name: Retain generated numeric and boolean evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-r1-a11y-${{ matrix.browser }}
+          path: ${{ runner.temp }}/a11y-receipt/*-a11y-summary.json
+          if-no-files-found: error
+          retention-days: 14
+

@@ -1,0 +1,99 @@
+name: Verify exported repair images
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-exported-repair.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: e4f17f230d26290e2f921c8d67dca94fff3ebd50
+  PRIOR: 868d5d212854bec6a73a3e2b23d3ef1397f50a7a
+  REVIEW_PIN: 88610c500b4ccf280f13b23409107e2f8201e587c00249a668a7cb2eb72544b5
+jobs:
+  recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            host: ubuntu-24.04
+            candidate: 17652287161
+            checksum: 3697e70aa3e6b66ec47781799f5a0ff81567694b1a00124170ea7b02dbb41712
+            prior: 17537724963
+            prior_sum: 3c19bc098fbbe352d6a7868512fb9fc54827918dcd72939d863c9ae5599a38db
+          - arch: arm64
+            host: ubuntu-24.04-arm
+            candidate: 17651163807
+            checksum: 0a86b8f253e9997df7619a8b0c8f7c1af76f3317e8df6c8c8df5818e0391415f
+            prior: 17538292212
+            prior_sum: 3992e5445b84a5ba8f320a9760a13e03d7289022ccd6388fba61769dc6fd7878
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 35
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Reproduce source inventory and verify both native exports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
+          root="$RUNNER_TEMP/packet"
+          mkdir -p "$root/evidence" "$RUNNER_TEMP/prior"
+          python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$root/implementation-review.json"
+          echo "$REVIEW_PIN  $root/implementation-review.json" | sha256sum --check --status
+          load_export() {
+            local id="$1" checksum="$2" dir="$3" ref="$4" binding="$5" image
+            gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dir/export.zip"
+            (cd "$dir" && echo "$checksum  export.zip" | sha256sum --check --status && unzip -q export.zip && rm export.zip)
+            jq -e --arg src "$ref" --arg a "$ARCH" '.source_sha==$src and .architecture==$a and (.images|length)==3 and .production_admitted==false and .external_actions_enabled==false and .model_routes_admitted==false' "$dir/manifest.json" >/dev/null
+            (cd "$dir" && jq -r '.archive.sha256+"  images.tar.gz"' manifest.json | sha256sum --check --status)
+            docker image load --input "$dir/images.tar.gz" >/dev/null
+            for image in $(jq -r '.images[].image_id' "$dir/manifest.json"); do
+              test "$(docker image inspect "$image" --format '{{.Id}} {{.Os}} {{.Architecture}} {{.Config.User}}')" = "$image linux $ARCH 10001:10001"
+            done
+            image=$(jq -er '.images[]|select(.role=="core")|.image_id' "$dir/manifest.json")
+            echo "$binding=$image" >> "$GITHUB_ENV"
+          }
+          load_export '${{ matrix.prior }}' '${{ matrix.prior_sum }}' "$RUNNER_TEMP/prior" "$PRIOR" BEFORE
+          load_export '${{ matrix.candidate }}' '${{ matrix.checksum }}' "$root/evidence" "$SOURCE" IMAGE
+      - name: Scan the exported core image and verify its dependencies
+        run: |
+          set -eu
+          umask 077
+          scan="$RUNNER_TEMP/scan"
+          bash tooling/scripts/gabriel_image_scan.sh "$IMAGE" "$scan" gabriel/security/identity-runtime.openvex.json > "$RUNNER_TEMP/scan.log" 2>&1
+          echo "$ARCH" > "$scan/architecture.txt"
+          python3 gabriel/identity/dependency_review.py "$scan" > "$scan/dependencies.json"
+          test "$(cat "$scan/image-id.txt")" = "$IMAGE"
+          cp "$scan"/{image-id.txt,source-sha.txt,summary.json,sbom.json} "$RUNNER_TEMP/packet/evidence/"
+      - name: Verify forced rollback with 256 generated objects
+        run: |
+          set -eu
+          umask 077
+          test "$BEFORE" != "$IMAGE"
+          out="$RUNNER_TEMP/packet/evidence/rollback.json"
+          python3 testing/gabriel_identity/release_recovery.py "$BEFORE" "$IMAGE" --objects 256 --port 18581 --max-recovery-seconds 420 --max-rpo-seconds 420 --max-snapshot-age-seconds 420 > "$out" 2> "$RUNNER_TEMP/recovery.log"
+          jq -e --arg src "$IMAGE" --arg prev "$BEFORE" '.candidate==$src and .previous==$prev and .objects==256 and .missed==[] and .lost_writes==1 and .evidence_verified and .recovered_marker_verified and .prior_cookie_denied and .subsequent_backup_verified' "$out" >/dev/null
+      - name: Check unsigned dashboard and reject stale or mismatched evidence
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/packet"
+          check() {
+            local revision="$1" pin="$2" count="$3" row="$4" state="$5" status=0
+            docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --mount "type=bind,src=$root,dst=/review,readonly" --entrypoint python "$IMAGE" -m gabriel.identity.release_dashboard /review --source "$revision" --trusted-review-sha256 "$pin" > "$RUNNER_TEMP/dashboard.html" || status=$?
+            test "$status" -eq 2
+            grep -Fq "$count of 7 checks passed" "$RUNNER_TEMP/dashboard.html"
+            grep -Fq "$row</th><td class=\"$state\">" "$RUNNER_TEMP/dashboard.html"
+          }
+          check "$SOURCE" "$REVIEW_PIN" 6 'Independent signatures' missing
+          check "$PRIOR" "$REVIEW_PIN" 4 'Source inventory' stale
+          check "$SOURCE" "$(printf '0%.0s' {1..64})" 4 'Source inventory' failed

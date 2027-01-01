@@ -1,0 +1,64 @@
+name: R1 generated survey compatibility on separate 210 and 223 previews
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-210-survey.yml, .github/qa/survey.py, .github/qa/survey.patch]
+permissions:
+  contents: read
+jobs:
+  surveys:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            browser: chrome
+          - os: ubuntu-24.04
+            browser: brave
+          - os: windows-2025
+            browser: chromium
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: qa
+          sparse-checkout: .github/qa
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+          path: previous
+          sparse-checkout: |
+            gabriel/browser_extension
+            testing/gabriel_browser
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: aa094e431e576f5df8c6632d29bb04259475508e
+          fetch-depth: 2
+          path: candidate
+          sparse-checkout: |
+            gabriel/browser_extension
+            gabriel/identity
+            testing/gabriel_browser
+      - run: python -m pip install playwright==1.62.0
+      - if: matrix.browser == 'chromium'
+        run: |
+          python -m playwright install chromium
+          python -B qa/.github/qa/survey.py
+      - if: matrix.browser == 'chrome'
+        run: python -B qa/.github/qa/survey.py "$(command -v google-chrome)"
+      - if: matrix.browser == 'brave'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --proto '=https' --tlsv1.2 https://github.com/brave/brave-browser/releases/download/v1.97.59/brave-browser_1.97.59_amd64.deb -o brave.deb
+          echo '666f817b640a3284fbb5c9b34917b78854e2acd92fa7febad704dc2b29349be5  brave.deb' | sha256sum -c -
+          curl --fail --location --proto '=https' --tlsv1.2 https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg -o brave.gpg
+          sudo install -m 644 brave.gpg /usr/share/keyrings/brave-browser-archive-keyring.gpg
+          echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main' | sudo tee /etc/apt/sources.list.d/r1-brave.list
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/r1-brave.list" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y --no-install-recommends ./brave.deb
+          python -B qa/.github/qa/survey.py "$(command -v brave-browser)"

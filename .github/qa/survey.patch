@@ -1,0 +1,47 @@
+--- a/testing/gabriel_browser/console_layouts.py
++++ b/testing/gabriel_browser/console_layouts.py
+@@ -54,7 +54,12 @@
+     channel = (root/'gabriel/browser_extension/channel.js').read_text(encoding='utf-8')
+     survey = source[source.index('export function approvedURL'):].replace('export function ', 'function ')
+     checked = channel[channel.index('async function checkedLayout'):channel.index('function gatewayURL')]
+-    queue = channel[channel.index('for (const link of survey.links)'):channel.index('processed++;', channel.index('for (const link of survey.links)'))]
++    # Run the shipped discovery block in ordinary survey mode, including its URL
++    # filters, ordering, de-duplication and queue bound.
++    start = channel.index('const views=session.local_investigation')
++    bound = channel.index('const viewLimit=')
++    limit = channel[bound:channel.index(';', bound)+1]
++    queue = channel[start:channel.index('processed++;', start)]
+     return """async previous => {
+         const selected = {tab_id: 1, document_id: 'generated', page_url: location.href};
+         const chrome = {scripting:{executeScript:async ({func})=>[
+@@ -63,7 +68,11 @@
+         try {
+             const {survey, signature} = await checkedLayout(selected, previous);
+             const queue = [];
+-            """ + queue + """
++            const session = {local_investigation: false};
++            const receipt = null;
++            const discovery = true;
++            const schedule = {approvedViews: 32};
++            """ + limit + queue + """
+             return {signature, survey, queue};
+         } catch(error) {
+             if (error.message.startsWith('Console layout changed')) return {stopped:true};
+@@ -95,6 +104,17 @@
+         'navigation': "document.querySelector('nav a').href='/evidence'",
+     }
+     try:
++        # Even a 32-view request cannot expand an ordinary survey past 20.
++        # Put disallowed and duplicate links before the boundary.
++        page.set_content('<style>a{display:inline-block}</style><nav><a href="/delete">Remove</a>'
++                         '<a href="https://other.example.org/events">External</a>'
++                         '<a href="/events/0">Repeat</a>' +
++                         ''.join(f'<a href="/events/{i}">Event {i}</a> ' for i in range(33)) + '</nav>')
++        bounded = page.evaluate(inspect, None)
++        candidates = [f'{ORIGIN}/events/{i}' for i in range(33)]
++        if (bounded['survey']['links'] != [ORIGIN+'/delete', 'https://other.example.org/events', *candidates]
++                or bounded['queue'] != candidates[:20]):
++            raise RuntimeError('ordinary console view limit or URL filters changed')
+         for kind in PAGES:
+             page.set_content(fixture(kind, 1))
+             result = page.evaluate(inspect, None)

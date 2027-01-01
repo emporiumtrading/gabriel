@@ -1,0 +1,230 @@
+name: R1 223 natural memory expiry and signed package resolution
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-223-expiry.yml]
+permissions:
+  contents: read
+jobs:
+  expiry:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+      - name: Check natural expiry across offline PostgreSQL and fresh app processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 16454f302b76ce565d81fb7137a5a2274ac54094
+          test "$(git rev-parse HEAD^{tree})" = acf4d6cae69fa3e0f6f2bea798fb43927a2a8fe1
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          import json,os,secrets,sys,traceback
+          from pathlib import Path
+          from uuid import uuid4
+          from copy import deepcopy
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import LocalEvidenceStore,EvidenceKeys
+          from gabriel.identity.service import connection,migrate,provision_organization,AccessDenied
+          from gabriel.identity.cases import CaseService
+          from gabriel.identity.reviewed_memory import build
+          from testing.gabriel_identity.test_specialist_analysis import CASES,document
+
+          phase=sys.argv[1]
+          root=Path('/state')
+          state=root/'fixture.json'
+          os.umask(0o077)
+          def failure(cls,exc,tb):
+              print('fixture error',phase,cls.__name__,[x.lineno for x in traceback.extract_tb(tb) if x.filename=='<stdin>'])
+          sys.excepthook=failure
+          app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+          owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+          if phase=='seed':
+              assert not state.exists()
+              (root/'objects').mkdir(mode=0o700)
+              migrate(owner)
+              data=dict(key=secrets.token_hex(32),kid='k_'+uuid4().hex,users=[],roles=[])
+              for i in range(2):
+                  secret=secrets.token_urlsafe(28)
+                  org,_=provision_organization(owner,'Generated memory lab '+str(i),'owner',secret)
+                  data['users'].append([str(org),secret])
+          else:
+              data=json.loads(state.read_text())
+          key=data['kid']
+          svc=CaseService(app,LocalEvidenceStore(root/'objects',EvidenceKeys(key,{key:bytes.fromhex(data['key'])},1)))
+          a,b=[svc.login(org,'owner',password).token for org,password in data['users']]
+          def store(c,text):
+              return svc.acquire(a,c,uuid4(),text,'Generated memory regression',approved=True)
+          def proposal(r,version):
+              doc=deepcopy(r['doc'])
+              doc['as_of']='2026-10-19T12:00:00Z'
+              doc['facts'][0].update(id=str(uuid4()),event_time='2026-10-19T1'+str(version)+':00:00Z')
+              raw=json.dumps(doc)
+              item=store(r['case'],raw)
+              r['req']=str(uuid4())
+              m=svc.propose_memory(a,r['case'],item['id'],r['req'],'fact','case','generated.recall',ttl_seconds=r['ttl'])
+              r['expiry']=m['expires_at']
+              r.update(mid=m['id'],digest=m['source_digest'],raw=raw,eid=str(item['id']))
+          def approve(r):
+              svc.review_memory(a,r['mid'],'approved',r['digest'],True)
+          def review(r,want):
+              case=r['case']
+              retrieved=svc.retrieve_memory(a,case)
+              assert len(retrieved)==int(want)
+              if want:
+                  assert retrieved[0].reveal()==r['raw'].encode() and retrieved[0].metadata['id']==r['mid']
+              for token,cid,expected in [(a,case,want),(a,data['other'],False),(b,data['foreign'],False)]:
+                  with connection(app) as conn:
+                      p=svc._human(conn,token,content=True)
+                      target=svc._case(conn,p,cid)
+                      local=deepcopy(r['doc'])
+                      local['case_id']=cid
+                      bundle=build(svc,conn,p,target,local,r['role'])
+                      info=bundle['result']
+                      assert bundle['records']==([r['mid']] if expected else [])
+                      assert not info['grants_authority'] and not info['model_training_performed']
+                      assert len(info['historical_assertions'])==int(expected)
+                      if expected:
+                          assert info['historical_assertions'][0]['event_time']==json.loads(r['raw'])['facts'][0]['event_time']
+                          assert all(v not in json.dumps(info) for v in (r['mid'],r['eid'],case))
+              try:svc.retrieve_memory(b,case)
+              except AccessDenied:pass
+              else:raise AssertionError
+              assert svc.read_evidence(a,r['eid']).reveal()==r['raw'].encode()
+          if phase=='seed':
+              data['other']=str(svc.create_case(a,'Generated other case')['id'])
+              data['foreign']=str(svc.create_case(b,'Generated remote scope')['id'])
+              for group in ('long','pending','short'):
+                  for role,kind,facts,*_ in CASES:
+                      c=str(svc.create_case(a,'Generated '+role+' '+group)['id'])
+                      item=store(c,'Generated source '+uuid4().hex)
+                      doc=document(kind,facts)
+                      doc['case_id']=c
+                      doc['facts'][0].update(evidence_id=str(item['id']),evidence_digest=item['digest'])
+                      r=dict(role=role,case=c,doc=doc,group=group,ttl=86400 if group=='long' else 120)
+                      proposal(r,0)
+                      if group!='pending':
+                          approve(r)
+                      data['roles'].append(r)
+          elif phase not in ('expired','verify'):raise AssertionError
+          assert len(data['roles'])==39
+          for group in ('long','pending','short'):
+              assert len({r['role'] for r in data['roles'] if r['group']==group})==13
+          for r in data['roles']:
+              alive=r['group']=='long' or phase=='seed'
+              want=alive and r['group']!='pending'
+              review(r,want)
+              replay=svc.propose_memory(a,r['case'],r['eid'],r['req'],'fact','case','generated.recall',ttl_seconds=r['ttl'])
+              assert replay['id']==r['mid'] and replay['expires_at']==r['expiry']
+              records=svc.list_memory(a,r['case'])['records']
+              assert len(records)==1 and records[0]['id']==r['mid']
+              if not alive:
+                  assert records[0]['status']==replay['status']=='expired'
+                  if r['group']=='pending':
+                      try:approve(r)
+                      except AccessDenied:pass
+                      else:raise AssertionError
+                  else:
+                      replayed=svc.review_memory(a,r['mid'],'approved',r['digest'],True)
+                      assert replayed['status']=='expired' and replayed['expires_at']==r['expiry']
+              if alive and not want:
+                  assert records[0]['status']==replay['status']=='proposed'
+              with connection(app) as conn:
+                  p=svc._human(conn,a,content=True)
+                  target=svc._case(conn,p,r['case'])
+                  try:
+                      bundle=build(svc,conn,p,target,deepcopy(r['doc']),r['role'],snapshot=[r['mid']])
+                  except AccessDenied:
+                      assert not want
+                  else:
+                      assert want and bundle['records']==[r['mid']]
+                      assert not bundle['result']['grants_authority']
+              if not alive:
+                  assert not svc.retrieve_memory(a,r['case'])
+          state.write_text(json.dumps(data))
+          print('PASS',phase,'13 roles 39 cases isolation replay snapshot and source checks')
+          FIXTURE
+          project="expiry-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project="$project")"
+          state="$RUNNER_TEMP/generated-memory"
+          mkdir -m 700 "$state"
+          sudo chown 10001:10001 "$state"
+          (
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          compose=(docker compose -p "$project" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests
+          "${compose[@]}" up -d --wait identity-db
+          for phase in seed expired verify; do
+            if test "$phase" != seed; then
+              before="$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+              "${compose[@]}" stop identity-db
+              test "$(docker inspect -f '{{.State.Status}}' "$("${compose[@]}" ps -aq identity-db)")" = exited
+              if test "$phase" = expired; then
+                start=$SECONDS
+                sleep 125
+                test "$((SECONDS-start))" -ge 124
+              fi
+              "${compose[@]}" up -d --wait identity-db
+              test "$before" != "$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+            fi
+            echo "$phase" >&3
+            "${compose[@]}" --profile test run --rm --no-deps -T -v "$state:/state" --entrypoint python identity-tests - "$phase" < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/result" 2>&1 || {
+              grep -E '^fixture error [a-z]+ [A-Za-z0-9_]+ \[[0-9, ]*\]$' "$RUNNER_TEMP/result" >&3 || true
+              exit 1
+            }
+            grep -Fx "PASS $phase 13 roles 39 cases isolation replay snapshot and source checks" "$RUNNER_TEMP/result" >&3
+          done
+          ) 3>&1 > "$RUNNER_TEMP/private.log" 2>&1
+          test -z "$(git status --porcelain)"
+  index:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+          persist-credentials: false
+      - name: Check signed indexes and exact package availability without installing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 16454f302b76ce565d81fb7137a5a2274ac54094
+          test "$(git rev-parse HEAD^{tree})" = acf4d6cae69fa3e0f6f2bea798fb43927a2a8fe1
+          for component in identity hermes minimal; do
+            case "$component" in
+              minimal) base=$(awk -F= '/^ *base=python@sha256:/ {print $2;exit}' .github/workflows/gabriel-base-candidate.yml);;
+              identity) base=$(sed -n '1s/^ARG IDENTITY_BASE=//p' gabriel/identity/Dockerfile);;
+              hermes) base=$(awk '/^FROM python@sha256:/ {print $2; exit}' gabriel/hermes/Dockerfile);;
+            esac
+            [[ $base =~ ^python(:[a-z0-9.\-]+)?@sha256:[0-9a-f]{64}$ ]]
+            docker run --rm --entrypoint /bin/sh "$base" -ec '
+              apk update >/dev/null
+              echo "INDEX $1 $(apk --print-arch) $(cat /etc/alpine-release)"
+              apk policy openssl libssl3 libcrypto3
+              apk add --simulate --upgrade openssl libcrypto3 libssl3 >/dev/null
+              echo "RESOLVED $1"
+              for p in openssl libssl3 libcrypto3 busybox busybox-binsh ssl_client sqlite-libs; do
+                v=$(apk search -x "$p")
+                test -n "$v"
+                echo "PACKAGE $1 $v"
+              done
+            ' sh "$component"
+          done

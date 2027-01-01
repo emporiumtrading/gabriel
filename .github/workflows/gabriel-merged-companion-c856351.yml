@@ -1,0 +1,573 @@
+name: Gabriel merged candidate rollover, specialist boundaries and native browser packages
+permissions:
+  contents: read
+env:
+  CANDIDATE: c856351b094647e4354742ed1acdce53005dc8a8
+jobs:
+  rollover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.CANDIDATE }}
+        persist-credentials: false
+    - name: Run physical rollover, restart, custody and interruption tests
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/private-step-1.log" 2>&1
+        set -euo pipefail
+        umask 077
+        test "$(git rev-parse HEAD)" = "$CANDIDATE"
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("testing/gabriel_identity/test_evidence_keys_integration.py")
+        s=p.read_text()
+        i=s.index("    while True:",s.index("def test_batch_physical_rollover"))
+        j=s.index("        result = service.rewrap_batch(tenant.token,size)",i)
+        s=s[:i]+'''    assert count==4097
+            ordered=sorted(objects)
+            interrupted=False
+            while True:
+                service = EvidenceKeyService(tenant.db.app,service.store)
+                if len(processed)==2048:
+                    assert processed==set(ordered[:2048]) and not interrupted
+                    item=ordered[2048]
+                    _,stored=row_and_file(tenant,cases,objects[item])
+                    original=stored.read_bytes()
+                    with owner_connection(tenant.db) as conn:
+                        conn.execute('REVOKE INSERT ON gabriel_identity.evidence_rewrap_results FROM gabriel_identity_app')
+                    try:
+                        with pytest.raises(IdentityUnavailable): service.rewrap_batch(tenant.token,size)
+                    finally:
+                        with owner_connection(tenant.db) as conn:
+                            conn.execute('GRANT INSERT ON gabriel_identity.evidence_rewrap_results TO gabriel_identity_app')
+                    changed=stored.read_bytes()
+                    assert changed!=original
+                    service=EvidenceKeyService(tenant.db.app,service.store)
+                    with pytest.raises(EvidenceError,match='evidence_rewrap_pending'):
+                        service.read_evidence(tenant.token,item)
+                    for available in (ordered[2047],ordered[2049]):
+                        assert service.read_evidence(tenant.token,available).reveal()==CONTENT.encode()
+                    interrupted=True
+        '''+s[j:]
+        s=s.replace('        processed.update(result',"""        if len(processed)==2048:
+                    assert result['evidence_ids'][0]==item
+                    assert stored.read_bytes()==changed
+                    assert service.read_evidence(tenant.token,item).reveal()==CONTENT.encode()
+                processed.update(result""")
+        s=s.replace('    assert processed == objects.keys()',"""    assert interrupted and processed == objects.keys()
+            with owner_connection(tenant.db) as conn:
+                result=conn.execute('SELECT count(*) AS n, count(distinct attempt_id) AS unique_n FROM gabriel_identity.evidence_rewrap_results WHERE organization_id=%s',(tenant.org,)).fetchone()
+                assert result['n']==result['unique_n']==count""")
+        assert 'assert interrupted and processed' in s
+        compile(s,str(p),'exec')
+        p.write_text(s)
+        PY
+        test "$(git diff --name-only)" = testing/gabriel_identity/test_evidence_keys_integration.py
+        df -h .
+        test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 4194304
+        work=$(mktemp -d)
+        out="$RUNNER_TEMP/rollover"
+        mkdir "$out"
+        sha256sum testing/gabriel_identity/test_evidence_keys_integration.py > "$out/harness.sha256"
+        git rev-parse HEAD > "$out/source-sha.txt"
+        export GABRIEL_IDENTITY_SECRET_DIR="$work/secrets"
+        export GABRIEL_PROVIDER_KEY_DIR="$work/provider"
+        export GABRIEL_EVIDENCE_KEY_DIR="$work/evidence"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+        python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+        printf 'services:\n  identity-db:\n    image: postgres:16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857\n' > "$work/db.yml"
+        dc=(docker compose -p "r1-keys-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f compose.gabriel-identity.yml -f "$work/db.yml")
+        cleanup() {
+          "${dc[@]}" --profile test --profile operator down --volumes
+          rm -rf -- "$work"
+        }
+        trap cleanup EXIT
+        "${dc[@]}" --profile test build identity identity-tests
+        "${dc[@]}" up -d --wait identity-db
+        "${dc[@]}" run --rm --no-deps -T identity-admin migrate
+        "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+          -v "$out:/evidence" --entrypoint python identity-tests \
+          -m testing.gabriel_identity.specialist_benchmark /evidence/catalog
+        "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+          --entrypoint python identity-tests -m gabriel.identity.hermes_qualification \
+          --configurations > "$out/configurations.json"
+        "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+          -v "$out:/evidence" -e GABRIEL_GENERATED_LOAD_SECONDS=60 --entrypoint python identity-tests \
+          tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_operations_readiness_integration.py \
+          testing/gabriel_identity/test_specialist_analysis.py testing/gabriel_identity/test_specialist_benchmark.py \
+          --strict --parallel 1 --report /evidence/operations.json
+        "${dc[@]}" run --rm --no-deps -T --user "$(id -u):$(id -g)" \
+          -e GABRIEL_ROLLOVER_OBJECTS=4097 -e REDAMON_TEST_FILE_TIMEOUT=1800 \
+          -v "$out:/evidence" --entrypoint python identity-tests \
+          tooling/scripts/pytest_isolated.py all testing/gabriel_identity/test_evidence_keys_integration.py \
+          --strict --parallel 1 --report /evidence/keys.json
+        df -h .
+    - name: Verify generated report directory
+      shell: bash
+      run: test -n "$(find "$RUNNER_TEMP/rollover" -type f -size +0c -print -quit)"
+  boundaries:
+    strategy:
+      fail-fast: false
+      matrix:
+        host:
+        - ubuntu-24.04
+        - ubuntu-24.04-arm
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.CANDIDATE }}
+        persist-credentials: false
+    - name: Build test image cold and warm then compare IDs
+      run: |
+        exec > "$RUNNER_TEMP/private-step-1.log" 2>&1
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$CANDIDATE"
+        out="$RUNNER_TEMP/bounds"
+        mkdir "$out"
+        git rev-parse HEAD > "$out/source-sha.txt"
+        build=(docker build -f gabriel/identity/Dockerfile --target test -t gabriel-test)
+        "${build[@]}" --no-cache --iidfile "$out/cold" .
+        "${build[@]}" --iidfile "$out/warm" .
+        cmp "$out/cold" "$out/warm"
+        docker image inspect gabriel-test --format '{{.Architecture}} {{.Id}}'
+      shell: bash
+    - name: Verify role, case, evidence, scope and time checks with isolated generated inputs
+      run: |
+        exec > "$RUNNER_TEMP/private-step-2.log" 2>&1
+        set -euo pipefail
+        out="$RUNNER_TEMP/bounds"
+        docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+          --user 10001:10001 --entrypoint python gabriel-test - > "$out/challenges.json" <<'PY'
+        from copy import deepcopy
+        import json
+        from uuid import UUID
+        from gabriel.identity.service import InvalidIdentityInput
+        from gabriel.identity.specialist_analysis import ROLE_TYPES, validate_document, analyze
+        from testing.gabriel_identity.specialist_benchmark import scenarios, fixture
+        def uid(n): return str(UUID(int=n))
+        def verify(role,p):
+            ref='evidence/'+uid(8001)
+            before=deepcopy(p)
+            result=analyze(role,p,ref)
+            assert p==before
+            assert result['role']==role and result['external_actions_authorized'] is False
+            assert result['confidence']=='unqualified' and result['attack_status']=='unknown'
+            assert result['execution']['provider'] is None and result['execution']['model_cost_usd']=='0'
+            allowed={ref}|{'evidence/'+f['evidence_id'] for f in p['facts']}
+            for field in ('observations','hypotheses','contradictions','alternatives'):
+                for claim in result[field]:
+                    assert claim['source_verified'] is False
+                    assert claim['references'] and set(claim['references']) <= allowed
+            return result
+        def denied(fn,reason):
+            try: fn()
+            except InvalidIdentityInput as e:
+                assert str(e)==reason,(str(e),reason)
+                return
+            raise AssertionError(reason)
+        def run(row):
+            role=row['role']
+            p=fixture(row,False)
+            results={}
+            for problem,reason in [('duplicate','duplicate_specialist_fact'),('unknown','unknown_specialist_fact_type'),('incomplete','invalid_specialist_fact'),('digest','invalid_specialist_fact_digest')]:
+                modified=deepcopy(p)
+                f=modified['facts'][0]
+                if problem=='duplicate': modified['facts'].append(deepcopy(f))
+                if problem=='unknown': f['type']='unknown_external_record'
+                if problem=='incomplete': del f['evidence_id']
+                if problem=='digest': f['evidence_digest']=''
+                denied(lambda: analyze(role,modified,'evidence/'+uid(8001)),reason)
+                results[problem]=reason
+            denied(lambda: validate_document(p,uid(9876)),'specialist_fact_case_mismatch')
+            results['foreign_case']='rejected'
+            gap=dict(id=uid(9002),type='coverage',entity_id=None,event_time=p['as_of'],data={'state':'stale'},evidence_id=uid(9003),evidence_digest='a'*64)
+            g=deepcopy(p)
+            g['facts'].append(gap)
+            report=verify(role,g)
+            assert any('stale or missing' in r for r in report['uncertainty'])
+            assert any('evidence/'+uid(9003) in r['references'] for r in report['observations'])
+            results['stale']='gap_cited'
+            other=next(r for r in ROLE_TYPES if all(f['type'] not in ROLE_TYPES[r] for f in p['facts']))
+            assert verify(other,p)['incident_assessment']=='abstained'
+            results['out_of_scope']=other
+            gap['event_time']='2099-12-31T23:59:59Z'
+            denied(lambda: analyze(role,g,'evidence/'+uid(8001)),'specialist_fact_after_snapshot')
+            results['future_coverage']='rejected'
+            return dict(skill=row['skill'],role=role,checks=results)
+        output=[run(r) for r in scenarios()]
+        assert len(output)==260 and len({r['skill'] for r in output})==260 and len({r['role'] for r in output})==13
+        print(json.dumps(dict(results=output,production_admitted=False),sort_keys=True))
+        PY
+        jq -e '(.results|length)==260 and all(.results[]; (.checks|length)==8)' "$out/challenges.json"
+        sha256sum "$out/challenges.json"
+      shell: bash
+    - name: Verify generated report directory
+      shell: bash
+      run: test -n "$(find "$RUNNER_TEMP/bounds" -type f -size +0c -print -quit)"
+  windows-chrome:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: c856351b094647e4354742ed1acdce53005dc8a8
+        persist-credentials: false
+    - name: Check installed Google Chrome publisher and exercise keyboard recovery
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+        $signature = Get-AuthenticodeSignature -LiteralPath $chrome
+        $signature.Status
+        $signature.SignerCertificate.Subject
+        if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Google LLC')) { throw 'Installed browser verification failed' }
+        (Get-Item $chrome).VersionInfo.ProductVersion
+        (Get-FileHash $chrome -Algorithm SHA256).Hash
+        python -m pip install playwright==1.62.0
+        if ($LASTEXITCODE -ne 0) { throw 'Driver installation failed' }
+        python testing/gabriel_browser/activity_smoke.py "$chrome"
+        if ($LASTEXITCODE -ne 0) { throw 'Chrome activity check failed' }
+        "CHROME=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+    - name: Check the extension in an isolated browser profile
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/private-step-2.log" 2>&1
+        set -euo pipefail
+        python - <<'PY'
+        import os,sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from zipfile import ZipFile
+        from playwright.sync_api import sync_playwright, expect
+        sys.path.insert(0, 'testing/gabriel_browser')
+        from check_package import check, package, ROOT
+        receipt = check()
+        with TemporaryDirectory() as directory, sync_playwright() as driver:
+            root=Path(directory)
+            path=root/'extension'
+            archive=root/'package.zip'
+            assert package(ROOT/'gabriel/browser_extension',archive)['sha256']==receipt['sha256']
+            with ZipFile(archive) as z: z.extractall(path)
+            for turn in range(2):
+                context=driver.chromium.launch_persistent_context(root/'profile',
+                    executable_path=os.environ['CHROME'],chromium_sandbox=True,
+                    headless=True,args=['--disable-background-networking','--enable-unsafe-extension-debugging'],
+                    ignore_default_args=['--disable-extensions'])
+                try:
+                    context.set_offline(True)
+                    page=context.new_page()
+                    session=context.browser.new_browser_cdp_session() if context.browser else context.new_cdp_session(page)
+                    extension=session.send('Extensions.loadUnpacked',{'path':str(path)})['id']
+                    page.goto('chrome-extension://'+extension+'/popup.html')
+                    expect(page.locator('body')).to_have_attribute('data-gabriel-ready','true')
+                    assert page.evaluate('chrome.runtime.getManifest().version') == receipt['version']
+                    state=page.evaluate("chrome.runtime.sendMessage({operation:'state'})")
+                    assert state['ok'] and not state['result']['channels']
+                    expect(page.locator('#approved')).not_to_be_checked()
+                    expect(page.locator('#preview-text')).to_have_value('')
+                    page.locator('#share').click()
+                    expect(page.locator('#message')).to_have_text('Select a page first.')
+                    page.locator('#approved').check()
+                    page.locator('#preview-text').fill('Generated local text')
+                finally:
+                    context.close()
+        print(receipt, 'Two launches verified. No stored consent or paired tabs.')
+        PY
+  mac-chrome:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.CANDIDATE }}
+        persist-credentials: false
+    - name: Verify installed Google Chrome and native macOS extension behavior
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/private-step-1.log" 2>&1
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$CANDIDATE"
+        sw_vers
+        uname -m
+        app="$RUNNER_TEMP/Google Chrome.app"
+        ditto --norsrc --noextattr --noacl "/Applications/Google Chrome.app" "$app"
+        codesign --verify --deep --strict "$app"
+        codesign -dv --verbose=4 "$app" 2>&1 | grep 'Authority=Developer ID Application: Google LLC'
+        export CHROME="$app/Contents/MacOS/Google Chrome"
+        "$CHROME" --version
+        shasum -a 256 "$CHROME"
+        python3 -m venv "$RUNNER_TEMP/driver"
+        source "$RUNNER_TEMP/driver/bin/activate"
+        python -m pip install playwright==1.62.0
+        python testing/gabriel_browser/activity_smoke.py "$CHROME"
+        python - <<'PY'
+        import os,sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from zipfile import ZipFile
+        from playwright.sync_api import sync_playwright, expect
+        sys.path.insert(0, 'testing/gabriel_browser')
+        from check_package import check, package, ROOT
+        receipt = check()
+        with TemporaryDirectory() as directory, sync_playwright() as driver:
+            root=Path(directory)
+            path=root/'extension'
+            archive=root/'package.zip'
+            assert package(ROOT/'gabriel/browser_extension',archive)['sha256']==receipt['sha256']
+            with ZipFile(archive) as z: z.extractall(path)
+            for turn in range(2):
+                context=driver.chromium.launch_persistent_context(root/'profile',
+                    executable_path=os.environ['CHROME'],chromium_sandbox=True,
+                    headless=True,args=['--disable-background-networking','--enable-unsafe-extension-debugging'],
+                    ignore_default_args=['--disable-extensions'])
+                try:
+                    context.set_offline(True)
+                    page=context.new_page()
+                    session=context.browser.new_browser_cdp_session() if context.browser else context.new_cdp_session(page)
+                    extension=session.send('Extensions.loadUnpacked',{'path':str(path)})['id']
+                    page.goto('chrome-extension://'+extension+'/popup.html')
+                    expect(page.locator('body')).to_have_attribute('data-gabriel-ready','true')
+                    assert page.evaluate('chrome.runtime.getManifest().version') == receipt['version']
+                    state=page.evaluate("chrome.runtime.sendMessage({operation:'state'})")
+                    assert state['ok'] and not state['result']['channels']
+                    expect(page.locator('#approved')).not_to_be_checked()
+                    expect(page.locator('#preview-text')).to_have_value('')
+                    page.locator('#share').click()
+                    expect(page.locator('#message')).to_have_text('Select a page first.')
+                    page.locator('#approved').check()
+                    page.locator('#preview-text').fill('Generated local text')
+                finally:
+                    context.close()
+        print(receipt, 'Two launches verified. No stored consent or paired tabs.')
+        PY
+  mac-brave:
+    strategy:
+      fail-fast: false
+      matrix:
+        host:
+        - macos-15-intel
+        browser:
+        - brave
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.CANDIDATE }}
+        persist-credentials: false
+    - name: Resolve official signed Brave package metadata
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        exec > "$RUNNER_TEMP/private-step-1.log" 2>&1
+        set -euo pipefail
+        gh api repos/brave/brave-browser/releases/tags/v1.97.59 > "$RUNNER_TEMP/brave.json"
+    - name: Set up an isolated native driver and verify browser provenance
+      shell: bash
+      env:
+        FAMILY: ${{ matrix.browser }}
+      run: |
+        exec > "$RUNNER_TEMP/private-step-2.log" 2>&1
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$CANDIDATE"
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          python -m venv .driver
+          source .driver/Scripts/activate
+        else
+          python3 -m venv .driver
+          source .driver/bin/activate
+        fi
+        python -m pip install playwright==1.62.0
+        python - <<'PY'
+        import hashlib,json,os,platform,subprocess,urllib.request,shutil
+        from pathlib import Path
+        win = platform.system() == 'Windows'
+        family = os.environ['FAMILY']
+        target = Path(os.environ['RUNNER_TEMP']) / 'isolated'
+        target.mkdir()
+        mac = 'mac-arm64' if platform.machine() == 'arm64' else 'mac-x64'
+        assets=json.loads((target.parent / "brave.json").read_text())["assets"]
+        images=[x for x in assets if x['name'].endswith('.dmg')]
+        print('Disk images:',[x['name'] for x in images],flush=True)
+        asset=next(x for x in images if x['name'] in ('Brave-Browser-universal.dmg','Brave-Browser.dmg','Brave-Browser-x64.dmg'))
+        url=asset['browser_download_url']
+        assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
+        expected=asset['digest']
+        assert expected and expected.startswith('sha256:')
+        archive=target/'browser.dmg'
+        with urllib.request.urlopen(url,timeout=100) as response, archive.open('xb') as out:
+            shutil.copyfileobj(response,out)
+        with archive.open('rb') as f:
+            h = hashlib.sha256()
+            for chunk in iter(lambda: f.read(1024*1024), b''): h.update(chunk)
+            sha = h.hexdigest()
+        if expected and 'sha256:'+sha != expected:
+            raise RuntimeError('browser archive digest mismatch')
+        print(platform.platform(),platform.machine(),url,sha,flush=True)
+        mountpoint=target/'mount'
+        mountpoint.mkdir()
+        subprocess.run(['hdiutil','attach','-readonly','-nobrowse','-mountpoint',str(mountpoint),str(archive)],check=True)
+        app=target/'Brave Browser.app'
+        try:
+            subprocess.run(['ditto','--norsrc','--noextattr','--noacl',str(mountpoint/app.name),str(app)],check=True)
+        finally:
+            subprocess.run(['hdiutil','detach',str(mountpoint)],check=True)
+        binary=app/'Contents/MacOS/Brave Browser'
+        subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+        signed=subprocess.check_output(['codesign','-dv','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
+        assert 'Authority=Developer ID Application: Brave Software' in signed
+        print('Signed by Brave Software')
+        assert binary.is_file()
+        Path('browser-path.txt').write_text(str(binary),encoding='utf-8')
+        PY
+    - name: Exercise packaged extension, consent reset, keyboard and generated layouts
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/private-step-3.log" 2>&1
+        set -euo pipefail
+        if [[ "$RUNNER_OS" == Windows ]]; then source .driver/Scripts/activate; else source .driver/bin/activate; fi
+        python - <<'PY'
+        from pathlib import Path
+        import sys
+        sys.path.insert(0,'testing/gabriel_browser')
+        import activity_smoke, native_package
+        binary=Path('browser-path.txt').read_text(encoding='utf-8')
+        # Reuse the reviewed assertions with the verified native executable.
+        from playwright.sync_api import BrowserType
+        original = BrowserType.launch_persistent_context
+        def native(self,*args,**kwargs):
+            assert kwargs.pop('channel')=='chromium'
+            return original(self,*args,executable_path=binary,**kwargs)
+        BrowserType.launch_persistent_context = native
+        native_package.run()
+        result=activity_smoke.run(Path(binary))
+        print(result)
+        assert result['generated_activity']
+        PY
+  windows-brave:
+    strategy:
+      fail-fast: false
+      matrix:
+        host:
+        - windows-2025
+        browser:
+        - brave
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.CANDIDATE }}
+        persist-credentials: false
+    - name: Resolve official signed Brave package metadata
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        exec > "$RUNNER_TEMP/private-step-1.log" 2>&1
+        set -euo pipefail
+        gh api repos/brave/brave-browser/releases/tags/v1.97.59 > "$RUNNER_TEMP/brave.json"
+    - name: Set up an isolated native driver and verify browser provenance
+      shell: bash
+      env:
+        FAMILY: ${{ matrix.browser }}
+      run: |
+        exec > "$RUNNER_TEMP/private-step-2.log" 2>&1
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$CANDIDATE"
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          python -m venv .driver
+          source .driver/Scripts/activate
+        else
+          python3 -m venv .driver
+          source .driver/bin/activate
+        fi
+        python -m pip install playwright==1.62.0
+        python - <<'PY'
+        import hashlib,json,os,platform,subprocess,urllib.request,shutil
+        from pathlib import Path
+        win = platform.system() == 'Windows'
+        family = os.environ['FAMILY']
+        target = Path(os.environ['RUNNER_TEMP']) / 'isolated'
+        target.mkdir()
+        mac = 'mac-arm64' if platform.machine() == 'arm64' else 'mac-x64'
+        if family == 'chrome':
+            name = 'chrome-' + ('win64' if win else mac)
+            url = 'https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/' + name[7:] + '/' + name + '.zip'
+            expected = None
+        else:
+            assets=json.loads((target.parent / 'brave.json').read_text())['assets']
+            suffix = 'win32-x64.zip' if win else 'darwin-' + ('arm64' if mac=='mac-arm64' else 'x64') + '.zip'
+            names = [x['name'] for x in assets if x['name'].endswith('.zip')]
+            print(names)
+            asset = next(x for x in assets if x['name']=='brave-v1.97.59-'+suffix
+                         and 'symbols' not in x['name'].lower() and 'pdb' not in x['name'].lower())
+            url = asset['browser_download_url']
+            assert url.startswith('https://github.com/brave/brave-browser/releases/download/v1.97.59/')
+            expected = asset['digest']
+            assert expected and expected.startswith('sha256:')
+        archive = target / 'browser.zip'
+        with urllib.request.urlopen(url,timeout=100) as response, archive.open('xb') as out:
+            shutil.copyfileobj(response,out)
+        with archive.open('rb') as f:
+            h = hashlib.sha256()
+            for chunk in iter(lambda: f.read(1024*1024), b''): h.update(chunk)
+            sha = h.hexdigest()
+        if expected and 'sha256:'+sha != expected:
+            raise RuntimeError('browser archive digest mismatch')
+        print(platform.platform(),platform.machine(),url,sha,flush=True)
+        if win:
+            subprocess.run(['tar','-xf',str(archive),'-C',str(target)],check=True)
+            binary, = target.rglob(family+'.exe')
+            vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
+            subprocess.run(['pwsh','-NoProfile','-Command',
+               '$s=Get-AuthenticodeSignature -LiteralPath $env:CHECK_BINARY; $s.SignerCertificate.Subject; if ($s.Status -ne "Valid" -or -not $s.SignerCertificate.Subject.Contains($env:VENDOR)) { exit 1 }'],
+               env=dict(os.environ,CHECK_BINARY=str(binary),VENDOR=vendor),check=True)
+        else:
+            subprocess.run(['ditto','-x','-k',str(archive),str(target)],check=True)
+            appname = 'Google Chrome for Testing' if family=='chrome' else 'Brave Browser'
+            app, = target.rglob(appname+'.app')
+            binary = app / 'Contents/MacOS' / appname
+            subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+            signed = subprocess.check_output(['codesign','-dv','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
+            vendor = 'Google LLC' if family=='chrome' else 'Brave Software'
+            assert 'Authority=Developer ID Application: '+vendor in signed
+        assert binary.is_file()
+        Path('browser-path.txt').write_text(str(binary),encoding='utf-8')
+        PY
+    - name: Exercise packaged extension, consent reset, keyboard and generated layouts
+      shell: bash
+      run: |
+        exec > "$RUNNER_TEMP/private-step-3.log" 2>&1
+        set -euo pipefail
+        if [[ "$RUNNER_OS" == Windows ]]; then source .driver/Scripts/activate; else source .driver/bin/activate; fi
+        python - <<'PY'
+        from pathlib import Path
+        import sys
+        sys.path.insert(0,'testing/gabriel_browser')
+        import activity_smoke, native_package
+        binary=Path('browser-path.txt').read_text(encoding='utf-8')
+        # Reuse the reviewed assertions with the verified native executable.
+        from playwright.sync_api import BrowserType
+        original = BrowserType.launch_persistent_context
+        def native(self,*args,**kwargs):
+            assert kwargs.pop('channel')=='chromium'
+            return original(self,*args,executable_path=binary,**kwargs)
+        BrowserType.launch_persistent_context = native
+        native_package.run()
+        result=activity_smoke.run(Path(binary))
+        print(result)
+        assert result['generated_activity']
+        PY
+'on':
+  push:
+    branches:
+    - qa/frozen-upgrade-fa74281
+    paths:
+    - .github/workflows/gabriel-merged-companion-c856351.yml

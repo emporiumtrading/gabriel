@@ -1,0 +1,236 @@
+name: R1 222 scheduled report grants and archive integrity across PostgreSQL restarts
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-222-report-restart.yml]
+permissions:
+  contents: read
+jobs:
+  report-restart:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 7fe69989458717e5f6bd28d2d7643a9841dd46db
+      - name: Exercise scheduled publishing, expiry, replacement, revocation and archive integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 7fe69989458717e5f6bd28d2d7643a9841dd46db
+          test "$(git rev-parse HEAD^{tree})" = ef821db6d22d42128dcde83133286267abd51a52
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          import json,os,secrets,sys,traceback
+          from pathlib import Path
+          from uuid import uuid4
+
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import LocalEvidenceStore,EvidenceKeys
+          from gabriel.identity.service import connection,migrate,provision_organization,AccessDenied
+          from gabriel.identity.cases import CaseService
+
+
+
+          phase=sys.argv[1]
+          root=Path('/state')
+          state=root/'fixture.json'
+          os.umask(0o077)
+          def failure(cls,exc,tb):
+              print('fixture error',phase,cls.__name__,[x.lineno for x in traceback.extract_tb(tb) if x.filename=='<stdin>'])
+          sys.excepthook=failure
+          app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+          owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+          if phase=='seed':
+              assert not state.exists()
+              (root/'objects').mkdir(mode=0o700)
+              migrate(owner)
+              data=dict(key=secrets.token_hex(32),kid='k_'+uuid4().hex,users=[])
+              for i in range(2):
+                  secret=secrets.token_urlsafe(28)
+                  org,_=provision_organization(owner,'Generated report lab '+str(i),'owner',secret)
+                  data['users'].append([str(org),secret])
+          else:
+              data=json.loads(state.read_text())
+          key=data['kid']
+          svc=CaseService(app,LocalEvidenceStore(root/'objects',EvidenceKeys(key,{key:bytes.fromhex(data['key'])},1)))
+          a,b=[svc.login(org,'owner',password).token for org,password in data['users']]
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime, timezone
+          from hashlib import sha256
+          from tempfile import TemporaryDirectory
+          import csv, io, shutil
+          from gabriel.identity import report_grants as grants
+          from gabriel.identity.review_provenance import archive_inventory, archive_evidence, digest
+          from gabriel.identity.service import AuthenticationDenied
+          from tooling.scripts import gabriel_report_archive as archive
+
+          assert __debug__
+          out=root/'reports'
+          old=root/'original'
+          new=root/'replacement'
+          if phase=='seed':
+              out.mkdir(mode=0o700)
+              svc.create_case(a,'Private generated investigation')
+              for i in range(2):
+                  svc.create_case(b,'Other generated investigation '+str(i))
+              data['files']={}
+              data['first']=str(grants.issue(svc,a,old,7,30)['id'])
+          assert old.stat().st_mode & 0o777 == 0o600
+
+          def check():
+              assert {p.name for p in out.iterdir()}==set(data['files'])
+              for name,record in data['files'].items():
+                  p=out/name
+                  assert p.is_file() and not p.is_symlink() and p.stat().st_mode & 0o777==0o400
+                  assert sha256(p.read_bytes()).hexdigest()==record['sha256']
+              if data['files']:
+                  inventory=dict(purpose='gabriel-report-inventory-v1',files=data['files'])
+                  assert archive_inventory(out)==inventory
+                  assert archive_evidence(out,dict(subject_sha256=digest(inventory)))['reports']==len(data['files'])
+
+          def reject(error,fn):
+              try:
+                  fn()
+              except error as exc:
+                  if error is ValueError:
+                      assert str(exc)=='report denied'
+              else:
+                  raise AssertionError('unexpected success')
+              check()
+
+          def tick(key,cadence,template,days=7):
+              return archive.scheduled(out,cadence,template,days,0,
+                  lambda d:archive.fetch_report(key,d),lambda:datetime.now(timezone.utc))
+
+          def remember(result,template):
+              assert result['status']=='published'
+              name=result['file']
+              assert name not in data['files']
+              raw=(out/name).read_bytes()
+              assert sha256(raw).hexdigest()==result['sha256']
+              for token in (a,b,old.read_text().strip(),'generated investigation',*(u[0] for u in data['users'])):
+                  assert token.encode() not in raw
+              if new.exists():
+                  assert new.read_text().strip().encode() not in raw
+              keys={'version','generated_at','window_days','cadence','period','template','source_sha256',
+                    'compliance','external_copy_deletion_verified',*archive.REVIEW}
+              if template=='summary':
+                  row=json.loads(raw)
+                  assert row['opened']==1 and row['external_copy_deletion_verified'] is False
+                  keys.update(archive.PERIOD)
+              else:
+                  row,=csv.DictReader(io.StringIO(raw.decode()))
+                  assert row['external_copy_deletion_verified']=='False'
+              assert set(row)==keys and row['template']==template and int(row['window_days'])==7
+              assert row['compliance']=='not_assessed'
+              data['files'][name]=dict(bytes=len(raw),sha256=result['sha256'])
+              check()
+
+          check()
+          if phase=='seed':
+              reject(AccessDenied,lambda:grants.revoke(svc,b,data['first']))
+              reject(AuthenticationDenied,lambda:svc.whoami(old.read_text().strip()))
+              reject(ValueError,lambda:tick(old,'daily','summary',30))
+              svc.logout(a)
+              remember(tick(old,'monthly','summary'),'summary')
+          elif phase=='expire':
+              assert len(grants.active(svc,a))==1 and not grants.active(svc,b)
+              occupied=tick(old,'monthly','summary')
+              assert occupied['status']=='occupied' and occupied['integrity_verified'] is False
+              remember(tick(old,'daily','review'),'review')
+              # Only the generated grant's persisted dates change. The server clock is untouched.
+              with connection(owner,runtime=False) as conn:
+                  assert conn.execute("""UPDATE gabriel_identity.report_grants SET issued_at=now()-interval '2 days',
+                      expires_at=now()-interval '1 day' WHERE organization_id=%s AND id=%s""",
+                      (data['users'][0][0],data['first'])).rowcount==1
+          elif phase=='renew':
+              assert not grants.active(svc,a)
+              reject(ValueError,lambda:tick(old,'weekly','summary'))
+              data['second']=str(grants.issue(svc,a,new,7,30)['id'])
+              assert new.stat().st_mode & 0o777==0o600 and old.read_bytes()!=new.read_bytes()
+              reject(ValueError,lambda:tick(old,'weekly','summary'))
+              with ThreadPoolExecutor(max_workers=4) as pool:
+                  results=list(pool.map(lambda _:tick(new,'weekly','summary'),range(4)))
+              assert sorted(r['status'] for r in results)==['occupied']*3+['published']
+              assert all(r['integrity_verified'] is False for r in results if r['status']=='occupied')
+              remember(next(r for r in results if r['status']=='published'),'summary')
+          elif phase=='revoke':
+              assert [str(r['id']) for r in grants.active(svc,a)]==[data['second']]
+              assert archive.fetch_report(new,7)['report']['period']['opened']==1
+              grants.revoke(svc,a,data['second'])
+              reject(ValueError,lambda:tick(new,'weekly','review'))
+              data['pin']=digest(archive_inventory(out))
+          elif phase=='verify':
+              assert not grants.active(svc,a) and len(data['files'])==3
+              for key in (old,new):
+                  reject(ValueError,lambda:tick(key,'weekly','review'))
+              policy=dict(subject_sha256=data['pin'])
+              assert archive_evidence(out,policy)['reports']==3
+              for fault in ('changed','missing','extra'):
+                  with TemporaryDirectory() as tmp:
+                      copy=Path(tmp)/'copy'
+                      shutil.copytree(out,copy)
+                      p=next(copy.glob('*.csv'))
+                      if fault=='changed':
+                          raw=p.read_bytes()
+                          p.chmod(0o600)
+                          p.write_bytes(raw[:-1]+b'X')
+                          p.chmod(0o400)
+                      elif fault=='missing':
+                          p.rename(Path(tmp)/'omitted')
+                      else:
+                          shutil.copy2(p,copy/'v1-weekly-2025-W01-7d-review.csv')
+                      try:
+                          archive_evidence(copy,policy)
+                      except ValueError:
+                          pass
+                      else:
+                          raise AssertionError('archive drift accepted')
+          else:
+              raise AssertionError('unknown phase')
+          check()
+          state.write_text(json.dumps(data))
+          print('PASS',phase,'generated scheduled reports')
+          FIXTURE
+          project="report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project="$project")"
+          state="$RUNNER_TEMP/generated-reports"
+          mkdir -m 700 "$state"
+          sudo chown 10001:10001 "$state"
+          (
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          compose=(docker compose -p "$project" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests
+          "${compose[@]}" up -d --wait identity-db
+          network="$(docker network ls -q --filter label=com.docker.compose.project="$project" --filter label=com.docker.compose.network=identity)"
+          test -n "$network"
+          test "$(docker network inspect -f '{{.Internal}}' "$network")" = true
+          for phase in seed expire renew revoke verify; do
+            if test "$phase" != seed; then
+              before="$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+              "${compose[@]}" restart identity-db
+              "${compose[@]}" up -d --wait identity-db
+              test "$before" != "$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+            fi
+            echo "$phase" >&3
+            "${compose[@]}" --profile test run --rm --no-deps -T -v "$state:/state" --entrypoint python identity-tests - "$phase" < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/result" 2>&1 || {
+              grep -E '^fixture error [a-z]+ [A-Za-z0-9_]+ \[[0-9, ]*\]$' "$RUNNER_TEMP/result" >&3 || true
+              exit 1
+            }
+            grep -Fx "PASS $phase generated scheduled reports" "$RUNNER_TEMP/result" >&3
+          done
+          ) 3>&1 > "$RUNNER_TEMP/private.log" 2>&1
+          test -z "$(git status --porcelain)"

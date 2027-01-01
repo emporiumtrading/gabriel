@@ -1,0 +1,223 @@
+name: R1 223 offline billing reconciliation across PostgreSQL restarts
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-223-budget-restart.yml]
+permissions:
+  contents: read
+jobs:
+  budget-restart:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+      - name: Reconcile generated invoices after retries, cancellation and price changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 16454f302b76ce565d81fb7137a5a2274ac54094
+          test "$(git rev-parse HEAD^{tree})" = acf4d6cae69fa3e0f6f2bea798fb43927a2a8fe1
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          import json,os,secrets,sys,traceback
+          from pathlib import Path
+          from uuid import uuid4
+
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import LocalEvidenceStore,EvidenceKeys
+          from gabriel.identity.service import connection,migrate,provision_organization,AccessDenied
+          from gabriel.identity.cases import CaseService
+
+
+
+          phase=sys.argv[1]
+          root=Path('/state')
+          state=root/'fixture.json'
+          os.umask(0o077)
+          def failure(cls,exc,tb):
+              print('fixture error',phase,cls.__name__,[x.lineno for x in traceback.extract_tb(tb) if x.filename=='<stdin>'])
+          sys.excepthook=failure
+          app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+          owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+          if phase=='seed':
+              assert not state.exists()
+              (root/'objects').mkdir(mode=0o700)
+              migrate(owner)
+              data=dict(key=secrets.token_hex(32),kid='k_'+uuid4().hex,users=[])
+              for i in range(2):
+                  secret=secrets.token_urlsafe(28)
+                  org,_=provision_organization(owner,'Generated budget lab '+str(i),'owner',secret)
+                  data['users'].append([str(org),secret])
+          else:
+              data=json.loads(state.read_text())
+          key=data['kid']
+          svc=CaseService(app,LocalEvidenceStore(root/'objects',EvidenceKeys(key,{key:bytes.fromhex(data['key'])},1)))
+          a,b=[svc.login(org,'owner',password).token for org,password in data['users']]
+          from concurrent.futures import ThreadPoolExecutor
+          from threading import Barrier
+          from datetime import timedelta
+          from gabriel.identity.model_budget import ModelBudgetService
+          from gabriel.identity.service import InvalidIdentityInput
+
+          ledger=ModelBudgetService(app)
+          org=data['users'][0][0]
+          def denied(fn,reason=None,exc=AccessDenied):
+              try: fn()
+              except exc as e:
+                  if reason: assert str(e)==reason
+              else: raise AssertionError
+          def concurrent(fn):
+              gate=Barrier(4,timeout=10)
+              def run(_):
+                  gate.wait()
+                  return fn()
+              with ThreadPoolExecutor(max_workers=4) as pool:
+                  return list(pool.map(run,range(4)))
+          def check(amount,slots):
+              for token,total,n in [(a,amount,slots),(b,0,0)]:
+                  summary=ledger.status(token,include_unresolved=True)
+                  assert summary['usage']==dict(month_used=total,day_used=total,held_slots=n)
+                  assert len(summary['unresolved'])==n
+                  assert summary['transport_enabled'] is summary['model_admitted'] is False
+          def price(factor):
+              # Record a local rate only. No transport, key or model request.
+              q=ledger.quote(a,'nvidia','nvidia/nemotron-3-super-120b-a12b','a'*64,
+                             factor*100000,factor*400000)
+              assert not q['transport_enabled'] and not q['model_admitted']
+              return str(q['id'])
+          def reserve(request,quote):
+              r=ledger.reserve(a,data['job'],request,quote,'b'*64)
+              assert r['transport_enabled'] is r['model_admitted'] is False
+              return str(r['id']),r['reserved_microusd']
+          def invoice(lines,period,matched,total,reasons,token=a):
+              r=ledger.compare_invoice(token,lines,period)
+              assert r['provider_verified'] is False and r['matched']==matched
+              assert r['submitted_microusd']==sum(t['actual_microusd'] for t in lines)
+              assert r['operator_reported_microusd']==total
+              assert sorted(x['reason'] for x in r['differences'])==sorted(reasons)
+          def line(key,amount,digit):
+              return dict(reservation_id=data[key],actual_microusd=amount,receipt_digest=digit*64)
+          def reconcile():
+              first,second=line('first',700,'c'),line('second',1300,'d')
+              period=data['current']
+              check(2000,0)
+              invoice([],data['previous'],0,0,[])
+              invoice([second,first],period,2,2000,[])
+              invoice([first],period,1,2000,['missing_from_invoice'])
+              invoice([first,dict(second,actual_microusd=1301)],period,1,2000,['receipt_or_amount_mismatch'])
+              invoice([first,second],period,0,0,['no_matching_settlement_in_period']*2,b)
+              denied(lambda:ledger.compare_invoice(a,[first,first],period),'duplicate_invoice_line',InvalidIdentityInput)
+              denied(lambda:ledger.settle(a,data['second'],1301,'d'*64),'model_settlement_conflict')
+              denied(lambda:ledger.claim(a,data['cancelled']))
+              with connection(app) as conn:
+                  for table,n in [('model_reservations',3),('model_dispatch_claims',2),
+                                  ('model_settlements',3),('model_investigation_stops',1)]:
+                      assert conn.execute('SELECT count(*) AS n FROM gabriel_identity.'+table+
+                          ' WHERE organization_id=%s',(org,)).fetchone()['n']==n
+                  rows=conn.execute('SELECT outcome,actual_microusd FROM gabriel_identity.model_settlements WHERE organization_id=%s ORDER BY actual_microusd',(org,)).fetchall()
+                  assert [(r['outcome'],r['actual_microusd']) for r in rows]==[('not_sent',0),('operator_reported',700),('operator_reported',1300)]
+          if phase=='seed':
+              check(0,0)
+              case=svc.create_case(a,'Generated accounting fixture')
+              data.update(job=str(ledger.begin(a,case['id'],uuid4())['id']),request=str(uuid4()),quote=price(1))
+              rows=concurrent(lambda:reserve(data['request'],data['quote']))
+              assert len(set(rows))==1 and rows[0][1]==1400
+              data['first']=rows[0][0]
+              claims=concurrent(lambda:ledger.claim(a,data['first']))
+              assert sum(r['new_claim'] for r in claims)==1 and len({r['claim_id'] for r in claims})==1
+              assert all(r['transport_enabled'] is False for r in claims)
+              data['claim']=str(claims[0]['claim_id'])
+              check(1400,1)
+          elif phase=='reprice':
+              check(1400,1)
+              q=price(2)
+              assert reserve(data['request'],data['quote'])==(data['first'],1400)
+              denied(lambda:reserve(data['request'],q),'model_request_conflict')
+              claim=ledger.claim(a,data['first'])
+              assert str(claim['claim_id'])==data['claim'] and not claim['new_claim']
+              data['cancelled'],cost=reserve(uuid4(),q)
+              assert cost==2800
+              denied(lambda:reserve(uuid4(),q),'model_concurrency_or_unknown_limit')
+              check(4200,2)
+              # Set only the generated first reservation and claim to the prior UTC month.
+              # All service writes, price changes, accounting queries and settlements are real.
+              with connection(owner,runtime=False) as conn:
+                  edge=conn.execute("SELECT date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS t").fetchone()['t']
+                  from datetime import timezone
+                  edge=edge.astimezone(timezone.utc)
+                  prev=edge-timedelta(seconds=1)
+                  data.update(previous=prev.strftime('%Y-%m'),current=edge.strftime('%Y-%m'))
+                  args=(prev,org,data['first'])
+                  assert conn.execute('UPDATE gabriel_identity.model_reservations SET created_at=%s WHERE organization_id=%s AND id=%s',args).rowcount==1
+                  assert conn.execute('UPDATE gabriel_identity.model_dispatch_claims SET created_at=%s WHERE organization_id=%s AND reservation_id=%s',args).rowcount==1
+              data['newquote']=q
+          elif phase=='stop':
+              check(4200,2)
+              for _ in range(2):assert ledger.stop(a,data['job'])['stopped']
+              check(1400,1)
+              for k in ['first','cancelled']:
+                  denied(lambda:ledger.claim(a,data[k]),'model_investigation_not_active')
+              for key in ['previous','current']:
+                  invoice([],data[key],0,0,['unsettled_claim'])
+          elif phase=='settle':
+              check(1400,1)
+              rows=concurrent(lambda:ledger.settle(a,data['first'],700,'c'*64))
+              assert all(r['outcome']=='operator_reported' and r['actual_microusd']==700 for r in rows)
+              check(700,0)
+              case=svc.create_case(a,'Generated second accounting fixture')
+              data['job']=str(ledger.begin(a,case['id'],uuid4())['id'])
+              data['second'],cost=reserve(uuid4(),data['newquote'])
+              assert cost==2800 and ledger.claim(a,data['second'])['new_claim']
+              denied(lambda:ledger.settle(a,data['second'],1300,'c'*64),'model_receipt_already_used')
+              check(3500,1)
+              ledger.settle(a,data['second'],1300,'d'*64)
+              reconcile()
+          elif phase=='verify':
+              reconcile()
+          else:raise AssertionError
+          state.write_text(json.dumps(data))
+          print('PASS',phase,'generated ledger, no transport')
+          FIXTURE
+          project="budget-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project="$project")"
+          state="$RUNNER_TEMP/generated-ledger"
+          mkdir -m 700 "$state"
+          sudo chown 10001:10001 "$state"
+          (
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          compose=(docker compose -p "$project" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests
+          "${compose[@]}" up -d --wait identity-db
+          network="$(docker network ls -q --filter label=com.docker.compose.project="$project" --filter label=com.docker.compose.network=identity)"
+          test -n "$network"
+          test "$(docker network inspect -f '{{.Internal}}' "$network")" = true
+          for phase in seed reprice stop settle verify; do
+            if test "$phase" != seed; then
+              before="$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+              "${compose[@]}" restart identity-db
+              "${compose[@]}" up -d --wait identity-db
+              test "$before" != "$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+            fi
+            echo "$phase" >&3
+            "${compose[@]}" --profile test run --rm --no-deps -T -v "$state:/state" --entrypoint python identity-tests - "$phase" < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/result" 2>&1 || {
+              grep -E '^fixture error [a-z]+ [A-Za-z0-9_]+ \[[0-9, ]*\]$' "$RUNNER_TEMP/result" >&3 || true
+              exit 1
+            }
+            grep -Fx "PASS $phase generated ledger, no transport" "$RUNNER_TEMP/result" >&3
+          done
+          ) 3>&1 > "$RUNNER_TEMP/private.log" 2>&1
+          test -z "$(git status --porcelain)"

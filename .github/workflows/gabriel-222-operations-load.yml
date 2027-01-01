@@ -1,0 +1,258 @@
+name: R1 222 Operations HTTPS concurrency and open-case limits
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-222-operations-load.yml]
+permissions:
+  contents: read
+jobs:
+  operations-load:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 7fe69989458717e5f6bd28d2d7643a9841dd46db
+      - name: Measure generated Operations responses and check tenant boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 7fe69989458717e5f6bd28d2d7643a9841dd46db
+          test "$(git rev-parse HEAD^{tree})" = ef821db6d22d42128dcde83133286267abd51a52
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          import json,os,secrets,sys,traceback
+          from pathlib import Path
+          from uuid import uuid4
+
+          from gabriel.identity.cli import read_secret
+          from gabriel.identity.evidence_store import LocalEvidenceStore,EvidenceKeys
+          from gabriel.identity.service import connection,migrate,provision_organization,AccessDenied
+          from gabriel.identity.cases import CaseService
+
+
+
+          phase=sys.argv[1]
+          root=Path('/state')
+          state=root/'fixture.json'
+          os.umask(0o077)
+          def failure(cls,exc,tb):
+              print('fixture error',phase,cls.__name__,[x.lineno for x in traceback.extract_tb(tb) if x.filename=='<stdin>'])
+          sys.excepthook=failure
+          app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+          owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+          if phase=='seed':
+              assert not state.exists()
+              (root/'objects').mkdir(mode=0o700)
+              migrate(owner)
+              data=dict(users=[])
+              for i in range(2):
+                  secret=secrets.token_urlsafe(28)
+                  org,_=provision_organization(owner,'Generated operations lab '+str(i),'owner',secret)
+                  data['users'].append([str(org),secret])
+          else:
+              data=json.loads(state.read_text())
+          from concurrent.futures import ThreadPoolExecutor
+          from threading import Barrier
+          from gabriel.identity.analyst_views import operations_overview
+          from testing.gabriel_identity.test_workbench_integration import call,connect,prepare_workbench,read_document,certificates
+          from gabriel.identity.workbench import COOKIE
+          import subprocess,time,socket,math,re
+
+          assert __debug__
+          os.environ['GABRIEL_EVIDENCE_ROOT']=str(root/'objects')
+          ring=EvidenceKeys.from_file(os.environ['GABRIEL_EVIDENCE_KEYRING_FILE'])
+          svc=CaseService(app,LocalEvidenceStore(root/'objects',ring))
+          tokens=[]
+          for i,(org,password) in enumerate(data['users']):
+              primary=svc.login(org,'owner',password).token
+              if phase=='seed':
+                  other=secrets.token_urlsafe(24)
+                  svc.create_member(primary,'second',other,'admin')
+                  data.setdefault('admins',[]).append(other)
+                  data.setdefault('cases',[]).append({})
+              secondary=svc.login(org,'second',data['admins'][i]).token
+              tokens.append([primary,secondary])
+
+          def remember(i,row):
+              ident=str(row['id'])
+              assert ident not in data['cases'][i]
+              data['cases'][i][ident]=row['title']
+
+          def fill(i):
+              for n in range(len(data['cases'][i]),1 if phase=='seed' else 99):
+                  remember(i,svc.create_case(tokens[i][0],f'GeneratedGroup{i}Item{n:03d}'))
+
+          def check(size):
+              for i,pair in enumerate(tokens):
+                  expected=data['cases'][i]
+                  assert len(expected)==size
+                  for token in pair:
+                      view=operations_overview(svc,token)
+                      assert not view['truncated'] and len(view['cases'])==size
+                      assert {x['id']:x['title'] for x in view['cases']}==expected
+                      assert {str(x['id']) for x in svc.list_cases(token)}==set(expected)
+                  with connection(app) as conn:
+                      assert conn.execute("SELECT count(*) AS n FROM gabriel_identity.cases WHERE organization_id=%s AND state='open'",(data['users'][i][0],)).fetchone()['n']==size
+
+          with ThreadPoolExecutor(max_workers=8) as pool:
+              if phase!='restart':
+                  list(pool.map(fill,range(2)))
+              if phase=='full':
+                  check(99)
+                  gate=Barrier(8,timeout=30)
+                  def compete(n):
+                      i=n//4
+                      title=f'GeneratedGroup{i}Item{100+n:03d}'
+                      rid=secrets.token_urlsafe(32)
+                      gate.wait()
+                      try:
+                          row=svc.create_case(tokens[i][n%2],title,request_id=rid)
+                      except AccessDenied as exc:
+                          assert str(exc)=='open_case_limit'
+                          return None
+                      replay=svc.create_case(tokens[i][n%2],title,request_id=rid)
+                      assert row['id']==replay['id']
+                      return row
+                  winners=list(pool.map(compete,range(8)))
+                  for i in range(2):
+                      winner,=[x for x in winners[4*i:4*i+4] if x is not None]
+                      remember(i,winner)
+          size=1 if phase=='seed' else 100
+          check(size)
+          if size==100:
+              for i,pair in enumerate(tokens):
+                  try:
+                      svc.create_case(pair[0],'Over capacity')
+                  except AccessDenied as exc:
+                      assert str(exc)=='open_case_limit'
+                  else:
+                      raise AssertionError('case limit')
+          state.write_text(json.dumps(data))
+          tlsdir=root/phase
+          tlsdir.mkdir(mode=0o700)
+          tls=certificates(tlsdir)
+          servers=[]
+          cookies=[]
+          processes=[]
+
+          def sample(task):
+              i,user,barrier=task
+              if barrier:
+                  barrier.wait()
+              start=time.perf_counter_ns()
+              status,html,headers=call(servers[i],'/operations',cookie=cookies[i][user],timeout=30)
+              duration=(time.perf_counter_ns()-start+999)//1000
+              assert status==200 and headers['Cache-Control']=='no-store'
+              assert 'Operations overview' in html and 'Showing 100 open cases.' not in html
+              assert 'Finding escalation queue unavailable' not in html and 'Candidate case links unavailable' not in html
+              assert 'could not load the local hunt queue' not in html
+              names=re.findall(r'GeneratedGroup[01]Item[0-9]{3}',html)
+              assert sorted(names)==sorted(data['cases'][i].values())
+              assert all(k not in html for k in data['cases'][1-i])
+              return duration
+
+          try:
+              for i in range(2):
+                  with socket.socket() as s:
+                      s.bind(('127.0.0.1',0))
+                      port=s.getsockname()[1]
+                  folder=tlsdir/str(i)
+                  target='https://localhost:'+str(port)
+                  prepare_workbench(svc,tokens[i][0],target,folder)
+                  ticket=read_document(folder/'claim.json',private=True)['ticket']
+                  boot=dict(port=port,target=target,tls=tls,ticket=ticket)
+                  process=subprocess.Popen([sys.executable,'-m','gabriel.identity.workbench_cli','serve',
+                      '--configuration',str(folder/'workbench.json'),'--certificate',str(tls['server.pem']),
+                      '--key',str(tls['server.key']),'--bind','127.0.0.1:'+str(port)],
+                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  processes.append(process)
+                  end=time.monotonic()+24
+                  while time.monotonic()<end:
+                      assert process.poll() is None
+                      try:
+                          if call(boot,'/claim')[0]==200:break
+                      except OSError:
+                          pass
+                      time.sleep(.15)
+                  else:
+                      raise AssertionError('readiness')
+                  cookie,_,_=connect(boot)
+                  servers.append(boot)
+                  cookies.append([cookie,COOKIE+'='+tokens[i][1]])
+                  assert call(boot,'/operations')[0]==403
+                  for u in range(2):
+                      sample((i,u,None))
+              # Balanced order. Every wave includes both organizations.
+              times={1:[],2:[]}
+              with ThreadPoolExecutor(max_workers=4) as pool:
+                  for block in range(16):
+                      for mode in ([1,2] if block%2==0 else [2,1]):
+                          for r in range(2 if mode==1 else 1):
+                              barrier=Barrier(mode*2,timeout=30)
+                              tasks=[(i,(r+u+block)%2,barrier) for i in range(2) for u in range(mode)]
+                              times[mode].extend(pool.map(sample,tasks))
+              for mode,values in times.items():
+                  assert len(values)==64 and min(values)>0
+                  v=sorted(values)
+                  print('SYNTHETIC',phase,mode,len(v),v[31],v[60],v[-1])
+          finally:
+              for p in processes:
+                  p.terminate()
+              for p in processes:
+                  assert p.wait(timeout=20)==0
+          check(size)
+          print('PASS',phase,'bounded operations')
+          FIXTURE
+          capacity() {
+            local free
+            free="$(df -Pk "$RUNNER_TEMP" | awk 'END {print $4}')"
+            [[ "$free" =~ ^[0-9]+$ ]]
+            echo "LAB-FREE-KIB $1 $free"
+            test "$free" -ge "$2"
+          }
+          capacity before 8388608
+          project="ops-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project="$project")"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project="$project")"
+          state="$RUNNER_TEMP/generated-operations"
+          mkdir -m 700 "$state"
+          sudo chown 10001:10001 "$state"
+          (
+          export GABRIEL_IDENTITY_SECRET_DIR="$RUNNER_TEMP/reviewed-db"
+          export GABRIEL_PROVIDER_KEY_DIR="$RUNNER_TEMP/reviewed-provider"
+          export GABRIEL_EVIDENCE_KEY_DIR="$RUNNER_TEMP/reviewed-evidence"
+          python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+          python3 tooling/scripts/gabriel_provider_keys.py "$GABRIEL_PROVIDER_KEY_DIR"
+          python3 tooling/scripts/gabriel_evidence_keys.py "$GABRIEL_EVIDENCE_KEY_DIR"
+          compose=(docker compose -p "$project" -f compose.gabriel-identity.yml)
+          "${compose[@]}" --profile test build identity-tests
+          "${compose[@]}" up -d --wait identity-db
+          network="$(docker network ls -q --filter label=com.docker.compose.project="$project" --filter label=com.docker.compose.network=identity)"
+          test -n "$network"
+          test "$(docker network inspect -f '{{.Internal}}' "$network")" = true
+          for phase in seed full restart; do
+            if test "$phase" != seed; then
+              before="$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+              "${compose[@]}" restart identity-db
+              "${compose[@]}" up -d --wait identity-db
+              test "$before" != "$(docker inspect -f '{{.State.StartedAt}}' "$("${compose[@]}" ps -q identity-db)")"
+            fi
+            capacity "$phase" 2097152 >&3
+            "${compose[@]}" --profile test run --rm --no-deps -T -v "$state:/state" --entrypoint python identity-tests - "$phase" < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/result" 2>&1 || {
+              grep -E '^fixture error [a-z]+ [A-Za-z0-9_]+ \[[0-9, ]*\]$' "$RUNNER_TEMP/result" >&3 || true
+              exit 1
+            }
+            grep -E '^SYNTHETIC (seed|full|restart) [12] 64 [0-9]+ [0-9]+ [0-9]+$' "$RUNNER_TEMP/result" >&3
+            test "$(grep -c "^SYNTHETIC $phase " "$RUNNER_TEMP/result")" = 2
+            grep -Fx "PASS $phase bounded operations" "$RUNNER_TEMP/result" >&3
+          done
+          ) 3>&1 > "$RUNNER_TEMP/private.log" 2>&1
+          capacity after 2097152
+          test -z "$(git status --porcelain)"

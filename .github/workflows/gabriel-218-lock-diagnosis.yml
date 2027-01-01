@@ -1,0 +1,318 @@
+name: Distinguish generated R1 evidence key and tenant lock timeout recovery
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: d94c21f7df8fbd68d841a24ee519d59dc1b5a91f
+  SOURCE_TREE: 2a960f4f551c3f46ad8428b5b0e9b36550227d5c
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    outputs:
+      pin: ${{ steps.inventory.outputs.pin }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: d94c21f7df8fbd68d841a24ee519d59dc1b5a91f
+        persist-credentials: false
+    - name: Compute combined source inventory in a separate checkout
+      id: inventory
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$SOURCE"
+        test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+        python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$RUNNER_TEMP/inventory.json"
+        pin="$(sha256sum "$RUNNER_TEMP/inventory.json" | cut -d' ' -f1)"
+        test "$pin" = "1bf113b5660619e912a88f7098fd43f7ca8c99d2fb477532ad03841d7fa8c687"
+        python3 - "$RUNNER_TEMP/inventory.json" <<'PIN'
+        import hashlib,json,sys
+        review=json.load(open(sys.argv[1]))
+        expected="81158e81f428d257c35cdd2fa887ed1b74c8fcd53b84c0c151a760e4ae51872c"
+        assert review["source_commit"]=="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f"
+        assert review["source_inventory_sha256"]==expected==hashlib.sha256(json.dumps(review["files"],sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        assert len(review["files"])==4571 and len(review["requirements"])==68 and review["review_status"]=="STATIC_INPUTS_ONLY" and not review["production_admitted"]
+        print("Verified canonical file inventory SHA-256", expected)
+        PIN
+        echo "pin=$pin" >> "$GITHUB_OUTPUT"
+        printf 'Verified source inventory SHA-256 %s\n' "$pin"
+  capacity:
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: amd64
+          host: ubuntu-24.04
+          candidate: 18016206745
+          checksum: 291b515617a5f7bd9661d53a51a1c756c91b8f2b5ed71f85a636a7ad8e68991c
+        - arch: arm64
+          host: ubuntu-24.04-arm
+          candidate: 18014849796
+          checksum: d69a9b23cf0ce86e6a637c99dfbfef2cd6dd650f22ca855cb565ba2b2c96daba
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 25
+    env:
+      REVIEW_PIN: ${{ needs.inventory.outputs.pin }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.SOURCE }}
+        persist-credentials: false
+    - name: Reproduce source inventory and verify native combined export
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        test "$(git rev-parse HEAD)" = "$SOURCE"
+        test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+        test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
+        root="$RUNNER_TEMP/packet"
+        mkdir -p "$root/evidence"
+        python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$root/implementation-review.json"
+        echo "$REVIEW_PIN  $root/implementation-review.json" | sha256sum --check --status
+        load_export() {
+          local id="$1" checksum="$2" dir="$3" ref="$4" binding="$5" image
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dir/export.zip"
+          (cd "$dir" && echo "$checksum  export.zip" | sha256sum --check --status && unzip -q export.zip && rm export.zip)
+          jq -e --arg src "$ref" --arg a "$ARCH" '.source_sha==$src and .architecture==$a and (.images|length)==3 and .production_admitted==false and .external_actions_enabled==false and .model_routes_admitted==false' "$dir/manifest.json" >/dev/null
+          (cd "$dir" && jq -r '.archive.sha256+"  images.tar.gz"' manifest.json | sha256sum --check --status)
+          docker image load --input "$dir/images.tar.gz" >/dev/null
+          for image in $(jq -r '.images[].image_id' "$dir/manifest.json"); do
+            test "$(docker image inspect "$image" --format '{{.Id}} {{.Os}} {{.Architecture}} {{.Config.User}}')" = "$image linux $ARCH 10001:10001"
+          done
+          image=$(jq -er '.images[]|select(.role=="core")|.image_id' "$dir/manifest.json")
+          echo "$binding=$image" >> "$GITHUB_ENV"
+        }
+        load_export '${{ matrix.candidate }}' '${{ matrix.checksum }}' "$root/evidence" "$SOURCE" IMAGE
+    - name: Inject isolated lock contention and verify fail-closed recovery
+      run: |
+        set -euo pipefail
+        umask 077
+        work="$(mktemp -d "$RUNNER_TEMP/capacity.XXXXXX")"
+        export GABRIEL_IDENTITY_SECRET_DIR="$work/db"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        project="gabriel-lock-diagnosis-$GITHUB_RUN_ID-$ARCH"
+        test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$project")"
+        test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$project")"
+        compose=(docker compose --project-name "$project" --file compose.gabriel-identity.yml)
+        trap '"${compose[@]}" --profile operator down --volumes --remove-orphans >/dev/null 2>&1 || true' EXIT
+        mkdir -m 700 "$work/state"
+        sudo chown 10001:10001 "$work/state"
+        docker image tag "$IMAGE" gabriel-identity:dev
+        "${compose[@]}" --profile operator config --format json > "$work/compose.json"
+        jq -e 'all(.services[]; ((.ports // [])|length)==0) and all(.networks[]; .internal==true) and .services.identity.read_only and .services.identity.user=="10001:10001" and ([.services.identity.secrets[].source]==["app_dsn"]) and ([.services["identity-admin"].secrets[].source]==["owner_dsn"])' "$work/compose.json" >/dev/null
+        cat > "$work/probe.py" <<'PYCODE'
+        """Isolated, generated first-use and tenant-lock fault injections; no product changes."""
+        import json
+        import os
+        from pathlib import Path
+        import secrets
+        import sys
+        import time
+        from hashlib import sha256
+        from uuid import UUID, uuid4
+
+        from gabriel.identity.cases import CaseService
+        from gabriel.identity.cli import read_secret
+        from gabriel.identity.evidence_store import EvidenceKeys, LocalEvidenceStore
+        from gabriel.identity.service import AccessDenied, IdentityUnavailable, connection, migrate, provision_organization
+
+        ROOT=Path('/state')
+        STATE=ROOT/'bootstrap.json'
+        RESULT=ROOT/'generated-result.json'
+        LABEL='Generated lock diagnosis'
+        os.umask(0o077)
+
+        def save(path, data):
+            with path.open('x') as f:
+                json.dump(data, f)
+
+        def bootstrap():
+            assert os.geteuid()==10001 and not Path('/run/secrets/app_dsn').exists()
+            owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+            migrate(owner)
+            tenants=[]
+            for i in range(2):
+                password=secrets.token_urlsafe(32)
+                org,_=provision_organization(owner,f'Generated lock tenant {i}','owner',password)
+                tenants.append({'org':str(org),'password':password,'key_id':'k_'+uuid4().hex,'key':secrets.token_hex(32)})
+            save(STATE,{'tenants':tenants})
+            (ROOT/'objects').mkdir(mode=0o700)
+            print(json.dumps({'provisioned_generated_organizations':2}))
+
+        def runtime():
+            assert os.geteuid()==10001 and not Path('/run/secrets/owner_dsn').exists()
+            app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+            tenants=json.loads(STATE.read_text())['tenants']
+            services=[CaseService(app,LocalEvidenceStore(ROOT/'objects',EvidenceKeys(t['key_id'],{t['key_id']:bytes.fromhex(t['key'])},1))) for t in tenants]
+            tokens=[c.login(UUID(t['org']),'owner',t['password']).token for c,t in zip(services,tenants)]
+            return app,tenants,services,tokens
+
+        def assert_lock_timeout(call):
+            start=time.monotonic()
+            try:
+                call()
+            except IdentityUnavailable as exc:
+                assert str(exc)=='identity_storage_unavailable'
+                assert exc.__suppress_context__
+                ctx=exc
+                for _ in range(8):
+                    ctx=ctx.__cause__ or ctx.__context__
+                    if ctx is None: break
+                    if getattr(ctx,'sqlstate',None)=='55P03':
+                        return round(time.monotonic()-start,3)
+                raise AssertionError('fault was not a PostgreSQL lock timeout') from None
+            raise AssertionError('contended acquisition unexpectedly succeeded')
+
+        def denied(call):
+            try: call()
+            except AccessDenied: return
+            raise AssertionError('cross-tenant operation admitted')
+
+        def load():
+            app,tenants,cs,tokens=runtime()
+            results=[]
+            stages=[]
+            for mode in ('first_use_shared_key','tenant_advisory_lock'):
+                cases=[c.create_case(token,f'Generated lock test {mode}')['id'] for c,token in zip(cs,tokens)]
+                ingestion=[uuid4(),uuid4()]
+                values=[f'Generated {mode} payload {i}' for i in range(2)]
+                def acquire(i): return cs[i].acquire(tokens[i],cases[i],ingestion[i],values[i],LABEL,approved=True)
+                with connection(app) as holder:
+                    if mode=='first_use_shared_key':
+                        # Simulate an uncommitted first registration of the target key.
+                        # Other tenant has a separate fresh key to distinguish global-key
+                        # contention from a database-wide outage. Roll back fixture.
+                        t=tenants[0]
+                        assert not holder.execute('SELECT 1 FROM gabriel_identity.evidence_key_registry WHERE key_id=%s',(t['key_id'],)).fetchone()
+                        holder.execute('INSERT INTO gabriel_identity.evidence_key_registry VALUES (%s,%s)',(t['key_id'],sha256(bytes.fromhex(t['key'])).hexdigest()))
+                    else:
+                        holder.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,73582302))',(tenants[0]['org'],))
+                    failed_seconds=assert_lock_timeout(lambda:acquire(0))
+                    unaffected=acquire(1)
+                    assert cs[1].read_evidence(tokens[1],unaffected['id']).reveal()==values[1].encode()
+                    holder.rollback()
+                assert cs[0].get_case(tokens[0],cases[0])['evidence']==[]
+                assert len(list((ROOT/'objects').glob('*.gbe')))==len(results)+1
+                recovered=acquire(0)
+                replay=acquire(0)
+                assert replay['id']==recovered['id']
+                for i,item in enumerate((recovered,unaffected)):
+                    assert cs[i].read_evidence(tokens[i],item['id']).reveal()==values[i].encode()
+                    assert cs[i].verify_case(tokens[i],cases[i])['complete']
+                    assert [e['event'] for e in cs[i].custody(tokens[i],item['id'])].count('acquired')==1
+                    denied(lambda:cs[1-i].get_case(tokens[1-i],cases[i]))
+                    denied(lambda:cs[1-i].read_evidence(tokens[1-i],item['id']))
+                    results.append({'org':i,'case':str(cases[i]),'id':str(item['id']),'value':values[i]})
+                assert len(list((ROOT/'objects').glob('*.gbe')))==len(results)
+                stage=dict(stage=mode,sqlstate='55P03',masked_error=True,timeout_seconds=failed_seconds,unaffected_tenant_success=True,partial_target_objects=0,retry_deduplicated=True,cross_tenant_denials=4,objects=len(results))
+                stages.append(stage)
+                print(json.dumps(stage))
+            save(RESULT,results)
+
+        def readback():
+            _,_,cs,tokens=runtime()
+            results=json.loads(RESULT.read_text())
+            assert len(results)==4 and len({r['id'] for r in results})==4
+            assert len(list((ROOT/'objects').glob('*.gbe')))==4
+            for r in results:
+                i=r['org']; eid=UUID(r['id']); case=UUID(r['case'])
+                assert cs[i].read_evidence(tokens[i],eid).reveal()==r['value'].encode()
+                assert cs[i].verify_case(tokens[i],case)['complete']
+                assert [e['event'] for e in cs[i].custody(tokens[i],eid)].count('acquired')==1
+                denied(lambda:cs[1-i].read_evidence(tokens[1-i],eid))
+                denied(lambda:cs[1-i].get_case(tokens[1-i],case))
+            print(json.dumps(dict(stage='fresh_runtime_after_database_restart',objects=4,case_chains=4,duplicate_acquisitions=0,cross_tenant_denials=8)))
+
+        if __name__=='__main__':
+            assert __debug__
+            try:
+                {'bootstrap':bootstrap,'load':load,'readback':readback}[sys.argv[1]]()
+            except Exception as exc:
+                import traceback
+                print('FAIL:',type(exc).__name__,[(Path(f.filename).name,f.lineno,f.name) for f in traceback.extract_tb(exc.__traceback__)],file=sys.stderr)
+                raise SystemExit(1) from None
+        PYCODE
+        chmod 444 "$work/probe.py"
+        "${compose[@]}" up -d --wait --no-build identity-db
+        db="$("${compose[@]}" ps -q identity-db)"
+        printf "PostgreSQL image ID: "; docker inspect "$db" --format '{{.Image}}' | tee "$work/db-image.txt"
+        "${compose[@]}" exec -T identity-db postgres --version | tee "$work/db-version.txt"
+        printf "Pre-load free KiB: "; df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}' | tee "$work/disk-before.txt"
+        execute() {
+          local role="$1" phase="$2" name="$project-$2" status=0
+          "${compose[@]}" --profile operator run --no-deps --pull never -T --name "$name" \
+            -v "$work/state:/state" -v "$work/probe.py:/probe.py:ro" \
+            --entrypoint python "$role" -c 'exec(compile(open("/probe.py").read(),"/probe.py","exec"))' "$phase" > "$work/$phase.log" 2>&1 || status=$?
+          if test "$status" -ne 0; then
+            printf "Generated %s failed (status %s)\n" "$phase" "$status"
+            grep '^FAIL:' "$work/$phase.log" || true
+            exit "$status"
+          fi
+          test "$(docker inspect "$name" --format '{{.Image}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}}')" = "$IMAGE 10001:10001 true"
+          grep -E '^\{"(provisioned_generated_organizations|stage)"' "$work/$phase.log"
+        }
+        execute identity-admin bootstrap
+        sampler=""
+        stop_sampler() {
+          if test -n "$sampler"; then kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true; sampler=""; fi
+        }
+        trap 'stop_sampler; "${compose[@]}" --profile operator down --volumes --remove-orphans >/dev/null 2>&1 || true' EXIT
+        (
+          while true; do
+            timeout 10 docker stats --no-stream --format '{{.CPUPerc}}|{{.MemUsage}}' "$db" >> "$work/db-samples.txt" 2>/dev/null || true
+            sleep 15
+          done
+        ) &
+        sampler=$!
+        execute identity load
+        stop_sampler
+        restart_start="$(date +%s.%N)"
+        "${compose[@]}" restart identity-db
+        "${compose[@]}" up -d --wait --no-build identity-db
+        test "$("${compose[@]}" ps -q identity-db)" = "$db"
+        restart_end="$(date +%s.%N)"
+        printf '%s\n%s\n' "$restart_start" "$restart_end" > "$work/restart-timing.txt"
+        execute identity readback
+        printf "Post-load free KiB: "; df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}' | tee "$work/disk-after.txt"
+        test -z "$(git status --porcelain)"
+        mkdir -p "$RUNNER_TEMP/capacity-receipt"
+        export WORK="$work" EXPORT_ID='${{ matrix.candidate }}' EXPORT_DIGEST='${{ matrix.checksum }}'
+        python3 - <<'RECEIPT'
+        import json,os,re
+        from pathlib import Path
+        work=Path(os.environ['WORK'])
+        def rows(phase,prefix):
+            return [json.loads(l) for l in (work/(phase+'.log')).read_text().splitlines() if l.startswith(prefix)]
+        assert rows('bootstrap','{"provisioned_generated_organizations"')==[{'provisioned_generated_organizations':2}]
+        stages=rows('load','{"stage"')
+        assert len(stages)==2
+        for i,mode in enumerate(('first_use_shared_key','tenant_advisory_lock')):
+            expected=dict(stage=mode,sqlstate='55P03',masked_error=True,unaffected_tenant_success=True,partial_target_objects=0,retry_deduplicated=True,cross_tenant_denials=4,objects=2*(i+1))
+            assert set(stages[i])==set(expected)|{'timeout_seconds'}
+            assert all(stages[i][k]==v for k,v in expected.items())
+            assert 0<stages[i]['timeout_seconds']
+        restart=rows('readback','{"stage"')
+        assert restart==[dict(stage='fresh_runtime_after_database_restart',objects=4,case_chains=4,duplicate_acquisitions=0,cross_tenant_denials=8)]
+        db=(work/'db-image.txt').read_text().strip()
+        assert re.fullmatch(r'sha256:[a-f0-9]{64}',db)
+        report={k:os.environ[k] for k in ('SOURCE','SOURCE_TREE','REVIEW_PIN','ARCH','IMAGE','EXPORT_ID','EXPORT_DIGEST')}
+        report.update(stages=stages,restart=restart[0],db_image=db,status='PASS',original_failure_root_cause_proven=False,production_limits_approved=False)
+        (Path(os.environ['RUNNER_TEMP'])/'capacity-receipt'/'summary.json').write_text(json.dumps(report,indent=2)+'\n')
+        RECEIPT
+    - name: Retain only generated fault-injection summary
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: r1-218-lock-diagnosis-${{ matrix.arch }}
+        path: ${{ runner.temp }}/capacity-receipt/summary.json
+        if-no-files-found: error
+        retention-days: 14
+'on':
+  push:
+    branches:
+    - qa/frozen-upgrade-fa74281
+    paths:
+    - .github/workflows/gabriel-218-lock-diagnosis.yml

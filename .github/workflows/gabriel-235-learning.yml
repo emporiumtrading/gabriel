@@ -1,0 +1,49 @@
+name: R1 235 generated learning store regression
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-235-learning.yml]
+permissions:
+  contents: read
+jobs:
+  learning:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ecdc421b334a8f77d7c930784afba2e8e8b1a467
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Pin the learning changes and build a disposable Python test environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ecdc421b334a8f77d7c930784afba2e8e8b1a467
+          test "$(git rev-parse HEAD^1)" = 8485f80dd9fe077ca5654321b5c95ea7fbbcbcfb
+          test "$(git rev-parse HEAD^2)" = 8d33e57fbf42329c4f8f305b8fd2fbf556d6b4fb
+          test "$(git rev-parse HEAD^{tree})" = 676173cbad9266342624df8c371137ca26ce5ea5
+          test -z "$(git status --porcelain)"
+          git diff --check HEAD^1 HEAD
+          base=$(sed -n '1s/^ARG IDENTITY_BASE=//p' gabriel/identity/Dockerfile)
+          test "$base" = python:3.11.18-alpine3.24@sha256:8b92101d156b060d6999d3382bbe98f6851fbbf7c4bddbe3833818f3565d2b4c
+          docker build --build-arg BASE="$base" -t learning-unit -f - gabriel/identity <<'BUILD'
+          ARG BASE
+          FROM ${BASE}
+          COPY requirements.txt requirements-test.txt /tmp/
+          RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt -r /tmp/requirements-test.txt
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/repo HOME=/tmp
+          WORKDIR /repo
+          USER 10001:10001
+          BUILD
+      - name: Exercise the exact test file offline with the repository strict gate
+        run: |
+          set -eu
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/repo:ro" learning-unit sh -ec '
+            python tooling/scripts/pytest_isolated.py unit testing/gabriel_identity/test_continuous_learning.py --strict --parallel 1 --report /tmp/report.json
+            python -c "import json; r=json.load(open(\"/tmp/report.json\")); assert r[\"strict\"] and r[\"status\"]==\"PASS\" and r[\"counts\"]==dict(collected=21,passed=21,failed=0,errors=0,skipped=0); print(\"PASS 21 learning tests\")"
+          '

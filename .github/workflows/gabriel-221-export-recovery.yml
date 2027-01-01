@@ -1,0 +1,194 @@
+name: Verify exact R1 passive import preview 1024-object rollback and unsigned dashboard
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-221-export-recovery.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: 86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa
+  SOURCE_TREE: a234ae410c56921059c2b7a52f298d9ba26c20f2
+  PRIOR: c856351b094647e4354742ed1acdce53005dc8a8
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    outputs:
+      pin: ${{ steps.inventory.outputs.pin }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa
+          persist-credentials: false
+      - name: Compute integration source inventory in a separate checkout
+        id: inventory
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+          python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$RUNNER_TEMP/inventory.json"
+          pin="$(sha256sum "$RUNNER_TEMP/inventory.json" | cut -d' ' -f1)"
+          test "$pin" = "6ee6c262161390d7b577ca58945f9ada79e2d8a1eb3541142ae91b607f89d8c5"
+          python3 - "$RUNNER_TEMP/inventory.json" <<'PIN'
+          import hashlib,json,sys
+          review=json.load(open(sys.argv[1]))
+          expected="ba1dfa0b93033edcf0f6604fe2bd0c25d2fe6ce1447abaab514aa198ac31527d"
+          assert review["source_commit"]=="86fc1bd27db08bdc8b7e9a9973be9df31ef4f3fa"
+          assert review["source_inventory_sha256"]==expected==hashlib.sha256(json.dumps(review["files"],sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          assert len(review["files"])==4571 and len(review["requirements"])==68 and review["review_status"]=="STATIC_INPUTS_ONLY" and not review["production_admitted"]
+          print("Verified canonical file inventory SHA-256", expected)
+          PIN
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+          printf 'Verified source inventory SHA-256 %s\n' "$pin"
+  recovery:
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            host: ubuntu-24.04
+            candidate: 18206952620
+            checksum: d06d361e5bbf5fa43ad9352af63c7481848836eb90784de5b1b5f7db4984b401
+            prior: 17696680441
+            prior_sum: 7f4d9e93d7701b33790e3aa34ed8ba2ffe9080e9fbe2c90d38e89d3aacdff9df
+          - arch: arm64
+            host: ubuntu-24.04-arm
+            candidate: 18205989284
+            checksum: 3728a29b039e5e0c8136bdb6a98b62245b0a1138e5d1c3057c574d9eb16c83c4
+            prior: 17694769190
+            prior_sum: 41d6e64a93024a4c2b31ad62c42cdf138ffd11810e7342cef6f436defca02867
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 50
+    env:
+      REVIEW_PIN: ${{ needs.inventory.outputs.pin }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Reproduce source inventory and verify both native exports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+          test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
+          root="$RUNNER_TEMP/packet"
+          mkdir -p "$root/evidence" "$RUNNER_TEMP/prior"
+          python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$root/implementation-review.json"
+          echo "$REVIEW_PIN  $root/implementation-review.json" | sha256sum --check --status
+          load_export() {
+            local id="$1" checksum="$2" dir="$3" ref="$4" binding="$5" image
+            gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dir/export.zip"
+            (cd "$dir" && echo "$checksum  export.zip" | sha256sum --check --status && unzip -q export.zip && rm export.zip)
+            jq -e --arg src "$ref" --arg a "$ARCH" '.source_sha==$src and .architecture==$a and (.images|length)==3 and .production_admitted==false and .external_actions_enabled==false and .model_routes_admitted==false' "$dir/manifest.json" >/dev/null
+            (cd "$dir" && jq -r '.archive.sha256+"  images.tar.gz"' manifest.json | sha256sum --check --status)
+            docker image load --input "$dir/images.tar.gz" >/dev/null
+            for image in $(jq -r '.images[].image_id' "$dir/manifest.json"); do
+              test "$(docker image inspect "$image" --format '{{.Id}} {{.Os}} {{.Architecture}} {{.Config.User}}')" = "$image linux $ARCH 10001:10001"
+            done
+            image=$(jq -er '.images[]|select(.role=="core")|.image_id' "$dir/manifest.json")
+            echo "$binding=$image" >> "$GITHUB_ENV"
+          }
+          load_export '${{ matrix.prior }}' '${{ matrix.prior_sum }}' "$RUNNER_TEMP/prior" "$PRIOR" BEFORE
+          load_export '${{ matrix.candidate }}' '${{ matrix.checksum }}' "$root/evidence" "$SOURCE" IMAGE
+      - name: Scan the exported core image and verify its dependencies
+        run: |
+          set -eu
+          umask 077
+          scan="$RUNNER_TEMP/scan"
+          bash tooling/scripts/gabriel_image_scan.sh "$IMAGE" "$scan" gabriel/security/identity-runtime.openvex.json > "$RUNNER_TEMP/scan.log" 2>&1
+          echo "$ARCH" > "$scan/architecture.txt"
+          python3 gabriel/identity/dependency_review.py "$scan" > "$scan/dependencies.json"
+          test "$(cat "$scan/image-id.txt")" = "$IMAGE"
+          cp "$scan"/{image-id.txt,source-sha.txt,summary.json,sbom.json} "$RUNNER_TEMP/packet/evidence/"
+      - name: Verify forced rollback with 1024 generated objects
+        run: |
+          set -eu
+          umask 077
+          test "$BEFORE" != "$IMAGE"
+          case "$ARCH" in
+            amd64)
+              test "$IMAGE" = "sha256:19838d063e3cbc07375b6beb5ddcdf9db3220916d1ff66fa11257c331c664d16"
+              test "$BEFORE" = "sha256:f8ef1191e7e94d26b516b058329ee5b6cd6815c46bf22766461192975929e528" ;;
+            arm64)
+              test "$IMAGE" = "sha256:e9d772f096dd93232a5fe1ae4eba4712de17a5fd5b893f6c24bf510c39138dc0"
+              test "$BEFORE" = "sha256:33aa549bc86b4832e40caad4fa00c139ba30d361183647d383594b1c1cda5c58" ;;
+            *) exit 2 ;;
+          esac
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}' > "$RUNNER_TEMP/disk-before.txt"
+          out="$RUNNER_TEMP/packet/evidence/rollback.json"
+          python3 testing/gabriel_identity/release_recovery.py "$BEFORE" "$IMAGE" --objects 1024 --port 18581 --max-recovery-seconds 420 --max-rpo-seconds 420 --max-snapshot-age-seconds 420 > "$out" 2> "$RUNNER_TEMP/recovery.log"
+          jq -e --arg src "$IMAGE" --arg prev "$BEFORE" '.candidate==$src and .previous==$prev and .objects==1024 and .missed==[] and .lost_writes==1 and .evidence_verified and .upgraded_evidence_verified and .recovered_marker_verified and .prior_cookie_denied and .subsequent_backup_verified' "$out" >/dev/null
+          jq -c '{previous,candidate,objects,recovery_seconds,restore_seconds,rpo_seconds,snapshot_age_seconds,lost_writes,thresholds,missed_count:(.missed|length)}' "$out"
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}' > "$RUNNER_TEMP/disk-after.txt"
+      - name: Check unsigned dashboard and reject stale or mismatched evidence
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/packet"
+          check() {
+            local revision="$1" pin="$2" count="$3" row="$4" state="$5" status=0
+            docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --mount "type=bind,src=$root,dst=/review,readonly" --entrypoint python "$IMAGE" -m gabriel.identity.release_dashboard /review --source "$revision" --trusted-review-sha256 "$pin" > "$RUNNER_TEMP/dashboard.html" || status=$?
+            test "$status" -eq 2
+            grep -Fq "$count of 7 checks passed" "$RUNNER_TEMP/dashboard.html"
+            grep -Fq "$row</th><td class=\"$state\">" "$RUNNER_TEMP/dashboard.html"
+            printf 'Dashboard revision=%s expected=%s/7 row=%s state=%s exit=%s\n' "$revision" "$count" "$row" "$state" "$status" | tee -a "$RUNNER_TEMP/dashboard-controls.txt"
+          }
+          check "$SOURCE" "$REVIEW_PIN" 6 'Independent signatures' missing
+          check "$PRIOR" "$REVIEW_PIN" 4 'Source inventory' stale
+          check "$SOURCE" "$(printf '0%.0s' {1..64})" 4 'Source inventory' failed
+
+      - name: Verify and retain only aggregate generated recovery receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/recovery-receipt"
+          export EXPORT_ID='${{ matrix.candidate }}' EXPORT_DIGEST='${{ matrix.checksum }}' PRIOR_EXPORT_ID='${{ matrix.prior }}' PRIOR_EXPORT_DIGEST='${{ matrix.prior_sum }}'
+          python3 - <<'RECEIPT'
+          import json,math,os
+          from pathlib import Path
+          base=Path(os.environ["RUNNER_TEMP"])
+          packet=base/"packet"/"evidence"
+          r=json.loads((packet/"rollback.json").read_text())
+          checks=("simulated_release_rejection","fresh_project","prior_cookie_denied","wrong_image_denied","wrong_keys_denied","occupied_target_denied","subsequent_backup_verified","evidence_verified","upgraded_evidence_verified","recovered_marker_verified")
+          assert all(r[k] is True for k in checks)
+          assert r["previous"]==os.environ["BEFORE"] and r["candidate"]==os.environ["IMAGE"]
+          assert r["objects"]==1024 and r["truncated_archives_denied"]==2 and r["post_snapshot_writes"]==r["lost_writes"]==1 and r["missed"]==[]
+          assert r["thresholds"]==dict(recovery_seconds=420,rpo_seconds=420,snapshot_age_seconds=420)
+          for k,v in r["thresholds"].items():
+              assert math.isfinite(r[k]) and 0<=r[k]<=v
+          assert math.isfinite(r["restore_seconds"]) and 0<=r["restore_seconds"]<=r["recovery_seconds"]
+          fields=("previous","candidate","objects","truncated_archives_denied","post_snapshot_writes","lost_writes","missed","thresholds","recovery_seconds","restore_seconds","rpo_seconds","snapshot_age_seconds")
+          report=dict(rollback={k:r[k] for k in fields+checks})
+          scan=json.loads((packet/"summary.json").read_text())
+          assert set(scan)=={"scan_exit","secret_exit","severity_counts","source_secret_matches","production_admitted","independent_security_review"}
+          assert scan["scan_exit"]==scan["secret_exit"]==scan["source_secret_matches"]==0 and scan["production_admitted"] is False and scan["independent_security_review"]=="pending"
+          assert all(type(v) is int and v>=0 for v in scan["severity_counts"].values())
+          assert sum(v for k,v in scan["severity_counts"].items() if k.lower() in ("critical","high"))==0
+          # The original dependency check must have completed before this step.
+          report["scan"]=scan
+          report["dashboard"]=(base/"dashboard-controls.txt").read_text().splitlines()
+          source,prior=os.environ["SOURCE"],os.environ["PRIOR"]
+          assert report["dashboard"]==[
+              f"Dashboard revision={source} expected=6/7 row=Independent signatures state=missing exit=2",
+              f"Dashboard revision={prior} expected=4/7 row=Source inventory state=stale exit=2",
+              f"Dashboard revision={source} expected=4/7 row=Source inventory state=failed exit=2"]
+          report.update({k:os.environ[k] for k in ("SOURCE","SOURCE_TREE","REVIEW_PIN","PRIOR","ARCH","IMAGE","BEFORE","EXPORT_ID","EXPORT_DIGEST","PRIOR_EXPORT_ID","PRIOR_EXPORT_DIGEST")})
+          report["disk_before_kib"],report["disk_after_kib"]=(int((base/f"disk-{x}.txt").read_text()) for x in ("before","after"))
+          report["status"]="PASS"
+          report["production_admitted"]=False
+          (base/"recovery-receipt"/"summary.json").write_text(json.dumps(report,indent=2)+"\n")
+          RECEIPT
+      - name: Retain generated numeric and boolean receipts only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r1-221-recovery-${{ matrix.arch }}
+          path: ${{ runner.temp }}/recovery-receipt/summary.json
+          if-no-files-found: error
+          retention-days: 14

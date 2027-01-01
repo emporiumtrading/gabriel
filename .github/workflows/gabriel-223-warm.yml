@@ -1,0 +1,89 @@
+name: R1 223 clean and warm native builds
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-223-warm.yml]
+permissions:
+  contents: read
+jobs:
+  cache:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+          persist-credentials: false
+      - name: Verify source, native platform and disposable runner space
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 16454f302b76ce565d81fb7137a5a2274ac54094
+          test "$(git rev-parse HEAD^{tree})" = acf4d6cae69fa3e0f6f2bea798fb43927a2a8fe1
+          test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
+          case "$(uname -m)" in
+            x86_64) test "${{ matrix.arch }}" = amd64 ;;
+            aarch64) test "${{ matrix.arch }}" = arm64 ;;
+            *) exit 1 ;;
+          esac
+      - name: Compare layers, runtime configuration and offline probes before and after cache reuse
+        env:
+          ARCH: ${{ matrix.arch }}
+          DOCKER_BUILDKIT: '1'
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess
+          from pathlib import Path
+
+          def digest(raw):
+              return hashlib.sha256(raw).hexdigest()
+
+          def docker(*args, data=None):
+              return subprocess.check_output(['docker', *args], input=data)
+
+          def proof(role, phase, file, target, probe):
+              tag = 'r1-local-' + role + ':' + phase
+              cmd = ['docker', 'build', '--progress=plain', '-f', file, '-t', tag]
+              if phase == 'clean':
+                  cmd += ['--no-cache']
+              if target:
+                  cmd += ['--target', target]
+              print('Building', role, phase, flush=True)
+              result = subprocess.run(cmd + ['.'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              if result.returncode:
+                  raise RuntimeError(f'{role} {phase} build failed, exit {result.returncode}')
+              hits = len(re.findall(rb'^#\d+ CACHED\s*$', result.stdout, re.M))
+              if phase == 'warm' and not hits:
+                  raise RuntimeError(f'{role} cache reuse missing')
+              info, = json.loads(docker('image', 'inspect', tag))
+              assert (info['Os'], info['Architecture'], info['Config']['User']) == ('linux', os.environ['ARCH'], '10001:10001')
+              assert info['RootFS']['Layers'] and info['Config']['Entrypoint']
+              python = '/opt/hermes/.venv/bin/python' if role == 'hermes' else 'python'
+              out = docker('run','--rm','--read-only','--network','none','--cap-drop','ALL','--security-opt','no-new-privileges','-i','--entrypoint',python,tag,'-',data=probe)
+              assert out.strip()
+              identity = {key:info[key] for key in ('Os','Architecture','Config','RootFS')}
+              fingerprint = digest(json.dumps(identity, sort_keys=True).encode())
+              print('CACHE_RESULT', json.dumps(dict(role=role, arch=os.environ['ARCH'], phase=phase, image=info['Id'], cache_hits=hits, fingerprint=fingerprint, probe=digest(out)), sort_keys=True), flush=True)
+              return identity, out
+
+          common = b'import os,sys,ssl; assert os.getuid()==10001 and sys.flags.optimize==0; print(sys.version, ssl.OPENSSL_VERSION)\n'
+          for role,file,target,probe in [
+              ('defender','gabriel/Dockerfile','production',b'import gabriel.capabilities'),
+              ('signer','gabriel/identity/Dockerfile','checkpoint-signer',b'import gabriel.identity.checkpoint_cli'),
+              ('core','gabriel/identity/Dockerfile','production',b'import gabriel.identity.cli, gabriel.identity.model_worker, importlib.util; assert importlib.util.find_spec("_sqlite3") is None; assert not os.path.lexists("/bin/sh")'),
+              ('hermes','gabriel/hermes/Dockerfile',None,Path('testing/gabriel_hermes/sqlite_probe.py').read_bytes())
+          ]:
+              clean = proof(role, 'clean', file, target, common + probe)
+              warm = proof(role, 'warm', file, target, common + probe)
+              if clean != warm:
+                  raise RuntimeError(f'{role} cached runtime mismatch')
+          PY

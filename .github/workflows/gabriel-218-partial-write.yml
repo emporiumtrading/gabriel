@@ -1,0 +1,449 @@
+name: Verify exact R1 partial sealed-object write quarantine and restart
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: d94c21f7df8fbd68d841a24ee519d59dc1b5a91f
+  SOURCE_TREE: 2a960f4f551c3f46ad8428b5b0e9b36550227d5c
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    outputs:
+      pin: ${{ steps.inventory.outputs.pin }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: d94c21f7df8fbd68d841a24ee519d59dc1b5a91f
+        persist-credentials: false
+    - name: Compute combined source inventory in a separate checkout
+      id: inventory
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$SOURCE"
+        test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+        python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$RUNNER_TEMP/inventory.json"
+        pin="$(sha256sum "$RUNNER_TEMP/inventory.json" | cut -d' ' -f1)"
+        test "$pin" = "1bf113b5660619e912a88f7098fd43f7ca8c99d2fb477532ad03841d7fa8c687"
+        python3 - "$RUNNER_TEMP/inventory.json" <<'PIN'
+        import hashlib,json,sys
+        review=json.load(open(sys.argv[1]))
+        expected="81158e81f428d257c35cdd2fa887ed1b74c8fcd53b84c0c151a760e4ae51872c"
+        assert review["source_commit"]=="d94c21f7df8fbd68d841a24ee519d59dc1b5a91f"
+        assert review["source_inventory_sha256"]==expected==hashlib.sha256(json.dumps(review["files"],sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        assert len(review["files"])==4571 and len(review["requirements"])==68 and review["review_status"]=="STATIC_INPUTS_ONLY" and not review["production_admitted"]
+        print("Verified canonical file inventory SHA-256", expected)
+        PIN
+        echo "pin=$pin" >> "$GITHUB_OUTPUT"
+        printf 'Verified source inventory SHA-256 %s\n' "$pin"
+  capacity:
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: amd64
+          host: ubuntu-24.04
+          candidate: 18016206745
+          checksum: 291b515617a5f7bd9661d53a51a1c756c91b8f2b5ed71f85a636a7ad8e68991c
+        - arch: arm64
+          host: ubuntu-24.04-arm
+          candidate: 18014849796
+          checksum: d69a9b23cf0ce86e6a637c99dfbfef2cd6dd650f22ca855cb565ba2b2c96daba
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 25
+    env:
+      REVIEW_PIN: ${{ needs.inventory.outputs.pin }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.SOURCE }}
+        persist-credentials: false
+    - name: Reproduce source inventory and verify native combined export
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        test "$(git rev-parse HEAD)" = "$SOURCE"
+        test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+        test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 8388608
+        root="$RUNNER_TEMP/packet"
+        mkdir -p "$root/evidence"
+        python3 tooling/scripts/gabriel_release_review.py --ref "$SOURCE" > "$root/implementation-review.json"
+        echo "$REVIEW_PIN  $root/implementation-review.json" | sha256sum --check --status
+        load_export() {
+          local id="$1" checksum="$2" dir="$3" ref="$4" binding="$5" image
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dir/export.zip"
+          (cd "$dir" && echo "$checksum  export.zip" | sha256sum --check --status && unzip -q export.zip && rm export.zip)
+          jq -e --arg src "$ref" --arg a "$ARCH" '.source_sha==$src and .architecture==$a and (.images|length)==3 and .production_admitted==false and .external_actions_enabled==false and .model_routes_admitted==false' "$dir/manifest.json" >/dev/null
+          (cd "$dir" && jq -r '.archive.sha256+"  images.tar.gz"' manifest.json | sha256sum --check --status)
+          docker image load --input "$dir/images.tar.gz" >/dev/null
+          for image in $(jq -r '.images[].image_id' "$dir/manifest.json"); do
+            test "$(docker image inspect "$image" --format '{{.Id}} {{.Os}} {{.Architecture}} {{.Config.User}}')" = "$image linux $ARCH 10001:10001"
+          done
+          image=$(jq -er '.images[]|select(.role=="core")|.image_id' "$dir/manifest.json")
+          echo "$binding=$image" >> "$GITHUB_ENV"
+        }
+        load_export '${{ matrix.candidate }}' '${{ matrix.checksum }}' "$root/evidence" "$SOURCE" IMAGE
+    - name: Interrupt actual exclusive encrypted file writes and verify quarantine without overwrite
+      run: |
+        set -euo pipefail
+        umask 077
+        work="$(mktemp -d "$RUNNER_TEMP/capacity.XXXXXX")"
+        export GABRIEL_IDENTITY_SECRET_DIR="$work/db"
+        python3 tooling/scripts/gabriel_identity_prepare.py "$GABRIEL_IDENTITY_SECRET_DIR"
+        project="gabriel-partial-write-$GITHUB_RUN_ID-$ARCH"
+        test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$project")"
+        test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$project")"
+        compose=(docker compose --project-name "$project" --file compose.gabriel-identity.yml)
+        trap '"${compose[@]}" --profile operator down --volumes --remove-orphans >/dev/null 2>&1 || true' EXIT
+        mkdir -m 700 "$work/state"
+        sudo chown 10001:10001 "$work/state"
+        docker image tag "$IMAGE" gabriel-identity:dev
+        "${compose[@]}" --profile operator config --format json > "$work/compose.json"
+        jq -e 'all(.services[]; ((.ports // [])|length)==0) and all(.networks[]; .internal==true) and .services.identity.read_only and .services.identity.user=="10001:10001" and ([.services.identity.secrets[].source]==["app_dsn"]) and ([.services["identity-admin"].secrets[].source]==["owner_dsn"])' "$work/compose.json" >/dev/null
+        cat > "$work/probe.py" <<'PYCODE'
+        """Generated durable evidence interruption test. Hooks only pause real code at verified boundary."""
+        import json
+        import os
+        from pathlib import Path
+        import secrets
+        import sys
+        import time
+        from unittest.mock import patch
+        from hashlib import sha256
+        from uuid import UUID, uuid4
+
+        from gabriel.identity.cases import CaseService
+        from gabriel.identity.cli import read_secret
+        from gabriel.identity.evidence_store import EvidenceError, EvidenceKeys, LocalEvidenceStore
+        from gabriel.identity.service import AccessDenied, IdentityUnavailable, migrate, provision_organization
+
+        ROOT=Path('/state')
+        STATE=ROOT/'bootstrap.json'
+        WORK=ROOT/'prepared.json'
+        CUTS={'empty':0,'ciphertext_prefix':4096,'missing_tag':8204}
+        MODES=tuple(CUTS)
+        LABEL='Generated interruption diagnosis'
+        os.umask(0o077)
+
+        def save(path,obj):
+            with path.open('x') as f:
+                json.dump(obj,f);f.flush();os.fsync(f.fileno())
+
+        def bootstrap():
+            assert os.geteuid()==10001 and not Path('/run/secrets/app_dsn').exists()
+            owner=read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE'])
+            migrate(owner)
+            tenants=[]
+            for i in range(2):
+                password=secrets.token_urlsafe(32)
+                org,_=provision_organization(owner,f'Generated interruption tenant {i}','owner',password)
+                tenants.append({'org':str(org),'password':password})
+            save(STATE,{'tenants':tenants,'key_id':'k_'+uuid4().hex,'key':secrets.token_hex(32)})
+            (ROOT/'objects').mkdir(mode=0o700)
+            print(json.dumps({'provisioned_generated_organizations':2}),flush=True)
+
+        def runtime(store_cls=LocalEvidenceStore,service_cls=CaseService):
+            assert os.geteuid()==10001 and not Path('/run/secrets/owner_dsn').exists()
+            app=read_secret(os.environ['GABRIEL_IDENTITY_DSN_FILE'])
+            state=json.loads(STATE.read_text())
+            c=service_cls(app,store_cls(ROOT/'objects',EvidenceKeys(state['key_id'],{state['key_id']:bytes.fromhex(state['key'])},1)))
+            tokens=[c.login(UUID(t['org']),'owner',t['password']).token for t in state['tenants']]
+            return c,tokens
+
+        def val(mode):
+            prefix=f'Generated interruption {mode} '
+            return prefix+'X'*(8192-len(prefix))
+
+        def files():
+            return {f.name:sha256(f.read_bytes()).hexdigest() for f in (ROOT/'objects').glob('*.gbe')}
+
+        def denied(call,code=None):
+            try: call()
+            except AccessDenied as e:
+                if code is not None: assert str(e)==code
+                return
+            raise AssertionError('operation incorrectly admitted')
+
+        def prepare():
+            c,tokens=runtime()
+            base=[]
+            for i,token in enumerate(tokens):
+                case=c.create_case(token,f'Generated baseline {i}')['id']
+                item=c.acquire(token,case,uuid4(),val(f'baseline-{i}'),LABEL,approved=True)
+                assert c.read_evidence(token,item['id']).reveal()==val(f'baseline-{i}').encode()
+                base.append({'case':str(case),'id':str(item['id'])})
+            targets={m:{'case':str(c.create_case(tokens[0],f'Generated {m}')['id']),'ingestion':str(uuid4())} for m in MODES}
+            assert len(files())==2
+            save(WORK,{'base':base,'targets':targets,'files':files()})
+            print(json.dumps(dict(stage='prepared',objects=2,target_cases=3)),flush=True)
+
+        def paused_write(mode):
+            w=json.loads(WORK.read_text())
+            target=w['targets'][mode]
+            real_fdopen=os.fdopen
+            class PartialStore(LocalEvidenceStore):
+                def write(self,row,content,aad):
+                    name=self._name(row['object_id'])
+                    expected=(self.root/name).resolve()
+                    class PartialStream:
+                        def __init__(self,stream): self.stream=stream
+                        def __enter__(self): self.stream.__enter__(); return self
+                        def __exit__(self,*args): return self.stream.__exit__(*args)
+                        def write(self,sealed):
+                            # Execute real write to the actual exclusive object FD up to the selected boundary.
+                            assert type(sealed) is bytes and len(sealed)==8220
+                            n=CUTS[mode]
+                            assert self.stream.write(sealed[:n])==n
+                            self.stream.flush();os.fsync(self.stream.fileno())
+                            assert expected.stat().st_size==n
+                            assert expected.read_bytes()==sealed[:n]
+                            save(ROOT/('ready-'+mode),{'name':name,'bytes':n,'sha256':sha256(sealed[:n]).hexdigest()})
+                            end=time.monotonic()+120
+                            while time.monotonic()<end: time.sleep(.1)
+                            raise AssertionError('host did not terminate paused real write')
+                    def fdopen(fd,*args,**kwargs):
+                        actual=Path(os.readlink(f'/proc/self/fd/{fd}'))
+                        stream=real_fdopen(fd,*args,**kwargs)
+                        if args==('wb',) and actual==expected:
+                            return PartialStream(stream)
+                        return stream
+                    with patch.object(os,'fdopen',fdopen):
+                        super().write(row,content,aad)
+            c,tokens=runtime(PartialStore)
+            c.acquire(tokens[0],UUID(target['case']),UUID(target['ingestion']),val(mode),LABEL,approved=True)
+            raise AssertionError('partial writer unexpectedly returned success')
+
+        def check_baseline(c,tokens,w):
+            for i,b in enumerate(w['base']):
+                assert c.read_evidence(tokens[i],UUID(b['id'])).reveal()==val(f'baseline-{i}').encode()
+                assert c.verify_case(tokens[i],UUID(b['case']))['complete']
+            current=files()
+            assert all(current[k]==v for k,v in w['files'].items())
+
+        def evidence_denied(call,code):
+            try: call()
+            except EvidenceError as exc:
+                assert str(exc)==code, 'unexpected public evidence error'
+                return
+            raise AssertionError('invalid evidence unexpectedly accepted')
+
+        def unchanged_partial(mode,marker):
+            p=ROOT/'objects'/marker['name']
+            assert p.is_file() and not p.is_symlink()
+            raw=p.read_bytes()
+            assert len(raw)==CUTS[mode] and sha256(raw).hexdigest()==marker['sha256']
+            assert val(mode).encode() not in raw
+
+        def check_fault(mode):
+            c,tokens=runtime()
+            w=json.loads(WORK.read_text());target=w['targets'][mode]
+            case=UUID(target['case']);ingestion=UUID(target['ingestion'])
+            marker=json.loads((ROOT/('ready-'+mode)).read_text())
+            unchanged_partial(mode,marker)
+            index=MODES.index(mode)
+            before=files()
+            assert len(before)==2+2*index+1
+            if index:
+                prior=json.loads((ROOT/('checked-'+MODES[index-1])).read_text())['files']
+                assert all(before[k]==v for k,v in prior.items())
+            rows=c.get_case(tokens[0],case)['evidence']
+            assert len(rows)==1 and rows[0]['ingestion_id']==ingestion and rows[0]['state']=='pending'
+            eid=rows[0]['id']
+            events=c.custody(tokens[0],eid)
+            assert [e['event'] for e in events]==['acquisition_intent']
+            assert not c.verify_case(tokens[0],case)['complete']
+            evidence_denied(lambda:c.read_evidence(tokens[0],eid),'evidence_not_ready')
+            evidence_denied(lambda:c.prepare_export(tokens[0],eid),'evidence_not_ready')
+            denied(lambda:c.get_case(tokens[1],case))
+            denied(lambda:c.read_evidence(tokens[1],eid))
+            denied(lambda:c.acquire(tokens[1],case,ingestion,val(mode),LABEL,approved=True))
+            denied(lambda:c.acquire(tokens[0],case,ingestion,val(mode)+'different',LABEL,approved=True),'evidence_intake_conflict')
+            # One explicit same-intake retransmission; no automatic retry, overwrite or removal.
+            evidence_denied(lambda:c.acquire(tokens[0],case,ingestion,val(mode),LABEL,approved=True),'evidence_object_write_failed')
+            rows=c.get_case(tokens[0],case)['evidence']
+            assert len(rows)==1 and rows[0]['id']==eid and rows[0]['state']=='quarantined'
+            assert rows[0]['failure_code']=='evidence_object_write_failed'
+            assert [e['event'] for e in c.custody(tokens[0],eid)]==['acquisition_intent','quarantined']
+            assert files()==before
+            unchanged_partial(mode,marker)
+            evidence_denied(lambda:c.read_evidence(tokens[0],eid),'evidence_not_ready')
+            evidence_denied(lambda:c.prepare_export(tokens[0],eid),'evidence_not_ready')
+            # Deliberately new authorized intake, independently recorded; original remains quarantined.
+            fresh_ingestion=uuid4()
+            new=c.acquire(tokens[0],case,fresh_ingestion,val(mode),LABEL,approved=True)
+            new_id=new['id']
+            assert new_id!=eid and new['state']=='ready'
+            replay=c.acquire(tokens[0],case,fresh_ingestion,val(mode),LABEL,approved=True)
+            assert replay['id']==new_id and replay['state']=='ready'
+            assert c.read_evidence(tokens[0],new_id).reveal()==val(mode).encode()
+            assert [e['event'] for e in c.custody(tokens[0],new_id)].count('acquired')==1
+            assert not c.verify_case(tokens[0],case)['complete']
+            evidence_denied(lambda:c.close_case(tokens[0],case),'case_evidence_integrity_failed')
+            assert len(c.get_case(tokens[0],case)['evidence'])==2
+            check_baseline(c,tokens,w)
+            after=files()
+            assert len(after)==len(before)+1 and all(after[k]==v for k,v in before.items())
+            unchanged_partial(mode,marker)
+            save(ROOT/('checked-'+mode),{'id':str(eid),'new_id':str(new_id),'case':str(case),'files':after})
+            print(json.dumps(dict(stage='checked_partial',mode=mode,partial_bytes=CUTS[mode],pending_intent=True,
+                denied_content_export=4,cross_tenant_denials=3,conflicting_intake_denied=True,
+                identical_retransmission_quarantined=True,original_partial_bytes_preserved=True,
+                original_acquired_events=0,new_intake_acquired_events=1,new_intake_deduplicated=True,
+                closure_blocked=True,objects=len(after))),flush=True)
+
+        def readback():
+            c,tokens=runtime()
+            w=json.loads(WORK.read_text())
+            check_baseline(c,tokens,w)
+            denials=0
+            for i,b in enumerate(w['base']):
+                denied(lambda:c.get_case(tokens[1-i],UUID(b['case'])))
+                denied(lambda:c.read_evidence(tokens[1-i],UUID(b['id'])))
+                denials+=2
+            ids=set()
+            for mode in MODES:
+                row=json.loads((ROOT/('checked-'+mode)).read_text())
+                eid=UUID(row['id']);new_id=UUID(row['new_id']);case=UUID(row['case'])
+                assert eid!=new_id and eid not in ids and new_id not in ids
+                ids.update((eid,new_id))
+                items=c.get_case(tokens[0],case)['evidence']
+                assert {x['id']:x['state'] for x in items}=={eid:'quarantined',new_id:'ready'}
+                assert [e['event'] for e in c.custody(tokens[0],eid)]==['acquisition_intent','quarantined']
+                evidence_denied(lambda:c.read_evidence(tokens[0],eid),'evidence_not_ready')
+                evidence_denied(lambda:c.prepare_export(tokens[0],eid),'evidence_not_ready')
+                assert c.read_evidence(tokens[0],new_id).reveal()==val(mode).encode()
+                assert [e['event'] for e in c.custody(tokens[0],new_id)].count('acquired')==1
+                assert not c.verify_case(tokens[0],case)['complete']
+                evidence_denied(lambda:c.close_case(tokens[0],case),'case_evidence_integrity_failed')
+                unchanged_partial(mode,json.loads((ROOT/('ready-'+mode)).read_text()))
+                denied(lambda:c.get_case(tokens[1],case))
+                denied(lambda:c.read_evidence(tokens[1],eid))
+                denied(lambda:c.read_evidence(tokens[1],new_id))
+                denials+=3
+            last=json.loads((ROOT/('checked-'+MODES[-1])).read_text())
+            assert files()==last['files'] and len(files())==8
+            print(json.dumps(dict(stage='fresh_runtime_after_database_restart',objects=8,ready_objects=5,quarantined_objects=3,
+                complete_cases=2,incomplete_cases=3,verified_original_partial_bytes=3,duplicate_acquisitions=0,
+                denied_content_export=6,closure_denials=3,cross_tenant_denials=denials)),flush=True)
+
+        if __name__=='__main__':
+            assert __debug__
+            try:
+                phase=sys.argv[1]
+                if phase.startswith('worker-'): paused_write(phase[7:])
+                elif phase.startswith('check-'): check_fault(phase[6:])
+                else: {'bootstrap':bootstrap,'prepare':prepare,'readback':readback}[phase]()
+            except Exception as exc:
+                import traceback
+                print('FAIL:',type(exc).__name__,[(Path(f.filename).name,f.lineno,f.name) for f in traceback.extract_tb(exc.__traceback__)],file=sys.stderr)
+                raise SystemExit(1) from None
+        PYCODE
+        chmod 444 "$work/probe.py"
+        "${compose[@]}" up -d --wait --no-build identity-db
+        db="$("${compose[@]}" ps -q identity-db)"
+        printf "PostgreSQL image ID: "; docker inspect "$db" --format '{{.Image}}' | tee "$work/db-image.txt"
+        "${compose[@]}" exec -T identity-db postgres --version | tee "$work/db-version.txt"
+        printf "Pre-load free KiB: "; df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}' | tee "$work/disk-before.txt"
+        execute() {
+          local role="$1" phase="$2" name="$project-$2" status=0
+          "${compose[@]}" --profile operator run --no-deps --pull never -T --name "$name" \
+            -v "$work/state:/state" -v "$work/probe.py:/probe.py:ro" \
+            --entrypoint python "$role" -c 'exec(compile(open("/probe.py").read(),"/probe.py","exec"))' "$phase" > "$work/$phase.log" 2>&1 || status=$?
+          if test "$status" -ne 0; then
+            printf "Generated %s failed (status %s)\n" "$phase" "$status"
+            grep -E '^FAIL:|^\{"stage"' "$work/$phase.log" || true
+            exit "$status"
+          fi
+          test "$(docker inspect "$name" --format '{{.Image}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}}')" = "$IMAGE 10001:10001 true"
+          grep -E '^\{"(provisioned_generated_organizations|stage)"' "$work/$phase.log"
+        }
+        execute identity-admin bootstrap
+        execute identity prepare
+        # All operations target only this newly created internal compose project.
+        net="${project}_identity"
+        test "$(docker network inspect "$net" --format '{{index .Labels "com.docker.compose.project"}} {{.Internal}}')" = "$project true"
+        for mode in empty ciphertext_prefix missing_tag; do
+          worker="$project-worker-$mode"
+          "${compose[@]}" --profile operator run --no-deps --pull never -T -d --name "$worker" \
+            -v "$work/state:/state" -v "$work/probe.py:/probe.py:ro" \
+            --entrypoint python identity -c 'exec(compile(open("/probe.py").read(),"/probe.py","exec"))' "worker-$mode" >/dev/null
+          test "$(docker inspect "$worker" --format '{{.Image}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{index .Config.Labels "com.docker.compose.project"}}')" = "$IMAGE 10001:10001 true $project"
+          for n in $(seq 1 240); do
+            if sudo test -f "$work/state/ready-$mode"; then break; fi
+            if test "$(docker inspect "$worker" --format '{{.State.Running}}')" != true; then
+              docker logs "$worker" > "$work/worker-$mode.log" 2>&1 || true
+              grep -E '^FAIL:|^\{"stage"' "$work/worker-$mode.log" || true
+              exit 1
+            fi
+            sleep .25
+          done
+          sudo test -f "$work/state/ready-$mode"
+          test "$(docker inspect "$worker" --format '{{len .NetworkSettings.Networks}}')" = 1
+          test "$(docker inspect "$worker" --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')" = "$net"
+          docker kill --signal KILL "$worker" >/dev/null
+          test "$(timeout 30 docker wait "$worker")" = 137
+          test "$(docker inspect "$worker" --format '{{.State.OOMKilled}} {{.State.ExitCode}}')" = "false 137"
+          case "$mode" in empty) bytes=0;; ciphertext_prefix) bytes=4096;; missing_tag) bytes=8204;; *) exit 1;; esac
+          printf '{"stage":"physical_partial_write_kill","mode":"%s","partial_bytes":%s,"worker_exit":137,"oom_killed":false}\n' "$mode" "$bytes" | tee -a "$work/host-events.log"
+          execute identity "check-$mode"
+        done
+        restart_start="$(date +%s.%N)"
+        "${compose[@]}" restart identity-db
+        "${compose[@]}" up -d --wait --no-build identity-db
+        test "$("${compose[@]}" ps -q identity-db)" = "$db"
+        restart_end="$(date +%s.%N)"
+        printf '%s\n%s\n' "$restart_start" "$restart_end" > "$work/restart-timing.txt"
+        execute identity readback
+        printf "Post-load free KiB: "; df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}' | tee "$work/disk-after.txt"
+        test -z "$(git status --porcelain)"
+        mkdir -p "$RUNNER_TEMP/capacity-receipt"
+        export WORK="$work" EXPORT_ID='${{ matrix.candidate }}' EXPORT_DIGEST='${{ matrix.checksum }}'
+        python3 - <<'RECEIPT'
+        import json,os,re
+        from pathlib import Path
+        work=Path(os.environ['WORK'])
+        def rows(phase,prefix):
+            return [json.loads(l) for l in (work/(phase+'.log')).read_text().splitlines() if l.startswith(prefix)]
+        assert rows('bootstrap','{"provisioned_generated_organizations"')==[{'provisioned_generated_organizations':2}]
+        assert rows('prepare','{"stage"')==[dict(stage='prepared',objects=2,target_cases=3)]
+        cuts={'empty':0,'ciphertext_prefix':4096,'missing_tag':8204}
+        events=rows('host-events','{"stage"')
+        assert len(events)==3
+        checks=[]
+        for i,(m,cut) in enumerate(cuts.items()):
+            assert events[i]==dict(stage='physical_partial_write_kill',mode=m,partial_bytes=cut,worker_exit=137,oom_killed=False)
+            expected=dict(stage='checked_partial',mode=m,partial_bytes=cut,pending_intent=True,denied_content_export=4,cross_tenant_denials=3,
+                conflicting_intake_denied=True,identical_retransmission_quarantined=True,original_partial_bytes_preserved=True,
+                original_acquired_events=0,new_intake_acquired_events=1,new_intake_deduplicated=True,
+                closure_blocked=True,objects=4+2*i)
+            actual=rows('check-'+m,'{"stage"')
+            assert actual==[expected]
+            checks.append(actual[0])
+        restart=rows('readback','{"stage"')
+        assert restart==[dict(stage='fresh_runtime_after_database_restart',objects=8,ready_objects=5,quarantined_objects=3,
+            complete_cases=2,incomplete_cases=3,verified_original_partial_bytes=3,duplicate_acquisitions=0,
+            denied_content_export=6,closure_denials=3,cross_tenant_denials=13)]
+        db=(work/'db-image.txt').read_text().strip()
+        assert re.fullmatch(r'sha256:[a-f0-9]{64}',db)
+        report={k:os.environ[k] for k in ('SOURCE','SOURCE_TREE','REVIEW_PIN','ARCH','IMAGE','EXPORT_ID','EXPORT_DIGEST')}
+        report.update(events=events,checks=checks,restart=restart[0],db_image=db,status='PASS',
+            same_ingestion_partial_recovery_supported=False,original_failure_root_cause_proven=False,production_limits_approved=False)
+        (Path(os.environ['RUNNER_TEMP'])/'capacity-receipt'/'summary.json').write_text(json.dumps(report,indent=2)+'\n')
+        RECEIPT
+    - name: Retain only generated partial-write quarantine summary
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: r1-218-partial-write-${{ matrix.arch }}
+        path: ${{ runner.temp }}/capacity-receipt/summary.json
+        if-no-files-found: error
+        retention-days: 14
+'on':
+  push:
+    branches:
+    - qa/frozen-upgrade-fa74281
+    paths:
+    - .github/workflows/gabriel-218-partial-write.yml
