@@ -55,6 +55,10 @@ def test_file_identify_flags_declared_mismatch():
     assert jsonl['identified_type'] == 'jsonl' and jsonl['type_mismatch'] is False
     pretty = identify(b'{\n  "a": 1\n}\n', 'json')
     assert pretty['identified_type'] == 'json' and pretty['type_mismatch'] is False
+    oversized = identify(('{"n":' + ('1' * 5000) + '}').encode())
+    assert oversized['identified_type'] in {'json', 'text'}
+    nested = identify((b'[' * 2000) + (b']' * 2000))
+    assert nested['identified_type'] in {'json', 'text'}
 
 
 def test_screen_redacts_pii_and_keeps_secret_filter():

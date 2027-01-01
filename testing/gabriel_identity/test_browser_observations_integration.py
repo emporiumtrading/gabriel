@@ -177,6 +177,7 @@ def test_receipt_failure_keeps_real_evidence_reconcilable_after_peer_revocation(
     browser.revoke_browser_lease(tenant.token,grant.id)
     receipt = browser.reconcile_browser_observation(tenant.token,observation['id'])
     assert receipt['mode']=='engineer_reconciled'
+    assert receipt['injection_suspected'] is False and receipt['grants_tools'] is False
     assert browser.read_evidence(tenant.token,receipt['evidence_id']).reveal()==CONTENT.encode()
     assert browser.reconcile_browser_observation(tenant.token,observation['id'])==receipt
     assert rows(tenant,'investigation_tasks')[0]['used_steps']==1

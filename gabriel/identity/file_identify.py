@@ -27,7 +27,7 @@ def _text_kind(text):
     try:
         json.loads(text)
         return 'json'
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, ValueError, RecursionError):
         pass
     lines = [line for line in text.splitlines() if line.strip()]
     if len(lines) >= 2:
@@ -35,7 +35,7 @@ def _text_kind(text):
             for line in lines:
                 json.loads(line)
             return 'jsonl'
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError, RecursionError):
             pass
     if stripped.startswith('{') or stripped.startswith('['):
         return 'json'

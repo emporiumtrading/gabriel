@@ -117,6 +117,16 @@ class BrowserObservationService(BrowserSessionService):
             analyst_review_required=injection['analyst_review_required'],
             grants_tools=False,widens_scope=False)
 
+    def _stored_review(self,human_token,receipt):
+        from gabriel.identity.injection_detect import detect
+        from gabriel.identity.service import InvalidIdentityInput
+        try:
+            text = self.read_evidence(human_token,receipt['evidence_id']).reveal().decode('utf-8')
+            injection = detect(text)
+        except (AccessDenied, InvalidIdentityInput, UnicodeError, ValueError, KeyError):
+            injection = dict(suspected=False,signals=[],analyst_review_required=False)
+        return self._review_flags(receipt,injection)
+
     def observe_browser(self,human_token,peer_token,payload):
         payload,data,observed,request_digest,injection = envelope(payload)
         with connection(self._dsn) as conn:
@@ -173,10 +183,15 @@ class BrowserObservationService(BrowserSessionService):
                 raise AccessDenied('browser_observation_reconcile_denied')
             if row['state']=='captured':
                 _audit(conn,'browser.observation_reconcile_replayed',p,row['id'])
-                return self._receipt(conn,p,row)
-            artifact = self._captured_artifact(conn,p,row,lease)
-            data = self._verify(conn,artifact,ready=False)
-            evidence_id = artifact['id']
+                receipt = self._receipt(conn,p,row)
+                replay = True
+            else:
+                replay = False
+                artifact = self._captured_artifact(conn,p,row,lease)
+                data = self._verify(conn,artifact,ready=False)
+                evidence_id = artifact['id']
+        if replay:
+            return self._stored_review(human_token,receipt)
         self._finish_acquisition(human_token,evidence_id,data)
         with connection(self._dsn) as conn:
             p = self._human(conn,human_token,write=True)
@@ -186,9 +201,11 @@ class BrowserObservationService(BrowserSessionService):
             if p.role not in {'owner','admin'} and p.user_id!=lease['issued_by']:
                 raise AccessDenied('browser_observation_reconcile_denied')
             if row['state']=='captured':
-                return self._receipt(conn,p,row)
-            return self._complete_observation(conn,p,row,lease,'engineer_reconciled',
-                lambda:self._principal(conn,human_token,lock=True))
+                receipt = self._receipt(conn,p,row)
+            else:
+                receipt = self._complete_observation(conn,p,row,lease,'engineer_reconciled',
+                    lambda:self._principal(conn,human_token,lock=True))
+        return self._stored_review(human_token,receipt)
 
     def get_browser_observation(self,human_token,observation_id):
         with connection(self._dsn) as conn:
