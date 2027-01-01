@@ -77,6 +77,8 @@ def import_intel_export(raw):
         return dict(adapter='offline-intel-export-v1', records=len(objects),
                     live_lookup=False, source_verified=False)
     events = doc.get('Event') if type(doc) is dict else None
+    if type(events) is dict:
+        events = [events]
     if type(events) is not list or not 1 <= len(events) <= 64:
         raise ValueError('intel_export_required')
     attributes = 0

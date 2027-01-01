@@ -70,8 +70,10 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     assert automatic['admitted'] is False and automatic['writes_memory'] is False
     reviewed = admit_memory_candidate(dict(source='analyst', analyst_reviewed=True))
     assert reviewed['proposal_allowed'] is True and reviewed['writes_memory'] is False
-    intel = import_intel_export('{"Event":[{"Attribute":[{"type":"domain"}]}]}')
+    intel = import_intel_export('{"Event":{"Attribute":[{"type":"domain"}]}}')
     assert intel['live_lookup'] is False and intel['records'] == 1
+    listed = import_intel_export('{"Event":[{"Attribute":[{"type":"domain"}]}]}')
+    assert listed['records'] == 1
     camel = admit_mcp_or_skill(dict(
         name='writeFile', readOnlyHint=True, description='store notes'))
     assert camel['admitted'] is False
