@@ -10,7 +10,7 @@ on:
       - '.github/workflows/gabriel-security.yml'
   pull_request:
     paths: ['tooling/scripts/gabriel_report_archive.py', 'gabriel/**', 'compose.gabriel-installation.yml', 'tooling/scripts/gabriel_install.py',
-      'tooling/scripts/gabriel_toolbus_prepare.py', '.github/workflows/gabriel-security.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md',
+      'tooling/scripts/gabriel_toolbus_prepare.py', 'tooling/scripts/gabriel_alpine_pins.py', '.github/workflows/gabriel-security.yml', 'docs/readmes/GABRIEL_APPLE_SILICON_PILOT.md', 'docs/readmes/GABRIEL_COMPLETION_REGISTER.md', 'docs/readmes/GABRIEL_SPECIALIST_SKILL_EXPANSION.md',
       'docs/readmes/GABRIEL_REQUIREMENT_STATUS.md']
   workflow_dispatch:
 permissions:
@@ -19,6 +19,44 @@ concurrency:
   group: gabriel-security-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  source-secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Pull the pinned Gitleaks scanner before any image build
+        run: |
+          mkdir -p "$RUNNER_TEMP/gabriel-source-secrets"
+          scanner='ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'
+          printf '%s\n' "$scanner" > "$RUNNER_TEMP/gabriel-source-secrets/scanner.txt"
+          docker image inspect "$scanner" >/dev/null 2>&1 || docker pull "$scanner"
+      - name: Scan defensive source for secrets with fully redacted output
+        run: |
+          scanner=$(cat "$RUNNER_TEMP/gabriel-source-secrets/scanner.txt")
+          test -n "$scanner"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 512m --cpus 1 --user "$(id -u):$(id -g)" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=64m,mode=1777 -v "$GITHUB_WORKSPACE/gabriel:/source:ro" \
+            -v "$RUNNER_TEMP/gabriel-source-secrets:/reports" "$scanner" dir /source \
+            --redact=100 --report-format json --report-path /reports/secrets.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gabriel-source-secrets
+          path: ${{ runner.temp }}/gabriel-source-secrets
+          if-no-files-found: error
+          retention-days: 14
+  alpine-pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Match reviewed Alpine pins to the Dockerfiles
+        run: python3 tooling/scripts/gabriel_alpine_pins.py
   core-image:
     strategy:
       fail-fast: false
@@ -48,8 +86,7 @@ jobs:
         run: |
           for tool in \
             anchore/syft@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a \
-            anchore/grype@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea \
-            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f; do
+            anchore/grype@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea; do
             printf '%s\n' "$tool" >> "$RUNNER_TEMP/gabriel-security/scanners.txt"
             docker image inspect "$tool" >/dev/null 2>&1 || docker pull "$tool"
           done
@@ -83,16 +120,6 @@ jobs:
             ($versions | length) == 2 and
             all($versions[]; (split("-r")[0] | split(".") | map(tonumber)) >= [3, 5, 10])
           ' "$RUNNER_TEMP/gabriel-security/sbom.json"
-      - name: Scan defensive source for secrets with fully redacted output
-        if: success() || failure()
-        run: |
-          scanner=$(sed -n '3p' "$RUNNER_TEMP/gabriel-security/scanners.txt")
-          test -n "$scanner"
-          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-            --pids-limit 128 --memory 512m --cpus 1 --user "$(id -u):$(id -g)" \
-            --tmpfs /tmp:rw,nosuid,nodev,size=64m,mode=1777 -v "$GITHUB_WORKSPACE/gabriel:/source:ro" \
-            -v "$RUNNER_TEMP/gabriel-security:/reports" "$scanner" dir /source \
-            --redact=100 --report-format json --report-path /reports/secrets.json
       - name: Remove the transport archive and retain digests
         if: always()
         run: |
