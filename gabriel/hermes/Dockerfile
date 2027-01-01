@@ -7,6 +7,9 @@ RUN /opt/hermes/.venv/bin/python /prepare-runtime.py
 FROM python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e AS sqlite-build
 ARG SQLITE_AUTOCONF_VERSION=3540100
 ARG SQLITE_SHA3_256=b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4
+# Alpine 3.54.1-r2 backports these FTS5 fixes onto the October 3.54.1 amalgamation.
+COPY gabriel/hermes/sqlite-patches/CVE-2026-154740.patch /tmp/CVE-2026-154740.patch
+COPY gabriel/hermes/sqlite-patches/CVE-2026-154739.patch /tmp/CVE-2026-154739.patch
 RUN apk add --no-cache \
         libgcc=15.2.0-r5 jansson=2.15.0-r0 libstdc++=15.2.0-r5 zstd-libs=1.6.0-r1 \
         binutils=2.45.1-r1 libmagic=5.47-r2 file=5.47-r2 libgcc-static=15.2.0-r5 \
@@ -19,8 +22,14 @@ RUN apk add --no-cache \
     && curl --fail --location --proto '=https' --tlsv1.2 \
         "https://sqlite.org/2026/sqlite-autoconf-${SQLITE_AUTOCONF_VERSION}.tar.gz" -o /tmp/sqlite.tar.gz \
     && python -c "import hashlib,pathlib; p=pathlib.Path('/tmp/sqlite.tar.gz'); assert hashlib.sha3_256(p.read_bytes()).hexdigest()=='${SQLITE_SHA3_256}'" \
+    && python -c "import hashlib,pathlib; assert hashlib.sha3_256(pathlib.Path('/tmp/CVE-2026-154740.patch').read_bytes()).hexdigest()=='a5e70713f3a37a75d7e89a42d1b31e870b9141f7f6dcdf54c30d57b4193283fd'" \
+    && python -c "import hashlib,pathlib; assert hashlib.sha3_256(pathlib.Path('/tmp/CVE-2026-154739.patch').read_bytes()).hexdigest()=='f24ed81388b1caa6497e96dbaf0af35956bf684e8dc84166338dd8ba505d039b'" \
     && tar -xzf /tmp/sqlite.tar.gz -C /tmp \
     && cd "/tmp/sqlite-autoconf-${SQLITE_AUTOCONF_VERSION}" \
+    && patch -p1 < /tmp/CVE-2026-154740.patch \
+    && patch -p1 < /tmp/CVE-2026-154739.patch \
+    && grep -F "iVal<2 || i>n" sqlite3.c \
+    && grep -F "0xFFFF - FTS5_DATA_PADDING" sqlite3.c \
     && CFLAGS='-O2 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_PREUPDATE_HOOK -DSQLITE_ENABLE_SESSION -DSQLITE_SECURE_DELETE' \
         ./configure --prefix=/opt/sqlite-fixed --disable-static \
     && make -j"$(nproc)" \
@@ -28,9 +37,9 @@ RUN apk add --no-cache \
 
 FROM python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 HOME=/tmp HERMES_HOME=/tmp HERMES_DISABLE_LAZY_INSTALLS=1
-# sqlite-libs is upgraded to the reviewed fixed revision, then its packaged
-# library is replaced with the verified 3.54.1 build. Alpine publishes BusyBox
-# revisions to x86_64 and aarch64 at different times.
+# sqlite-libs is upgraded to the reviewed 3.54.1-r2 revision, then its packaged
+# library is replaced with the verified 3.54.1 build that includes the same FTS5
+# backports. Alpine publishes BusyBox revisions to x86_64 and aarch64 at different times.
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
@@ -53,6 +62,7 @@ RUN python -m venv /opt/hermes/.venv \
     && /opt/hermes/.venv/bin/pip install --no-cache-dir --no-deps --no-compile -r /opt/gabriel-hermes/requirements.lock \
     && /opt/hermes/.venv/bin/pip check \
     && /opt/hermes/.venv/bin/python -c "import sqlite3; assert sqlite3.sqlite_version == '3.54.1'" \
+    && /opt/hermes/.venv/bin/python -c "import sqlite3; db=sqlite3.connect(':memory:'); db.execute(\"CREATE VIRTUAL TABLE ft USING fts5(body)\"); db.execute(\"INSERT INTO ft(ft, rank) VALUES('pgsz', 65536)\"); db.execute(\"INSERT INTO ft(rowid, body) VALUES(1, replace(hex(zeroblob(200000)), '00', 'a '))\"); assert db.execute(\"SELECT rowid FROM ft('a')\").fetchall()==[(1,)]; db.execute(\"INSERT INTO ft(ft) VALUES('integrity-check')\")" \
     && test ! -e /usr/lib/libsqlite3.so.3.53.4 \
     && apk list -I sqlite-libs | grep -F "sqlite-libs-3.54.1-r2" \
     && ! command -v sqlite3
