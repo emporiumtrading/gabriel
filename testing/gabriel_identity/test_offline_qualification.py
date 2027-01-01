@@ -3,9 +3,6 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("numpy")
-pytest.importorskip("testing.gabriel_browser.clearance_gate")
-
 from testing.gabriel_browser.clearance_gate import withhold_clearance
 from testing.gabriel_browser.local_encoder import encode, vector
 from testing.gabriel_browser.blind_exam import CHARTERS, validate
@@ -16,7 +13,7 @@ from testing.gabriel_browser.retired_corpus import (
 from testing.gabriel_browser.focus_report import DIRECTORY
 
 if not (Path(__file__).resolve().parents[1] / "gabriel_browser/exams/independent").is_dir():
-    pytest.skip("Classroom corpus is not packaged in this test image", allow_module_level=True)
+    raise RuntimeError("Classroom corpus is missing from the test image")
 
 
 def test_local_encoder_is_deterministic_and_normalized():
