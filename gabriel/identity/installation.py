@@ -113,6 +113,8 @@ def initialize(payload):
 
 
 def open_workbench(payload):
+    from gabriel.identity.routing_model import require_production
+    require_production()
     if set(payload) not in ({'password','port'},{'password','port','username'}) or type(payload['port']) is not int or not 1024<=payload['port']<=65535:
         raise ValueError('invalid_open_request')
     receipt=read_document(ROOT/'installation.json',private=True)
@@ -161,6 +163,8 @@ def check_oidc(payload):
 
 
 def health():
+    from gabriel.identity.routing_model import require_production
+    require_production()
     directory=active()
     config=read_document(directory/'workbench.json',private=True)
     from urllib.parse import urlsplit

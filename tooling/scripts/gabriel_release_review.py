@@ -80,6 +80,40 @@ def requirements(read, files):
     return ledger
 
 
+# COPY accepts permission and ownership flags before the source operands. Those
+# flags are not local inputs; treating `--chmod=0644` as a path fails the review.
+COPY_VALUE_FLAGS = {'--from', '--chown', '--chmod', '--exclude'}
+COPY_SWITCH_FLAGS = {'--link', '--parents', '--keep-git-dir'}
+
+
+def copy_operands(parts):
+    """Split COPY flags from source operands. The last operand is the destination."""
+    flags = {}
+    operands = []
+    index = 0
+    while index < len(parts):
+        token = parts[index]
+        if token.startswith('--'):
+            if '=' in token:
+                name, value = token.split('=', 1)
+                require(name in COPY_VALUE_FLAGS and value, 'unreviewed COPY flag')
+                flags[name] = value
+                index += 1
+                continue
+            if token in COPY_SWITCH_FLAGS:
+                flags[token] = True
+                index += 1
+                continue
+            require(token in COPY_VALUE_FLAGS and index + 1 < len(parts), 'unreviewed COPY flag')
+            flags[token] = parts[index + 1]
+            index += 2
+            continue
+        operands.append(token)
+        index += 1
+    require(len(operands) >= 2, 'missing COPY input')
+    return flags, operands[:-1]
+
+
 def stage_inputs(path, text, files):
     """Support only the literal stage and COPY forms present in the reviewed Dockerfiles."""
     seen = set()
@@ -106,10 +140,10 @@ def stage_inputs(path, text, files):
         if command != 'COPY':
             continue
         parts = shlex.split(rest[0])
-        inputs = parts[:-1]
+        flags, inputs = copy_operands(parts)
         require(inputs, 'missing COPY input')
-        if inputs[0].startswith('--from='):
-            origin = inputs[0].split('=', 1)[1]
+        origin = flags.get('--from')
+        if origin is not None:
             require(origin in STAGES[path] and origin in seen and origin != stage, 'unreviewed COPY stage')
             continue
         for name in inputs:
