@@ -55,7 +55,8 @@ with sync_playwright() as pw:
         raise AssertionError('re-evaluate old harness')
     path=new/fixture
     path.write_bytes(path.read_bytes().replace(b'\r\n',b'\n'))
-    subprocess.run(['git','-c','core.autocrlf=false','apply',str(Path('qa/.github/qa/survey.patch').resolve())],cwd=new,check=True)
+    patch=Path('qa/.github/qa/survey.patch').read_bytes().replace(b'\r\n',b'\n')
+    subprocess.run(['git','-c','core.autocrlf=false','apply','-'],input=patch,cwd=new,check=True)
     assert blob(path)=='296cf69f1f21e78ed94d54151828823c8b9c20fe'
     assert git(new,'diff','--name-only')==fixture
     module=load(new,'adapted')

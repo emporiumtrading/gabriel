@@ -56,5 +56,9 @@ jobs:
           set -euo pipefail
           curl --fail --location --proto '=https' --tlsv1.2 https://github.com/brave/brave-browser/releases/download/v1.97.59/brave-browser_1.97.59_amd64.deb -o brave.deb
           echo '666f817b640a3284fbb5c9b34917b78854e2acd92fa7febad704dc2b29349be5  brave.deb' | sha256sum -c -
-          sudo dpkg -i brave.deb
+          curl --fail --location --proto '=https' --tlsv1.2 https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg -o brave.gpg
+          sudo install -m 644 brave.gpg /usr/share/keyrings/brave-browser-archive-keyring.gpg
+          echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main' | sudo tee /etc/apt/sources.list.d/r1-brave.list
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/r1-brave.list" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y --no-install-recommends ./brave.deb
           python -B qa/.github/qa/survey.py "$(command -v brave-browser)"
