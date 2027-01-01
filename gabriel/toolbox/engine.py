@@ -24,6 +24,26 @@ rule credential_dump_reference {
  strings: $m="sekurlsa::logonpasswords" nocase
  condition: $m
 }
+rule certutil_download_reference {
+ strings: $c="certutil" nocase $u="urlcache" nocase
+ condition: $c and $u
+}
+rule bitsadmin_transfer_reference {
+ strings: $b="bitsadmin" nocase $t="/transfer" nocase
+ condition: $b and $t
+}
+rule scheduled_task_create_reference {
+ strings: $s="schtasks" nocase $c="/create" nocase
+ condition: $s and $c
+}
+rule rundll32_script_reference {
+ strings: $r="rundll32" nocase $j="javascript:" nocase
+ condition: $r and $j
+}
+rule wmic_process_create_reference {
+ strings: $w="wmic" nocase $p="process call create" nocase
+ condition: $w and $p
+}
 '''
 
 
@@ -47,8 +67,8 @@ def scan_artifacts(raw):
     rules=yara.compile(source=RULES,includes=False,error_on_warning=True)
     matches=rules.match(data=data,timeout=2)
     return dict(status='analyzed',engine='yara-python',version=yara.__version__,
-        matched_rule_ids=sorted(m.rule for m in matches),rules_evaluated=3,
-        rule_scope='three_behavioral_text_patterns_not_comprehensive_malware_detection',
+        matched_rule_ids=sorted(m.rule for m in matches),rules_evaluated=8,
+        rule_scope='reviewed_behavioral_text_patterns_not_comprehensive_malware_detection',
         maliciousness='unqualified',source_authenticity='unverified')
 
 

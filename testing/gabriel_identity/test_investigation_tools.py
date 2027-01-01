@@ -36,10 +36,11 @@ def logs():
 def test_yara_matches_behavior_and_does_not_claim_malware_or_clean():
     result=engine.scan_artifacts(b'generated powershell -EncodedCommand example')
     assert result['matched_rule_ids']==['powershell_encoded_command']
-    assert result['maliciousness']=='unqualified' and result['rules_evaluated']==3
+    assert result['maliciousness']=='unqualified' and result['rules_evaluated']==8
     assert engine.scan_artifacts(b'ordinary generated text')['matched_rule_ids']==[]
     assert engine.scan_artifacts(b'vssadmin delete shadows')['matched_rule_ids']==['windows_shadow_copy_deletion']
     assert engine.scan_artifacts(b'sekurlsa::logonpasswords')['matched_rule_ids']==['credential_dump_reference']
+    assert engine.scan_artifacts(b'certutil -urlcache generated')['matched_rule_ids']==['certutil_download_reference']
 
 
 @pytest.mark.parametrize('pcapng',[False,True])

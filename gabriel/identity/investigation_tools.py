@@ -59,7 +59,7 @@ CATALOG={
     'read_mcp_context':('Gabriel','MIT','Read administrator-approved fixed MCP context templates; external data remains unverified and read-only.'),
     'correlate_events':('Gabriel','MIT','Group supplied facts by entity and outcome; overlapping counts are not unique events.'),
     'assess_exposure':('Gabriel','MIT','Prioritize reachable unmitigated high/critical exposures independently of exploitation.'),
-    'scan_artifacts':('yara-python','Apache-2.0 AND BSD-3-Clause','Match three bundled behavioral text rules on source files; no match never proves clean.'),
+    'scan_artifacts':('yara-python','Apache-2.0 AND BSD-3-Clause','Match eight reviewed behavioral text rules on source files; no match never proves clean.'),
     'inspect_packets':('dpkt','BSD-3-Clause','Summarize Ethernet PCAP/PCAPNG source envelopes; packet patterns are hypotheses.'),
     'inspect_logs':('Python','PSF-2.0','Correlate normalized JSONL source logs for failure bursts and later successes.'),
     'audit_provenance':('Gabriel','MIT','Audit integrity/custody assertions from verified source-linked facts without asserting authentic origin.'),
@@ -213,8 +213,9 @@ def minimized(name,row):
     out=dict(status='analyzed',source_authenticity='unverified',attack_status='unknown')
     if name=='scan_artifacts':
         names=row['matched_rule_ids']
-        if type(names) is not list or len(names)>3 or any(n not in {'powershell_encoded_command','windows_shadow_copy_deletion','credential_dump_reference'} for n in names):raise ValueError
-        out.update(matched_rule_ids=names,rules_evaluated=3,coverage='three_text_patterns_only',maliciousness='unqualified')
+        allowed={'powershell_encoded_command','windows_shadow_copy_deletion','credential_dump_reference','certutil_download_reference','bitsadmin_transfer_reference','scheduled_task_create_reference','rundll32_script_reference','wmic_process_create_reference'}
+        if type(names) is not list or len(names)>8 or any(n not in allowed for n in names):raise ValueError
+        out.update(matched_rule_ids=names,rules_evaluated=8,coverage='reviewed_text_patterns_only',maliciousness='unqualified')
     else:
         keys=('packet_count','unique_endpoints','directed_flow_count','malformed_packets') if name=='inspect_packets' else ('record_count','unique_entities','five_failures_in_300s_groups','failure_burst_then_success_groups')
         for key in keys:

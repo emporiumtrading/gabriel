@@ -1,7 +1,8 @@
 # Upgrade catalog decisions
 
 This records adopt, pilot and watch items from the January 2027 research.
-Avoid-tier projects are not implemented.
+Avoid-tier projects are not implemented. The full coverage table is in
+[`GABRIEL_UPGRADE_COVERAGE.md`](GABRIEL_UPGRADE_COVERAGE.md).
 
 ## Adopted or implemented as Gabriel-native capabilities
 
