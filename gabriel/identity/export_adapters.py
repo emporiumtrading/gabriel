@@ -1,0 +1,61 @@
+"""Import already exported telemetry. Never query live sensors or endpoints."""
+import json
+
+MAX_LINES = 500
+MAX_BYTES = 1048576
+
+
+def _lines(raw):
+    if isinstance(raw, str):
+        raw = raw.encode('utf-8')
+    if not isinstance(raw, (bytes, bytearray)) or not 1 <= len(raw) <= MAX_BYTES:
+        raise ValueError('export_size_limit')
+    lines = bytes(raw).decode('utf-8').splitlines()
+    if not 1 <= len(lines) <= MAX_LINES:
+        raise ValueError('export_record_limit')
+    return lines
+
+
+def import_zeek_conn(raw):
+    records = []
+    for line in _lines(raw):
+        if line.startswith('#'):
+            continue
+        row = json.loads(line)
+        if type(row) is not dict or 'ts' not in row:
+            raise ValueError('zeek_conn_schema_required')
+        records.append(dict(ts=row['ts'], proto=row.get('proto'), service=row.get('service')))
+    return dict(adapter='zeek-conn-export-v1', records=len(records), live_sensor=False,
+                addresses_exported=False, source='exported_zeek_logs_only')
+
+
+def import_suricata_eve(raw):
+    alerts = 0
+    for line in _lines(raw):
+        row = json.loads(line)
+        if type(row) is not dict or 'event_type' not in row:
+            raise ValueError('suricata_eve_schema_required')
+        if row['event_type'] == 'alert':
+            alerts += 1
+    return dict(adapter='suricata-eve-export-v1', alerts=alerts, inline_prevention=False,
+                live_sensor=False, license_note='GPL-2.0 engine is not bundled; exported alerts only')
+
+
+def import_osquery(raw):
+    rows = json.loads(raw if isinstance(raw, str) else raw.decode('utf-8'))
+    if type(rows) is not list or len(rows) > MAX_LINES:
+        raise ValueError('osquery_export_required')
+    return dict(adapter='osquery-export-v1', rows=len(rows), live_queries=False,
+                approved_query_pack_results_only=True)
+
+
+def import_velociraptor(raw):
+    doc = json.loads(raw if isinstance(raw, str) else raw.decode('utf-8'))
+    if type(doc) is not dict or doc.get('format') != 'velociraptor-export-v1':
+        raise ValueError('velociraptor_export_required')
+    artifacts = doc.get('artifacts')
+    if type(artifacts) is not list or len(artifacts) > MAX_LINES:
+        raise ValueError('velociraptor_export_required')
+    return dict(adapter='velociraptor-export-v1', artifacts=len(artifacts),
+                hunts_triggered=False, collection_started=False,
+                license_note='AGPL-3.0 product is not embedded; exported collections only')
