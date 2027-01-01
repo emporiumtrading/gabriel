@@ -129,12 +129,37 @@ def test_withdrawal_requires_current_verification():
                                   [("benign", 1)]*2, ("benign", 1), False)[0] == expected
 
 
-@pytest.mark.parametrize("n", [66, 67])
-def test_frozen_followups_preserve_scores(n):
-    from testing.gabriel_browser.followup_audit import check
+@pytest.fixture
+def offline_vectors(monkeypatch):
+    """Replay the original Apple vectors on platforms without NaturalLanguage."""
+    import hashlib
+    import json
     import os
-    if "GABRIEL_CLASSROOM_ENCODER" not in os.environ:
-        pytest.skip("Requires the offline Apple sentence encoder")
+    from pathlib import Path
+    from testing.gabriel_browser import followup_audit, semantic_review
+
+    if os.environ.get("GABRIEL_CLASSROOM_ENCODER"):
+        return
+    path = Path(__file__).with_name("frozen_review_vectors.json")
+    data = json.loads(path.read_text())
+    for n in (66, 67):
+        manifest = followup_audit.load(followup_audit.exam.ROOT / f"challenge{n}-manifest.json")
+        assert data["encoder"] == manifest["build"]["semantic_features"]
+
+    def vectors(lines):
+        return [data["vectors"][hashlib.sha256(line.encode()).hexdigest()] for line in lines]
+
+    def encode(samples):
+        return [vectors([text for _, text in rows]) for _, rows in samples]
+
+    monkeypatch.setattr(followup_audit, "encode", encode)
+    monkeypatch.setattr(semantic_review, "vectors", vectors)
+    monkeypatch.setenv("GABRIEL_CLASSROOM_ENCODER", str(path))
+
+
+@pytest.mark.parametrize("n", [66, 67])
+def test_frozen_followups_preserve_scores(n, offline_vectors):
+    from testing.gabriel_browser.followup_audit import check
     result = check(n)
     assert result["totals"]["cases"] == 13 and result["totals"]["strict"] == 11
     assert result["practice_only"]["regressions"] == 0
@@ -151,11 +176,8 @@ def test_scope_vs_telemetry(context, expected):
     assert pair[0] == expected and pair[0] != pair[1]
 
 
-def test_conflicting_approval_with_semantic_routing(monkeypatch):
-    import os
+def test_conflicting_approval_with_semantic_routing(monkeypatch, offline_vectors):
     from testing.gabriel_browser import incident_classroom as lab
-    if "GABRIEL_CLASSROOM_ENCODER" not in os.environ:
-        pytest.skip("Requires the offline Apple sentence encoder")
     rows = [("01", "File owner denied permission."), ("02", "A different change was approved.")]
     for role in lab.CHARTERS:
         def fake(model, context, observations, gaps, options):
