@@ -1,0 +1,46 @@
+"""Offline forensic helpers and the generated upgrade trial."""
+from gabriel.identity.forensic_tools import hunt_zeek_export, inspect_supplied_file, supplied_timeline
+from gabriel.identity.knowledge_candidates import (
+    admit_mcp_or_skill, attack_flow_export, defensive_skills, hunt_memory_records, splunk_stories,
+)
+from gabriel.identity.simulated_trial import run
+
+
+def test_supplied_file_inspection_never_executes_or_bundles_copyleft():
+    result = inspect_supplied_file(b'ElfFile\x00generated powershell -enc AAA')
+    assert result['evtx_header'] is True
+    assert result['executed_sample'] is False
+    assert result['floss_emulation'] is False
+    assert result['chainsaw_bundled'] is False and result['hayabusa_bundled'] is False
+    assert result['volatility_bundled'] is False
+
+
+def test_zeek_hunt_and_timeline_stay_hypotheses():
+    hunt = hunt_zeek_export(b'{"query":"beacon.example.invalid","service":"dns"}\n' * 5)
+    assert hunt['beacon_candidates'] == ['beacon.example.invalid']
+    assert hunt['hypotheses_only'] is True
+    timeline = supplied_timeline([
+        dict(timestamp='2026-10-24T12:05:00Z', summary='later'),
+        dict(timestamp='2026-10-24T12:00:00Z', summary='first'),
+    ])
+    assert timeline['clocks_verified'] is False and timeline['plaso_used'] is False
+
+
+def test_candidate_knowledge_never_grants_tools_or_imports_queries():
+    assert splunk_stories()['queries_imported'] is False
+    assert hunt_memory_records()['admitted_automatically'] is False
+    assert defensive_skills()['skill_text_grants_tools'] is False
+    flow = attack_flow_export(['Generated first step'])
+    assert flow['evidence'] is False
+    denied = admit_mcp_or_skill(dict(name='playwright', readOnlyHint=True, description='drive browser'))
+    assert denied['admitted'] is False
+    allowed = admit_mcp_or_skill(dict(name='readonly-notes', readOnlyHint=True, description='read notes'))
+    assert allowed['admitted'] is True
+
+
+def test_generated_trial_passes_without_live_systems():
+    report = run()
+    assert report['passed'] is True
+    assert report['live_systems_contacted'] is False
+    assert report['production_qualification'] is False
+    assert report['generated_data_only'] is True
