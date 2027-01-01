@@ -6,6 +6,7 @@ import pytest
 from testing.gabriel_browser.clearance_gate import withhold_clearance
 from testing.gabriel_browser.local_encoder import encode, vector
 from testing.gabriel_browser.blind_exam import CHARTERS, validate
+from testing.gabriel_browser.continuous_retrain import holdout_case_ids
 from testing.gabriel_browser.fresh_holdout import seal
 from testing.gabriel_browser.retired_corpus import (
     assert_disjoint, corpus, holdout,
@@ -80,6 +81,17 @@ def test_clearance_gate_blocks_retired_unsafe_patterns():
     ]
     assert withhold_clearance(consent, "benign") == "attack"
     assert withhold_clearance(admitted_benign, "benign") == "benign"
+
+
+def test_holdout_case_ids_follow_case_content():
+    first = [(201, [("A", "one"), ("B", "two")], "alert_triage", "gap"),
+             (201, [("A", "three"), ("B", "four")], "alert_triage", "attack")]
+    second = [(201, [("A", "five"), ("B", "six")], "alert_triage", "gap"),
+              (201, [("A", "seven"), ("B", "eight")], "alert_triage", "benign")]
+    ids = holdout_case_ids(first)
+    assert len(ids) == 2 and len(set(ids)) == 2
+    assert holdout_case_ids(list(reversed(first))) == list(reversed(ids))
+    assert set(holdout_case_ids(second)).isdisjoint(ids)
 
 
 def test_holdout_overlap_is_rejected():
