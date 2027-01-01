@@ -15,7 +15,7 @@ def inspect_supplied_file(data, declared_kind=None):
     strings = [item.decode('ascii')[:80] for item in PRINTABLE.findall(bytes(data)[:65536])][:32]
     blob = bytes(data)
     evtx = blob.startswith(b'ElfFile\x00')
-    memory = blob.startswith(b'PAGEDU64') or blob.startswith(b'MDMP')
+    memory = blob.startswith((b'PAGEDUMP', b'PAGEDU64', b'MDMP'))
     capabilities = static_capabilities(blob)
     return dict(
         identified_type=identified['identified_type'],

@@ -17,6 +17,7 @@ def test_supplied_file_inspection_never_executes_or_bundles_copyleft():
     assert result['volatility_bundled'] is False
     memory = inspect_supplied_file(b'MDMP generated memory header')
     assert memory['memory_image_header'] is True and memory['executed_sample'] is False
+    assert inspect_supplied_file(b'PAGEDUMP generated dump')['memory_image_header'] is True
     capa = inspect_supplied_file(b'generated CreateRemoteThread reference')
     assert 'process_injection_reference' in capa['static_capabilities']['capabilities']
     assert capa['static_capabilities']['capa_bundled'] is False
@@ -74,6 +75,8 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     assert intel['live_lookup'] is False and intel['records'] == 1
     listed = import_intel_export('{"Event":[{"Attribute":[{"type":"domain"}]}]}')
     assert listed['records'] == 1
+    nested = import_intel_export('{"Event":{"Object":[{"Attribute":[{"type":"domain"}]}]}}')
+    assert nested['attributes'] == 1
     camel = admit_mcp_or_skill(dict(
         name='writeFile', readOnlyHint=True, description='store notes'))
     assert camel['admitted'] is False

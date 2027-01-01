@@ -89,6 +89,16 @@ def import_intel_export(raw):
         if type(rows) is not list:
             raise ValueError('intel_export_required')
         attributes += len(rows)
+        objects = event.get('Object') or []
+        if type(objects) is not list:
+            raise ValueError('intel_export_required')
+        for item in objects:
+            if type(item) is not dict:
+                raise ValueError('intel_export_required')
+            nested = item.get('Attribute') or []
+            if type(nested) is not list:
+                raise ValueError('intel_export_required')
+            attributes += len(nested)
         if attributes > MAX_LINES:
             raise ValueError('export_record_limit')
     return dict(adapter='offline-intel-export-v1', records=len(events), attributes=attributes,
