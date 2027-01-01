@@ -23,6 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 INSTALL = REPO / 'tooling/scripts/gabriel_install.py'
 MODELS = REPO / 'gabriel/security/approved-models.json'
 SECRET_MARKERS = re.compile(r'(?:gwt1_|gb1_|gwu1_)[A-Za-z0-9_-]+')
+CLIPBOARD_STUB = None
 
 
 def require(condition, message):
@@ -51,6 +52,23 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def installer_env():
+    """Keep generated tickets off the clipboard and skip desktop browser launch."""
+    env = os.environ.copy()
+    global CLIPBOARD_STUB
+    if CLIPBOARD_STUB is None:
+        CLIPBOARD_STUB = Path(tempfile.mkdtemp(prefix='gabriel-readiness-bin-'))
+        for name in ('xclip', 'xsel', 'wl-copy', 'pbcopy'):
+            path = CLIPBOARD_STUB / name
+            path.write_text('#!/bin/sh\nexit 0\n')
+            path.chmod(0o700)
+    env['PATH'] = str(CLIPBOARD_STUB) + os.pathsep + env.get('PATH', '')
+    env['BROWSER'] = 'true'
+    env.pop('DISPLAY', None)
+    env.pop('WAYLAND_DISPLAY', None)
+    return env
+
+
 def run(command, *, env=None, timeout=600, hide=()):
     completed = subprocess.run(
         command, cwd=REPO, env=env, capture_output=True, timeout=timeout, check=False)
@@ -66,7 +84,7 @@ def run(command, *, env=None, timeout=600, hide=()):
 def installer(command, directory, extra, hide):
     stdout, stderr = run(
         [sys.executable, str(INSTALL), command, str(directory), *extra],
-        timeout=1800, hide=hide)
+        env=installer_env(), timeout=1800, hide=hide)
     return stdout, stderr
 
 
@@ -340,6 +358,8 @@ def main():
     finally:
         cleanup(original)
         cleanup(restored)
+        if CLIPBOARD_STUB is not None:
+            shutil.rmtree(CLIPBOARD_STUB, ignore_errors=True)
         if os.environ.get('GABRIEL_READINESS_KEEP') != '1':
             shutil.rmtree(work, ignore_errors=True)
 
