@@ -44,10 +44,16 @@ def load_situation_records(service, token, case_id):
         principal = service._human(conn, token)
         case = service._case(conn, principal, identifier(case_id))
         observations = conn.execute(
-            '''SELECT o.id, o.lease_id, o.observed_at, o.state, o.evidence_id
+            '''SELECT o.id, o.lease_id, o.observed_at, o.state, o.evidence_id,
+                      e.state AS evidence_state, p.state AS disposition
                FROM gabriel_identity.browser_observations o
                JOIN gabriel_identity.browser_leases l
                  ON (l.organization_id, l.id) = (o.organization_id, o.lease_id)
+               LEFT JOIN gabriel_identity.evidence_objects e
+                 ON (e.organization_id, e.id) = (o.organization_id, o.evidence_id)
+               LEFT JOIN gabriel_identity.purge_attempts p
+                 ON (p.organization_id, p.evidence_id) = (e.organization_id, e.id)
+                AND p.state IN ('prepared','completed')
                WHERE l.organization_id=%s AND l.case_id=%s
                ORDER BY o.observed_at DESC, o.id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
@@ -60,19 +66,28 @@ def load_situation_records(service, token, case_id):
                WHERE e.organization_id=%s AND e.case_id=%s
                ORDER BY e.observed_at DESC, e.id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
-        gap_leases = conn.execute(
-            '''SELECT id, state, expires_at FROM gabriel_identity.browser_leases
-               WHERE organization_id=%s AND case_id=%s
-                 AND (state='disconnected' OR expires_at<=clock_timestamp())
+        current_leases = conn.execute(
+            '''SELECT id, state, created_at, expires_at<=clock_timestamp() AS expired
+               FROM (
+                 SELECT DISTINCT ON (installation_id, tab_id)
+                        id, state, expires_at, created_at
+                   FROM gabriel_identity.browser_leases
+                  WHERE organization_id=%s AND case_id=%s
+                  ORDER BY installation_id, tab_id, created_at DESC, id DESC
+               ) current
                ORDER BY created_at DESC, id DESC LIMIT 33''',
             (principal.organization_id, case['id'])).fetchall()
-    partial = len(observations) > 64 or len(evidence) > 64 or len(gap_leases) > 32
+    current_ids = {str(row['id']) for row in current_leases}
+    gap_leases = [row for row in current_leases if row['state'] == 'disconnected' or row['expired']]
+    partial = len(observations) > 64 or len(evidence) > 64 or len(current_leases) > 32
     observations = observations[:64]
     evidence = evidence[:64]
     health = source_health(service, token, case_id)
     partial = partial or health['truncated']
     seen_gaps = set()
     for source in health['sources']:
+        if source['id'] not in current_ids:
+            continue
         if source['health'] in {'coverage_gap', 'disconnected', 'authority_unavailable'}:
             seen_gaps.add(source['id'])
             gaps.append(dict(
@@ -95,12 +110,21 @@ def load_situation_records(service, token, case_id):
             partial = True
             break
         evidence_id = str(row['evidence_id']) if row['evidence_id'] else None
+        summary = 'Browser observation ' + row['state']
         if evidence_id:
             seen_evidence.add(evidence_id)
+            if row['disposition'] == 'completed':
+                summary += ' · evidence purged'
+            elif row['disposition'] == 'prepared':
+                summary += ' · evidence disposition pending'
+            elif row['evidence_state'] and row['evidence_state'] != 'ready':
+                summary += ' · evidence ' + row['evidence_state']
+            elif row['evidence_state'] is None:
+                summary += ' · evidence unavailable'
         records.append(dict(
             kind='observation', case_id=str(case['id']), record_id=str(row['id']),
             tab_id=str(row['lease_id']), observed_at=iso(row['observed_at']),
-            summary='Browser observation ' + row['state']))
+            summary=summary))
     for row in evidence:
         if len(records) >= room:
             partial = True
