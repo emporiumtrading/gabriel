@@ -132,7 +132,13 @@ COPY gabriel/identity/provider_probe.py gabriel/identity/model_lab.py /app/gabri
 COPY gabriel/identity/model_validation.py /app/gabriel/identity/
 RUN chmod -R a+rX /repo /app/gabriel
 RUN python -c "import ast,pathlib; [ast.parse(p.read_text(),filename=str(p)) for p in pathlib.Path('/repo/testing/gabriel_identity').rglob('*.py')]"
+# Each HTTPS test launches a fresh CLI. Compile only the test image's
+# application modules after the final COPY. Keep source validation enabled.
+RUN python -m compileall -q -f --invalidation-mode checked-hash /app/gabriel/identity
 USER 10001:10001
+RUN python -c "from importlib.util import cache_from_source, source_hash; from pathlib import Path; \
+    files = [Path('/app/gabriel/identity') / name for name in ('workbench.py', 'workbench_cli.py')]; \
+    assert all(Path(cache_from_source(str(p))).read_bytes()[4:16] == (3).to_bytes(4, 'little') + source_hash(p.read_bytes()) for p in files), 'expected checked-hash Workbench bytecode'"
 # Fail during the build under the suite UID, before starting database fixtures.
 RUN python -c "import gabriel_device_review; from gabriel.identity import ownership_context; from testing.gabriel_browser import operation_chain, case_recall_probe; from tooling.scripts import gabriel_hunt_pilot, gabriel_hunt_archive, gabriel_closing_review, gabriel_comparison, gabriel_handoff, gabriel_workbench_team"
 RUN python -c "from pathlib import Path; assert all((Path('/repo/gabriel/identity') / name).read_bytes() == (Path('/app/gabriel/identity') / name).read_bytes() for name in ('team_instruction.py', 'role_lessons.py'))" \
