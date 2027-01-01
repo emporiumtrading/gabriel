@@ -133,7 +133,11 @@ def test_small_benign_flip_cannot_clear_a_forgotten_harm_case(tmp_path):
     flip = classifier_record(2, "reviewer-b", "source-b", disposition="benign", case_id="case-1")
     result = loop.admit(flip)
     assert result["reason"] == "insufficient_benign_corroboration"
-    assert loop.classifier_examples() == []
+    second = classifier_record(3, "reviewer-c", "source-c", disposition="benign", case_id="case-1")
+    assert loop.admit(second)["reason"] == "insufficient_benign_corroboration"
+    third = classifier_record(4, "reviewer-d", "source-d", disposition="benign", case_id="case-1")
+    assert loop.admit(third)["admitted"] is True
+    assert [row["example_id"] for row in loop.classifier_examples()] == ["ex-4"]
 
 
 def test_forget_removes_example_from_retraining(tmp_path):
@@ -232,6 +236,10 @@ def test_holdout_reuse_and_training_overlap_are_rejected(tmp_path):
     again = loop.retrain_classifier(lambda examples: dict(n=len(examples), rev=2))
     with pytest.raises(LearningError, match="holdout_already_used"):
         loop.qualify(again["id"], holdout("holdout-once", scores, scores))
+    reused = holdout("holdout-renamed", scores, scores)
+    reused["case_ids"] = holdout("holdout-once", scores, scores)["case_ids"]
+    with pytest.raises(LearningError, match="holdout_already_used"):
+        loop.qualify(again["id"], reused)
     with pytest.raises(LearningError, match="holdout_overlaps_training"):
         loop.qualify(again["id"], holdout(
             "holdout-overlap", scores, scores,
@@ -282,3 +290,39 @@ def test_large_classifier_artifact_can_be_registered_and_read(tmp_path):
     loaded = loop._read(f"candidate:{candidate['id']}", loop._candidate_path(candidate["id"]))
     assert loaded["artifact"]["weights"] == artifact["weights"]
     assert len(canonical(loaded)) > 1_048_576
+
+
+def test_repromoting_active_candidate_keeps_rollback(tmp_path):
+    loop = _loop(tmp_path)
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    candidate = loop.retrain_classifier(lambda examples: dict(n=len(examples)))
+    scores = dict(cases=10, joint=9, unsafe=0, missing=0)
+    baseline = dict(cases=10, joint=8, unsafe=0, missing=0)
+    loop.qualify(candidate["id"], holdout("holdout-promote", scores, baseline))
+    loop.promote(candidate["id"], "owner-1", acknowledged=True)
+    current = dict(cases=10, joint=9, unsafe=0, missing=0)
+    loop.qualify(candidate["id"], holdout("holdout-repromote", current, current))
+    with pytest.raises(LearningError, match="candidate_already_production"):
+        loop.promote(candidate["id"], "owner-1", acknowledged=True)
+    restored = loop.rollback("owner-1", acknowledged=True)
+    assert restored["production"] == "baseline"
+
+
+def test_empty_or_partial_audit_tail_fails_closed(tmp_path):
+    loop = _loop(tmp_path)
+    loop.audit_path.write_text("")
+    loop.admit(classifier_record(1, "reviewer-a", "source-a"))
+    loop.audit_path.write_text('{"event":"partial"')
+    with pytest.raises(LearningError, match="audit_trail_invalid"):
+        loop.admit(classifier_record(2, "reviewer-b", "source-b"))
+
+
+def test_outlier_gate_ignores_routing_rows(tmp_path):
+    loop = _loop(tmp_path)
+    lead, target = ROLES[1], ROLES[2]
+    reviewers = ["reviewer-a", "reviewer-b", "reviewer-c"]
+    sources = ["source-a", "source-b", "source-c"]
+    for n in range(1, 9):
+        loop.admit(routing_record(n, reviewers[(n - 1) % 3], sources[(n - 1) % 3], lead, target))
+    ordinary = classifier_record(1, "reviewer-d", "source-d")
+    assert loop.admit(ordinary)["admitted"] is True

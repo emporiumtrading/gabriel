@@ -29,6 +29,11 @@ def retrain(loop, trainer="local-classroom-ridge"):
     return loop.retrain_classifier(trainer_fn, trainer=trainer)
 
 
+def holdout_case_ids(holdout_rows):
+    # Classroom rows reuse the round or pack number in row[0]; each case still needs a unique id.
+    return [f"case-{row[0]}-{index}" for index, row in enumerate(holdout_rows)]
+
+
 def score_candidate(loop, candidate_id, holdout_rows, production_weights, candidate_weights=None):
     candidate = loop._read(f"candidate:{candidate_id}", loop._candidate_path(candidate_id))
     weights = candidate_weights or candidate["artifact"]["weights"]
@@ -36,7 +41,7 @@ def score_candidate(loop, candidate_id, holdout_rows, production_weights, candid
     return dict(
         candidate_scores=_totals(score(holdout_rows, vectors, weights, gated=True)),
         production_scores=_totals(score(holdout_rows, vectors, production_weights, gated=True)),
-        case_ids=[str(row[0]) for row in holdout_rows],
+        case_ids=holdout_case_ids(holdout_rows),
     )
 
 

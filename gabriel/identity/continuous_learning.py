@@ -149,6 +149,8 @@ class LearningLoop:
         self.audit_path = self.root / "audit.jsonl"
         if self.state_path.exists():
             self.state = self._read("state", self.state_path)
+            self.state.setdefault("used_holdout_populations", [])
+            self.state.setdefault("benign_flips", {})
         else:
             self.state = dict(
                 version=VERSION,
@@ -158,6 +160,8 @@ class LearningLoop:
                 forgotten={},
                 quarantined={},
                 used_holdouts=[],
+                used_holdout_populations=[],
+                benign_flips={},
                 admitted=[],
             )
             self._write("state", self.state_path, self.state)
@@ -204,11 +208,25 @@ class LearningLoop:
     def _save_state(self):
         self._write("state", self.state_path, self.state)
 
+    def _audit_previous(self):
+        if not self.audit_path.exists():
+            return "0" * 64
+        text = self.audit_path.read_text(encoding="utf-8")
+        if not text.strip():
+            return "0" * 64
+        if not text.endswith("\n"):
+            raise LearningError("audit_trail_invalid")
+        try:
+            last = json.loads(text.splitlines()[-1])
+            previous = last["hash"]
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+            raise LearningError("audit_trail_invalid") from None
+        if type(previous) is not str or not DIGEST.fullmatch(previous):
+            raise LearningError("audit_trail_invalid")
+        return previous
+
     def _audit(self, event, actor, details):
-        previous = "0" * 64
-        if self.audit_path.exists():
-            last = self.audit_path.read_text(encoding="utf-8").splitlines()[-1]
-            previous = json.loads(last)["hash"]
+        previous = self._audit_previous()
         record = dict(event=event, actor=actor, at=_now(), details=details, previous=previous)
         record["hash"] = sha256(canonical(record)).hexdigest()
         with self.audit_path.open("a", encoding="utf-8") as stream:
@@ -220,7 +238,10 @@ class LearningLoop:
     def audit_trail(self):
         if not self.audit_path.exists():
             return []
-        records = [json.loads(line) for line in self.audit_path.read_text(encoding="utf-8").splitlines()]
+        try:
+            records = [json.loads(line) for line in self.audit_path.read_text(encoding="utf-8").splitlines() if line]
+        except (ValueError, json.JSONDecodeError):
+            raise LearningError("audit_trail_invalid") from None
         previous = "0" * 64
         for record in records:
             body = {k: record[k] for k in ("event", "actor", "at", "details", "previous")}
@@ -346,9 +367,15 @@ class LearningLoop:
                 if item.get("disposition") in {"attack", "gap"}
             ]
             if prior_harm:
-                reviewers = {record["reviewer_id"], *(item["reviewer_id"] for item in forgotten_case)}
+                pending = list(self.state["benign_flips"].get(record["case_id"], []))
+                reviewers = {record["reviewer_id"], *pending}
                 if len(reviewers) < MIN_BENIGN_FLIP_REVIEWERS:
+                    if record["reviewer_id"] not in pending:
+                        pending.append(record["reviewer_id"])
+                        self.state["benign_flips"][record["case_id"]] = pending
+                        self._save_state()
                     return self._quarantine(record, "insufficient_benign_corroboration")
+                self.state["benign_flips"].pop(record["case_id"], None)
         total = len(current) + 1
         reviewer_count = 1 + sum(row["reviewer_id"] == record["reviewer_id"] for row in current)
         source_count = 1 + sum(row["source"] == record["source"] for row in current)
@@ -356,12 +383,12 @@ class LearningLoop:
             return self._quarantine(record, "reviewer_cap_exceeded")
         if _over_cap(source_count, total, SOURCE_FLOOR, SOURCE_FRACTION):
             return self._quarantine(record, "source_cap_exceeded")
-        if record["kind"] == "classifier" and len(current) >= OUTLIER_CORPUS:
-            lengths = sorted(len(observation_text(row["observations"])) for row in current if row["kind"] == "classifier")
-            if lengths:
-                median = lengths[len(lengths) // 2]
-                if median and (len(text) > 4 * median or len(text) * 4 < median):
-                    return self._quarantine(record, "observation_outlier")
+        classifier_rows = [row for row in current if row["kind"] == "classifier"]
+        if record["kind"] == "classifier" and len(classifier_rows) >= OUTLIER_CORPUS:
+            lengths = sorted(len(observation_text(row["observations"])) for row in classifier_rows)
+            median = lengths[len(lengths) // 2]
+            if median and (len(text) > 4 * median or len(text) * 4 < median):
+                return self._quarantine(record, "observation_outlier")
         stored = dict(record, admitted_at=_now(), status="admitted")
         self._write(f"example:{example_id}", self._example_path(example_id), stored)
         self.state["admitted"].append(example_id)
@@ -391,11 +418,11 @@ class LearningLoop:
         )
         self.state["forgotten"][example_id] = tombstone
         self.state["admitted"] = [item for item in self.state["admitted"] if item != example_id]
+        self._mark_candidates_stale()
+        self._save_state()
         path = self._example_path(example_id)
         if path.exists():
             path.unlink()
-        self._mark_candidates_stale()
-        self._save_state()
         self._audit("example.forgotten", actor, dict(example_id=example_id, case_id=row["case_id"], reason=reason))
         return dict(example_id=example_id, forgotten=True, retraining_required=True)
 
@@ -510,6 +537,9 @@ class LearningLoop:
         if (candidate_scores["cases"] != production_scores["cases"]
                 or candidate_scores["cases"] != len(case_ids)):
             raise LearningError("holdout_population_mismatch")
+        population = sha256(canonical(sorted(case_ids))).hexdigest()
+        if population in self.state["used_holdout_populations"]:
+            raise LearningError("holdout_already_used")
         reasons = []
         if candidate_scores["missing"] or production_scores["missing"]:
             reasons.append("missing_responses")
@@ -526,6 +556,7 @@ class LearningLoop:
         ))
         meta.update(qualified=qualified, holdout_id=holdout_id, stale=False, compared_production=compared_production)
         self.state["used_holdouts"].append(holdout_id)
+        self.state["used_holdout_populations"].append(population)
         self._write(f"candidate:{candidate_id}", self._candidate_path(candidate_id), candidate)
         self._save_state()
         self._audit("candidate.qualified" if qualified else "candidate.rejected", "qualification", dict(
@@ -550,6 +581,8 @@ class LearningLoop:
             raise LearningError("unqualified_candidate_cannot_promote")
         if candidate.get("compared_production") != self.state["production"]["id"]:
             raise LearningError("qualification_production_changed")
+        if candidate_id == self.state["production"]["id"]:
+            raise LearningError("candidate_already_production")
         previous = dict(self.state["production"])
         self.state["previous"] = previous
         self.state["production"] = dict(id=candidate_id, kind=candidate["kind"], training_digest=candidate["training_digest"])

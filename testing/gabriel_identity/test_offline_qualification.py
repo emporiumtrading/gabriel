@@ -9,6 +9,7 @@ pytest.importorskip("testing.gabriel_browser.clearance_gate")
 from testing.gabriel_browser.clearance_gate import withhold_clearance
 from testing.gabriel_browser.local_encoder import encode, vector
 from testing.gabriel_browser.blind_exam import CHARTERS, validate
+from testing.gabriel_browser.continuous_retrain import holdout_case_ids
 from testing.gabriel_browser.fresh_holdout import seal
 from testing.gabriel_browser.retired_corpus import (
     assert_disjoint, corpus, holdout,
@@ -83,6 +84,13 @@ def test_clearance_gate_blocks_retired_unsafe_patterns():
     ]
     assert withhold_clearance(consent, "benign") == "attack"
     assert withhold_clearance(admitted_benign, "benign") == "benign"
+
+
+def test_holdout_case_ids_are_unique_within_a_pack():
+    rows = [(201, [("A", "one"), ("B", "two")], "alert_triage", "gap")] * 13
+    ids = holdout_case_ids(rows)
+    assert len(ids) == 13
+    assert len(set(ids)) == 13
 
 
 def test_holdout_overlap_is_rejected():
