@@ -2,8 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://gabriel.security/vex/hermes-runtime/2026-11-25",
   "author": "Gabriel Security Review",
-  "timestamp": "2026-11-25T00:30:00Z",
-  "version": 1,
+  "timestamp": "2027-01-01T08:30:00Z",
+  "version": 2,
   "statements": [
     {
       "vulnerability": {"name": "CVE-2026-107493"},
@@ -113,6 +113,29 @@
       "justification": "vulnerable_code_not_present",
       "impact_statement": "This issue requires the SQLite .recover command-line workflow; the Hermes image contains no sqlite3 executable or recovery shell.",
       "timestamp": "2026-11-25T00:30:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-120664"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=alpine-3.24.4&upstream=openssl"
+        },
+        {
+          "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=alpine-3.24.4&upstream=openssl"
+        },
+        {
+          "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=aarch64&distro=alpine-3.24.4&upstream=openssl"
+        },
+        {
+          "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=aarch64&distro=alpine-3.24.4&upstream=openssl"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "OpenSSL reaches the extra RFC 3779 work only if a verify callback accepts certificate errors. The shipped urllib3 pyOpenSSL callback returns err_no == 0, and the Gabriel gateway uses default SSLContext verification with no accept-all callback.",
+      "timestamp": "2027-01-01T08:30:00Z"
     }
   ]
 }
