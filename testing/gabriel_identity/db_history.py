@@ -441,7 +441,14 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v69(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=69').fetchone():
+        conn.execute('DROP TABLE gabriel_identity.trigger_starts, gabriel_identity.trigger_controls')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=69')
+
+
 def remove_v68(conn):
+    remove_v69(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=68').fetchone():
         conn.execute('''ALTER TABLE gabriel_identity.browser_observations
             DROP CONSTRAINT IF EXISTS browser_observation_injection_review,
