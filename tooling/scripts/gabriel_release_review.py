@@ -108,6 +108,19 @@ def stage_inputs(path, text, files):
         parts = shlex.split(rest[0])
         inputs = parts[:-1]
         require(inputs, 'missing COPY input')
+        if inputs[0].startswith('--chmod='):
+            option, *inputs = inputs
+            identity = 'gabriel/identity/'
+            ui = identity + 'guardian_ui/'
+            require(path == identity+'Dockerfile' and stage == 'runtime' and inputs,
+                    'unreviewed COPY mode or stage')
+            if option == '--chmod=0644':
+                require(parts[-1] == '/app/'+identity and
+                        all(re.fullmatch(r'gabriel/identity/[A-Za-z0-9_]+\.py', name) for name in inputs),
+                        'unreviewed COPY mode or input')
+            else:
+                require(option == '--chmod=u=rwX,go=rX' and inputs == [ui] and parts[-1] == '/app/'+ui,
+                        'unreviewed COPY mode or directory')
         if inputs[0].startswith('--from='):
             origin = inputs[0].split('=', 1)[1]
             require(origin in STAGES[path] and origin in seen and origin != stage, 'unreviewed COPY stage')
