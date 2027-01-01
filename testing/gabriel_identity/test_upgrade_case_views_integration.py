@@ -39,6 +39,31 @@ def test_situation_picture_includes_case_evidence(tenant, cases, case, evidence)
     assert evidence['source_label'] in page
 
 
+def test_situation_picture_marks_unavailable_evidence(tenant, cases, case, monkeypatch):
+    from uuid import uuid4
+    from gabriel.identity.evidence_store import EvidenceError
+    def unavailable(*_args):
+        raise EvidenceError('evidence_object_write_failed')
+    monkeypatch.setattr(cases.store, 'write', unavailable)
+    with pytest.raises(EvidenceError):
+        cases.acquire(
+            tenant.token, case['id'], uuid4(), 'Generated quarantined fixture',
+            'quarantined fixture', approved=True)
+    loaded = load_situation_records(cases, tenant.token, case['id'])
+    page = situation_page(str(case['id']), loaded['records'], partial=loaded['partial'])
+    assert 'quarantined fixture · evidence quarantined' in page
+
+
+def test_situation_picture_reports_truncated_source_health(tenant, cases, case, monkeypatch):
+    monkeypatch.setattr(
+        'gabriel.identity.upgrade_views.source_health',
+        lambda *_args, **_kwargs: dict(sources=[], truncated=True))
+    loaded = load_situation_records(cases, tenant.token, case['id'])
+    assert loaded['partial'] is True
+    page = situation_page(str(case['id']), loaded['records'], partial=loaded['partial'])
+    assert 'This picture is partial' in page
+
+
 def test_workbench_case_pages_use_live_case_state(tenant, cases, case, evidence, server):
     cookie, _, _ = connect(server)
     case_path = '/cases/' + str(case['id'])

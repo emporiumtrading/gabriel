@@ -52,19 +52,43 @@ def load_situation_records(service, token, case_id):
                ORDER BY o.observed_at DESC, o.id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
         evidence = conn.execute(
-            '''SELECT id, source_label, observed_at FROM gabriel_identity.evidence_objects
-               WHERE organization_id=%s AND case_id=%s
-               ORDER BY observed_at DESC, id DESC LIMIT 65''',
+            '''SELECT e.id, e.source_label, e.observed_at, e.state, p.state AS disposition
+               FROM gabriel_identity.evidence_objects e
+               LEFT JOIN gabriel_identity.purge_attempts p
+                 ON (p.organization_id, p.evidence_id) = (e.organization_id, e.id)
+                AND p.state IN ('prepared','completed')
+               WHERE e.organization_id=%s AND e.case_id=%s
+               ORDER BY e.observed_at DESC, e.id DESC LIMIT 65''',
             (principal.organization_id, case['id'])).fetchall()
-    partial = len(observations) > 64 or len(evidence) > 64
+        gap_leases = conn.execute(
+            '''SELECT id, state, expires_at FROM gabriel_identity.browser_leases
+               WHERE organization_id=%s AND case_id=%s
+                 AND (state='disconnected' OR expires_at<=clock_timestamp())
+               ORDER BY created_at DESC, id DESC LIMIT 33''',
+            (principal.organization_id, case['id'])).fetchall()
+    partial = len(observations) > 64 or len(evidence) > 64 or len(gap_leases) > 32
     observations = observations[:64]
     evidence = evidence[:64]
-    for source in source_health(service, token, case_id)['sources']:
+    health = source_health(service, token, case_id)
+    partial = partial or health['truncated']
+    seen_gaps = set()
+    for source in health['sources']:
         if source['health'] in {'coverage_gap', 'disconnected', 'authority_unavailable'}:
+            seen_gaps.add(source['id'])
             gaps.append(dict(
                 kind='coverage_gap', case_id=str(case['id']), record_id=source['id'],
                 tab_id=source['id'], observed_at=source.get('sampled_at'),
                 summary='Browser source health is ' + source['health'].replace('_', ' ')))
+    for lease in gap_leases[:32]:
+        lease_id = str(lease['id'])
+        if lease_id in seen_gaps:
+            continue
+        seen_gaps.add(lease_id)
+        gaps.append(dict(
+            kind='coverage_gap', case_id=str(case['id']), record_id=lease_id,
+            tab_id=lease_id, observed_at=None,
+            summary='Browser source health is disconnected' if lease['state'] == 'disconnected'
+            else 'Browser source health is coverage gap'))
     room = max(0, 128 - len(gaps))
     for row in observations:
         if len(records) >= room:
@@ -84,10 +108,18 @@ def load_situation_records(service, token, case_id):
         evidence_id = str(row['id'])
         if evidence_id in seen_evidence:
             continue
+        if row['disposition'] == 'completed':
+            summary = row['source_label'] + ' · evidence purged'
+        elif row['disposition'] == 'prepared':
+            summary = row['source_label'] + ' · evidence disposition pending'
+        elif row['state'] != 'ready':
+            summary = row['source_label'] + ' · evidence ' + row['state']
+        else:
+            summary = row['source_label']
         records.append(dict(
             kind='observation', case_id=str(case['id']), record_id=evidence_id,
             tab_id=None, observed_at=iso(row['observed_at']),
-            summary=row['source_label']))
+            summary=summary))
     if len(gaps) > 128:
         partial = True
         gaps = gaps[:128]
