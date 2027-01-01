@@ -207,3 +207,6 @@ summary{cursor:pointer;color:var(--blue)}
 #room-results p{margin:.35rem 0 .8rem;max-width:86ch;overflow-wrap:anywhere}
 #room-results a{display:inline-block;font-variant-numeric:tabular-nums;margin-right:.5em}
 #room-status{color:var(--accent);font-weight:600}
+.upgrade-list{padding-left:1.2rem;line-height:1.7}
+.upgrade-list li{margin:0.4rem 0}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0.8rem}

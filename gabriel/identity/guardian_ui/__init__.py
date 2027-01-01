@@ -49,7 +49,9 @@ def strip(base):
 
 def case_tools(base,role):
     investigate = [('environment','Browser and environment'),('agents','Specialist team'),
-                   ('coordinator','Local investigation plan'),('attack-reviews','Attack pattern review')]
+                   ('coordinator','Local investigation plan'),('attack-reviews','Attack pattern review'),
+                   ('situation','Situation picture'),('triggers','Self-starting triggers'),
+                   ('injection','Injection warnings')]
     review = [('specialists','Specialist assessments'),('search-drafts','Search drafts'),
               ('detection-proposals','Detection change proposals'),('responses','Response proposals')]
     reports = [('relationships','Explore provenance'),('memory','Memory review'),
@@ -147,6 +149,7 @@ def navigation(path,role,free):
     if role!='viewer':
         work.extend([('/cases/new','New case'),('/reviews','Review inbox'),('/operations','Operations')])
     work.append(('/sources','Browser health'))
+    work.append(('/knowledge','Knowledge'))
     settings=[]
     if role!='viewer':
         settings.append(('/personal-providers','My AI key'))

@@ -907,6 +907,10 @@ class Workbench:
             'Local investigation plan':'Step through local checks and inspect the receipts behind each result.',
             'Environment and control profile':'Review reported assets, identities and the gaps in available evidence.',
             'Evidence and custody':'Inspect the evidence record and its chain of custody.',
+            'Knowledge and qualification':'Review pinned ATT&CK, D3FEND and Sigma knowledge, then inspect offline qualification results.',
+            'Situation picture':'See observations, hypotheses, contradictions and coverage gaps across approved tabs.',
+            'Self-starting triggers':'Review read-only starts offered from already approved observations.',
+            'Injection warnings':'See suspected instructions in untrusted page text before they can affect a review.',
         }
         navigation=''
         if principal:
@@ -1995,6 +1999,20 @@ class Workbench:
             query_form+='<label>Maximum alerts<select name="limit"><option>25</option><option selected>50</option><option>100</option></select></label>'
             body+=self._form('/console-compatibility/query-plan','Build request preview',query_form)
             return '200 OK',self._page('Console compatibility',body,principal),[]
+        if method=='GET' and path=='/knowledge':
+            from gabriel.identity.upgrade_views import knowledge_page, qualification_page
+            body=knowledge_page()+'<h2>Model qualification</h2>'+qualification_page()
+            return '200 OK',self._page('Knowledge and qualification',body,principal),[]
+        upgrade=re.fullmatch('/cases/('+ID+')/(situation|triggers|injection)',path)
+        if upgrade and method=='GET':
+            from gabriel.identity.upgrade_views import injection_page, situation_page, triggers_page
+            case_id,view=upgrade.groups()
+            self.service.get_case(self._token,case_id)
+            pages={'situation':('Situation picture',situation_page(case_id)),
+                   'triggers':('Self-starting triggers',triggers_page(case_id)),
+                   'injection':('Injection warnings',injection_page())}
+            title,body=pages[view]
+            return '200 OK',self._page(title,body,principal),[]
         if method=='GET' and path=='/sources':
             result=source_health(self.service,self._token)
             body='<p><a href="/console-compatibility">Check console compatibility</a></p><p class="notice">Partial coverage. A recent heartbeat does not establish current page visibility or uninterrupted monitoring. Sources are sampled individually.</p>'
