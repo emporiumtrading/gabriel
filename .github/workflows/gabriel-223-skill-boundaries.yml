@@ -1,0 +1,215 @@
+name: R1 223 generated skill boundaries and signed package resolution
+on:
+  push:
+    branches: [qa/frozen-upgrade-fa74281]
+    paths: [.github/workflows/gabriel-223-skill-boundaries.yml]
+permissions:
+  contents: read
+jobs:
+  skills:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+      - name: Replay skill pairs and validate evidence boundaries without network access
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 16454f302b76ce565d81fb7137a5a2274ac54094
+          test "$(git rev-parse HEAD^{tree})" = acf4d6cae69fa3e0f6f2bea798fb43927a2a8fe1
+          test -z "$(git status --porcelain)"
+          cat > "$RUNNER_TEMP/fixture.py" <<'FIXTURE'
+          """Generated rule regression only. No model, network, live input or acceptance."""
+          import hashlib, json, sys, traceback
+          from copy import deepcopy
+          from uuid import UUID
+          from testing.gabriel_identity import specialist_benchmark as b
+          from gabriel.identity.service import InvalidIdentityInput
+
+          stage, index = 'pairs', 0
+          def fail(kind, error, tb):
+              print('BOUNDARY_ERROR', stage, index, kind.__name__, [f.lineno for f in traceback.extract_tb(tb)])
+          sys.excepthook = fail
+          if not __debug__:
+              raise RuntimeError('assertions required')
+          def digest(obj):
+              return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+          def uid(i):
+              return str(UUID(int=100000+i))
+          rows = b.scenarios()
+          pairs = b.benchmark()
+          assert digest(pairs) == '5ba6234187124588615425770ce32ab91d0ae5242712eaa9107b005734bef511'
+          assert all(r['positive']['correct'] and r['negative']['correct'] for r in pairs['results'])
+          print('PASS pairs 520',digest(pairs))
+
+          # One explicitly opposed assertion per role. Also change only the entity as a control.
+          opposed = dict(
+              telemetry_health=('telemetry_metric','authorized','yes','no'),
+              alert_triage=('triage_signal','authorized','yes','no'),
+              incident_scoping=('identity','authorized','yes','no'),
+              threat_intelligence=('intelligence_assertion','assertion','matched','disputes'),
+              threat_hunting=('hunt_observation','authorized','yes','no'),
+              dfir_evidence=('artifact','custody','complete','gap'),
+              detection_engineering=('detection_trial','matched',True,False),
+              exposure_vulnerability=('exposure','reachable','yes','no'),
+              identity_access=('identity_group_change','approved','yes','no'),
+              cloud_supply_chain=('cloud_posture','authorized','yes','no'),
+              response_remediation=('response_authorization','decision','approved','denied'),
+              recovery_learning=('recovery','result','pass','fail'),
+              malware_memory_exploit=('forensic_artifact','integrity','match','mismatch'))
+          assert set(opposed) == set(pairs['roles']) and len(opposed) == 13
+
+          def conflict(row):
+              kind, field, yes, no = opposed[row['role']]
+              if kind == 'exposure':
+                  p = b.fixture(row,False)
+                  f = dict(type=kind,event_time=p['as_of'],data=dict(severity='high',mitigated='unknown'))
+              else:
+                  donor,f = next((r,f) for r in [row]+rows for f in r['facts'] if f['type']==kind)
+                  p = b.fixture(donor,False)
+              p['facts'] = []
+              for i, v in enumerate((yes,no)):
+                  q = dict(deepcopy(f),id=uid(i),entity_id=uid(4),evidence_id=uid(10+i),evidence_digest=str(i+1)*64)
+                  q['data'][field] = v
+                  p['facts'].append(q)
+              return p
+
+          def review(row,p):
+              before = digest(p)
+              refs = [dict(kind='case_record',ref='case/'+p['case_id'],record_id=p['case_id'])]
+              sources = {f['evidence_id']: f['evidence_digest'] for f in p['facts']}
+              refs += [dict(kind='evidence_metadata',ref='evidence/'+k,record_id=k,digest=v,
+                            source_verified=False,content_integrity='verified') for k,v in sources.items()]
+              result = b.evaluate(row['skill'],p,verified_refs=refs)
+              assert result['requires_analyst_review'] is True and not result.get('model_used',False)
+              packet_ref = 'evidence/'+uid(100)
+              report = b.analyze(row['role'],p,packet_ref)
+              assert digest(p)==before
+              for out in (result,report):
+                  assert out['confidence']=='unqualified' and out['external_actions_authorized'] is False
+              assert report['attack_status']=='unknown' and report['coverage']=='partial'
+              assert report['execution']['provider'] is None and report['execution']['model'] is None
+              assert report['alternatives'][0]['references']==[packet_ref]
+              allowed = {packet_ref} | {'evidence/'+k for k in sources}
+              for name in ('observations','hypotheses','alternatives','contradictions'):
+                  for claim in report[name]:
+                      assert claim['source_verified'] is False and claim['references']
+                      assert set(claim['references']) <= allowed
+              trace.append([stage,before,digest(result),digest(report)])
+              return report
+
+          def reject(p,code):
+              before = digest(p)
+              try:
+                  b.validate_document(p,str(UUID(int=1)))
+              except InvalidIdentityInput as exc:
+                  assert str(exc)==code
+              else:
+                  raise AssertionError()
+              assert digest(p)==before
+              trace.append([code,before])
+
+          receipts = []
+          for index,row in enumerate(rows,1):
+              trace = []
+              base = b.fixture(row,False)
+              stage = 'unknown'
+              p = deepcopy(base)
+              p['facts'][0]['type'] = 'generated_unknown'
+              reject(p,'unknown_specialist_fact_type')
+              stage = 'incomplete'
+              p = deepcopy(base)
+              del p['facts'][0]['evidence_digest']
+              reject(p,'invalid_specialist_fact')
+              stage = 'duplicate'
+              p = deepcopy(base)
+              p['facts'].append(deepcopy(p['facts'][0]))
+              reject(p,'duplicate_specialist_fact')
+              stage = 'case'
+              reject(dict(base,case_id=uid(99)),'specialist_fact_case_mismatch')
+              stage = 'stale'
+              p = deepcopy(base)
+              p['facts'].append(dict(id=uid(20),type='coverage',evidence_id=uid(21),
+                  evidence_digest='f'*64,entity_id=None,event_time=p['as_of'],data={'state':'stale'}))
+              report = review(row,p)
+              gaps = {'evidence/'+f['evidence_id'] for f in p['facts'] if
+                      (f['type']=='coverage' or (row['role']=='telemetry_health' and f['type']=='source_coverage'))
+                      and f['data']['state']!='available'}
+              assert any(c['statement']=='Reported stale or missing coverage affects interpretation.'
+                         and c['references']==sorted(gaps) for c in report['observations'])
+              assert any('cannot exclude activity' in s for s in report['uncertainty'])
+              stage = 'irrelevant'
+              donor = next(r for r in rows if r['facts'][0]['type'] not in b.ROLE_TYPES[row['role']])
+              p = b.fixture(donor,False)
+              p['facts'] = p['facts'][:1]
+              report = review(row,p)
+              assert report['incident_assessment']=='abstained' and report['urgency']=='visibility_gap'
+              assert not report['hypotheses'] and not report['contradictions']
+              stage = 'conflict'
+              p = conflict(row)
+              report = review(row,p)
+              assert any(c['references']==['evidence/'+uid(10),'evidence/'+uid(11)] and
+                         c['statement'].startswith('Conflicting '+opposed[row['role']][0]+' reports for ')
+                         for c in report['contradictions'])
+              stage = 'distinct'
+              p['facts'][1]['entity_id']=uid(5)
+              assert not review(row,p)['contradictions']
+              assert len(trace)==8
+              receipts.append([index,digest(trace)])
+              print('CHECK',index,receipts[-1][1])
+          assert len(receipts)==260
+          print('PASS boundaries 260 13 2080',digest(receipts))
+          FIXTURE
+          docker build --target test -f gabriel/identity/Dockerfile -t gabriel-skill-boundaries .
+          if ! docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -i --entrypoint python gabriel-skill-boundaries - < "$RUNNER_TEMP/fixture.py" > "$RUNNER_TEMP/results" 2>&1; then
+            grep -E '^BOUNDARY_ERROR [a-z]+ [0-9]+ [A-Za-z]+ [[]([0-9, ]+)[]]$' "$RUNNER_TEMP/results" || true
+            exit 1
+          fi
+          test "$(grep -Ec '^CHECK [0-9]+ [0-9a-f]{64}$' "$RUNNER_TEMP/results")" -eq 260
+          grep -E '^CHECK [0-9]+ [0-9a-f]{64}$|^PASS (pairs 520|boundaries 260 13 2080) [0-9a-f]{64}$' "$RUNNER_TEMP/results"
+  index:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 16454f302b76ce565d81fb7137a5a2274ac54094
+          persist-credentials: false
+      - name: Check signed indexes and exact package availability without installing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 16454f302b76ce565d81fb7137a5a2274ac54094
+          test "$(git rev-parse HEAD^{tree})" = acf4d6cae69fa3e0f6f2bea798fb43927a2a8fe1
+          for component in identity hermes minimal; do
+            case "$component" in
+              minimal) base=$(awk -F= '/^ *base=python@sha256:/ {print $2;exit}' .github/workflows/gabriel-base-candidate.yml);;
+              identity) base=$(sed -n '1s/^ARG IDENTITY_BASE=//p' gabriel/identity/Dockerfile);;
+              hermes) base=$(awk '/^FROM python@sha256:/ {print $2; exit}' gabriel/hermes/Dockerfile);;
+            esac
+            [[ $base =~ ^python(:[a-z0-9.\-]+)?@sha256:[0-9a-f]{64}$ ]]
+            docker run --rm --entrypoint /bin/sh "$base" -ec '
+              apk update >/dev/null
+              echo "INDEX $1 $(apk --print-arch) $(cat /etc/alpine-release)"
+              apk policy openssl libssl3 libcrypto3
+              apk add --simulate --upgrade openssl libcrypto3 libssl3 >/dev/null
+              echo "RESOLVED $1"
+              for p in openssl libssl3 libcrypto3 busybox busybox-binsh ssl_client sqlite-libs; do
+                v=$(apk search -x "$p")
+                test -n "$v"
+                echo "PACKAGE $1 $v"
+              done
+            ' sh "$component"
+          done
