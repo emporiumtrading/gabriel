@@ -73,6 +73,23 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
         name='helper', readOnlyHint=True,
         tools=[dict(name='notes', annotations=dict(readOnlyHint=True, destructiveHint=True))]))
     assert nested_destructive['admitted'] is False
+    undeclared = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True,
+        tools=[dict(name='notes', description='read notes')]))
+    assert undeclared['admitted'] is False
+    string_hint = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True,
+        tools=[dict(name='notes', description='read notes', annotations=dict(readOnlyHint='false'))]))
+    assert string_hint['admitted'] is False
+    mutation = admit_mcp_or_skill(dict(
+        name='delete_notes', readOnlyHint=True, description='read notes'))
+    assert mutation['admitted'] is False
+    benign = admit_mcp_or_skill(dict(
+        name='readonly-notes', readOnlyHint=True, description='exploitation timeline notes'))
+    assert benign['admitted'] is True
+    lookalike = admit_mcp_or_skill(dict(
+        name='ｐｌａｙｗｒｉｇｈｔ', readOnlyHint=True, description='read notes'))
+    assert lookalike['admitted'] is False
 
 
 def test_generated_trial_passes_without_live_systems():

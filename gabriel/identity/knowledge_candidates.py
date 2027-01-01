@@ -1,5 +1,6 @@
 """Reviewed candidate knowledge that never grants tools or deploys detections."""
 import re
+import unicodedata
 
 SPLUNK_STORIES = (
     dict(id='splunk-auth-failures', title='Repeated authentication failures',
@@ -60,32 +61,87 @@ def _walk(value):
         yield str(value)
 
 
+RISKY_TERMS = (
+    'metasploit', 'nmap', 'nuclei', 'playwright', 'browser use', 'browseruse',
+    'exploit', 'write file', 'writefile',
+    'write', 'delete', 'destroy', 'remove', 'create', 'update', 'modify',
+    'execute', 'run', 'send', 'close', 'disable', 'enable', 'rotate',
+    'reset', 'install', 'uninstall', 'publish', 'revoke',
+)
+
+
 def _normalized(text):
-    spaced = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', text)
-    folded = re.sub(r'[^a-z0-9]+', ' ', spaced.lower())
-    return ' '.join(folded.split())
+    folded = unicodedata.normalize('NFKC', text)
+    spaced = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', folded)
+    cleaned = re.sub(r'[^A-Za-z0-9]+', ' ', spaced)
+    return ' '.join(cleaned.lower().split())
 
 
-def _hint(manifest, name):
-    if not isinstance(manifest, dict):
+def _non_ascii_letter(manifest):
+    for piece in _walk(manifest):
+        folded = unicodedata.normalize('NFKC', piece)
+        if any(ord(char) > 127 and char.isalpha() for char in folded):
+            return True
+    return False
+
+
+def _risky(text):
+    padded = ' ' + text + ' '
+    tokens = set(text.split())
+    for term in RISKY_TERMS:
+        phrase = _normalized(term)
+        if ' ' + phrase + ' ' in padded or phrase.replace(' ', '') in tokens:
+            return True
+    return False
+
+
+def _annotations(tool):
+    annotations = tool.get('annotations')
+    return annotations if isinstance(annotations, dict) else {}
+
+
+def _declared_readonly(tool):
+    annotations = _annotations(tool)
+    readonly = tool['readOnlyHint'] if 'readOnlyHint' in tool else annotations.get('readOnlyHint')
+    if readonly is not True:
         return False
-    if manifest.get(name) is True:
-        return True
-    annotations = manifest.get('annotations')
-    return isinstance(annotations, dict) and annotations.get(name) is True
+    if 'destructiveHint' in tool:
+        destructive = tool['destructiveHint']
+    elif 'destructiveHint' in annotations:
+        destructive = annotations['destructiveHint']
+    else:
+        destructive = False
+    return destructive is False
 
 
-def _nested_denied(value):
+def _is_tool(value):
+    return isinstance(value, dict) and (
+        isinstance(value.get('annotations'), dict)
+        or 'readOnlyHint' in value or 'destructiveHint' in value
+        or ('name' in value and ('description' in value or 'inputSchema' in value)))
+
+
+def _nested_denied(value, root=True, tool_entry=False):
     if isinstance(value, dict):
-        if value.get('readOnlyHint') is False or value.get('destructiveHint') is True:
+        if not root and (tool_entry or _is_tool(value)) and not _declared_readonly(value):
             return True
-        annotations = value.get('annotations')
-        if isinstance(annotations, dict) and (
-                annotations.get('readOnlyHint') is False or annotations.get('destructiveHint') is True):
-            return True
-        return any(_nested_denied(item) for item in value.values())
+        for key, item in value.items():
+            child_tools = key == 'tools'
+            if isinstance(item, dict) and child_tools:
+                if any(isinstance(tool, dict) and not _declared_readonly(tool) for tool in item.values()):
+                    return True
+                if _nested_denied(item, False):
+                    return True
+            elif isinstance(item, list) and child_tools:
+                if any(isinstance(tool, dict) and not _declared_readonly(tool) for tool in item):
+                    return True
+                if _nested_denied(item, False):
+                    return True
+            elif _nested_denied(item, False):
+                return True
+        return False
     if isinstance(value, list):
-        return any(_nested_denied(item) for item in value)
+        return any(_nested_denied(item, False) for item in value)
     return False
 
 
@@ -93,14 +149,8 @@ def admit_mcp_or_skill(manifest):
     if type(manifest) is not dict:
         raise ValueError('manifest_invalid')
     text = _normalized(' '.join(_walk(manifest)))
-    compact = text.replace(' ', '')
-    risky = any(
-        _normalized(term) in text or _normalized(term).replace(' ', '') in compact
-        for term in ('metasploit', 'nmap', 'nuclei', 'playwright', 'browser-use', 'exploit', 'write file'))
-    readonly = (
-        _hint(manifest, 'readOnlyHint')
-        and not _hint(manifest, 'destructiveHint')
-        and not _nested_denied(manifest))
+    risky = _non_ascii_letter(manifest) or _risky(text)
+    readonly = _declared_readonly(manifest) and not _nested_denied(manifest)
     return dict(
         admitted=readonly and not risky,
         read_only_required=True,
