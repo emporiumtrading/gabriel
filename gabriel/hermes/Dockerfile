@@ -114,6 +114,12 @@ RUN python -m venv /opt/hermes/.venv \
     && ! command -v sqlite3
 COPY gabriel/hermes/runtime.py gabriel/hermes/server.py gabriel/hermes/prepare_runtime.py gabriel/hermes/Dockerfile /opt/gabriel-hermes/
 COPY gabriel/toolbus.py /opt/gabriel-hermes/toolbus.py
+# Only exec-form Python entrypoints run in the final image. Preserve trust roots
+# and account data, then recreate mount points owned by alpine-baselayout.
+RUN apk add --no-network ca-certificates-bundle alpine-baselayout-data && \
+    apk del --no-network ca-certificates alpine-baselayout busybox busybox-binsh ssl_client
+RUN ["python", "-c", "import os; os.makedirs('/run', exist_ok=True); os.makedirs('/tmp', exist_ok=True); os.chmod('/tmp', 0o1777)"]
 USER 10001:10001
+RUN ["/opt/hermes/.venv/bin/python", "-c", "import os, ssl, tempfile, sqlite3; assert os.getuid() == 10001; assert ssl.create_default_context().get_ca_certs(); assert sqlite3.sqlite_version == '3.56.0'; assert not any(os.path.lexists(p) for p in ('/bin/sh','/bin/busybox','/usr/bin/ssl_client')); tempfile.TemporaryFile().close()"]
 WORKDIR /opt/gabriel-hermes
 ENTRYPOINT ["/opt/hermes/.venv/bin/python", "/opt/gabriel-hermes/server.py"]

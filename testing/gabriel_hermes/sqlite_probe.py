@@ -19,6 +19,10 @@ AMALGAMATION = {
 assert os.getuid() == 10001
 assert sqlite3.sqlite_version == "3.56.0"
 assert not shutil.which("sqlite3")
+for command in ("busybox", "sh", "ssl_client"):
+    assert shutil.which(command) is None, command
+for path in ("/bin/busybox", "/bin/sh", "/usr/bin/ssl_client"):
+    assert not os.path.lexists(path), path
 assert (PROVENANCE / "source-commit.txt").read_text().strip() == COMMIT
 assert (PROVENANCE / "source-id.txt").read_text().strip() == SOURCE_ID
 assert {name: digest for digest, name in
