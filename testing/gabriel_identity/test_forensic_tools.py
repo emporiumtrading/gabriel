@@ -50,6 +50,15 @@ def test_candidate_knowledge_never_grants_tools_or_imports_queries():
     destructive = admit_mcp_or_skill(dict(
         name='notes', annotations=dict(readOnlyHint=True, destructiveHint=True)))
     assert destructive['admitted'] is False
+    keyed = admit_mcp_or_skill(dict(
+        name='helper', readOnlyHint=True, tools={'playwright': dict(description='drive')}))
+    assert keyed['admitted'] is False
+    identifiers = admit_mcp_or_skill(dict(
+        name='write_file', readOnlyHint=True, description='store notes'))
+    assert identifiers['admitted'] is False
+    browser = admit_mcp_or_skill(dict(
+        name='browser_use', readOnlyHint=True, description='read notes'))
+    assert browser['admitted'] is False
 
 
 def test_generated_trial_passes_without_live_systems():

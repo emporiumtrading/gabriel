@@ -49,13 +49,18 @@ def attack_flow_export(timeline):
 
 def _walk(value):
     if isinstance(value, dict):
-        for item in value.values():
+        for key, item in value.items():
+            yield str(key)
             yield from _walk(item)
     elif isinstance(value, list):
         for item in value:
             yield from _walk(item)
     else:
         yield str(value)
+
+
+def _normalized(text):
+    return text.lower().replace('_', ' ').replace('-', ' ')
 
 
 def _hint(manifest, name):
@@ -68,8 +73,8 @@ def _hint(manifest, name):
 def admit_mcp_or_skill(manifest):
     if type(manifest) is not dict:
         raise ValueError('manifest_invalid')
-    text = ' '.join(_walk(manifest)).lower()
-    risky = any(term in text for term in (
+    text = _normalized(' '.join(_walk(manifest)))
+    risky = any(_normalized(term) in text for term in (
         'metasploit', 'nmap', 'nuclei', 'playwright', 'browser-use', 'exploit', 'write file'))
     readonly = _hint(manifest, 'readOnlyHint') and not _hint(manifest, 'destructiveHint')
     return dict(
