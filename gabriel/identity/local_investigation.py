@@ -1453,7 +1453,9 @@ def coordinate(case, samples, *, operation_states=None, peer_menu=None, peer_anc
         facts=[f for s in samples for f in s["facts"]],
     )
     from gabriel.identity import evidence_ranking
+    from gabriel.identity.routing_model import route_roles
     ranked = evidence_ranking.rank("roles", doc["facts"], sequence)
+    ranked, production_routing = route_roles(ranked, doc["facts"])
     sequence = list(dict.fromkeys([*priority, *ranked]))
     roles, packet_count = review_packets(sequence, doc, samples)
 
@@ -1646,6 +1648,7 @@ def coordinate(case, samples, *, operation_states=None, peer_menu=None, peer_anc
         ),
         priorities=priorities,
         specialist_followups=followups,
+        production_routing=production_routing,
         roles=roles,
         catalog=adaptive_skills.coverage(roles),
         packet_count=packet_count,

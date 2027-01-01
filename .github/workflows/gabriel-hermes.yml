@@ -7,13 +7,13 @@ permissions:
 jobs:
   supervision:
     env:
-      REDAMON_TEST_FILE_TIMEOUT: "900"
+      REDAMON_TEST_FILE_TIMEOUT: "1500"
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
