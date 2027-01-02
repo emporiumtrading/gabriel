@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "note": "Approved content hashes for specialist ranking and the packaged production routing classifier. A fresh install ships both artifacts read-only and fails closed if either file is missing or the hash differs.",
+  "deployed": {
+    "gabriel/identity/evidence_centroids.json": {
+      "sha256": "d7caafe4e49315b91948a4c903d93c928e44571ed2ee7441a9aef832d2d99d19",
+      "install_path": "/app/gabriel/identity/evidence_centroids.json",
+      "role": "specialist_ranking"
+    },
+    "gabriel/identity/candidate87.json": {
+      "sha256": "26edfca51dd3cbb5cccf024be64d5724828476bb1cd66ff9a88fc63088233f57",
+      "install_path": "/app/gabriel/identity/candidate87.json",
+      "role": "offline_routing_classifier",
+      "production_id": "candidate87",
+      "source": "testing/gabriel_browser/candidate87.json"
+    }
+  },
+  "approved_offline_routing": {
+    "testing/gabriel_browser/candidate87.json": {
+      "sha256": "26edfca51dd3cbb5cccf024be64d5724828476bb1cd66ff9a88fc63088233f57",
+      "role": "offline_routing_classifier",
+      "packaged_as": "gabriel/identity/candidate87.json"
+    }
+  }
+}

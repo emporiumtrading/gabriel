@@ -54,7 +54,12 @@ def detector(root):
     channel = (root/'gabriel/browser_extension/channel.js').read_text(encoding='utf-8')
     survey = source[source.index('export function approvedURL'):].replace('export function ', 'function ')
     checked = channel[channel.index('async function checkedLayout'):channel.index('function gatewayURL')]
-    queue = channel[channel.index('for (const link of survey.links)'):channel.index('processed++;', channel.index('for (const link of survey.links)'))]
+    # Run the shipped discovery block in ordinary survey mode, including its URL
+    # filters, ordering, de-duplication and queue bound.
+    limit_start = channel.index('const viewLimit=')
+    limit = channel[limit_start:channel.index(';', limit_start) + 1]
+    start = channel.index('const views=session.local_investigation')
+    queue = channel[start:channel.index('processed++;', start)]
     return """async previous => {
         const selected = {tab_id: 1, document_id: 'generated', page_url: location.href};
         const chrome = {scripting:{executeScript:async ({func})=>[
@@ -63,7 +68,11 @@ def detector(root):
         try {
             const {survey, signature} = await checkedLayout(selected, previous);
             const queue = [];
-            """ + queue + """
+            const session = {local_investigation: false};
+            const receipt = null;
+            const discovery = true;
+            const schedule = {};
+            """ + limit + queue + """
             return {signature, survey, queue};
         } catch(error) {
             if (error.message.startsWith('Console layout changed')) return {stopped:true};

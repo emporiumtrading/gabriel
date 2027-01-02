@@ -1,0 +1,46 @@
+name: Gabriel install readiness
+on:
+  pull_request:
+    paths:
+      - 'gabriel/identity/**'
+      - 'gabriel/hermes/**'
+      - 'gabriel/security/approved-models.json'
+      - 'gabriel/security/alpine-pins.json'
+      - 'compose.gabriel-installation.yml'
+      - 'compose.gabriel-installation-db-tls.yml'
+      - 'tooling/scripts/gabriel_install.py'
+      - 'tooling/scripts/gabriel_install_readiness.py'
+      - 'tooling/scripts/gabriel_identity_prepare.py'
+      - 'tooling/scripts/gabriel_provider_keys.py'
+      - 'tooling/scripts/gabriel_toolbus_prepare.py'
+      - 'testing/gabriel_browser/candidate87.json'
+      - '.github/workflows/gabriel-install-readiness.yml'
+      - 'docs/readmes/GABRIEL_TEST_INSTALLATION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readiness:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fresh generated install, model hashes, trial case and restore
+        run: |
+          mkdir -p "$RUNNER_TEMP/gabriel-install-readiness"
+          git rev-parse HEAD > "$RUNNER_TEMP/gabriel-install-readiness/source-sha.txt"
+          GABRIEL_READINESS_REPORT="$RUNNER_TEMP/gabriel-install-readiness" \
+            python3 tooling/scripts/gabriel_install_readiness.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gabriel-install-readiness-${{ matrix.runner }}
+          path: ${{ runner.temp }}/gabriel-install-readiness
+          if-no-files-found: error
+          retention-days: 14

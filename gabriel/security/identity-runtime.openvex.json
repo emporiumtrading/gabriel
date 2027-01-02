@@ -2,8 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://gabriel.security/vex/identity-runtime/2026-12-17",
   "author": "Gabriel Security Review",
-  "timestamp": "2026-12-19T20:20:00Z",
-  "version": 2,
+  "timestamp": "2027-01-01T21:59:00Z",
+  "version": 3,
   "statements": [
     {
       "vulnerability": {
@@ -256,6 +256,29 @@
       "status": "fixed",
       "timestamp": "2026-12-19T20:20:00Z",
       "action_statement": "Only for the Gabriel identity production stage. The Dockerfile applies CPython 3.11 backport d32fe73bd161a7512e7f1450948b2f0142d5398c, verifies http/client.py SHA256 e75b0e91bdac1085aef409b33761d6ec3e2de8b013593b45765464ef3447daff and tests conflicting Content-Length rejection. Unmodified Python 3.11.18 is still affected."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-120664"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=alpine-3.24.4&upstream=openssl"
+        },
+        {
+          "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=alpine-3.24.4&upstream=openssl"
+        },
+        {
+          "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=aarch64&distro=alpine-3.24.4&upstream=openssl"
+        },
+        {
+          "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=aarch64&distro=alpine-3.24.4&upstream=openssl"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Identity uses Python default TLS client verification and does not install a callback accepting invalid extensions. Workbench and browser gateway use server contexts without client chain verification. psycopg-binary links its own TLS libraries. The Alpine libraries therefore lack the required accept-all verification path in this product. Reassess on TLS or dependency changes. See test_identity_tls_policy.py and https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9.",
+      "timestamp": "2027-01-01T21:59:00Z"
     }
   ]
 }

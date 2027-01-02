@@ -17,8 +17,8 @@ WORKDIR /app
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-        amd64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
-        arm64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r1 krb5_pin=1.22.5-r0 ;; \
+        amd64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r2 krb5_pin=1.22.5-r0 ;; \
+        arm64) apk_pin=3.0.15-r0 busybox_pin=1.37.0-r35 sqlite_pin=3.54.1-r2 krb5_pin=1.22.5-r0 ;; \
         *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     delay=3; \
@@ -36,7 +36,10 @@ RUN set -eu; \
         delay=$((delay * 3)); \
     done; \
     apk info -e zlib; \
-    apk info -e krb5-libs
+    apk info -e krb5-libs; \
+    lib=$(readlink -f /usr/lib/libsqlite3.so.0); \
+    test -s "$lib"; \
+    apk info --who-owns "$lib" | grep -F "sqlite-libs-$sqlite_pin"
 COPY gabriel/identity/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY --from=extension-package /build/gabriel-browser.zip /build/gabriel-browser.json /app/gabriel/identity/
@@ -72,8 +75,10 @@ COPY gabriel/identity/model_input.py /app/gabriel/identity/
 COPY gabriel/identity/attack_patterns.py gabriel/identity/hunt_playbooks.py /app/gabriel/identity/
 COPY gabriel/identity/wazuh_events.py gabriel/identity/source_events.py gabriel/identity/console_orientation.py gabriel/identity/orientation_schema.py /app/gabriel/identity/
 COPY gabriel/identity/attack_pattern_runs.py gabriel/identity/schema_v23.sql /app/gabriel/identity/
-COPY --chmod=0644 gabriel/identity/device_inquiries.py gabriel/identity/browser_comparisons.py gabriel/identity/browser_timing.py gabriel/identity/browser_delivery.py gabriel/identity/browser_traces.py gabriel/identity/browser_sequences.py gabriel/identity/browser_peers.py gabriel/identity/investigation_report.py gabriel/identity/device_handoffs.py gabriel/identity/team_instruction.py /app/gabriel/identity/
-COPY --chmod=0644 gabriel/identity/surface_memory.py gabriel/identity/hunt_pivots.py gabriel/identity/hunt_challenges.py gabriel/identity/page_context.py gabriel/identity/hermes_dispatch.py gabriel/identity/field_review.py gabriel/identity/token_review.py gabriel/identity/device_review.py gabriel/identity/role_lessons.py gabriel/identity/evidence_ranking.py gabriel/identity/evidence_centroids.json gabriel/identity/specialist_team.py gabriel/identity/adaptive_skills.py gabriel/identity/hunt_questions.py gabriel/identity/route_learning.py gabriel/identity/hunt_reasoning.py gabriel/identity/browser_table_facts.py gabriel/identity/specialist_followups.py gabriel/identity/local_investigation.py gabriel/identity/hunt_followup.py gabriel/identity/hunt_session.py gabriel/identity/hunt_comparison.py gabriel/identity/hunt_render.py gabriel/identity/hunt_review.py gabriel/identity/hunt_brief.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/device_inquiries.py gabriel/identity/browser_comparisons.py gabriel/identity/browser_timing.py gabriel/identity/browser_delivery.py gabriel/identity/browser_traces.py gabriel/identity/browser_sequences.py gabriel/identity/browser_peers.py gabriel/identity/investigation_report.py gabriel/identity/device_handoffs.py gabriel/identity/team_instruction.py gabriel/identity/operation_review.py gabriel/identity/referral_memory.py /app/gabriel/identity/
+COPY --chmod=0644 gabriel/identity/surface_memory.py gabriel/identity/hunt_pivots.py gabriel/identity/hunt_challenges.py gabriel/identity/page_context.py gabriel/identity/hermes_dispatch.py gabriel/identity/field_review.py gabriel/identity/token_review.py gabriel/identity/device_review.py gabriel/identity/role_lessons.py gabriel/identity/evidence_ranking.py gabriel/identity/evidence_centroids.json gabriel/identity/specialist_team.py gabriel/identity/adaptive_skills.py gabriel/identity/hunt_questions.py gabriel/identity/route_learning.py gabriel/identity/routing_model.py gabriel/identity/candidate87.json gabriel/identity/hunt_reasoning.py gabriel/identity/browser_table_facts.py gabriel/identity/specialist_followups.py gabriel/identity/local_investigation.py gabriel/identity/hunt_followup.py gabriel/identity/hunt_session.py gabriel/identity/hunt_comparison.py gabriel/identity/hunt_render.py gabriel/identity/hunt_review.py gabriel/identity/hunt_brief.py /app/gabriel/identity/
+RUN mkdir -p /app/gabriel/security
+COPY --chmod=0644 gabriel/security/approved-models.json /app/gabriel/security/
 COPY gabriel/identity/browser_events.py gabriel/identity/browser_specialists.py gabriel/identity/schema_v24.sql gabriel/identity/schema_v26.sql /app/gabriel/identity/
 COPY gabriel/identity/specialist_analysis_runs.py gabriel/identity/schema_v20.sql /app/gabriel/identity/
 COPY gabriel/identity/provider_onboarding.py gabriel/identity/schema_v19.sql gabriel/identity/specialist_analysis.py /app/gabriel/identity/
@@ -99,11 +104,22 @@ USER 0:0
 RUN apk add --no-cache openssl=3.5.10-r0
 COPY gabriel/identity/requirements-test.txt /tmp/requirements-test.txt
 RUN pip install --no-cache-dir -r /tmp/requirements-test.txt
-ENV PYTHONPATH=/app:/repo
+ENV PYTHONPATH=/app:/repo:/repo/tooling/scripts
 WORKDIR /repo
 COPY conftest.py pytest.ini /repo/
 COPY tooling/scripts/gabriel_device_review.py /repo/tooling/scripts/
 COPY tooling/scripts/pytest_isolated.py tooling/scripts/gabriel_identity_prepare.py tooling/scripts/gabriel_provider_keys.py tooling/scripts/gabriel_evidence_keys.py tooling/scripts/gabriel_install.py tooling/scripts/gabriel_backup_keys.py tooling/scripts/gabriel_toolbus_prepare.py /repo/tooling/scripts/
+# The identity tests use generated browser fixtures and offline reviewer helpers.
+# Keep these out of the runtime and signer stages.
+COPY testing/gabriel_browser/ /repo/testing/gabriel_browser/
+# blind_series.build fingerprints these paths relative to the test checkout.
+COPY tooling/scripts/gabriel_local_reviewer.swift /repo/tooling/scripts/
+COPY gabriel/identity/team_instruction.py gabriel/identity/role_lessons.py /repo/gabriel/identity/
+COPY tooling/scripts/gabriel_hunt_pilot.py tooling/scripts/gabriel_hunt_archive.py tooling/scripts/gabriel_local_supervisor.py tooling/scripts/gabriel_surface.py /repo/tooling/scripts/
+COPY tooling/scripts/gabriel_closing_review.py tooling/scripts/gabriel_comparison.py tooling/scripts/gabriel_handoff.py tooling/scripts/gabriel_native_team.py tooling/scripts/gabriel_workbench_team.py /repo/tooling/scripts/
+COPY gabriel/hermes/local_supervisor.py /app/gabriel/hermes/
+COPY gabriel/identity/ownership.py gabriel/identity/ownership_context.py gabriel/identity/permission_review.py /app/gabriel/identity/
+COPY gabriel/identity/supervisor_review.py gabriel/identity/legitimate_activity.py gabriel/identity/evidence_checks.py /app/gabriel/identity/
 COPY testing/gabriel_identity/ /repo/testing/gabriel_identity/
 COPY testing/gabriel_model_lab/ /repo/testing/gabriel_model_lab/
 COPY gabriel/browser_extension/ /repo/gabriel/browser_extension/
@@ -116,7 +132,17 @@ COPY gabriel/identity/provider_probe.py gabriel/identity/model_lab.py /app/gabri
 COPY gabriel/identity/model_validation.py /app/gabriel/identity/
 RUN chmod -R a+rX /repo /app/gabriel
 RUN python -c "import ast,pathlib; [ast.parse(p.read_text(),filename=str(p)) for p in pathlib.Path('/repo/testing/gabriel_identity').rglob('*.py')]"
+# Each HTTPS test launches a fresh CLI. Compile only the test image's
+# application modules after the final COPY. Keep source validation enabled.
+RUN python -m compileall -q -f --invalidation-mode checked-hash /app/gabriel/identity
 USER 10001:10001
+RUN python -c "from importlib.util import cache_from_source, source_hash; from pathlib import Path; \
+    files = [Path('/app/gabriel/identity') / name for name in ('workbench.py', 'workbench_cli.py')]; \
+    assert all(Path(cache_from_source(str(p))).read_bytes()[4:16] == (3).to_bytes(4, 'little') + source_hash(p.read_bytes()) for p in files), 'expected checked-hash Workbench bytecode'"
+# Fail during the build under the suite UID, before starting database fixtures.
+RUN python -c "import gabriel_device_review; from gabriel.identity import ownership_context; from testing.gabriel_browser import operation_chain, case_recall_probe; from tooling.scripts import gabriel_hunt_pilot, gabriel_hunt_archive, gabriel_closing_review, gabriel_comparison, gabriel_handoff, gabriel_workbench_team"
+RUN python -c "from pathlib import Path; assert all((Path('/repo/gabriel/identity') / name).read_bytes() == (Path('/app/gabriel/identity') / name).read_bytes() for name in ('team_instruction.py', 'role_lessons.py'))" \
+    && python -m pytest -q -p no:cacheprovider testing/gabriel_identity/test_classroom_transfer.py::test_changed_build_cannot_reuse_results
 ENTRYPOINT ["python", "tooling/scripts/pytest_isolated.py", "all", "testing/gabriel_identity", "--strict", "--parallel", "1"]
 
 FROM ${IDENTITY_BASE} AS checkpoint-signer
