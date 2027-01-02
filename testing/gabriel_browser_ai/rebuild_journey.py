@@ -8,6 +8,16 @@ import sys
 
 repo=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(repo))
+
+
+def latest_schema():
+    versions=[1]
+    for path in (repo/'gabriel/identity').glob('schema_v*.sql'):
+        suffix=path.stem.removeprefix('schema_v')
+        if suffix.isdigit():
+            versions.append(int(suffix))
+    return max(versions)
+
 from testing.gabriel_identity.installation_journey import connect,request,verify_database_tls
 from tooling.scripts.gabriel_install import DB_TLS_RECEIPT,Installation,InstallationDatabaseTlsRequired,prepare,digest
 
@@ -15,6 +25,7 @@ from tooling.scripts.gabriel_install import DB_TLS_RECEIPT,Installation,Installa
 def main():
     root=Path(sys.argv[1]);root.mkdir(mode=0o700)
     image=sys.argv[2];password=secrets.token_urlsafe(32);app=None
+    schema_to=latest_schema()
     try:
         directory=root/'existing'
         prepare(directory,18446,image)
@@ -37,7 +48,7 @@ print(json.dumps({'case':str(case['id']),'evidence':str(value['id'])}))
 from gabriel.identity.cli import read_secret
 from gabriel.identity.service import connection
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==67
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']=="""+str(schema_to)+"""
  runpy.run_path('/db_history.py')['remove_v29'](c)
  assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==28
 """
@@ -68,12 +79,12 @@ from gabriel.identity.service import connection
 s=service();token=read_document(active()/'human.json',private=True)['token']
 assert s.read_evidence(token,sys.argv[1]).reveal()==b'Generated retained encrypted rebuild evidence'
 with connection(read_secret(os.environ['GABRIEL_MIGRATION_DSN_FILE']),runtime=False) as c:
- assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']==67
+ assert c.execute('SELECT max(version) AS n FROM gabriel_identity.migrations').fetchone()['n']=="""+str(schema_to)+"""
 print('PASS')
 """
         assert app.compose('run','--rm','--no-deps','-T','--entrypoint','python','operator','-c',verify,evidence['evidence']).strip()==b'PASS'
         assert app.operator('receipt')==owner
-        report=dict(status='PASS',schema_from=28,schema_to=67,image=image,owner_retained=True,
+        report=dict(status='PASS',schema_from=28,schema_to=schema_to,image=image,owner_retained=True,
             original_keys_retained=True,encrypted_evidence_retained=True,old_cookie_denied=True,
             browser_ai=rebuilt['browser_ai'],environment='generated Docker schema-upgrade rehearsal',
             controller_os=platform.system(),controller_arch=platform.machine(),native_operator_acceptance=False)

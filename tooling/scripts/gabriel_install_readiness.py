@@ -88,6 +88,18 @@ def installer(command, directory, extra, hide):
     return stdout, stderr
 
 
+def load_knowledge():
+    root = REPO / 'gabriel/knowledge'
+    manifest = json.loads((root / 'manifest.json').read_text())
+    require(manifest.get('offline_only') is True and manifest.get('downloads_at_runtime') is False,
+            'knowledge manifest is not offline-only')
+    for relative, meta in manifest['files'].items():
+        path = root / relative
+        require(path.is_file(), f'knowledge file missing: {relative}')
+        require(digest_file(path) == meta['sha256'], f'knowledge hash mismatch: {relative}')
+    return dict(files=len(manifest['files']), manifest_sha256=digest_file(root / 'manifest.json'))
+
+
 def load_models():
     record = json.loads(MODELS.read_text())
     require(record.get('schema_version') == 1, 'unexpected approved model record')
@@ -376,6 +388,7 @@ def cleanup(root):
 def main():
     os.umask(0o077)
     models = load_models()
+    knowledge = load_knowledge()
     # The installer rejects any path whose absolute form differs from resolve(),
     # including macOS temp roots such as /var -> /private/var.
     work = Path(tempfile.mkdtemp(prefix='gabriel-readiness-')).resolve()
@@ -399,6 +412,7 @@ def main():
         approved_offline_routing={
             relative: meta['sha256'] for relative, meta in models['approved_offline_routing'].items()
         },
+        knowledge=knowledge,
     )
     original_port = free_port()
     restored_port = free_port()

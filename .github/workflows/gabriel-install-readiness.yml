@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'gabriel/identity/**'
+      - 'gabriel/knowledge/**'
       - 'gabriel/hermes/**'
       - 'gabriel/security/approved-models.json'
       - 'gabriel/security/alpine-pins.json'

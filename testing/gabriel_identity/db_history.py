@@ -441,7 +441,18 @@ def remove_v59(conn):
         conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=59')
 
 
+def remove_v68(conn):
+    if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=68').fetchone():
+        conn.execute('''ALTER TABLE gabriel_identity.browser_observations
+            DROP CONSTRAINT IF EXISTS browser_observation_injection_review,
+            DROP COLUMN IF EXISTS injection_reviewed,
+            DROP COLUMN IF EXISTS injection_suspected,
+            DROP COLUMN IF EXISTS injection_signals''')
+        conn.execute('DELETE FROM gabriel_identity.migrations WHERE version=68')
+
+
 def remove_v67(conn):
+    remove_v68(conn)
     if conn.execute('SELECT 1 FROM gabriel_identity.migrations WHERE version=67').fetchone():
         from pathlib import Path
         from gabriel.identity import service

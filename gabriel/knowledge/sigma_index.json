@@ -1,0 +1,110 @@
+{
+  "deploys_rules": false,
+  "license": "DRL-1.1",
+  "rule_count": 8,
+  "rules": [
+    {
+      "deployable": false,
+      "file": "proc_creation_win_powershell_base64_encoded_cmd.yml",
+      "hypothesis_only": true,
+      "id": "ca2092a1-c273-4878-9b4b-0d60115bf5ea",
+      "sha256": "aaa77a412c21e6e98226e130b58f552c9e1a758bb0ae16822225b2fbc284b10c",
+      "tags": [
+        "- attack.execution",
+        "- attack.t1059.001"
+      ],
+      "title": "Suspicious Encoded PowerShell Command Line"
+    },
+    {
+      "deployable": false,
+      "file": "proc_creation_win_susp_shadow_copies_deletion.yml",
+      "hypothesis_only": true,
+      "id": "c947b146-0abc-4c87-9c64-b17e9d7274a2",
+      "sha256": "7eaeb361923239bbce4c3786d69fbde1dd97330894634215f3050f05a6effd3a",
+      "tags": [
+        "- attack.impact",
+        "- attack.stealth",
+        "- attack.t1070",
+        "- attack.t1490"
+      ],
+      "title": "Shadow Copies Deletion Using Operating Systems Utilities"
+    },
+    {
+      "deployable": false,
+      "file": "proc_creation_win_hktl_mimikatz_command_line.yml",
+      "hypothesis_only": true,
+      "id": "a642964e-bead-4bed-8910-1bb4d63e3b4d",
+      "sha256": "4c09404614acf0ea647b33482d9e5314d43603f79b946f25c5cf124e16083992",
+      "tags": [
+        "- attack.credential-access",
+        "- attack.t1003.001",
+        "- attack.t1003.002",
+        "- attack.t1003.004",
+        "- attack.t1003.005",
+        "- attack.t1003.006"
+      ],
+      "title": "HackTool - Mimikatz Execution"
+    },
+    {
+      "deployable": false,
+      "file": "proc_creation_win_powershell_download_iex.yml",
+      "hypothesis_only": true,
+      "id": "85b0b087-eddf-4a2b-b033-d771fa2b9775",
+      "sha256": "dcfb0a19e7a46a3fe9db13e95770d4c97e4d0ce409f5a51938b93625150338d9",
+      "tags": [
+        "- attack.execution",
+        "- attack.t1059"
+      ],
+      "title": "PowerShell Download and Execution Cradles"
+    },
+    {
+      "deployable": false,
+      "file": "proc_creation_win_powershell_invoke_webrequest_download.yml",
+      "hypothesis_only": true,
+      "id": "5e3cc4d8-3e68-43db-8656-eaaeefdec9cc",
+      "sha256": "c753a36e6e2624f1b5950177d2251b519e63d1c7dcbb54c433e3e1fb29073a80",
+      "tags": [
+        "- attack.command-and-control",
+        "- attack.t1105"
+      ],
+      "title": "Suspicious Invoke-WebRequest Execution"
+    },
+    {
+      "deployable": false,
+      "file": "posh_ps_susp_win32_shadowcopy_deletion.yml",
+      "hypothesis_only": true,
+      "id": "c1337eb8-921a-4b59-855b-4ba188ddcc42",
+      "sha256": "bfdfb814422c0b977157c8bbc5ce2a767bad930c1848c7f90ed6d141340fc894",
+      "tags": [
+        "- attack.impact",
+        "- attack.t1490"
+      ],
+      "title": "Deletion of Volume Shadow Copies via WMI with PowerShell - PS Script"
+    },
+    {
+      "deployable": false,
+      "file": "file_event_win_hktl_mimikatz_files.yml",
+      "hypothesis_only": true,
+      "id": "9e099d99-44c2-42b6-a6d8-54c3545cab29",
+      "sha256": "0f6eeec794001fa74bb294acfe2130656d138de6806ae1faa5f63d4078aa999f",
+      "tags": [
+        "- attack.credential-access",
+        "- attack.t1558"
+      ],
+      "title": "HackTool - Mimikatz Kirbi File Creation"
+    },
+    {
+      "deployable": false,
+      "file": "proc_creation_lnx_cp_passwd_or_shadow_tmp.yml",
+      "hypothesis_only": true,
+      "id": "fa4aaed5-4fe0-498d-bbc0-08e3346387ba",
+      "sha256": "fdf0a32b9104b4261a2be24e633c0a758095b0831da02cb0b0c927caa7776aff",
+      "tags": [
+        "- attack.credential-access",
+        "- attack.t1552.001"
+      ],
+      "title": "Copy Passwd Or Shadow From TMP Path"
+    }
+  ],
+  "source": "SigmaHQ/sigma"
+}

@@ -1,0 +1,71 @@
+{
+  "downloads_at_runtime": false,
+  "files": {
+    "atlas.json": {
+      "bytes": 19326,
+      "sha256": "51589a7b05642e6b78cea42cc52fd454f3eb1859819b3aa32362584409c8b603"
+    },
+    "attack_enterprise.json": {
+      "bytes": 115114,
+      "sha256": "27fc06cf6b586753c0386827b4d64f58ba2070b41f225ececdffe391e16a39b3"
+    },
+    "attack_ics.json": {
+      "bytes": 17902,
+      "sha256": "77e088906ebe3152603d1446691dc3cf2614d568eff5b6ed4b0e56e88ce96363"
+    },
+    "attack_mobile.json": {
+      "bytes": 21433,
+      "sha256": "9e08126d461be3c5fa26614123c954eb11230b3110f01af123b7e35e4f4b941a"
+    },
+    "d3fend.json": {
+      "bytes": 218866,
+      "sha256": "4a4cdc2f50fa7864ccca5015f8d0336ce6b099d6657cb6d7515ed9a5f3fcfc57"
+    },
+    "ocsf_classes.json": {
+      "bytes": 15312,
+      "sha256": "4bf466c3a873bf630fa5f698f2a5668f4a75e96749af53859761d311e4f55d37"
+    },
+    "sigma/file_event_win_hktl_mimikatz_files.yml": {
+      "bytes": 855,
+      "sha256": "0f6eeec794001fa74bb294acfe2130656d138de6806ae1faa5f63d4078aa999f"
+    },
+    "sigma/posh_ps_susp_win32_shadowcopy_deletion.yml": {
+      "bytes": 1581,
+      "sha256": "bfdfb814422c0b977157c8bbc5ce2a767bad930c1848c7f90ed6d141340fc894"
+    },
+    "sigma/proc_creation_lnx_cp_passwd_or_shadow_tmp.yml": {
+      "bytes": 763,
+      "sha256": "fdf0a32b9104b4261a2be24e633c0a758095b0831da02cb0b0c927caa7776aff"
+    },
+    "sigma/proc_creation_win_hktl_mimikatz_command_line.yml": {
+      "bytes": 1875,
+      "sha256": "4c09404614acf0ea647b33482d9e5314d43603f79b946f25c5cf124e16083992"
+    },
+    "sigma/proc_creation_win_powershell_base64_encoded_cmd.yml": {
+      "bytes": 1582,
+      "sha256": "aaa77a412c21e6e98226e130b58f552c9e1a758bb0ae16822225b2fbc284b10c"
+    },
+    "sigma/proc_creation_win_powershell_download_iex.yml": {
+      "bytes": 1431,
+      "sha256": "dcfb0a19e7a46a3fe9db13e95770d4c97e4d0ce409f5a51938b93625150338d9"
+    },
+    "sigma/proc_creation_win_powershell_invoke_webrequest_download.yml": {
+      "bytes": 1747,
+      "sha256": "c753a36e6e2624f1b5950177d2251b519e63d1c7dcbb54c433e3e1fb29073a80"
+    },
+    "sigma/proc_creation_win_susp_shadow_copies_deletion.yml": {
+      "bytes": 2782,
+      "sha256": "7eaeb361923239bbce4c3786d69fbde1dd97330894634215f3050f05a6effd3a"
+    },
+    "sigma_index.json": {
+      "bytes": 3641,
+      "sha256": "ea0c76ad2bcd2bc6be5164a5f33d7e63ec344e7898c69952155c6b6cd048b93b"
+    },
+    "stix_attack_subset.json": {
+      "bytes": 16344,
+      "sha256": "408d94b13430ba153b3958d691acbf7dbae26ea635920ff7969e4388a3c50c9a"
+    }
+  },
+  "offline_only": true,
+  "schema_version": 1
+}

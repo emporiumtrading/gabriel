@@ -28,11 +28,27 @@ def envelope(value):
         raise InvalidIdentityInput('invalid_browser_content') from None
     if not 1<=len(data)<=65536 or any(ord(c)<32 and c not in '\n\t\r' for c in value['content']):
         raise InvalidIdentityInput('browser_content_limit')
-    if SECRET.search(value['content']):
+    from gabriel.identity.content_screen import screen
+    from gabriel.identity.injection_detect import detect
+    screened = screen(value['content'])
+    # PII is redacted before storage. The original secret filter stays last and fail-closed.
+    if SECRET.search(value['content']) or screened['secret_filter_hit']:
         raise AccessDenied('browser_privacy_review_required')
+    # Injection signals are review flags only; they never grant tools, URLs or scope.
+    injection = detect(value['content'])
+    screened_content = screened['redacted_text']
+    try:
+        screened_bytes = screened_content.encode('utf-8')
+    except UnicodeError:
+        raise InvalidIdentityInput('invalid_browser_content') from None
+    # Short PII can grow into longer placeholders. Fail closed for analyst review
+    # instead of rejecting a previously valid capture as over the content limit.
+    if not 1<=len(screened_bytes)<=65536:
+        raise AccessDenied('browser_privacy_review_required')
+    value = dict(value, content=screened_content)
     normalized = dict(value,request_id=str(identifier(value['request_id'])),context=approved_context(value['context']))
     observed = timestamp(value['observed_at'])
-    return normalized,data,observed,sha256(canonical(normalized)).hexdigest()
+    return normalized,screened_bytes,observed,sha256(canonical(normalized)).hexdigest(),injection
 
 
 def observation_metadata(row):
@@ -95,8 +111,22 @@ class BrowserObservationService(BrowserSessionService):
         _audit(conn,'browser.observation_captured',p,row['id'])
         return dict(result,source_verified=False,current_page_visibility_verified=False)
 
+    def _review_flags(self,receipt,injection):
+        return dict(receipt,injection_suspected=injection['suspected'],
+            injection_signals=[row['signal'] for row in injection['signals']],
+            analyst_review_required=injection['analyst_review_required'],
+            grants_tools=False,widens_scope=False)
+
+    def _stored_review(self,row,receipt):
+        signals = [dict(signal=name) for name in (row['injection_signals'] or [])]
+        suspected = bool(row['injection_suspected'])
+        injection = dict(
+            suspected=suspected,signals=signals,
+            analyst_review_required=suspected or not row['injection_reviewed'])
+        return self._review_flags(receipt,injection)
+
     def observe_browser(self,human_token,peer_token,payload):
-        payload,data,observed,request_digest = envelope(payload)
+        payload,data,observed,request_digest,injection = envelope(payload)
         with connection(self._dsn) as conn:
             p,lease,now = self._observer(conn,human_token,peer_token,payload['context'])
             row = conn.execute('SELECT * FROM gabriel_identity.browser_observations WHERE organization_id=%s AND lease_id=%s AND request_id=%s FOR UPDATE',
@@ -106,7 +136,7 @@ class BrowserObservationService(BrowserSessionService):
                     raise AccessDenied('browser_observation_retry_conflict')
                 if row['state']=='captured':
                     _audit(conn,'browser.observation_replayed',p,row['id'])
-                    return self._receipt(conn,p,row)
+                    return self._stored_review(row,self._receipt(conn,p,row))
             else:
                 if not -5<=(now-observed).total_seconds()<=60:
                     raise AccessDenied('browser_observation_not_fresh')
@@ -118,13 +148,17 @@ class BrowserObservationService(BrowserSessionService):
                         (p.organization_id,lease['id'])).fetchone():
                     raise AccessDenied('browser_observation_order_or_pending')
                 row = conn.execute('''INSERT INTO gabriel_identity.browser_observations
-                    (organization_id,id,lease_id,request_id,sequence,request_digest,content_digest,byte_length,observed_at,visibility)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
+                    (organization_id,id,lease_id,request_id,sequence,request_digest,content_digest,byte_length,observed_at,visibility,
+                     injection_reviewed,injection_suspected,injection_signals)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *''',
                     (p.organization_id,uuid4(),lease['id'],payload['request_id'],payload['sequence'],request_digest,
-                     sha256(data).hexdigest(),len(data),observed,payload['visibility'])).fetchone()
+                     sha256(data).hexdigest(),len(data),observed,payload['visibility'],
+                     True,injection['suspected'],[item['signal'] for item in injection['signals']])).fetchone()
                 conn.execute("UPDATE gabriel_identity.investigation_tasks SET used_steps=used_steps+1,state=CASE WHEN used_steps+1=max_steps THEN 'exhausted' ELSE state END WHERE organization_id=%s AND id=%s",
                     (p.organization_id,task['id']))
                 _audit(conn,'browser.observation_prepared',p,row['id'])
+                if injection['suspected']:
+                    _audit(conn,'browser.observation_injection_review',p,row['id'])
             observation_id,case_id = row['id'],lease['case_id']
         # This recheck precedes the existing separately durable evidence acquisition protocol.
         with connection(self._dsn) as conn:
@@ -135,9 +169,9 @@ class BrowserObservationService(BrowserSessionService):
             p,lease,_ = self._observer(conn,human_token,peer_token,payload['context'])
             row = self._observation(conn,p,observation_id)
             if row['state']=='captured':
-                return self._receipt(conn,p,row)
-            return self._complete_observation(conn,p,row,lease,'peer_intake',
-                lambda:self._observer(conn,human_token,peer_token,payload['context']))
+                return self._stored_review(row,self._receipt(conn,p,row))
+            return self._stored_review(row,self._complete_observation(conn,p,row,lease,'peer_intake',
+                lambda:self._observer(conn,human_token,peer_token,payload['context'])))
 
     def reconcile_browser_observation(self,human_token,observation_id):
         with connection(self._dsn) as conn:
@@ -149,10 +183,15 @@ class BrowserObservationService(BrowserSessionService):
                 raise AccessDenied('browser_observation_reconcile_denied')
             if row['state']=='captured':
                 _audit(conn,'browser.observation_reconcile_replayed',p,row['id'])
-                return self._receipt(conn,p,row)
-            artifact = self._captured_artifact(conn,p,row,lease)
-            data = self._verify(conn,artifact,ready=False)
-            evidence_id = artifact['id']
+                receipt = self._receipt(conn,p,row)
+                replay = True
+            else:
+                replay = False
+                artifact = self._captured_artifact(conn,p,row,lease)
+                data = self._verify(conn,artifact,ready=False)
+                evidence_id = artifact['id']
+        if replay:
+            return self._stored_review(row,receipt)
         self._finish_acquisition(human_token,evidence_id,data)
         with connection(self._dsn) as conn:
             p = self._human(conn,human_token,write=True)
@@ -162,9 +201,11 @@ class BrowserObservationService(BrowserSessionService):
             if p.role not in {'owner','admin'} and p.user_id!=lease['issued_by']:
                 raise AccessDenied('browser_observation_reconcile_denied')
             if row['state']=='captured':
-                return self._receipt(conn,p,row)
-            return self._complete_observation(conn,p,row,lease,'engineer_reconciled',
-                lambda:self._principal(conn,human_token,lock=True))
+                receipt = self._receipt(conn,p,row)
+            else:
+                receipt = self._complete_observation(conn,p,row,lease,'engineer_reconciled',
+                    lambda:self._principal(conn,human_token,lock=True))
+        return self._stored_review(row,receipt)
 
     def get_browser_observation(self,human_token,observation_id):
         with connection(self._dsn) as conn:
